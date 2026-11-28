@@ -1,6 +1,7 @@
 # Phase A — Market data from Alpaca (plan)
 
-- Status: **planned** (2026-11-28). Asked for by the user on 2026-11-28; nothing is implemented yet.
+- Status: **planned** (2026-11-28). Asked for by the user on 2026-11-28; nothing is implemented yet except the
+  probe (`scripts/alpaca-probe.ps1`), whose first result is in "Probe results" below.
 - Rounds: A0 (gate) → A1 → A2 → A3 → A4. Sizes: A0 S, A1 M, A2 L, A3 L, A4 M.
 
 ## Goal
@@ -46,11 +47,30 @@ facts below come from two places, marked in the tables:
 | History from 2016 | web |
 | Plans: **Basic** (free): real-time IEX only, 200 calls/min, 30 stream symbols; **Algo Trader Plus** ($99/month): real-time SIP, 10,000 calls/min, no symbol cap | web |
 | Basic may read SIP history whose `end` is at least 15 minutes old (the docs, staff on the forum, a measured 403 inside the delay) | web |
-| **A paper-only account is entitled to IEX data only** (the paper-trading page; one guide: even with a paid plan) | web |
+| ~~A paper-only account is entitled to IEX data only~~ **Refuted by the probe (2026-11-28): a paper-only Basic account reads SIP history older than 15 minutes** | web, then probe |
 | Anyone in the world can open a paper-only account with an email; a live account outside the US needs a tax id and documents; **Israel is not confirmed** either way | web |
 | One stream connection per account (a second gets error 406); 405 = too many symbols, 407 = the client is too slow | web |
 | A test stream (`v2/test`, fake symbols such as FAKEPACA, 24/7) | web |
 | Minute bars are built from the trades by their SIP timestamp; condition codes decide which trades update OHLC (an extended-hours trade "T" does, "U" only the volume); a minute with no valid trade has no bar | web |
+
+## Probe results (2026-11-28, the user's paper-only account on Basic)
+`scripts/alpaca-probe.ps1`, run on Saturday 2026-11-28 19:32 UTC (market closed), AAPL 1-minute bars:
+
+| Question | Result |
+|---|---|
+| IEX depth | first bar 2020-07-27 13:30 UTC: IEX history starts mid-2020, not 2016 |
+| SIP depth | 200; the first bar at or after 2016-01-01 is 2016-01-01 00:00 UTC (an after-hours minute of 2015-12-31): SIP reaches at least 2016 |
+| Same 30 minutes (2026-11-24 10:00-10:30 ET) | IEX 31 bars, volume 125,086; SIP 31 bars, volume 2,643,435: **IEX carries 4.7 % of the consolidated volume** |
+| SIP ending 20 minutes ago | 200 (no bars: weekend): allowed |
+| SIP ending now | 403 `subscription does not permit querying recent SIP data`: the 15-minute rule of Basic, as expected |
+| IEX ending now | 200 (no bars: weekend) |
+| Rate limit | 200 calls/min (Basic) |
+
+**Outcome: the best free case.** The paper keys read **SIP history** (consolidated, since 2016) up to 15 minutes ago; only
+the newest 15 minutes need another source (Yahoo's polled bars or the IEX stream, labelled provisional, as A1 and A3
+already describe). IEX is not a usable history source here (4.7 % of the volume, history from 2020-07). So
+`ALPACA_FEED=sip` for A1-A2, no paid plan is needed for history, and live keys are not needed. Still to confirm
+during market hours: that lines 5 and 7 return bars (they did not today only because the market was closed).
 
 ## The decision that sets everything: which feed the account may use
 - **SIP** is the consolidated tape: every US exchange and off-exchange trade, the same picture as Yahoo but to the
