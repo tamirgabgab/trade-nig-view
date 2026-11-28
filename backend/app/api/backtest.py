@@ -10,30 +10,22 @@ from __future__ import annotations
 
 import math
 from datetime import date
-from http import HTTPStatus
 from typing import Annotated
 
-import numpy as np
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
 from app.api.deps import get_bar_service, get_python_strategies
 from app.api.strategies import SignalsRequest, Times, bar_times, evaluate
-from app.backtest.engine import Fills, Settings, Trade, run
-from app.backtest.market import YEAR_SECONDS, build_market, first_bar
-from app.backtest.metrics import Metrics, buy_and_hold, compute
+from app.backtest.engine import Settings
+from app.backtest.metrics import Metrics
+from app.backtest.profiles import TraderProfile
 from app.backtest.python_loader import PythonStrategies
-from app.backtest.strategy import RulesStrategy
+from app.backtest.runs import hold, start_of, trade
 from app.data.bar_service import BarService
-from app.errors import ChartLabError
 from app.models.bars import Interval
 
 router = APIRouter(tags=["backtest"])
-
-
-class TooFewBarsError(ChartLabError):
-    status = HTTPStatus.UNPROCESSABLE_ENTITY
-    code = "too_few_bars"
 
 
 class BacktestSettings(BaseModel):
@@ -119,6 +111,16 @@ class BacktestResponse(BaseModel):
     buy_and_hold_equity: list[float]
 
 
+def engine_settings(s: BacktestSettings, profile: TraderProfile) -> Settings:
+    """The engine's settings from the request's (the cost from percent to a fraction)."""
+    return Settings(
+        capital=s.capital,
+        cost=s.cost_pct / 100,
+        decide_after=s.decide_after,
+        reversal_window=s.reversal_window or profile.reversal_window,
+    )
+
+
 @router.post("/backtest", response_model=BacktestResponse)
 def backtest(
     body: BacktestRequest,
@@ -127,62 +129,23 @@ def backtest(
 ) -> BacktestResponse:
     ev = evaluate(body, service, files)
     frame, strategy, profile = ev.bars.frame, body.strategy, ev.profile
-    start = 0 if body.start is None else first_bar(frame, ev.interval, body.start)
-    if len(frame) - start < 2:  # noqa: PLR2004 - a return needs two bars
-        raise TooFewBarsError(f"Fewer than two {ev.interval} bars to trade from {body.start}")
-    market = build_market(
-        frame, ev.interval, profile, ev.bars.symbol, strategy.exits.atr_length, start
-    )
-    s = body.settings
-    settings = Settings(
-        capital=s.capital,
-        cost=s.cost_pct / 100,
-        decide_after=s.decide_after,
-        reversal_window=s.reversal_window or profile.reversal_window,
-    )
-    max_trades = strategy.max_trades or profile.default_max_trades
-    years = float(frame.time[-1] - frame.time[start]) / YEAR_SECONDS
-    bpy = market.bars_per_year
-    fills = (
-        Fills(
-            long_entry=strategy.long.entry_fill,
-            long_exit=strategy.long.exit_fill,
-            short_entry=strategy.short.entry_fill,
-            short_exit=strategy.short.exit_fill,
-        )
-        if isinstance(strategy, RulesStrategy)
-        else None  # a Python strategy's signals fill at the next open
-    )
-    result = run(market, ev.signals, strategy.exits, max_trades, settings, start, fills=fills)
-    ceiling = run(
-        market, ev.signals, strategy.exits, max_trades, settings, start, fills=fills, hindsight=True
-    )
-    hold = buy_and_hold(frame.open[start:], frame.close[start:], s.capital, settings.cost)
-    held = Trade(
-        side=1,
-        entry_index=start,
-        entry_price=float(frame.open[start]),
-        exit_index=len(frame) - 1,
-        exit_price=float(frame.close[-1]),
-        reason="end",
-        bars=len(frame) - start,
-        pnl=float(hold[-1] - s.capital),
-        ret=float(hold[-1] / s.capital - 1),
-        r_multiple=None,
-        mae=float(frame.low[start:].min() / frame.open[start] - 1),
-        mfe=float(frame.high[start:].max() / frame.open[start] - 1),
-    )
-    top = compute(ceiling.equity, ceiling.trades, ceiling.in_market, years, bpy)
+    start = start_of(frame, ev.interval, body.start)
+    settings = engine_settings(body.settings, profile)
+    args = (frame, ev.interval, profile, ev.bars.symbol, ev.signals, strategy, settings, start)
+    main = trade(*args)
+    top = trade(*args, hindsight=True).metrics
+    result = main.result
+    hold_equity, hold_metrics = hold(frame, start, settings, main.years, main.market.bars_per_year)
     times = bar_times(frame.time, ev.interval)
     d = result.decisions
     return BacktestResponse(
         symbol=ev.bars.symbol.symbol,
         interval=ev.interval,
         bars=len(frame) - start,
-        max_trades=max_trades,
+        max_trades=main.max_trades,
         reversal_window=settings.reversal_window,
-        strategy=compute(result.equity, result.trades, result.in_market, years, bpy),
-        buy_and_hold=compute(hold, [held], np.ones(len(hold), dtype=np.bool_), years, bpy),
+        strategy=main.metrics,
+        buy_and_hold=hold_metrics,
         hindsight=Hindsight(
             net_profit=top.net_profit, total_return=top.total_return, cagr=top.cagr
         ),
@@ -218,5 +181,5 @@ def backtest(
         ],
         time=times[start:],
         equity=result.equity.tolist(),
-        buy_and_hold_equity=hold.tolist(),
+        buy_and_hold_equity=hold_equity.tolist(),
     )

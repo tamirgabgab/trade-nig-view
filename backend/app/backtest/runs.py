@@ -1,0 +1,112 @@
+"""One run of a strategy on bars (B1, ADR 0037), shared by ``/api/backtest`` and the research of
+C2 (ADR 0040): the engine from a first bar, then the metrics of the strategy and of buy-and-hold
+over the same bars."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import date
+from http import HTTPStatus
+
+import numpy as np
+
+from app.errors import ChartLabError
+from app.models.bars import BarFrame, FloatArray, Interval
+from app.models.symbols import SymbolInfo
+
+from .engine import Fills, Run, Settings, Trade, run
+from .market import YEAR_SECONDS, Market, build_market, first_bar
+from .metrics import Metrics, buy_and_hold, compute
+from .profiles import TraderProfile
+from .signals import Signals
+from .strategy import RulesStrategy, Strategy
+
+
+class TooFewBarsError(ChartLabError):
+    status = HTTPStatus.UNPROCESSABLE_ENTITY
+    code = "too_few_bars"
+
+
+def start_of(frame: BarFrame, interval: Interval, day: date | None) -> int:
+    """The first bar traded (``day`` or the first bar); two bars at least must follow from it."""
+    start = 0 if day is None else first_bar(frame, interval, day)
+    if len(frame) - start < 2:  # noqa: PLR2004 - a return needs two bars
+        raise TooFewBarsError(f"Fewer than two {interval} bars to trade from {day or 'the start'}")
+    return start
+
+
+def fills_of(strategy: Strategy) -> Fills | None:
+    """A rules strategy's fills (C0); a Python strategy's signals fill at the next open."""
+    if not isinstance(strategy, RulesStrategy):
+        return None
+    return Fills(
+        long_entry=strategy.long.entry_fill,
+        long_exit=strategy.long.exit_fill,
+        short_entry=strategy.short.entry_fill,
+        short_exit=strategy.short.exit_fill,
+    )
+
+
+@dataclass(frozen=True, slots=True, eq=False)
+class Traded:
+    """A run and its metrics, with what a caller needs to read it."""
+
+    result: Run
+    metrics: Metrics
+    market: Market
+    max_trades: int
+    years: float
+
+
+def trade(
+    frame: BarFrame,
+    interval: Interval,
+    profile: TraderProfile,
+    info: SymbolInfo,
+    signals: Signals,
+    strategy: Strategy,
+    settings: Settings,
+    start: int,
+    *,
+    hindsight: bool = False,
+) -> Traded:
+    """``strategy``'s ``signals`` traded on ``frame`` from bar ``start``."""
+    market = build_market(frame, interval, profile, info, strategy.exits.atr_length, start)
+    max_trades = strategy.max_trades or profile.default_max_trades
+    result = run(
+        market,
+        signals,
+        strategy.exits,
+        max_trades,
+        settings,
+        start,
+        fills=fills_of(strategy),
+        hindsight=hindsight,
+    )
+    years = float(frame.time[-1] - frame.time[start]) / YEAR_SECONDS
+    metrics = compute(result.equity, result.trades, result.in_market, years, market.bars_per_year)
+    return Traded(result, metrics, market, max_trades, years)
+
+
+def hold(
+    frame: BarFrame, start: int, settings: Settings, years: float, bars_per_year: float
+) -> tuple[FloatArray, Metrics]:
+    """Buy-and-hold over the same bars: bought at the first open, sold at the last close, a fill's
+    cost on each side; its equity and its metrics (one trade)."""
+    equity = buy_and_hold(frame.open[start:], frame.close[start:], settings.capital, settings.cost)
+    held = Trade(
+        side=1,
+        entry_index=start,
+        entry_price=float(frame.open[start]),
+        exit_index=len(frame) - 1,
+        exit_price=float(frame.close[-1]),
+        reason="end",
+        bars=len(frame) - start,
+        pnl=float(equity[-1] - settings.capital),
+        ret=float(equity[-1] / settings.capital - 1),
+        r_multiple=None,
+        mae=float(frame.low[start:].min() / frame.open[start] - 1),
+        mfe=float(frame.high[start:].max() / frame.open[start] - 1),
+    )
+    in_market = np.ones(len(equity), dtype=np.bool_)
+    return equity, compute(equity, [held], in_market, years, bars_per_year)

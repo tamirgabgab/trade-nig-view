@@ -13,13 +13,8 @@ from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
 
 from app.api.deps import get_claude, get_universe
-from app.assistant.translate import (
-    MODELS,
-    ModelId,
-    TranslateRequest,
-    TranslateResponse,
-    translate,
-)
+from app.assistant.claude import MODELS, ModelId
+from app.assistant.translate import TranslateRequest, TranslateResponse, translate
 from app.data.universe import Universe
 
 if TYPE_CHECKING:

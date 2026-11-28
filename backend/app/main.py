@@ -29,6 +29,7 @@ from app.api import (
     planner,
     quotes,
     regime,
+    research,
     risk,
     scenario,
     scenarios,
@@ -88,7 +89,16 @@ def build_providers(settings: Settings) -> list[DataProvider]:
 def close_stores(app: FastAPI) -> None:
     """Close the connections to ``app.db`` an app opened (a throw-away app, before its data
     directory is deleted)."""
-    for name in ("drawings", "layouts", "watchlists", "scenarios", "strategies", "synthetic"):
+    stores = (
+        "drawings",
+        "layouts",
+        "watchlists",
+        "scenarios",
+        "strategies",
+        "research",
+        "synthetic",
+    )
+    for name in stores:
         getattr(app.state, name).close()
 
 
@@ -144,6 +154,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.watchlists = DocumentStore(app_db, "watchlists", watchlists.WatchlistNotFoundError)
     app.state.scenarios = DocumentStore(app_db, "scenarios", scenarios.ScenarioNotFoundError)
     app.state.strategies = DocumentStore(app_db, "strategies", strategies.StrategyNotFoundError)
+    app.state.research = DocumentStore(app_db, "research", research.ResearchNotFoundError)
     app.state.python_strategies = PythonStrategies(settings.strategies_dir)
     app.state.claude = None
     if settings.anthropic_api_key is not None:
@@ -178,6 +189,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         strategies.router,
         assistant.router,
         backtest.router,
+        research.router,
         simulate.router,
         withdraw.router,
         withdraw_study.router,

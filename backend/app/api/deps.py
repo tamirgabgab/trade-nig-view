@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, cast
 
 from fastapi import Request
 
-from app.assistant.translate import ClaudeNotConfiguredError
+from app.assistant.claude import ClaudeNotConfiguredError
 from app.backtest.python_loader import PythonStrategies
 from app.data.bar_service import BarService
 from app.data.universe import Universe
@@ -68,3 +68,7 @@ def get_claude(request: Request) -> anthropic.Anthropic:
             "and restart the app"
         )
     return client
+
+
+def get_research(request: Request) -> DocumentStore:
+    return cast("DocumentStore", request.app.state.research)

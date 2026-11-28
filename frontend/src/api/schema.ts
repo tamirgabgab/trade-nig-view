@@ -1023,6 +1023,88 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/research/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Research
+         * @description The backtest, then the research around it (module docstring); tens of runs, seconds.
+         */
+        post: operations["run_research_api_research_run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/research/explain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Explain Research
+         * @description Claude's reading of a research's numbers (sent: the numbers and the rules, no bars).
+         */
+        post: operations["explain_research_api_research_explain_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/research": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Research
+         * @description Saved researches, newest first (without their results).
+         */
+        get: operations["list_research_api_research_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/research/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Research Doc */
+        get: operations["get_research_doc_api_research__name__get"];
+        /**
+         * Put Research
+         * @description Create (``revision`` 0) or replace a research; a stale ``revision`` is a 409.
+         */
+        put: operations["put_research_api_research__name__put"];
+        post?: never;
+        /** Delete Research */
+        delete: operations["delete_research_api_research__name__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/planner/simulate": {
         parameters: {
             query?: never;
@@ -1665,6 +1747,20 @@ export interface components {
             /** High */
             high: number;
         };
+        /** CostRow */
+        CostRow: {
+            /**
+             * Cost Pct
+             * @description Per fill, %
+             */
+            cost_pct: number;
+            /** Total Return */
+            total_return: number;
+            /** Cagr */
+            cagr: number | null;
+            /** Trades */
+            trades: number;
+        };
         /** CurvePoint */
         CurvePoint: {
             /** Month */
@@ -2089,6 +2185,30 @@ export interface components {
              * @default 14
              */
             atr_length: number;
+        };
+        /** ExplainRequest */
+        ExplainRequest: {
+            research: components["schemas"]["ResearchResult"];
+            /** Strategy */
+            strategy: components["schemas"]["RulesStrategy"] | components["schemas"]["PythonStrategy"];
+            /**
+             * Model
+             * @default claude-opus-5-5
+             * @enum {string}
+             */
+            model: "claude-opus-5-5" | "claude-sonnet-5-5" | "claude-haiku-5-5";
+            /**
+             * Effort
+             * @default medium
+             * @enum {string}
+             */
+            effort: "low" | "medium" | "high";
+        };
+        /** Explanation */
+        Explanation: {
+            /** Text */
+            text: string;
+            usage: components["schemas"]["Usage"];
         };
         /** FanYear */
         FanYear: {
@@ -3295,6 +3415,28 @@ export interface components {
             cost: number;
             /** Value */
             value: number;
+        };
+        /** Luck */
+        Luck: {
+            /** Copies */
+            copies: number;
+            /** Block Days */
+            block_days: number;
+            /**
+             * Total Return
+             * @description The real run's
+             */
+            total_return: number;
+            /**
+             * Copy Returns
+             * @description Each copy's total return, in seed order
+             */
+            copy_returns: number[];
+            /**
+             * Better Than
+             * @description Share of copies below the real run (ties count half)
+             */
+            better_than: number;
         };
         /** MacroPoint */
         MacroPoint: {
@@ -4583,6 +4725,30 @@ export interface components {
             /** Rules */
             rules: components["schemas"]["RegimeRule"][];
         };
+        /** RegimeRow */
+        RegimeRow: {
+            /**
+             * Regime
+             * @enum {string}
+             */
+            regime: "trend" | "random" | "mean_reversion" | "unknown";
+            /** Trades */
+            trades: number;
+            /** Win Rate */
+            win_rate: number | null;
+            /**
+             * Avg Return
+             * @description Mean net return a trade
+             */
+            avg_return: number | null;
+            /** Pnl */
+            pnl: number;
+            /**
+             * Share Of Bars
+             * @description Of the bars traded, the share in this regime
+             */
+            share_of_bars: number;
+        };
         /** RegimeRule */
         RegimeRule: {
             /** Rule */
@@ -4678,6 +4844,104 @@ export interface components {
          * @enum {string}
          */
         Repayment: "spitzer" | "equal_principal" | "grace" | "balloon";
+        /** ResearchDocument */
+        ResearchDocument: {
+            /** Name */
+            name: string;
+            /** Revision */
+            revision: number;
+            /** Updated At */
+            updated_at: string;
+            research: components["schemas"]["SavedResearch"];
+        };
+        /** ResearchRequest */
+        ResearchRequest: {
+            /** Symbol */
+            symbol: string;
+            /** Strategy */
+            strategy: components["schemas"]["RulesStrategy"] | components["schemas"]["PythonStrategy"];
+            /** @description A decision interval of the profile; null = its default */
+            interval?: components["schemas"]["Interval"] | null;
+            /**
+             * Until
+             * @description Replay cursor (inclusive)
+             */
+            until?: string | null;
+            /**
+             * Start
+             * @description First bar traded (inclusive)
+             */
+            start?: string | null;
+            settings?: components["schemas"]["BacktestSettings"];
+            /**
+             * Symbols
+             * @description The watchlist open in the app: run there too, from cached bars only
+             */
+            symbols?: string[];
+        };
+        /** ResearchResult */
+        ResearchResult: {
+            /** Symbol */
+            symbol: string;
+            /** Interval */
+            interval: string;
+            /**
+             * First
+             * @description First bar traded (as /api/bars gives times)
+             */
+            first: string;
+            /** Last */
+            last: string;
+            /** Bars */
+            bars: number;
+            strategy: components["schemas"]["Metrics"];
+            buy_and_hold: components["schemas"]["Metrics"];
+            /** Years */
+            years: components["schemas"]["YearRow"][];
+            /** Costs */
+            costs: components["schemas"]["CostRow"][];
+            /**
+             * Break Even Cost Pct
+             * @description Per fill, % where the profit is gone; 0: not profitable even without costs; null: still profitable at the highest cost tried
+             */
+            break_even_cost_pct: number | null;
+            /** Variations */
+            variations: components["schemas"]["VariantRow"][];
+            /** Watchlist */
+            watchlist: components["schemas"]["SymbolRow"][];
+            /** Regimes */
+            regimes: components["schemas"]["RegimeRow"][];
+            luck: components["schemas"]["Luck"] | null;
+            /**
+             * Luck Note
+             * @description Why there is no luck check
+             */
+            luck_note: string | null;
+            /** Summary */
+            summary: string;
+        };
+        /** ResearchSummary */
+        ResearchSummary: {
+            /** Name */
+            name: string;
+            /** Revision */
+            revision: number;
+            /** Updated At */
+            updated_at: string;
+            /** Symbol */
+            symbol: string;
+            /** Profile */
+            profile: string;
+        };
+        /** ResearchUpdate */
+        ResearchUpdate: {
+            /**
+             * Revision
+             * @description Revision the client last read; 0 = create
+             */
+            revision: number;
+            research: components["schemas"]["SavedResearch"];
+        };
         /** ResponseInfo */
         ResponseInfo: {
             /** Id */
@@ -5004,6 +5268,13 @@ export interface components {
             x_xirr_real: number[];
             /** Y Xirr Real */
             y_xirr_real: number[];
+        };
+        /** SavedResearch */
+        SavedResearch: {
+            request: components["schemas"]["ResearchRequest"];
+            result: components["schemas"]["ResearchResult"];
+            /** Explanation */
+            explanation?: string | null;
         };
         /**
          * Scenario
@@ -5826,6 +6097,24 @@ export interface components {
              */
             friday_hours?: string | null;
         };
+        /** SymbolRow */
+        SymbolRow: {
+            /** Symbol */
+            symbol: string;
+            /** Total Return */
+            total_return?: number | null;
+            /** Cagr */
+            cagr?: number | null;
+            /** Buy And Hold Cagr */
+            buy_and_hold_cagr?: number | null;
+            /** Trades */
+            trades?: number | null;
+            /**
+             * Note
+             * @description Why the symbol was skipped
+             */
+            note?: string | null;
+        };
         /** SymbolSource */
         SymbolSource: {
             /**
@@ -6357,6 +6646,29 @@ export interface components {
              * @default 0
              */
             own_sd_pct: number;
+        };
+        /** VariantRow */
+        VariantRow: {
+            /**
+             * What
+             * @description The number moved, e.g. 'rsi[0] length' or 'long.entry[0][0] right'
+             */
+            what: string;
+            /** Base */
+            base: number;
+            /** Value */
+            value: number;
+            /**
+             * Change
+             * @description The step, a fraction of the base (-0.5 .. 0.5)
+             */
+            change: number;
+            /** Total Return */
+            total_return: number;
+            /** Cagr */
+            cagr: number | null;
+            /** Trades */
+            trades: number;
         };
         /**
          * VisibleRange
@@ -6996,6 +7308,23 @@ export interface components {
             date: string;
             /** Worth */
             worth: number;
+        };
+        /** YearRow */
+        YearRow: {
+            /** Year */
+            year: number;
+            /**
+             * Strategy
+             * @description Net return of the year
+             */
+            strategy: number;
+            /** Buy And Hold */
+            buy_and_hold: number;
+            /**
+             * Trades
+             * @description Entered in the year
+             */
+            trades: number;
         };
     };
     responses: never;
@@ -8972,6 +9301,218 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["BacktestResponse"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_research_api_research_run_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResearchRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResearchResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    explain_research_api_research_explain_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExplainRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Explanation"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_research_api_research_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResearchSummary"][];
+                };
+            };
+        };
+    };
+    get_research_doc_api_research__name__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResearchDocument"];
+                };
+            };
+            /** @description No research with this name (problem+json) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_research_api_research__name__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResearchUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResearchDocument"];
+                };
+            };
+            /** @description Saved meanwhile elsewhere: reload (problem+json) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_research_api_research__name__delete: {
+        parameters: {
+            query: {
+                /** @description Revision the client last read */
+                revision: number;
+            };
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No research with this name (problem+json) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Saved meanwhile elsewhere: reload (problem+json) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

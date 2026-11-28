@@ -3080,6 +3080,272 @@
         }
       }
     },
+    "/api/research/run": {
+      "post": {
+        "tags": [
+          "research"
+        ],
+        "summary": "Run Research",
+        "description": "The backtest, then the research around it (module docstring); tens of runs, seconds.",
+        "operationId": "run_research_api_research_run_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResearchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResearchResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/research/explain": {
+      "post": {
+        "tags": [
+          "research"
+        ],
+        "summary": "Explain Research",
+        "description": "Claude's reading of a research's numbers (sent: the numbers and the rules, no bars).",
+        "operationId": "explain_research_api_research_explain_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExplainRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Explanation"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/research": {
+      "get": {
+        "tags": [
+          "research"
+        ],
+        "summary": "List Research",
+        "description": "Saved researches, newest first (without their results).",
+        "operationId": "list_research_api_research_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ResearchSummary"
+                  },
+                  "type": "array",
+                  "title": "Response List Research Api Research Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/research/{name}": {
+      "get": {
+        "tags": [
+          "research"
+        ],
+        "summary": "Get Research Doc",
+        "operationId": "get_research_doc_api_research__name__get",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResearchDocument"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No research with this name (problem+json)"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "research"
+        ],
+        "summary": "Put Research",
+        "description": "Create (``revision`` 0) or replace a research; a stale ``revision`` is a 409.",
+        "operationId": "put_research_api_research__name__put",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "title": "Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResearchUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResearchDocument"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Saved meanwhile elsewhere: reload (problem+json)"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "research"
+        ],
+        "summary": "Delete Research",
+        "operationId": "delete_research_api_research__name__delete",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "title": "Name"
+            }
+          },
+          {
+            "name": "revision",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Revision the client last read",
+              "title": "Revision"
+            },
+            "description": "Revision the client last read"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No research with this name (problem+json)"
+          },
+          "409": {
+            "description": "Saved meanwhile elsewhere: reload (problem+json)"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/planner/simulate": {
       "post": {
         "tags": [
@@ -4512,6 +4778,42 @@
         "title": "CorrelationOut",
         "description": "Between the yearly returns of the dwelling index and of the mix, in shekels."
       },
+      "CostRow": {
+        "properties": {
+          "cost_pct": {
+            "type": "number",
+            "title": "Cost Pct",
+            "description": "Per fill, %"
+          },
+          "total_return": {
+            "type": "number",
+            "title": "Total Return"
+          },
+          "cagr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cagr"
+          },
+          "trades": {
+            "type": "integer",
+            "title": "Trades"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cost_pct",
+          "total_return",
+          "cagr",
+          "trades"
+        ],
+        "title": "CostRow"
+      },
       "CurvePoint": {
         "properties": {
           "month": {
@@ -5425,6 +5727,74 @@
         "additionalProperties": false,
         "type": "object",
         "title": "Exits"
+      },
+      "ExplainRequest": {
+        "properties": {
+          "research": {
+            "$ref": "#/components/schemas/ResearchResult"
+          },
+          "strategy": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/RulesStrategy"
+              },
+              {
+                "$ref": "#/components/schemas/PythonStrategy"
+              }
+            ],
+            "title": "Strategy",
+            "discriminator": {
+              "propertyName": "kind",
+              "mapping": {
+                "python": "#/components/schemas/PythonStrategy",
+                "rules": "#/components/schemas/RulesStrategy"
+              }
+            }
+          },
+          "model": {
+            "type": "string",
+            "enum": [
+              "claude-opus-5-5",
+              "claude-sonnet-5-5",
+              "claude-haiku-5-5"
+            ],
+            "title": "Model",
+            "default": "claude-opus-5-5"
+          },
+          "effort": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "title": "Effort",
+            "default": "medium"
+          }
+        },
+        "type": "object",
+        "required": [
+          "research",
+          "strategy"
+        ],
+        "title": "ExplainRequest"
+      },
+      "Explanation": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "usage": {
+            "$ref": "#/components/schemas/Usage"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "usage"
+        ],
+        "title": "Explanation"
       },
       "FanYear": {
         "properties": {
@@ -7897,6 +8267,45 @@
           "value"
         ],
         "title": "LotOut"
+      },
+      "Luck": {
+        "properties": {
+          "copies": {
+            "type": "integer",
+            "title": "Copies"
+          },
+          "block_days": {
+            "type": "integer",
+            "title": "Block Days"
+          },
+          "total_return": {
+            "type": "number",
+            "title": "Total Return",
+            "description": "The real run's"
+          },
+          "copy_returns": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Copy Returns",
+            "description": "Each copy's total return, in seed order"
+          },
+          "better_than": {
+            "type": "number",
+            "title": "Better Than",
+            "description": "Share of copies below the real run (ties count half)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "copies",
+          "block_days",
+          "total_return",
+          "copy_returns",
+          "better_than"
+        ],
+        "title": "Luck"
       },
       "MacroPoint": {
         "properties": {
@@ -10758,6 +11167,66 @@
         ],
         "title": "RegimeResponse"
       },
+      "RegimeRow": {
+        "properties": {
+          "regime": {
+            "type": "string",
+            "enum": [
+              "trend",
+              "random",
+              "mean_reversion",
+              "unknown"
+            ],
+            "title": "Regime"
+          },
+          "trades": {
+            "type": "integer",
+            "title": "Trades"
+          },
+          "win_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Win Rate"
+          },
+          "avg_return": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Return",
+            "description": "Mean net return a trade"
+          },
+          "pnl": {
+            "type": "number",
+            "title": "Pnl"
+          },
+          "share_of_bars": {
+            "type": "number",
+            "title": "Share Of Bars",
+            "description": "Of the bars traded, the share in this regime"
+          }
+        },
+        "type": "object",
+        "required": [
+          "regime",
+          "trades",
+          "win_rate",
+          "avg_return",
+          "pnl",
+          "share_of_bars"
+        ],
+        "title": "RegimeRow"
+      },
       "RegimeRule": {
         "properties": {
           "rule": {
@@ -10938,6 +11407,294 @@
           "balloon"
         ],
         "title": "Repayment"
+      },
+      "ResearchDocument": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "updated_at": {
+            "type": "string",
+            "title": "Updated At"
+          },
+          "research": {
+            "$ref": "#/components/schemas/SavedResearch"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "revision",
+          "updated_at",
+          "research"
+        ],
+        "title": "ResearchDocument"
+      },
+      "ResearchRequest": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Symbol"
+          },
+          "strategy": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/RulesStrategy"
+              },
+              {
+                "$ref": "#/components/schemas/PythonStrategy"
+              }
+            ],
+            "title": "Strategy",
+            "discriminator": {
+              "propertyName": "kind",
+              "mapping": {
+                "python": "#/components/schemas/PythonStrategy",
+                "rules": "#/components/schemas/RulesStrategy"
+              }
+            }
+          },
+          "interval": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Interval"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A decision interval of the profile; null = its default"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Until",
+            "description": "Replay cursor (inclusive)"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start",
+            "description": "First bar traded (inclusive)"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/BacktestSettings"
+          },
+          "symbols": {
+            "items": {
+              "type": "string",
+              "maxLength": 20,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Symbols",
+            "description": "The watchlist open in the app: run there too, from cached bars only"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "strategy"
+        ],
+        "title": "ResearchRequest"
+      },
+      "ResearchResult": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "interval": {
+            "type": "string",
+            "title": "Interval"
+          },
+          "first": {
+            "type": "string",
+            "title": "First",
+            "description": "First bar traded (as /api/bars gives times)"
+          },
+          "last": {
+            "type": "string",
+            "title": "Last"
+          },
+          "bars": {
+            "type": "integer",
+            "title": "Bars"
+          },
+          "strategy": {
+            "$ref": "#/components/schemas/Metrics"
+          },
+          "buy_and_hold": {
+            "$ref": "#/components/schemas/Metrics"
+          },
+          "years": {
+            "items": {
+              "$ref": "#/components/schemas/YearRow"
+            },
+            "type": "array",
+            "title": "Years"
+          },
+          "costs": {
+            "items": {
+              "$ref": "#/components/schemas/CostRow"
+            },
+            "type": "array",
+            "title": "Costs"
+          },
+          "break_even_cost_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Break Even Cost Pct",
+            "description": "Per fill, % where the profit is gone; 0: not profitable even without costs; null: still profitable at the highest cost tried"
+          },
+          "variations": {
+            "items": {
+              "$ref": "#/components/schemas/VariantRow"
+            },
+            "type": "array",
+            "title": "Variations"
+          },
+          "watchlist": {
+            "items": {
+              "$ref": "#/components/schemas/SymbolRow"
+            },
+            "type": "array",
+            "title": "Watchlist"
+          },
+          "regimes": {
+            "items": {
+              "$ref": "#/components/schemas/RegimeRow"
+            },
+            "type": "array",
+            "title": "Regimes"
+          },
+          "luck": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Luck"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "luck_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Luck Note",
+            "description": "Why there is no luck check"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "interval",
+          "first",
+          "last",
+          "bars",
+          "strategy",
+          "buy_and_hold",
+          "years",
+          "costs",
+          "break_even_cost_pct",
+          "variations",
+          "watchlist",
+          "regimes",
+          "luck",
+          "luck_note",
+          "summary"
+        ],
+        "title": "ResearchResult"
+      },
+      "ResearchSummary": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "updated_at": {
+            "type": "string",
+            "title": "Updated At"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "profile": {
+            "type": "string",
+            "title": "Profile"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "revision",
+          "updated_at",
+          "symbol",
+          "profile"
+        ],
+        "title": "ResearchSummary"
+      },
+      "ResearchUpdate": {
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Revision",
+            "description": "Revision the client last read; 0 = create"
+          },
+          "research": {
+            "$ref": "#/components/schemas/SavedResearch"
+          }
+        },
+        "type": "object",
+        "required": [
+          "revision",
+          "research"
+        ],
+        "title": "ResearchUpdate"
       },
       "ResponseInfo": {
         "properties": {
@@ -11634,6 +12391,33 @@
         ],
         "title": "Samples",
         "description": "The end values of every world, x and y world by world."
+      },
+      "SavedResearch": {
+        "properties": {
+          "request": {
+            "$ref": "#/components/schemas/ResearchRequest"
+          },
+          "result": {
+            "$ref": "#/components/schemas/ResearchResult"
+          },
+          "explanation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Explanation"
+          }
+        },
+        "type": "object",
+        "required": [
+          "request",
+          "result"
+        ],
+        "title": "SavedResearch"
       },
       "Scenario": {
         "type": "string",
@@ -13449,6 +14233,75 @@
         "title": "SymbolInfo",
         "description": "One tradable or reference instrument."
       },
+      "SymbolRow": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "total_return": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Return"
+          },
+          "cagr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cagr"
+          },
+          "buy_and_hold_cagr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buy And Hold Cagr"
+          },
+          "trades": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trades"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note",
+            "description": "Why the symbol was skipped"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol"
+        ],
+        "title": "SymbolRow"
+      },
       "SymbolSource": {
         "properties": {
           "kind": {
@@ -14602,6 +15455,58 @@
         },
         "type": "object",
         "title": "ValueIn"
+      },
+      "VariantRow": {
+        "properties": {
+          "what": {
+            "type": "string",
+            "title": "What",
+            "description": "The number moved, e.g. 'rsi[0] length' or 'long.entry[0][0] right'"
+          },
+          "base": {
+            "type": "number",
+            "title": "Base"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "change": {
+            "type": "number",
+            "title": "Change",
+            "description": "The step, a fraction of the base (-0.5 .. 0.5)"
+          },
+          "total_return": {
+            "type": "number",
+            "title": "Total Return"
+          },
+          "cagr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cagr"
+          },
+          "trades": {
+            "type": "integer",
+            "title": "Trades"
+          }
+        },
+        "type": "object",
+        "required": [
+          "what",
+          "base",
+          "value",
+          "change",
+          "total_return",
+          "cagr",
+          "trades"
+        ],
+        "title": "VariantRow"
       },
       "VisibleRange": {
         "properties": {
@@ -16035,6 +16940,36 @@
           "worth"
         ],
         "title": "WorthPoint"
+      },
+      "YearRow": {
+        "properties": {
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "strategy": {
+            "type": "number",
+            "title": "Strategy",
+            "description": "Net return of the year"
+          },
+          "buy_and_hold": {
+            "type": "number",
+            "title": "Buy And Hold"
+          },
+          "trades": {
+            "type": "integer",
+            "title": "Trades",
+            "description": "Entered in the year"
+          }
+        },
+        "type": "object",
+        "required": [
+          "year",
+          "strategy",
+          "buy_and_hold",
+          "trades"
+        ],
+        "title": "YearRow"
       }
     }
   }

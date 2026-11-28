@@ -23,7 +23,7 @@ from app.backtest.strategy import PythonStrategy, RulesStrategy, Strategy
 from app.data.bar_service import BarService, BarsResult
 from app.errors import ChartLabError
 from app.indicators.registry import ParamValue
-from app.models.bars import BarFrame, IntArray, Interval, ts_to_iso_dates
+from app.models.bars import IntArray, Interval, ts_to_iso_dates
 from app.models.layouts import DocumentName
 from app.storage.documents import SCHEMA_VERSION, Document, DocumentStore
 
@@ -247,10 +247,21 @@ class Evaluated:
     interval: Interval
     profile: TraderProfile
     signals: Signals
+    source: IndicatorSource  # reused by a research's variations (C2): its context bars are kept
 
 
-def evaluate(body: SignalsRequest, service: BarService, files: PythonStrategies) -> Evaluated:
-    """The signals of ``body.strategy`` on ``body.symbol`` (shared with ``/backtest``)."""
+def signals_of(strategy: Strategy, source: IndicatorSource, files: PythonStrategies) -> Signals:
+    """A rules strategy's or a Python file's signals on ``source``'s decision bars."""
+    if isinstance(strategy, RulesStrategy):
+        return rule_signals(strategy, source)
+    return python_signals(files.load(strategy.module), strategy.params, source)
+
+
+def evaluate(
+    body: SignalsRequest, service: BarService, files: PythonStrategies, *, cached_only: bool = False
+) -> Evaluated:
+    """The signals of ``body.strategy`` on ``body.symbol`` (shared with ``/backtest``);
+    ``cached_only``: from cached bars, never downloaded (a research's watchlist runs)."""
     strategy = body.strategy
     profile = PROFILES[strategy.profile]
     interval = body.interval or profile.decision_intervals[0]
@@ -262,18 +273,18 @@ def evaluate(body: SignalsRequest, service: BarService, files: PythonStrategies)
     # A rules strategy's context intervals are the profile's (validated), each longer than or equal
     # to its decision intervals (tested); an equal one is the decision bars (1M context, 1M bars).
     context = profile.context_for(interval)
-    result = service.get_bars(body.symbol, interval, until=body.until, limit=HISTORY_LIMIT)
 
-    def context_bars(iv: Interval) -> BarFrame:
-        return service.get_bars(body.symbol, iv, until=body.until, limit=HISTORY_LIMIT).frame
+    def bars(iv: Interval) -> BarsResult:
+        return service.get_bars(
+            body.symbol, iv, until=body.until, limit=HISTORY_LIMIT, cached_only=cached_only
+        )
 
-    source = IndicatorSource(result.frame, interval, context_bars, context, result.symbol)
-    signals = (
-        rule_signals(strategy, source)
-        if isinstance(strategy, RulesStrategy)
-        else python_signals(files.load(strategy.module), strategy.params, source)
+    result = bars(interval)
+
+    source = IndicatorSource(
+        result.frame, interval, lambda iv: bars(iv).frame, context, result.symbol
     )
-    return Evaluated(result, interval, profile, signals)
+    return Evaluated(result, interval, profile, signals_of(strategy, source, files), source)
 
 
 def bar_times(times: IntArray, interval: Interval) -> Times:

@@ -249,15 +249,25 @@ class BarService:
 
     # ------------------------------------------------------------------ cached history
 
-    def daily(self, info: SymbolInfo) -> CachedBars:
+    def daily(self, info: SymbolInfo, *, cached_only: bool = False) -> CachedBars:
         """Return the cached daily history, downloading or refreshing it when needed."""
-        return self.history(info, Interval.D1)
+        return self.history(info, Interval.D1, cached_only=cached_only)
 
-    def history(self, info: SymbolInfo, base: Interval) -> CachedBars:
+    def history(self, info: SymbolInfo, base: Interval, *, cached_only: bool = False) -> CachedBars:
+        """``cached_only``: what the cache holds, never downloaded (a research's watchlist runs)."""
         if base not in BASE_INTERVALS:
             raise ValueError(f"{base} is not a base interval")
         if is_synthetic(info):
             return self._synthetic_history(info, base)
+        if cached_only:
+            coverage = self._cache.coverage(info.symbol, base)
+            if coverage is None:
+                raise DataUnavailableError(f"No cached {base} bars for {info.symbol}")
+            age = self._clock() - coverage.fetched_at
+            ttl = self._ttl_s.get(base, self._refresh_ttl_s)
+            frame = self._cache.read(info.symbol, base)
+            stale = age >= ttl
+            return CachedBars(frame, coverage.source, stale=stale, fetched_at=coverage.fetched_at)
         with self._lock_for(f"{info.symbol}|{base}"):
             return self._ensure(info, base)
 
@@ -411,6 +421,7 @@ class BarService:
         limit: int = 5000,
         before: int | None = None,
         transform: Transform = Transform.NONE,
+        cached_only: bool = False,
     ) -> BarsResult:
         """Bars for the API. ``until`` (replay cursor) is applied before anything else.
 
@@ -421,9 +432,9 @@ class BarService:
         info = self.resolve(symbol)
         if interval.is_intraday:
             return self._intraday_bars(
-                info, interval, adjusted, start, end, until, limit, before, transform
+                info, interval, adjusted, start, end, until, limit, before, transform, cached_only
             )
-        daily = self.daily(info)
+        daily = self.daily(info, cached_only=cached_only)
         frame = daily.frame
         if until is not None:
             frame = frame.take(frame.time <= date_to_ts(until))
@@ -457,8 +468,9 @@ class BarService:
         limit: int,
         before: int | None,
         transform: Transform,
+        cached_only: bool,
     ) -> BarsResult:
-        base = self.history(info, interval.base)
+        base = self.history(info, interval.base, cached_only=cached_only)
         frame = base.frame
         warnings = list(base.warnings)
         sessions = session_days(frame.time, info.timezone, info.session_start_minutes)
@@ -467,7 +479,7 @@ class BarService:
             frame, sessions = frame.take(keep), sessions[keep]
         applied = False
         if adjusted:
-            frame, applied = self._adjust_intraday(info, frame, sessions, warnings)
+            frame, applied = self._adjust_intraday(info, frame, sessions, warnings, cached_only)
         frame_sessions = sessions
         if interval is not interval.base:
             offsets = session_offsets(frame.time, info.timezone, info.session_start_minutes)
@@ -492,14 +504,19 @@ class BarService:
         )
 
     def _adjust_intraday(
-        self, info: SymbolInfo, frame: BarFrame, sessions: IntArray, warnings: list[str]
+        self,
+        info: SymbolInfo,
+        frame: BarFrame,
+        sessions: IntArray,
+        warnings: list[str],
+        cached_only: bool = False,
     ) -> tuple[BarFrame, bool]:
         """Dividend-adjust intraday bars with their session's daily factor (returns whether
         applied)."""
         if info.type not in DIVIDEND_TYPES:
             return frame, True  # no dividends: adjusted == raw
         try:
-            daily = self.daily(info).frame
+            daily = self.daily(info, cached_only=cached_only).frame
         except DataUnavailableError as exc:
             warnings.append(f"Dividend adjustment skipped (no daily bars): {exc.detail}")
             return frame, False

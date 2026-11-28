@@ -291,3 +291,14 @@ closes from the exchange calendar (B3), which removes B1's guess at the next ope
 2. A correction continues the same conversation (kept in the open tab only).
 3. The effort is chosen in the tab (low, medium or high; medium by default).
 4. Each answer shows its tokens and an estimated cost.
+
+## The user's answers before C2 (2026-11-28)
+1. Research runs from a Research button after a backtest (a backtest alone stays fast).
+2. Variations: each number of the rules one at a time, at ±10 %, ±25 % and ±50 % (six a number); all counted.
+3. The luck check runs on 50 shuffled copies of the symbol.
+4. The watchlist runs use the watchlist open in the app, cached bars only.
+5. Claude's explanation of a research is in English (the template summary too, as the whole UI).
+6. Costs: 0, the backtest's cost, twice and four times it.
+7. A research is saved in a list of its own (with a copy of its strategy and settings), the list C3 builds on.
+8. The Day profile (minute bars) skips the luck check with a note: the shuffled copies are daily.
+

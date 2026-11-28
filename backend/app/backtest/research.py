@@ -1,0 +1,390 @@
+r"""Research in depth on one backtest (P4 C2, ADR 0040): the pure parts.
+
+The API (``app.api.research``) runs the engine many times; here are the pieces that need no bars:
+
+* **Years:** a calendar year's return :math:`E_{\text{last}(y)} / E_{\text{last}(y-1)} - 1`, from
+  the equity at the year's last close and at the previous year's (the first equity for the first
+  year), for the strategy and for buy-and-hold; trades counted in the year they were entered.
+* **Break-even cost:** along the costs tried (ascending), where the total return first falls to
+  zero, linearly between the two costs around it.
+* **Variations:** every number of the strategy (an indicator's ``int``/``float`` parameter, a
+  threshold of ``gt``/``lt``/``crosses_*``, an exit level, the time stop, the trade cap, a Python
+  file's parameters) moved by each of ``STEPS`` one at a time, rounded for integers, clamped to the
+  parameter's range; a value equal to one already tried is not run again. Each one is counted.
+* **Regimes:** each trade under the market regime (``regime`` indicator: +1 trend, 0 random, -1
+  mean reversion) at the bar its entry was decided on (the bar before the fill): what was known.
+* **Luck:** the share of shuffled copies (ADR 0034) whose total return is below the real one (a
+  tie counts half).
+* **Summary:** the template sentences, from the numbers only (the past tense, no promise).
+"""
+
+from __future__ import annotations
+
+import math
+import statistics
+from collections.abc import Iterator, Mapping, Sequence
+from dataclasses import dataclass
+from typing import Any, Literal
+
+import numpy as np
+from pydantic import BaseModel, Field
+
+from app.indicators.catalog import get_spec
+from app.indicators.registry import ParamSpec, ParamValue, resolve_params
+from app.models.bars import FloatArray, IntArray
+
+from .engine import Trade
+from .metrics import Metrics
+from .strategy import RulesStrategy, Strategy
+
+#: Each number of the strategy is moved by these fractions, one at a time (the user, 2026-11-28).
+STEPS = (-0.5, -0.25, -0.1, 0.1, 0.25, 0.5)
+#: Shuffled copies of the symbol for the luck check, and their block length in days (K3).
+COPIES = 50
+BLOCK_DAYS = 21
+#: The cost multiples tried: none, the run's own, twice and four times it.
+COST_MULTIPLES = (0.0, 1.0, 2.0, 4.0)
+
+Regime = Literal["trend", "random", "mean_reversion", "unknown"]
+_REGIMES: dict[float, Regime] = {1.0: "trend", 0.0: "random", -1.0: "mean_reversion"}
+
+
+class YearRow(BaseModel):
+    year: int
+    strategy: float = Field(description="Net return of the year")
+    buy_and_hold: float
+    trades: int = Field(description="Entered in the year")
+
+
+class CostRow(BaseModel):
+    cost_pct: float = Field(description="Per fill, %")
+    total_return: float
+    cagr: float | None
+    trades: int
+
+
+class VariantRow(BaseModel):
+    what: str = Field(
+        description="The number moved, e.g. 'rsi[0] length' or 'long.entry[0][0] right'"
+    )
+    base: float
+    value: float
+    change: float = Field(description="The step, a fraction of the base (-0.5 .. 0.5)")
+    total_return: float
+    cagr: float | None
+    trades: int
+
+
+class SymbolRow(BaseModel):
+    symbol: str
+    total_return: float | None = None
+    cagr: float | None = None
+    buy_and_hold_cagr: float | None = None
+    trades: int | None = None
+    note: str | None = Field(default=None, description="Why the symbol was skipped")
+
+
+class RegimeRow(BaseModel):
+    regime: Regime
+    trades: int
+    win_rate: float | None
+    avg_return: float | None = Field(description="Mean net return a trade")
+    pnl: float
+    share_of_bars: float = Field(description="Of the bars traded, the share in this regime")
+
+
+class Luck(BaseModel):
+    copies: int
+    block_days: int
+    total_return: float = Field(description="The real run's")
+    copy_returns: list[float] = Field(description="Each copy's total return, in seed order")
+    better_than: float = Field(description="Share of copies below the real run (ties count half)")
+
+
+class ResearchResult(BaseModel):
+    symbol: str
+    interval: str
+    first: str = Field(description="First bar traded (as /api/bars gives times)")
+    last: str
+    bars: int
+    strategy: Metrics
+    buy_and_hold: Metrics
+    years: list[YearRow]
+    costs: list[CostRow]
+    break_even_cost_pct: float | None = Field(
+        description="Per fill, % where the profit is gone; 0: not profitable even without costs; "
+        "null: still profitable at the highest cost tried"
+    )
+    variations: list[VariantRow]
+    watchlist: list[SymbolRow]
+    regimes: list[RegimeRow]
+    luck: Luck | None
+    luck_note: str | None = Field(description="Why there is no luck check")
+    summary: str
+
+
+# --- Years ----------------------------------------------------------------------------------------
+
+
+def by_year(
+    days: IntArray, equity: FloatArray, hold: FloatArray, entries: Sequence[int]
+) -> list[YearRow]:
+    """``days``: the day number of each bar traded (``equity`` and ``hold`` at its close);
+    ``entries``: the position of each trade's entry bar among them."""
+    years = days.astype("datetime64[D]").astype("datetime64[Y]").astype(np.int64) + 1970
+    entered = years[np.asarray(entries, dtype=np.int64)] if len(entries) else years[:0]
+    rows: list[YearRow] = []
+    before = 0  # the index of the anchor: the previous year's last bar (the first bar at first)
+    for y in np.unique(years).tolist():
+        last = int(np.flatnonzero(years == y)[-1])
+        rows.append(
+            YearRow(
+                year=int(y),
+                strategy=float(equity[last] / equity[before] - 1),
+                buy_and_hold=float(hold[last] / hold[before] - 1),
+                trades=int(np.count_nonzero(entered == y)),
+            )
+        )
+        before = last
+    return rows
+
+
+# --- Costs ----------------------------------------------------------------------------------------
+
+
+def break_even(costs: Sequence[float], returns: Sequence[float]) -> float | None:
+    """The cost (as ``costs``, ascending) where the total return reaches zero; 0 when it is not
+    positive even at the lowest cost; ``None`` when it stays positive at the highest."""
+    if returns[0] <= 0:
+        return 0.0
+    for c0, c1, r0, r1 in zip(costs, costs[1:], returns, returns[1:], strict=False):
+        if r0 > 0 >= r1:
+            return c0 + (c1 - c0) * r0 / (r0 - r1)
+    return None
+
+
+# --- Variations -----------------------------------------------------------------------------------
+
+
+Number = tuple[str, float, bool, float | None, float | None, tuple[str | int, ...]]
+"""(what, base, integer, low, high, the path to it in the strategy's JSON)."""
+
+#: Operators whose number is a threshold; ``eq`` and ``in`` compare whole numbers (the calendar).
+THRESHOLD_OPS = ("gt", "lt", "crosses_above", "crosses_below")
+
+
+@dataclass(frozen=True, slots=True)
+class Variant:
+    what: str
+    base: float
+    value: float
+    change: float
+    strategy: Strategy
+
+
+def _steps(
+    base: float, integer: bool, low: float | None, high: float | None
+) -> Iterator[tuple[float, float]]:
+    """(step, value) for each step that gives a value not tried yet, inside [low, high]."""
+    seen = {base}
+    for step in STEPS:
+        value = base * (1 + step)
+        if integer:
+            value = float(round(value))
+        if low is not None:
+            value = max(value, low)
+        if high is not None:
+            value = min(value, high)
+        if value not in seen:
+            seen.add(value)
+            yield step, value
+
+
+def _numeric(p: ParamSpec, params: Mapping[str, ParamValue]) -> float | None:
+    """A parameter's number, when it is one and it applies (its switch, if any, is on)."""
+    if p.type not in ("int", "float"):
+        return None
+    if p.requires is not None and params.get(p.requires) in (False, "none"):
+        return None
+    value = params.get(p.name, p.default)
+    return None if isinstance(value, bool | str) else float(value)
+
+
+def _rule_numbers(strategy: RulesStrategy) -> Iterator[Number]:
+    """A rules strategy's indicator parameters and thresholds."""
+    for i, ind in enumerate(strategy.indicators):
+        spec = get_spec(ind.id)
+        params = resolve_params(spec, ind.params)
+        for p in spec.params:
+            base = _numeric(p, params)
+            if base is not None:
+                path = ("indicators", i, "params", p.name)
+                yield f"{ind.id}[{i}] {p.name}", base, p.type == "int", p.min, p.max, path
+    groups = [
+        (f"{side}.{part}", (side, part), getattr(getattr(strategy, side), part))
+        for side in ("long", "short")
+        for part in ("entry", "exit")
+    ]
+    for label, prefix, gs in [*groups, ("filters", ("filters",), strategy.filters)]:
+        for g, group in enumerate(gs):
+            for c, cond in enumerate(group):
+                if cond.op not in THRESHOLD_OPS:
+                    continue
+                for name, operand in (("left", cond.left), ("right", cond.right)):
+                    if operand.value:  # a zero (MACD above 0) has no fraction to move by
+                        where = (*prefix, g, c, name, "value")
+                        yield f"{label}[{g}][{c}] {name}", operand.value, False, None, None, where
+
+
+def _numbers(
+    strategy: Strategy, default_max_trades: int, python_params: Sequence[ParamSpec]
+) -> Iterator[Number]:
+    """Every number of ``strategy`` a variation may move."""
+    if isinstance(strategy, RulesStrategy):
+        yield from _rule_numbers(strategy)
+    else:
+        for p in python_params:
+            base = _numeric(p, strategy.params)
+            if base is not None:
+                path = ("params", p.name)
+                yield f"{strategy.module} {p.name}", base, p.type == "int", p.min, p.max, path
+    for name in ("stop", "target", "trailing"):
+        level = getattr(strategy.exits, name)
+        if level is not None:
+            yield f"exits.{name}", level.value, False, 1e-9, 1000.0, ("exits", name, "value")
+    if strategy.exits.time_stop_bars is not None:
+        path = ("exits", "time_stop_bars")
+        yield "exits.time_stop_bars", strategy.exits.time_stop_bars, True, 1, 10_000, path
+    cap = strategy.max_trades or default_max_trades
+    yield "max_trades", cap, True, 1, 10_000, ("max_trades",)
+
+
+def variants(
+    strategy: Strategy, default_max_trades: int, python_params: Sequence[ParamSpec] = ()
+) -> list[Variant]:
+    """Every number of ``strategy`` moved by each step, one at a time (module docstring)."""
+    out: list[Variant] = []
+    for what, base, integer, low, high, path in _numbers(
+        strategy, default_max_trades, python_params
+    ):
+        for step, value in _steps(base, integer, low, high):
+            changed: dict[str, Any] = strategy.model_dump(mode="json")
+            node: Any = changed
+            for key in path[:-1]:
+                node = node[key]
+            node[path[-1]] = int(value) if integer else value
+            out.append(Variant(what, base, value, step, type(strategy).model_validate(changed)))
+    return out
+
+
+# --- Regimes and luck -----------------------------------------------------------------------------
+
+
+def by_regime(regime: FloatArray, start: int, trades: Sequence[Trade]) -> list[RegimeRow]:
+    """Trades by the regime at the bar their entry was decided on; ``regime`` on all the bars,
+    the bars traded from ``start``."""
+
+    def label(x: float) -> Regime:
+        return "unknown" if math.isnan(x) else _REGIMES.get(float(np.sign(x)), "unknown")
+
+    traded = [label(float(x)) for x in regime[start:]]
+    rows: list[RegimeRow] = []
+    for name in ("trend", "random", "mean_reversion", "unknown"):
+        mine = [t for t in trades if label(float(regime[max(t.entry_index - 1, 0)])) == name]
+        share = traded.count(name) / len(traded) if traded else 0.0
+        if not mine and share == 0:
+            continue
+        rets = [t.ret for t in mine]
+        rows.append(
+            RegimeRow(
+                regime=name,
+                trades=len(mine),
+                win_rate=sum(r > 0 for r in rets) / len(rets) if rets else None,
+                avg_return=statistics.fmean(rets) if rets else None,
+                pnl=sum(t.pnl for t in mine),
+                share_of_bars=share,
+            )
+        )
+    return rows
+
+
+def luck(real: float, copies: Sequence[float]) -> Luck:
+    """The real total return against the copies' (a tie counts half)."""
+    below = sum(c < real for c in copies) + 0.5 * sum(c == real for c in copies)
+    return Luck(
+        copies=len(copies),
+        block_days=BLOCK_DAYS,
+        total_return=real,
+        copy_returns=list(copies),
+        better_than=below / len(copies),
+    )
+
+
+# --- The summary ----------------------------------------------------------------------------------
+
+
+def _pct(x: float | None) -> str:
+    return "n/a" if x is None else f"{x * 100:.1f}%"
+
+
+def summary(r: ResearchResult, cost_pct: float) -> str:
+    """The template: the past tense, numbers only, never a promise (the user, 2026-11-28)."""
+    s, h = r.strategy, r.buy_and_hold
+    out = [
+        f"From {r.first} to {r.last} ({r.bars} {r.interval} bars), net of {cost_pct:g}% a fill: "
+        f"net annual return {_pct(s.cagr)} ({_pct(s.total_return)} in all) against "
+        f"{_pct(h.cagr)} for buy-and-hold, over {s.trades} trades, with a deepest fall of "
+        f"{_pct(s.max_drawdown)}."
+    ]
+    if r.years:
+        up = sum(y.strategy > 0 for y in r.years)
+        beat = sum(y.strategy > y.buy_and_hold for y in r.years)
+        out.append(
+            f"It made money in {up} of {len(r.years)} calendar years and beat buy-and-hold "
+            f"in {beat}."
+        )
+    top = r.costs[-1].cost_pct if r.costs else cost_pct
+    if r.break_even_cost_pct is None:
+        out.append(f"It stayed profitable up to {top:g}% a fill, the highest cost tried.")
+    elif r.break_even_cost_pct == 0:
+        out.append("It was not profitable even without costs.")
+    else:
+        out.append(f"Its profit was gone at about {r.break_even_cost_pct:.3f}% a fill.")
+    if r.variations:
+        returns = [v.total_return for v in r.variations]
+        better = sum(x > s.total_return for x in returns)
+        out.append(
+            f"{len(returns)} variations were tried (each number moved by 10%, 25% and 50%): "
+            f"{better} did better than this one; their median total return was "
+            f"{_pct(statistics.median(returns))}."
+        )
+    ran = [w for w in r.watchlist if w.note is None]
+    if ran:
+        beat = sum(
+            (w.cagr or -1.0) > (w.buy_and_hold_cagr if w.buy_and_hold_cagr is not None else -1.0)
+            for w in ran
+        )
+        skipped = len(r.watchlist) - len(ran)
+        out.append(
+            f"On the watchlist it beat buy-and-hold on {beat} of {len(ran)} other symbols"
+            + (f" ({skipped} skipped: no cached bars)." if skipped else ".")
+        )
+    if r.regimes:
+        parts = [f"{x.regime.replace('_', ' ')} {x.trades} trade{'' if x.trades == 1 else 's'}, "
+            f"{_pct(x.avg_return)} a trade"
+                 for x in r.regimes if x.trades]  # fmt: skip
+        if parts:
+            out.append("By the regime when entering: " + "; ".join(parts) + ".")
+    if r.luck is not None:
+        out.append(
+            f"Its total return beat {r.luck.better_than * 100:.0f}% of {r.luck.copies} shuffled "
+            f"copies of {r.symbol} (the same daily bars in another order, {r.luck.block_days}-day "
+            "blocks)."
+        )
+    elif r.luck_note:
+        out.append(r.luck_note)
+    out.append(
+        "These are past results. Walk-forward testing and the corrections for the variations "
+        "tried come with B4."
+    )
+    return " ".join(out)

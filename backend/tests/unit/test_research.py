@@ -1,0 +1,299 @@
+"""Research in depth (C2, ADR 0040): hand vectors for the pure parts, and the luck check
+calibrated on random walks (where the real path is just one more shuffle, so its rank is
+uniform)."""
+
+from __future__ import annotations
+
+import statistics
+from datetime import date
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from app.analysis.synthetic import Scenario, synthetic_bars
+from app.api.strategies import signals_of
+from app.backtest import research as rs
+from app.backtest.engine import Settings, Trade
+from app.backtest.metrics import Metrics
+from app.backtest.profiles import PROFILES, ProfileId
+from app.backtest.python_loader import PythonStrategies
+from app.backtest.runs import trade
+from app.backtest.signals import IndicatorSource
+from app.backtest.strategy import PythonStrategy, RulesStrategy
+from app.data.resample import resample
+from app.data.synthetic_shuffle import shuffled
+from app.models.bars import BarFrame, Interval, date_to_ts
+from app.models.symbols import SymbolInfo
+
+REPO = Path(__file__).resolve().parents[3]
+
+
+def _days(*ds: date) -> np.ndarray:
+    return np.array([date_to_ts(d) // 86_400 for d in ds], dtype=np.int64)
+
+
+def _trade(entry: int, ret: float, pnl: float) -> Trade:
+    return Trade(
+        side=1,
+        entry_index=entry,
+        entry_price=1.0,
+        exit_index=entry + 1,
+        exit_price=1.0,
+        reason="exit",
+        bars=1,
+        pnl=pnl,
+        ret=ret,
+        r_multiple=None,
+        mae=0.0,
+        mfe=0.0,
+    )
+
+
+RSI = RulesStrategy.model_validate(
+    {
+        "profile": "position",
+        "indicators": [{"id": "rsi", "params": {"length": 14}}],
+        "long": {
+            "entry": [
+                [{"left": {"indicator": 0, "output": "rsi"}, "op": "lt", "right": {"value": 30}}]
+            ],
+            "exit": [
+                [{"left": {"indicator": 0, "output": "rsi"}, "op": "gt", "right": {"value": 0}}]
+            ],
+        },
+        "exits": {"stop": {"kind": "percent", "value": 8}},
+    }
+)
+
+
+def test_years_from_the_previous_years_last_close() -> None:
+    days = _days(
+        date(2020, 12, 30),
+        date(2020, 12, 31),
+        date(2021, 1, 4),
+        date(2021, 12, 31),
+        date(2022, 1, 3),
+    )
+    equity = np.array([100.0, 110, 121, 99, 120])
+    hold = np.array([100.0, 100, 105, 120, 108])
+    rows = rs.by_year(days, equity, hold, [0, 2, 4])
+    assert [(r.year, r.trades) for r in rows] == [(2020, 1), (2021, 1), (2022, 1)]
+    assert [r.strategy for r in rows] == pytest.approx([0.10, 99 / 110 - 1, 120 / 99 - 1])
+    assert [r.buy_and_hold for r in rows] == pytest.approx([0.0, 0.2, -0.1])
+
+
+def test_the_break_even_cost() -> None:
+    assert rs.break_even([0, 0.05, 0.1, 0.2], [0.1, 0.05, -0.05, -0.2]) == pytest.approx(0.075)
+    assert rs.break_even([0, 0.05], [-0.01, -0.02]) == 0.0  # not profitable even without costs
+    assert rs.break_even([0, 0.05, 0.1], [0.3, 0.2, 0.1]) is None  # profitable at the highest
+
+
+def test_each_number_moved_once_by_each_step() -> None:
+    found = rs.variants(RSI, default_max_trades=10)
+    by: dict[str, list[float]] = {}
+    for v in found:
+        by.setdefault(v.what, []).append(v.value)
+    assert by["rsi[0] length"] == [7, 10, 13, 15, 18, 21]  # rounded: 10.5 -> 10, 17.5 -> 18
+    assert by["long.entry[0][0] right"] == pytest.approx([15, 22.5, 27, 33, 37.5, 45])
+    assert "long.exit[0][0] right" not in by  # 0 has no fraction to move by
+    assert by["exits.stop"] == pytest.approx([4, 6, 7.2, 8.8, 10, 12])
+    assert by["max_trades"] == [5, 8, 9, 11, 12, 15]
+    assert not any("ma_length" in w for w in by)  # switched off by ma_type = none
+    # Each variant differs from the strategy in that one number only.
+    v = next(x for x in found if x.what == "long.entry[0][0] right" and x.change == 0.1)
+    assert isinstance(v.strategy, RulesStrategy)
+    changed = v.strategy.model_dump()
+    original = RSI.model_dump()
+    assert changed["long"]["entry"][0][0]["right"]["value"] == pytest.approx(33)
+    changed["long"]["entry"][0][0]["right"]["value"] = 30
+    assert changed == original
+
+
+def test_a_variation_stays_in_the_parameters_range_and_is_tried_once() -> None:
+    sma = RulesStrategy.model_validate(
+        {
+            "profile": "position",
+            "indicators": [{"id": "sma", "params": {"length": 2}}],
+            "long": {
+                "entry": [
+                    [
+                        {
+                            "left": {"price": "close"},
+                            "op": "gt",
+                            "right": {"indicator": 0, "output": "ma"},
+                        }
+                    ]
+                ]
+            },
+            "max_trades": 1,
+        }
+    )
+    by: dict[str, list[float]] = {}
+    for v in rs.variants(sma, default_max_trades=10):
+        by.setdefault(v.what, []).append(v.value)
+    assert by["sma[0] length"] == [1, 3]  # 2 * 0.75 = 1.5 -> 2 (the base) and 2.2 -> 2: once each
+    assert by["max_trades"] == [2]  # 0.5 -> 1 (the base, the floor), 1.1 -> 1, 1.25 -> 1, 1.5 -> 2
+
+
+def test_python_parameters_are_moved_too() -> None:
+    files = PythonStrategies(REPO / "strategies")
+    params = files.load("breakout_weekly_trend").params
+    strategy = {"kind": "python", "profile": "position", "module": "breakout_weekly_trend"}
+    found = rs.variants(PythonStrategy.model_validate(strategy), 10, params)
+    lengths = [v.value for v in found if v.what == "breakout_weekly_trend length"]
+    # 55 moved: 27.5 -> 28, 41.25 -> 41, 49.5 -> 50, 60.500000000000007 -> 61 (55 * 1.1 in
+    # floating point), 68.75 -> 69, 82.5 -> 82
+    assert lengths == [28, 41, 50, 61, 69, 82]
+
+
+def test_trades_by_the_regime_known_when_entering() -> None:
+    regime = np.array([np.nan, 1, 1, 0, -1, -1])
+    trades = [_trade(2, 0.1, 10), _trade(4, -0.05, -5), _trade(5, 0.02, 2), _trade(1, 0.3, 30)]
+    rows = {r.regime: r for r in rs.by_regime(regime, 1, trades)}
+    assert rows["trend"].trades == 1  # entered at 2: decided at 1
+    assert rows["random"].trades == 1  # entered at 4: decided at 3
+    assert rows["mean_reversion"].trades == 1
+    assert rows["unknown"].trades == 1  # decided at 0: the regime's warm-up
+    assert rows["trend"].share_of_bars == pytest.approx(0.4)  # bars 1..5: +1, +1, 0, -1, -1
+    assert rows["unknown"].share_of_bars == 0
+    assert rows["random"].avg_return == pytest.approx(-0.05)
+
+
+def test_luck_counts_ties_half() -> None:
+    luck = rs.luck(0.1, [0.0, 0.1, 0.2, 0.05])
+    assert luck.better_than == pytest.approx(2.5 / 4)
+    assert (luck.copies, luck.block_days) == (4, rs.BLOCK_DAYS)
+
+
+def _metrics(total: float, cagr: float | None, trades: int) -> Metrics:
+    return Metrics(
+        net_profit=total * 1e5,
+        total_return=total,
+        cagr=cagr,
+        volatility=None,
+        sharpe=None,
+        sortino=None,
+        max_drawdown=-0.2,
+        max_drawdown_bars=10,
+        calmar=None,
+        trades=trades,
+        win_rate=None,
+        profit_factor=None,
+        expectancy=None,
+        avg_r=None,
+        exposure=0.5,
+    )
+
+
+def test_the_summary_says_the_numbers_in_the_past_tense() -> None:
+    result = rs.ResearchResult(
+        symbol="AAPL",
+        interval="1D",
+        first="2015-01-02",
+        last="2024-12-31",
+        bars=2500,
+        strategy=_metrics(0.5, 0.042, 40),
+        buy_and_hold=_metrics(1.0, 0.072, 1),
+        years=[
+            rs.YearRow(year=2015, strategy=0.1, buy_and_hold=0.05, trades=4),
+            rs.YearRow(year=2016, strategy=-0.1, buy_and_hold=0.1, trades=5),
+        ],
+        costs=[
+            rs.CostRow(cost_pct=c, total_return=0.6 - c, cagr=None, trades=40)
+            for c in (0, 0.05, 0.1, 0.2)
+        ],
+        break_even_cost_pct=None,
+        variations=[
+            rs.VariantRow(
+                what="x", base=1, value=v, change=0.1, total_return=v, cagr=None, trades=1
+            )
+            for v in (0.2, 0.6, 0.7)
+        ],
+        watchlist=[
+            rs.SymbolRow(symbol="SPY", cagr=0.05, buy_and_hold_cagr=0.04, trades=3),
+            rs.SymbolRow(symbol="NVDA", note="No cached 1D bars for NVDA"),
+        ],
+        regimes=[
+            rs.RegimeRow(
+                regime="trend", trades=1, win_rate=1, avg_return=0.02, pnl=1, share_of_bars=0.3
+            )
+        ],
+        luck=rs.luck(0.5, [0.1] * 9 + [0.9]),
+        luck_note=None,
+        summary="",
+    )
+    text = rs.summary(result, 0.05)
+    assert "net annual return 4.2% (50.0% in all) against 7.2% for buy-and-hold" in text
+    assert "made money in 1 of 2 calendar years and beat buy-and-hold in 1" in text
+    assert "stayed profitable up to 0.2% a fill" in text
+    assert "3 variations were tried" in text
+    assert "2 did better than this one; their median total return was 60.0%" in text
+    assert "beat buy-and-hold on 1 of 1 other symbols (1 skipped: no cached bars)" in text
+    assert "trend 1 trade, 2.0% a trade" in text
+    assert "beat 90% of 10 shuffled copies of AAPL" in text
+    assert "will" not in text.split()  # no promise
+
+
+def _rank_on_a_random_walk(seed: int, copies: int) -> float:
+    """The real run's luck share on a random walk, against its own shuffled copies."""
+    info = SymbolInfo.model_validate(
+        {
+            "symbol": "RW",
+            "display": "RW",
+            "name": "RW",
+            "type": "stock",
+            "group": "G",
+            "exchange": "NYSE",
+        }
+    )
+    profile = PROFILES[ProfileId.POSITION]
+    strategy = RulesStrategy.model_validate(
+        {
+            "profile": "position",
+            "indicators": [{"id": "sma", "params": {"length": 20}}],
+            "long": {
+                "entry": [
+                    [
+                        {
+                            "left": {"price": "close"},
+                            "op": "crosses_above",
+                            "right": {"indicator": 0, "output": "ma"},
+                        }
+                    ]
+                ],
+                "exit": [
+                    [
+                        {
+                            "left": {"price": "close"},
+                            "op": "crosses_below",
+                            "right": {"indicator": 0, "output": "ma"},
+                        }
+                    ]
+                ],
+            },
+            "exits": {"on_opposite": False},
+        }
+    )
+    settings = Settings(capital=1e5, cost=0.0005, decide_after=5, reversal_window=20)
+    files = PythonStrategies(REPO / "strategies")  # not read: a rules strategy
+
+    def total(daily: BarFrame) -> float:
+        source = IndicatorSource(daily, Interval.D1, lambda iv: resample(daily, iv), (), info)
+        signals = signals_of(strategy, source, files)
+        run = trade(daily, Interval.D1, profile, info, signals, strategy, settings, 0)
+        return run.metrics.total_return
+
+    daily = synthetic_bars(Scenario.RANDOM_WALK, seed, 600)
+    real = total(daily)
+    return rs.luck(
+        real, [total(shuffled(daily, rs.BLOCK_DAYS, k)) for k in range(copies)]
+    ).better_than
+
+
+def test_the_luck_check_is_uniform_on_random_walks() -> None:
+    """Calibration (a DUT's null test): on a random walk the real order is one more shuffle, so
+    the share of copies it beats is uniform on [0, 1]: mean near 1/2, no pile at either end."""
+    ranks = [_rank_on_a_random_walk(seed, 19) for seed in range(24)]
+    assert 0.35 < statistics.fmean(ranks) < 0.65
+    assert sum(r < 0.5 for r in ranks) in range(6, 19)  # a fair coin, 24 throws: 6..18 (p > 0.99)
