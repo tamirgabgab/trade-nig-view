@@ -41,7 +41,7 @@ def test_profiles(api: TestClient) -> None:
 def test_the_catalog_lists_examples_and_python_files(api: TestClient) -> None:
     body = api.get("/api/strategies").json()
     assert body["saved"] == []
-    assert len(body["examples"]) == 2
+    assert len(body["examples"]) == 3
     files = {f["module"]: f for f in body["python"]}
     assert sorted(files) == ["breakout_weekly_trend", "broken", "cheat"]
     assert files["breakout_weekly_trend"]["error"] is None

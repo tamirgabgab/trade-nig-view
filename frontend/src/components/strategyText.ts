@@ -1,4 +1,5 @@
 import type { Condition, Operand, RulesStrategy } from '../api/strategies.ts';
+import { MONTHS, WEEKDAYS } from './ruleDraft.ts';
 
 /** Readable rules for the Strategy tab (P4 B0); the rule builder arrives in B2. */
 
@@ -7,6 +8,8 @@ const OPS: Record<Condition['op'], string> = {
   gt: '>',
   crosses_above: 'crosses above',
   crosses_below: 'crosses below',
+  eq: '=',
+  in: 'is one of',
 };
 
 type Indicators = NonNullable<RulesStrategy['indicators']>;
@@ -25,7 +28,23 @@ export function operandText(op: Operand, indicators: Indicators): string {
 }
 
 export function conditionText(c: Condition, indicators: Indicators): string {
-  return `${operandText(c.left, indicators)} ${OPS[c.op]} ${operandText(c.right, indicators)}`;
+  const left = operandText(c.left, indicators);
+  const ind = indicators[c.left.indicator ?? -1];
+  const names =
+    ind?.id === 'calendar' && c.left.output === 'weekday'
+      ? WEEKDAYS
+      : ind?.id === 'calendar' && c.left.output === 'month'
+        ? MONTHS
+        : null;
+  const word = (v: number) => names?.[v - 1] ?? String(v);
+  if (c.right.values !== null && c.right.values !== undefined) {
+    return `${left} ${OPS[c.op]} {${c.right.values.map(word).join(', ')}}`;
+  }
+  const right =
+    c.right.value !== null && c.right.value !== undefined
+      ? word(c.right.value)
+      : operandText(c.right, indicators);
+  return `${left} ${OPS[c.op]} ${right}`;
 }
 
 /** One line per group (its conditions ANDed); the groups are ORed. */

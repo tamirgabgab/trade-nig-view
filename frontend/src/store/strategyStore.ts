@@ -2,7 +2,7 @@ import { create } from 'zustand';
 
 import type { ProfileId, Strategy } from '../api/strategies.ts';
 
-export type StrategySource = 'saved' | 'example' | 'python';
+export type StrategySource = 'saved' | 'example' | 'python' | 'new';
 
 /** The strategy the Strategy tab works on: where it came from, and its (edited) content. */
 export interface CurrentStrategy {

@@ -45,8 +45,15 @@ const CROSS: RulesStrategy = {
       ],
     ],
     exit: [[{ left: close, op: 'crosses_below', right: ma(0) }]],
+    entry_fill: 'next_open',
+    exit_fill: 'next_open',
   },
-  short: { entry: [[{ left: close, op: 'lt', right: { value: 5, ago: 0 } }]], exit: [] },
+  short: {
+    entry: [[{ left: close, op: 'lt', right: { value: 5, ago: 0 } }]],
+    exit: [],
+    entry_fill: 'next_open',
+    exit_fill: 'next_open',
+  },
   exits: { on_opposite: true, atr_length: 14, stop: { kind: 'atr', value: 3 }, time_stop_bars: 10 },
 };
 

@@ -8,6 +8,7 @@ import {
   useProfiles,
   useStrategyCatalog,
   type PythonFile,
+  type RulesStrategy,
   type SignalKind,
   type Strategy,
 } from '../api/strategies.ts';
@@ -18,6 +19,7 @@ import f from './ForecastPanel.module.css';
 import { NumberField } from './NumberField.tsx';
 import styles from './StrategyPanel.module.css';
 import { StrategyBacktest } from './StrategyBacktest.tsx';
+import { StrategyEditor } from './StrategyEditor.tsx';
 import { StrategyRules } from './StrategyRules.tsx';
 import { useChartSignals } from './useChartSignals.ts';
 
@@ -30,6 +32,30 @@ const ROWS: { kind: SignalKind; label: string; glyph: string; color: string }[] 
 ];
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+/** A blank rules strategy: one long entry to start from. */
+const newRules = (profile: Strategy['profile']): RulesStrategy => ({
+  kind: 'rules',
+  profile,
+  description: '',
+  indicators: [{ id: 'sma', params: { length: 20 }, interval: null }],
+  long: {
+    entry: [
+      [
+        {
+          left: { price: 'close', ago: 0 },
+          op: 'gt',
+          right: { indicator: 0, output: 'ma', ago: 0 },
+        },
+      ],
+    ],
+    exit: [],
+    entry_fill: 'next_open',
+    exit_fill: 'next_open',
+  },
+  short: { entry: [], exit: [], entry_fill: 'next_open', exit_fill: 'next_open' },
+  filters: [],
+});
 
 function pythonStrategy(file: PythonFile, profile: Strategy['profile']): Strategy {
   return {
@@ -60,6 +86,7 @@ export function StrategyPanel() {
   const [name, setName] = useState('');
   const [message, setMessage] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [editing, setEditing] = useState(false);
 
   const saved = (catalog.data?.saved ?? []).filter((s) => s.profile === profileId);
   const examples = (catalog.data?.examples ?? []).filter((e) => e.strategy.profile === profileId);
@@ -78,7 +105,10 @@ export function StrategyPanel() {
   const onChoose = (value: string) => {
     const [source, ...rest] = value.split(':');
     const key = rest.join(':');
-    if (source === 'saved') {
+    setEditing(source === 'new');
+    if (source === 'new') {
+      pick({ source: 'new', name: 'rules', revision: 0, strategy: newRules(profileId) });
+    } else if (source === 'saved') {
       fetchStrategy(key).then(
         ({ revision, strategy }) => {
           pick({ source: 'saved', name: key, revision, strategy }, key);
@@ -205,6 +235,9 @@ export function StrategyPanel() {
             }}
           >
             <option value="">Choose…</option>
+            <optgroup label="New">
+              <option value="new:rules">New rules strategy</option>
+            </optgroup>
             {saved.length > 0 && (
               <optgroup label="Saved">
                 {saved.map((s) => (
@@ -241,7 +274,23 @@ export function StrategyPanel() {
           <>
             {strategy.description !== '' && <p className={f.note}>{strategy.description}</p>}
             {strategy.kind === 'rules' ? (
-              <StrategyRules strategy={strategy} />
+              <>
+                {editing && profile !== undefined ? (
+                  <StrategyEditor strategy={strategy} profile={profile} onChange={edit} />
+                ) : (
+                  <StrategyRules strategy={strategy} />
+                )}
+                <button
+                  type="button"
+                  className={styles.link}
+                  aria-pressed={editing}
+                  onClick={() => {
+                    setEditing(!editing);
+                  }}
+                >
+                  {editing ? 'Done editing' : 'Edit rules'}
+                </button>
+              </>
             ) : file?.error ? (
               <p className={styles.error} role="alert">
                 {file.error}

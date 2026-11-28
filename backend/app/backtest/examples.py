@@ -21,6 +21,7 @@ def _cond(left: dict[str, Any], op: str, right: dict[str, Any]) -> dict[str, Any
 
 _FAST, _SLOW, _WEEKLY = _ind(0, "ma"), _ind(1, "ma"), _ind(2, "ma")
 _RSI, _REGIME = _ind(0, "rsi"), _ind(1, "regime")
+_WEEKDAY = _ind(0, "weekday")
 
 EXAMPLES: dict[str, RulesStrategy] = {
     "Example: MA 20/50 cross with the weekly trend": RulesStrategy.model_validate(
@@ -64,6 +65,20 @@ EXAMPLES: dict[str, RulesStrategy] = {
             },
             "filters": [[_cond(_REGIME, "lt", _num(0.5))]],
             "exits": {"time_stop_bars": 15},
+        }
+    ),
+    "Example: Monday open to Wednesday close": RulesStrategy.model_validate(
+        {
+            "description": "Long from Monday's open to Wednesday's close, every week (a calendar "
+            "rule: it fills on its own bar).",
+            "profile": "position",
+            "indicators": [{"id": "calendar"}],
+            "long": {
+                "entry": [[_cond(_WEEKDAY, "eq", _num(1))]],
+                "exit": [[_cond(_WEEKDAY, "eq", _num(3))]],
+                "entry_fill": "open",
+                "exit_fill": "close",
+            },
         }
     ),
 }

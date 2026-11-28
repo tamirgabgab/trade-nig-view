@@ -59,3 +59,38 @@ test('Strategy tab: a profile, an example and a Python file, their signals, save
     .click();
   await expect(page.getByLabel('Price legend')).toContainText('· 1h ·');
 });
+
+test('C0: a calendar rule built in the editor, filled at its own open and close', async ({
+  page,
+}) => {
+  await page.getByRole('button', { name: 'Show strategy' }).click();
+  const tab = page.getByRole('region', { name: 'Strategy' });
+  await tab
+    .getByRole('combobox', { name: 'Strategy' })
+    .selectOption({ label: 'New rules strategy' });
+  const entry = tab.getByRole('group', { name: 'Long: enter when' });
+  await entry
+    .getByRole('combobox', { name: /enter when 1\.1: left/ })
+    .selectOption('ind:calendar:weekday');
+  await entry.getByRole('combobox', { name: 'Long: enter when fill' }).selectOption('open');
+  const exit = tab.getByRole('group', { name: 'Long: exit when' });
+  await exit.getByRole('button', { name: '+ rule' }).click();
+  await exit
+    .getByRole('combobox', { name: /exit when 1\.1: left/ })
+    .selectOption('ind:calendar:weekday');
+  await exit.getByRole('combobox', { name: /exit when 1\.1: value/ }).selectOption('Wed');
+  await exit.getByRole('combobox', { name: 'Long: exit when fill' }).selectOption('close');
+  await page.screenshot({ path: 'test-results/strategy-editor.png' });
+
+  await tab.getByRole('button', { name: 'Done editing' }).click();
+  await expect(tab.getByRole('list', { name: 'Long rules' })).toContainText('weekday = Mon');
+  await tab.getByRole('button', { name: 'Run backtest' }).click();
+  const trades = tab
+    .getByRole('table', { name: 'Backtest results' })
+    .getByRole('row', { name: /Trades/ });
+  await expect(trades.getByRole('cell').last()).toHaveText('1', { timeout: 30_000 });
+  await expect(trades.getByRole('cell').first()).not.toHaveText('0');
+  await tab.getByRole('textbox', { name: 'Name' }).fill('Mon to Wed');
+  await tab.getByRole('button', { name: 'Save strategy' }).click();
+  await expect(tab).toContainText('Saved as “Mon to Wed”.');
+});

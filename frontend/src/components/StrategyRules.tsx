@@ -3,7 +3,11 @@ import f from './ForecastPanel.module.css';
 import styles from './StrategyPanel.module.css';
 import { exitsText, groupsText } from './strategyText.ts';
 
-/** A rules strategy in words (P4 B0); the rule builder replaces it in B2. */
+/** When a calendar rule fills, if not at the next open. */
+const fillText = (fill: string | undefined) =>
+  fill === 'open' || fill === 'close' ? `, at this bar's ${fill}` : '';
+
+/** A rules strategy in words (P4 B0); `StrategyEditor` edits it (C0). */
 export function StrategyRules({ strategy }: { strategy: RulesStrategy }) {
   const ind = strategy.indicators ?? [];
   const side = (label: string, rules: RulesStrategy['long']) => {
@@ -17,10 +21,14 @@ export function StrategyRules({ strategy }: { strategy: RulesStrategy }) {
         ) : (
           <ul className={styles.rules} aria-label={`${label} rules`}>
             {entry.map((text, i) => (
-              <li key={`e${String(i)}`}>{`${i > 0 ? 'or ' : ''}enter when ${text}`}</li>
+              <li key={`e${String(i)}`}>
+                {`${i > 0 ? 'or ' : ''}enter when ${text}${fillText(rules?.entry_fill)}`}
+              </li>
             ))}
             {exit.map((text, i) => (
-              <li key={`x${String(i)}`}>{`${i > 0 ? 'or ' : ''}exit when ${text}`}</li>
+              <li key={`x${String(i)}`}>
+                {`${i > 0 ? 'or ' : ''}exit when ${text}${fillText(rules?.exit_fill)}`}
+              </li>
             ))}
           </ul>
         )}

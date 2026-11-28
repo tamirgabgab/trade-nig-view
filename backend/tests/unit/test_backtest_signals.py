@@ -220,7 +220,6 @@ def test_the_examples_are_valid_position_strategies() -> None:
     for s in EXAMPLES.values():
         assert s.profile is ProfileId.POSITION
         assert s.long.entry
-        assert s.short.entry
 
 
 _WEEKDAY = {"indicator": 0, "output": "weekday"}

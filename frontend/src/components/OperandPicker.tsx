@@ -1,0 +1,146 @@
+import { isInterval } from '../api/bars.ts';
+import type { IndicatorInfo } from '../api/indicators.ts';
+import { NumberField } from './NumberField.tsx';
+import type { Price, Ref } from './ruleDraft.ts';
+import styles from './StrategyPanel.module.css';
+
+const PRICES: Price[] = ['open', 'high', 'low', 'close'];
+
+const keyOf = (ref: Ref) =>
+  ref.kind === 'price'
+    ? `price:${ref.price}`
+    : ref.kind === 'indicator'
+      ? `ind:${ref.id}:${ref.output}`
+      : 'value';
+
+/**
+ * One side of a rule: a price, an indicator output (with its parameters and, for a context
+ * interval of the profile, its interval) or a number.
+ */
+export function OperandPicker({
+  value,
+  onChange,
+  indicators,
+  intervals,
+  allowNumber,
+  label,
+}: {
+  value: Ref;
+  onChange: (ref: Ref) => void;
+  indicators: IndicatorInfo[];
+  /** The profile's context intervals (an indicator may read one of them). */
+  intervals: string[];
+  allowNumber: boolean;
+  label: string;
+}) {
+  const choose = (key: string) => {
+    const [kind, a = '', b = ''] = key.split(':');
+    if (kind === 'price') onChange({ kind: 'price', price: a as Price });
+    else if (kind === 'value') onChange({ kind: 'value', value: 0 });
+    else {
+      const spec = indicators.find((i) => i.id === a);
+      const params = Object.fromEntries((spec?.params ?? []).map((p) => [p.name, p.default]));
+      onChange({ kind: 'indicator', id: a, params, output: b, interval: null });
+    }
+  };
+  const spec = value.kind === 'indicator' ? indicators.find((i) => i.id === value.id) : undefined;
+  return (
+    <span className={styles.operand}>
+      <select
+        className={styles.cell}
+        aria-label={label}
+        value={keyOf(value)}
+        onChange={(event) => {
+          choose(event.target.value);
+        }}
+      >
+        <optgroup label="Price">
+          {PRICES.map((p) => (
+            <option key={p} value={`price:${p}`}>
+              {p}
+            </option>
+          ))}
+        </optgroup>
+        {allowNumber && (
+          <optgroup label="Number">
+            <option value="value">a number</option>
+          </optgroup>
+        )}
+        <optgroup label="Indicator">
+          {indicators.flatMap((i) =>
+            i.outputs.map((o) => (
+              <option key={`${i.id}:${o.name}`} value={`ind:${i.id}:${o.name}`}>
+                {i.shortName} · {o.label}
+              </option>
+            )),
+          )}
+        </optgroup>
+      </select>
+      {value.kind === 'value' && (
+        <NumberField
+          label=""
+          value={value.value}
+          min={-1e12}
+          max={1e12}
+          step={1}
+          onCommit={(v) => {
+            onChange({ kind: 'value', value: v });
+          }}
+        />
+      )}
+      {value.kind === 'indicator' &&
+        spec?.params
+          .filter((p) => p.type !== 'bool')
+          .map((p) =>
+            p.type === 'int' || p.type === 'float' ? (
+              <NumberField
+                key={p.name}
+                label={p.label}
+                value={Number(value.params[p.name] ?? p.default)}
+                min={(p.min ?? -1e12) - (p.type === 'int' ? 0.5 : 1e-9)}
+                max={p.max ?? 1e12}
+                step={p.step ?? 1}
+                onCommit={(v) => {
+                  const n = p.type === 'int' ? Math.round(v) : v;
+                  onChange({ ...value, params: { ...value.params, [p.name]: n } });
+                }}
+              />
+            ) : (
+              <select
+                key={p.name}
+                className={styles.cell}
+                aria-label={p.label}
+                value={String(value.params[p.name] ?? p.default)}
+                onChange={(event) => {
+                  onChange({ ...value, params: { ...value.params, [p.name]: event.target.value } });
+                }}
+              >
+                {p.options.map((o, i) => (
+                  <option key={o} value={o}>
+                    {p.optionLabels[i] ?? o}
+                  </option>
+                ))}
+              </select>
+            ),
+          )}
+      {value.kind === 'indicator' && intervals.length > 0 && (
+        <select
+          className={styles.cell}
+          aria-label={`${label} interval`}
+          value={value.interval ?? ''}
+          onChange={(event) => {
+            const iv = event.target.value;
+            onChange({ ...value, interval: isInterval(iv) ? iv : null });
+          }}
+        >
+          <option value="">decision bars</option>
+          {intervals.map((iv) => (
+            <option key={iv} value={iv}>
+              {iv} (closed bars)
+            </option>
+          ))}
+        </select>
+      )}
+    </span>
+  );
+}
