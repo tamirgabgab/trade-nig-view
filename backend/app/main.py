@@ -9,7 +9,6 @@ from __future__ import annotations
 import logging
 from typing import cast
 
-import anthropic
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -146,8 +145,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.scenarios = DocumentStore(app_db, "scenarios", scenarios.ScenarioNotFoundError)
     app.state.strategies = DocumentStore(app_db, "strategies", strategies.StrategyNotFoundError)
     app.state.python_strategies = PythonStrategies(settings.strategies_dir)
-    key = settings.anthropic_api_key
-    app.state.claude = None if key is None else anthropic.Anthropic(api_key=key.get_secret_value())
+    app.state.claude = None
+    if settings.anthropic_api_key is not None:
+        import anthropic  # noqa: PLC0415 - only with a key: the SDK adds ~1 s to the start
+
+        app.state.claude = anthropic.Anthropic(
+            api_key=settings.anthropic_api_key.get_secret_value()
+        )
 
     for router in (
         health.router,

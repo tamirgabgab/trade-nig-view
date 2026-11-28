@@ -82,12 +82,9 @@ describe('StrategyBacktest', () => {
 
   beforeEach(() => {
     posted = [];
-    useStrategyStore.setState({
-      profile: 'position',
-      current: null,
-      show: false,
-      range: { start: null, until: null },
-    });
+    // The dates belong to the strategy the tab works on.
+    const current = { source: 'python' as const, name: 'm', revision: 0, strategy: STRATEGY };
+    useStrategyStore.setState({ profile: 'position', current, show: false });
     useChartStore.setState({ symbol: 'AAPL', interval: '1D' });
     stubApi({
       '/api/strategy-profiles': { body: PROFILES },

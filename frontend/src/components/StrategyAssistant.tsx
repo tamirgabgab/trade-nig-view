@@ -7,7 +7,6 @@ import {
   type Effort,
   type ModelId,
   type TranslateResult,
-  type Turn,
 } from '../api/assistant.ts';
 import { errorText } from '../api/client.ts';
 import type { Strategy } from '../api/strategies.ts';
@@ -33,14 +32,13 @@ export function StrategyAssistant({
   onUse: (strategy: Strategy, name: string, run: DraftRun) => void;
 }) {
   const info = useAssistantInfo();
-  const symbol = useChartStore((s) => s.symbol);
-  const interval = useChartStore((s) => s.interval);
   const profile = useStrategyStore((s) => s.profile);
   const [text, setText] = useState('');
   const [model, setModel] = useState<ModelId>('claude-opus-5-5');
   const [effort, setEffort] = useState<Effort>('medium');
-  const [history, setHistory] = useState<Turn[]>([]);
   const [result, setResult] = useState<TranslateResult | null>(null);
+  /** The conversation so far: the last answer carries it. */
+  const history = result?.history ?? [];
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -59,10 +57,10 @@ export function StrategyAssistant({
   const send = () => {
     setPending(true);
     setError(null);
+    const { symbol, interval } = useChartStore.getState();
     translate({ text: text.trim(), model, effort, history, symbol, interval, profile }).then(
       (r) => {
         setResult(r);
-        setHistory(r.history);
         setText('');
         setPending(false);
       },
@@ -138,7 +136,6 @@ export function StrategyAssistant({
             className={f.button}
             disabled={pending}
             onClick={() => {
-              setHistory([]);
               setResult(null);
               setError(null);
             }}

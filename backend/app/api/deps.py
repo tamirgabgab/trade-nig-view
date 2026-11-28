@@ -2,9 +2,8 @@
 
 from __future__ import annotations
 
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
-import anthropic
 from fastapi import Request
 
 from app.assistant.translate import ClaudeNotConfiguredError
@@ -15,6 +14,9 @@ from app.macro.service import MacroService
 from app.storage.documents import DocumentStore
 from app.storage.drawings import DrawingsRepository
 from app.storage.synthetic import SyntheticSymbols
+
+if TYPE_CHECKING:
+    import anthropic
 
 
 def get_universe(request: Request) -> Universe:

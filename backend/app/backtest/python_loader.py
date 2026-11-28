@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import ast
 import importlib.util
+import re
 import sys
 import threading
 import traceback
@@ -57,6 +58,10 @@ from app.models.bars import BarFrame, Interval
 from .signals import SIGNAL_NAMES, IndicatorSource, Outputs, Signals
 
 SignalsFn = Callable[..., object]
+
+
+#: A strategy file's stem (a leading ``_`` marks a draft, which is not listed).
+MODULE = r"^[A-Za-z][A-Za-z0-9_]{0,63}$"
 
 
 class PythonStrategyNotFoundError(ChartLabError):
@@ -187,10 +192,9 @@ class PythonStrategies:
     def save(self, name: str, code: str) -> None:
         """A new file ``strategies/<name>.py`` (C1: one Claude proposed and the user read). It is
         only parsed here, never run; an existing file is never replaced."""
-        try:
-            ast.parse(code)
-        except SyntaxError as e:
-            raise PythonStrategyError(f"{name}.py, line {e.lineno}: {e.msg}") from None
+        if re.fullmatch(MODULE, name) is None:
+            raise PythonStrategyError(f"{name!r}: letters, digits and _, from a letter")
+        check_syntax(name, code)
         self._dir.mkdir(parents=True, exist_ok=True)
         try:
             with (self._dir / f"{name}.py").open("x", encoding="utf-8", newline="\n") as f:
@@ -199,6 +203,14 @@ class PythonStrategies:
             raise PythonStrategyExistsError(
                 f"strategies/{name}.py exists: choose another name"
             ) from None
+
+
+def check_syntax(name: str, code: str) -> None:
+    """Parse (never run) a strategy file's code; a ``PythonStrategyError`` says where it fails."""
+    try:
+        ast.parse(code)
+    except SyntaxError as e:
+        raise PythonStrategyError(_where(e, Path(f"{name}.py"))) from None
 
 
 def _readonly(frame: BarFrame) -> BarFrame:

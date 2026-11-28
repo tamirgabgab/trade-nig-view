@@ -18,10 +18,11 @@ an estimated cost.
   `transform_schema`), `max_tokens` 16,000 (non-streaming), and for Opus and Sonnet the server-side fallback
   (`server-side-fallback-2026-07-01`, `fallbacks: "default"`): when a model's safety check declines, the API answers
   with another model. Haiku has no such fallback; a refusal is shown.
-- **What is sent:** a system prompt in two cached blocks (`app/assistant/prompt.py`: the strategy model, the
-  profiles, the indicator catalog with defaults and ranges, the Python contract from `strategies/README.md`; then the
-  symbol list), the conversation so far, and the user's text with its context (today, the chart's symbol and interval,
-  the profile chosen). No bars, no keys, no saved strategies.
+- **What is sent:** a system prompt in one cached block (`app/assistant/prompt.py`: the strategy model, the
+  profiles, the indicator catalog with defaults and ranges, the Python contract as `python_loader` states it, the
+  universe's symbols), the conversation so far (cached too: a correction reads it back at the cache price), and the
+  user's text with its context (today, the chart's symbol and interval, the profile chosen). No bars, no keys, no
+  saved strategies.
 - **The schema Claude fills:** `Draft` = what it understood, its assumptions and open questions (in the user's
   language), a name, exactly one of `rules` and `python`, and the run (symbol, decision interval, first and last
   dates; null keeps the chart's). `rules` is the strategy model with each indicator's parameters as name and value
@@ -31,7 +32,8 @@ an estimated cost.
   is parsed (`ast`), never run. A failing answer is sent back once with the error ("the app rejected this answer");
   a second failure is shown. Refusals (`stop_reason: refusal`) and cut-off answers (`max_tokens`) are shown too.
 - **The key:** `ANTHROPIC_API_KEY` in `.env` (`Settings.anthropic_api_key`, a `SecretStr`; empty = none). The client
-  is built at start-up only when it is set; without it `GET /api/assistant` says `enabled: false` and the tab says
+  is built at start-up only when it is set (the SDK is imported only then and when a call is made: it adds about a
+  second to the app's start); without it `GET /api/assistant` says `enabled: false` and the tab says
   how to turn it on. The key travels only in the SDK's `Authorization` header: never in a response, a log or the
   frontend (tested on the SDK's own debug log).
 - **Errors** as problem+json: no key 503 `claude_not_configured`; key refused 502 `claude_key_rejected`; rate limit
@@ -44,11 +46,14 @@ an estimated cost.
 - **In the tab:** "Describe a strategy" (the text, the model, the effort, Translate / Send correction / Start
   over). The answer shows what Claude understood, its assumptions and questions, the rules as text and the run;
   "Use this strategy" puts it in the tab as "From Claude", switches the chart to the run's symbol and interval and
-  fills the backtest's From and To dates (new fields). Nothing runs until the user presses Run backtest.
+  fills the backtest's From and To dates (new fields; the dates belong to the strategy they came with, so another
+  strategy starts without them). Nothing runs until the user presses Run backtest.
 - **A Python file** (when rules cannot express the strategy) is shown in full with its file name; "Save to
   strategies/" is enabled only after "I have read this code" and calls `POST /api/strategies/python` with
-  `confirmed: true`, which writes a new file (never replaces one, 409) after a syntax check. The file is run only
-  when the user chooses it, with the lookahead check of ADR 0036.
+  `confirmed: true`, which writes a new file (never replaces one, 409) after a syntax check; the file-name rule
+  and the syntax check live in `python_loader`, which applies them itself. The saved file enters the tab as that
+  Python file, with Claude's profile and run. The file is run only when the user chooses it, with the lookahead check
+  of ADR 0036.
 - **Tests:** the real SDK client on a mocked transport (`httpx2.MockTransport`): what is sent (model, effort, schema,
   cached system blocks, the fallback for Opus and Sonnet only, the key in its header only), the answer checked and
   priced, a rejected answer sent back once, two rejections, a correction, a refusal, a cut-off answer, API errors,

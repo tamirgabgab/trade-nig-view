@@ -7,13 +7,13 @@ import {
   saveStrategy,
   useProfiles,
   useStrategyCatalog,
+  type ProfileId,
   type PythonFile,
   type RulesStrategy,
   type SignalKind,
   type Strategy,
 } from '../api/strategies.ts';
 import type { DraftRun } from '../api/assistant.ts';
-import { isInterval } from '../api/bars.ts';
 import { errorText } from '../api/client.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useStrategyStore, type CurrentStrategy } from '../store/strategyStore.ts';
@@ -66,7 +66,7 @@ export function StrategyPanel() {
   const profileId = useStrategyStore((s) => s.profile);
   const current = useStrategyStore((s) => s.current);
   const show = useStrategyStore((s) => s.show);
-  const { setProfile, choose, edit, setShow, setRange } = useStrategyStore.getState();
+  const { setProfile, choose, edit, setShow } = useStrategyStore.getState();
   const chartInterval = useChartStore((s) => s.interval);
   const setChartInterval = useChartStore((s) => s.setInterval);
   const setSymbol = useChartStore((s) => s.setSymbol);
@@ -95,7 +95,6 @@ export function StrategyPanel() {
     const [source, ...rest] = value.split(':');
     const key = rest.join(':');
     setEditing(source === 'new');
-    setRange({ start: null, until: null }); // dates belong to the strategy they came with
     if (source === 'new') {
       pick({ source: 'new', name: 'rules', revision: 0, strategy: newRules(profileId) });
     } else if (source === 'saved') {
@@ -129,16 +128,25 @@ export function StrategyPanel() {
   };
 
   /** Claude's strategy into the tab, with the run it suggests: the user checks it and runs it. */
+  /** A profile, with the chart moved to its first decision interval unless it is on one. */
+  const switchProfile = (id: ProfileId) => {
+    setProfile(id);
+    const decides = profiles.find((p) => p.id === id)?.decisionIntervals ?? [];
+    const first = decides[0];
+    if (first !== undefined && !decides.includes(chartInterval)) setChartInterval(first);
+  };
+
+  /** Claude's strategy into the tab with the run it suggests: the user checks it and runs it. A
+   * saved Python file comes in as that file. */
   const takeFromClaude = (strategy: Strategy, from: string, run: DraftRun) => {
-    setProfile(strategy.profile);
+    switchProfile(strategy.profile);
     if (run.symbol !== null) setSymbol(run.symbol);
-    const decides = profiles.find((p) => p.id === strategy.profile)?.decisionIntervals ?? [];
-    const iv = run.interval ?? (decides.includes(chartInterval) ? null : decides[0]);
-    if (iv !== null && iv !== undefined && isInterval(iv)) setChartInterval(iv);
-    setRange({ start: run.start, until: run.end });
+    if (run.interval !== null) setChartInterval(run.interval);
     setEditing(false);
-    pick({ source: 'claude', name: from, revision: 0, strategy }, from);
-    setMessage('From Claude: check the rules, then run the backtest.');
+    const source = strategy.kind === 'python' ? 'python' : 'claude';
+    const range = { start: run.start, until: run.end };
+    pick({ source, name: from, revision: 0, strategy, range }, from);
+    setMessage('From Claude: check it, then run the backtest.');
   };
 
   const save = () => {
@@ -155,7 +163,7 @@ export function StrategyPanel() {
     }
     saveStrategy(text, own ? current.revision : 0, current.strategy).then(
       (revision) => {
-        choose({ source: 'saved', name: text, revision, strategy: current.strategy });
+        choose({ ...current, source: 'saved', name: text, revision });
         setMessage(`Saved as “${text}”.`);
         void client.invalidateQueries({ queryKey: ['strategies'] });
       },
@@ -194,11 +202,7 @@ export function StrategyPanel() {
             className={styles.profile}
             aria-pressed={p.id === profileId}
             onClick={() => {
-              setProfile(p.id);
-              const first = p.decisionIntervals[0];
-              if (first !== undefined && !p.decisionIntervals.includes(chartInterval)) {
-                setChartInterval(first);
-              }
+              switchProfile(p.id);
             }}
           >
             {p.label}

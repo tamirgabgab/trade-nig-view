@@ -14361,7 +14361,7 @@
           },
           "text": {
             "type": "string",
-            "maxLength": 60000,
+            "maxLength": 200000,
             "minLength": 1,
             "title": "Text"
           }
