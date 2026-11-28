@@ -29,8 +29,10 @@ from typing import Any, Literal
 import numpy as np
 from pydantic import BaseModel, Field
 
+from app.analysis.conditions import Condition
+from app.analysis.regime import LABELS, Label
 from app.indicators.catalog import get_spec
-from app.indicators.registry import ParamSpec, ParamValue, resolve_params
+from app.indicators.registry import ParamSpec, ParamValue, resolve_params, resolve_values
 from app.models.bars import FloatArray, IntArray
 
 from .engine import Trade
@@ -47,8 +49,7 @@ BLOCK_DAYS = 21
 COST_MULTIPLES = (0.0, 1.0, 2.0, 4.0)
 NO_COST_SWEEP = (0.0, 0.05, 0.1, 0.2)
 
-Regime = Literal["trend", "random", "mean_reversion", "unknown"]
-_REGIMES: dict[float, Regime] = {1.0: "trend", 0.0: "random", -1.0: "mean_reversion"}
+Regime = Label | Literal["unknown"]
 
 
 class YearRow(BaseModel):
@@ -224,12 +225,15 @@ def _rule_numbers(strategy: RulesStrategy) -> Iterator[Number]:
             if base is not None:
                 path = ("indicators", i, "params", p.name)
                 yield f"{ind.id}[{i}] {p.name}", base, p.type == "int", p.min, p.max, path
-    groups = [
-        (f"{side}.{part}", (side, part), getattr(getattr(strategy, side), part))
-        for side in ("long", "short")
-        for part in ("entry", "exit")
-    ]
-    for label, prefix, gs in [*groups, ("filters", ("filters",), strategy.filters)]:
+    groups: dict[tuple[str, ...], list[list[Condition]]] = {
+        ("long", "entry"): strategy.long.entry,
+        ("long", "exit"): strategy.long.exit,
+        ("short", "entry"): strategy.short.entry,
+        ("short", "exit"): strategy.short.exit,
+        ("filters",): strategy.filters,
+    }
+    for prefix, gs in groups.items():
+        label = ".".join(prefix)
         for g, group in enumerate(gs):
             for c, cond in enumerate(group):
                 if cond.op not in THRESHOLD_OPS:
@@ -247,8 +251,9 @@ def _numbers(
     if isinstance(strategy, RulesStrategy):
         yield from _rule_numbers(strategy)
     else:
+        params = resolve_values(strategy.module, python_params, strategy.params)
         for p in python_params:
-            base = _numeric(p, strategy.params)
+            base = _numeric(p, params)
             if base is not None:
                 path = ("params", p.name)
                 yield f"{strategy.module} {p.name}", base, p.type == "int", p.min, p.max, path
@@ -291,12 +296,13 @@ def by_regime(
     ``regime`` on all the bars, the bars traded from ``start``."""
 
     def label(x: float) -> Regime:
-        return "unknown" if math.isnan(x) else _REGIMES.get(float(np.sign(x)), "unknown")
+        return "unknown" if math.isnan(x) else LABELS.get(float(np.sign(x)), "unknown")
 
     traded = [label(float(x)) for x in regime[start:]]
+    labels = [label(float(regime[d])) for d in decided]
     rows: list[RegimeRow] = []
-    for name in ("trend", "random", "mean_reversion", "unknown"):
-        mine = [t for t, d in zip(trades, decided, strict=True) if label(float(regime[d])) == name]
+    for name in (*LABELS.values(), "unknown"):
+        mine = [t for t, lab in zip(trades, labels, strict=True) if lab == name]
         share = traded.count(name) / len(traded) if traded else 0.0
         if not mine and share == 0:
             continue
@@ -327,6 +333,12 @@ def luck(real: float, copies: Sequence[float]) -> Luck:
 
 
 # --- The summary ----------------------------------------------------------------------------------
+
+
+def _steps_text() -> str:
+    """``STEPS`` in words: "10%, 25% and 50%"."""
+    ups = [f"{s * 100:g}%" for s in STEPS if s > 0]
+    return ", ".join(ups[:-1]) + f" and {ups[-1]}"
 
 
 def _pct(x: float | None) -> str:
@@ -360,14 +372,14 @@ def summary(r: ResearchResult, cost_pct: float) -> str:
         returns = [v.total_return for v in r.variations]
         better = sum(x > s.total_return for x in returns)
         out.append(
-            f"{len(returns)} variations were tried (each number moved by 10%, 25% and 50%): "
+            f"{len(returns)} variations were tried (each number moved by {_steps_text()}): "
             f"{better} did better than this one; their median total return was "
             f"{_pct(statistics.median(returns))}."
         )
     ran = [w for w in r.watchlist if w.note is None]
     if ran:
         beat = sum(
-            (w.cagr or -1.0) > (w.buy_and_hold_cagr if w.buy_and_hold_cagr is not None else -1.0)
+            w.cagr is not None and (w.buy_and_hold_cagr is None or w.cagr > w.buy_and_hold_cagr)
             for w in ran
         )
         skipped = len(r.watchlist) - len(ran)
@@ -376,9 +388,12 @@ def summary(r: ResearchResult, cost_pct: float) -> str:
             + (f" ({skipped} skipped: see the table)." if skipped else ".")
         )
     if r.regimes:
-        parts = [f"{x.regime.replace('_', ' ')} {x.trades} trade{'' if x.trades == 1 else 's'}, "
+        parts = [
+            f"{x.regime} {x.trades} trade{'' if x.trades == 1 else 's'}, "
             f"{_pct(x.avg_return)} a trade"
-                 for x in r.regimes if x.trades]  # fmt: skip
+            for x in r.regimes
+            if x.trades
+        ]
         if parts:
             out.append("By the regime when entering: " + "; ".join(parts) + ".")
     if r.luck is not None:

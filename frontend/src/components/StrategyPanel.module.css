@@ -211,38 +211,7 @@
   white-space: pre;
 }
 
-/* Research (C2): Claude's reading, and the luck histogram (one series: the accent). */
+/* Research (C2): Claude's reading. */
 .explanation {
   white-space: pre-wrap;
-}
-
-.histogram {
-  margin: 0 0 var(--space-2);
-}
-
-.histogram svg {
-  display: block;
-  width: 100%;
-  max-width: 300px;
-  height: auto;
-}
-
-.bin {
-  fill: var(--color-accent);
-}
-
-.axis {
-  stroke: var(--color-border-strong);
-  stroke-width: 1;
-}
-
-.marker {
-  stroke: var(--color-text);
-  stroke-width: 2;
-}
-
-.markerLabel,
-.tick {
-  fill: var(--color-text-muted);
-  font-size: 10px;
 }

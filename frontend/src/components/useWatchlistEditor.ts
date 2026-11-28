@@ -3,6 +3,7 @@ import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { ApiError } from '../api/client.ts';
 import { useSymbols } from '../api/market.ts';
 import {
+  activeWatchlist,
   deleteWatchlist,
   saveWatchlist,
   useWatchlists,
@@ -50,7 +51,7 @@ export function useWatchlistEditor() {
   const activeName = useWatchlistStore((s) => s.active);
   const setActive = useWatchlistStore((s) => s.setActive);
   const lists = query.data ?? [];
-  const active = lists.find((l) => l.name === activeName) ?? lists[0];
+  const active = activeWatchlist(lists, activeName);
 
   /** The list's current revision once every queued save is done (for a delete). */
   const settledRevision = async (name: string): Promise<number> => {

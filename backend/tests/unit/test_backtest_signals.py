@@ -263,3 +263,18 @@ def test_a_calendar_rule_may_fill_on_its_own_bar() -> None:
 def test_a_same_bar_fill_needs_calendar_rules(body: dict[str, Any]) -> None:
     with pytest.raises(ValidationError, match="calendar only"):
         RulesStrategy.model_validate({"profile": "position", **body})
+
+
+def test_decision_bar_outputs_are_computed_once_and_handed_out_as_copies() -> None:
+    """A research's variations (C2) share the indicators they do not change; whoever writes into
+    what it got (a Python strategy may) does not change the next caller's."""
+    days = [date(2024, 1, d) for d in range(1, 31)]
+    source = IndicatorSource(
+        _daily(days, [float(i) for i in range(30)]), Interval.D1, _no_context, ()
+    )
+    first = source("sma", None, {"length": 5})["ma"]
+    first[:] = -1
+    again = source("sma", None, {"length": 5})["ma"]
+    assert again[-1] == pytest.approx(27.0)  # (25 + 26 + 27 + 28 + 29) / 5: not the -1 written
+    assert len(source._decision) == 1  # pyright: ignore[reportPrivateUsage] - computed once
+    assert source.prefix(10)("sma", None, {"length": 5})["ma"][-1] == pytest.approx(7.0)

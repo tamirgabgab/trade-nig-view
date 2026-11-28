@@ -13,12 +13,14 @@ costs 0, the backtest's, twice and four times it; a research list of its own; th
 ## Decision
 - **One run, shared** (`app/backtest/runs.py`): the engine from a first bar and the metrics of the strategy and of
   buy-and-hold, taken out of `POST /api/backtest` (its answers are unchanged), so the research runs it many times
-  without HTTP. `evaluate` keeps its indicator source (the context bars are loaded once for all the variations) and
-  can read bars from the cache only (`BarService.get_bars(cached_only=True)`: never a download).
+  without HTTP. `evaluate` keeps its indicator source, which now also keeps the outputs it computed on the decision
+  bars (handed out as copies): the variations recompute only the indicator they move (a heavy
+  `regime` filter: 11.7 s to 7.1 s). `BarService.cache_only()` is the same service without its
+  providers: it serves the cache and never downloads.
 - **`POST /api/research/run`** (`app/api/research.py`), the backtest request plus the watchlist's symbols:
-  - **Years:** the run's equity at each year's last close against the previous year's (the first equity for the first
-    year), for the strategy and buy-and-hold; trades by the year they were entered. The years chain to the whole run.
-  - **Costs:** the same signals at 0, 1, 2 and 4 times the cost; the break-even cost by linear interpolation where the
+  - **Years:** the run's equity at each year's last close against the previous year's (the capital for the first
+    year), for the strategy and buy-and-hold; trades by the year they were entered; no return after a ruin.
+  - **Costs:** the same signals at 0, 1, 2 and 4 times the cost (of 0.05 % for a run without costs); the break-even cost by linear interpolation where the
     total return reaches zero (0: not profitable even without costs; none: profitable at the highest).
   - **Variations** (`app/backtest/research.py`): every number of the strategy (an indicator's `int` or `float`
     parameter that applies, a threshold of `gt`, `lt` or a cross, an exit level, the time stop, the trade cap, a
@@ -26,8 +28,9 @@ costs 0, the backtest's, twice and four times it; a research list of its own; th
     not run again; a value an indicator rejects is not counted. `eq` and `in` (the calendar) and zero thresholds are not
     moved.
   - **Watchlist:** the same strategy on each other symbol, from cached bars; a symbol without them is listed as skipped.
-  - **Regimes:** each trade under the `regime` indicator (Variance Ratio test, 252 bars) at the bar its entry was
-    decided on (the one before the fill: what was known), with the share of the bars in each regime.
+  - **Regimes:** each trade under the `regime` indicator (Variance Ratio test, 252 bars; the Regime tab's labels:
+    trend, random, reversion) at the bar its entry was decided on (the one before the fill, or its own for a fill
+    at its close: what was known), with the share of the bars in each regime.
   - **Luck:** the strategy on 50 shuffled copies of the symbol's daily bars (ADR 0034: 21-day blocks, seeds 0 to 49,
     so the same request gives the same copies), resampled to the decision interval and its context; the share of
     copies whose total return is below the run's (ties count half). Minute bars (the Day profile) have no copies yet:
@@ -54,7 +57,7 @@ costs 0, the backtest's, twice and four times it; a research list of its own; th
 ## Consequences
 - + A result can be judged against its costs, its neighbours, other symbols, regimes and luck in one click, and kept.
 - + Every variation is counted and shown, the input B4's Deflated Sharpe needs.
-- − Tens of runs: seconds on daily bars (about 2 to 12 s measured), more for a Python file (its lookahead check runs
+- − Tens of runs: seconds on daily bars (about 1 to 7 s measured), more for a Python file (its lookahead check runs
   each time).
 - − The luck check keeps patterns shorter than 21 days and breaks longer ones: a long-trend strategy looks better
   against the copies than a short-term one. The tab says what the copies are.

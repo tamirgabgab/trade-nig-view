@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 
-import { apiDelete, apiGet, apiPost, apiPut, isRecord, type Schemas } from './client.ts';
+import { apiDelete, apiGet, apiPost, apiPut, fieldsOf, isRecord, type Schemas } from './client.ts';
 import type { BacktestQuery } from './backtest.ts';
-import { list } from './strategies.ts';
+import { records } from './strategies.ts';
 
 /**
  * Research in depth on a backtest (P4 C2, ADR 0041): the runs around it, Claude's reading of the
@@ -25,14 +25,14 @@ export interface SavedResearch {
 }
 
 function parseResult(body: unknown): ResearchResult {
-  if (!isRecord(body) || typeof body['summary'] !== 'string') {
+  if (!isRecord(body) || typeof fieldsOf<ResearchResult>(body)('summary') !== 'string') {
     throw new Error('Unexpected research response');
   }
   return body as unknown as ResearchResult;
 }
 
 function parseExplanation(body: unknown): Explanation {
-  if (!isRecord(body) || typeof body['text'] !== 'string') {
+  if (!isRecord(body) || typeof fieldsOf<Explanation>(body)('text') !== 'string') {
     throw new Error('Unexpected explanation response');
   }
   return body as unknown as Explanation;
@@ -47,8 +47,7 @@ export const explainResearch = (body: ExplainRequest) =>
 export const useResearchList = () =>
   useQuery({
     queryKey: ['research'],
-    queryFn: () =>
-      apiGet('/research', (body) => list(body).filter(isRecord) as unknown as ResearchSummary[]),
+    queryFn: () => apiGet('/research', (body) => records(body) as unknown as ResearchSummary[]),
     staleTime: 10_000,
   });
 
