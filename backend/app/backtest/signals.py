@@ -31,7 +31,9 @@ import numpy as np
 from app.analysis.conditions import BoolArray, Condition, evaluate
 from app.data.resample import period_keys
 from app.indicators.catalog import get_spec
+from app.indicators.registry import bind_symbol, resolve_params
 from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, IntArray, Interval
+from app.models.symbols import SymbolInfo
 
 from .strategy import RulesStrategy, StrategyIndicator
 
@@ -93,10 +95,16 @@ class IndicatorSource:
     """Indicator outputs on the decision bars, computing context intervals on their own bars."""
 
     def __init__(
-        self, frame: BarFrame, interval: Interval, context: ContextBars, allowed: Sequence[Interval]
+        self,
+        frame: BarFrame,
+        interval: Interval,
+        context: ContextBars,
+        allowed: Sequence[Interval],
+        info: SymbolInfo | None = None,
     ) -> None:
         self.frame = frame
         self.interval = interval
+        self.info = info  # what an indicator takes from the symbol (the calendar's exchange)
         self._context = context
         self._allowed = tuple(allowed)
         # Context bars and their outputs do not depend on the decision bars: shared by prefixes.
@@ -113,6 +121,7 @@ class IndicatorSource:
         self, indicator_id: str, interval: Interval | None, params: Mapping[str, object]
     ) -> Outputs:
         spec = get_spec(indicator_id)
+        params = bind_symbol(spec, resolve_params(spec, params), self.info)
         if interval is None or interval is self.interval:
             return spec.run(self.frame, params)
         if interval not in self._allowed:

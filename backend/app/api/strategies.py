@@ -246,7 +246,7 @@ def evaluate(body: SignalsRequest, service: BarService, files: PythonStrategies)
     def context_bars(iv: Interval) -> BarFrame:
         return service.get_bars(body.symbol, iv, until=body.until, limit=HISTORY_LIMIT).frame
 
-    source = IndicatorSource(result.frame, interval, context_bars, context)
+    source = IndicatorSource(result.frame, interval, context_bars, context, result.symbol)
     signals = (
         rule_signals(strategy, source)
         if isinstance(strategy, RulesStrategy)

@@ -1,0 +1,71 @@
+"""Exchange trading calendars: which days are sessions, known in advance (holidays are published).
+
+* ``nyse``: the NYSE calendar of ``exchange_calendars`` (holidays and early closes), from 1990 to
+  about a year ahead; days outside it are unknown.
+* ``tase``: Tel Aviv by its weekdays only (Sunday to Thursday, Monday to Friday from 2026-01-05),
+  **without holidays**: the library's XTAE calendar fails to build (4.13.3, the 2026 change).
+* ``weekdays``: Monday to Friday, for 24-hour markets (futures, forex) and synthetic symbols.
+
+Only this module imports ``exchange_calendars``.
+"""
+
+from __future__ import annotations
+
+from datetime import date
+from functools import cache
+
+import numpy as np
+
+from app.models.bars import IntArray
+from app.models.symbols import SymbolInfo
+
+CALENDARS = ("nyse", "tase", "weekdays")
+TIMEZONES = {"nyse": "America/New_York", "tase": "Asia/Jerusalem", "weekdays": "America/New_York"}
+#: Exchanges trading on the NYSE calendar (US stocks, ETFs and cash indices).
+US_EXCHANGES = frozenset({"NYSE", "NASDAQ", "NYSE Arca", "NYSEARCA", "AMEX", "CBOE", "DJI", "SNP"})
+NYSE_FROM = date(1990, 1, 1)
+TASE_MONDAY_TO_FRIDAY = date(2026, 1, 5)
+_EPOCH = date(1970, 1, 1).toordinal()
+_LAST = date(2100, 1, 1).toordinal() - _EPOCH
+
+
+def calendar_for(info: SymbolInfo) -> str:
+    """The calendar of a symbol, from its exchange."""
+    if info.exchange in US_EXCHANGES and info.session_start is None:
+        return "nyse"
+    return "tase" if info.exchange == "TASE" else "weekdays"
+
+
+def _day(d: date) -> int:
+    return d.toordinal() - _EPOCH
+
+
+def _weekmask_days(start: int, end: int, weekdays: tuple[int, ...]) -> IntArray:
+    """Day numbers in [start, end) whose ISO weekday (Monday = 1) is in ``weekdays``."""
+    days = np.arange(start, end, dtype=np.int64)
+    iso = (days + 3) % 7 + 1  # 1970-01-01 was a Thursday
+    return days[np.isin(iso, weekdays)]
+
+
+@cache
+def sessions(name: str) -> tuple[IntArray, int, int]:
+    """(session day numbers, first known day, last known day) of a calendar."""
+    if name == "nyse":
+        import exchange_calendars as xc  # noqa: PLC0415  # pyright: ignore[reportMissingTypeStubs]
+
+        cal = xc.get_calendar("XNYS", start=NYSE_FROM.isoformat())
+        stamps: np.ndarray = cal.sessions.to_numpy()
+        days = stamps.astype("datetime64[D]").astype(np.int64)
+        return days, _day(NYSE_FROM), int(days[-1])
+    if name == "tase":
+        switch = _day(TASE_MONDAY_TO_FRIDAY)
+        days = np.concatenate(
+            (
+                _weekmask_days(0, switch, (7, 1, 2, 3, 4)),
+                _weekmask_days(switch, _LAST, (1, 2, 3, 4, 5)),
+            )
+        )
+        return days, 0, _LAST - 1
+    if name == "weekdays":
+        return _weekmask_days(0, _LAST, (1, 2, 3, 4, 5)), 0, _LAST - 1
+    raise ValueError(f"Unknown calendar {name!r} (one of {', '.join(CALENDARS)})")

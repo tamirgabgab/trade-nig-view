@@ -20,6 +20,7 @@ from app.indicators.registry import (
     Input,
     ParamType,
     PlotStyle,
+    bind_symbol,
     resolve_params,
 )
 from app.models.bars import FloatArray, Interval, ts_to_iso_dates
@@ -212,7 +213,8 @@ def compute_indicator(
     first = 0 if request.start is None else int(np.searchsorted(frame.time, request.start))
     lookback = spec.total_lookback(params)
     lo = max(first - lookback, 0)
-    outputs = spec.run(frame.take(slice(lo, None)), params)
+    # The response keeps the parameters as asked ("auto"); the computation takes the symbol's.
+    outputs = spec.run(frame.take(slice(lo, None)), bind_symbol(spec, params, result.symbol))
     shown = frame.take(slice(first, None))
     times: list[str] | list[int] = (
         [int(t) for t in shown.time]

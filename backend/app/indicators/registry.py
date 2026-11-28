@@ -14,6 +14,7 @@ from typing import Literal
 
 from app.errors import ChartLabError
 from app.models.bars import BarFrame, FloatArray
+from app.models.symbols import SymbolInfo
 
 ParamValue = int | float | bool | str
 Params = Mapping[str, ParamValue]
@@ -118,6 +119,8 @@ class IndicatorSpec:
     display_shift: CountFn = no_shift
     #: Values only on intraday bars (session-anchored, e.g. VWAP); all NaN on daily and longer.
     intraday_only: bool = False
+    #: Parameters taken from the chart's symbol (the calendar's exchange); see ``bind_symbol``.
+    for_symbol: Callable[[dict[str, ParamValue], SymbolInfo], dict[str, ParamValue]] | None = None
 
     def total_lookback(self, params: Params) -> int:
         """History needed before the first requested bar: ``lookback`` plus the plot shift.
@@ -175,6 +178,13 @@ def _coerce(spec: ParamSpec, value: object) -> ParamValue:
                 choices = ", ".join(spec.options)
                 raise InvalidParamsError(f"'{spec.name}' must be one of: {choices}")
             return value
+
+
+def bind_symbol(
+    spec: IndicatorSpec, params: dict[str, ParamValue], info: SymbolInfo | None
+) -> dict[str, ParamValue]:
+    """``params`` with what the indicator takes from the symbol (unchanged without either)."""
+    return params if spec.for_symbol is None or info is None else spec.for_symbol(params, info)
 
 
 def resolve_params(spec: IndicatorSpec, raw: Mapping[str, object]) -> dict[str, ParamValue]:

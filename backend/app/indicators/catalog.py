@@ -6,6 +6,7 @@ from app.indicators import (
     alma,
     atr,
     bb,
+    calendar,
     dema,
     ema,
     envelope,
@@ -79,6 +80,7 @@ CATALOG: dict[str, IndicatorSpec] = {
         prev_hlc.SPEC,
         pivots.SPEC,
         regime.SPEC,
+        calendar.SPEC,
     )
 }
 

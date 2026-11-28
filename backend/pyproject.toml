@@ -17,6 +17,7 @@ dependencies = [
     "pandas>=3.0",
     # Pinned: yfinance is a reverse-engineered client; upgrade deliberately (see ADR 0006).
     "yfinance==1.8.0",
+    "exchange-calendars>=4.13.3",
 ]
 
 [dependency-groups]

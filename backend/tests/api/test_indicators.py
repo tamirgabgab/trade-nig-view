@@ -70,7 +70,7 @@ def test_lists_the_registry(client: TestClient) -> None:
 
 def test_lists_ma_types_with_display_names(client: TestClient) -> None:
     by_id = {item["id"]: item for item in client.get("/api/indicators").json()}
-    assert len(by_id) == 35
+    assert len(by_id) == 36  # calendar (C0) is the 36th
     ma_type = by_id["ma"]["params"][0]
     assert ma_type["name"] == "ma_type"
     assert ma_type["type"] == "enum"
@@ -416,3 +416,13 @@ def test_response_endpoint_serves_every_indicator(client: TestClient, indicator:
 def test_only_vwap_is_intraday_only(client: TestClient) -> None:
     infos = client.get("/api/indicators").json()
     assert {i["id"] for i in infos if i["intraday_only"]} == {"vwap"}
+
+
+def test_the_calendar_takes_the_symbols_exchange(e2e_client: TestClient) -> None:
+    body = e2e_client.post(
+        "/api/indicators/compute",
+        json={"id": "calendar", "symbol": "AAPL", "interval": "1D", "start": None},
+    ).json()
+    assert body["params"] == {"calendar": "auto"}  # as asked: the chart keeps "By exchange"
+    by_time = dict(zip(body["time"], body["outputs"]["trading_day"], strict=True))
+    assert by_time["2024-01-02"] == 1  # NYSE: Jan 1 is a holiday, so Jan 2 is the first
