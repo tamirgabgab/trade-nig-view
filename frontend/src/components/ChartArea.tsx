@@ -667,7 +667,16 @@ export function ChartArea({ className }: ChartAreaProps) {
               data.providerWindowDays,
               bars.at(-1)?.time,
               timeZone,
+              data.source,
             )}
+          </p>
+        )}
+        {data !== undefined && data.provisionalFrom !== null && (
+          <p
+            className={styles.hint}
+            title="The free consolidated (SIP) data is 15 minutes behind: the newest bars come from Yahoo until SIP serves them."
+          >
+            Faded bars: provisional (Yahoo), SIP is 15 min behind
           </p>
         )}
         {firstRun && bars.length > 0 && (
@@ -694,6 +703,7 @@ export function ChartArea({ className }: ChartAreaProps) {
         bars={bars}
         decimals={decimals}
         hasVolume={hasVolume}
+        provisionalFrom={data?.provisionalFrom ?? null}
         viewKey={`${shownSymbol}|${shownInterval}`}
         display={display}
         timeZone={timeZone}

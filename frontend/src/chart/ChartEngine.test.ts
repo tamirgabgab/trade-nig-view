@@ -323,6 +323,24 @@ describe('ChartEngine', () => {
     expect(lwc.state.setVisibleLogicalRange).toHaveBeenCalledWith({ from: 50, to: 204 });
   });
 
+  it('draws provisional bars and their volume faded', () => {
+    const { engine: chart, candles, volume } = engine();
+    const intraday = BARS.slice(0, 3).map((bar, i) => ({ ...bar, time: 1_770_301_800 + 60 * i }));
+    chart.setBars(intraday, {
+      decimals: 2,
+      hasVolume: true,
+      resetView: true,
+      provisionalFrom: 1_770_301_860,
+    });
+    const points = candles.setData.mock.calls[0]?.[0] as { color?: string }[];
+    expect(points[0]?.color).toBeUndefined();
+    expect(points[1]?.color).toMatch(/^rgba\(.*, 0\.4\)$/);
+    expect(points[2]?.color).toMatch(/^rgba\(.*, 0\.4\)$/);
+    const bars = volume.setData.mock.calls[0]?.[0] as { color: string }[];
+    expect(bars[0]?.color).toMatch(/, 0\.2\)$/);
+    expect(bars[1]?.color).toMatch(/, 0\.08\d*\)$/); // 0.2 * 0.4
+  });
+
   it('shows dates only for daily bars', () => {
     const { engine: chart } = engine();
     chart.setBars(BARS, { decimals: 2, hasVolume: true, resetView: true });

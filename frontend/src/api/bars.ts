@@ -61,6 +61,11 @@ export interface BarsData {
   historyStart: number | null;
   /** Intraday: days of this interval the provider keeps (older bars only where collected). */
   providerWindowDays: number | null;
+  /**
+   * UTC seconds of the first provisional bar: from it on the bars are Yahoo's (an Alpaca series
+   * during the session, its SIP data 15 minutes behind) and drawn faded; null when all are final.
+   */
+  provisionalFrom: number | null;
   bars: Bar[];
 }
 
@@ -104,6 +109,7 @@ export function parseBars(body: unknown): BarsData {
   const timezone = field('timezone');
   const historyStart = field('history_start');
   const windowDays = field('provider_window_days');
+  const provisionalFrom = field('provisional_from');
   return {
     symbol: typeof symbol === 'string' ? symbol : '',
     interval,
@@ -117,6 +123,7 @@ export function parseBars(body: unknown): BarsData {
       : [],
     historyStart: typeof historyStart === 'number' ? historyStart : null,
     providerWindowDays: typeof windowDays === 'number' ? windowDays : null,
+    provisionalFrom: typeof provisionalFrom === 'number' ? provisionalFrom : null,
     bars: (bars as unknown[]).map(parseBar),
   };
 }

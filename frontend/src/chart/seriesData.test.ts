@@ -10,6 +10,7 @@ import {
   priceFormat,
   RIGHT_OFFSET_BARS,
   toCandles,
+  fadeFrom,
   toHistogram,
   toHollowCandles,
   toLine,
@@ -227,5 +228,33 @@ describe('compareLine', () => {
       { time: '2024-01-02', value: 6 },
       { time: '2024-01-04', value: 8 },
     ]);
+  });
+});
+
+describe('fadeFrom', () => {
+  const fade = (color: string): string => `faded(${color})`;
+
+  it('fades the candles from an index on, coloured by direction', () => {
+    const points = fadeFrom(toCandles(BARS, DATES), 1, 'green', 'red', fade);
+    expect(points[0]).not.toHaveProperty('color');
+    expect(points[1]).toMatchObject({ color: 'faded(red)', borderColor: 'faded(red)' });
+    expect(points[2]).toMatchObject({ color: 'faded(green)', wickColor: 'faded(green)' });
+  });
+
+  it('fades the colours a coloured candle already has', () => {
+    const hollow = toHollowCandles(BARS, DATES, 'green', 'red');
+    const points = fadeFrom(hollow, 2, 'blue', 'blue', fade);
+    expect(points.slice(0, 2)).toEqual(hollow.slice(0, 2));
+    expect(points[2]).toEqual({
+      ...hollow[2],
+      color: fade(hollow[2]?.color ?? ''),
+      borderColor: fade(hollow[2]?.borderColor ?? ''),
+      wickColor: fade(hollow[2]?.wickColor ?? ''),
+    });
+  });
+
+  it('changes nothing when no bar is provisional', () => {
+    const candles = toCandles(BARS, DATES);
+    expect(fadeFrom(candles, candles.length, 'green', 'red', fade)).toEqual(candles);
   });
 });

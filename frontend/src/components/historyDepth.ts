@@ -7,7 +7,8 @@ const DAY = 86_400;
 /**
  * The chart's note on how far back an intraday interval goes: the date of its oldest bar, the
  * days from there to the last bar, and how long the provider keeps it when it is limited (older
- * bars exist only where the local cache collected them).
+ * bars exist only where the local cache collected them). An Alpaca series says it is SIP and
+ * that older bars load on scrolling back (to 2016).
  */
 export function historyDepth(
   interval: string,
@@ -15,8 +16,14 @@ export function historyDepth(
   windowDays: number | null,
   last: Bar['time'] | undefined,
   zone: string,
+  source = '',
 ): string {
-  const keeps = windowDays === null ? '' : `; the provider keeps ~${String(windowDays)} days`;
+  const keeps =
+    source === 'alpaca'
+      ? '; Alpaca SIP, older bars load as you scroll back (to 2016)'
+      : windowDays === null
+        ? ''
+        : `; the provider keeps ~${String(windowDays)} days`;
   if (start === null || last === undefined) return `${interval}: no data yet${keeps}`;
   const days = Math.max(1, Math.round((barSeconds(last) - start) / DAY));
   const plural = days === 1 ? 'day' : 'days';
