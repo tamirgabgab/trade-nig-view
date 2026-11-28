@@ -336,3 +336,28 @@ def test_an_exit_at_the_open_leaves_a_position_opened_at_that_open() -> None:
     sig = signals(4, long_entry=[0], long_exit=[1, 2])
     r = run(m, sig, Exits(), 10, Settings(cost=0.001), fills=Fills(long_exit="open"))
     assert [(t.entry_index, t.exit_index, t.exit_price) for t in r.trades] == [(1, 2, 11)]
+
+
+def test_no_same_bar_entry_on_the_side_just_closed_at_that_price() -> None:
+    m = market([flat(10)] * 4)
+    at_close = Fills(long_entry="close", long_exit="close", short_entry="close")
+    sig = signals(4, long_entry=[1, 2], long_exit=[2])
+    r = run(m, sig, Exits(), 10, Settings(cost=0.001), fills=at_close)
+    assert [(t.entry_index, t.exit_index) for t in r.trades] == [(1, 2)]  # not back in at 10
+    sig = signals(4, long_entry=[1], long_exit=[2], short_entry=[2])
+    r = run(m, sig, Exits(), 10, Settings(cost=0.001), fills=at_close)
+    assert [(t.side, t.entry_index, t.exit_index) for t in r.trades] == [(1, 1, 2), (-1, 2, 3)]
+    # A next-open exit, then an entry at that same open: not on the side it closed.
+    sig = signals(4, long_entry=[1, 2], long_exit=[1])
+    r = run(m, sig, Exits(), 10, Settings(cost=0.001), fills=Fills(long_entry="open"))
+    assert [(t.entry_index, t.exit_index) for t in r.trades] == [(1, 2)]
+
+
+def test_the_time_stop_of_an_entry_at_the_close_counts_whole_bars() -> None:
+    m = market([flat(10)] * 6)
+    exits = Exits(time_stop_bars=2)
+    fills = Fills(long_entry="close")
+    r = run(m, signals(6, long_entry=[1]), exits, 10, Settings(cost=0), fills=fills)
+    (t,) = r.trades
+    # Held through bars 2 and 3 (bar 1 only at its close): out at bar 4's open.
+    assert (t.entry_index, t.exit_index, t.reason) == (1, 4, "time")

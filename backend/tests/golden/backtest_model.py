@@ -119,7 +119,7 @@ def golden_run(  # noqa: PLR0912, PLR0915 - a model is one long, plain loop
         finished[p["side"]].append((math.log(max(1.0 + r, 1e-12)), nbars))
         st["pos"] = None
 
-    def enter(t: int, side: int, price: float) -> None:
+    def enter(t: int, side: int, price: float, at_close: bool = False) -> None:
         before = st["cash"]
         if side == 1:
             st["cash"] = before - before - cost * before
@@ -142,16 +142,20 @@ def golden_run(  # noqa: PLR0912, PLR0915 - a model is one long, plain loop
             "risk": None if ds is None else ds / price,
             "lo": price,
             "hi": price,
+            "at_close": at_close,
         }
         key = int(market.period[t])
         per_period[key] = per_period.get(key, 0) + 1
 
-    def same_bar(t: int, when: str, price: float, count_bar: bool, late: bool) -> None:
+    def same_bar(
+        t: int, when: str, price: float, count_bar: bool, late: bool, just_closed: int
+    ) -> None:
         """Calendar rules filling at this bar's open or close: the exit, then (flat) the entry."""
         # At the open, only a position held from before that open (not one opened by an order now).
         if st["pos"] is not None and (when == "close" or st["pos"]["at"] < t):
             exit_name = "long_exit" if st["pos"]["side"] == 1 else "short_exit"
             if fires(exit_name, t, when):
+                just_closed = st["pos"]["side"]
                 finish(t, price, "exit", count_bar)
         if st["pos"] is None and st["cash"] > 0 and not late:
             le, se = fires("long_entry", t, when), fires("short_entry", t, when)
@@ -159,10 +163,13 @@ def golden_run(  # noqa: PLR0912, PLR0915 - a model is one long, plain loop
                 counts["conflicts"] += 1
                 counts["c_none"] += 1
             elif le or se:
+                side = 1 if le else -1
+                if side == just_closed:
+                    return  # the side just closed at this very price: no new entry
                 if per_period.get(int(market.period[t]), 0) >= max_trades:
                     counts["skipped"] += 1
                 else:
-                    enter(t, 1 if le else -1, price)
+                    enter(t, side, price, when == "close")
 
     for t in range(start, n):
         # 1. A new session (Day): what is held closes at its open, and no order carries over.
@@ -171,10 +178,12 @@ def golden_run(  # noqa: PLR0912, PLR0915 - a model is one long, plain loop
                 finish(t, opens[t], "session", False)
             st["order"] = None
         # 2. Orders made at the last close.
+        closed_now = 0  # the side such an order closed at this open
         if st["order"] is not None:
             kind, new_side, why = st["order"]
             st["order"] = None
             if kind in ("close", "reverse") and st["pos"] is not None:
+                closed_now = st["pos"]["side"]
                 finish(t, opens[t], why, False)
             if kind in ("open", "reverse") and st["cash"] > 0:  # no equity, no entry
                 if per_period.get(int(market.period[t]), 0) >= max_trades:
@@ -183,7 +192,7 @@ def golden_run(  # noqa: PLR0912, PLR0915 - a model is one long, plain loop
                     enter(t, new_side, opens[t])
         # 2b. Calendar rules that fill at this open (not in the Day profile's last minutes).
         late = t > 0 and bool(market.no_entry[t - 1]) and not bool(market.session_open[t])
-        same_bar(t, "open", opens[t], False, late)
+        same_bar(t, "open", opens[t], False, late, closed_now)
         # 3. Stops and targets inside the bar.
         if st["pos"] is not None:
             held_now = True
@@ -228,7 +237,7 @@ def golden_run(  # noqa: PLR0912, PLR0915 - a model is one long, plain loop
             if bool(market.session_end[t]):
                 finish(t, closes[t], "session", True)
         # 4b. Calendar rules that fill at this close.
-        same_bar(t, "close", closes[t], True, bool(market.no_entry[t]))
+        same_bar(t, "close", closes[t], True, bool(market.no_entry[t]), 0)
         # 5. Mark to market.
         if st["pos"] is None:
             value = st["cash"]
@@ -259,7 +268,8 @@ def golden_run(  # noqa: PLR0912, PLR0915 - a model is one long, plain loop
                 own, opposite = fires("long_exit", t, "next_open"), se and not le
             else:
                 own, opposite = fires("short_exit", t, "next_open"), le and not se
-            timed = exits.time_stop_bars is not None and (t - p["at"] + 1) >= exits.time_stop_bars
+            whole = t - p["at"] + (0 if p["at_close"] else 1)  # an entry at a close: from t + 1
+            timed = exits.time_stop_bars is not None and whole >= exits.time_stop_bars
             if own or timed:
                 why = "exit" if own else "time"
                 if opposite and not bool(market.no_entry[t]):

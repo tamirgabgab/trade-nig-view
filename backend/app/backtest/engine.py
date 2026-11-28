@@ -8,7 +8,8 @@ of bar :math:`t + 1`. An entry is refused at its open when the trade cap of that
 a signal of bar :math:`t` that fills at its **open** is taken right after the orders of that open
 (an exit first, then, when flat, an entry; not in the Day profile's last minutes); one that fills
 at its **close** right after the session end, before the mark. Both entries on one bar take no
-side. Only next-open signals make reversal decisions and conflicts.
+side; none takes the side just closed at that same price. Only next-open signals make reversal
+decisions and conflicts. The time stop counts whole bars held (a close entry from the next bar).
 
 **Size and costs.** An entry takes the whole equity :math:`E` as its notional (no leverage beyond
 the fee): :math:`u = E / p` units. Every fill pays :math:`c` times its traded value (commission and
@@ -158,6 +159,7 @@ class _Position:
     risk: float | None
     low: float
     high: float
+    at_close: bool = False  # entered at a close: its first whole bar is the next one
 
 
 def _distance(level: Level | None, price: float, atr: float) -> float | None:
@@ -261,7 +263,7 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
         closed[pos.side].append((math.log(max(1.0 + ret, 1e-12)), bars))
         pos = None
 
-    def open_at(t: int, side: int, price: float) -> None:
+    def open_at(t: int, side: int, price: float, at_close: bool = False) -> None:
         nonlocal cash, pos
         notional = cash
         cash -= side * notional + cost * notional  # a long pays for its units, a short receives
@@ -282,25 +284,30 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
             risk=None if stop is None else stop / price,
             low=price,
             high=price,
+            at_close=at_close,
         )
         cap_used[int(market.period[t])] = cap_used.get(int(market.period[t]), 0) + 1
 
-    def enter(t: int, side: int, price: float) -> None:
+    def enter(t: int, side: int, price: float, at_close: bool = False) -> None:
         """An entry at ``price``, unless the trade cap of bar ``t``'s period is used up."""
         if cap_used.get(int(market.period[t]), 0) >= max_trades:
             dec.skipped_by_cap += 1
         else:
-            open_at(t, side, price)
+            open_at(t, side, price, at_close)
 
-    def same_bar(t: int, fired: Signals, price: float, include_bar: bool, late: bool) -> None:
+    def same_bar(
+        t: int, fired: Signals, price: float, at_close: bool, late: bool, left: int
+    ) -> None:
         """A calendar rule's exit, then (flat) its entry, at bar ``t``'s open or close.
 
         An exit at the open takes only a position held from before it: one opened at that same
-        open (an order of the last close) would close at its own price, paying two fees.
+        open (an order of the last close) would close at its own price, paying two fees. For the
+        same reason no entry takes the side that was just closed at this price (``left``).
         """
         exits_now = fired.long_exit if pos is not None and pos.side == 1 else fired.short_exit
-        if pos is not None and (include_bar or pos.entry_index < t) and bool(exits_now[t]):
-            close_at(t, price, "exit", include_bar)
+        if pos is not None and (at_close or pos.entry_index < t) and bool(exits_now[t]):
+            left = pos.side
+            close_at(t, price, "exit", at_close)
         if pos is not None or cash <= 0 or late:
             return
         long_e, short_e = bool(fired.long_entry[t]), bool(fired.short_entry[t])
@@ -308,7 +315,9 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
             dec.conflicts += 1
             dec.conflict_none += 1
         elif long_e or short_e:
-            enter(t, 1 if long_e else -1, price)
+            side = 1 if long_e else -1
+            if side != left:
+                enter(t, side, price, at_close)
 
     def risk_exit(t: int) -> None:
         """Stop (or trailing stop) and target inside bar ``t``: the open first, then the stop."""
@@ -364,16 +373,18 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
             if pos is not None:
                 close_at(t, float(o[t]), "session", False)
             pending = None
+        left_open = 0  # the side an order of the last close closed at this open
         if pending is not None:
             action, side, reason = pending
             pending = None
             if pos is not None and action in ("close", "reverse"):
+                left_open = pos.side
                 close_at(t, float(o[t]), reason, False)
             if action in ("open", "reverse") and cash > 0:  # no equity: ruined at the mark below
                 enter(t, side, float(o[t]))
         # An entry at this open would fill in the Day profile's last minutes of a session.
         late_open = t > 0 and bool(market.no_entry[t - 1]) and not market.session_open[t]
-        same_bar(t, at_open, float(o[t]), False, late_open)
+        same_bar(t, at_open, float(o[t]), False, late_open, left_open)
         if pos is not None:
             in_market[t - start] = True
             risk_exit(t)
@@ -388,7 +399,7 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
                 )
             if market.session_end[t]:
                 close_at(t, float(c[t]), "session", True)
-        same_bar(t, at_close, float(c[t]), True, bool(market.no_entry[t]))
+        same_bar(t, at_close, float(c[t]), True, bool(market.no_entry[t]), 0)
         mark = cash if pos is None else cash + pos.side * pos.units * float(c[t])
         if mark <= 0:  # whichever fill lost it all (a gap at the open, or the close)
             if pos is not None:
@@ -406,9 +417,9 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
         if pos is not None:
             s = pos.side
             own = bool((signals.long_exit if s == 1 else signals.short_exit)[t])
-            timed = (
-                exits.time_stop_bars is not None and t - pos.entry_index + 1 >= exits.time_stop_bars
-            )
+            # Whole bars held: a position entered at a close starts counting on the next bar.
+            held = t - pos.entry_index + (0 if pos.at_close else 1)
+            timed = exits.time_stop_bars is not None and held >= exits.time_stop_bars
             opposite = (short_e and not long_e) if s == 1 else (long_e and not short_e)
             if own or timed:
                 reason = "exit" if own else "time"
