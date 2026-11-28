@@ -7347,10 +7347,6 @@
             "type": "integer",
             "title": "Revision"
           },
-          "created_at": {
-            "type": "string",
-            "title": "Created At"
-          },
           "tried": {
             "type": "integer",
             "title": "Tried",
@@ -7364,7 +7360,6 @@
         "required": [
           "id",
           "revision",
-          "created_at",
           "tried",
           "idea"
         ],

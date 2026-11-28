@@ -11,7 +11,6 @@ import { records } from './strategies.ts';
 
 export type IdeasRequest = Schemas['IdeasRequest'];
 export type IdeaOut = Schemas['IdeaOut'];
-export type Idea = Schemas['Idea'];
 export type IdeasResult = Schemas['IdeasResponse'];
 
 const ideas = (v: unknown): IdeaOut[] =>

@@ -248,7 +248,6 @@ test('C3: ideas toward a goal, shown on the chart and researched in sample', asy
   const idea = {
     id: 'i1',
     revision: 1,
-    created_at: '2026-11-28T10:00:00Z',
     tried: 3,
     idea: {
       goal: 'פחות עסקאות, ירידות קטנות יותר',

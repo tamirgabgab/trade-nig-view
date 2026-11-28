@@ -48,7 +48,6 @@ const metrics = (cagr: number): Metrics => ({
 const IDEA: IdeaOut = {
   id: 'i1',
   revision: 1,
-  created_at: '2026-11-28T10:00:00Z',
   tried: 6,
   idea: {
     goal: 'Fewer trades, smaller drawdowns',

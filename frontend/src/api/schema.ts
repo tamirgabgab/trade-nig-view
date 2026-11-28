@@ -3030,8 +3030,6 @@ export interface components {
             id: string;
             /** Revision */
             revision: number;
-            /** Created At */
-            created_at: string;
             /**
              * Tried
              * @description Ideas tried for this goal on this symbol, failed and deleted ones included

@@ -106,7 +106,6 @@ class Idea(BaseModel):
 class IdeaOut(BaseModel):
     id: str
     revision: int
-    created_at: str
     tried: int = Field(
         description="Ideas tried for this goal on this symbol, failed and deleted ones included"
     )
@@ -122,7 +121,6 @@ class _Tested(NamedTuple):
     draft: DraftIdea
     strategy: RulesStrategy | None  # None: it could not be tested (``error`` says why)
     inner: Traded | None
-    outer: Traded | None = None
     error: str | None = None
 
 
@@ -149,17 +147,18 @@ def _split(days: IntArray, start: int) -> tuple[int, Split]:
 
 def _idea(
     body: IdeasRequest,
-    where: tuple[str, Interval],
-    split: Split,
+    where: tuple[str, Interval, Split, str],
     t: _Tested,
+    outer: Traded | None,
     held: tuple[Metrics, Metrics],
-    model: str,
-    default_name: str,
 ) -> Idea:
+    """An idea as saved (``where``: its symbol, interval, split and the model that proposed it);
+    tested when both runs exist, else with ``t.error``."""
+    symbol, interval, split, model = where
     held_in, held_out = held
-    inner, outer = t.inner, t.outer
+    inner = t.inner
     results: tuple[Outcome | None, Outcome | None, list[str]] = (None, None, [])
-    if t.strategy is not None and inner is not None and outer is not None:
+    if inner is not None and outer is not None:
         results = (
             Outcome(strategy=inner.metrics, buy_and_hold=held_in),
             Outcome(strategy=outer.metrics, buy_and_hold=held_out),
@@ -167,15 +166,15 @@ def _idea(
         )
     return Idea(
         goal=body.goal,
-        symbol=where[0],
-        interval=where[1],
+        symbol=symbol,
+        interval=interval,
         settings=body.settings,
         split=split,
-        name=(t.draft.name.replace("/", "-").strip() or default_name)[:60],
+        name=(t.draft.name.replace("/", "-").strip() or "Idea")[:60],
         summary=t.draft.summary,
         why=t.draft.why,
         risks=t.draft.risks,
-        strategy=t.strategy,
+        strategy=t.strategy if results[0] is not None else None,
         error=t.error,
         in_sample=results[0],
         out_of_sample=results[1],
@@ -259,33 +258,32 @@ def propose_ideas(
     turns = [Turn(role="user", text=json.dumps(facts))]
     claude = cast("anthropic.Anthropic", client)
     tested, _, usage = checked(claude, body, blocks, turns, ideas_schema(), accept)
+    where = (info.symbol, interval, split, usage.model)
 
     stamp = datetime.now(UTC).strftime("%Y%m%d%H%M%S")
-    saved: list[tuple[str, int, str, Idea]] = []
-    for i, inner in enumerate(tested):
-        t = inner
+    saved: list[tuple[str, int, Idea]] = []
+    for i, t in enumerate(tested):
+        outer = None
         if t.strategy is not None:
             try:
                 signals = signals_of(t.strategy, full_source, files)
                 outer = trade(frame, interval, profile, info, signals, t.strategy, settings, cut)
-                t = t._replace(outer=outer)
             except (ChartLabError, ValueError) as e:
-                t = t._replace(strategy=None, error=_why(e))
-        held = (held_in, held_out)
-        idea = _idea(body, (info.symbol, interval), split, t, held, usage.model, f"Idea {i + 1}")
+                t = t._replace(error=_why(e))  # noqa: PLW2901 - the idea, now with its error
+        idea = _idea(body, where, t, outer, (held_in, held_out))
         # Named by time, then Claude's order: the list (newest first) keeps each batch in order.
         name = f"{stamp}-{i}-{uuid.uuid4().hex[:6]}"
         document: Document = {
             "schema_version": SCHEMA_VERSION,
             "idea": idea.model_dump(mode="json"),
         }
-        revision, created = store.put(name, 0, document)
-        saved.append((name, revision, created, idea))
+        revision, _ = store.put(name, 0, document)
+        saved.append((name, revision, idea))
     tried = _tried(store.list())
     return IdeasResponse(
         ideas=[
-            IdeaOut(id=n, revision=r, created_at=c, tried=tried[_group(d.goal, d.symbol)], idea=d)
-            for n, r, c, d in saved
+            IdeaOut(id=n, revision=r, tried=tried[_group(d.goal, d.symbol)], idea=d)
+            for n, r, d in saved
         ],
         usage=usage,
     )
@@ -297,7 +295,7 @@ def list_ideas(store: Annotated[DocumentStore, Depends(get_ideas)]) -> list[Idea
     rows = store.list()
     tried = _tried(rows)
     out: list[IdeaOut] = []
-    for name, revision, updated_at, document in rows:
+    for name, revision, _, document in rows:
         if document.get("deleted"):
             continue
         try:
@@ -305,9 +303,7 @@ def list_ideas(store: Annotated[DocumentStore, Depends(get_ideas)]) -> list[Idea
         except (KeyError, ValidationError):
             continue  # a document this version cannot read hides no other
         group = tried[_group(idea.goal, idea.symbol)]
-        out.append(
-            IdeaOut(id=name, revision=revision, created_at=updated_at, tried=group, idea=idea)
-        )
+        out.append(IdeaOut(id=name, revision=revision, tried=group, idea=idea))
     return out
 
 
