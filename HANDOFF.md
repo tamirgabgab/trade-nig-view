@@ -2272,3 +2272,8 @@
   - **‏Frontend:** ‏Vitest לטאב (כולל mutation על שמירת ההיסטוריה), ו-E2E שבו התשובה של Claude מדומה בדפדפן וה-backtest אמיתי.
 - **סיכון פתוח:** הסכמה לא נשלחה ל-API האמיתי באף בדיקה, כי בדיקות לא יוצאות לרשת. הבקשה האמיתית הראשונה בדמו היא הבדיקה שה-API מקבל אותה.
 
+
+### 2026-11-28 — מפתחות Alpaca ב-`.env`
+- המשתמש פתח חשבון paper בתוכנית Basic (נראה בדשבורד: "Apply for your Live account", ‏Basic מסומן Current Plan) ויצר מפתחות.
+- נוספו `ALPACA_API_KEY_ID` ו-`ALPACA_API_SECRET_KEY` (ריקים) ל-`.env.example`, ו-`scripts/alpaca-keys.ps1`: יוצר `.env` אם חסר, מוסיף את שתי השורות אם חסרות, מדפיס `set`/`empty` לכל מפתח (בלי הערך) ופותח את `.env` ב-Notepad. ה-backend עוד לא קורא אותם (`extra="ignore"`).
+- הבא: המשתמש מריץ את בדיקת ה-PowerShell (בצ'אט) ושולח את הפלט; אחר כך A0, אחרי אישור התיקון ל-§10.
