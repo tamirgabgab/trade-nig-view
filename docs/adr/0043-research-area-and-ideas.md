@@ -1,4 +1,4 @@
-# ADR 0042 — The Research area and Ideas (C3)
+# ADR 0043 — The Research area and Ideas (C3)
 
 - Status: Accepted (2026-11-28)
 

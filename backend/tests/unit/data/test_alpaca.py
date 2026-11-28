@@ -1,0 +1,361 @@
+"""AlpacaProvider against hand-made payloads in Alpaca's shape (the repository is public: real
+recordings stay on the user's machine, ``test_alpaca_recordings.py``)."""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import Callable
+from datetime import UTC, date, datetime
+
+import httpx2
+import numpy as np
+import pytest
+
+from app.data.providers.alpaca import (
+    HISTORY_START,
+    AlpacaProvider,
+    first_start,
+    frame_from_bars,
+    regular_hours,
+)
+from app.data.providers.base import ProviderError, RateLimitedError
+from app.data.ratelimit import TokenBucket
+from app.models.bars import Interval
+from app.models.symbols import SymbolInfo
+
+AAPL = SymbolInfo(
+    symbol="AAPL", display="AAPL", name="Apple", type="stock", group="Stocks", exchange="NASDAQ"
+)
+SPX = SymbolInfo(
+    symbol="^GSPC", display="SPX", name="S&P 500", type="index", group="Indices", exchange="SNP"
+)
+TEVA = SymbolInfo(
+    symbol="TEVA.TA", display="TEVA", name="Teva", type="stock", group="TASE", exchange="TASE"
+)
+BRKB = SymbolInfo(
+    symbol="BRK-B", display="BRK.B", name="Berkshire", type="stock", group="Stocks", exchange="NYSE"
+)
+KEY_ID, SECRET = "PKSENTINEL0123456789", "sentinel-secret-abcdefghijklmnop"
+NO_WAIT = TokenBucket(rate=1e9, capacity=1e9)
+# 2026-11-24 is a Tuesday in EST: the session is 14:30-21:00 UTC. 2026-11-27 closes at 18:00 UTC.
+LATE = datetime(2026, 11, 28, 12, tzinfo=UTC).timestamp()  # long after both sessions
+
+
+def utc(text: str) -> int:
+    return int(datetime.fromisoformat(f"{text}+00:00").timestamp())
+
+
+def bar(t: str, close: float = 100.0, volume: float = 10.0) -> dict[str, object]:
+    return {"t": f"{t}Z", "o": close - 0.5, "h": close + 1, "l": close - 1, "c": close,
+            "v": volume, "n": 3, "vw": close}  # fmt: skip
+
+
+Handler = Callable[[httpx2.Request], httpx2.Response]
+
+
+def provider(handler: Handler, *, now: float = LATE) -> AlpacaProvider:
+    client = httpx2.Client(
+        base_url="https://data.alpaca.markets", transport=httpx2.MockTransport(handler)
+    )
+    return AlpacaProvider(
+        KEY_ID, SECRET, client=client, bucket=NO_WAIT, clock=lambda: now, sleep=lambda _s: None
+    )
+
+
+def serve(*pages: list[dict[str, object]]) -> tuple[Handler, list[httpx2.Request]]:
+    """A handler serving ``pages`` in order, linked by next_page_token."""
+    seen: list[httpx2.Request] = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        seen.append(request)
+        i = len(seen) - 1
+        token = f"page{i + 1}" if i + 1 < len(pages) else None
+        return httpx2.Response(
+            200, json={"bars": pages[i], "symbol": "AAPL", "next_page_token": token}
+        )
+
+    return handler, seen
+
+
+# ---------------------------------------------------------------- requests
+
+
+def test_requests_carry_the_keys_sip_split_and_an_explicit_range() -> None:
+    handler, seen = serve([bar("2026-11-24T14:30:00")])
+    provider(handler).fetch_intraday(AAPL, Interval.MIN1, date(2026, 11, 24), date(2026, 11, 24))
+    request = seen[0]
+    assert request.url.host == "data.alpaca.markets"
+    assert request.url.path == "/v2/stocks/AAPL/bars"
+    assert request.headers["APCA-API-KEY-ID"] == KEY_ID
+    assert request.headers["APCA-API-SECRET-KEY"] == SECRET
+    params = request.url.params
+    assert params["feed"] == "sip"
+    assert params["adjustment"] == "split"
+    assert params["timeframe"] == "1Min"
+    assert params["limit"] == "10000"
+    assert params["start"] == "2026-11-24T00:00:00Z"
+    assert params["end"] == "2026-11-24T23:59:59Z"
+
+
+def test_pages_are_followed_and_joined() -> None:
+    handler, seen = serve(
+        [bar("2026-11-24T14:30:00"), bar("2026-11-24T14:31:00")], [bar("2026-11-24T14:32:00")]
+    )
+    frame = provider(handler).fetch_intraday(
+        AAPL, Interval.MIN1, date(2026, 11, 24), date(2026, 11, 24)
+    )
+    assert len(seen) == 2
+    assert "page_token" not in seen[0].url.params
+    assert seen[1].url.params["page_token"] == "page1"  # noqa: S105 (a page token, not a password)
+    assert seen[1].url.params["start"] == seen[0].url.params["start"]
+    assert frame.time.tolist() == [utc("2026-11-24T14:30:00") + 60 * i for i in range(3)]
+
+
+def test_hourly_bars_are_asked_as_30_minute_bars() -> None:
+    handler, seen = serve([])
+    provider(handler).fetch_intraday(AAPL, Interval.H1, date(2026, 11, 24), date(2026, 11, 24))
+    assert seen[0].url.params["timeframe"] == "30Min"
+
+
+def test_yahoo_style_class_shares_use_alpaca_dots() -> None:
+    handler, seen = serve([])
+    provider(handler).fetch_intraday(BRKB, Interval.MIN5, date(2026, 11, 24), date(2026, 11, 24))
+    assert seen[0].url.path == "/v2/stocks/BRK.B/bars"
+
+
+def test_start_is_clamped_to_alpacas_history() -> None:
+    handler, seen = serve([])
+    provider(handler).fetch_intraday(AAPL, Interval.MIN5, date(2010, 1, 1), date(2016, 1, 5))
+    assert seen[0].url.params["start"] == "2016-01-01T00:00:00Z"
+    assert first_start(Interval.H1, date(2026, 11, 28)) == HISTORY_START
+    assert first_start(Interval.MIN1, date(2026, 11, 28)) == date(2026, 9, 29)
+
+
+# ---------------------------------------------------------------- the 15-minute rule
+
+
+def test_requests_end_16_minutes_ago_and_unfinished_bars_are_dropped() -> None:
+    now = utc("2026-11-24T15:30:00")  # 10:30 New York: the cut is 15:14 UTC
+    handler, seen = serve([bar("2026-11-24T15:12:00"), bar("2026-11-24T15:13:00"),
+                           bar("2026-11-24T15:14:00")])  # fmt: skip
+    frame = provider(handler, now=now).fetch_intraday(
+        AAPL, Interval.MIN1, date(2026, 11, 24), date(2026, 11, 24)
+    )
+    assert seen[0].url.params["end"] == "2026-11-24T15:14:00Z"
+    assert frame.time.tolist() == [utc("2026-11-24T15:12:00"), utc("2026-11-24T15:13:00")]
+
+
+def test_a_5_minute_bar_that_ends_after_the_cut_is_dropped() -> None:
+    now = utc("2026-11-24T15:30:00")  # cut 15:14: the 15:10 bar would end at 15:15
+    handler, _ = serve([bar("2026-11-24T15:05:00"), bar("2026-11-24T15:10:00")])
+    frame = provider(handler, now=now).fetch_intraday(
+        AAPL, Interval.MIN5, date(2026, 11, 24), date(2026, 11, 24)
+    )
+    assert frame.time.tolist() == [utc("2026-11-24T15:05:00")]
+
+
+def test_nothing_is_asked_inside_the_last_16_minutes() -> None:
+    handler, seen = serve([])
+    now = utc("2026-11-24T00:10:00")  # the requested day began 10 minutes ago
+    frame = provider(handler, now=now).fetch_intraday(
+        AAPL, Interval.MIN1, date(2026, 11, 24), date(2026, 11, 24)
+    )
+    assert len(frame) == 0
+    assert seen == []
+
+
+# ---------------------------------------------------------------- regular hours
+
+
+def test_extended_hours_are_cut_by_the_nyse_session() -> None:
+    times = ["2026-11-24T09:00:00", "2026-11-24T14:29:00", "2026-11-24T14:30:00",
+             "2026-11-24T20:59:00", "2026-11-24T21:00:00", "2026-11-25T00:30:00"]  # fmt: skip
+    handler, _ = serve([bar(t) for t in times])
+    frame = provider(handler).fetch_intraday(
+        AAPL, Interval.MIN1, date(2026, 11, 24), date(2026, 11, 25)
+    )
+    assert frame.time.tolist() == [utc("2026-11-24T14:30:00"), utc("2026-11-24T20:59:00")]
+
+
+def test_a_half_day_ends_at_its_early_close() -> None:
+    times = ["2026-11-27T17:59:00", "2026-11-27T18:00:00", "2026-11-27T20:59:00"]
+    handler, _ = serve([bar(t) for t in times])
+    frame = provider(handler).fetch_intraday(
+        AAPL, Interval.MIN1, date(2026, 11, 27), date(2026, 11, 27)
+    )
+    assert frame.time.tolist() == [utc("2026-11-27T17:59:00")]
+
+
+def test_holidays_and_weekends_keep_no_bars() -> None:
+    frame = frame_from_bars(
+        [bar("2026-11-26T15:00:00"), bar("2026-11-28T15:00:00")]
+    )  # holiday, Saturday
+    kept, _ = regular_hours(frame, 60, LATE)
+    assert len(kept) == 0
+
+
+# ---------------------------------------------------------------- 1h from 30Min
+
+
+def halves(day: str, first: str, count: int) -> list[dict[str, object]]:
+    start = utc(f"{day}T{first}")
+    return [
+        bar(datetime.fromtimestamp(start + 1800 * i, UTC).strftime("%Y-%m-%dT%H:%M:%S"),
+            close=100.0 + i, volume=10.0 * (i + 1))
+        for i in range(count)
+    ]  # fmt: skip
+
+
+def test_hours_are_built_from_halves_anchored_at_the_open() -> None:
+    # 14:00 is pre-market (dropped); 14:30-20:30 are the 13 regular halves; 21:00 is after hours.
+    handler, _ = serve(halves("2026-11-24", "14:00:00", 15))
+    frame = provider(handler).fetch_intraday(
+        AAPL, Interval.H1, date(2026, 11, 24), date(2026, 11, 24)
+    )
+    open_ = utc("2026-11-24T14:30:00")
+    assert frame.time.tolist() == [open_ + 3600 * k for k in range(7)]
+    # Halves i = 1..13 (i = 0 is 14:00): hour k holds halves 2k + 1 and 2k + 2, the last one alone.
+    assert frame.open.tolist() == [100.0 + 2 * k + 1 - 0.5 for k in range(7)]
+    assert frame.close.tolist() == [100.0 + 2 * k + 2 for k in range(6)] + [113.0]
+    assert frame.high.tolist() == [100.0 + 2 * k + 2 + 1 for k in range(6)] + [114.0]
+    assert frame.low.tolist() == [100.0 + 2 * k + 1 - 1 for k in range(7)]
+    assert frame.volume.tolist() == [10.0 * (2 * k + 2) + 10.0 * (2 * k + 3) for k in range(6)] + [
+        140.0
+    ]
+    np.testing.assert_array_equal(frame.adj_close, frame.close)
+
+
+def test_a_half_day_has_four_hours_the_last_one_half_long() -> None:
+    handler, _ = serve(halves("2026-11-27", "14:30:00", 7))  # 14:30-17:30, closes at 18:00
+    frame = provider(handler).fetch_intraday(
+        AAPL, Interval.H1, date(2026, 11, 27), date(2026, 11, 27)
+    )
+    assert len(frame) == 4
+    assert frame.time[-1] == utc("2026-11-27T17:30:00")
+    assert frame.volume[-1] == 70.0
+
+
+def test_an_hour_whose_second_half_is_inside_the_15_minutes_is_dropped() -> None:
+    now = utc("2026-11-24T16:20:00")  # cut 16:04: the 15:30 hour ends at 16:30
+    handler, _ = serve(halves("2026-11-24", "14:30:00", 3))  # 14:30, 15:00, 15:30
+    frame = provider(handler, now=now).fetch_intraday(
+        AAPL, Interval.H1, date(2026, 11, 24), date(2026, 11, 24)
+    )
+    assert frame.time.tolist() == [utc("2026-11-24T14:30:00")]
+
+
+# ---------------------------------------------------------------- symbols
+
+
+def test_supports_us_stocks_and_etfs_intraday_only() -> None:
+    p = provider(serve()[0])
+    assert p.supports_intraday(AAPL, Interval.MIN1)
+    assert p.supports_intraday(AAPL, Interval.H1)
+    assert not p.supports_intraday(SPX, Interval.MIN1)  # no indices
+    assert not p.supports_intraday(TEVA, Interval.MIN1)  # no TASE
+    assert not p.supports(AAPL)  # daily bars stay with Yahoo
+    with pytest.raises(ProviderError):
+        p.fetch_daily(AAPL, date(2026, 1, 1), date(2026, 1, 2))
+
+
+def test_keys_are_required() -> None:
+    with pytest.raises(ValueError, match="ALPACA_API_KEY_ID"):
+        AlpacaProvider("", SECRET)
+
+
+# ---------------------------------------------------------------- errors and the keys
+
+
+def failing(status: int, body: object) -> Handler:
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(status, json=body)
+
+    return handler
+
+
+@pytest.mark.parametrize(
+    ("status", "message", "error", "expected"),
+    [
+        (401, "unauthorized.", ProviderError, "rejected the keys"),
+        (403, "forbidden", ProviderError, "rejected the keys"),
+        (403, "subscription does not permit querying recent SIP data", ProviderError, "15 minutes"),
+        (422, "invalid timeframe", ProviderError, "HTTP 422: invalid timeframe"),
+        (500, "internal", ProviderError, "HTTP 500"),
+        (429, "too many requests", RateLimitedError, "rate limit"),
+    ],
+)
+def test_http_errors_say_what_went_wrong(
+    status: int, message: str, error: type[ProviderError], expected: str
+) -> None:
+    with pytest.raises(error, match=expected):
+        provider(failing(status, {"message": message})).fetch_intraday(
+            AAPL, Interval.MIN1, date(2026, 11, 24), date(2026, 11, 24)
+        )
+
+
+def test_a_429_retries_the_page_not_the_download() -> None:
+    seen: list[httpx2.Request] = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        seen.append(request)
+        if len(seen) == 1:
+            return httpx2.Response(
+                200, json={"bars": [bar("2026-11-24T14:30:00")], "next_page_token": "p2"}
+            )
+        if len(seen) == 2:
+            return httpx2.Response(429, json={"message": "too many requests"})
+        return httpx2.Response(
+            200, json={"bars": [bar("2026-11-24T14:31:00")], "next_page_token": None}
+        )
+
+    frame = provider(handler).fetch_intraday(
+        AAPL, Interval.MIN1, date(2026, 11, 24), date(2026, 11, 24)
+    )
+    assert len(frame) == 2
+    assert [r.url.params.get("page_token") for r in seen] == [None, "p2", "p2"]
+
+
+def leaky(request: httpx2.Request) -> httpx2.Response:
+    """A server that echoes the keys back: they must still never reach an error message."""
+    echo = f"bad key {request.headers['APCA-API-KEY-ID']} {request.headers['APCA-API-SECRET-KEY']}"
+    return httpx2.Response(400, json={"message": echo})
+
+
+def network_down(request: httpx2.Request) -> httpx2.Response:
+    raise httpx2.ConnectError(f"cannot reach {request.url}", request=request)
+
+
+def not_json(request: httpx2.Request) -> httpx2.Response:
+    return httpx2.Response(200, text="<html>portal</html>")
+
+
+def not_an_object(request: httpx2.Request) -> httpx2.Response:
+    return httpx2.Response(200, json=[1, 2])
+
+
+@pytest.mark.parametrize(
+    "handler",
+    [
+        leaky,
+        network_down,
+        not_json,
+        not_an_object,
+        failing(401, {"message": "unauthorized"}),
+        failing(403, {"message": "forbidden"}),
+        failing(429, {}),
+        failing(500, "plain text"),
+    ],
+)
+def test_the_keys_never_reach_an_error_or_a_log(
+    handler: Handler, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.DEBUG)
+    with pytest.raises(ProviderError) as info:
+        provider(handler).fetch_intraday(
+            AAPL, Interval.MIN1, date(2026, 11, 24), date(2026, 11, 24)
+        )
+    texts = [str(info.value), repr(info.value), caplog.text]
+    texts += [str(e) for e in (info.value.__cause__, info.value.__context__) if e is not None]
+    for text in texts:
+        assert KEY_ID not in text
+        assert SECRET not in text

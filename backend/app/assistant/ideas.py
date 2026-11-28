@@ -1,4 +1,4 @@
-"""Claude proposes trading ideas toward a goal (P4 C3, ADR 0042).
+"""Claude proposes trading ideas toward a goal (P4 C3, ADR 0043).
 
 One call (and one repair round, ``claude.checked``): the system prompt (this intro and the rules
 part of C1's guide, cached by the API) and one user turn with the facts. Sent: the goal, the

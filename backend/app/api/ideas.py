@@ -1,4 +1,4 @@
-"""``/api/ideas`` - the Research area's ideas (P4 C3, ADR 0042).
+"""``/api/ideas`` - the Research area's ideas (P4 C3, ADR 0043).
 
 Claude proposes 3 to 5 ideas toward a goal (``app.assistant.ideas``) from in-sample results only.
 Each idea is backtested on the in-sample bars (the first 70 % of the run, ``app.backtest.holdout``)

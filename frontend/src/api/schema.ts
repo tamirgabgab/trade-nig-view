@@ -1571,6 +1571,11 @@ export interface components {
              * @description Intraday only: days of this interval the provider keeps; older bars exist only where the local cache collected them
              */
             provider_window_days: number | null;
+            /**
+             * Provisional From
+             * @description UTC epoch seconds of the first provisional bar: from it on the bars come from Yahoo and are drawn faded, because the free SIP data is 15 minutes behind (Alpaca series during the session); null when every bar is final
+             */
+            provisional_from: number | null;
             /** Bars */
             bars: components["schemas"]["Bar"][];
         };

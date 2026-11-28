@@ -19,6 +19,12 @@ describe('parseBars', () => {
     const data = parseBars({ ...body, provider_window_days: 60 });
     expect(data.interval).toBe('5m');
     expect([data.historyStart, data.providerWindowDays]).toEqual([1_764_000_000, 60]);
+    expect(data.provisionalFrom).toBeNull();
+  });
+
+  it('reads where the provisional bars start', () => {
+    const data = parseBars({ ...barsBody('AAPL', '1m', []), provisional_from: 1_764_000_060 });
+    expect(data.provisionalFrom).toBe(1_764_000_060);
   });
 
   it('rejects malformed bodies and bars', () => {

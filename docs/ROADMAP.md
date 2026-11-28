@@ -31,7 +31,7 @@
 | PJ | Withdrawals: a starting capital (an account, an apartment or both), a fixed or a percent withdrawal rule, what is left over time, the unknown-basis tax bounds, history and simulated worlds, rounds J0–J4 ([WITHDRAWAL_PLAN.md](WITHDRAWAL_PLAN.md)) | L | ✅ J0–J4 (2026-11-27): Phase J closed |
 | PK | Synthetic symbols (a dwelling-price symbol, a parametric one, a shuffled copy of a real one) and the open completions of Phases H and J, rounds K0–K4 (below); after PJ, before P4 | L | K0 ✅, K1 ✅, K2 ✅ (2026-11-27), K3 ✅, K4 ✅ (2026-11-28, approved; ADR 0031 to 0035): Phase K closed; open for the user: the run on real data, regulation 5 |
 | PA | Market data from Alpaca (data only): years of minute bars, bars to the second from trades, quotes and spreads, live prices; rounds A0–A4 ([ALPACA_PLAN.md](ALPACA_PLAN.md)); recommended before P4 | XL | planned (2026-11-28); A0 is a gate: the probe decides the feed, the user approves the §10 amendment |
-| P4 | Strategies and backtesting by trader profile (Day, Swing, Position, Long-term), rounds B0–B7 ([PHASE4_PLAN.md](PHASE4_PLAN.md)) | XL | B0 ✅, B1 ✅ (2026-11-28, ADR 0036, 0037); C0 ✅ (ADR 0038); C1 ✅ (ADR 0039); C2 ✅ (ADR 0041); C3 ✅ (ADR 0042); next B2 |
+| P4 | Strategies and backtesting by trader profile (Day, Swing, Position, Long-term), rounds B0–B7 ([PHASE4_PLAN.md](PHASE4_PLAN.md)) | XL | B0 ✅, B1 ✅ (2026-11-28, ADR 0036, 0037); C0 ✅ (ADR 0038); C1 ✅ (ADR 0039); C2 ✅ (ADR 0041); C3 ✅ (ADR 0043); next B2 |
 
 ---
 
@@ -377,7 +377,7 @@ Phase-2 plan.
 - [x] C2: research in depth (years, costs, variations, the watchlist, regimes, shuffled copies) with a summary,
   Claude's reading and saved research (ADR 0041, 2026-11-28).
 - [x] C3: the Research area and Ideas (a goal, Ideas with out-of-sample results, Claude's ideas, the count of
-  ideas tried; ADR 0042, 2026-11-28).
+  ideas tried; ADR 0043, 2026-11-28).
 - [x] D0: minute intervals (1m, 2m, 5m, 10m, 15m, 30m, 90m), accumulated intraday history and the daily collector
   (ADR 0017, 2026-11-26).
 - The round-by-round plan is in [PHASE4_PLAN.md](PHASE4_PLAN.md) (2026-11-26): intraday data for the Day profile (D0),
@@ -540,7 +540,7 @@ approval of an amendment to CLAUDE.md §10 ("no broker APIs or credentials") bef
 - [x] A0 — the safety rule and its hosts test, settings, the full probe (bars, trades, quotes, snapshots; the
   streams moved to A3), local recordings (ADR 0040). The first probe (2026-11-28) showed SIP history on the free
   paper account
-- [ ] A1 — 1m/5m/1h bars from SIP since 2016, one source per series (no splice into Yahoo's bars), the newest 15
+- [x] A1 (ADR 0042) — 1m/5m/1h bars from SIP since 2016, one source per series (no splice into Yahoo's bars), the newest 15
   minutes as a provisional tail, backfill, a scoreboard against Yahoo
 - [ ] A2 — SIP trades and quotes: bars to the second (1s–30s, on demand by day), the spread
 - [ ] A3 — live: the IEX stream (30 symbols), snapshots for the rest of the watchlist, the SIP catch-up that replaces

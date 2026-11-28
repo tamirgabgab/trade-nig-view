@@ -1,4 +1,4 @@
-"""The system prompt of the strategy assistant (C1, ADR 0039; the rules part also C3's, ADR 0042).
+"""The system prompt of the strategy assistant (C1, ADR 0039; the rules part also C3's, ADR 0043).
 
 The guide (the strategy model, the profiles, the indicators, the Python contract as
 ``python_loader`` states it) and the universe's symbols, sent as one block the API caches (prompt

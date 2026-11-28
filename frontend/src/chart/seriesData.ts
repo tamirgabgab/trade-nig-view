@@ -149,6 +149,34 @@ export function toHollowCandles(
   });
 }
 
+/**
+ * Candles from index `from` on drawn with `fade` applied to their colours (provisional bars):
+ * a coloured candle (hollow) keeps its own colours, a plain one takes `up` or `down` by
+ * direction first. Earlier candles are returned as they are.
+ */
+export function fadeFrom<T extends CandlePoint>(
+  points: readonly T[],
+  from: number,
+  up: string,
+  down: string,
+  fade: (color: string) => string,
+): (T | ColoredCandlePoint)[] {
+  return points.map((point, i) => {
+    if (i < from) return point;
+    if ('borderColor' in point) {
+      const colored = point as unknown as ColoredCandlePoint;
+      return {
+        ...colored,
+        color: fade(colored.color),
+        borderColor: fade(colored.borderColor),
+        wickColor: fade(colored.wickColor),
+      };
+    }
+    const color = fade(point.close >= point.open ? up : down);
+    return { ...point, color, borderColor: color, wickColor: color };
+  });
+}
+
 /** Close prices for line and area charts. */
 /**
  * Another symbol's closes on this chart's times (Compare): only the bars whose time the chart

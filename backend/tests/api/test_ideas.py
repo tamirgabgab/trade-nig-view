@@ -1,4 +1,4 @@
-"""``/api/ideas`` (C3, ADR 0042) on the synthetic e2e universe with a mocked Claude: each idea is
+"""``/api/ideas`` (C3, ADR 0043) on the synthetic e2e universe with a mocked Claude: each idea is
 tested in sample and out of sample exactly as a backtest of those bars, Claude sees in-sample
 results only (no symbol, no date), a failing idea is sent back once and then saved as failed, and
 the ideas tried are counted by goal and symbol, deleted ones included."""

@@ -4353,6 +4353,18 @@
             "title": "Provider Window Days",
             "description": "Intraday only: days of this interval the provider keeps; older bars exist only where the local cache collected them"
           },
+          "provisional_from": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provisional From",
+            "description": "UTC epoch seconds of the first provisional bar: from it on the bars come from Yahoo and are drawn faded, because the free SIP data is 15 minutes behind (Alpaca series during the session); null when every bar is final"
+          },
           "bars": {
             "items": {
               "$ref": "#/components/schemas/Bar"
@@ -4374,6 +4386,7 @@
           "warnings",
           "history_start",
           "provider_window_days",
+          "provisional_from",
           "bars"
         ],
         "title": "BarsResponse"

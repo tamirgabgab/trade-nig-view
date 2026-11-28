@@ -36,7 +36,7 @@ import { ChartContextMenu } from './ChartContextMenu.tsx';
 import { CompareLegend } from './CompareLegend.tsx';
 import { DrawingFloatToolbar } from './DrawingFloatToolbar.tsx';
 import { DrawingSettingsPanel } from './DrawingSettingsPanel.tsx';
-import { localDate } from './formatClock.ts';
+import { formatBarTime, localDate } from './formatClock.ts';
 import { historyDepth } from './historyDepth.ts';
 import { ForecastTooltip } from './ForecastTooltip.tsx';
 import { forecastView } from './forecastView.ts';
@@ -659,7 +659,11 @@ export function ChartArea({ className }: ChartAreaProps) {
         {data !== undefined && isIntraday(data.interval) && !isSynthetic(info) && (
           <p
             className={styles.hint}
-            title="Older bars stay in the local cache once downloaded, so this history grows (scripts/install-collector.ps1 collects it daily)."
+            title={
+              data.source === 'alpaca'
+                ? 'Consolidated (SIP) bars from Alpaca, back to 2016: older ones download as you scroll back (collect-intraday.ps1 -Backfill gets them ahead of time).'
+                : 'Older bars stay in the local cache once downloaded, so this history grows (scripts/install-collector.ps1 collects it daily).'
+            }
           >
             {historyDepth(
               data.interval,
@@ -667,7 +671,17 @@ export function ChartArea({ className }: ChartAreaProps) {
               data.providerWindowDays,
               bars.at(-1)?.time,
               timeZone,
+              data.source,
             )}
+          </p>
+        )}
+        {data !== undefined && data.provisionalFrom !== null && (
+          <p
+            className={styles.hint}
+            title="The free consolidated (SIP) data is 15 minutes behind: the newest bars come from Yahoo until SIP serves them."
+          >
+            From {formatBarTime(data.provisionalFrom, timeZone).slice(-5)}: provisional (Yahoo), SIP
+            is 15 min behind
           </p>
         )}
         {firstRun && bars.length > 0 && (
@@ -694,6 +708,7 @@ export function ChartArea({ className }: ChartAreaProps) {
         bars={bars}
         decimals={decimals}
         hasVolume={hasVolume}
+        provisionalFrom={data?.provisionalFrom ?? null}
         viewKey={`${shownSymbol}|${shownInterval}`}
         display={display}
         timeZone={timeZone}

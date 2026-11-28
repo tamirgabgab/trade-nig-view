@@ -155,7 +155,7 @@ own demo and approval:
   of the symbol (K3) for a luck check. A summary from the numbers by a fixed template (reproducible, never
   promises), plus an optional explanation in words from Claude. A warning that B4 does the full walk-forward. Save
   and reopen.
-- **C3 — The Research area and Ideas (M).** ✅ done 2026-11-28 (ADR 0042). In the tab: a goal in free text, a list of Ideas (each with its rules in
+- **C3 — The Research area and Ideas (M).** ✅ done 2026-11-28 (ADR 0043). In the tab: a goal in free text, a list of Ideas (each with its rules in
   words, the results on the held-out last 30 % of the history, the risks, how many variations were tried), and Run,
   Research deeper, Save, Show on chart. Ideas are stored (`DocumentStore("ideas")`). The first source: Claude
   proposes 3 to 5 variations of the strategy at hand, each backtested and researched as in C2. The rule that cannot

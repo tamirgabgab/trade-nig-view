@@ -32,3 +32,19 @@ def test_tiingo_is_disabled_without_a_key(monkeypatch: pytest.MonkeyPatch, key: 
 def test_data_providers_parse_from_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("DATA_PROVIDERS", "tiingo, yahoo")
     assert IsolatedSettings().data_providers == ["tiingo", "yahoo"]
+
+
+def test_alpaca_joins_the_chain_with_both_keys() -> None:
+    settings = IsolatedSettings(
+        data_providers=["alpaca", "yahoo"],
+        alpaca_api_key_id=SecretStr("PKTEST"),
+        alpaca_api_secret_key=SecretStr("secret"),
+    )
+    assert [p.id for p in build_providers(settings)] == ["alpaca", "yahoo"]
+
+
+def test_alpaca_is_skipped_without_its_keys() -> None:
+    settings = IsolatedSettings(
+        data_providers=["alpaca", "yahoo"], alpaca_api_key_id=SecretStr("k")
+    )
+    assert [p.id for p in build_providers(settings)] == ["yahoo"]

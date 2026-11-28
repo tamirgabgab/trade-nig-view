@@ -15,7 +15,7 @@ import { StrategyRules } from './StrategyRules.tsx';
 export type UseIdea = (strategy: Strategy, name: string, run: DraftRun, note: string) => void;
 
 /**
- * One idea of the Research area (C3, ADR 0042): its rules in words and as rules, why and its
+ * One idea of the Research area (C3, ADR 0043): its rules in words and as rules, why and its
  * risks, its results in sample (Claude saw them) and out of sample (never sent to Claude) against
  * buy-and-hold, the warnings, and how many ideas were tried for its goal on its symbol.
  */

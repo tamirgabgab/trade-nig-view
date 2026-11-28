@@ -39,6 +39,7 @@ import {
   chartTimes,
   compareLine,
   crosshairIndex,
+  fadeFrom,
   hasIntradayTimes,
   initialRange,
   prependedCount,
@@ -50,7 +51,9 @@ import {
   toMarkers,
   toValueLine,
   toVolume,
+  type CandlePoint,
   type ChartTime,
+  type ColoredCandlePoint,
   type LogicalRange,
   type MarkerPoint,
   type MarkerSource,
@@ -77,6 +80,8 @@ const VOLUME_ALPHA = 0.35;
 const QUIET_MAIN_MARGINS = { top: 0.08, bottom: 0.17 };
 const QUIET_VOLUME_MARGINS = { top: 0.85, bottom: 0 };
 const QUIET_VOLUME_ALPHA = 0.2;
+/** Provisional bars (an Alpaca series' newest minutes, from Yahoo) are drawn this faint. */
+const PROVISIONAL_ALPHA = 0.4;
 /** Opacity of the shaded band between two levels (RSI 30–70). */
 const LEVEL_FILL_ALPHA = 0.08;
 const SEPARATOR_HOVER_ALPHA = 0.35;
@@ -115,6 +120,8 @@ export interface SetBarsOptions {
   resetView: boolean;
   /** IANA zone intraday bars are shown in (default: Israel time). */
   timeZone?: string;
+  /** UTC seconds of the first provisional bar (drawn faded), or null when all are final. */
+  provisionalFrom?: number | null;
 }
 
 export interface ScaleOptions {
@@ -272,6 +279,8 @@ export class ChartEngine {
   private bars: readonly Bar[] = [];
   /** Bar open times in UTC epoch seconds (drawing anchors map onto them). */
   private barTimes: number[] = [];
+  /** Index of the first provisional bar (`bars.length` when there is none). */
+  private provisionalIndex = 0;
   private readonly drawingLayer = new DrawingLayer(
     (anchor) => this.project(anchor),
     () => ({
@@ -393,13 +402,22 @@ export class ChartEngine {
   /** Replace the displayed bars (oldest first, as the API returns them). */
   setBars(
     bars: readonly Bar[],
-    { decimals, hasVolume, resetView, timeZone = DISPLAY_TIME_ZONE }: SetBarsOptions,
+    {
+      decimals,
+      hasVolume,
+      resetView,
+      timeZone = DISPLAY_TIME_ZONE,
+      provisionalFrom = null,
+    }: SetBarsOptions,
   ): void {
     const shift = resetView ? 0 : prependedCount(this.bars, bars);
     const before = shift > 0 ? this.chart.timeScale().getVisibleLogicalRange() : null;
 
     this.bars = bars;
     this.barTimes = bars.map((bar) => barSeconds(bar.time));
+    const provisional =
+      provisionalFrom === null ? -1 : this.barTimes.findIndex((t) => t >= provisionalFrom);
+    this.provisionalIndex = provisional === -1 ? bars.length : provisional;
     this.decimals = decimals;
     this.hasVolume = hasVolume;
     this.times = chartTimes(bars, timeZone);
@@ -802,18 +820,17 @@ export class ChartEngine {
   /** Volume bars coloured by candle direction (the colours come from the theme). */
   private renderVolume(): void {
     const alpha = this.display.quietVolume ? QUIET_VOLUME_ALPHA : VOLUME_ALPHA;
-    this.volume.setData(
-      this.hasVolume
-        ? withTime(
-            toVolume(
-              this.bars,
-              this.times,
-              withAlpha(this.theme.up, alpha),
-              withAlpha(this.theme.down, alpha),
-            ),
-          )
-        : [],
+    const points = toVolume(
+      this.bars,
+      this.times,
+      withAlpha(this.theme.up, alpha),
+      withAlpha(this.theme.down, alpha),
+    ).map((point, i) =>
+      i < this.provisionalIndex
+        ? point
+        : { ...point, color: withAlpha(point.color, PROVISIONAL_ALPHA) },
     );
+    this.volume.setData(this.hasVolume ? withTime(points) : []);
   }
 
   private recreateMain(): void {
@@ -1119,13 +1136,18 @@ export class ChartEngine {
         this.main.setData(withTime(toLine(this.bars, this.times)));
         return;
       case 'hollow':
-        this.main.setData(withTime(toHollowCandles(this.bars, this.times, up, down)));
+        this.main.setData(withTime(this.faded(toHollowCandles(this.bars, this.times, up, down))));
         return;
       case 'candles':
       case 'bars':
       case 'heikin_ashi':
-        this.main.setData(withTime(toCandles(this.bars, this.times)));
+        this.main.setData(withTime(this.faded(toCandles(this.bars, this.times))));
     }
+  }
+
+  private faded<T extends CandlePoint>(points: T[]): (T | ColoredCandlePoint)[] {
+    const fade = (color: string): string => withAlpha(color, PROVISIONAL_ALPHA);
+    return fadeFrom(points, this.provisionalIndex, this.theme.up, this.theme.down, fade);
   }
 
   private readonly handleCrosshairMove = (param: MouseEventParams): void => {

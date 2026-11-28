@@ -1,4 +1,4 @@
-"""The hold-out split of the ideas (C3, ADR 0042): hand vectors, a property, and the warnings."""
+"""The hold-out split of the ideas (C3, ADR 0043): hand vectors, a property, and the warnings."""
 
 from __future__ import annotations
 

@@ -25,6 +25,13 @@ describe('historyDepth', () => {
     );
   });
 
+  it('says an Alpaca series is SIP and loads older bars on scrolling back', () => {
+    const last = OCT_1_1330_UTC + 2 * 86_400;
+    expect(historyDepth('1m', OCT_1_1330_UTC, null, last, NY, 'alpaca')).toBe(
+      '1m data since 2026-10-01 (2 days); Alpaca SIP, older bars load as you scroll back (to 2016)',
+    );
+  });
+
   it('uses the display time zone for the date', () => {
     const lateEvening = Date.UTC(2026, 9, 2, 2, 0) / 1000; // 22:00 on Oct 1 in New York
     expect(historyDepth('1m', lateEvening, 30, lateEvening + 86_400, NY)).toContain('2026-10-01');

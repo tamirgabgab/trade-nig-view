@@ -6,9 +6,17 @@
     downloaded. Running this once a day (install-collector.ps1 schedules it) makes the minute
     history grow without gaps, even on days the app stays closed. The output is also appended to
     data\collect-intraday.log.
+    With -Backfill, it instead extends the Alpaca series of the symbols named back to that date
+    (alpaca must be in DATA_PROVIDERS; about 60-100 MB of 1m bars a symbol for ten years).
 .EXAMPLE
     .\scripts\collect-intraday.ps1
+.EXAMPLE
+    .\scripts\collect-intraday.ps1 -Backfill 2016-01-01 AAPL SPY
 #>
+param(
+    [string]$Backfill = '',
+    [Parameter(ValueFromRemainingArguments = $true)][string[]]$Symbols = @()
+)
 . "$PSScriptRoot\_common.ps1"
 Assert-Command 'uv' 'Run .\scripts\setup.ps1 first.'
 
@@ -18,7 +26,11 @@ Add-Content -Path $log -Value "`n=== $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') =
 Push-Location $BackendDir
 try {
     # 'python -m', never the uv launcher .exe (blocked by Smart App Control).
-    uv run python -m app.data.collect | Tee-Object -FilePath $log -Append
+    if ($Backfill) {
+        uv run python -m app.data.collect --backfill $Backfill @Symbols | Tee-Object -FilePath $log -Append
+    } else {
+        uv run python -m app.data.collect | Tee-Object -FilePath $log -Append
+    }
     exit $LASTEXITCODE
 } finally {
     Pop-Location

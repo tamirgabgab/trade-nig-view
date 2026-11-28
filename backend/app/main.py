@@ -48,6 +48,7 @@ from app.backtest.python_loader import PythonStrategies
 from app.config import Settings, get_settings
 from app.data.bar_service import BarService
 from app.data.cache.bar_cache import BarCache
+from app.data.providers.alpaca import AlpacaProvider
 from app.data.providers.base import DataProvider, ProviderError
 from app.data.providers.fixtures import FixtureProvider
 from app.data.providers.synthetic import SyntheticProvider
@@ -77,6 +78,14 @@ def build_providers(settings: Settings) -> list[DataProvider]:
     for provider_id in settings.data_providers:
         if provider_id == "yahoo":
             providers.append(YahooProvider())
+        elif provider_id == "alpaca":
+            key_id, secret = settings.alpaca_api_key_id, settings.alpaca_api_secret_key
+            if key_id is None or secret is None:
+                logger.info(
+                    "Alpaca disabled: ALPACA_API_KEY_ID or ALPACA_API_SECRET_KEY is not set"
+                )
+                continue
+            providers.append(AlpacaProvider(key_id.get_secret_value(), secret.get_secret_value()))
         elif provider_id == "tiingo":
             if settings.tiingo_api_key is None:
                 logger.info("Tiingo disabled: TIINGO_API_KEY is not set")

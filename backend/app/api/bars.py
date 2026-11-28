@@ -46,6 +46,11 @@ class BarsResponse(BaseModel):
         description="Intraday only: days of this interval the provider keeps; older bars exist "
         "only where the local cache collected them"
     )
+    provisional_from: int | None = Field(
+        description="UTC epoch seconds of the first provisional bar: from it on the bars come from "
+        "Yahoo and are drawn faded, because the free SIP data is 15 minutes behind (Alpaca series "
+        "during the session); null when every bar is final",
+    )
     bars: list[Bar]
 
 
@@ -112,5 +117,6 @@ def get_bars(
         warnings=list(result.warnings),
         history_start=result.history_start,
         provider_window_days=result.provider_window_days,
+        provisional_from=result.provisional_from,
         bars=bars,
     )

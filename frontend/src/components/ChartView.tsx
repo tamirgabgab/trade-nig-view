@@ -22,6 +22,8 @@ interface ChartViewProps {
   bars: readonly Bar[];
   decimals: number;
   hasVolume: boolean;
+  /** UTC seconds of the first provisional bar (drawn faded), or null. */
+  provisionalFrom?: number | null;
   /** Identifies the data set (symbol + interval + settings). A new key resets the view. */
   viewKey: string;
   chartType: ChartType;
@@ -58,6 +60,7 @@ export const ChartView = memo(function ChartView({
   bars,
   decimals,
   hasVolume,
+  provisionalFrom = null,
   viewKey,
   chartType,
   scaleMode,
@@ -121,12 +124,13 @@ export const ChartView = memo(function ChartView({
       decimals,
       hasVolume,
       timeZone,
+      provisionalFrom,
       resetView: shownKeyRef.current !== viewKey,
     });
     // Mark the data set as shown only once it has bars: the empty placeholder before the first
     // response must not consume the reset, or the chart would open on the oldest bars.
     if (bars.length > 0) shownKeyRef.current = viewKey;
-  }, [bars, decimals, hasVolume, viewKey, timeZone]);
+  }, [bars, decimals, hasVolume, viewKey, timeZone, provisionalFrom]);
 
   // The engine reads the theme when created; repaint only when it changes.
   useEffect(() => {

@@ -1,4 +1,4 @@
-"""The hold-out split of the ideas (P4 C3, ADR 0042).
+"""The hold-out split of the ideas (P4 C3, ADR 0043).
 
 The bars of a run, from its first bar traded to its last, are split once: the first 70 % are
 **in-sample**, where Claude sees the results; the last 30 % are **out-of-sample**, which only the

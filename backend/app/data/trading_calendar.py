@@ -15,6 +15,7 @@ from datetime import date
 from functools import cache
 
 import numpy as np
+import pandas as pd
 
 from app.models.bars import IntArray
 from app.models.symbols import SymbolInfo
@@ -48,13 +49,37 @@ def _weekmask_days(start: int, end: int, weekdays: tuple[int, ...]) -> IntArray:
 
 
 @cache
+def _nyse_schedule() -> pd.DataFrame:
+    """The NYSE schedule (session index; ``open``, ``close`` in UTC), early closes included."""
+    import exchange_calendars as xc  # noqa: PLC0415  # pyright: ignore[reportMissingTypeStubs]
+
+    cal = xc.get_calendar("XNYS", start=NYSE_FROM.isoformat())
+    schedule: pd.DataFrame = cal.schedule
+    return schedule
+
+
+@cache
+def nyse_hours() -> tuple[IntArray, IntArray, IntArray]:
+    """(session day numbers, open, close) of the NYSE's regular sessions, in UTC epoch seconds.
+
+    Half days close early (13:00 New York the day after Thanksgiving): bars after the close are
+    extended hours, whatever the clock says.
+    """
+    schedule = _nyse_schedule()
+    days = schedule.index.to_numpy().astype("datetime64[D]").astype(np.int64)
+
+    def seconds(column: str) -> IntArray:
+        utc = schedule[column].dt.tz_convert(None).to_numpy()
+        return utc.astype("datetime64[s]").astype(np.int64)
+
+    return days, seconds("open"), seconds("close")
+
+
+@cache
 def sessions(name: str) -> tuple[IntArray, int, int]:
     """(session day numbers, first known day, last known day) of a calendar."""
     if name == "nyse":
-        import exchange_calendars as xc  # noqa: PLC0415  # pyright: ignore[reportMissingTypeStubs]
-
-        cal = xc.get_calendar("XNYS", start=NYSE_FROM.isoformat())
-        stamps: np.ndarray = cal.sessions.to_numpy()
+        stamps: np.ndarray = _nyse_schedule().index.to_numpy()
         days = stamps.astype("datetime64[D]").astype(np.int64)
         return days, _day(NYSE_FROM), int(days[-1])
     if name == "tase":

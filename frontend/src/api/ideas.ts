@@ -4,7 +4,7 @@ import { apiDelete, apiGet, apiPost, isRecord, type Schemas } from './client.ts'
 import { records } from './strategies.ts';
 
 /**
- * The Research area's ideas (P4 C3, ADR 0042): Claude proposes them from in-sample results only;
+ * The Research area's ideas (P4 C3, ADR 0043): Claude proposes them from in-sample results only;
  * the backend tests each one in and out of sample and saves it. The backend validated every idea;
  * here only the shape is checked.
  */

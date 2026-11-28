@@ -16,7 +16,7 @@ import { useChartSignals } from './useChartSignals.ts';
 const COUNTS = [3, 4, 5];
 
 /**
- * The Research area (P4 C3, ADR 0042): a goal in words; Claude proposes 3 to 5 ideas from the
+ * The Research area (P4 C3, ADR 0043): a goal in words; Claude proposes 3 to 5 ideas from the
  * in-sample results only (the first 70 % of the bars, with neither the symbol nor the dates); the
  * backend tests each one on the last 30 % too and saves it. Every idea is counted, by goal and
  * symbol, deleted ones included.

@@ -4,11 +4,17 @@ Yahoo keeps ``1m`` bars for 30 days, ``5m`` for 60 and ``1h`` for 730; the cache
 it ever stored. Run once a day (``scripts/install-collector.ps1`` schedules it after the US close),
 this refreshes those base intervals for every symbol of every saved watchlist (the whole universe
 while none is saved), so local history grows without gaps even when the app stays closed.
+
+``--backfill SINCE SYMBOL...`` (e.g. ``--backfill 2016-01-01 AAPL SPY``) extends the Alpaca
+series of the symbols named back to ``SINCE`` instead (ADR 0042; about 60-100 MB of ``1m`` bars a
+symbol for ten years). Yahoo's series cannot go back: ``alpaca`` must be in ``DATA_PROVIDERS``.
 """
 
 from __future__ import annotations
 
 import sys
+from collections.abc import Sequence
+from datetime import date
 
 from app.api.watchlists import WatchlistNotFoundError, list_watchlists
 from app.config import get_settings
@@ -23,7 +29,8 @@ from app.storage.documents import DocumentStore
 COLLECTED = (Interval.MIN1, Interval.MIN5, Interval.H1)
 
 
-def main() -> int:
+def main(argv: Sequence[str] | None = None) -> int:
+    args = list(sys.argv[1:] if argv is None else argv)
     settings = get_settings()
     if settings.offline:
         print("OFFLINE=1 serves fixtures only: nothing to collect.")
@@ -36,6 +43,8 @@ def main() -> int:
         refresh_ttl_s=0.0,
         minute_ttl_s=0.0,
     )
+    if args[:1] == ["--backfill"]:
+        return backfill(service, universe, args[1:])
     store = DocumentStore(
         settings.chartlab_data_dir / "app.db", "watchlists", WatchlistNotFoundError
     )
@@ -63,6 +72,37 @@ def main() -> int:
     print(f"\n{len(symbols)} symbols, {collected} collected, {failures} failed")
     # Some symbols never have minute bars (Yahoo serves none): fail only when nothing came.
     return 0 if collected else 1
+
+
+def backfill(service: BarService, universe: Universe, args: list[str]) -> int:
+    """``--backfill SINCE SYMBOL...``: extend each symbol's Alpaca 1m, 5m and 1h series back."""
+    try:
+        since = date.fromisoformat(args[0])
+    except (IndexError, ValueError):
+        print("Usage: collect --backfill YYYY-MM-DD SYMBOL [SYMBOL ...]")
+        return 2
+    failures = 0
+    for symbol in args[1:]:
+        info = universe.resolve(symbol)
+        if info is None:
+            failures += 1
+            print(f"FAIL {symbol:10} not in the universe")
+            continue
+        for base in COLLECTED:
+            try:
+                chunks = service.backfill(info, base, since)
+                cached = service.history(info, base)
+            except DataUnavailableError as exc:
+                failures += 1
+                print(f"FAIL {symbol:10} {base:3} {exc.detail}")
+                continue
+            first = ts_to_date(int(cached.frame.time[0])) if len(cached.frame) else "-"
+            note = "" if cached.source == "alpaca" else f"  (from {cached.source}: no backfill)"
+            print(
+                f"OK   {symbol:10} {base:3} {len(cached.frame):8} bars since {first}, "
+                f"{chunks} chunks{note}"
+            )
+    return 1 if failures else 0
 
 
 if __name__ == "__main__":
