@@ -18,9 +18,11 @@ $lines = @([IO.File]::ReadAllLines($envFile))
 $missing = @('ALPACA_API_KEY_ID', 'ALPACA_API_SECRET_KEY') |
     Where-Object { $name = $_; -not ($lines | Where-Object { $_ -match "^\s*$name\s*=" }) }
 if ($missing) {
-    $lines += @('', '# Alpaca market data (data only). Paste the keys after the = signs.')
-    $lines += @($missing | ForEach-Object { "$_=" })
-    [IO.File]::WriteAllLines($envFile, [string[]]$lines)
+    # Append only (never rewrite): the rest of .env keeps its bytes and encoding.
+    $added = @('', '# Alpaca market data (data only). Paste the keys after the = signs.') +
+        @($missing | ForEach-Object { "$_=" })
+    Add-Content -Path $envFile -Value $added -Encoding ASCII
+    $lines += $added
 }
 
 foreach ($name in 'ALPACA_API_KEY_ID', 'ALPACA_API_SECRET_KEY') {
