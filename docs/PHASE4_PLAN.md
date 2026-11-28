@@ -162,6 +162,7 @@ own demo and approval:
   be bypassed: every idea is tested on past data only, and the number of variations tried is shown.
 
 ### B2 — Results and trades on the chart (L)
+✅ done 2026-11-28 (ADR 0044).
 - The rule builder moved to C0; B2 is the results. They also show inside an Idea's card (C3).
 - **Results:** the metrics table with buy-and-hold beside it; the equity curve (and buy-and-hold) and the drawdown
   under it (SVG, like the volatility cone); the trades table (a click scrolls the chart to the trade); a monthly
@@ -311,4 +312,14 @@ closes from the exchange calendar (B3), which removes B1's guess at the next ope
 6. A fixed 70/30 split of the bars of the chosen range (or of the whole history); its dates are shown.
 7. An idea's words (why, risks) are in the goal's language; metric names stay English.
 8. The count of ideas tried is grouped by goal and symbol, across sessions; deleted ideas stay counted.
+
+## The user's answers before B2 (2026-11-28)
+1. The results in a panel under the chart, like a strategy tester (tabs Overview, Performance, Trades, Monthly).
+2. Each trade on the chart as markers and a box (green or red, with its return), toggled from the tab.
+3. The equity chart shows the strategy, buy-and-hold and both drawdowns (a log scale on request).
+4. The monthly heat map shows the strategy; its tooltip adds buy-and-hold's month.
+5. An idea's card gets a Results button: the idea over its whole range in the panel, the split marked.
+6. The trades by side (All, Long, Short) come now, in B2.
+7. The panel opens after each Run backtest.
+8. Results are not kept across a reload: the strategy is saved, the run is repeated.
 

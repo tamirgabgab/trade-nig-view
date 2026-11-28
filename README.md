@@ -7,7 +7,7 @@ trading agent can plug in later.
 > **Status (2026-11-28):** Phases 1–3 are complete and the Phase-1 review is done; **Phase 4 (backtesting) has
 > started** ([docs/PHASE4_PLAN.md](docs/PHASE4_PLAN.md)): B0, the trader profiles, strategies and their signals; B1,
 > the backtest engine; C0, calendar rules and the rule editor; C1, a strategy described in words to Claude; C2, research in depth on a backtest; C3, the Research area with
-> Claude's ideas tested on a held-out 30 %.
+> Claude's ideas tested on a held-out 30 %; B2, the results under the chart and the trades on it.
 > - **Charting:** candles and other chart types, 35 indicators (each verified like a DUT against scalar golden
 >   models, TA-Lib and property tests incl. no lookahead), 20+ drawing tools (lines, Fib, channels, measuring and
 >   statistics tools, the trade plan, patterns, icons), market structure, compare, layouts, undo/redo, bar replay.
@@ -83,7 +83,8 @@ The screenshot uses the synthetic end-to-end fixtures; real data comes from Yaho
 | A strategy described in words (Phase 4, C1; ADR 0039): write it in Hebrew or English in the Strategy tab, Claude (Opus 5.5, Sonnet 5.5 or Haiku 5.5, at the effort you choose) answers with the rules, what it understood, its assumptions and open questions, and the symbol and dates to run on; an answer that fails the app's checks is sent back once, a correction continues the conversation, and each answer shows its tokens and estimated cost. Nothing runs until you take the strategy and press Run backtest; a Python file Claude proposes is saved only after you read it. Needs `ANTHROPIC_API_KEY` in `.env` | ✅ Done |
 | Research in depth (Phase 4, C2; ADR 0041): after a backtest, one click runs the strategy by year, at no cost and at two and four times its cost (with the cost where the profit is gone), with each of its numbers moved by 10 %, 25 % and 50 % (every variation counted), on the other symbols of the open watchlist (cached bars only), by the market regime when entering, and against 50 shuffled copies of the symbol (a luck check drawn as a histogram); a summary in fixed sentences that never promises, Claude's reading in words on request, and research saved to reopen | ✅ Done |
 | Research area and Ideas (Phase 4, C3; ADR 0043): a goal in your own words; Claude proposes 3 to 5 rules ideas from the results of the first 70 % of the bars only (never the symbol, the dates or the rest); each idea is tested on the last 30 % too, against buy-and-hold, with warnings when it fades; every idea is saved and counted by goal and symbol (failed and deleted ones too); show one on the chart or research it in sample | ✅ Done |
-| Results charts, the full cost and sizing models, honest evaluation, portfolio, final models per profile (Phase 4, B2–B7), paper agent (Phase 5) | 🗺️ Roadmap |
+| Backtest results (Phase 4, B2; ADR 0044): a panel under the chart after each run, like a strategy tester: the equity against buy-and-hold with both drawdowns (log scale on request, an idea's split marked), the metrics and the trades by side (all, long, short), every trade with the running net profit (a click scrolls the chart to it), and a monthly heat map; each trade on the chart as a green or red box with its return and entry and exit markers | ✅ Done |
+| The full cost and sizing models, honest evaluation, portfolio, final models per profile (Phase 4, B3–B7), paper agent (Phase 5) | 🗺️ Roadmap |
 
 ## Quick start
 
