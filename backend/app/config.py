@@ -34,6 +34,8 @@ class Settings(BaseSettings):
         default_factory=lambda: ["yahoo", "tiingo"]
     )
     tiingo_api_key: SecretStr | None = None
+    # Claude (the Strategy tab's free text, ADR 0039): only from here, never sent to the frontend.
+    anthropic_api_key: SecretStr | None = None
     universe_file: Path = REPO_ROOT / "backend" / "config" / "universe.toml"
     fixtures_dir: Path = REPO_ROOT / "backend" / "fixtures"  # daily/, 1h/ (5m/, 1m/) inside
     refresh_ttl_s: float = 900.0
@@ -41,7 +43,7 @@ class Settings(BaseSettings):
     learn_dir: Path = REPO_ROOT / "docs" / "indicators"  # learn pages, <learn_slug>.md
     strategies_dir: Path = REPO_ROOT / "strategies"  # the user's Python strategies, <name>.py
 
-    @field_validator("tiingo_api_key", mode="before")
+    @field_validator("tiingo_api_key", "anthropic_api_key", mode="before")
     @classmethod
     def _empty_key_is_none(cls, value: object) -> object:
         """``TIINGO_API_KEY=`` (empty, as in .env.example) means "no key"."""

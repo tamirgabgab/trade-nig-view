@@ -9,12 +9,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date
 from http import HTTPStatus
-from typing import Annotated, Any, cast
+from typing import Annotated, Any, Literal, cast
 
 from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, Field, TypeAdapter
 
 from app.api.deps import get_bar_service, get_python_strategies, get_strategies
+from app.assistant.translate import MODULE
 from app.backtest.examples import EXAMPLES
 from app.backtest.profiles import PROFILES, TraderProfile
 from app.backtest.python_loader import PythonStrategies, python_signals
@@ -90,6 +91,14 @@ class PythonFile(BaseModel):
     description: str
     params: list[PythonParam]
     error: str | None = Field(description="Why the file cannot be used (import or SPEC error)")
+
+
+class PythonSave(BaseModel):
+    module: str = Field(pattern=MODULE, description="File stem: strategies/<module>.py")
+    code: Annotated[str, Field(min_length=1, max_length=200_000)]
+    confirmed: Literal[True] = Field(
+        description="The user read the code: it runs inside the app without a sandbox"
+    )
 
 
 class StrategyCatalog(BaseModel):
@@ -216,6 +225,19 @@ def delete_strategy(
     store: Annotated[DocumentStore, Depends(get_strategies)],
 ) -> None:
     store.delete(name, revision)
+
+
+@router.post(
+    "/strategies/python",
+    status_code=HTTPStatus.CREATED,
+    response_class=Response,
+    responses={409: {"description": "The file exists (problem+json)"}},
+)
+def save_python(
+    body: PythonSave, files: Annotated[PythonStrategies, Depends(get_python_strategies)]
+) -> None:
+    """Save a proposed Python strategy as a new file (never replaces one); it is not run here."""
+    files.save(body.module, body.code)
 
 
 @dataclass(frozen=True, slots=True, eq=False)

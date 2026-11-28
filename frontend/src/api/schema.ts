@@ -925,6 +925,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/strategies/python": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save Python
+         * @description Save a proposed Python strategy as a new file (never replaces one); it is not run here.
+         */
+        post: operations["save_python_api_strategies_python_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/strategies/signals": {
         parameters: {
             query?: never;
@@ -939,6 +959,47 @@ export interface paths {
          * @description Where the strategy enters and leaves, long and short, on the symbol's decision bars.
          */
         post: operations["strategy_signals_api_strategies_signals_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/assistant": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Assistant Info
+         * @description Whether a key is set (never the key itself) and the models to choose from.
+         */
+        get: operations["assistant_info_api_assistant_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/assistant/translate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Translate Text
+         * @description The strategy Claude reads in ``text`` (rules, or a Python file to confirm), with what it
+         *     understood, its assumptions and open questions, and the run it suggests.
+         */
+        post: operations["translate_text_api_assistant_translate_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1192,6 +1253,13 @@ export interface components {
         AssetsRequest: {
             /** Assets */
             assets: components["schemas"]["AssetIn"][];
+        };
+        /** AssistantInfo */
+        AssistantInfo: {
+            /** Enabled */
+            enabled: boolean;
+            /** Models */
+            models: components["schemas"]["ModelInfo"][];
         };
         /** AverageOut */
         AverageOut: {
@@ -1729,6 +1797,40 @@ export interface components {
              * @description The mean of the worst 5 %
              */
             cvar5: number;
+        };
+        /** DraftPython */
+        DraftPython: {
+            /**
+             * Module
+             * @description The file's stem, snake_case
+             */
+            module: string;
+            profile: components["schemas"]["ProfileId"];
+            /**
+             * Code
+             * @description The whole file, following the contract
+             */
+            code: string;
+        };
+        /** DraftRun */
+        DraftRun: {
+            /**
+             * Symbol
+             * @description A symbol from the list; null: the chart's
+             */
+            symbol: string | null;
+            /** @description A decision interval of the profile; null: its default */
+            interval: components["schemas"]["Interval"] | null;
+            /**
+             * Start
+             * @description The first bar traded; null: the first bar
+             */
+            start: string | null;
+            /**
+             * End
+             * @description The last bar (inclusive); null: the last bar
+             */
+            end: string | null;
         };
         /** Drawing */
         Drawing: {
@@ -3507,6 +3609,16 @@ export interface components {
             /** Exposure */
             exposure: number;
         };
+        /** ModelInfo */
+        ModelInfo: {
+            /**
+             * Id
+             * @enum {string}
+             */
+            id: "claude-opus-5-5" | "claude-sonnet-5-5" | "claude-haiku-5-5";
+            /** Label */
+            label: string;
+        };
         /**
          * MoveOut
          * @description One input moved by ``step`` each way: the change of x's end value minus y's.
@@ -4195,6 +4307,22 @@ export interface components {
             min: number | null;
             /** Max */
             max: number | null;
+        };
+        /** PythonSave */
+        PythonSave: {
+            /**
+             * Module
+             * @description File stem: strategies/<module>.py
+             */
+            module: string;
+            /** Code */
+            code: string;
+            /**
+             * Confirmed
+             * @description The user read the code: it runs inside the app without a sandbox
+             * @constant
+             */
+            confirmed: true;
         };
         /** PythonStrategy */
         PythonStrategy: {
@@ -6037,11 +6165,107 @@ export interface components {
          * @enum {string}
          */
         Transform: "none" | "heikin_ashi";
+        /** TranslateRequest */
+        TranslateRequest: {
+            /** Text */
+            text: string;
+            /**
+             * Model
+             * @default claude-opus-5-5
+             * @enum {string}
+             */
+            model: "claude-opus-5-5" | "claude-sonnet-5-5" | "claude-haiku-5-5";
+            /**
+             * Effort
+             * @default medium
+             * @enum {string}
+             */
+            effort: "low" | "medium" | "high";
+            /**
+             * History
+             * @description The conversation so far, as the last answer returned it
+             */
+            history?: components["schemas"]["Turn"][];
+            /**
+             * Symbol
+             * @description The chart's symbol
+             */
+            symbol?: string | null;
+            /** @description The chart's interval */
+            interval?: components["schemas"]["Interval"] | null;
+            /** @description The profile chosen in the tab */
+            profile?: components["schemas"]["ProfileId"] | null;
+        };
+        /** TranslateResponse */
+        TranslateResponse: {
+            translation: components["schemas"]["Translation"];
+            /**
+             * History
+             * @description Send it back with a correction
+             */
+            history: components["schemas"]["Turn"][];
+            usage: components["schemas"]["Usage"];
+        };
+        /** Translation */
+        Translation: {
+            /** Understood */
+            understood: string;
+            /** Assumptions */
+            assumptions: string[];
+            /** Questions */
+            questions: string[];
+            /** Name */
+            name: string;
+            /** @description Null when a Python file is proposed */
+            strategy: components["schemas"]["RulesStrategy"] | null;
+            /** @description Saved only after the user confirms */
+            python: components["schemas"]["DraftPython"] | null;
+            run: components["schemas"]["DraftRun"];
+        };
         /** Tried */
         Tried: {
             params: components["schemas"]["ForecastParams"];
             /** Pinball */
             pinball: number;
+        };
+        /** Turn */
+        Turn: {
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "user" | "assistant";
+            /** Text */
+            text: string;
+        };
+        /** Usage */
+        Usage: {
+            /**
+             * Model
+             * @description The model that answered (a fallback model, if one did)
+             */
+            model: string;
+            /**
+             * Calls
+             * @description 2 when the first answer was sent back to be corrected
+             */
+            calls: number;
+            /** Input Tokens */
+            input_tokens: number;
+            /**
+             * Output Tokens
+             * @description Thinking included
+             */
+            output_tokens: number;
+            /** Cache Read Tokens */
+            cache_read_tokens: number;
+            /** Cache Write Tokens */
+            cache_write_tokens: number;
+            /**
+             * Cost Usd
+             * @description Estimated from list prices; null: unknown model
+             */
+            cost_usd: number | null;
         };
         /** Validation */
         Validation: {
@@ -8584,6 +8808,44 @@ export interface operations {
             };
         };
     };
+    save_python_api_strategies_python_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PythonSave"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The file exists (problem+json) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     strategy_signals_api_strategies_signals_post: {
         parameters: {
             query?: never;
@@ -8614,6 +8876,78 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    assistant_info_api_assistant_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantInfo"];
+                };
+            };
+        };
+    };
+    translate_text_api_assistant_translate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TranslateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranslateResponse"];
+                };
+            };
+            /** @description Claude declined, was cut off, or its answer failed the checks twice */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Claude's rate limit (problem+json) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The key was refused, or Claude could not be reached (problem+json) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No ANTHROPIC_API_KEY in .env (problem+json) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

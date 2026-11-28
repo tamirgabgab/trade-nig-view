@@ -29,6 +29,7 @@ Files are imported again when their modification time changes.
 
 from __future__ import annotations
 
+import ast
 import importlib.util
 import sys
 import threading
@@ -61,6 +62,11 @@ SignalsFn = Callable[..., object]
 class PythonStrategyNotFoundError(ChartLabError):
     status = HTTPStatus.NOT_FOUND
     code = "python_strategy_not_found"
+
+
+class PythonStrategyExistsError(ChartLabError):
+    status = HTTPStatus.CONFLICT
+    code = "python_strategy_exists"
 
 
 class PythonStrategyError(ChartLabError):
@@ -177,6 +183,22 @@ class PythonStrategies:
             module = _import(name, path)
             self._cache[name] = (mtime, module)
             return module
+
+    def save(self, name: str, code: str) -> None:
+        """A new file ``strategies/<name>.py`` (C1: one Claude proposed and the user read). It is
+        only parsed here, never run; an existing file is never replaced."""
+        try:
+            ast.parse(code)
+        except SyntaxError as e:
+            raise PythonStrategyError(f"{name}.py, line {e.lineno}: {e.msg}") from None
+        self._dir.mkdir(parents=True, exist_ok=True)
+        try:
+            with (self._dir / f"{name}.py").open("x", encoding="utf-8", newline="\n") as f:
+                f.write(code)
+        except FileExistsError:
+            raise PythonStrategyExistsError(
+                f"strategies/{name}.py exists: choose another name"
+            ) from None
 
 
 def _readonly(frame: BarFrame) -> BarFrame:

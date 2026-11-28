@@ -2893,6 +2893,44 @@
         }
       }
     },
+    "/api/strategies/python": {
+      "post": {
+        "tags": [
+          "strategies"
+        ],
+        "summary": "Save Python",
+        "description": "Save a proposed Python strategy as a new file (never replaces one); it is not run here.",
+        "operationId": "save_python_api_strategies_python_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PythonSave"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "The file exists (problem+json)"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/strategies/signals": {
       "post": {
         "tags": [
@@ -2931,6 +2969,72 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/assistant": {
+      "get": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Assistant Info",
+        "description": "Whether a key is set (never the key itself) and the models to choose from.",
+        "operationId": "assistant_info_api_assistant_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/assistant/translate": {
+      "post": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Translate Text",
+        "description": "The strategy Claude reads in ``text`` (rules, or a Python file to confirm), with what it\nunderstood, its assumptions and open questions, and the run it suggests.",
+        "operationId": "translate_text_api_assistant_translate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TranslateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranslateResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Claude declined, was cut off, or its answer failed the checks twice"
+          },
+          "429": {
+            "description": "Claude's rate limit (problem+json)"
+          },
+          "502": {
+            "description": "The key was refused, or Claude could not be reached (problem+json)"
+          },
+          "503": {
+            "description": "No ANTHROPIC_API_KEY in .env (problem+json)"
           }
         }
       }
@@ -3423,6 +3527,27 @@
           "assets"
         ],
         "title": "AssetsRequest"
+      },
+      "AssistantInfo": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "models": {
+            "items": {
+              "$ref": "#/components/schemas/ModelInfo"
+            },
+            "type": "array",
+            "title": "Models"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "models"
+        ],
+        "title": "AssistantInfo"
       },
       "AverageOut": {
         "properties": {
@@ -4653,6 +4778,94 @@
           "cvar5"
         ],
         "title": "Distribution"
+      },
+      "DraftPython": {
+        "properties": {
+          "module": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$",
+            "title": "Module",
+            "description": "The file's stem, snake_case"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/ProfileId"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "The whole file, following the contract"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "module",
+          "profile",
+          "code"
+        ],
+        "title": "DraftPython"
+      },
+      "DraftRun": {
+        "properties": {
+          "symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symbol",
+            "description": "A symbol from the list; null: the chart's"
+          },
+          "interval": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Interval"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A decision interval of the profile; null: its default"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start",
+            "description": "The first bar traded; null: the first bar"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End",
+            "description": "The last bar (inclusive); null: the last bar"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "symbol",
+          "interval",
+          "start",
+          "end"
+        ],
+        "title": "DraftRun"
       },
       "Drawing": {
         "properties": {
@@ -8368,6 +8581,29 @@
         ],
         "title": "Metrics"
       },
+      "ModelInfo": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "claude-opus-5-5",
+              "claude-sonnet-5-5",
+              "claude-haiku-5-5"
+            ],
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "label"
+        ],
+        "title": "ModelInfo"
+      },
       "MoveOut": {
         "properties": {
           "input": {
@@ -9844,6 +10080,35 @@
           "max"
         ],
         "title": "PythonParam"
+      },
+      "PythonSave": {
+        "properties": {
+          "module": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$",
+            "title": "Module",
+            "description": "File stem: strategies/<module>.py"
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 200000,
+            "minLength": 1,
+            "title": "Code"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "const": true,
+            "title": "Confirmed",
+            "description": "The user read the code: it runs inside the app without a sandbox"
+          }
+        },
+        "type": "object",
+        "required": [
+          "module",
+          "code",
+          "confirmed"
+        ],
+        "title": "PythonSave"
       },
       "PythonStrategy": {
         "properties": {
@@ -13902,6 +14167,171 @@
         "title": "Transform",
         "description": "Bar transforms selectable with ``/api/bars?transform=``."
       },
+      "TranslateRequest": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Text"
+          },
+          "model": {
+            "type": "string",
+            "enum": [
+              "claude-opus-5-5",
+              "claude-sonnet-5-5",
+              "claude-haiku-5-5"
+            ],
+            "title": "Model",
+            "default": "claude-opus-5-5"
+          },
+          "effort": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "title": "Effort",
+            "default": "medium"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/Turn"
+            },
+            "type": "array",
+            "maxItems": 40,
+            "title": "History",
+            "description": "The conversation so far, as the last answer returned it"
+          },
+          "symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symbol",
+            "description": "The chart's symbol"
+          },
+          "interval": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Interval"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The chart's interval"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProfileId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The profile chosen in the tab"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "TranslateRequest"
+      },
+      "TranslateResponse": {
+        "properties": {
+          "translation": {
+            "$ref": "#/components/schemas/Translation"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/Turn"
+            },
+            "type": "array",
+            "title": "History",
+            "description": "Send it back with a correction"
+          },
+          "usage": {
+            "$ref": "#/components/schemas/Usage"
+          }
+        },
+        "type": "object",
+        "required": [
+          "translation",
+          "history",
+          "usage"
+        ],
+        "title": "TranslateResponse"
+      },
+      "Translation": {
+        "properties": {
+          "understood": {
+            "type": "string",
+            "title": "Understood"
+          },
+          "assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Assumptions"
+          },
+          "questions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Questions"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "strategy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RulesStrategy"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when a Python file is proposed"
+          },
+          "python": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DraftPython"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Saved only after the user confirms"
+          },
+          "run": {
+            "$ref": "#/components/schemas/DraftRun"
+          }
+        },
+        "type": "object",
+        "required": [
+          "understood",
+          "assumptions",
+          "questions",
+          "name",
+          "strategy",
+          "python",
+          "run"
+        ],
+        "title": "Translation"
+      },
       "Tried": {
         "properties": {
           "params": {
@@ -13918,6 +14348,84 @@
           "pinball"
         ],
         "title": "Tried"
+      },
+      "Turn": {
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "user",
+              "assistant"
+            ],
+            "title": "Role"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 60000,
+            "minLength": 1,
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "role",
+          "text"
+        ],
+        "title": "Turn"
+      },
+      "Usage": {
+        "properties": {
+          "model": {
+            "type": "string",
+            "title": "Model",
+            "description": "The model that answered (a fallback model, if one did)"
+          },
+          "calls": {
+            "type": "integer",
+            "title": "Calls",
+            "description": "2 when the first answer was sent back to be corrected"
+          },
+          "input_tokens": {
+            "type": "integer",
+            "title": "Input Tokens"
+          },
+          "output_tokens": {
+            "type": "integer",
+            "title": "Output Tokens",
+            "description": "Thinking included"
+          },
+          "cache_read_tokens": {
+            "type": "integer",
+            "title": "Cache Read Tokens"
+          },
+          "cache_write_tokens": {
+            "type": "integer",
+            "title": "Cache Write Tokens"
+          },
+          "cost_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Usd",
+            "description": "Estimated from list prices; null: unknown model"
+          }
+        },
+        "type": "object",
+        "required": [
+          "model",
+          "calls",
+          "input_tokens",
+          "output_tokens",
+          "cache_read_tokens",
+          "cache_write_tokens",
+          "cost_usd"
+        ],
+        "title": "Usage"
       },
       "Validation": {
         "properties": {

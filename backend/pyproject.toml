@@ -18,6 +18,7 @@ dependencies = [
     # Pinned: yfinance is a reverse-engineered client; upgrade deliberately (see ADR 0006).
     "yfinance==1.8.0",
     "exchange-calendars>=4.13.3",
+    "anthropic>=2.14.0",
 ]
 
 [dependency-groups]

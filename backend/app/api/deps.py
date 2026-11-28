@@ -4,8 +4,10 @@ from __future__ import annotations
 
 from typing import cast
 
+import anthropic
 from fastapi import Request
 
+from app.assistant.translate import ClaudeNotConfiguredError
 from app.backtest.python_loader import PythonStrategies
 from app.data.bar_service import BarService
 from app.data.universe import Universe
@@ -53,3 +55,14 @@ def get_macro_service(request: Request) -> MacroService:
 
 def get_synthetic(request: Request) -> SyntheticSymbols:
     return cast("SyntheticSymbols", request.app.state.synthetic)
+
+
+def get_claude(request: Request) -> anthropic.Anthropic:
+    """The Claude client, built from ``ANTHROPIC_API_KEY`` in ``.env`` (none: Claude is off)."""
+    client = cast("anthropic.Anthropic | None", request.app.state.claude)
+    if client is None:
+        raise ClaudeNotConfiguredError(
+            "Claude is off: put ANTHROPIC_API_KEY=<your key> in the .env file at the repo root "
+            "and restart the app"
+        )
+    return client

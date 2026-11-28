@@ -87,7 +87,9 @@ class Exits(BaseModel):
     atr_length: int = Field(default=14, ge=1, le=500, description="ATR of the ATR levels")
 
 
-class _Common(BaseModel):
+class StrategyBase(BaseModel):
+    """The fields both kinds share (and the rules as Claude writes them, `app.assistant`)."""
+
     model_config = ConfigDict(extra="forbid")
 
     description: str = Field(default="", max_length=500)
@@ -101,7 +103,7 @@ class _Common(BaseModel):
     )
 
 
-class RulesStrategy(_Common):
+class RulesStrategy(StrategyBase):
     kind: Literal["rules"] = "rules"
     indicators: list[StrategyIndicator] = Field(
         default_factory=list[StrategyIndicator], max_length=12
@@ -179,7 +181,7 @@ def _check_operand(op: Operand, outputs: list[list[str]], where: str) -> None:
         raise ValueError(f"{where}: no output '{op.output}' (outputs: {names})")
 
 
-class PythonStrategy(_Common):
+class PythonStrategy(StrategyBase):
     kind: Literal["python"] = "python"
     module: str = Field(
         pattern=r"^[A-Za-z_][A-Za-z0-9_]{0,63}$", description="File stem in strategies/"
