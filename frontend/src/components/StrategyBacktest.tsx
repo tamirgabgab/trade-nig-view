@@ -33,7 +33,7 @@ export function StrategyBacktest({ strategy }: { strategy: Strategy }) {
   const symbol = useChartStore((s) => s.symbol);
   const interval = useChartStore((s) => s.interval);
   const { profile, onDecision } = useChartSignals();
-  const range = useStrategyStore((s) => s.range);
+  const range = useStrategyStore((s) => s.current?.range) ?? { start: null, until: null };
   const { setRange } = useStrategyStore.getState();
   const [capital, setCapital] = useState(100_000);
   const [cost, setCost] = useState(0.05);

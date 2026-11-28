@@ -15,10 +15,9 @@ from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, Field, TypeAdapter
 
 from app.api.deps import get_bar_service, get_python_strategies, get_strategies
-from app.assistant.translate import MODULE
 from app.backtest.examples import EXAMPLES
 from app.backtest.profiles import PROFILES, TraderProfile
-from app.backtest.python_loader import PythonStrategies, python_signals
+from app.backtest.python_loader import MODULE, PythonStrategies, python_signals
 from app.backtest.signals import IndicatorSource, Signals, rule_signals
 from app.backtest.strategy import PythonStrategy, RulesStrategy, Strategy
 from app.data.bar_service import BarService, BarsResult

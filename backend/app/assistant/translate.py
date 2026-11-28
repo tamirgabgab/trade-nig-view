@@ -12,25 +12,17 @@ never sent to the frontend, and the client is built only when it is set.
 
 from __future__ import annotations
 
-import ast
 from dataclasses import dataclass
 from datetime import date
+from functools import cache
 from http import HTTPStatus
-from typing import Annotated, Literal, Self
+from typing import TYPE_CHECKING, Annotated, Any, Literal, Self, cast
 
-import anthropic
-from anthropic import omit, transform_schema
-from anthropic.types.beta import (
-    BetaAssistantMessageParam,
-    BetaMessage,
-    BetaMessageParam,
-    BetaTextBlockParam,
-    BetaUserMessageParam,
-)
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.analysis.conditions import Condition
 from app.backtest.profiles import PROFILES, ProfileId
+from app.backtest.python_loader import MODULE, PythonStrategyError, check_syntax
 from app.backtest.strategy import Groups, RulesStrategy, SideRules, StrategyBase
 from app.data.universe import Universe
 from app.errors import ChartLabError
@@ -39,14 +31,16 @@ from app.models.bars import Interval
 
 from .prompt import guide, symbols
 
+if TYPE_CHECKING:  # the SDK itself is imported where it is used: it adds ~1 s to the app's start
+    import anthropic
+    from anthropic.types.beta import BetaMessage, BetaMessageParam, BetaTextBlockParam
+
 ModelId = Literal["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"]
 Effort = Literal["low", "medium", "high"]
 #: Thinking and the answer together; a non-streaming request stays under the SDK's time limit.
 MAX_TOKENS = 16_000
 #: When a model's safety check declines, the API answers with another model (Opus and Sonnet).
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
-#: A file stem the tab lists (a leading `_` marks a draft, not listed).
-MODULE = r"^[A-Za-z][A-Za-z0-9_]{0,63}$"
 
 
 @dataclass(frozen=True, slots=True)
@@ -173,7 +167,12 @@ class Draft(BaseModel):
         return self
 
 
-DRAFT_SCHEMA = transform_schema(Draft)
+@cache
+def draft_schema() -> dict[str, Any]:
+    """``Draft`` as structured output takes it (the SDK moves unsupported limits to text)."""
+    from anthropic import transform_schema  # noqa: PLC0415 - see TYPE_CHECKING above
+
+    return transform_schema(Draft)
 
 
 # --- The request and the answer the tab gets ---------------------------------------------------
@@ -201,7 +200,7 @@ class TranslateRequest(BaseModel):
     @model_validator(mode="after")
     def _alternating(self) -> Self:
         roles = [t.role for t in self.history]
-        if roles != ["user", "assistant"] * (len(roles) // 2) or len(roles) % 2:
+        if roles != ["user", "assistant"] * (len(roles) // 2):
             raise ValueError("history alternates user and assistant turns, from user to assistant")
         return self
 
@@ -241,6 +240,10 @@ def _call(
     system: list[BetaTextBlockParam],
     turns: list[Turn],
 ) -> BetaMessage:
+    import anthropic  # noqa: PLC0415 - see TYPE_CHECKING above
+    from anthropic import omit  # noqa: PLC0415
+    from anthropic.types.beta import BetaAssistantMessageParam, BetaUserMessageParam  # noqa: PLC0415
+
     fallback = MODELS[body.model].fallback
     messages: list[BetaMessageParam] = [
         BetaUserMessageParam(role="user", content=t.text)
@@ -254,10 +257,11 @@ def _call(
             max_tokens=MAX_TOKENS,
             system=system,
             messages=messages,
+            cache_control={"type": "ephemeral"},  # the conversation, read back on a correction
             thinking={"type": "adaptive"},
             output_config={
                 "effort": body.effort,
-                "format": {"type": "json_schema", "schema": DRAFT_SCHEMA},
+                "format": {"type": "json_schema", "schema": draft_schema()},
             },
             betas=[FALLBACK_BETA] if fallback else omit,
             fallbacks="default" if fallback else omit,
@@ -316,9 +320,9 @@ def _accept(text: str, universe: Universe) -> Translation:
         raise ValueError("run: start is after end")
     if draft.python is not None:
         try:
-            ast.parse(draft.python.code)
-        except SyntaxError as e:
-            raise ValueError(f"python.code, line {e.lineno}: {e.msg}") from None
+            check_syntax(draft.python.module, draft.python.code)
+        except PythonStrategyError as e:
+            raise ValueError(f"python.code: {e.detail}") from None
     return Translation(
         understood=draft.understood,
         assumptions=draft.assumptions,
@@ -365,7 +369,7 @@ class _Tally:
         self.output += tokens[1]
         self.read += tokens[2]
         self.write += tokens[3]
-        known = next((x for k, x in MODELS.items() if k == m.model), None)
+        known = MODELS.get(cast("ModelId", m.model))  # a model the app does not price: None
         if known is None or self.cost is None:
             self.cost = None
         else:
@@ -387,15 +391,19 @@ def translate(
     client: anthropic.Anthropic, body: TranslateRequest, universe: Universe, today: date
 ) -> TranslateResponse:
     """Claude's strategy for ``body.text`` (after ``body.history``), checked; one repair round."""
+    prompt = f"{guide()}\n\n{symbols(universe)}"
     system: list[BetaTextBlockParam] = [
-        {"type": "text", "text": guide(), "cache_control": {"type": "ephemeral"}},
-        {"type": "text", "text": symbols(universe), "cache_control": {"type": "ephemeral"}},
+        {"type": "text", "text": prompt, "cache_control": {"type": "ephemeral"}}
     ]
     turns = [*body.history, Turn(role="user", text=_context(body, universe, today))]
     tally = _Tally()
-    message = _call(client, body, system, turns)
-    tally.add(message)
-    text = _text(message)
+
+    def ask(convo: list[Turn]) -> tuple[BetaMessage, str]:
+        message = _call(client, body, system, convo)
+        tally.add(message)
+        return message, _text(message)
+
+    message, text = ask(turns)
     try:
         translation = _accept(text, universe)
     except ValueError as first:
@@ -403,10 +411,9 @@ def translate(
             f"The app rejected this answer:\n{str(first)[:4_000]}\n\n"
             "Answer again with the whole corrected JSON."
         )
-        retry = [*turns, Turn(role="assistant", text=text), Turn(role="user", text=repair)]
-        message = _call(client, body, system, retry)
-        tally.add(message)
-        text = _text(message)
+        message, text = ask(
+            [*turns, Turn(role="assistant", text=text), Turn(role="user", text=repair)]
+        )
         try:
             translation = _accept(text, universe)
         except ValueError as second:

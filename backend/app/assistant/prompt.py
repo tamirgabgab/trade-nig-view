@@ -1,9 +1,8 @@
 """The system prompt of the strategy assistant (C1, ADR 0039).
 
-Two blocks, both cached by the API (prompt caching): the guide (the strategy model, the profiles,
-the indicators, the Python contract as ``python_loader`` states it), fixed for a version of the
-app; and the symbols, which change when a synthetic symbol is added. The request's own context
-(the chart, today) goes in the user turn, after the cached prefix.
+The guide (the strategy model, the profiles, the indicators, the Python contract as
+``python_loader`` states it) and the universe's symbols, sent as one block the API caches (prompt
+caching). The request's own context (the chart, today) goes in the user turn, after it.
 """
 
 from __future__ import annotations

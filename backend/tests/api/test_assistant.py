@@ -14,6 +14,7 @@ import httpx2
 import pytest
 from fastapi.testclient import TestClient
 
+from app.backtest.python_loader import PythonStrategies, PythonStrategyError
 from app.main import create_app
 from tests.api.conftest import E2E_DATA
 from tests.conftest import IsolatedSettings
@@ -179,9 +180,11 @@ def test_a_text_becomes_rules(api: TestClient, claude: Claude) -> None:
     assert sent["thinking"] == {"type": "adaptive"}
     assert sent["output_config"]["effort"] == "medium"
     assert sent["output_config"]["format"]["type"] == "json_schema"
-    assert [b["cache_control"] for b in sent["system"]] == [{"type": "ephemeral"}] * 2
-    assert "rsi (Relative Strength Index)" in sent["system"][0]["text"]
-    assert "- AAPL: AAPL" in sent["system"][1]["text"]
+    (system,) = sent["system"]  # the guide and the symbols, cached as one block
+    assert system["cache_control"] == {"type": "ephemeral"}
+    assert "rsi (Relative Strength Index)" in system["text"]
+    assert "- AAPL: AAPL" in system["text"]
+    assert sent["cache_control"] == {"type": "ephemeral"}  # the conversation, on a correction
     assert sent["fallbacks"] == "default"
     assert "server-side-fallback-2026-07-01" in request.headers["anthropic-beta"]
     assert request.headers["authorization"] == f"Bearer {KEY}"
@@ -328,6 +331,9 @@ def test_a_python_file_is_proposed_and_saved_only_when_confirmed(
     assert not (folder / "broken.py").exists()
     draft = {"module": "_draft", "code": code, "confirmed": True}
     assert api.post("/api/strategies/python", json=draft).status_code == 422
+    with pytest.raises(PythonStrategyError):  # the loader keeps its own rule (a path stays inside)
+        PythonStrategies(folder).save("../escape", code)
+    assert not (tmp_path / "escape.py").exists()
 
 
 def test_a_python_proposal_that_does_not_parse_is_sent_back(
@@ -336,7 +342,7 @@ def test_a_python_proposal_that_does_not_parse_is_sent_back(
     broken = {"module": "x", "profile": "position", "code": "def signals(:\n"}
     claude.answer(message(rules(rules=None, python=broken)), message())
     assert ask(api).status_code == 200
-    assert "python.code, line 1" in claude.body()["messages"][2]["content"]
+    assert "python.code: x.py line 1: SyntaxError" in claude.body()["messages"][2]["content"]
 
 
 def test_each_call_is_priced_at_the_model_that_answered(api: TestClient, claude: Claude) -> None:

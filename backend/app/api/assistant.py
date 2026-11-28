@@ -7,9 +7,8 @@ edits it or corrects it in words (ADR 0039).
 from __future__ import annotations
 
 from datetime import date
-from typing import Annotated, Any
+from typing import TYPE_CHECKING, Annotated, Any, cast
 
-import anthropic
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
 
@@ -22,6 +21,9 @@ from app.assistant.translate import (
     translate,
 )
 from app.data.universe import Universe
+
+if TYPE_CHECKING:
+    import anthropic
 
 router = APIRouter(tags=["assistant"])
 
@@ -55,9 +57,9 @@ def assistant_info(request: Request) -> AssistantInfo:
 @router.post("/assistant/translate", response_model=TranslateResponse, responses=_ERRORS)
 def translate_text(
     body: TranslateRequest,
-    client: Annotated[anthropic.Anthropic, Depends(get_claude)],
+    client: Annotated[object, Depends(get_claude)],  # not the SDK's class: FastAPI reads it
     universe: Annotated[Universe, Depends(get_universe)],
 ) -> TranslateResponse:
     """The strategy Claude reads in ``text`` (rules, or a Python file to confirm), with what it
     understood, its assumptions and open questions, and the run it suggests."""
-    return translate(client, body, universe, date.today())
+    return translate(cast("anthropic.Anthropic", client), body, universe, date.today())

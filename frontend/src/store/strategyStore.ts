@@ -12,6 +12,13 @@ export interface CurrentStrategy {
   /** The saved revision (0 for an example or a file not saved yet). */
   revision: number;
   strategy: Strategy;
+  /** The backtest's first and last dates ('YYYY-MM-DD'; absent or null: the whole history). */
+  range?: Range;
+}
+
+export interface Range {
+  start: string | null;
+  until: string | null;
 }
 
 interface StrategyState {
@@ -19,13 +26,11 @@ interface StrategyState {
   current: CurrentStrategy | null;
   /** Draw the current strategy's signals on the chart. */
   show: boolean;
-  /** The backtest's first and last dates ('YYYY-MM-DD'; null: the whole history). */
-  range: { start: string | null; until: string | null };
   setProfile: (profile: ProfileId) => void;
   choose: (current: CurrentStrategy | null) => void;
   edit: (strategy: Strategy) => void;
   setShow: (show: boolean) => void;
-  setRange: (range: StrategyState['range']) => void;
+  setRange: (range: Range) => void;
 }
 
 /** The Strategy tab (P4 B0). Not saved: strategies themselves are saved on the backend. */
@@ -33,13 +38,8 @@ export const useStrategyStore = create<StrategyState>()((set) => ({
   profile: 'position',
   current: null,
   show: false,
-  range: { start: null, until: null },
   setProfile: (profile) => {
-    set((s) =>
-      s.profile === profile
-        ? s
-        : { profile, current: null, show: false, range: { start: null, until: null } },
-    );
+    set((s) => (s.profile === profile ? s : { profile, current: null, show: false }));
   },
   choose: (current) => {
     set({ current });
@@ -51,6 +51,6 @@ export const useStrategyStore = create<StrategyState>()((set) => ({
     set({ show });
   },
   setRange: (range) => {
-    set({ range });
+    set((s) => (s.current === null ? s : { current: { ...s.current, range } }));
   },
 }));

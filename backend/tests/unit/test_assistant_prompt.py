@@ -6,8 +6,9 @@ from __future__ import annotations
 from typing import Any
 
 from app.assistant.prompt import guide
-from app.assistant.translate import DRAFT_SCHEMA, DraftRules
+from app.assistant.translate import DraftRules, draft_schema
 from app.backtest.profiles import PROFILES
+from app.backtest.strategy import RulesStrategy
 from app.indicators.catalog import CATALOG
 
 
@@ -36,13 +37,14 @@ def test_the_guide_names_every_indicator_profile_and_the_python_contract() -> No
 
 
 def test_the_schema_is_one_structured_output_accepts() -> None:
-    nodes = _objects(DRAFT_SCHEMA)
+    schema = draft_schema()
+    nodes = _objects(schema)
     unsupported = {"minimum", "maximum", "minLength", "maxLength", "multipleOf", "pattern"}
     assert not unsupported & {k for n in nodes for k in n}
     for n in nodes:
         if n.get("type") == "object":
             assert n["additionalProperties"] is False
-    params = DRAFT_SCHEMA["$defs"]["DraftIndicator"]["properties"]["params"]
+    params = schema["$defs"]["DraftIndicator"]["properties"]["params"]
     assert params["type"] == "array"  # name and value pairs: a dict would come back empty
 
 
@@ -60,3 +62,9 @@ def test_draft_rules_become_a_rules_strategy() -> None:
     s = draft.strategy()
     assert s.indicators[0].params == {"length": 50}
     assert s.indicators[0].interval == "1D"
+
+
+def test_claude_writes_every_field_of_a_rules_strategy() -> None:
+    """``DraftRules`` mirrors ``RulesStrategy`` (with parameters as pairs): a new field of the
+    strategy model must reach Claude's schema too."""
+    assert set(DraftRules.model_fields) == set(RulesStrategy.model_fields) - {"kind"}
