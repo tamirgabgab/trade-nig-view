@@ -31,6 +31,7 @@ const DEFAULTS: Record<string, () => Route> = {
   // Claude is off unless a test turns it on (the backend has no key).
   '/api/assistant': () => ({ body: { enabled: false, models: [] } }),
   '/api/research': () => ({ body: [] }),
+  '/api/ideas': () => ({ body: [] }),
 };
 
 type Route =
