@@ -36,7 +36,7 @@ from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta
-from typing import Protocol
+from typing import Protocol, runtime_checkable
 
 import numpy as np
 
@@ -44,7 +44,7 @@ from app.analysis.transforms import Transform, apply_transform
 from app.data.adjust import dividend_adjust
 from app.data.cache.bar_cache import BarCache, Coverage
 from app.data.providers.alpaca import HISTORY_START as ALPACA_HISTORY_START
-from app.data.providers.alpaca import AlpacaProvider
+from app.data.providers.alpaca import SIP_DELAY_S, AlpacaProvider
 from app.data.providers.alpaca import first_start as alpaca_first_start
 from app.data.providers.base import DataProvider, ProviderError, RateLimitedError
 from app.data.providers.yahoo import INTRADAY_MAX_DAYS, YahooProvider
@@ -199,6 +199,18 @@ def rescaled_before(cached: BarFrame, fresh: BarFrame) -> BarFrame:
     )
 
 
+@runtime_checkable
+class SecondsSource(Protocol):
+    """A provider of 1s bars from trades (Alpaca): ``start..end`` in UTC epoch seconds."""
+
+    @property
+    def id(self) -> str: ...
+
+    def supports_intraday(self, symbol: SymbolInfo, base: Interval) -> bool: ...
+
+    def fetch_seconds(self, symbol: SymbolInfo, start: int, end: int) -> BarFrame: ...
+
+
 class SyntheticSource(DataProvider, Protocol):
     """The synthetic symbols' provider: bars, and whether the data behind them is stale."""
 
@@ -281,7 +293,113 @@ class BarService:
         if is_synthetic(info):
             return self._synthetic_history(info, base)
         with self._lock_for(f"{info.symbol}|{base}"):
-            return self._ensure(info, base)
+            return self._ensure_seconds(info) if base is Interval.SEC1 else self._ensure(info, base)
+
+    # ------------------------------------------------------------------ bars to the second
+
+    def has_seconds(self, info: SymbolInfo) -> bool:
+        """Whether ``info`` has bars to the second (a provider builds them from trades)."""
+        try:
+            self._seconds_source(info)
+        except IntervalUnavailableError:
+            return False
+        return True
+
+    def _seconds_source(self, info: SymbolInfo) -> SecondsSource:
+        for provider in self._providers:
+            if isinstance(provider, SecondsSource) and provider.supports_intraday(
+                info, Interval.SEC1
+            ):
+                return provider
+        raise IntervalUnavailableError(
+            f"{info.symbol}: bars to the second are built from Alpaca's trades, for US stocks "
+            "and ETFs with alpaca in DATA_PROVIDERS"
+        )
+
+    def _ensure_seconds(self, info: SymbolInfo) -> CachedBars:
+        """1s bars: the newest session on the first request, then only the trades since the last
+        cached second (once a minute), never through ``_ensure``'s day-based refresh.
+
+        The series runs from its oldest session to the newest without a gap; if the cache is more
+        than one session behind, it starts again from the newest session (older ones load again
+        on scrolling back). The free plan's 15 minutes stay empty until A3.
+        """
+        coverage = self._cache.coverage(info.symbol, Interval.SEC1)
+        now = self._clock()
+        if coverage is not None and now - coverage.fetched_at < self._ttl_s[Interval.MIN1]:
+            return CachedBars(
+                self._cache.read(info.symbol, Interval.SEC1),
+                coverage.source,
+                stale=False,
+                fetched_at=coverage.fetched_at,
+            )
+        try:
+            source = self._seconds_source(info)
+        except IntervalUnavailableError as exc:
+            if coverage is None:
+                raise
+            return self._stale_seconds(info, coverage, exc.detail)
+        day, open_, close = _newest_session(now)
+        cached = self._cache.read(info.symbol, Interval.SEC1) if coverage else BarFrame.empty()
+        behind = (
+            coverage is None or _sessions_after(int(coverage.end_ts) // SECONDS_PER_DAY, day) > 1
+        )
+        since = int(cached.time[-1]) + 1 if not behind and len(cached) else open_
+        breaker = self._breakers[source.id]
+        try:
+            if not breaker.allow():
+                raise ProviderError("paused after repeated failures")
+            frame, _ = validate_bars(source.fetch_seconds(info, since, close), symbol=info.symbol)
+            breaker.record_success()
+        except ProviderError as exc:
+            breaker.record_failure()
+            if coverage is None:
+                raise DataUnavailableError(f"No 1s data for {info.symbol}: {exc}") from exc
+            return self._stale_seconds(info, coverage, str(exc))
+        start_day = day if behind or coverage is None else int(coverage.start_ts) // SECONDS_PER_DAY
+        self._cache.store(
+            info.symbol,
+            Interval.SEC1,
+            frame,
+            covered_start_ts=start_day * SECONDS_PER_DAY,
+            covered_end_ts=day * SECONDS_PER_DAY,
+            fetched_at=now,
+            source=source.id,
+            replace_all=behind,
+        )
+        return CachedBars(
+            self._cache.read(info.symbol, Interval.SEC1), source.id, stale=False, fetched_at=now
+        )
+
+    def _stale_seconds(self, info: SymbolInfo, coverage: Coverage, reason: str) -> CachedBars:
+        return CachedBars(
+            self._cache.read(info.symbol, Interval.SEC1),
+            coverage.source,
+            stale=True,
+            fetched_at=coverage.fetched_at,
+            warnings=(f"Serving cached data; refresh failed: {reason}",),
+        )
+
+    def _extend_seconds_back(self, info: SymbolInfo, coverage: Coverage) -> bool:
+        """The session before the oldest cached one (scrolling back a 1s chart)."""
+        days, opens, closes = nyse_hours()
+        i = int(np.searchsorted(days, int(coverage.start_ts) // SECONDS_PER_DAY)) - 1
+        if i < 0 or days[i] < date_to_ts(ALPACA_HISTORY_START) // SECONDS_PER_DAY:
+            return False
+        try:
+            raw = self._seconds_source(info).fetch_seconds(info, int(opens[i]), int(closes[i]))
+        except (ProviderError, IntervalUnavailableError) as exc:
+            raise DataUnavailableError(f"No older 1s data for {info.symbol}: {exc}") from exc
+        self._cache.store(
+            info.symbol,
+            Interval.SEC1,
+            validate_bars(raw, symbol=info.symbol)[0],
+            covered_start_ts=int(days[i]) * SECONDS_PER_DAY,
+            covered_end_ts=coverage.end_ts,
+            fetched_at=coverage.fetched_at,
+            source=coverage.source,
+        )
+        return True
 
     def _synthetic_history(self, info: SymbolInfo, base: Interval) -> CachedBars:
         """Generated on every call: no cache, no refresh, nothing stale."""
@@ -460,6 +578,8 @@ class BarService:
             coverage = self._cache.coverage(info.symbol, base)
             if coverage is None or not self._extendable(coverage):
                 return False
+            if base is Interval.SEC1:
+                return self._extend_seconds_back(info, coverage)
             oldest = ts_to_date(coverage.start_ts)
             start = max(ALPACA_HISTORY_START, oldest - timedelta(days=CHUNK_DAYS[base]))
             result = self._fetch(
@@ -561,17 +681,29 @@ class BarService:
         limit: int = 5000,
         before: int | None = None,
         transform: Transform = Transform.NONE,
+        seconds: bool = False,
+        load_older: bool = False,
     ) -> BarsResult:
         """Bars for the API. ``until`` (replay cursor) is applied before anything else.
+
+        ``load_older`` (the chart scrolling back, ``/api/bars``): an Alpaca series downloads older
+        chunks until ``limit`` bars exist before ``before``; other callers read the cache only.
+
+        Intervals under a minute need ``seconds=True``: only the chart and its indicators ask for
+        them (an analysis over a day of 1s bars would mean little and cost a session of trades).
 
         ``before`` (UTC epoch seconds, exclusive) pages backwards: pass the time of the oldest bar
         already loaded. ``transform`` (e.g. Heikin Ashi) runs on the whole history before the
         window is cut, so every page agrees with a full-history computation.
         """
         info = self.resolve(symbol)
+        if interval.is_seconds and not seconds:
+            raise IntervalUnavailableError(
+                f"{interval} bars are for the chart and its indicators only; pick 1m or longer"
+            )
         if interval.is_intraday:
             return self._intraday_bars(
-                info, interval, adjusted, start, end, until, limit, before, transform
+                info, interval, adjusted, start, end, until, limit, before, transform, load_older
             )
         daily = self.daily(info)
         frame = daily.frame
@@ -607,9 +739,10 @@ class BarService:
         limit: int,
         before: int | None,
         transform: Transform,
+        load_older: bool = False,
     ) -> BarsResult:
         base = self.history(info, interval.base)
-        if before is not None and self._providers:
+        if before is not None and load_older:
             base = self._load_older(info, interval, base, before, limit)
         frame = base.frame
         warnings = list(base.warnings)
@@ -663,7 +796,8 @@ class BarService:
         """Extend an Alpaca series back until ``limit`` bars of ``interval`` exist before
         ``before`` (a page of scrolling back), or its history starts; a few chunks at most."""
         need = limit * (interval.seconds // interval.base.seconds)
-        for _ in range(MAX_CHUNKS_PER_PAGE):
+        # A session of trades takes tens of seconds: one per page of a 1s chart.
+        for _ in range(1 if interval.is_seconds else MAX_CHUNKS_PER_PAGE):
             if int(np.searchsorted(cached.frame.time, before)) >= need:
                 break
             try:
@@ -679,7 +813,11 @@ class BarService:
         """Yahoo's bars after ``last`` while the session runs: the minutes SIP cannot give yet
         (the free plan's 15 minutes). Never stored; fetched at most once a minute per series."""
         yahoo = next((p for p in self._providers if p.id == YahooProvider.id), None)
-        if yahoo is None or not _sip_behind(last, base.seconds, self._clock()):
+        if (
+            yahoo is None
+            or not yahoo.supports_intraday(info, base)  # Yahoo has no seconds: no tail for them
+            or not _sip_behind(last, base.seconds, self._clock())
+        ):
             return BarFrame.empty()
         key = f"{info.symbol}|{base}"
         with self._lock_for(f"{key}|tail"):
@@ -760,6 +898,22 @@ class BarService:
         """Quotes for many symbols, fetched in parallel (each provider rate-limits itself)."""
         with ThreadPoolExecutor(max_workers=QUOTE_WORKERS) as pool:
             return list(pool.map(self.quote, symbols))
+
+
+def _newest_session(now: float) -> tuple[int, int, int]:
+    """(day number, open, close) of the newest NYSE session SIP serves at ``now`` (one that
+    opened at least 16 minutes ago)."""
+    days, opens, closes = nyse_hours()
+    i = max(0, int(np.searchsorted(opens, now - SIP_DELAY_S, side="right")) - 1)
+    return int(days[i]), int(opens[i]), int(closes[i])
+
+
+def _sessions_after(first: int, last: int) -> int:
+    """NYSE sessions in ``(first, last]`` (day numbers)."""
+    days = nyse_hours()[0]
+    return int(
+        np.searchsorted(days, last, side="right") - np.searchsorted(days, first, side="right")
+    )
 
 
 def _sip_behind(last: int, step: int, now: float) -> bool:

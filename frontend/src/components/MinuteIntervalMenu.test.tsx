@@ -7,7 +7,7 @@ import { renderWithQuery as render, stubApi, SYMBOLS } from '../test/render.tsx'
 import { MinuteIntervalMenu } from './MinuteIntervalMenu.tsx';
 
 beforeEach(() => {
-  stubApi({ '/api/symbols': { body: [...SYMBOLS, SYNTHETIC] } });
+  stubApi({ '/api/symbols': { body: [...SYMBOLS, SYNTHETIC, WITH_SECONDS] } });
   useChartStore.setState(useChartStore.getInitialState());
   useReplayStore.setState(useReplayStore.getInitialState());
 });
@@ -23,7 +23,39 @@ const SYNTHETIC = {
   decimals: 2,
 };
 
+const WITH_SECONDS = {
+  ...SYNTHETIC,
+  symbol: 'SECS',
+  display: 'SECS',
+  type: 'stock',
+  has_seconds: true,
+};
+
 describe('MinuteIntervalMenu', () => {
+  it('lists the second intervals first for a symbol that has them', async () => {
+    const user = userEvent.setup();
+    useChartStore.setState({ symbol: 'SECS' });
+    render(<MinuteIntervalMenu />);
+    await vi.waitFor(async () => {
+      await user.click(screen.getByRole('button', { name: 'Minute intervals' }));
+      expect(screen.getByRole('menuitemradio', { name: /1 second/ })).toBeInTheDocument();
+    });
+    const items = screen.getAllByRole('menuitemradio').map((item) => item.textContent);
+    expect(items.slice(0, 6)).toEqual([
+      '1 secondSIP trades',
+      '5 secondsSIP trades',
+      '10 secondsSIP trades',
+      '15 secondsSIP trades',
+      '30 secondsSIP trades',
+      '1 minute~30 days',
+    ]);
+    await user.click(screen.getByRole('menuitemradio', { name: /^5 seconds/ }));
+    expect(useChartStore.getState().interval).toBe('5s');
+    expect(screen.getByRole('button', { name: 'Minute intervals: 5 seconds' })).toHaveTextContent(
+      '5s ▾',
+    );
+  });
+
   it('lists the minute intervals with the days the provider keeps', async () => {
     const user = userEvent.setup();
     render(<MinuteIntervalMenu />);

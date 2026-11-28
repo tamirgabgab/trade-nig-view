@@ -13,6 +13,7 @@ const info = (symbol: string, display: string, name: string, group: string): Sym
   sessionStart: null,
   cashHours: null,
   fridayHours: null,
+  hasSeconds: false,
   hasVolume: true,
   decimals: 2,
 });

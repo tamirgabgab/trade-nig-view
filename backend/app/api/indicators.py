@@ -208,6 +208,7 @@ def compute_indicator(
         limit=1_000_000_000,
         before=None if request.end is None else request.end + 1,
         transform=request.transform,
+        seconds=True,
     )
     frame = result.frame
     first = 0 if request.start is None else int(np.searchsorted(frame.time, request.start))

@@ -359,3 +359,87 @@ def test_the_keys_never_reach_an_error_or_a_log(
     for text in texts:
         assert KEY_ID not in text
         assert SECRET not in text
+
+
+# ---------------------------------------------------------------- bars to the second
+
+
+def trade(
+    t: str, price: float, size: float = 100.0, codes: tuple[str, ...] = ("@",)
+) -> dict[str, object]:
+    return {"t": f"{t}Z", "x": "Q", "p": price, "s": size, "c": list(codes), "i": 1, "z": "C"}
+
+
+def seconds_server(
+    pages: list[list[dict[str, object]]], raw_volume: float, split_volume: float
+) -> tuple[Handler, list[httpx2.Request]]:
+    """Trades in ``pages``; the daily bars that give the split factor."""
+    seen: list[httpx2.Request] = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        seen.append(request)
+        if request.url.path.endswith("/trades"):
+            i = int(request.url.params.get("page_token", "0"))
+            token = str(i + 1) if i + 1 < len(pages) else None
+            return httpx2.Response(200, json={"trades": pages[i], "next_page_token": token})
+        volume = raw_volume if request.url.params["adjustment"] == "raw" else split_volume
+        day = [bar("2026-11-24T05:00:00", volume=volume)]
+        return httpx2.Response(200, json={"bars": day, "next_page_token": None})
+
+    return handler, seen
+
+
+@pytest.fixture
+def at_and_sign(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A regular trade sets the price (the learned table is not in the repository yet)."""
+    from app.data import seconds  # noqa: PLC0415
+
+    monkeypatch.setitem(seconds.RULES, ("C", "@"), (True, True))
+
+
+@pytest.mark.usefixtures("at_and_sign")
+def test_seconds_are_built_from_pages_of_trades() -> None:
+    now = utc("2026-11-24T15:30:00")  # cut 15:14
+    handler, seen = seconds_server(
+        [
+            [trade("2026-11-24T14:29:59.5", 1.0), trade("2026-11-24T14:30:00.1", 100.0),
+             trade("2026-11-24T14:30:00.9", 101.0)],
+            [trade("2026-11-24T14:30:00.95", 99.5, 50), trade("2026-11-24T14:30:02.0", 100.2)],
+        ],
+        raw_volume=1000,
+        split_volume=1000,
+    )  # fmt: skip
+    p = provider(handler, now=now)
+    frame = p.fetch_seconds(AAPL, utc("2026-11-24T14:00:00"), utc("2026-11-24T21:00:00"))
+    trades_request = seen[0]
+    assert trades_request.url.path == "/v2/stocks/AAPL/trades"
+    assert trades_request.url.params["feed"] == "sip"
+    assert (
+        trades_request.url.params["end"] == "2026-11-24T15:13:59.999Z"
+    )  # whole seconds by the cut
+    assert frame.time.tolist() == [utc("2026-11-24T14:30:00"), utc("2026-11-24T14:30:02")]
+    assert frame.open.tolist() == [100.0, 100.2]
+    assert frame.high.tolist() == [101.0, 100.2]
+    assert frame.low.tolist() == [99.5, 100.2]
+    assert frame.close.tolist() == [99.5, 100.2]  # the second spans the two pages
+    assert frame.volume.tolist() == [250.0, 100.0]
+
+
+@pytest.mark.usefixtures("at_and_sign")
+def test_seconds_are_split_adjusted_once_per_day() -> None:
+    handler, seen = seconds_server(
+        [[trade("2026-11-24T15:00:00.1", 1200.0, 10)]], raw_volume=1_000, split_volume=10_000
+    )
+    p = provider(handler)
+    frame = p.fetch_seconds(AAPL, utc("2026-11-24T15:00:00"), utc("2026-11-24T15:00:59"))
+    assert frame.close.tolist() == [120.0]
+    assert frame.volume.tolist() == [100.0]
+    assert sorted(r.url.params.get("adjustment", "") for r in seen) == ["", "raw", "split"]
+    p.fetch_seconds(AAPL, utc("2026-11-24T15:00:00"), utc("2026-11-24T15:00:59"))
+    assert len(seen) == 4  # the day's factor is kept: only the trades are asked again
+
+
+def test_1s_is_served_for_us_stocks_only() -> None:
+    p = provider(serve()[0])
+    assert p.supports_intraday(AAPL, Interval.SEC1)
+    assert not p.supports_intraday(SPX, Interval.SEC1)

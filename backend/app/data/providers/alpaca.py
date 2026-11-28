@@ -25,7 +25,7 @@ What ``scripts/alpaca-probe.ps1`` measured (2026-11-28), and what follows from i
 from __future__ import annotations
 
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from datetime import date, timedelta
 from typing import Any
 from urllib.parse import quote
@@ -36,6 +36,7 @@ import numpy as np
 from app.data.providers.base import ProviderError, RateLimitedError
 from app.data.ratelimit import TokenBucket, retry_with_backoff
 from app.data.resample import aggregate
+from app.data.seconds import Trades, bars_from_trades
 from app.data.trading_calendar import calendar_for, nyse_hours
 from app.models.bars import SECONDS_PER_DAY, BarFrame, IntArray, Interval, date_to_ts
 from app.models.symbols import SymbolInfo
@@ -152,6 +153,9 @@ class AlpacaProvider:
         self._bucket = bucket or TokenBucket(rate=190 / 60, capacity=10)
         self._clock = clock
         self._sleep = sleep
+        # Split factor per (symbol, session day) for trades, which come unadjusted. A split
+        # announced later changes them: restart to re-read (A4 watches corporate actions).
+        self._factors: dict[tuple[str, int], float] = {}
 
     def supports(self, symbol: SymbolInfo) -> bool:
         return False  # no daily bars from Alpaca
@@ -161,7 +165,7 @@ class AlpacaProvider:
 
     def supports_intraday(self, symbol: SymbolInfo, base: Interval) -> bool:
         return (
-            base in TIMEFRAMES
+            (base in TIMEFRAMES or base is Interval.SEC1)
             and symbol.type in {"stock", "etf"}
             and calendar_for(symbol) == "nyse"
         )
@@ -169,6 +173,10 @@ class AlpacaProvider:
     def fetch_intraday(
         self, symbol: SymbolInfo, base: Interval, start: date, end: date
     ) -> BarFrame:
+        if base is Interval.SEC1:
+            return self.fetch_seconds(
+                symbol, date_to_ts(start), date_to_ts(end) + SECONDS_PER_DAY - 1
+            )
         timeframe, step = TIMEFRAMES[base]
         cut = self._clock() - SIP_DELAY_S
         first = date_to_ts(max(start, HISTORY_START))
@@ -183,8 +191,84 @@ class AlpacaProvider:
             "adjustment": "split",
             "feed": "sip",
         }
-        path = f"/v2/stocks/{quote(symbol.symbol.replace('-', '.'), safe='.')}/bars"
         rows: list[dict[str, Any]] = []
+        for payload in self._pages(_path(symbol, "bars"), params):
+            rows += payload.get("bars") or []
+        frame, opens = regular_hours(frame_from_bars(rows), step, cut)
+        return hours_from_halves(frame, opens, cut) if base is Interval.H1 else frame
+
+    def fetch_seconds(self, symbol: SymbolInfo, start: int, end: int) -> BarFrame:
+        """1s bars built from the SIP trades of ``start..end`` (UTC epoch seconds, inclusive):
+        regular sessions only, seconds that ended by the cut, split-adjusted.
+
+        Each page is reduced to bars before the next is read (``app.data.seconds``), so a day of
+        trades is never held at once.
+        """
+        cut = self._clock() - SIP_DELAY_S
+        first = max(start, date_to_ts(HISTORY_START))
+        last = min(end, int(cut) - 1)  # the last whole second before the cut
+        if last < first:
+            return BarFrame.empty()
+        params = {
+            "start": _rfc3339(first),
+            "end": f"{_rfc3339(last)[:-1]}.999Z",
+            "limit": str(PAGE_LIMIT),
+            "feed": "sip",
+        }
+        pages = self._pages(_path(symbol, "trades"), params)
+        frame = bars_from_trades(Trades.from_rows(p.get("trades") or []) for p in pages)
+        frame, _ = regular_hours(frame, 1, cut)
+        return self._split_adjusted(symbol, frame)
+
+    def _split_adjusted(self, symbol: SymbolInfo, frame: BarFrame) -> BarFrame:
+        """Trades come at the prices of their day: divide by the later splits' factor
+        :math:`F_d = V^{split}_d / V^{raw}_d` of each session (from Alpaca's daily bars; the
+        volume ratio is exact, the adjusted close is rounded to the cent) and multiply the volume.
+        """
+        if len(frame) == 0:
+            return frame
+        days = frame.time // SECONDS_PER_DAY
+        first, last = int(days[0]), int(days[-1])
+        missing = [d for d in range(first, last + 1) if (symbol.symbol, d) not in self._factors]
+        if missing:
+            volumes: dict[str, dict[int, float]] = {}
+            for adjustment in ("raw", "split"):
+                params = {
+                    "timeframe": "1Day",
+                    "start": _rfc3339(missing[0] * SECONDS_PER_DAY),
+                    "end": _rfc3339(missing[-1] * SECONDS_PER_DAY + SECONDS_PER_DAY - 1),
+                    "limit": str(PAGE_LIMIT),
+                    "adjustment": adjustment,
+                    "feed": "sip",
+                }
+                rows: list[dict[str, Any]] = []
+                for payload in self._pages(_path(symbol, "bars"), params):
+                    rows += payload.get("bars") or []
+                daily = frame_from_bars(rows)
+                volumes[adjustment] = dict(
+                    zip(
+                        (daily.time // SECONDS_PER_DAY).tolist(), daily.volume.tolist(), strict=True
+                    )
+                )
+            for d in missing:
+                raw, split = volumes["raw"].get(d, 0.0), volumes["split"].get(d, 0.0)
+                self._factors[(symbol.symbol, d)] = split / raw if raw > 0 and split > 0 else 1.0
+        factor = np.array([self._factors[(symbol.symbol, int(d))] for d in days])
+        if np.all(factor == 1.0):
+            return frame
+        return BarFrame(
+            frame.time,
+            frame.open / factor,
+            frame.high / factor,
+            frame.low / factor,
+            frame.close / factor,
+            frame.adj_close / factor,
+            frame.volume * factor,
+        )
+
+    def _pages(self, path: str, params: dict[str, str]) -> Iterator[dict[str, Any]]:
+        """Every page of a request, following ``next_page_token``; a 429 retries that page."""
+        params = dict(params)
         while True:
             payload = retry_with_backoff(
                 lambda p=dict(params): self._get(path, p),
@@ -192,13 +276,11 @@ class AlpacaProvider:
                 attempts=4,
                 sleep=self._sleep,
             )
-            rows += payload.get("bars") or []
+            yield payload
             token = payload.get("next_page_token")
             if not token:
-                break
+                return
             params["page_token"] = str(token)
-        frame, opens = regular_hours(frame_from_bars(rows), step, cut)
-        return hours_from_halves(frame, opens, cut) if base is Interval.H1 else frame
 
     def _get(self, path: str, params: dict[str, str]) -> dict[str, Any]:
         self._bucket.acquire()
@@ -223,6 +305,11 @@ class AlpacaProvider:
         for secret in self._secrets:
             text = text.replace(secret, "***")
         return text
+
+
+def _path(symbol: SymbolInfo, what: str) -> str:
+    """``/v2/stocks/<SYMBOL>/<what>``; Yahoo's class shares (``BRK-B``) are Alpaca's ``BRK.B``."""
+    return f"/v2/stocks/{quote(symbol.symbol.replace('-', '.'), safe='.')}/{what}"
 
 
 def _rfc3339(ts: int) -> str:

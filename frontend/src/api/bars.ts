@@ -15,6 +15,11 @@ import { apiGet, fieldsOf, isRecord, type Schemas } from './client.ts';
 
 /** Bar intervals the chart offers, shortest first. */
 export const INTERVALS = [
+  '1s',
+  '5s',
+  '10s',
+  '15s',
+  '30s',
   '1m',
   '2m',
   '5m',
@@ -36,9 +41,11 @@ export function isInterval(value: unknown): value is Interval {
 
 /** The minute intervals: their history is short (the provider keeps weeks), and they refresh. */
 export const isMinuteInterval = (interval: Interval) => interval.endsWith('m');
-/** Bars shorter than a day (minutes and hours): their history is limited. */
+/** Bars to the second (built from Alpaca's trades): US stocks and ETFs only; they refresh too. */
+export const isSecondInterval = (interval: Interval) => interval.endsWith('s');
+/** Bars shorter than a day (seconds, minutes and hours): their history is limited. */
 export const isIntraday = (interval: Interval) =>
-  isMinuteInterval(interval) || interval.endsWith('h');
+  isSecondInterval(interval) || isMinuteInterval(interval) || interval.endsWith('h');
 
 /**
  * One OHLCV bar. Daily and longer bars carry the session date as 'YYYY-MM-DD'; intraday bars
@@ -223,7 +230,7 @@ export function useBarHistory(query: BarsQuery, live = false): BarHistory {
   const client = useQueryClient();
   const { symbol, interval, adjusted, transform } = query;
   useEffect(() => {
-    if (!live || !isMinuteInterval(interval)) return;
+    if (!live || !(isMinuteInterval(interval) || isSecondInterval(interval))) return;
     const key = ['bars', symbol, interval, adjusted, transform];
     const timer = setInterval(() => {
       const newest = client.getQueryData<BarPages>(key)?.pages[0];

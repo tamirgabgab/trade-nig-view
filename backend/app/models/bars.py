@@ -26,17 +26,24 @@ import numpy.typing as npt
 FloatArray = npt.NDArray[np.float64]
 IntArray = npt.NDArray[np.int64]
 
+SECONDS_PER_MINUTE = 60
 SECONDS_PER_DAY = 86_400
 
 
 class Interval(StrEnum):
     """Bar intervals served by the API.
 
-    Four are downloaded (the *base* intervals): ``1m``, ``5m``, ``1h`` and ``1D``. ``2m`` is
-    resampled from ``1m``; ``10m``, ``15m``, ``30m`` and ``90m`` from ``5m`` (Yahoo has no 10m);
-    ``4h`` from ``1h``; ``1W`` and ``1M`` from ``1D``.
+    Five are downloaded (the *base* intervals): ``1s``, ``1m``, ``5m``, ``1h`` and ``1D``. ``5s``,
+    ``10s``, ``15s`` and ``30s`` are resampled from ``1s`` (built from SIP trades, Alpaca only,
+    ``app.data.seconds``); ``2m`` from ``1m``; ``10m``, ``15m``, ``30m`` and ``90m`` from ``5m``
+    (Yahoo has no 10m); ``4h`` from ``1h``; ``1W`` and ``1M`` from ``1D``.
     """
 
+    SEC1 = "1s"
+    SEC5 = "5s"
+    SEC10 = "10s"
+    SEC15 = "15s"
+    SEC30 = "30s"
     MIN1 = "1m"
     MIN2 = "2m"
     MIN5 = "5m"
@@ -62,12 +69,22 @@ class Interval(StrEnum):
         return _INTRADAY_SECONDS[self]
 
     @property
+    def is_seconds(self) -> bool:
+        """Bars shorter than a minute (from trades: the chart and its indicators only)."""
+        return self.is_intraday and _INTRADAY_SECONDS[self] < SECONDS_PER_MINUTE
+
+    @property
     def base(self) -> Interval:
         """The downloaded interval this one is derived from."""
         return _BASE.get(self, Interval.D1)
 
 
 _INTRADAY_SECONDS: dict[Interval, int] = {
+    Interval.SEC1: 1,
+    Interval.SEC5: 5,
+    Interval.SEC10: 10,
+    Interval.SEC15: 15,
+    Interval.SEC30: 30,
     Interval.MIN1: 60,
     Interval.MIN2: 120,
     Interval.MIN5: 300,
@@ -79,6 +96,11 @@ _INTRADAY_SECONDS: dict[Interval, int] = {
     Interval.H4: 14_400,
 }
 _BASE: dict[Interval, Interval] = {
+    Interval.SEC1: Interval.SEC1,
+    Interval.SEC5: Interval.SEC1,
+    Interval.SEC10: Interval.SEC1,
+    Interval.SEC15: Interval.SEC1,
+    Interval.SEC30: Interval.SEC1,
     Interval.MIN1: Interval.MIN1,
     Interval.MIN2: Interval.MIN1,
     Interval.MIN5: Interval.MIN5,
@@ -90,7 +112,7 @@ _BASE: dict[Interval, Interval] = {
     Interval.H4: Interval.H1,
 }
 #: The intervals that are downloaded and cached.
-BASE_INTERVALS = frozenset({Interval.MIN1, Interval.MIN5, Interval.H1, Interval.D1})
+BASE_INTERVALS = frozenset({Interval.SEC1, Interval.MIN1, Interval.MIN5, Interval.H1, Interval.D1})
 
 
 def date_to_ts(day: date) -> int:
