@@ -13,6 +13,19 @@ def test_symbols_lists_universe_in_order(client: TestClient) -> None:
     assert [s["symbol"] for s in response.json()] == ["AAA", "^IDX", "BBB"]
 
 
+def test_symbols_have_no_seconds_offline(client: TestClient) -> None:
+    assert {s["has_seconds"] for s in client.get("/api/symbols").json()} == {False}
+
+
+def test_seconds_are_kept_from_analyses(client: TestClient) -> None:
+    response = client.get("/api/analysis/gaps", params={"symbol": "AAA", "interval": "5s"})
+    assert response.status_code == 422
+    assert "chart and its indicators" in response.json()["detail"]
+    bars = client.get("/api/bars", params={"symbol": "AAA", "interval": "1s"})
+    assert bars.status_code == 422
+    assert "Alpaca" in bars.json()["detail"]
+
+
 def test_symbols_search_and_group_filter(client: TestClient) -> None:
     assert [s["symbol"] for s in client.get("/api/symbols", params={"query": "beta"}).json()] == [
         "BBB"

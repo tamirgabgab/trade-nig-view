@@ -22,6 +22,8 @@ export interface SymbolInfo {
   cashHours: string | null;
   /** Local 'HH:MM-HH:MM' Friday session when it differs, else null. */
   fridayHours: string | null;
+  /** Bars to the second exist (Alpaca's trades: a US stock or ETF with Alpaca on). */
+  hasSeconds: boolean;
 }
 
 /** Last close vs previous close (GET /api/quotes). */
@@ -95,6 +97,7 @@ export function parseSymbols(body: unknown): SymbolInfo[] {
         typeof field('friday_hours') === 'string'
           ? str(field('friday_hours'), 'friday_hours')
           : null,
+      hasSeconds: field('has_seconds') === true,
     };
   });
 }

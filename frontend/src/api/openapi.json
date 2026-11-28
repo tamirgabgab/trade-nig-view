@@ -7677,6 +7677,11 @@
       "Interval": {
         "type": "string",
         "enum": [
+          "1s",
+          "5s",
+          "10s",
+          "15s",
+          "30s",
           "1m",
           "2m",
           "5m",
@@ -7691,7 +7696,7 @@
           "1M"
         ],
         "title": "Interval",
-        "description": "Bar intervals served by the API.\n\nFour are downloaded (the *base* intervals): ``1m``, ``5m``, ``1h`` and ``1D``. ``2m`` is\nresampled from ``1m``; ``10m``, ``15m``, ``30m`` and ``90m`` from ``5m`` (Yahoo has no 10m);\n``4h`` from ``1h``; ``1W`` and ``1M`` from ``1D``."
+        "description": "Bar intervals served by the API.\n\nFive are downloaded (the *base* intervals): ``1s``, ``1m``, ``5m``, ``1h`` and ``1D``. ``5s``,\n``10s``, ``15s`` and ``30s`` are resampled from ``1s`` (built from SIP trades, Alpaca only,\n``app.data.seconds``); ``2m`` from ``1m``; ``10m``, ``15m``, ``30m`` and ``90m`` from ``5m``\n(Yahoo has no 10m); ``4h`` from ``1h``; ``1W`` and ``1M`` from ``1D``."
       },
       "LabForecastRequest": {
         "properties": {
@@ -14710,6 +14715,12 @@
             ],
             "title": "Friday Hours",
             "description": "Local 'HH:MM-HH:MM' Friday session when it differs"
+          },
+          "has_seconds": {
+            "type": "boolean",
+            "title": "Has Seconds",
+            "description": "Bars to the second exist (built from Alpaca's trades: a US stock or ETF, with alpaca in DATA_PROVIDERS); set by /api/symbols, not by the universe file",
+            "default": false
           }
         },
         "type": "object",

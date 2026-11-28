@@ -51,6 +51,11 @@ class SymbolInfo(BaseModel):
     friday_hours: str | None = Field(
         default=None, description="Local 'HH:MM-HH:MM' Friday session when it differs"
     )
+    has_seconds: bool = Field(
+        default=False,
+        description="Bars to the second exist (built from Alpaca's trades: a US stock or ETF, "
+        "with alpaca in DATA_PROVIDERS); set by /api/symbols, not by the universe file",
+    )
 
     @field_validator("session_start")
     @classmethod

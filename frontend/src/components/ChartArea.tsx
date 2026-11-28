@@ -1,7 +1,13 @@
 import { ChevronsRight, Pencil } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { isIntraday, useBarHistory, useCompareBars, type Bar } from '../api/bars.ts';
+import {
+  isIntraday,
+  isSecondInterval,
+  useBarHistory,
+  useCompareBars,
+  type Bar,
+} from '../api/bars.ts';
 import { useSymbols } from '../api/market.ts';
 import { isSynthetic, PLACEHOLDER_PREFIX } from '../api/synthetic.ts';
 import { SIGNAL_KINDS } from '../api/strategies.ts';
@@ -259,11 +265,14 @@ export function ChartArea({ className }: ChartAreaProps) {
     setSymbol(symbols.find((s) => s.symbol === DEFAULT_SYMBOL)?.symbol ?? symbols[0]?.symbol ?? '');
   }, [symbols, symbol, setSymbol]);
 
-  // A synthetic symbol has no minute bars: on one, a minute interval moves to 1h.
+  // A synthetic symbol has no minute bars: on one, a minute interval moves to 1h. A symbol without
+  // bars to the second moves from a second interval to 1m.
   const setInterval = useChartStore((s) => s.setInterval);
   useEffect(() => {
     if (isSynthetic(selected) && MINUTE_INTERVALS.some((m) => m.interval === interval)) {
       setInterval('1h');
+    } else if (selected !== undefined && !selected.hasSeconds && isSecondInterval(interval)) {
+      setInterval(isSynthetic(selected) ? '1h' : '1m');
     }
   }, [selected, interval, setInterval]);
 
@@ -443,11 +452,14 @@ export function ChartArea({ className }: ChartAreaProps) {
   // Compare: the other symbols' bars, drawn as lines on the chart's own bar times.
   const compareSymbols = useChartStore((s) => s.compare);
   // A synthetic symbol has no minute bars: on a minute chart it is listed, not requested.
+  // On a second chart only symbols with seconds are requested (each loads a session of trades).
   const fetched = useMemo(
     () =>
-      MINUTE_INTERVALS.some((m) => m.interval === shownInterval)
-        ? compareSymbols.filter((c) => !isSynthetic(symbols?.find((x) => x.symbol === c)))
-        : compareSymbols,
+      isSecondInterval(shownInterval)
+        ? compareSymbols.filter((c) => symbols?.find((x) => x.symbol === c)?.hasSeconds === true)
+        : MINUTE_INTERVALS.some((m) => m.interval === shownInterval)
+          ? compareSymbols.filter((c) => !isSynthetic(symbols?.find((x) => x.symbol === c)))
+          : compareSymbols,
     [compareSymbols, symbols, shownInterval],
   );
   const compareData = useCompareBars(fetched, shownInterval, adjusted);

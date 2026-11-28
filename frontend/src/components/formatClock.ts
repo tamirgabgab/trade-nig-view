@@ -17,7 +17,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 
 /**
  * A bar's time for people: `Fri 20 Nov 2026` for a daily+ bar ('YYYY-MM-DD'), plus `16:30` in
- * `timeZone` for an intraday bar (UTC epoch seconds).
+ * `timeZone` for an intraday bar (UTC epoch seconds), and `:SS` off the minute (1s … 30s bars).
  */
 export function formatBarTime(time: string | number, timeZone: string): string {
   const seconds = typeof time === 'number' ? time : Date.parse(`${time}T00:00:00Z`) / 1000;
@@ -25,8 +25,10 @@ export function formatBarTime(time: string | number, timeZone: string): string {
   const wall = new Date((seconds + shift) * 1000);
   const pad = (value: number) => String(value).padStart(2, '0');
   const day = `${DAYS[wall.getUTCDay()] ?? ''} ${String(wall.getUTCDate())} ${MONTHS[wall.getUTCMonth()] ?? ''} ${String(wall.getUTCFullYear())}`;
+  // Bars to the second show their seconds; a bar on the minute shows none.
+  const secs = typeof time === 'number' && time % 60 !== 0 ? `:${pad(wall.getUTCSeconds())}` : '';
   return typeof time === 'number'
-    ? `${day} ${pad(wall.getUTCHours())}:${pad(wall.getUTCMinutes())}`
+    ? `${day} ${pad(wall.getUTCHours())}:${pad(wall.getUTCMinutes())}${secs}`
     : day;
 }
 

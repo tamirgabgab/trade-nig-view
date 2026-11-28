@@ -89,6 +89,8 @@ def get_bars(
         limit=limit,
         before=before,
         transform=transform,
+        seconds=True,
+        load_older=True,
     )
     frame = result.frame
     times: list[str] | list[int] = (

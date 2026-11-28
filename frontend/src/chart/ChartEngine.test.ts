@@ -341,10 +341,21 @@ describe('ChartEngine', () => {
     expect(bars[1]?.color).toMatch(/, 0\.08\d*\)$/); // 0.2 * 0.4
   });
 
+  it('shows the seconds on the axis for bars to the second', () => {
+    const { engine: chart } = engine();
+    const seconds = BARS.slice(0, 3).map((bar, i) => ({ ...bar, time: 1_770_301_800 + 5 * i }));
+    chart.setBars(seconds, { decimals: 2, hasVolume: true, resetView: true });
+    expect(lwc.state.appliedOptions.at(-1)).toEqual({
+      timeScale: { timeVisible: true, secondsVisible: true },
+    });
+  });
+
   it('shows dates only for daily bars', () => {
     const { engine: chart } = engine();
     chart.setBars(BARS, { decimals: 2, hasVolume: true, resetView: true });
-    expect(lwc.state.appliedOptions).toEqual([{ timeScale: { timeVisible: false } }]);
+    expect(lwc.state.appliedOptions).toEqual([
+      { timeScale: { timeVisible: false, secondsVisible: false } },
+    ]);
   });
 
   it('shows intraday bars in the display time zone with the time of day', () => {
@@ -354,7 +365,9 @@ describe('ChartEngine', () => {
     chart.setBars(hourly, { decimals: 2, hasVolume: true, resetView: true });
 
     const israel = 1_783_344_600 + 3 * 3600;
-    expect(lwc.state.appliedOptions).toEqual([{ timeScale: { timeVisible: true } }]);
+    expect(lwc.state.appliedOptions).toEqual([
+      { timeScale: { timeVisible: true, secondsVisible: false } },
+    ]);
     expect(candles.setData).toHaveBeenCalledWith([expect.objectContaining({ time: israel })]);
     expect(volume.setData).toHaveBeenCalledWith([expect.objectContaining({ time: israel })]);
 

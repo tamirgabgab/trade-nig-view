@@ -30,9 +30,9 @@ import numpy as np
 from app.data.sessions import session_first_index
 from app.models.bars import SECONDS_PER_DAY, BarFrame, IntArray, Interval
 
-#: More blocks than any session can hold (a day has 1,440 minutes), so (session, block) pairs are
+#: More blocks than any session can hold (a day has 86,400 seconds), so (session, block) pairs are
 #: unique as ``session * BLOCKS_PER_SESSION + block``.
-BLOCKS_PER_SESSION = 2048
+BLOCKS_PER_SESSION = 1 << 17
 
 # 1970-01-01 was a Thursday, so day-number + 3 aligns integer division by 7 to Mondays.
 _MONDAY_OFFSET_DAYS = 3

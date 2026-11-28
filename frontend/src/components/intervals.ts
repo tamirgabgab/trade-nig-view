@@ -21,6 +21,19 @@ export const MINUTE_INTERVALS: (IntervalOption & { keepsDays: number })[] = [
   { interval: '90m', text: '90m', label: '90 minutes', keepsDays: 60 },
 ];
 
+/**
+ * The second intervals, built from Alpaca's SIP trades: offered in the same menu as the minutes,
+ * for symbols that have them (a US stock or ETF, with Alpaca on). Any session back to 2016 loads
+ * as the chart scrolls back.
+ */
+export const SECOND_INTERVALS: IntervalOption[] = [
+  { interval: '1s', text: '1s', label: '1 second' },
+  { interval: '5s', text: '5s', label: '5 seconds' },
+  { interval: '10s', text: '10s', label: '10 seconds' },
+  { interval: '15s', text: '15s', label: '15 seconds' },
+  { interval: '30s', text: '30s', label: '30 seconds' },
+];
+
 /** The interval buttons of the top toolbar (and, with the minutes, the palette's commands). */
 export const INTERVALS: IntervalOption[] = [
   { interval: '1h', text: '1h', label: '1 hour' },

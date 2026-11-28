@@ -18,7 +18,9 @@ from app.data.collect import backfill as collect_backfill
 from app.data.providers.alpaca import HISTORY_START as ALPACA_START
 from app.data.providers.base import ProviderError
 from app.data.universe import Universe
-from app.models.bars import BarFrame, Interval, date_to_ts, ts_to_date
+from app.errors import IntervalUnavailableError
+from app.models.bars import BASE_INTERVALS, BarFrame, Interval, date_to_ts, ts_to_date
+from app.models.symbols import SymbolInfo
 from tests.unit.data.test_bar_service import AAA, IDX, FakeProvider
 
 TODAY = date(2026, 1, 16)  # a Friday session: 14:30-21:00 UTC
@@ -175,7 +177,11 @@ def test_scrolling_back_downloads_older_chunks(make: Factory) -> None:
     assert ts_to_date(int(first.frame.time[0])) == DAY1
     oldest = int(first.frame.time[0])
 
-    page = service.get_bars("AAA", Interval.MIN1, limit=500, before=oldest)
+    cut = service.get_bars("AAA", Interval.MIN1, limit=500, before=oldest)
+    assert len(a.minute_calls) == 1  # without load_older (an indicator's cut): the cache only
+    assert ts_to_date(int(cut.frame.time[0])) == DAY1
+
+    page = service.get_bars("AAA", Interval.MIN1, limit=500, before=oldest, load_older=True)
     assert ts_to_date(int(page.frame.time[0])) == old
     assert page.frame.time[-1] < oldest
     assert page.has_more_before
@@ -254,7 +260,7 @@ def test_a_resampled_bar_that_mixes_sip_and_yahoo_is_provisional(make: Factory) 
     ("now", "today_bars", "kwargs"),
     [
         (OPEN + 50 * 60, 30, {"until": TODAY}),  # replay: the cursor's bars only
-        (OPEN + 50 * 60, 30, {"before": OPEN}),  # an older page
+        (OPEN + 50 * 60, 30, {"before": OPEN, "load_older": True}),  # an older page
         (date_to_ts(TODAY) + 23 * 3600, 390, {}),  # after the close: SIP has the whole session
         (OPEN - 3600, 0, {}),  # before the open
     ],
@@ -277,3 +283,152 @@ def test_a_failing_yahoo_tail_only_drops_the_tail(make: Factory) -> None:
     result = service.get_bars("AAA", Interval.MIN1)
     assert result.provisional_from is None
     assert len(result.frame) == 30
+
+
+# ---------------------------------------------------------------- bars to the second
+
+
+class FakeSeconds:
+    """Serves 1s bars from a fixed frame for ``start..end``; records the calls."""
+
+    id = "alpaca"
+
+    def __init__(self, frame: BarFrame) -> None:
+        self.frame = frame
+        self.calls: list[tuple[int, int]] = []
+        self.fail: Exception | None = None
+
+    def supports(self, symbol: SymbolInfo) -> bool:
+        return False
+
+    def supports_intraday(self, symbol: SymbolInfo, base: Interval) -> bool:
+        return symbol.type in {"stock", "etf"}
+
+    def fetch_daily(self, symbol: SymbolInfo, start: date, end: date) -> BarFrame:
+        raise ProviderError("no daily bars")
+
+    def fetch_intraday(
+        self, symbol: SymbolInfo, base: Interval, start: date, end: date
+    ) -> BarFrame:
+        raise ProviderError("not used for seconds")
+
+    def fetch_seconds(self, symbol: SymbolInfo, start: int, end: int) -> BarFrame:
+        self.calls.append((start, end))
+        if self.fail is not None:
+            raise self.fail
+        return self.frame.take((self.frame.time >= start) & (self.frame.time <= end))
+
+
+def seconds(day: date, count: int, first: int = 0) -> BarFrame:
+    """``count`` one-second bars from the session's open + ``first`` seconds."""
+    start = date_to_ts(day) + 14 * 3600 + 1800 + first
+    closes = [100.0 + 0.01 * (i % 50) for i in range(count)]
+    return BarFrame.from_columns(
+        time=[start + i for i in range(count)],
+        open=closes,
+        high=[c + 0.01 for c in closes],
+        low=[c - 0.01 for c in closes],
+        close=closes,
+        volume=[100.0] * count,
+    )
+
+
+def session_bounds(day: date) -> tuple[int, int]:
+    return date_to_ts(day) + 14 * 3600 + 1800, date_to_ts(day) + 21 * 3600
+
+
+def test_the_first_1s_request_takes_the_newest_session(make: Factory) -> None:
+    fake = FakeSeconds(BarFrame.concat([seconds(DAY2, 600), seconds(TODAY, 600)]))
+    service, _ = make(fake)  # after today's close
+    result = service.history(AAA, Interval.SEC1)
+    assert fake.calls == [session_bounds(TODAY)]
+    assert result.source == "alpaca"
+    assert len(result.frame) == 600
+
+
+def test_1s_refreshes_only_the_trades_since_the_last_second(make: Factory) -> None:
+    open_, _ = session_bounds(TODAY)
+    fake = FakeSeconds(seconds(TODAY, 3600))
+    service, clock = make(fake, now=open_ + 30 * 60)  # 10:00: SIP has 09:30-09:44
+    fake.frame = seconds(TODAY, 14 * 60)
+    service.history(AAA, Interval.SEC1)
+    clock.now += 30  # inside the minute: the cache answers
+    service.history(AAA, Interval.SEC1)
+    assert len(fake.calls) == 1
+    fake.frame = seconds(TODAY, 15 * 60)
+    clock.now += 60
+    result = service.history(AAA, Interval.SEC1)
+    assert fake.calls[1][0] == open_ + 14 * 60  # the second after the last cached one
+    assert len(result.frame) == 15 * 60
+
+
+def test_a_1s_cache_more_than_a_session_behind_starts_again(make: Factory) -> None:
+    fake = FakeSeconds(BarFrame.concat([seconds(DAY1, 100), seconds(TODAY, 100)]))
+    old, _ = make(fake, now=date_to_ts(DAY1) + 23 * 3600)
+    old.history(AAA, Interval.SEC1)
+    service, _ = make(fake, now=date_to_ts(TODAY) + 23 * 3600)  # DAY2 was missed
+    result = service.history(AAA, Interval.SEC1)
+    assert fake.calls[-1] == session_bounds(TODAY)
+    assert ts_to_date(int(result.frame.time[0])) == TODAY  # DAY1's seconds were dropped
+
+
+def test_scrolling_a_1s_chart_back_loads_the_session_before(make: Factory) -> None:
+    fake = FakeSeconds(BarFrame.concat([seconds(DAY2, 300), seconds(TODAY, 300)]))
+    service, _ = make(fake)
+    first = service.get_bars("AAA", Interval.SEC1, seconds=True, limit=200)
+    assert first.has_more_before
+    page = service.get_bars(
+        "AAA", Interval.SEC1, seconds=True, limit=200, before=int(first.frame.time[0]),
+        load_older=True,
+    )  # fmt: skip
+    assert fake.calls[-1] == session_bounds(DAY2)  # one session per page
+    # 100 of today's seconds were left before the cursor: DAY2's newest 100 fill the page.
+    assert ts_to_date(int(page.frame.time[0])) == DAY2
+    assert ts_to_date(int(page.frame.time[-1])) == TODAY
+    service.get_bars(
+        "AAA", Interval.SEC1, seconds=True, limit=200, before=int(page.frame.time[0]),
+        load_older=True,
+    )  # fmt: skip
+    assert len(fake.calls) == 2  # DAY2's other 200 seconds were already cached
+
+
+def test_seconds_resample_and_are_kept_from_other_callers(make: Factory) -> None:
+    fake = FakeSeconds(seconds(TODAY, 600))
+    service, _ = make(fake)
+    fives = service.get_bars("AAA", Interval.SEC5, seconds=True)
+    assert len(fives.frame) == 120
+    assert fives.frame.volume.tolist() == [500.0] * 120
+    with pytest.raises(IntervalUnavailableError, match="chart and its indicators"):
+        service.get_bars("AAA", Interval.SEC5)
+
+
+def test_seconds_need_alpaca(make: Factory) -> None:
+    service, _ = make(yahoo(series(DAY1)))
+    assert not service.has_seconds(AAA)
+    with pytest.raises(IntervalUnavailableError, match="Alpaca"):
+        service.history(AAA, Interval.SEC1)
+    with_alpaca, _ = make(FakeSeconds(BarFrame.empty()))
+    assert with_alpaca.has_seconds(AAA)
+    assert not with_alpaca.has_seconds(IDX)
+
+
+def test_a_failing_1s_refresh_serves_the_cache(make: Factory) -> None:
+    fake = FakeSeconds(seconds(TODAY, 100))
+    service, clock = make(fake)
+    service.history(AAA, Interval.SEC1)
+    fake.fail = ProviderError("down")
+    clock.now += 120
+    result = service.history(AAA, Interval.SEC1)
+    assert result.stale
+    assert len(result.frame) == 100
+
+
+def test_every_interval_maps_to_a_base_it_is_built_from() -> None:
+    for interval in Interval:
+        assert interval.base in BASE_INTERVALS
+        if interval.is_intraday:
+            assert interval.base is not Interval.D1
+            assert interval.seconds % interval.base.seconds == 0
+    assert [i for i in Interval if i.is_seconds] == [
+        Interval.SEC1, Interval.SEC5, Interval.SEC10, Interval.SEC15, Interval.SEC30,
+    ]  # fmt: skip

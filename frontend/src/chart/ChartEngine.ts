@@ -423,7 +423,11 @@ export class ChartEngine {
     this.times = chartTimes(bars, timeZone);
     this.timeZone = timeZone;
     // Intraday bars need the time of day on the axis; daily and longer bars show dates only.
-    this.chart.applyOptions({ timeScale: { timeVisible: hasIntradayTimes(bars) } });
+    // Bars to the second need the seconds on the axis.
+    const step = (this.barTimes[1] ?? 0) - (this.barTimes[0] ?? 0);
+    this.chart.applyOptions({
+      timeScale: { timeVisible: hasIntradayTimes(bars), secondsVisible: step > 0 && step < 60 },
+    });
     this.renderMain();
 
     this.volume.applyOptions({ visible: hasVolume && this.display.volume });
