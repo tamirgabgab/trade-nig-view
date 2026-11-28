@@ -44,4 +44,5 @@ rewritten after acceptance — supersede with a new ADR instead.
 | [0037](0037-backtest-engine.md) | The backtest engine: fills, exits, decisions and metrics (B1) | Accepted |
 | [0038](0038-calendar-and-same-bar-fills.md) | The calendar indicator, `eq` and `in`, same-bar fills and the rule editor (C0) | Accepted |
 | [0039](0039-claude-strategy-assistant.md) | Claude turns a described strategy into rules (C1) | Accepted |
-| [0040](0040-research-in-depth.md) | Research in depth on a backtest (C2) | Accepted |
+| [0040](0040-alpaca-market-data.md) | Alpaca's market data, data only: the section 10 amendment, keys, probe and recordings (A0) | Accepted |
+| [0041](0041-research-in-depth.md) | Research in depth on a backtest (C2) | Accepted |

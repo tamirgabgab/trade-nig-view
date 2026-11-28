@@ -1,4 +1,4 @@
-# ADR 0040 — Research in depth on a backtest (C2)
+# ADR 0041 — Research in depth on a backtest (C2)
 
 - Status: Accepted (2026-11-28)
 

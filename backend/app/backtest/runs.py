@@ -1,5 +1,5 @@
 """One run of a strategy on bars (B1, ADR 0037), shared by ``/api/backtest`` and the research of
-C2 (ADR 0040): the engine from a first bar, then the metrics of the strategy and of buy-and-hold
+C2 (ADR 0041): the engine from a first bar, then the metrics of the strategy and of buy-and-hold
 over the same bars."""
 
 from __future__ import annotations

@@ -5,7 +5,7 @@ import type { BacktestQuery } from './backtest.ts';
 import { list } from './strategies.ts';
 
 /**
- * Research in depth on a backtest (P4 C2, ADR 0040): the runs around it, Claude's reading of the
+ * Research in depth on a backtest (P4 C2, ADR 0041): the runs around it, Claude's reading of the
  * numbers, and saved researches. The backend validated every answer; here only its shape is checked.
  */
 

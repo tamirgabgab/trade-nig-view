@@ -1,4 +1,4 @@
-"""``/api/research`` - research in depth on a backtest (P4 C2, ADR 0040).
+"""``/api/research`` - research in depth on a backtest (P4 C2, ADR 0041).
 
 One request runs the strategy many times: at other costs, with each number of its rules moved, on
 the other symbols of the watchlist open in the app (cached bars only), and on shuffled copies of

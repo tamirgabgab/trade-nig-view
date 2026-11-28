@@ -1,4 +1,4 @@
-r"""Research in depth on one backtest (P4 C2, ADR 0040): the pure parts.
+r"""Research in depth on one backtest (P4 C2, ADR 0041): the pure parts.
 
 The API (``app.api.research``) runs the engine many times; here are the pieces that need no bars:
 

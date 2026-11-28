@@ -1,7 +1,6 @@
 # Phase A — Market data from Alpaca (plan)
 
-- Status: **planned** (2026-11-28). Asked for by the user on 2026-11-28; nothing is implemented yet except the
-  probe (`scripts/alpaca-probe.ps1`), whose first result is in "Probe results" below.
+- Status: **in progress.** A0 done (2026-11-28, ADR 0040); A1 next.
 - Rounds: A0 (gate) → A1 → A2 → A3 → A4. Sizes: A0 S, A1 M, A2 L, A3 L, A4 M.
 
 ## Goal
@@ -73,6 +72,9 @@ already describe). IEX is not a usable history source here (4.7 % of the volume,
 during market hours: that lines 5 and 7 return bars (they did not today only because the market was closed).
 
 ## The decision that sets everything: which feed the account may use
+**Resolved by the probe (above): the paper-only Basic account reads SIP history up to 15 minutes ago.** The
+analysis below is the pre-probe reasoning, kept for the record.
+
 - **SIP** is the consolidated tape: every US exchange and off-exchange trade, the same picture as Yahoo but to the
   trade. With SIP, Alpaca is both **deeper and more precise** than Yahoo.
 - **IEX** is one exchange, a few percent of US volume (an estimate, not from the sources above). Its minute bars are other bars: sparse minutes, a fraction of
@@ -130,101 +132,125 @@ ChartLab), account or position reads.
   recorder like `make-fixtures.ps1`, whose output is stripped of keys and account ids before it is committed. Tests
   never hit the network (§8) and use those recordings.
 
+## Data sources by time (decided 2026-11-28, after the probe)
+| Time range | Source | Quality |
+|---|---|---|
+| The newest 15 minutes | Alpaca's IEX stream for up to 30 symbols, Alpaca snapshots (`iex`) for the rest of the watchlist, Yahoo's polled bars where neither applies | Prices close for liquid stocks, volume not real (IEX = 4.7 % of AAPL's volume in the probe). **Provisional:** labelled on the chart, never stored, replaced by SIP |
+| From 15 minutes ago back to 2016 | Alpaca SIP: bars, trades, quotes | Consolidated, all US venues. **The stored series** that the indicators, Replay and the backtester see |
+| Daily bars; indices, TASE, FX, futures | Yahoo, as today | Unchanged |
+
+Rules that follow:
+- **IEX is never a history source.** Trades seen on the IEX stream are not saved as the record; the seconds and
+  minutes of the past are built from SIP once they are 15 minutes old.
+- **One rate budget.** History pages, snapshots and the SIP catch-up share Basic's 200 calls/min in one token bucket,
+  with history yielding to the live parts.
+- **Rejected alternatives** (an outside suggestion, 2026-11-28):
+  - Finnhub's free stream (50 symbols): another key and provider, personal-use terms, an unclear source of its
+    trades, and a second source inside one chart.
+  - Interactive Brokers' free Cboe One + IEX data: its API runs through TWS or the Gateway logged into a real
+    trading account (against §10), and Cboe One + IEX is still not the consolidated tape.
+  - A separate script that stores IEX trades in its own database with the official SDK: IEX as history, and the
+    SDK carries the trading clients.
+
 ## Rounds
 
-### A0 — Keys, the probe and the safety rule (S) — the gate
-- The ADR and the §10 amendment as approved; `ALPACA_API_KEY_ID`, `ALPACA_API_SECRET_KEY` and `ALPACA_FEED`
-  (`iex` | `sip`) in `Settings` and `.env.example` (empty); `alpaca` in `DATA_PROVIDERS`.
-- `scripts/alpaca-probe.ps1` (and `.sh`), run by the user: checks the keys; for AAPL and SPY asks 1m bars on `iex`,
-  on `sip` ending more than 15 minutes ago, on `sip` inside the last 15 minutes and on `delayed_sip`; finds the first
-  1m bar of each feed (IEX may start later than SIP); reads the rate-limit headers; runs once per key set the user
-  has (paper, live); opens the test stream and the IEX stream for a few seconds; writes a report
-  (no keys, no account id) to `data/alpaca-probe.txt` for the user to paste back.
-- `scripts/make-alpaca-fixtures.ps1`: records a few responses (1m/5m/1h bars, a page with a `next_page_token`, trades,
-  quotes, a 403, a 429, stream messages) into `backend/tests/fixtures/alpaca/`, with the headers removed. First an
-  A0 check: may recorded Alpaca data be committed (the repository's visibility, Alpaca's data terms on
-  redistribution)? If not, the tests use hand-made payloads of the same shape.
-- Tests: the hosts test (no Alpaca host other than the two data hosts anywhere in the code), the key never in a log
-  line or a response, the settings.
-- **Exit:** the probe's report decides the feed for A1–A3, and the user decides whether to go on (and on which plan).
+### A0 — The safety rule, settings, the full probe and the recordings (S) — the gate
+**Done 2026-11-28 (ADR 0040).** Changed from the text below by the user's answers: no `ALPACA_FEED` (history is
+always SIP), the stream checks moved to A3, and the recordings stay on the user's machine
+(`scripts/record-alpaca.ps1` → `data/alpaca-recordings/`, gitignored; the public repository holds hand-made payloads).
+- The ADR and the §10 amendment as approved; `ALPACA_API_KEY_ID`, `ALPACA_API_SECRET_KEY` (already in `.env.example`
+  and filled by `scripts/alpaca-keys.ps1`) and `ALPACA_FEED` (default `sip`) in `Settings`; `alpaca` in
+  `DATA_PROVIDERS`.
+- `scripts/alpaca-probe.ps1` (the first version ran on 2026-11-28) grows: SPY beside AAPL; one call each to
+  `/v2/stocks/trades` and `/v2/stocks/quotes` on `sip` (older than 15 minutes); the multi-symbol snapshot on `iex`
+  and on `delayed_sip`; a few seconds of the streams `v2/test`, `v2/iex` and `v2/delayed_sip` (.NET
+  `ClientWebSocket`, no new tool); the report without keys in `data/alpaca-probe.txt`.
+- `scripts/make-alpaca-fixtures.ps1`: records 1m/5m/1h bars, a page with a `next_page_token`, trades, quotes, a
+  snapshot, a 403, a 429 and stream messages into `backend/tests/fixtures/alpaca/`, headers removed. First a check:
+  may recorded Alpaca data be committed (the repository's visibility, Alpaca's terms on redistribution)? If not, the
+  tests use hand-made payloads of the same shape.
+- Tests: the hosts test (no Alpaca host other than `data.alpaca.markets` and `stream.data.alpaca.markets` anywhere in
+  the code, no `alpaca.trading` / `alpaca.broker` import), the key never in a log line, an error or a response, the
+  settings.
+- **Exit:** whether `delayed_sip` streams on Basic (it decides A3's catch-up), and the user's go for A1.
 
-### A1 — Minute and hour bars from Alpaca (M)
-- `providers/alpaca.py`: bars for `1m`, `5m`, `1h` by pages of 10,000 (an estimate for ten years of one symbol's 1m
-  bars: ~100 calls for the regular hours alone, two to three times that because the response also carries the
-  extended hours, cut afterwards; one to a few minutes at 200/min), regular hours only (09:30–16:00 New York, the
-  half days included), split-adjusted, the feed explicit; `INTRADAY_MAX_DAYS` becomes per provider (Alpaca: from
-  2016-01-01).
-- Provider order for intraday: Alpaca first for the US stocks and ETFs it covers, Yahoo for the rest and as the
-  fallback when Alpaca fails; daily stays Yahoo.
-- **With SIP:** Alpaca's bars become the intraday series of those symbols. **With IEX only:** they are offered as a
-  separate, labelled source (the user's choice at A0), never spliced into Yahoo's consolidated bars.
-- **The newest 15 minutes on Basic:** a SIP request ends at now − 15 minutes (clamped before it is sent, so a 403
-  inside the delay never happens and never counts as a failure). The chart draws the minutes after it from Yahoo's
-  polled bars as a labelled provisional tail (both are consolidated), which is never written into the Alpaca series
-  and is replaced as the SIP minutes become readable. The fallback to Yahoo is for a whole request when Alpaca fails;
-  the chart then shows Yahoo's series, labelled, and the cache mixes nothing.
-- History on demand: scrolling back fetches older pages (the cache keeps them); `collect` gets `--backfill SINCE` for
-  the watchlist and the daily run tops Alpaca's bases up. Storage estimate: ~1 M rows a symbol for ten years of 1m
-  bars (some 60–100 MB in `bars.db`), so the backfill is per symbol, not the whole market.
-- **A scoreboard against Yahoo** (the verification angle): on the days both have, per bar the difference of the closes
-  and the ratio of the volumes, with stated tolerances (SIP: closes within a few basis points; IEX: reported, not
-  asserted); minutes missing on one side listed.
-- Tests: the pages and their token, the regular-hours cut, the split adjustment, the 429/403 handling, the source
-  rule of the cache (no splice), the resampled intervals over Alpaca's bases (counts, totals, no lookahead), all from
-  the recordings.
+### A1 — Minute and hour bars from SIP, ten years back (M)
+- `providers/alpaca.py`: bars for `1m`, `5m`, `1h` on `sip` by pages of 10,000 (ten years of one symbol's 1m bars:
+  ~100 calls for the regular hours, two to three times that with the extended hours cut afterwards; one to a few
+  minutes at 200/min), regular hours only (09:30–16:00 New York, half days included), `adjustment=split`;
+  `INTRADAY_MAX_DAYS` becomes per provider (Alpaca: from 2016-01-01).
+- Provider order for intraday: Alpaca for the US stocks and ETFs it covers, Yahoo for the rest and as the fallback
+  when a whole Alpaca request fails (the chart then says so); daily stays Yahoo.
+- **The newest 15 minutes:** every SIP request ends at now − 15 minutes, clamped before it is sent, so the 403 never
+  happens. The chart draws the minutes after it from Yahoo's polled bars as a labelled provisional tail, never written
+  into the Alpaca series, replaced as the SIP minutes become readable (A3 moves the tail to IEX).
+- **The cache keeps one source per symbol and base:** source and feed recorded with the coverage, a change of source
+  is a new series (the Yahoo-collected bars kept apart), and ADR 0017's late-print rule never splices sources.
+- History on demand (scrolling back fetches older pages) and `collect --backfill SINCE` for a chosen list; ~1 M rows a
+  symbol for ten years of 1m bars (60–100 MB), so the backfill is per symbol.
+- The depth in the UI: the minutes menu and the line under the legend say "1m since 2016, SIP".
+- **Scoreboard against Yahoo** (the DUT angle): on the days both have, the close difference per bar (SIP: within a few
+  basis points, asserted) and the volume ratio (reported); minutes missing on one side listed.
+- Tests: the pages and their token, the regular-hours cut, the split adjustment, the clamp, 429 handling, the
+  no-splice cache rule, the resampled intervals over Alpaca's bases (counts, totals, no lookahead), from recordings.
 
 ### A2 — Trades, quotes and bars to the second (L)
-- `/v2/stocks/trades` → base `1s` bars built by ChartLab, keeping the trades that update OHLC by the SIP's condition
-  rules (the list as a table in the ADR); intervals `1s`, `5s`, `10s`, `15s`, `30s`. A busy symbol has several hundred
-  thousand SIP trades a day (an estimate: tens of calls a day of history), so second bars are **on demand, by day,
-  for a limited number of recent days**, cached by day, not collected for the watchlist.
-- `/v2/stocks/quotes`: the bid, the ask and the spread per second (SIP: the national best; IEX: IEX's own book, wider),
-  shown as an optional spread line, and the spread statistics by time of day that Phase 4's Day costs need.
-- The chart: seconds on the interval menu (only for Alpaca's symbols), the time axis to the second; Replay at seconds.
-- Golden model and properties (as for an indicator): a scalar loop that builds the bars from the trades; 60 one-second
-  bars aggregate to Alpaca's own 1m bar on OHLC and volume within a stated tolerance (the scoreboard of A1 again, one
-  level down); every second bar uses trades of its own second only.
+- `/v2/stocks/trades` on `sip` → base `1s` bars built by ChartLab from the trades that update OHLC by the SIP condition
+  rules (the table in the ADR); intervals `1s`, `5s`, `10s`, `15s`, `30s`. A busy symbol has several hundred thousand
+  trades a day, so seconds are **on demand, by day, for a limited number of recent days**, cached by day.
+- `/v2/stocks/quotes` on `sip`: the national best bid and ask per second, an optional spread line, and the spread
+  statistics by time of day that Phase 4's Day costs need.
+- The chart: seconds on the interval menu (Alpaca's symbols only), the time axis to the second, Replay at seconds.
+- Golden model and properties: a scalar loop that builds the bars from the trades; 60 one-second bars aggregate to
+  Alpaca's own 1m SIP bar on OHLC and volume within a stated tolerance; every second uses only its own trades.
 
-### A3 — Live data (L)
-- The backend holds the one stream connection (`iex` on Basic, `sip` with Algo Trader Plus), subscribes the symbols
-  open on charts and in the watchlist (at most 30 on Basic, the rest polled), and passes them on to the browser over
-  one connection of its own (server-sent events: one way, no new frontend library); reconnects with backoff, and
-  answers 405/406/407 with a clear status line.
-- The chart's last bar moves with every trade (the chart engine's update, not a reload); the watchlist's prices too.
-- **With IEX live:** the live bars are a labelled provisional tail (as A1's, from IEX instead of Yahoo), never written
-  into the cached series; once the SIP bars of those minutes may be read (15 minutes later) they take their place, so
-  the stored history stays consolidated and from one source.
-- Tests: recorded stream messages (no network), a fake clock; the test stream (`v2/test`) for a manual check outside
-  market hours.
+### A3 — Live: the IEX stream, snapshots and the SIP catch-up (L)
+- The backend holds the account's one stream connection on `iex`: up to 30 symbols (those open on charts first, then
+  the top of the watchlist), passed to the browser over server-sent events (one way, no new frontend library);
+  reconnect with backoff; 405/406/407 answered with a clear status line. The websocket library and its Windows Smart
+  App Control check are the first task.
+- **Snapshots** for the watchlist beyond the 30: one multi-symbol call every few seconds (`iex`), inside the shared
+  rate budget; it replaces Yahoo's 60-second poll for the US stocks and ETFs.
+- The chart's last bar moves with every trade (the chart engine's update, not a reload): a labelled provisional tail,
+  never stored.
+- **The SIP catch-up:** each minute that turns 15 minutes old is fetched from SIP (or taken from the `delayed_sip`
+  stream if A0 shows it works on Basic) and replaces the provisional minute, so what is stored stays consolidated.
+- Tests: recorded stream messages, a fake clock, the catch-up's replacement; `v2/test` for a manual check after hours.
 
 ### A4 — Corporate actions, data quality and Phase 4 (M)
 - Corporate actions from `/v1/corporate-actions` checked against Yahoo's splits and dividends; a disagreement is a
   warning on the chart.
 - A data-quality page per symbol: the A1/A2 scoreboards, gaps, minutes without trades, the source and feed of each
   series, the depth.
-- Phase 4 inputs: the Day profile's history (years of 5m/15m bars), the default spread from A2's statistics
-  instead of a guess, and the backtester's honest note of the feed it ran on.
-- Optional, by the user's choice: the extended hours as a chart setting (TradingView's "Extended trading hours"), with
-  the session shading.
+- Phase 4 inputs: the Day profile's history (years of 5m/15m bars), the default spread from A2's statistics, and the
+  backtester's note of the feed it ran on.
+- Optional, by the user's choice: the extended hours as a chart setting, with session shading.
+
+## Model and effort per round (the user's request, 2026-11-28)
+Chosen at the start of a session (Claude Code's `/model`), not mid-round: a switch drops the conversation cache.
+
+| Round | Recommended | Cheaper option | Why |
+|---|---|---|---|
+| A0 | Opus 5.5, high | Sonnet 5.5, high | Small, but the key-safety tests must be right |
+| A1 | Opus 5.5, xhigh | Opus 5.5, high | Many data edge cases: pages, half days, the clamp, the no-splice cache |
+| A2 | Fable 5.2, high | Opus 5.5, xhigh | The hardest correctness: SIP condition codes, a golden model to the second |
+| A3 | Fable 5.2, high | Opus 5.5, xhigh | Asynchronous code: stream, reconnects, SSE, the catch-up's timing |
+| A4 | Opus 5.5, high | Sonnet 5.5, high | Routine comparisons and a page |
+| Questions, help, plans | Sonnet 5.5, medium | Sonnet 5.5, low | No code |
 
 ## Order and size
-- **Recommended: before Phase 4** (A0 → A1 at least): B0's question 5 ("Day data: the free collection from Yahoo,
-  or also a paid data feed?") is answered by A0, and the Day profile gets years of minutes instead of a year of
-  collecting. A2 and A3 can also come after B0–B2 (the Swing, Position and Long-term profiles do not need them).
-- Phase K closed with K4's approval (2026-11-28); Phase A is next, at the user's request.
+- **Recommended: before Phase 4** (A0 → A1 at least): the Day profile gets years of SIP minutes instead of a year of
+  collecting. A2 and A3 can also come after B0–B2.
 - Sizes: A0 S, A1 M, A2 L, A3 L, A4 M.
 
-## Questions for the user (asked before A0, in a dialog)
-1. **Account:** is it paper-only or approved for live trading, and which data plan does the dashboard show?
-2. **Keys:** paper keys (cannot trade, likely IEX only) or live keys (may unlock SIP history, but can trade)?
-3. **The amendment:** approve the data-only text for §10 as written above (or change it)?
-4. **Plan:** stay on Basic (free), or Algo Trader Plus ($99/month) for SIP live and 10,000 calls/min, and if so from
-   which round?
-5. **If IEX only:** use Alpaca as a separate, labelled source for the depth, or stop after A0?
-6. **Order:** Phase A before Phase 4 (recommended), only A0–A1 before it, or after it?
-7. **Seconds (A2):** which intervals, and how many recent days on demand?
-8. **Extended hours:** keep regular hours only, or add the setting in A4?
-9. **Backfill:** which symbols get ten years of minutes (the watchlist, a list, on demand only)?
+## Questions for the user
+Answered by the probe and the dashboard (2026-11-28): the account is paper-only on Basic; paper keys; no paid plan
+(SIP history is free); IEX is not a history source. Open:
+1. **The amendment:** approve the data-only text for §10 as written above (or change it)? Blocks A0.
+2. **Order:** Phase A before Phase 4 (recommended), only A0–A1 before it, or after it?
+3. **Backfill (A1):** which symbols get ten years of minutes (the watchlist, a list, on demand only)?
+4. **Seconds (A2):** which intervals, and how many recent days on demand?
+5. **Extended hours (A4):** keep regular hours only, or add the setting?
 
 ## Sources (2026-11-28)
 - Official client: `alpaca-py` 0.45.0 on PyPI (`alpaca/common/enums.py`, `alpaca/data/enums.py`,

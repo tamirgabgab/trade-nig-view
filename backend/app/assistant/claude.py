@@ -1,4 +1,4 @@
-"""Calling Claude (P4 C1 and C2, ADR 0039 and 0040): the models the tab offers, the call, its
+"""Calling Claude (P4 C1 and C2, ADR 0039 and 0041): the models the tab offers, the call, its
 errors as problem+json, and the tokens and estimated cost of an answer.
 
 The key comes from ``Settings.anthropic_api_key`` (the ``.env`` file) only. It is never logged,

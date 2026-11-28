@@ -17,7 +17,7 @@ import { ResearchView } from './ResearchView.tsx';
 import styles from './StrategyPanel.module.css';
 
 /**
- * "Research" under a backtest (C2, ADR 0040): the same run, then the strategy at other costs,
+ * "Research" under a backtest (C2, ADR 0041): the same run, then the strategy at other costs,
  * with each number moved, on the other symbols of the watchlist open in the app (cached bars
  * only), by market regime and against shuffled copies of the symbol. Saved in a list of its own.
  */
