@@ -18,10 +18,12 @@ from pydantic import BaseModel, Field
 from app.api.deps import get_bar_service, get_python_strategies
 from app.api.strategies import SignalsRequest, Times, bar_times, evaluate
 from app.backtest.engine import Settings
-from app.backtest.metrics import Metrics
+from app.backtest.metrics import Metrics, TradeStats, trade_stats
 from app.backtest.profiles import TraderProfile
 from app.backtest.python_loader import PythonStrategies
+from app.backtest.research import MonthRow, by_month
 from app.backtest.runs import DEFAULT_COST_PCT, hold, start_of, trade
+from app.backtest.signals import bar_days
 from app.data.bar_service import BarService
 from app.models.bars import Interval
 
@@ -86,6 +88,14 @@ class DecisionsOut(BaseModel):
     )
 
 
+class Sides(BaseModel):
+    """The closed trades by side (B2's Performance table)."""
+
+    all: TradeStats
+    long: TradeStats
+    short: TradeStats
+
+
 class Hindsight(BaseModel):
     net_profit: float
     total_return: float
@@ -105,6 +115,8 @@ class BacktestResponse(BaseModel):
     )
     decisions: DecisionsOut
     open_at_end: bool
+    sides: Sides
+    months: list[MonthRow] = Field(description="Net return by calendar month, from the capital")
     trades: list[TradeOut]
     time: Times
     equity: list[float]
@@ -162,6 +174,14 @@ def backtest(
             scores={a: v if math.isfinite(v) else None for a, v in d.scores.items()},
         ),
         open_at_end=result.open_at_end,
+        sides=Sides(
+            all=trade_stats(result.trades),
+            long=trade_stats([t for t in result.trades if t.side == 1]),
+            short=trade_stats([t for t in result.trades if t.side == -1]),
+        ),
+        months=by_month(
+            bar_days(frame, ev.interval)[start:], result.equity, hold_equity, settings.capital
+        ),
         trades=[
             TradeOut(
                 side="long" if t.side == 1 else "short",

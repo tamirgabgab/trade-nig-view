@@ -47,6 +47,25 @@ def test_an_example_strategy(api: TestClient) -> None:
     assert {"reversed", "closed", "held", "scores"} <= set(body["decisions"])
 
 
+def test_the_trades_by_side_and_the_months(api: TestClient) -> None:
+    body = _run(api, _example(api)).json()
+    sides, trades = body["sides"], body["trades"]
+    assert sides["all"]["trades"] == len(trades) == body["strategy"]["trades"]
+    assert sides["long"]["trades"] + sides["short"]["trades"] == len(trades)
+    assert sides["long"]["trades"] == sum(t["side"] == "long" for t in trades)
+    assert sides["all"]["net_profit"] == pytest.approx(sum(t["pnl"] for t in trades))
+    assert sides["all"]["win_rate"] == body["strategy"]["win_rate"]
+    months = body["months"]
+    first, last = body["time"][0], body["time"][-1]
+    assert (months[0]["year"], months[0]["month"]) == (int(first[:4]), int(first[5:7]))
+    assert (months[-1]["year"], months[-1]["month"]) == (int(last[:4]), int(last[5:7]))
+    # The months chain to the run, from the capital.
+    growth = np.prod([1 + m["strategy"] for m in months])
+    assert growth == pytest.approx(body["equity"][-1] / 100_000)
+    held = np.prod([1 + m["buy_and_hold"] for m in months])
+    assert held == pytest.approx(body["buy_and_hold_equity"][-1] / 100_000)
+
+
 def test_costs_lower_the_net_result(api: TestClient) -> None:
     example = _example(api)
     free = _run(api, example, settings={"cost_pct": 0}).json()["strategy"]["net_profit"]

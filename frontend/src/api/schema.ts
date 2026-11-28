@@ -1475,6 +1475,12 @@ export interface components {
             decisions: components["schemas"]["DecisionsOut"];
             /** Open At End */
             open_at_end: boolean;
+            sides: components["schemas"]["Sides"];
+            /**
+             * Months
+             * @description Net return by calendar month, from the capital
+             */
+            months: components["schemas"]["MonthRow"][];
             /** Trades */
             trades: components["schemas"]["TradeOut"][];
             /** Time */
@@ -3925,6 +3931,20 @@ export interface components {
             /** Label */
             label: string;
         };
+        /** MonthRow */
+        MonthRow: {
+            /** Year */
+            year: number;
+            /** Month */
+            month: number;
+            /**
+             * Strategy
+             * @description Net return of the month; null after a ruin
+             */
+            strategy: number | null;
+            /** Buy And Hold */
+            buy_and_hold: number;
+        };
         /**
          * MoveOut
          * @description One input moved by ``step`` each way: the change of x's end value minus y's.
@@ -5752,6 +5772,15 @@ export interface components {
              */
             exit_fill: "next_open" | "open" | "close";
         };
+        /**
+         * Sides
+         * @description The closed trades by side (B2's Performance table).
+         */
+        Sides: {
+            all: components["schemas"]["TradeStats"];
+            long: components["schemas"]["TradeStats"];
+            short: components["schemas"]["TradeStats"];
+        };
         /** SignalsRequest */
         SignalsRequest: {
             /** Symbol */
@@ -6605,6 +6634,33 @@ export interface components {
             actual: ("target" | "stop" | "both" | "neither" | "open" | "not_filled") | null;
             /** Actual R */
             actual_r: number | null;
+        };
+        /**
+         * TradeStats
+         * @description The closed trades of one side (or both), as the Performance table shows them (B2). Returns
+         *     are each trade's net return; a win is a return above zero, as in ``compute``.
+         */
+        TradeStats: {
+            /** Trades */
+            trades: number;
+            /** Net Profit */
+            net_profit: number;
+            /** Win Rate */
+            win_rate: number | null;
+            /** Profit Factor */
+            profit_factor: number | null;
+            /** Avg Return */
+            avg_return: number | null;
+            /** Avg Win */
+            avg_win: number | null;
+            /** Avg Loss */
+            avg_loss: number | null;
+            /** Best */
+            best: number | null;
+            /** Worst */
+            worst: number | null;
+            /** Avg Bars */
+            avg_bars: number | null;
         };
         /** TraderProfile */
         TraderProfile: {
