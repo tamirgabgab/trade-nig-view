@@ -30,7 +30,7 @@ export interface SideDraft {
   exitFill: Fill;
 }
 
-export const CALENDAR = 'calendar';
+const CALENDAR = 'calendar';
 
 /** A side with no rules. */
 export const emptySide = (): SideDraft => ({
@@ -38,6 +38,13 @@ export const emptySide = (): SideDraft => ({
   exit: [],
   entryFill: 'next_open',
   exitFill: 'next_open',
+});
+
+/** A new row: close above its 20-bar SMA. */
+export const newRow = (): Row => ({
+  left: { kind: 'price', price: 'close' },
+  op: 'gt',
+  right: { kind: 'indicator', id: 'sma', params: { length: 20 }, output: 'ma', interval: null },
 });
 
 type Indicators = NonNullable<RulesStrategy['indicators']>;

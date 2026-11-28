@@ -19,6 +19,7 @@ import f from './ForecastPanel.module.css';
 import { NumberField } from './NumberField.tsx';
 import styles from './StrategyPanel.module.css';
 import { StrategyBacktest } from './StrategyBacktest.tsx';
+import { emptySide, newRow, toStrategy } from './ruleDraft.ts';
 import { StrategyEditor } from './StrategyEditor.tsx';
 import { StrategyRules } from './StrategyRules.tsx';
 import { useChartSignals } from './useChartSignals.ts';
@@ -34,28 +35,13 @@ const ROWS: { kind: SignalKind; label: string; glyph: string; color: string }[] 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /** A blank rules strategy: one long entry to start from. */
-const newRules = (profile: Strategy['profile']): RulesStrategy => ({
-  kind: 'rules',
-  profile,
-  description: '',
-  indicators: [{ id: 'sma', params: { length: 20 }, interval: null }],
-  long: {
-    entry: [
-      [
-        {
-          left: { price: 'close', ago: 0 },
-          op: 'gt',
-          right: { indicator: 0, output: 'ma', ago: 0 },
-        },
-      ],
-    ],
-    exit: [],
-    entry_fill: 'next_open',
-    exit_fill: 'next_open',
-  },
-  short: { entry: [], exit: [], entry_fill: 'next_open', exit_fill: 'next_open' },
-  filters: [],
-});
+const newRules = (profile: Strategy['profile']): RulesStrategy =>
+  toStrategy(
+    { profile, description: '' },
+    { ...emptySide(), entry: [[newRow()]] },
+    emptySide(),
+    [],
+  );
 
 function pythonStrategy(file: PythonFile, profile: Strategy['profile']): Strategy {
   return {

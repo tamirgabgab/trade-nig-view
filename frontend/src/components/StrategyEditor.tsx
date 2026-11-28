@@ -5,19 +5,13 @@ import { RuleRow } from './RuleRow.tsx';
 import {
   calendarOnly,
   fromStrategy,
+  newRow,
   toStrategy,
   type Fill,
   type Row,
   type SideDraft,
 } from './ruleDraft.ts';
 import styles from './StrategyPanel.module.css';
-
-/** A new row: close above its 20-bar SMA. */
-const newRow = (): Row => ({
-  left: { kind: 'price', price: 'close' },
-  op: 'gt',
-  right: { kind: 'indicator', id: 'sma', params: { length: 20 }, output: 'ma', interval: null },
-});
 
 const FILLS: { fill: Fill; label: string }[] = [
   { fill: 'next_open', label: 'at the next open' },
