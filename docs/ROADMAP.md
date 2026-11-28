@@ -536,12 +536,13 @@ Compare, the Planner's mix and (later) the backtester use it with no change of t
 Asked for by the user on 2026-11-28: deeper and finer US data than Yahoo, historical and live. The plan, the facts
 with their sources and the questions are in [ALPACA_PLAN.md](ALPACA_PLAN.md). **Data only**: it needs the user's
 approval of an amendment to CLAUDE.md §10 ("no broker APIs or credentials") before A0.
-- [ ] A0 — keys, the probe on the user's machine, recorded fixtures, the safety rule and its hosts test (the gate:
-  which feed the account may use)
-- [ ] A1 — 1m/5m/1h bars from Alpaca since 2016, one source per series (no splice into Yahoo's bars), backfill, a
-  scoreboard against Yahoo
-- [ ] A2 — trades and quotes: bars to the second (1s–30s, on demand by day), the spread
-- [ ] A3 — live trades and bars over one stream connection, passed on to the chart and the watchlist
+- [ ] A0 — the safety rule and its hosts test, settings, the full probe (trades, quotes, snapshots, the streams),
+  recorded fixtures. The first probe (2026-11-28) already showed SIP history on the free paper account
+- [ ] A1 — 1m/5m/1h bars from SIP since 2016, one source per series (no splice into Yahoo's bars), the newest 15
+  minutes as a provisional tail, backfill, a scoreboard against Yahoo
+- [ ] A2 — SIP trades and quotes: bars to the second (1s–30s, on demand by day), the spread
+- [ ] A3 — live: the IEX stream (30 symbols), snapshots for the rest of the watchlist, the SIP catch-up that replaces
+  the provisional minutes
 - [ ] A4 — corporate actions, a data-quality page, Phase 4's Day data and spread
 
 ### Phase 5 — Paper trading agent
