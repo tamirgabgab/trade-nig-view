@@ -3,11 +3,15 @@ import { useQuery } from '@tanstack/react-query';
 import { apiPost, fieldsOf, isRecord, type Schemas } from './client.ts';
 import type { Strategy } from './strategies.ts';
 
-/** A strategy run on the chart's symbol (P4 B1, ADR 0037). The results tab grows in B2. */
+/** A strategy run on the chart's symbol (P4 B1, ADR 0037; the results panel of B2). */
 
 export type Metrics = Schemas['Metrics'];
+export type BacktestTrade = Schemas['TradeOut'];
+export type Sides = Schemas['Sides'];
+export type MonthRow = Schemas['MonthRow'];
 
 export interface BacktestResult {
+  symbol: string;
   interval: string;
   bars: number;
   maxTrades: number;
@@ -18,7 +22,16 @@ export interface BacktestResult {
   hindsight: { netProfit: number; cagr: number | null };
   decisions: Schemas['DecisionsOut'];
   openAtEnd: boolean;
+  sides: Sides;
+  months: MonthRow[];
+  trades: BacktestTrade[];
+  /** Each bar traded, as `/api/bars` gives it, with both equities at its close. */
+  time: (string | number)[];
+  equity: number[];
+  buyAndHoldEquity: number[];
 }
+
+const array = (v: unknown): unknown[] => (Array.isArray(v) ? (v as unknown[]) : []);
 
 const num = (v: unknown) => (typeof v === 'number' ? v : Number.NaN);
 const numOrNull = (v: unknown) => (typeof v === 'number' ? v : null);
@@ -53,7 +66,11 @@ export function parseBacktest(body: unknown): BacktestResult {
   if (!isRecord(top) || !isRecord(d)) throw new Error('Unexpected backtest response');
   const g = fieldsOf<Schemas['DecisionsOut']>(d);
   const scores = g('scores');
+  const sides = f('sides');
+  if (!isRecord(sides)) throw new Error('Unexpected backtest response');
+  // The backend built these from its own models; their shape is checked there.
   return {
+    symbol: String(f('symbol')),
     interval: String(f('interval')),
     bars: num(f('bars')),
     maxTrades: num(f('max_trades')),
@@ -76,6 +93,12 @@ export function parseBacktest(body: unknown): BacktestResult {
         : {},
     },
     openAtEnd: f('open_at_end') === true,
+    sides: sides as unknown as Sides,
+    months: array(f('months')) as MonthRow[],
+    trades: array(f('trades')) as BacktestTrade[],
+    time: array(f('time')) as (string | number)[],
+    equity: array(f('equity')).map(num),
+    buyAndHoldEquity: array(f('buy_and_hold_equity')).map(num),
   };
 }
 

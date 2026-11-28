@@ -1,0 +1,162 @@
+import { useMemo, useState, type PointerEvent } from 'react';
+
+import { useChartWidth } from '../planner/useChartWidth.ts';
+import f from './ForecastPanel.module.css';
+import { decimate, drawdown } from './equityCurve.ts';
+import styles from './EquityChart.module.css';
+import { formatBarTime, localDate } from './formatClock.ts';
+import { formatFraction, formatPrice } from './formatNumber.ts';
+import { extent, niceTicks, scale } from './plotScale.ts';
+
+const LEFT = 70;
+const RIGHT = 12;
+const TOP = 8;
+const GAP = 14;
+const BOTTOM = 18;
+/** The equity's share of the height; the drawdown takes the rest. */
+const EQUITY_SHARE = 0.68;
+
+/**
+ * The run's equity against buy-and-hold over the same bars (a log scale on request) and both
+ * drawdowns under it (B2). For an idea, a line marks the first out-of-sample bar. The pointer
+ * reads the values of the bar under it.
+ */
+export function EquityChart({
+  time,
+  equity,
+  held,
+  split,
+  height,
+  zone,
+}: {
+  time: readonly (string | number)[];
+  equity: readonly number[];
+  held: readonly number[];
+  split: string | null;
+  height: number;
+  zone: string;
+}) {
+  const [ref, width] = useChartWidth();
+  const [log, setLog] = useState(false);
+  const [hover, setHover] = useState<number | null>(null);
+  const n = equity.length;
+  const dd = useMemo(() => drawdown(equity), [equity]);
+  const ddHeld = useMemo(() => drawdown(held), [held]);
+  const H = Math.max(height, 120);
+  const eqBottom = TOP + (H - TOP - BOTTOM - GAP) * EQUITY_SHARE;
+  const ddTop = eqBottom + GAP;
+  const ddBottom = H - BOTTOM;
+  const logOk = log && [...equity, ...held].every((v) => v > 0);
+  const [lo, hi] = extent([...equity, ...held], 0.04);
+  const y = scale(logOk ? [Math.max(lo, 1e-9), hi] : [lo, hi], [eqBottom, TOP], logOk);
+  const ddLow = Math.min(...dd, ...ddHeld, -0.01);
+  const yDd = scale([ddLow, 0], [ddBottom, ddTop]);
+  const x = (i: number) => LEFT + ((width - LEFT - RIGHT) * i) / Math.max(n - 1, 1);
+  const columns = Math.max(width - LEFT - RIGHT, 1);
+  const path = (values: readonly number[], to: (v: number) => number) =>
+    decimate(values, columns)
+      .map((i, k) => `${k === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${to(values[i] ?? 0).toFixed(1)}`)
+      .join('');
+  const area = (values: readonly number[]) =>
+    `${path(values, yDd)}L${x(n - 1).toFixed(1)},${yDd(0).toFixed(1)}L${x(0).toFixed(1)},${yDd(0).toFixed(1)}Z`;
+  const at = split === null ? -1 : time.findIndex((t) => localDate(t, zone) >= split);
+  const last = n - 1;
+  const date = (i: number) => formatBarTime(time[i] ?? '', zone);
+  const summary =
+    n === 0
+      ? 'No bars'
+      : `Equity from ${date(0)} to ${date(last)}: the strategy ended at ${formatPrice(equity[last] ?? 0, 0)}, ` +
+        `buy-and-hold at ${formatPrice(held[last] ?? 0, 0)}; deepest drawdown ` +
+        `${formatFraction(Math.min(...dd))} against ${formatFraction(Math.min(...ddHeld))}`;
+  const read = hover ?? last;
+
+  const onMove = (event: PointerEvent<SVGSVGElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    const fraction = (event.clientX - box.left - LEFT) / Math.max(box.width - LEFT - RIGHT, 1);
+    setHover(Math.min(Math.max(Math.round(fraction * last), 0), last));
+  };
+
+  return (
+    <figure ref={ref} className={styles.figure}>
+      <div className={styles.head}>
+        <span className={styles.readout}>
+          {n > 0 && (
+            <>
+              {date(read)} · <span className={styles.strategyKey}>Strategy</span>{' '}
+              {formatPrice(equity[read] ?? 0, 0)} ({formatFraction(dd[read] ?? 0)}) ·{' '}
+              <span className={styles.heldKey}>Buy &amp; hold</span>{' '}
+              {formatPrice(held[read] ?? 0, 0)} ({formatFraction(ddHeld[read] ?? 0)})
+            </>
+          )}
+        </span>
+        <label className={f.check}>
+          <input
+            type="checkbox"
+            checked={log}
+            onChange={(event) => {
+              setLog(event.target.checked);
+            }}
+          />
+          Log scale
+        </label>
+      </div>
+      <svg
+        width={width}
+        height={H}
+        viewBox={`0 0 ${String(width)} ${String(H)}`}
+        role="img"
+        aria-label={summary}
+        onPointerMove={onMove}
+        onPointerLeave={() => {
+          setHover(null);
+        }}
+      >
+        {niceTicks(lo, hi, 4).map((t) => (
+          <g key={`e${String(t)}`}>
+            <line className={styles.grid} x1={LEFT} x2={width - RIGHT} y1={y(t)} y2={y(t)} />
+            <text className={styles.tick} x={LEFT - 4} y={y(t) + 3}>
+              {formatPrice(t, 0)}
+            </text>
+          </g>
+        ))}
+        {niceTicks(ddLow, 0, 2).map((t) => (
+          <g key={`d${String(t)}`}>
+            <line className={styles.grid} x1={LEFT} x2={width - RIGHT} y1={yDd(t)} y2={yDd(t)} />
+            <text className={styles.tick} x={LEFT - 4} y={yDd(t) + 3}>
+              {formatFraction(t)}
+            </text>
+          </g>
+        ))}
+        {n > 1 && (
+          <>
+            <path className={styles.heldArea} d={area(ddHeld)} />
+            <path className={styles.ddArea} d={area(dd)} />
+            <path className={styles.held} d={path(held, y)} />
+            <path className={styles.strategy} d={path(equity, y)} />
+          </>
+        )}
+        {at > 0 && (
+          <g>
+            <line className={styles.split} x1={x(at)} x2={x(at)} y1={TOP} y2={ddBottom} />
+            <text className={styles.splitLabel} x={x(at) + 4} y={TOP + 10}>
+              Out of sample →
+            </text>
+          </g>
+        )}
+        {hover !== null && (
+          <line className={styles.cursor} x1={x(hover)} x2={x(hover)} y1={TOP} y2={ddBottom} />
+        )}
+        {n > 0 && (
+          <>
+            <text className={styles.date} x={LEFT} y={H - 4}>
+              {date(0)}
+            </text>
+            <text className={`${styles.date} ${styles.end}`} x={width - RIGHT} y={H - 4}>
+              {date(last)}
+            </text>
+          </>
+        )}
+      </svg>
+    </figure>
+  );
+}

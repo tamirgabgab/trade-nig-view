@@ -11,6 +11,20 @@
   background: var(--color-border);
 }
 
+/* The backtest results (B2) take a row under the chart, beside the left toolbar and the sidebar. */
+.withResults {
+  grid-template-areas:
+    'top top top'
+    'left chart right'
+    'left results right'
+    'left bottom bottom';
+  grid-template-rows: var(--size-topbar) minmax(0, 1fr) auto var(--size-bottombar);
+}
+
+.results {
+  grid-area: results;
+}
+
 .top {
   grid-area: top;
 }

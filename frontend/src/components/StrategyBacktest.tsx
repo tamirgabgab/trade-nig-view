@@ -1,6 +1,4 @@
-import { useState } from 'react';
-
-import { useBacktest, type BacktestQuery } from '../api/backtest.ts';
+import { useBacktest } from '../api/backtest.ts';
 import type { Strategy } from '../api/strategies.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
@@ -26,7 +24,10 @@ export function StrategyBacktest({ strategy }: { strategy: Strategy }) {
   const { setRange } = useStrategyStore.getState();
   const settings = useStrategyStore((s) => s.settings);
   const { setSettings } = useStrategyStore.getState();
-  const [query, setQuery] = useState<BacktestQuery | null>(null);
+  const query = useStrategyStore((s) => s.run?.query ?? null);
+  const resultsOpen = useStrategyStore((s) => s.resultsOpen);
+  const showTrades = useStrategyStore((s) => s.showTrades);
+  const { showRun, setResultsOpen, setShowTrades } = useStrategyStore.getState();
   const result = useBacktest(query);
   // A result shown belongs to the strategy and the symbol on screen.
   const shown = query !== null && query.strategy === strategy && query.symbol === symbol;
@@ -74,13 +75,14 @@ export function StrategyBacktest({ strategy }: { strategy: Strategy }) {
           type="button"
           className={f.button}
           onClick={() => {
-            setQuery({
+            const next = {
               symbol,
               interval: onDecision ? interval : null,
               strategy,
               settings,
               ...range,
-            });
+            };
+            showRun({ query: next, split: null });
           }}
         >
           Run backtest
@@ -122,6 +124,29 @@ export function StrategyBacktest({ strategy }: { strategy: Strategy }) {
             equity in each trade
             {data.openAtEnd ? '; the trade still open is closed at the last close' : ''}.
           </p>
+          <div className={styles.actions}>
+            {!resultsOpen && (
+              <button
+                type="button"
+                className={f.button}
+                onClick={() => {
+                  setResultsOpen(true);
+                }}
+              >
+                Open the results
+              </button>
+            )}
+            <button
+              type="button"
+              className={f.button}
+              aria-pressed={showTrades}
+              onClick={() => {
+                setShowTrades(!showTrades);
+              }}
+            >
+              {showTrades ? 'Hide trades on the chart' : 'Show trades on the chart'}
+            </button>
+          </div>
           {/* A new backtest starts a new research (keyed: none of the last one's state stays). */}
           {query !== null && <StrategyResearch key={JSON.stringify(query)} query={query} />}
         </>

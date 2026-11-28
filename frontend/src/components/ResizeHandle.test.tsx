@@ -4,7 +4,7 @@ import { PANEL_WIDTHS, sanitizePersisted, usePanelWidthStore } from '../store/pa
 import { ResizeHandle } from './ResizeHandle.tsx';
 
 beforeEach(() => {
-  usePanelWidthStore.setState({ sidebar: 320, learn: 580 });
+  usePanelWidthStore.setState({ sidebar: 320, learn: 580, results: 300 });
   window.innerWidth = 1600;
   // jsdom has no pointer capture.
   HTMLElement.prototype.setPointerCapture = vi.fn();
@@ -61,7 +61,8 @@ describe('panel widths from storage', () => {
     expect(sanitizePersisted({ sidebar: 5000, learn: 'wide' })).toEqual({
       sidebar: PANEL_WIDTHS.sidebar.max,
       learn: PANEL_WIDTHS.learn.initial,
+      results: PANEL_WIDTHS.results.initial,
     });
-    expect(sanitizePersisted(null)).toEqual({ sidebar: 320, learn: 580 });
+    expect(sanitizePersisted(null)).toEqual({ sidebar: 320, learn: 580, results: 300 });
   });
 });

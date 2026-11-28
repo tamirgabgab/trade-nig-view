@@ -1,0 +1,145 @@
+.panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--color-surface);
+}
+
+.header {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  padding: 0 var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.tabs {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.tab {
+  margin-bottom: -1px;
+  padding: var(--space-2);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.tab:hover {
+  color: var(--color-text);
+}
+
+.tab[aria-selected='true'] {
+  border-bottom-color: var(--color-accent);
+  color: var(--color-text-strong);
+}
+
+.tab:focus-visible,
+.close:focus-visible,
+.pick:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.title {
+  flex: 1;
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.close {
+  min-width: 28px;
+  min-height: 28px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.close:hover {
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-2) var(--space-3);
+}
+
+.columns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  align-items: flex-start;
+}
+
+.columns > table {
+  width: auto;
+  min-width: 280px;
+}
+
+.error {
+  color: var(--color-down);
+}
+
+.trades {
+  width: auto;
+  white-space: nowrap;
+}
+
+.trades thead th {
+  position: sticky;
+  top: 0;
+  background: var(--color-surface);
+}
+
+.win td:nth-child(9),
+.win td:nth-child(10) {
+  color: var(--color-up);
+}
+
+.loss td:nth-child(9),
+.loss td:nth-child(10) {
+  color: var(--color-down);
+}
+
+.pick {
+  min-width: 28px;
+  padding: 0 var(--space-1);
+  border: 0;
+  background: transparent;
+  color: var(--color-accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.months {
+  width: auto;
+}
+
+.months td {
+  min-width: 52px;
+  text-align: right;
+}
+
+.up {
+  background: color-mix(in srgb, var(--color-up) var(--shade), transparent);
+}
+
+.down {
+  background: color-mix(in srgb, var(--color-down) var(--shade), transparent);
+}

@@ -9,6 +9,19 @@ import { useStrategyStore } from '../store/strategyStore.ts';
 import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import { StrategyBacktest } from './StrategyBacktest.tsx';
 
+const STATS = {
+  trades: 0,
+  net_profit: 0,
+  win_rate: null,
+  profit_factor: null,
+  avg_return: null,
+  avg_win: null,
+  avg_loss: null,
+  best: null,
+  worst: null,
+  avg_bars: null,
+};
+
 const metrics = (over: Record<string, unknown>) => ({
   net_profit: 0,
   total_return: 0,
@@ -56,6 +69,8 @@ const BODY = {
     scores: { reverse: 0.1, close: -0.001, hold: 0.05 },
   },
   open_at_end: true,
+  sides: { all: STATS, long: STATS, short: STATS },
+  months: [],
   trades: [],
   time: [],
   equity: [],
@@ -84,7 +99,14 @@ describe('StrategyBacktest', () => {
     posted = [];
     // The dates belong to the strategy the tab works on.
     const current = { source: 'python' as const, name: 'm', revision: 0, strategy: STRATEGY };
-    useStrategyStore.setState({ profile: 'position', current, show: false });
+    useStrategyStore.setState({
+      profile: 'position',
+      current,
+      show: false,
+      run: null,
+      resultsOpen: false,
+      settings: { capital: 100_000, cost_pct: 0.05 },
+    });
     useChartStore.setState({ symbol: 'AAPL', interval: '1D' });
     stubApi({
       '/api/strategy-profiles': { body: PROFILES },
@@ -149,5 +171,13 @@ describe('StrategyBacktest', () => {
       expect(posted).toHaveLength(2);
     });
     expect(posted[1]).toMatchObject({ start: '2015-01-02', until: null });
+    // B2: the run opens the results panel; the trades on the chart are toggled here.
+    expect(useStrategyStore.getState().resultsOpen).toBe(true);
+    expect(useStrategyStore.getState().run?.query).toMatchObject({ start: '2015-01-02' });
+    await user.click(screen.getByRole('button', { name: 'Hide trades on the chart' }));
+    expect(useStrategyStore.getState().showTrades).toBe(false);
+    useStrategyStore.setState({ resultsOpen: false });
+    await user.click(await screen.findByRole('button', { name: 'Open the results' }));
+    expect(useStrategyStore.getState().resultsOpen).toBe(true);
   });
 });
