@@ -14,7 +14,10 @@ import httpx2
 import pytest
 from fastapi.testclient import TestClient
 
+from app.api import ideas as ideas_api
+from app.api import strategies
 from app.backtest.examples import EXAMPLES
+from app.errors import DataUnavailableError
 from tests.api.test_assistant import KEY, Claude, message
 
 CROSS = next(s for n, s in EXAMPLES.items() if "MA 20/50" in n).model_dump(mode="json")
@@ -75,7 +78,8 @@ def test_each_idea_is_a_backtest_in_sample_and_out_of_sample(
     api: TestClient, claude: Claude
 ) -> None:
     claude.answer(THREE)
-    body = propose(api, base=CROSS, count=3)
+    named = CROSS | {"description": "Buy AAPL on the cross, as from 2015-01-02"}
+    body = propose(api, base=named, count=3)
     assert [i["idea"]["name"] for i in body["ideas"]] == ["RSI 14", "RSI 10", "RSI 20"]
     assert {i["tried"] for i in body["ideas"]} == {3}
     first = body["ideas"][0]["idea"]
@@ -119,7 +123,7 @@ def test_each_idea_is_a_backtest_in_sample_and_out_of_sample(
     assert facts["goal"] == GOAL
     assert facts["in_sample_bars"] == split["in_sample_bars"]
     assert facts["buy_and_hold_in_sample"] == inside["buy_and_hold"]
-    assert facts["strategy"] == CROSS
+    assert facts["strategy"] == {k: v for k, v in CROSS.items() if k != "description"}
     base = backtest(api, CROSS, until=split["in_sample_until"])
     assert facts["strategy_in_sample"] == base["strategy"]
     assert "AAPL" not in text
@@ -157,6 +161,74 @@ def test_a_wrong_count_goes_back(api: TestClient, claude: Claude) -> None:
     body = propose(api)
     assert "give exactly 3 (there were 1)" in claude.body()["messages"][-1]["content"]
     assert len(body["ideas"]) == 3
+    assert {i["tried"] for i in body["ideas"]} == {3}  # the first answer's idea came back as is
+
+
+def test_ideas_the_corrected_answer_dropped_are_counted(api: TestClient, claude: Claude) -> None:
+    bad = idea("Nothing", indicator="no_such_indicator")
+    claude.answer(ideas(idea("RSI 14"), bad, idea("RSI 20", 20)))
+    claude.answer(ideas(idea("RSI 14"), idea("RSI 10", 10), idea("RSI 20", 20), idea("RSI 5", 5)))
+    body = propose(api)
+    assert [i["idea"]["name"] for i in body["ideas"]] == ["RSI 14", "RSI 10", "RSI 20", "RSI 5"]
+    assert {i["tried"] for i in body["ideas"]} == {5}  # and "Nothing", hidden
+    assert len(api.get("/api/ideas").json()) == 4
+
+
+def test_claude_never_reads_the_symbol_or_a_date_in_an_error(
+    api: TestClient, claude: Claude, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    real = ideas_api.signals_of
+
+    def signals_of(strategy: Any, source: Any, files: Any) -> Any:
+        length = strategy.indicators[0].params.get("length") if strategy.indicators else None
+        if length == 99:
+            raise DataUnavailableError("No 1h data for AAPL: nothing since 2015-01-02")
+        if length == 77:
+            raise RuntimeError("the indicator did not compute")  # not a ChartLabError: no 500
+        return real(strategy, source, files)
+
+    monkeypatch.setattr(ideas_api, "signals_of", signals_of)
+    answer = ideas(idea("RSI 14"), idea("Hourly", 99), idea("Broken", 77))
+    claude.answer(answer, answer)
+    body = propose(api)
+    repair = claude.body()["messages"][-1]["content"]
+    assert "No 1h data for <symbol>: nothing since <date>" in repair
+    assert "AAPL" not in repair
+    assert "the indicator did not compute" in repair
+    errors = [i["idea"]["error"] for i in body["ideas"]]
+    assert errors == [
+        None,
+        "No 1h data for AAPL: nothing since 2015-01-02",
+        "the indicator did not compute",
+    ]
+
+
+def test_a_long_history_trades_the_same_bars_in_sample(
+    api: TestClient, claude: Claude, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(strategies, "HISTORY_LIMIT", 1_000)  # each load keeps its newest 1,000
+    claude.answer(THREE)
+    first = propose(api)["ideas"][0]["idea"]
+    split = first["split"]
+    assert split["in_sample_bars"] + split["out_of_sample_bars"] == 1_000
+    inside = backtest(api, first["strategy"], start=split["first"], until=split["in_sample_until"])
+    assert inside["bars"] == split["in_sample_bars"]
+    assert first["in_sample"]["strategy"] == inside["strategy"]
+    assert first["in_sample"]["buy_and_hold"] == inside["buy_and_hold"]
+
+
+def test_the_newest_request_first_in_claudes_order(api: TestClient, claude: Claude) -> None:
+    claude.answer(THREE)
+    saved = propose(api)["ideas"][0]["idea"]
+    store = api.app.state.ideas  # type: ignore[attr-defined]
+    for name in ("20300101000001-1-bbbbbb", "20300101000002-0-cccccc", "20300101000001-0-aaaaaa"):
+        store.put(name, 0, {"schema_version": 1, "idea": saved})
+    ids = [i["id"] for i in api.get("/api/ideas").json()]
+    assert ids[:3] == [
+        "20300101000002-0-cccccc",
+        "20300101000001-0-aaaaaa",
+        "20300101000001-1-bbbbbb",
+    ]
 
 
 def test_the_ideas_tried_by_goal_and_symbol_keep_the_deleted(

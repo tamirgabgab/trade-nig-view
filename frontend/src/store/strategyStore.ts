@@ -21,16 +21,24 @@ export interface Range {
   until: string | null;
 }
 
+/** The capital and the cost a fill (%) of the tab's backtests and ideas. */
+export interface RunSettings {
+  capital: number;
+  cost_pct: number;
+}
+
 interface StrategyState {
   profile: ProfileId;
   current: CurrentStrategy | null;
   /** Draw the current strategy's signals on the chart. */
   show: boolean;
+  settings: RunSettings;
   setProfile: (profile: ProfileId) => void;
   choose: (current: CurrentStrategy | null) => void;
   edit: (strategy: Strategy) => void;
   setShow: (show: boolean) => void;
   setRange: (range: Range) => void;
+  setSettings: (settings: RunSettings) => void;
 }
 
 /** The Strategy tab (P4 B0). Not saved: strategies themselves are saved on the backend. */
@@ -38,6 +46,7 @@ export const useStrategyStore = create<StrategyState>()((set) => ({
   profile: 'position',
   current: null,
   show: false,
+  settings: { capital: 100_000, cost_pct: 0.05 },
   setProfile: (profile) => {
     set((s) => (s.profile === profile ? s : { profile, current: null, show: false }));
   },
@@ -52,5 +61,8 @@ export const useStrategyStore = create<StrategyState>()((set) => ({
   },
   setRange: (range) => {
     set((s) => (s.current === null ? s : { current: { ...s.current, range } }));
+  },
+  setSettings: (settings) => {
+    set({ settings });
   },
 }));

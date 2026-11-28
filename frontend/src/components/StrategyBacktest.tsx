@@ -24,8 +24,8 @@ export function StrategyBacktest({ strategy }: { strategy: Strategy }) {
   const { profile, onDecision } = useChartSignals();
   const range = useStrategyStore((s) => s.current?.range) ?? { start: null, until: null };
   const { setRange } = useStrategyStore.getState();
-  const [capital, setCapital] = useState(100_000);
-  const [cost, setCost] = useState(0.05);
+  const settings = useStrategyStore((s) => s.settings);
+  const { setSettings } = useStrategyStore.getState();
   const [query, setQuery] = useState<BacktestQuery | null>(null);
   const result = useBacktest(query);
   // A result shown belongs to the strategy and the symbol on screen.
@@ -39,19 +39,23 @@ export function StrategyBacktest({ strategy }: { strategy: Strategy }) {
       <div className={styles.actions}>
         <NumberField
           label="Capital"
-          value={capital}
+          value={settings.capital}
           min={0}
           max={1e12}
           step={1000}
-          onCommit={setCapital}
+          onCommit={(capital) => {
+            setSettings({ ...settings, capital });
+          }}
         />
         <NumberField
           label="Cost % a fill"
-          value={cost}
+          value={settings.cost_pct}
           min={-1e-9}
           max={5}
           step={0.01}
-          onCommit={setCost}
+          onCommit={(cost_pct) => {
+            setSettings({ ...settings, cost_pct });
+          }}
         />
         {(['start', 'until'] as const).map((key) => (
           <label key={key} className={f.field}>
@@ -74,7 +78,7 @@ export function StrategyBacktest({ strategy }: { strategy: Strategy }) {
               symbol,
               interval: onDecision ? interval : null,
               strategy,
-              settings: { capital, cost_pct: cost },
+              settings,
               ...range,
             });
           }}

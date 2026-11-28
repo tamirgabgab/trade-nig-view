@@ -47,8 +47,9 @@ export function IdeaCard({ item, onUse }: { item: IdeaOut; onUse: UseIdea }) {
         {idea.name}
       </h4>
       <p className={f.note}>
-        {idea.symbol}, {idea.interval} bars · {tried} {tried === 1 ? 'idea' : 'ideas'} tried for
-        this goal on {idea.symbol} (failed and deleted ones too)
+        {idea.symbol}, {idea.interval} bars, {idea.settings.cost_pct}% a fill · {tried}{' '}
+        {tried === 1 ? 'idea' : 'ideas'} tried for this goal on {idea.symbol} (failed and deleted
+        ones too)
       </p>
       <p dir="auto">{idea.summary}</p>
       <p dir="auto">{idea.why}</p>

@@ -56,7 +56,7 @@ class DraftIdeas(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    ideas: list[DraftIdea] = Field(description="Exactly as many as asked")
+    ideas: list[DraftIdea] = Field(max_length=5, description="Exactly as many as asked")
 
 
 @cache

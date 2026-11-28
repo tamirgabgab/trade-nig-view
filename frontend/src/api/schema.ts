@@ -1134,7 +1134,8 @@ export interface paths {
         };
         /**
          * List Ideas
-         * @description The ideas not deleted, newest first, each with the count tried for its goal and symbol.
+         * @description The ideas not hidden, newest request first in Claude's order, each with the count tried for
+         *     its goal and symbol.
          */
         get: operations["list_ideas_api_ideas_get"];
         put?: never;

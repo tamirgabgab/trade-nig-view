@@ -4,12 +4,13 @@ Claude proposes 3 to 5 ideas toward a goal (``app.assistant.ideas``) from in-sam
 Each idea is backtested on the in-sample bars (the first 70 % of the run, ``app.backtest.holdout``)
 and on the out-of-sample bars (the last 30 %, never sent to Claude), against buy-and-hold on each,
 and saved at once, a failed idea too. The count of the ideas tried, by goal and symbol, includes
-the failed and the deleted ones: deleting an idea hides it.
+the failed, the deleted and the replaced ones: deleting an idea hides it.
 """
 
 from __future__ import annotations
 
 import json
+import re
 import uuid
 from collections import Counter
 from collections.abc import Sequence
@@ -18,6 +19,7 @@ from datetime import UTC, date, datetime, timedelta
 from http import HTTPStatus
 from typing import TYPE_CHECKING, Annotated, Any, NamedTuple, Self, cast
 
+import numpy as np
 from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, Field, ValidationError, model_validator
 
@@ -37,6 +39,7 @@ from app.data.bar_service import BarService
 from app.errors import ChartLabError
 from app.models.bars import IntArray, Interval
 from app.models.layouts import DocumentName
+from app.models.symbols import SymbolInfo
 from app.storage.documents import SCHEMA_VERSION, Document, DocumentStore
 
 if TYPE_CHECKING:
@@ -124,8 +127,21 @@ class _Tested(NamedTuple):
     error: str | None = None
 
 
+#: The error of an idea of Claude's first answer that its corrected answer dropped (saved hidden,
+#: and counted).
+REPLACED = "Replaced when Claude corrected its answer"
+_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+
+
 def _why(e: Exception) -> str:
     return e.detail if isinstance(e, ChartLabError) else str(e)[:1_000]
+
+
+def _scrub(text: str, info: SymbolInfo) -> str:
+    """An error as Claude may read it: without the symbol or a date."""
+    for name in {info.symbol, info.display}:
+        text = re.sub(re.escape(name), "<symbol>", text, flags=re.IGNORECASE)
+    return _DATE.sub("<date>", text)
 
 
 def _day(number: int) -> date:
@@ -183,12 +199,20 @@ def _idea(
     )
 
 
+def _save(store: DocumentStore, name: str, idea: Idea, *, hidden: bool = False) -> int:
+    document: Document = {"schema_version": SCHEMA_VERSION, "idea": idea.model_dump(mode="json")}
+    if hidden:
+        document["hidden"] = True
+    return store.put(name, 0, document)[0]
+
+
 def _group(goal: str, symbol: str) -> tuple[str, str]:
     """Ideas count together when their goals differ only in case and spacing."""
     return " ".join(goal.split()).casefold(), symbol
 
 
 def _tried(rows: Sequence[tuple[str, int, str, Document]]) -> Counter[tuple[str, str]]:
+    """The ideas saved, hidden ones included (deleted, or replaced in a repair round)."""
     counts: Counter[tuple[str, str]] = Counter()
     for *_, document in rows:
         idea = cast("dict[str, Any]", document.get("idea") or {})
@@ -196,8 +220,14 @@ def _tried(rows: Sequence[tuple[str, int, str, Document]]) -> Counter[tuple[str,
     return counts
 
 
+def _order(name: str) -> tuple[int, int]:
+    """Newest request first, then Claude's order (an idea is named ``stamp-index-random``)."""
+    stamp, index, _ = name.split("-")
+    return -int(stamp), int(index)
+
+
 @router.post("/ideas/propose", response_model=IdeasResponse, responses=ERRORS)
-def propose_ideas(
+def propose_ideas(  # noqa: PLR0915 - one request's steps in order: load, split, ask, test, save
     body: IdeasRequest,
     client: Annotated[object, Depends(get_claude)],
     service: Annotated[BarService, Depends(get_bar_service)],
@@ -212,13 +242,16 @@ def propose_ideas(
     cut, split = _split(bar_days(frame, interval), start)
     # Loaded up to the day before the split: no out-of-sample bar reaches the in-sample runs.
     inside, in_source = source_of(info.symbol, profile, interval, split.in_sample_until, service)
+    # Each load keeps its newest bars (HISTORY_LIMIT): the first bar traded is found by its time.
+    in_start = int(np.searchsorted(inside.frame.time, int(frame.time[start])))
+    assert len(inside.frame) - in_start == split.in_sample_bars  # noqa: S101 - the same bars twice
     settings = engine_settings(body.settings, profile)
-    _, held_in = hold(inside.frame, start, settings)
+    _, held_in = hold(inside.frame, in_start, settings)
     _, held_out = hold(frame, cut, settings)
 
     def run_in(strategy: Strategy) -> Traded:
         signals = signals_of(strategy, in_source, files)
-        return trade(inside.frame, interval, profile, info, signals, strategy, settings, start)
+        return trade(inside.frame, interval, profile, info, signals, strategy, settings, in_start)
 
     def test(draft: DraftIdea) -> _Tested:
         try:
@@ -226,19 +259,26 @@ def propose_ideas(
             if strategy.profile != body.profile:
                 raise ValueError(f"rules.profile is {strategy.profile}: give {body.profile}")
             return _Tested(draft, strategy, run_in(strategy))
-        except (ChartLabError, ValueError) as e:
+        except Exception as e:  # whatever fails, the idea is saved with its error
             return _Tested(draft, None, None, error=_why(e))
+
+    replaced: list[DraftIdea] = []  # the first answer's ideas, when the repair round replaces them
 
     def accept(text: str, last: bool) -> list[_Tested]:
         drafts = DraftIdeas.model_validate_json(text).ideas
+        if not last:
+            replaced[:] = drafts
         if len(drafts) != body.count and not (last and drafts):
             raise ValueError(f"ideas: give exactly {body.count} (there were {len(drafts)})")
-        tested = [test(d) for d in drafts[: body.count]]
+        tested = [test(d) for d in drafts]
         problems = [
-            f"ideas[{i}] ({t.draft.name}): {t.error}" for i, t in enumerate(tested) if t.error
+            f"ideas[{i}] ({t.draft.name}): {_scrub(t.error, info)}"
+            for i, t in enumerate(tested)
+            if t.error
         ]
         if problems and not last:  # after the repair round, an idea that fails is saved as failed
             raise ValueError("\n".join(problems))
+        replaced[:] = [d for d in replaced if all(d.rules != t.draft.rules for t in tested)]
         return tested
 
     base = body.base
@@ -249,7 +289,10 @@ def propose_ideas(
         "interval": interval,
         "in_sample_bars": split.in_sample_bars,
         "buy_and_hold_in_sample": asdict(held_in),
-        "strategy": None if base is None else base.model_dump(mode="json"),
+        # Without its description or file name: either may name the market.
+        "strategy": None
+        if base is None
+        else base.model_dump(mode="json", exclude={"description", "module"}),
         "strategy_in_sample": None if base is None else asdict(run_in(base).metrics),
     }
     blocks: list[BetaTextBlockParam] = [
@@ -259,6 +302,7 @@ def propose_ideas(
     claude = cast("anthropic.Anthropic", client)
     tested, _, usage = checked(claude, body, blocks, turns, ideas_schema(), accept)
     where = (info.symbol, interval, split, usage.model)
+    held = (held_in, held_out)
 
     stamp = datetime.now(UTC).strftime("%Y%m%d%H%M%S")
     saved: list[tuple[str, int, Idea]] = []
@@ -268,17 +312,14 @@ def propose_ideas(
             try:
                 signals = signals_of(t.strategy, full_source, files)
                 outer = trade(frame, interval, profile, info, signals, t.strategy, settings, cut)
-            except (ChartLabError, ValueError) as e:
+            except Exception as e:  # whatever fails, the idea is saved with its error
                 t = t._replace(error=_why(e))  # noqa: PLW2901 - the idea, now with its error
-        idea = _idea(body, where, t, outer, (held_in, held_out))
-        # Named by time, then Claude's order: the list (newest first) keeps each batch in order.
+        idea = _idea(body, where, t, outer, held)
         name = f"{stamp}-{i}-{uuid.uuid4().hex[:6]}"
-        document: Document = {
-            "schema_version": SCHEMA_VERSION,
-            "idea": idea.model_dump(mode="json"),
-        }
-        revision, _ = store.put(name, 0, document)
-        saved.append((name, revision, idea))
+        saved.append((name, _save(store, name, idea), idea))
+    for i, draft in enumerate(replaced, len(tested)):
+        idea = _idea(body, where, _Tested(draft, None, None, REPLACED), None, held)
+        _save(store, f"{stamp}-{i}-{uuid.uuid4().hex[:6]}", idea, hidden=True)
     tried = _tried(store.list())
     return IdeasResponse(
         ideas=[
@@ -291,12 +332,13 @@ def propose_ideas(
 
 @router.get("/ideas", response_model=list[IdeaOut])
 def list_ideas(store: Annotated[DocumentStore, Depends(get_ideas)]) -> list[IdeaOut]:
-    """The ideas not deleted, newest first, each with the count tried for its goal and symbol."""
+    """The ideas not hidden, newest request first in Claude's order, each with the count tried for
+    its goal and symbol."""
     rows = store.list()
     tried = _tried(rows)
     out: list[IdeaOut] = []
-    for name, revision, _, document in rows:
-        if document.get("deleted"):
+    for name, revision, _, document in sorted(rows, key=lambda row: _order(row[0])):
+        if document.get("hidden"):
             continue
         try:
             idea = Idea.model_validate(document["idea"])
@@ -323,6 +365,6 @@ def delete_idea(
 ) -> None:
     """Hide an idea: it stays stored, and counted among the ideas tried."""
     found = store.get(idea_id)
-    if found is None or found[1].get("deleted"):
+    if found is None or found[1].get("hidden"):
         raise IdeaNotFoundError(f"No idea {idea_id!r}")
-    store.put(idea_id, revision, {**found[1], "deleted": True})
+    store.put(idea_id, revision, {**found[1], "hidden": True})

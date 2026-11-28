@@ -9,7 +9,10 @@ import { records } from './strategies.ts';
  * here only the shape is checked.
  */
 
-export type IdeasRequest = Schemas['IdeasRequest'];
+/** The backend fills in the settings the tab does not set (`decide_after`, ...). */
+export type IdeasRequest = Omit<Schemas['IdeasRequest'], 'settings'> & {
+  settings: { capital: number; cost_pct: number };
+};
 export type IdeaOut = Schemas['IdeaOut'];
 export type IdeasResult = Schemas['IdeasResponse'];
 

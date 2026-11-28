@@ -105,6 +105,7 @@ describe('ResearchArea', () => {
     useChartStore.setState({ symbol: 'AAPL', interval: '1D' });
     useStrategyStore.setState({
       profile: 'position',
+      settings: { capital: 50000, cost_pct: 0.2 },
       current: {
         source: 'saved',
         name: 'Mine',
@@ -144,9 +145,11 @@ describe('ResearchArea', () => {
       start: '2015-01-01',
       until: null,
       base: STRATEGY,
+      settings: { capital: 50000, cost_pct: 0.2 }, // the backtest's
       model: 'claude-opus-5-5',
       effort: 'medium',
     });
+    expect(card).toHaveTextContent('AAPL, 1D bars, 0.05% a fill'); // the idea's own
     expect(card).toHaveTextContent('6 ideas tried for this goal on AAPL (failed and deleted ones');
     expect(card).toHaveTextContent('קנייה כשה-RSI(10) מתחת ל-30');
     expect(card).toHaveTextContent('A long fall keeps it below 30.');

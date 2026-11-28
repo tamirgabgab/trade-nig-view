@@ -26,6 +26,7 @@ export function ResearchArea({ onUse }: { onUse: UseIdea }) {
   const ideas = useIdeas();
   const profile = useStrategyStore((s) => s.profile);
   const current = useStrategyStore((s) => s.current);
+  const settings = useStrategyStore((s) => s.settings);
   const symbol = useChartStore((s) => s.symbol);
   const interval = useChartStore((s) => s.interval);
   const { onDecision } = useChartSignals();
@@ -51,6 +52,7 @@ export function ResearchArea({ onUse }: { onUse: UseIdea }) {
       interval: onDecision ? interval : null,
       start: current?.range?.start ?? null,
       until: current?.range?.until ?? null,
+      settings,
       base: base && current !== null ? current.strategy : null,
       model,
       effort,
@@ -137,9 +139,9 @@ export function ResearchArea({ onUse }: { onUse: UseIdea }) {
             </button>
           </div>
           <p className={f.note}>
-            On {symbol}. Claude sees the results of the first 70% of the bars only, and neither the
-            symbol nor the dates; each idea is then tested on the last 30% too. Every idea is saved
-            and counted.
+            On {symbol}, at {settings.cost_pct}% a fill as in the backtest. Claude sees the results
+            of the first 70% of the bars only, and neither the symbol nor the dates; each idea is
+            then tested on the last 30% too. Every idea is saved and counted.
           </p>
         </>
       )}
