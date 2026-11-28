@@ -148,7 +148,8 @@ def golden_run(  # noqa: PLR0912, PLR0915 - a model is one long, plain loop
 
     def same_bar(t: int, when: str, price: float, count_bar: bool, late: bool) -> None:
         """Calendar rules filling at this bar's open or close: the exit, then (flat) the entry."""
-        if st["pos"] is not None:
+        # At the open, only a position held from before that open (not one opened by an order now).
+        if st["pos"] is not None and (when == "close" or st["pos"]["at"] < t):
             exit_name = "long_exit" if st["pos"]["side"] == 1 else "short_exit"
             if fires(exit_name, t, when):
                 finish(t, price, "exit", count_bar)

@@ -327,3 +327,12 @@ def test_same_bar_entries_on_both_sides_take_none() -> None:
     r = run(m, sig, Exits(), 10, Settings(), fills=Fills(long_entry="open", short_entry="open"))
     assert r.trades == []
     assert (r.decisions.conflicts, r.decisions.conflict_none) == (1, 1)
+
+
+def test_an_exit_at_the_open_leaves_a_position_opened_at_that_open() -> None:
+    # Bar 0's next-open entry fills at bar 1's open; bar 1's exit-at-the-open must not close it
+    # at its own price (two fees, a trade of no time).
+    m = market([flat(10), flat(10), flat(11), flat(11)])
+    sig = signals(4, long_entry=[0], long_exit=[1, 2])
+    r = run(m, sig, Exits(), 10, Settings(cost=0.001), fills=Fills(long_exit="open"))
+    assert [(t.entry_index, t.exit_index, t.exit_price) for t in r.trades] == [(1, 2, 11)]

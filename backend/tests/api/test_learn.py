@@ -277,7 +277,7 @@ def test_bad_operands_are_invalid_lab_requests(
         {"source": {"kind": "synthetic"}, "conditions": [RSI_BELOW_30] * 4},
         {
             "source": {"kind": "synthetic"},
-            "conditions": [{"left": {"value": 1}, "op": "eq", "right": {"value": 1}}],
+            "conditions": [{"left": {"value": 1}, "op": "ne", "right": {"value": 1}}],
         },
         {
             "source": {"kind": "synthetic"},

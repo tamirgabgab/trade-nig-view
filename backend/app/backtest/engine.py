@@ -293,8 +293,13 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
             open_at(t, side, price)
 
     def same_bar(t: int, fired: Signals, price: float, include_bar: bool, late: bool) -> None:
-        """A calendar rule's exit, then (flat) its entry, at bar ``t``'s open or close."""
-        if pos is not None and bool((fired.long_exit if pos.side == 1 else fired.short_exit)[t]):
+        """A calendar rule's exit, then (flat) its entry, at bar ``t``'s open or close.
+
+        An exit at the open takes only a position held from before it: one opened at that same
+        open (an order of the last close) would close at its own price, paying two fees.
+        """
+        exits_now = fired.long_exit if pos is not None and pos.side == 1 else fired.short_exit
+        if pos is not None and (include_bar or pos.entry_index < t) and bool(exits_now[t]):
             close_at(t, price, "exit", include_bar)
         if pos is not None or cash <= 0 or late:
             return
