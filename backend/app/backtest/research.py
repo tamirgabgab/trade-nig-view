@@ -42,8 +42,10 @@ STEPS = (-0.5, -0.25, -0.1, 0.1, 0.25, 0.5)
 #: Shuffled copies of the symbol for the luck check, and their block length in days (K3).
 COPIES = 50
 BLOCK_DAYS = 21
-#: The cost multiples tried: none, the run's own, twice and four times it.
+#: The cost multiples tried: none, the run's own, twice and four times it; for a run without
+#: costs, these costs a fill (%).
 COST_MULTIPLES = (0.0, 1.0, 2.0, 4.0)
+NO_COST_SWEEP = (0.0, 0.05, 0.1, 0.2)
 
 Regime = Literal["trend", "random", "mean_reversion", "unknown"]
 _REGIMES: dict[float, Regime] = {1.0: "trend", 0.0: "random", -1.0: "mean_reversion"}
@@ -51,7 +53,7 @@ _REGIMES: dict[float, Regime] = {1.0: "trend", 0.0: "random", -1.0: "mean_revers
 
 class YearRow(BaseModel):
     year: int
-    strategy: float = Field(description="Net return of the year")
+    strategy: float | None = Field(description="Net return of the year; null after a ruin")
     buy_and_hold: float
     trades: int = Field(description="Entered in the year")
 
@@ -127,25 +129,27 @@ class ResearchResult(BaseModel):
 
 
 def by_year(
-    days: IntArray, equity: FloatArray, hold: FloatArray, entries: Sequence[int]
+    days: IntArray, equity: FloatArray, hold: FloatArray, entries: Sequence[int], capital: float
 ) -> list[YearRow]:
     """``days``: the day number of each bar traded (``equity`` and ``hold`` at its close);
-    ``entries``: the position of each trade's entry bar among them."""
+    ``entries``: the position of each trade's entry bar among them. The first year starts from
+    ``capital`` (its first bar's move and fills count); a year after a ruin has no return."""
     years = days.astype("datetime64[D]").astype("datetime64[Y]").astype(np.int64) + 1970
     entered = years[np.asarray(entries, dtype=np.int64)] if len(entries) else years[:0]
     rows: list[YearRow] = []
-    before = 0  # the index of the anchor: the previous year's last bar (the first bar at first)
+    e0, h0 = capital, capital  # the anchors: the previous year's last close (the capital at first)
     for y in np.unique(years).tolist():
         last = int(np.flatnonzero(years == y)[-1])
+        e1, h1 = float(equity[last]), float(hold[last])
         rows.append(
             YearRow(
                 year=int(y),
-                strategy=float(equity[last] / equity[before] - 1),
-                buy_and_hold=float(hold[last] / hold[before] - 1),
+                strategy=e1 / e0 - 1 if e0 > 0 else None,
+                buy_and_hold=h1 / h0 - 1,
                 trades=int(np.count_nonzero(entered == y)),
             )
         )
-        before = last
+        e0, h0 = e1, h1
     return rows
 
 
@@ -280,9 +284,11 @@ def variants(
 # --- Regimes and luck -----------------------------------------------------------------------------
 
 
-def by_regime(regime: FloatArray, start: int, trades: Sequence[Trade]) -> list[RegimeRow]:
-    """Trades by the regime at the bar their entry was decided on; ``regime`` on all the bars,
-    the bars traded from ``start``."""
+def by_regime(
+    regime: FloatArray, start: int, trades: Sequence[Trade], decided: Sequence[int]
+) -> list[RegimeRow]:
+    """Trades by the regime at the bar their entry was decided on (``decided``, one a trade);
+    ``regime`` on all the bars, the bars traded from ``start``."""
 
     def label(x: float) -> Regime:
         return "unknown" if math.isnan(x) else _REGIMES.get(float(np.sign(x)), "unknown")
@@ -290,7 +296,7 @@ def by_regime(regime: FloatArray, start: int, trades: Sequence[Trade]) -> list[R
     traded = [label(float(x)) for x in regime[start:]]
     rows: list[RegimeRow] = []
     for name in ("trend", "random", "mean_reversion", "unknown"):
-        mine = [t for t in trades if label(float(regime[max(t.entry_index - 1, 0)])) == name]
+        mine = [t for t, d in zip(trades, decided, strict=True) if label(float(regime[d])) == name]
         share = traded.count(name) / len(traded) if traded else 0.0
         if not mine and share == 0:
             continue
@@ -337,8 +343,8 @@ def summary(r: ResearchResult, cost_pct: float) -> str:
         f"{_pct(s.max_drawdown)}."
     ]
     if r.years:
-        up = sum(y.strategy > 0 for y in r.years)
-        beat = sum(y.strategy > y.buy_and_hold for y in r.years)
+        up = sum(y.strategy is not None and y.strategy > 0 for y in r.years)
+        beat = sum(y.strategy is not None and y.strategy > y.buy_and_hold for y in r.years)
         out.append(
             f"It made money in {up} of {len(r.years)} calendar years and beat buy-and-hold "
             f"in {beat}."
@@ -367,7 +373,7 @@ def summary(r: ResearchResult, cost_pct: float) -> str:
         skipped = len(r.watchlist) - len(ran)
         out.append(
             f"On the watchlist it beat buy-and-hold on {beat} of {len(ran)} other symbols"
-            + (f" ({skipped} skipped: no cached bars)." if skipped else ".")
+            + (f" ({skipped} skipped: see the table)." if skipped else ".")
         )
     if r.regimes:
         parts = [f"{x.regime.replace('_', ' ')} {x.trades} trade{'' if x.trades == 1 else 's'}, "

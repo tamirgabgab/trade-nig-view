@@ -16948,9 +16948,16 @@
             "title": "Year"
           },
           "strategy": {
-            "type": "number",
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Strategy",
-            "description": "Net return of the year"
+            "description": "Net return of the year; null after a ruin"
           },
           "buy_and_hold": {
             "type": "number",

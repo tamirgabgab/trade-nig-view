@@ -76,11 +76,13 @@ def test_years_from_the_previous_years_last_close() -> None:
         date(2022, 1, 3),
     )
     equity = np.array([100.0, 110, 121, 99, 120])
-    hold = np.array([100.0, 100, 105, 120, 108])
-    rows = rs.by_year(days, equity, hold, [0, 2, 4])
+    hold = np.array([98.0, 100, 105, 120, 108])  # its first fill's cost and first bar's move
+    rows = rs.by_year(days, equity, hold, [0, 2, 4], capital=100)
     assert [(r.year, r.trades) for r in rows] == [(2020, 1), (2021, 1), (2022, 1)]
     assert [r.strategy for r in rows] == pytest.approx([0.10, 99 / 110 - 1, 120 / 99 - 1])
-    assert [r.buy_and_hold for r in rows] == pytest.approx([0.0, 0.2, -0.1])
+    assert [r.buy_and_hold for r in rows] == pytest.approx([0.0, 0.2, -0.1])  # from the capital
+    ruined = rs.by_year(days, np.array([100.0, 0, 0, 0, 0]), hold, [], capital=100)
+    assert [r.strategy for r in ruined] == [-1.0, None, None]  # nothing left to return on
 
 
 def test_the_break_even_cost() -> None:
@@ -150,7 +152,8 @@ def test_python_parameters_are_moved_too() -> None:
 def test_trades_by_the_regime_known_when_entering() -> None:
     regime = np.array([np.nan, 1, 1, 0, -1, -1])
     trades = [_trade(2, 0.1, 10), _trade(4, -0.05, -5), _trade(5, 0.02, 2), _trade(1, 0.3, 30)]
-    rows = {r.regime: r for r in rs.by_regime(regime, 1, trades)}
+    decided = [1, 3, 4, 0]  # the bar before each fill at the next open
+    rows = {r.regime: r for r in rs.by_regime(regime, 1, trades, decided)}
     assert rows["trend"].trades == 1  # entered at 2: decided at 1
     assert rows["random"].trades == 1  # entered at 4: decided at 3
     assert rows["mean_reversion"].trades == 1
@@ -158,6 +161,8 @@ def test_trades_by_the_regime_known_when_entering() -> None:
     assert rows["trend"].share_of_bars == pytest.approx(0.4)  # bars 1..5: +1, +1, 0, -1, -1
     assert rows["unknown"].share_of_bars == 0
     assert rows["random"].avg_return == pytest.approx(-0.05)
+    at_close = {r.regime: r.trades for r in rs.by_regime(regime, 1, trades, [2, 4, 5, 1])}
+    assert at_close == {"trend": 2, "mean_reversion": 2, "random": 0}  # filled at their own close
 
 
 def test_luck_counts_ties_half() -> None:
@@ -229,7 +234,7 @@ def test_the_summary_says_the_numbers_in_the_past_tense() -> None:
     assert "stayed profitable up to 0.2% a fill" in text
     assert "3 variations were tried" in text
     assert "2 did better than this one; their median total return was 60.0%" in text
-    assert "beat buy-and-hold on 1 of 1 other symbols (1 skipped: no cached bars)" in text
+    assert "beat buy-and-hold on 1 of 1 other symbols (1 skipped: see the table)" in text
     assert "trend 1 trade, 2.0% a trade" in text
     assert "beat 90% of 10 shuffled copies of AAPL" in text
     assert "will" not in text.split()  # no promise

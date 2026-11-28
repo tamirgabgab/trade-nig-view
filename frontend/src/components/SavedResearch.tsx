@@ -22,7 +22,7 @@ export function SavedResearch() {
     null,
   );
   const [message, setMessage] = useState<string | null>(null);
-  if (list.length === 0 && open === null) return null;
+  if (list.length === 0 && open === null && message === null) return null;
 
   const choose = (name: string) => {
     setMessage(null);
@@ -107,6 +107,7 @@ export function SavedResearch() {
             <p className={f.note}>Python file {strategy.module}.py</p>
           )}
           <ResearchView
+            key={open.name}
             result={open.research.result}
             strategy={strategy}
             explanation={open.research.explanation ?? null}

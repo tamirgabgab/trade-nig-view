@@ -3,7 +3,12 @@ import { useState } from 'react';
 
 import type { BacktestQuery } from '../api/backtest.ts';
 import { errorText } from '../api/client.ts';
-import { runResearch, saveResearch, type ResearchResult } from '../api/research.ts';
+import {
+  runResearch,
+  saveResearch,
+  type ResearchQuery,
+  type ResearchResult,
+} from '../api/research.ts';
 import { useWatchlists } from '../api/watchlists.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
 import { useWatchlistStore } from '../store/watchlistStore.ts';
@@ -21,7 +26,12 @@ export function StrategyResearch({ query }: { query: BacktestQuery }) {
   const active = useWatchlistStore((s) => s.active);
   const from = useStrategyStore((s) => s.current?.name) ?? 'Research';
   const client = useQueryClient();
-  const [result, setResult] = useState<ResearchResult | null>(null);
+  /** The research shown, with the request it was run with (saved and explained as one). */
+  const [shown, setShown] = useState<{ request: ResearchQuery; result: ResearchResult } | null>(
+    null,
+  );
+  /** Where it was saved last: saving again under that name replaces it. */
+  const [saved, setSaved] = useState<{ name: string; revision: number } | null>(null);
   const [explanation, setExplanation] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -34,9 +44,11 @@ export function StrategyResearch({ query }: { query: BacktestQuery }) {
     setPending(true);
     setError(null);
     setMessage(null);
-    runResearch({ ...query, symbols }).then(
+    const request = { ...query, symbols };
+    runResearch(request).then(
       (r) => {
-        setResult(r);
+        setShown({ request, result: r });
+        setSaved(null);
         setExplanation(null);
         setName(`${from} on ${r.symbol}`.slice(0, 60));
         setPending(false);
@@ -49,11 +61,13 @@ export function StrategyResearch({ query }: { query: BacktestQuery }) {
   };
 
   const save = () => {
-    if (result === null || name.trim() === '') return;
-    const research = { request: { ...query, symbols }, result, explanation };
-    saveResearch(name.trim(), 0, research).then(
-      () => {
-        setMessage(`Saved as “${name.trim()}”.`);
+    const as = name.trim();
+    if (shown === null || as === '') return;
+    const revision = saved?.name === as ? saved.revision : 0;
+    saveResearch(as, revision, { ...shown, explanation }).then(
+      (next) => {
+        setSaved({ name: as, revision: next });
+        setMessage(`Saved as “${as}”.`);
         void client.invalidateQueries({ queryKey: ['research'] });
       },
       (e: unknown) => {
@@ -84,11 +98,11 @@ export function StrategyResearch({ query }: { query: BacktestQuery }) {
           {error}
         </p>
       )}
-      {result !== null && (
+      {shown !== null && (
         <>
           <ResearchView
-            result={result}
-            strategy={query.strategy}
+            result={shown.result}
+            strategy={shown.request.strategy}
             explanation={explanation}
             onExplained={setExplanation}
           />

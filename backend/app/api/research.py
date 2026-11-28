@@ -30,7 +30,7 @@ from app.assistant.claude import Effort, ModelId, Tally, Turn, Usage, call, text
 from app.backtest import research as rs
 from app.backtest.engine import Settings
 from app.backtest.python_loader import PythonStrategies
-from app.backtest.runs import hold, start_of, trade
+from app.backtest.runs import fills_of, hold, start_of, trade
 from app.backtest.signals import IndicatorSource, bar_days
 from app.backtest.strategy import PythonStrategy, Strategy
 from app.data.bar_service import BarService
@@ -67,7 +67,8 @@ def _costs(
     ev: Evaluated, body: ResearchRequest, settings: Settings, start: int
 ) -> list[rs.CostRow]:
     frame = ev.bars.frame
-    pcts = sorted({body.settings.cost_pct * m for m in rs.COST_MULTIPLES})
+    base = body.settings.cost_pct
+    pcts = sorted({base * m for m in rs.COST_MULTIPLES} if base > 0 else set(rs.NO_COST_SWEEP))
     rows: list[rs.CostRow] = []
     for pct in pcts:
         t = trade(
@@ -147,8 +148,9 @@ def _watchlist(
                 start,
             )
             _, held = hold(w.bars.frame, start, settings, t.years, t.market.bars_per_year)
-        except ChartLabError as e:
-            rows.append(rs.SymbolRow(symbol=symbol, note=e.detail))
+        except (ChartLabError, ValueError) as e:
+            note = e.detail if isinstance(e, ChartLabError) else str(e)
+            rows.append(rs.SymbolRow(symbol=symbol, note=note))
             continue
         rows.append(
             rs.SymbolRow(
@@ -221,6 +223,14 @@ def run_research(
     )
     held_equity, held = hold(frame, start, settings, main.years, main.market.bars_per_year)
     entries = [t.entry_index - start for t in main.result.trades]
+    # The bar an entry was decided on: its own for a fill at its close (C0), else the one before.
+    fills = fills_of(strategy)
+    at_close = {1: False, -1: False}
+    if fills is not None:
+        at_close = {1: fills.long_entry == "close", -1: fills.short_entry == "close"}
+    decided = [
+        t.entry_index if at_close[t.side] else max(t.entry_index - 1, 0) for t in main.result.trades
+    ]
     costs = _costs(ev, body, settings, start)
     luck, luck_note = _luck(ev, body, settings, main.metrics.total_return, service, files)
     first, last = ts_to_iso_dates(frame.time[[start, -1]])
@@ -233,7 +243,11 @@ def run_research(
         strategy=main.metrics,
         buy_and_hold=held,
         years=rs.by_year(
-            bar_days(frame, ev.interval)[start:], main.result.equity, held_equity, entries
+            bar_days(frame, ev.interval)[start:],
+            main.result.equity,
+            held_equity,
+            entries,
+            settings.capital,
         ),
         costs=costs,
         break_even_cost_pct=rs.break_even(
@@ -241,7 +255,9 @@ def run_research(
         ),
         variations=_variations(ev, strategy, settings, start, files),
         watchlist=_watchlist(ev, body, settings, service, files),
-        regimes=rs.by_regime(ev.source("regime", None, {})["regime"], start, main.result.trades),
+        regimes=rs.by_regime(
+            ev.source("regime", None, {})["regime"], start, main.result.trades, decided
+        ),
         luck=luck,
         luck_note=luck_note,
         summary="",
@@ -333,13 +349,16 @@ _CONFLICT: dict[int | str, dict[str, Any]] = {
 
 
 def _summary(name: str, revision: int, updated_at: str, doc: Document) -> ResearchSummary:
-    saved = SavedResearch.model_validate(doc["research"])
+    """Two fields read as stored: one document that no longer validates hides no other."""
+
+    stored = cast("dict[str, Any]", doc.get("research") or {})
+    try:
+        symbol = str(stored["result"]["symbol"])
+        profile = str(stored["request"]["strategy"]["profile"])
+    except (KeyError, TypeError):
+        symbol = profile = ""
     return ResearchSummary(
-        name=name,
-        revision=revision,
-        updated_at=updated_at,
-        symbol=saved.result.symbol,
-        profile=saved.request.strategy.profile,
+        name=name, revision=revision, updated_at=updated_at, symbol=symbol, profile=profile
     )
 
 

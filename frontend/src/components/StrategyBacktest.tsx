@@ -147,7 +147,8 @@ export function StrategyBacktest({ strategy }: { strategy: Strategy }) {
             equity in each trade
             {data.openAtEnd ? '; the trade still open is closed at the last close' : ''}.
           </p>
-          {query !== null && <StrategyResearch query={query} />}
+          {/* A new backtest starts a new research (keyed: none of the last one's state stays). */}
+          {query !== null && <StrategyResearch key={JSON.stringify(query)} query={query} />}
         </>
       )}
     </div>

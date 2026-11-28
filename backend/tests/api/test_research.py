@@ -69,6 +69,33 @@ def test_the_research_around_a_backtest(api: TestClient) -> None:
     assert research(api, symbols=["SPY", "NVDA", "AAPL", "ZZZZ"]) == result  # reproducible
 
 
+def test_without_costs_some_are_tried_and_a_failing_symbol_is_a_row(
+    api: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import app.api.research as module  # noqa: PLC0415
+
+    real = module.evaluate
+
+    def evaluate(body: Any, *args: Any, **kwargs: Any) -> Any:
+        if body.symbol == "SPY":
+            raise ValueError("an indicator could not run here")
+        return real(body, *args, **kwargs)
+
+    monkeypatch.setattr(module, "evaluate", evaluate)
+    result = research(api, settings={"cost_pct": 0}, symbols=["SPY"])
+    assert [c["cost_pct"] for c in result["costs"]] == [0, 0.05, 0.1, 0.2]
+    assert result["watchlist"] == [
+        {
+            "symbol": "SPY",
+            "total_return": None,
+            "cagr": None,
+            "buy_and_hold_cagr": None,
+            "trades": None,
+            "note": "an indicator could not run here",
+        }
+    ]
+
+
 def test_a_python_strategys_parameters_are_varied(api: TestClient) -> None:
     strategy = {"kind": "python", "profile": "position", "module": "breakout_weekly_trend"}
     result = research(api, strategy=strategy)
@@ -102,6 +129,10 @@ def test_a_research_is_saved_listed_reopened_and_deleted(api: TestClient) -> Non
     ]
     back = api.get("/api/research/MA%20cross").json()["research"]
     assert back["result"] == result
+    # A stored document that no longer validates (an older model) hides no other in the list.
+    api.app.state.research.put("Old", 0, {"schema_version": 1, "research": {"x": 1}})  # type: ignore[attr-defined]
+    names = {(x["name"], x["symbol"]) for x in api.get("/api/research").json()}
+    assert names == {("Old", ""), ("MA cross", "AAPL")}
     stale = api.put("/api/research/MA%20cross", json={"revision": 0, "research": saved})
     assert stale.status_code == 409
     assert api.delete("/api/research/MA%20cross", params={"revision": 1}).status_code == 204

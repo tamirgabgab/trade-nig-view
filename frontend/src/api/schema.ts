@@ -7315,9 +7315,9 @@ export interface components {
             year: number;
             /**
              * Strategy
-             * @description Net return of the year
+             * @description Net return of the year; null after a ruin
              */
-            strategy: number;
+            strategy: number | null;
             /** Buy And Hold */
             buy_and_hold: number;
             /**

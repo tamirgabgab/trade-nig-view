@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import type { BacktestQuery } from '../api/backtest.ts';
@@ -183,6 +184,50 @@ describe('StrategyResearch', () => {
       revision: 0,
       research: { request: QUERY, result: RESULT, explanation: 'It did not hold across costs.' },
     });
+    await user.click(screen.getByRole('button', { name: 'Save research' }));
+    await waitFor(() => {
+      expect(saved).toHaveLength(2);
+    });
+    expect(saved[1]).toMatchObject({ revision: 1 }); // saved again under its name: replaced
+  });
+
+  it('saves a research with the request it was run with', async () => {
+    const saved: unknown[] = [];
+    stubApi({
+      '/api/research/run': { body: RESULT },
+      '/api/research/Mine': (_url, init) => {
+        saved.push(JSON.parse(init?.body as string));
+        return jsonResponse({ name: 'Mine', revision: 1, updated_at: '' });
+      },
+    });
+    function Harness() {
+      const [query, setQuery] = useState(QUERY);
+      return (
+        <>
+          <button
+            type="button"
+            onClick={() => {
+              setQuery({ ...QUERY, symbol: 'NVDA' });
+            }}
+          >
+            Another backtest
+          </button>
+          <StrategyResearch query={query} />
+        </>
+      );
+    }
+    const user = userEvent.setup();
+    renderWithQuery(<Harness />);
+    await user.click(screen.getByRole('button', { name: 'Research' }));
+    await screen.findByRole('region', { name: 'Research results' });
+    await user.click(screen.getByRole('button', { name: 'Another backtest' }));
+    await user.clear(screen.getByRole('textbox', { name: 'Research name' }));
+    await user.type(screen.getByRole('textbox', { name: 'Research name' }), 'Mine');
+    await user.click(screen.getByRole('button', { name: 'Save research' }));
+    await waitFor(() => {
+      expect(saved).toHaveLength(1);
+    });
+    expect(saved[0]).toMatchObject({ research: { request: { symbol: 'AAPL' } } });
   });
 
   it('says why there is no luck check', async () => {
@@ -202,10 +247,9 @@ describe('StrategyResearch', () => {
 describe('SavedResearch', () => {
   it('reopens a research as it was saved and deletes it', async () => {
     const deleted: string[] = [];
+    const mine = { name: 'Mine', revision: 2, updated_at: '', symbol: 'AAPL', profile: 'position' };
     stubApi({
-      '/api/research': {
-        body: [{ name: 'Mine', revision: 2, updated_at: '', symbol: 'AAPL', profile: 'position' }],
-      },
+      '/api/research': () => jsonResponse(deleted.length > 0 ? [] : [mine]),
       '/api/research/Mine': (url, init) => {
         if (init?.method === 'DELETE') {
           deleted.push(url.search);
@@ -236,6 +280,7 @@ describe('SavedResearch', () => {
     await waitFor(() => {
       expect(deleted).toEqual(['?revision=2']);
     });
+    expect(await screen.findByText('Deleted “Mine”.')).toBeInTheDocument(); // the list is empty now
   });
 });
 
