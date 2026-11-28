@@ -15,8 +15,15 @@ import pytest
 from app.config import REPO_ROOT
 
 DATA_HOSTS = frozenset({"data.alpaca.markets", "stream.data.alpaca.markets"})
-SCANNED = ("backend/app", "backend/tests", "backend/pyproject.toml", "scripts", "frontend/src")
-SUFFIXES = frozenset({".py", ".ps1", ".sh", ".ts", ".tsx", ".toml", ".json"})
+SCANNED = (
+    "backend/app",
+    "backend/tests",
+    "backend/pyproject.toml",
+    "scripts",
+    "frontend/src",
+    ".github",
+)
+SUFFIXES = frozenset({".py", ".ps1", ".sh", ".ts", ".tsx", ".toml", ".json", ".yml", ".yaml"})
 HOST = re.compile(r"[a-z0-9.-]*alpaca\.markets", re.IGNORECASE)
 SDK_IMPORT = re.compile(r"^\s*(?:from|import)\s+alpaca\b", re.MULTILINE)
 SDK_DEPENDENCY = re.compile(r"alpaca-py|alpaca-trade-api", re.IGNORECASE)

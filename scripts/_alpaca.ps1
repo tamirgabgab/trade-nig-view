@@ -22,12 +22,15 @@ function Invoke-AlpacaData([string]$PathAndQuery) {
         $r = Invoke-WebRequest -UseBasicParsing -Headers $AlpacaHeaders -Uri ('https://data.alpaca.markets' + $PathAndQuery)
         $rl = ($r.Headers.GetEnumerator() | Where-Object { $_.Key -like '*ratelimit-limit' } |
             ForEach-Object { $_.Value }) -join ''
-        return [pscustomobject]@{ Code = 200; Content = $r.Content; Json = ($r.Content | ConvertFrom-Json); Error = ''; RateLimit = $rl }
     } catch {
         $code = if ($_.Exception.Response) { [int]($_.Exception.Response.StatusCode) } else { 'no-response' }
         $msg = if ($_.ErrorDetails.Message) { $_.ErrorDetails.Message } else { $_.Exception.Message }
         return [pscustomobject]@{ Code = $code; Content = $msg; Json = $null; Error = $msg; RateLimit = '' }
     }
+    try { $json = $r.Content | ConvertFrom-Json } catch {
+        return [pscustomobject]@{ Code = 200; Content = $r.Content; Json = $null; Error = 'the body is not JSON'; RateLimit = $rl }
+    }
+    [pscustomobject]@{ Code = 200; Content = $r.Content; Json = $json; Error = ''; RateLimit = $rl }
 }
 
 # Throw (so nothing is printed or saved) if either key appears in Text.

@@ -18,7 +18,7 @@ the stream checks in A3.
   `stream.data.alpaca.markets`). No trading, account or order endpoint, no Alpaca SDK (it ships the trading and broker
   clients): plain HTTP with the project's `httpx2`.
 - **Enforced by a test** (`backend/tests/unit/test_alpaca_safety.py`): `backend/app`, `backend/tests`,
-  `backend/pyproject.toml`, `scripts` and `frontend/src` may name no Alpaca host other than the two data hosts, no
+  `backend/pyproject.toml`, `scripts`, `frontend/src` and `.github` may name no Alpaca host other than the two data hosts, no
   import of `alpaca`, no `alpaca-py` dependency and no trading path (`/v2/orders`, `/v2/account`, `/v2/positions`,
   `/v2/watchlists`, `/v2/assets`). `docs/` is not scanned: it names the trading hosts on purpose. The test also
   checks that the scan reaches the scripts and catches each kind of violation.
