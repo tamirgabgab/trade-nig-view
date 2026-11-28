@@ -302,6 +302,8 @@ export interface SeriesQuery {
   interval: Interval;
   adjusted: boolean;
   transform: BarTransform;
+  /** The chart's extended-hours bars: the values must sit on the same bars. */
+  extended?: boolean;
 }
 
 export interface ComputeRequestBody {
@@ -313,6 +315,7 @@ export interface ComputeRequestBody {
   end: number;
   adjusted: boolean;
   transform: BarTransform;
+  extended?: boolean;
 }
 
 /** Values over exactly the loaded bars; the backend adds the warm-up history (lookback). */

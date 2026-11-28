@@ -48,3 +48,4 @@ rewritten after acceptance — supersede with a new ADR instead.
 | [0041](0041-research-in-depth.md) | Research in depth on a backtest (C2) | Accepted |
 | [0042](0042-alpaca-sip-bars.md) | Minute and hour bars from Alpaca's SIP: one source per series, scroll-back to 2016, the provisional tail (A1) | Accepted |
 | [0043](0043-research-area-and-ideas.md) | The Research area and Ideas: Claude's ideas on a 70/30 hold-out (C3) | Accepted |
+| [0044](0044-data-quality-and-extended-hours.md) | The data-quality tab and extended trading hours (A4a) | Accepted |

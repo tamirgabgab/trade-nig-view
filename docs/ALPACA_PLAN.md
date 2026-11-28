@@ -221,6 +221,8 @@ half day is cut at its early close. The user chose to drop the Yahoo-collected b
 - Tests: recorded stream messages, a fake clock, the catch-up's replacement; `v2/test` for a manual check after hours.
 
 ### A4 — Corporate actions, data quality and Phase 4 (M)
+**Split 2026-11-28.** A4a (done, ADR 0044): the data-quality tab and the extended hours, which need no new check of
+Alpaca. A4b: corporate actions (a real response first) and Phase 4's inputs (A2b's spread).
 - Corporate actions from `/v1/corporate-actions` checked against Yahoo's splits and dividends; a disagreement is a
   warning on the chart.
 - A data-quality page per symbol: the A1/A2 scoreboards, gaps, minutes without trades, the source and feed of each

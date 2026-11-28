@@ -1,0 +1,46 @@
+import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+import { useChartStore } from '../store/chartStore.ts';
+import { renderWithQuery as render, stubApi, SYMBOLS } from '../test/render.tsx';
+import { BottomBar } from './BottomBar.tsx';
+
+beforeEach(() => {
+  stubApi({
+    '/api/symbols': {
+      body: SYMBOLS.map((s) => ({ ...s, has_extended_hours: s.symbol === 'AAPL' })),
+    },
+    '/api/health': { body: { status: 'ok', version: '0', offline: true, providers: [] } },
+  });
+  useChartStore.setState({ ...useChartStore.getInitialState(), symbol: 'AAPL', interval: '5m' });
+});
+
+describe('BottomBar ETH', () => {
+  it('switches the extended hours on a US stock from 1m to 30m', async () => {
+    const user = userEvent.setup();
+    render(<BottomBar />);
+    const eth = screen.getByRole('button', { name: 'Extended trading hours' });
+    await vi.waitFor(() => {
+      expect(eth).toBeEnabled();
+    });
+    expect(eth).toHaveAttribute('aria-pressed', 'false');
+    await user.click(eth);
+    expect(useChartStore.getState().extended).toBe(true);
+    expect(eth).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('is off on an hourly chart and on an index, keeping the setting', async () => {
+    useChartStore.setState({ interval: '1h', extended: true });
+    const { unmount } = render(<BottomBar />);
+    const eth = screen.getByRole('button', { name: 'Extended trading hours' });
+    await vi.waitFor(() => {
+      expect(eth).toBeDisabled();
+    });
+    expect(eth).toHaveAttribute('aria-pressed', 'false');
+    unmount();
+    useChartStore.setState({ symbol: '^GSPC', interval: '5m' });
+    render(<BottomBar />);
+    expect(screen.getByRole('button', { name: 'Extended trading hours' })).toBeDisabled();
+    expect(useChartStore.getState().extended).toBe(true);
+  });
+});

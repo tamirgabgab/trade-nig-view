@@ -96,6 +96,7 @@ describe('ChartArea', () => {
       decimals: 2,
       hasVolume: true,
       provisionalFrom: null,
+      regularHours: null,
       resetView: true,
       timeZone: 'Asia/Jerusalem',
     });

@@ -51,6 +51,11 @@ class SymbolInfo(BaseModel):
     friday_hours: str | None = Field(
         default=None, description="Local 'HH:MM-HH:MM' Friday session when it differs"
     )
+    has_extended_hours: bool = Field(
+        default=False,
+        description="Bars of the extended hours exist (a US stock or ETF, 1m to 30m); set by "
+        "/api/symbols",
+    )
     has_seconds: bool = Field(
         default=False,
         description="Bars to the second exist (built from Alpaca's trades: a US stock or ETF, "

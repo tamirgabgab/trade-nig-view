@@ -38,6 +38,25 @@ export function backgroundRuns(
   return runs;
 }
 
+/**
+ * The runs of bars outside every regular session `[open, close)` (UTC seconds): the pre-market
+ * and after-hours of a chart with the extended hours, tinted `color`.
+ */
+export function outsideRuns(
+  times: readonly number[],
+  sessions: readonly (readonly [number, number])[],
+  color: string,
+): BackgroundRun[] {
+  const runs: BackgroundRun[] = [];
+  times.forEach((time, i) => {
+    if (sessions.some(([open, close]) => time >= open && time < close)) return;
+    const last = runs.at(-1);
+    if (last !== undefined && last.end === i - 1) last.end = i;
+    else runs.push({ start: i, end: i, color });
+  });
+  return runs;
+}
+
 export class BackgroundLayer implements ISeriesPrimitive {
   private runs: readonly BackgroundRun[] = [];
   private requestUpdate: (() => void) | null = null;

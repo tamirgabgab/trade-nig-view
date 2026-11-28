@@ -28,7 +28,8 @@ export type SidebarTab =
   | 'tradeplan'
   | 'risk'
   | 'regime'
-  | 'strategy';
+  | 'strategy'
+  | 'quality';
 
 /** The modal dialogs; at most one is open, so they can never stack. */
 export type Modal =

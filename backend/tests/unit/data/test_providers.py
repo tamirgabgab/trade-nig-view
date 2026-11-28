@@ -22,6 +22,7 @@ from app.data.providers.fixtures import (
 from app.data.providers.tiingo import TiingoProvider, frame_from_prices
 from app.data.providers.yahoo import (
     INTRADAY_MAX_DAYS,
+    IntradayHistoryFn,
     YahooProvider,
     frame_from_history,
     frame_from_intraday_history,
@@ -147,6 +148,27 @@ def test_yahoo_hourly_pads_the_request_and_cuts_to_utc_dates() -> None:
     frame = provider.fetch_intraday(AAPL, Interval.H1, date(2026, 11, 20), date(2026, 11, 20))
     assert calls == [("AAPL", date(2026, 11, 19), date(2026, 11, 22))]
     assert len(frame) == 2  # the 2026-11-19 bar is outside the requested UTC dates
+
+
+def test_yahoo_extended_hours_use_the_pre_and_post_market_history() -> None:
+    regular: list[str] = []
+    extended: list[str] = []
+
+    def fake(seen: list[str]) -> IntradayHistoryFn:
+        def history(ticker: str, start: date, end: date, interval: str) -> pd.DataFrame:
+            seen.append(interval)
+            return yahoo_hourly_frame()
+
+        return history
+
+    provider = YahooProvider(
+        intraday_history=fake(regular),
+        extended_history=fake(extended),
+        bucket=NO_WAIT,
+        today=lambda: date(2026, 11, 22),
+    )
+    provider.fetch_extended(AAPL, Interval.MIN5, date(2026, 11, 20), date(2026, 11, 20))
+    assert (regular, extended) == ([], ["5m"])
 
 
 def test_yahoo_hourly_never_asks_past_the_730_day_limit() -> None:

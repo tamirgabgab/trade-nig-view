@@ -37,6 +37,7 @@ from app.data.providers.base import ProviderError, RateLimitedError
 from app.data.ratelimit import TokenBucket, retry_with_backoff
 from app.data.resample import aggregate
 from app.data.seconds import Trades, bars_from_trades
+from app.data.sessions import local_wall_seconds
 from app.data.trading_calendar import calendar_for, nyse_hours
 from app.models.bars import SECONDS_PER_DAY, BarFrame, IntArray, Interval, date_to_ts
 from app.models.symbols import SymbolInfo
@@ -47,6 +48,8 @@ HISTORY_START = date(2016, 1, 1)
 SIP_DELAY_S = 16 * 60
 """The free plan's 15 minutes, plus a minute against clock skew."""
 PAGE_LIMIT = 10_000
+EXTENDED_OPEN_S, EXTENDED_CLOSE_S = 4 * 3600, 20 * 3600
+"""The extended hours, New York wall clock: 04:00 to 20:00."""
 TIMEFRAMES: dict[Interval, tuple[str, int]] = {
     Interval.MIN1: ("1Min", 60),
     Interval.MIN5: ("5Min", 300),
@@ -101,6 +104,18 @@ def regular_hours(frame: BarFrame, step: int, cut: float) -> tuple[BarFrame, Int
     o, c = opens[i], closes[i]
     keep = known & (frame.time >= o) & (frame.time < c) & (np.minimum(frame.time + step, c) <= cut)
     return frame.take(keep), o[keep]
+
+
+def extended_hours(frame: BarFrame, step: int, cut: float) -> BarFrame:
+    """The bars of NYSE session days by their New York date (the pre-market from 04:00 and the
+    after-hours to 20:00 included) that ended by ``cut``; the night between sessions and
+    holidays are dropped."""
+    days = nyse_hours()[0]
+    wall = local_wall_seconds(frame.time, "America/New_York")
+    local, clock = wall // SECONDS_PER_DAY, wall % SECONDS_PER_DAY
+    i = np.minimum(np.searchsorted(days, local), len(days) - 1)
+    in_hours = (clock >= EXTENDED_OPEN_S) & (clock < EXTENDED_CLOSE_S)
+    return frame.take((days[i] == local) & in_hours & (frame.time + step <= cut))
 
 
 def hours_from_halves(frame: BarFrame, opens: IntArray, cut: float) -> BarFrame:
@@ -170,8 +185,23 @@ class AlpacaProvider:
             and calendar_for(symbol) == "nyse"
         )
 
-    def fetch_intraday(
+    def fetch_extended(
         self, symbol: SymbolInfo, base: Interval, start: date, end: date
+    ) -> BarFrame:
+        """``1m`` or ``5m`` bars with the extended hours: every bar of a session's New York day
+        (04:00-20:00) that ended by the cut (ADR 0044)."""
+        if base not in {Interval.MIN1, Interval.MIN5}:
+            raise ProviderError(f"Extended hours come as 1m and 5m bars, not {base}")
+        return self.fetch_intraday(symbol, base, start, end, extended=True)
+
+    def fetch_intraday(
+        self,
+        symbol: SymbolInfo,
+        base: Interval,
+        start: date,
+        end: date,
+        *,
+        extended: bool = False,
     ) -> BarFrame:
         if base is Interval.SEC1:
             return self.fetch_seconds(
@@ -194,6 +224,8 @@ class AlpacaProvider:
         rows: list[dict[str, Any]] = []
         for payload in self._pages(_path(symbol, "bars"), params):
             rows += payload.get("bars") or []
+        if extended:
+            return extended_hours(frame_from_bars(rows), step, cut)
         frame, opens = regular_hours(frame_from_bars(rows), step, cut)
         return hours_from_halves(frame, opens, cut) if base is Interval.H1 else frame
 

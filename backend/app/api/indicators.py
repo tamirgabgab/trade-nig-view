@@ -151,6 +151,10 @@ class ComputeRequest(BaseModel):
     until: date | None = Field(default=None, description="Replay cursor: no bar after it")
     adjusted: bool = True
     transform: Transform = Transform.NONE
+    extended: bool = Field(
+        default=False,
+        description="On the extended-hours bars (US stocks and ETFs, 1m to 30m), like the chart",
+    )
 
 
 class ComputeResponse(BaseModel):
@@ -209,6 +213,7 @@ def compute_indicator(
         before=None if request.end is None else request.end + 1,
         transform=request.transform,
         seconds=True,
+        extended=request.extended,
     )
     frame = result.frame
     first = 0 if request.start is None else int(np.searchsorted(frame.time, request.start))

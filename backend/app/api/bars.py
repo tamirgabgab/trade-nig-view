@@ -46,6 +46,10 @@ class BarsResponse(BaseModel):
         description="Intraday only: days of this interval the provider keeps; older bars exist "
         "only where the local cache collected them"
     )
+    regular_hours: list[tuple[int, int]] | None = Field(
+        description="With extended=true: (open, close) in UTC epoch seconds of each session's "
+        "regular hours, so the chart shades the bars outside them; else null"
+    )
     provisional_from: int | None = Field(
         description="UTC epoch seconds of the first provisional bar: from it on the bars come from "
         "Yahoo and are drawn faded, because the free SIP data is 15 minutes behind (Alpaca series "
@@ -73,6 +77,10 @@ def get_bars(
         ),
     ] = None,
     transform: Transform = Transform.NONE,
+    extended: Annotated[
+        bool,
+        Query(description="Also the extended hours (04:00-20:00 New York): US stocks, 1m to 30m"),
+    ] = False,
 ) -> BarsResponse:
     """The newest ``limit`` bars in ``[start, end]`` (and before ``before``), never after
     ``until``.
@@ -91,6 +99,7 @@ def get_bars(
         transform=transform,
         seconds=True,
         load_older=True,
+        extended=extended,
     )
     frame = result.frame
     times: list[str] | list[int] = (
@@ -120,5 +129,6 @@ def get_bars(
         history_start=result.history_start,
         provider_window_days=result.provider_window_days,
         provisional_from=result.provisional_from,
+        regular_hours=result.regular_hours,
         bars=bars,
     )

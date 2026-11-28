@@ -23,6 +23,11 @@ def list_symbols(
 ) -> list[SymbolInfo]:
     """Symbols in universe order (which is also the default watchlist order)."""
     return [
-        info.model_copy(update={"has_seconds": True}) if service.has_seconds(info) else info
+        info.model_copy(
+            update={
+                "has_seconds": service.has_seconds(info),
+                "has_extended_hours": service.has_extended_hours(info),
+            }
+        )
         for info in universe.search(query, group)
     ]

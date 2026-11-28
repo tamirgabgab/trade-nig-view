@@ -24,6 +24,8 @@ export interface SymbolInfo {
   fridayHours: string | null;
   /** Bars to the second exist (Alpaca's trades: a US stock or ETF with Alpaca on). */
   hasSeconds: boolean;
+  /** Extended-hours bars exist (a US stock or ETF, 1m to 30m). */
+  hasExtendedHours: boolean;
 }
 
 /** Last close vs previous close (GET /api/quotes). */
@@ -98,6 +100,7 @@ export function parseSymbols(body: unknown): SymbolInfo[] {
           ? str(field('friday_hours'), 'friday_hours')
           : null,
       hasSeconds: field('has_seconds') === true,
+      hasExtendedHours: field('has_extended_hours') === true,
     };
   });
 }

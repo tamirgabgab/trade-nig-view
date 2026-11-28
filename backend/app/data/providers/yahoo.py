@@ -40,7 +40,9 @@ def _yfinance_daily(ticker: str, start: date, end_exclusive: date) -> pd.DataFra
     return _yfinance_history(ticker, start, end_exclusive, "1d")
 
 
-def _yfinance_history(ticker: str, start: date, end_exclusive: date, interval: str) -> pd.DataFrame:
+def _yfinance_history(
+    ticker: str, start: date, end_exclusive: date, interval: str, *, prepost: bool = False
+) -> pd.DataFrame:
     # Imported lazily: yfinance pulls in curl_cffi and is slow to import; tests never load it.
     # yfinance ships no type information: this function is the typed boundary around it.
     import yfinance  # noqa: PLC0415  # pyright: ignore[reportMissingTypeStubs]
@@ -55,7 +57,7 @@ def _yfinance_history(ticker: str, start: date, end_exclusive: date, interval: s
             end=end_exclusive.isoformat(),
             interval=interval,
             auto_adjust=False,
-            prepost=False,
+            prepost=prepost,
             actions=False,
             raise_errors=True,
         )
@@ -96,6 +98,13 @@ def frame_from_history(history: pd.DataFrame) -> BarFrame:
         adj_close=adj_close,
         volume=volume,
     )
+
+
+def _yfinance_extended(
+    ticker: str, start: date, end_exclusive: date, interval: str
+) -> pd.DataFrame:
+    """Intraday bars with the pre-market and after-hours (US stocks: 04:00-20:00 New York)."""
+    return _yfinance_history(ticker, start, end_exclusive, interval, prepost=True)
 
 
 def frame_from_intraday_history(history: pd.DataFrame) -> BarFrame:
@@ -140,11 +149,13 @@ class YahooProvider:
         *,
         history: HistoryFn = _yfinance_daily,
         intraday_history: IntradayHistoryFn = _yfinance_history,
+        extended_history: IntradayHistoryFn = _yfinance_extended,
         bucket: TokenBucket | None = None,
         today: Callable[[], date] = _utc_today,
     ) -> None:
         self._history = history
         self._intraday_history = intraday_history
+        self._extended_history = extended_history
         self._today = today
         # Undocumented limits: stay conservative (2 req/s, bursts of 4).
         self._bucket = bucket or TokenBucket(rate=2.0, capacity=4)
@@ -163,6 +174,22 @@ class YahooProvider:
     def fetch_intraday(
         self, symbol: SymbolInfo, base: Interval, start: date, end: date
     ) -> BarFrame:
+        return self._intraday(self._intraday_history, symbol, base, start, end)
+
+    def fetch_extended(
+        self, symbol: SymbolInfo, base: Interval, start: date, end: date
+    ) -> BarFrame:
+        """Like :meth:`fetch_intraday`, with the pre-market and after-hours bars."""
+        return self._intraday(self._extended_history, symbol, base, start, end)
+
+    def _intraday(
+        self,
+        history_fn: IntradayHistoryFn,
+        symbol: SymbolInfo,
+        base: Interval,
+        start: date,
+        end: date,
+    ) -> BarFrame:
         oldest = self._today() - timedelta(days=INTRADAY_MAX_DAYS[base])
         if end < oldest:
             return BarFrame.empty()
@@ -174,7 +201,7 @@ class YahooProvider:
         while first < stop:
             chunk_end = min(first + step, stop)
             self._bucket.acquire()
-            history = self._intraday_history(symbol.symbol, first, chunk_end, base.value)
+            history = history_fn(symbol.symbol, first, chunk_end, base.value)
             frames.append(frame_from_intraday_history(history))
             first = chunk_end
         frame = BarFrame.concat(frames)
