@@ -35,7 +35,7 @@ flowchart LR
     Routes["api/ routers<br/>/health /symbols /bars /quotes /indicators /learn<br/>/analysis /drawings /layouts /watchlists /planner"]
     BarSvc["data/BarService<br/>validate · resample · adjust · truncate(until)"]
     Cache["data/cache<br/>SQLite bars.db"]
-    Prov["data/providers<br/>Yahoo · Tiingo · Fixtures"]
+    Prov["data/providers<br/>Yahoo · Tiingo · Alpaca · Fixtures"]
     Macro["macro/<br/>Bank of Israel series · cache · fixtures"]
     Plan["planner/<br/>deposits · fills · market account · mortgage · apartment · scenarios · study · worlds · risk · explain"]
     Ind["indicators/<br/>pure functions + registry"]
@@ -74,7 +74,7 @@ flowchart LR
 | `config.py` | `Settings` (pydantic-settings) from env / `.env` |
 | `api/` | Thin routers: parse/validate, call services, map to response models. No business logic |
 | `models/` | `BarFrame` (column arrays) and `Interval` (`bars.py`), `SymbolInfo` (`symbols.py`), pydantic documents for drawings, layouts and watchlists |
-| `data/providers/` | `DataProvider` protocol + implementations (`yahoo.py`, `tiingo.py`, `fixtures.py`, and `synthetic.py`, which `BarService` asks directly for `SYN:` symbols, uncached, ADR 0031) |
+| `data/providers/` | `DataProvider` protocol + implementations (`yahoo.py`, `tiingo.py`, `alpaca.py` (SIP intraday bars, data only, ADR 0042), `fixtures.py`, and `synthetic.py`, which `BarService` asks directly for `SYN:` symbols, uncached, ADR 0031) |
 | `data/synthetic.py`, `data/synthetic_returns.py`, `data/synthetic_shuffle.py`, `models/synthetic.py`, `storage/synthetic.py`, `api/synthetic.py` | Synthetic symbols (ADR 0031 to 0034): definitions in `app.db` (a union by `kind`: a lab scenario, a dwelling price index, a parametric symbol's statistics, or a shuffled copy of a market symbol), attached to the `Universe` (`with_extra`) so every `resolve` sees them; hourly bars aggregating to each kind's daily bars; a dwelling symbol reads its index from `MacroService`; `synthetic_returns.py` draws a parametric symbol's daily returns (five families, AR(1), GARCH(1,1), compensated jumps, exact mode) and its preview; `synthetic_shuffle.py` permutes a market symbol's blocks of daily bars (its source read through `BarService`) and measures both paths' sequences |
 | `data/cache/` | `BarCache` (SQLite), coverage bookkeeping (what was requested, when, from which provider) |
 | `data/` (`bar_service.py`, `resample.py`, `sessions.py`, `validate.py`, `adjust.py`, `ratelimit.py`, `universe.py`) | Orchestration: cache → provider → validate; per request: truncate(`until`) → adjust → resample (session-anchored for intraday, `sessions.py`) → transform → window(`before`, `limit`) |
@@ -191,7 +191,7 @@ turned into `frontend/src/api/schema.ts` (`scripts/gen-api.ps1`); tests fail whe
 |---|---|---|---|
 | `GET /health` | — | `{status:"ok", version, offline, providers:[{id, enabled}]}` | R0 |
 | `GET /symbols` | `query?`, `group?` | `[{symbol, display, name, exchange, type: "index"\|"etf"\|"stock"\|"future"\|"forex"\|"synthetic", group, timezone, currency, has_volume, decimals, session_start}]` | R1 |
-| `GET /bars` | `symbol`, `interval` (`1m`\|`2m`\|`5m`\|`15m`\|`30m`\|`90m`\|`1h`\|`4h`\|`1D`\|`1W`\|`1M`), `start?`, `end?`, `limit?` (default 5000, from the end), `before?` (epoch seconds, exclusive: only bars starting earlier; paging cursor), `adjusted=true`, `transform=none`\|`heikin_ashi`, `until?` | `{symbol, interval, adjusted, transform, timezone, bars:[{time, open, high, low, close, volume}], has_more_before, source, stale, warnings, history_start, provider_window_days}` (`history_start`: UTC seconds of the oldest bar that exists; `provider_window_days`: intraday only, the days the provider keeps); intraday `time` is UTC epoch seconds, daily+ `'YYYY-MM-DD'`; for intraday `start`/`end`/`until` select whole sessions | R1 (1h/4h R1b, `before`/`transform` R2b, minutes and depth 2026-11-26) |
+| `GET /bars` | `symbol`, `interval` (`1m`\|`2m`\|`5m`\|`15m`\|`30m`\|`90m`\|`1h`\|`4h`\|`1D`\|`1W`\|`1M`), `start?`, `end?`, `limit?` (default 5000, from the end), `before?` (epoch seconds, exclusive: only bars starting earlier; paging cursor), `adjusted=true`, `transform=none`\|`heikin_ashi`, `until?` | `{symbol, interval, adjusted, transform, timezone, bars:[{time, open, high, low, close, volume}], has_more_before, source, stale, warnings, history_start, provider_window_days, provisional_from}` (`history_start`: UTC seconds of the oldest bar that exists; `provider_window_days`: intraday only, the days the provider keeps; `provisional_from`: the first bar drawn faded, ADR 0042); intraday `time` is UTC epoch seconds, daily+ `'YYYY-MM-DD'`; for intraday `start`/`end`/`until` select whole sessions | R1 (1h/4h R1b, `before`/`transform` R2b, minutes and depth 2026-11-26) |
 | `GET /quotes` | `symbols=AAPL,NVDA,...` | `[{symbol, time, last, change, change_pct, stale, error, spark, day_low, day_high, low_52w, high_52w}]` from the unadjusted daily bars (`spark` = last 20 closes; 52-week range = 365 days up to the last bar); per-symbol `error` instead of failing the request | R1a, U1b |
 | `GET /indicators` | — | Registry metadata list (schema §5) | R3 |
 | `POST /indicators/compute` | `{symbol, interval, id, params, start?, end?, until?, adjusted, transform}` (`start`/`end` = epoch seconds of bar starts, inclusive) | `{id, version, params (resolved), time:[t], outputs:{<name>:[value\|null]}, warmup, lookback, display_shift}` — column arrays aligned with `time`; `null` = warm-up/NaN. A `markers` output holds `+1` (up) / `-1` (down) / `null` for MA Cross, the pivot price / `null` for Pivots. `display_shift` = bars the chart draws the outputs to the left of their bar (Pivots: `right`). `warmup` = first valid bar of the output that starts **last** (a composite's faster outputs start earlier); `lookback` = `total_lookback` (incl. offset). Cross-parameter errors (e.g. KAMA `fast > slow`, HMA length 1) are 422 `invalid_params` | R3 |
@@ -424,6 +424,12 @@ A shared `check_no_lookahead(spec, bars, k)` helper (`tests/golden/harness.py`) 
   downloaded again and replaces the cache; intraday bars older than the download are kept, rescaled to the new
   adjustment. `python -m app.data.collect` (`scripts/collect-intraday.ps1`, scheduled by `install-collector.ps1`)
   refreshes 1m, 5m and 1h of every watchlist symbol once a day so minute history has no gaps.
+- **Alpaca series** (ADR 0042, with `alpaca` in `DATA_PROVIDERS`): US stocks and ETFs take 1m, 5m and 1h from Alpaca's
+  SIP (1h built from 30Min, regular hours only, bars that ended 16 minutes ago at the latest). An intraday series is
+  refreshed only by the provider that filled it; Alpaca replaces a Yahoo-collected series on its first refresh. The
+  first download is 60 days of 1m, a year of 5m and 1h since 2016; scrolling back downloads older chunks to 2016
+  (`collect --backfill` ahead of time). During the session `/bars` appends Yahoo's newest bars, unstored, and marks
+  them with `provisional_from` (drawn faded).
 - **Throttling**: each provider owns a token bucket (Yahoo `TokenBucket(rate=2.0, capacity=4)`: 2 req/s, burst 4;
   Tiingo 50/h, burst 10) + exponential backoff with full jitter on rate limiting (`retry_with_backoff`, base 2 s, max
   60 s, 3 tries per fetch) + a circuit breaker per provider (skipped for 10 min after 2 consecutive failures; the next

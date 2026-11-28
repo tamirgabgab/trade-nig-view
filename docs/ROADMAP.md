@@ -540,7 +540,7 @@ approval of an amendment to CLAUDE.md §10 ("no broker APIs or credentials") bef
 - [x] A0 — the safety rule and its hosts test, settings, the full probe (bars, trades, quotes, snapshots; the
   streams moved to A3), local recordings (ADR 0040). The first probe (2026-11-28) showed SIP history on the free
   paper account
-- [ ] A1 — 1m/5m/1h bars from SIP since 2016, one source per series (no splice into Yahoo's bars), the newest 15
+- [x] A1 (ADR 0042) — 1m/5m/1h bars from SIP since 2016, one source per series (no splice into Yahoo's bars), the newest 15
   minutes as a provisional tail, backfill, a scoreboard against Yahoo
 - [ ] A2 — SIP trades and quotes: bars to the second (1s–30s, on demand by day), the spread
 - [ ] A3 — live: the IEX stream (30 symbols), snapshots for the rest of the watchlist, the SIP catch-up that replaces

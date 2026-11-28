@@ -72,6 +72,7 @@ describe('ChartArea', () => {
     expect(call?.options).toEqual({
       decimals: 2,
       hasVolume: true,
+      provisionalFrom: null,
       resetView: true,
       timeZone: 'Asia/Jerusalem',
     });

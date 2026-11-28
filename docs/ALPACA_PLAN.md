@@ -1,6 +1,6 @@
 # Phase A — Market data from Alpaca (plan)
 
-- Status: **in progress.** A0 done (2026-11-28, ADR 0040); A1 next.
+- Status: **in progress.** A0 (ADR 0040) and A1 (ADR 0042) done 2026-11-28; A2 next.
 - Rounds: A0 (gate) → A1 → A2 → A3 → A4. Sizes: A0 S, A1 M, A2 L, A3 L, A4 M.
 
 ## Goal
@@ -175,6 +175,9 @@ always SIP), the stream checks moved to A3, and the recordings stay on the user'
 - **Exit:** whether `delayed_sip` streams on Basic (it decides A3's catch-up), and the user's go for A1.
 
 ### A1 — Minute and hour bars from SIP, ten years back (M)
+**Done 2026-11-28 (ADR 0042).** The probe's second run settled the open points: 1h is built from `30Min` (the `1Hour`
+bars start on the clock hour), every request ends 16 minutes ago and keeps only bars that ended by then, and the
+half day is cut at its early close. The user chose to drop the Yahoo-collected bars on the switch.
 - `providers/alpaca.py`: bars for `1m`, `5m`, `1h` on `sip` by pages of 10,000 (ten years of one symbol's 1m bars:
   ~100 calls for the regular hours, two to three times that with the extended hours cut afterwards; one to a few
   minutes at 200/min), regular hours only (09:30–16:00 New York, half days included), `adjustment=split`;
