@@ -155,7 +155,7 @@ own demo and approval:
   of the symbol (K3) for a luck check. A summary from the numbers by a fixed template (reproducible, never
   promises), plus an optional explanation in words from Claude. A warning that B4 does the full walk-forward. Save
   and reopen.
-- **C3 — The Research area and Ideas (M).** In the tab: a goal in free text, a list of Ideas (each with its rules in
+- **C3 — The Research area and Ideas (M).** ✅ done 2026-11-28 (ADR 0042). In the tab: a goal in free text, a list of Ideas (each with its rules in
   words, the results on the held-out last 30 % of the history, the risks, how many variations were tried), and Run,
   Research deeper, Save, Show on chart. Ideas are stored (`DocumentStore("ideas")`). The first source: Claude
   proposes 3 to 5 variations of the strategy at hand, each backtested and researched as in C2. The rule that cannot
@@ -301,4 +301,14 @@ closes from the exchange calendar (B3), which removes B1's guess at the next ope
 6. Costs: 0, the backtest's cost, twice and four times it.
 7. A research is saved in a list of its own (with a copy of its strategy and settings), the list C3 builds on.
 8. The Day profile (minute bars) skips the luck check with a note: the shuffled copies are daily.
+
+## The user's answers before C3 (2026-11-28)
+1. Claude sees the in-sample results only (the first 70 %); the out-of-sample results are never sent to it.
+2. Every idea is saved at once, and counted (failed and deleted ones too).
+3. Ideas are rules only (no Python), and may be new strategies, not only variations of the one in the tab.
+4. Research deeper runs on the in-sample bars only (`until` the day before the split).
+5. The user picks 3, 4 or 5 ideas a request (3 by default).
+6. A fixed 70/30 split of the bars of the chosen range (or of the whole history); its dates are shown.
+7. An idea's words (why, risks) are in the goal's language; metric names stay English.
+8. The count of ideas tried is grouped by goal and symbol, across sessions; deleted ideas stay counted.
 

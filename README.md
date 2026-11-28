@@ -6,7 +6,8 @@ trading agent can plug in later.
 
 > **Status (2026-11-28):** Phases 1–3 are complete and the Phase-1 review is done; **Phase 4 (backtesting) has
 > started** ([docs/PHASE4_PLAN.md](docs/PHASE4_PLAN.md)): B0, the trader profiles, strategies and their signals; B1,
-> the backtest engine; C0, calendar rules and the rule editor; C1, a strategy described in words to Claude; C2, research in depth on a backtest.
+> the backtest engine; C0, calendar rules and the rule editor; C1, a strategy described in words to Claude; C2, research in depth on a backtest; C3, the Research area with
+> Claude's ideas tested on a held-out 30 %.
 > - **Charting:** candles and other chart types, 35 indicators (each verified like a DUT against scalar golden
 >   models, TA-Lib and property tests incl. no lookahead), 20+ drawing tools (lines, Fib, channels, measuring and
 >   statistics tools, the trade plan, patterns, icons), market structure, compare, layouts, undo/redo, bar replay.
@@ -80,6 +81,7 @@ The screenshot uses the synthetic end-to-end fixtures; real data comes from Yaho
 | Calendar rules and the rule editor (Phase 4, C0; ADR 0038): a Calendar indicator (weekday, day, month, the time of day in exchange time, the trading day of the month from its start and its end) on the exchange's trading calendar with its holidays (NYSE; TASE by its weekdays), conditions "=" and "is one of", a rule editor in the Strategy tab (rows of price, indicator or number; and / or groups; long and short; weekdays and months by name), and calendar rules filled at their own bar's open or close ("buy Monday at the open, sell Wednesday at the close") | ✅ Done |
 | A strategy described in words (Phase 4, C1; ADR 0039): write it in Hebrew or English in the Strategy tab, Claude (Opus 5.5, Sonnet 5.5 or Haiku 5.5, at the effort you choose) answers with the rules, what it understood, its assumptions and open questions, and the symbol and dates to run on; an answer that fails the app's checks is sent back once, a correction continues the conversation, and each answer shows its tokens and estimated cost. Nothing runs until you take the strategy and press Run backtest; a Python file Claude proposes is saved only after you read it. Needs `ANTHROPIC_API_KEY` in `.env` | ✅ Done |
 | Research in depth (Phase 4, C2; ADR 0041): after a backtest, one click runs the strategy by year, at no cost and at two and four times its cost (with the cost where the profit is gone), with each of its numbers moved by 10 %, 25 % and 50 % (every variation counted), on the other symbols of the open watchlist (cached bars only), by the market regime when entering, and against 50 shuffled copies of the symbol (a luck check drawn as a histogram); a summary in fixed sentences that never promises, Claude's reading in words on request, and research saved to reopen | ✅ Done |
+| Research area and Ideas (Phase 4, C3; ADR 0042): a goal in your own words; Claude proposes 3 to 5 rules ideas from the results of the first 70 % of the bars only (never the symbol, the dates or the rest); each idea is tested on the last 30 % too, against buy-and-hold, with warnings when it fades; every idea is saved and counted by goal and symbol (failed and deleted ones too); show one on the chart or research it in sample | ✅ Done |
 | Results charts, the full cost and sizing models, honest evaluation, portfolio, final models per profile (Phase 4, B2–B7), paper agent (Phase 5) | 🗺️ Roadmap |
 
 ## Quick start
@@ -195,7 +197,8 @@ Respect each provider's terms. Do not redistribute downloaded data.
 
 **Claude (Anthropic API, optional key):** only when you press Translate (or Explain in words, for a research) in the Strategy tab, your text (or the research's numbers), the
 conversation so far, the app's indicator, profile and symbol lists and the chart's symbol are sent to Anthropic under
-your API key's terms. No bars are sent, and the key stays in the backend (it goes only in that request's header).
+your API key's terms. Propose ideas sends your goal, the profile, the strategy in the tab and the in-sample results
+(never the symbol, the dates or the out-of-sample results). No bars are sent, and the key stays in the backend (it goes only in that request's header).
 
 ## Disclaimer
 

@@ -46,3 +46,4 @@ rewritten after acceptance — supersede with a new ADR instead.
 | [0039](0039-claude-strategy-assistant.md) | Claude turns a described strategy into rules (C1) | Accepted |
 | [0040](0040-alpaca-market-data.md) | Alpaca's market data, data only: the section 10 amendment, keys, probe and recordings (A0) | Accepted |
 | [0041](0041-research-in-depth.md) | Research in depth on a backtest (C2) | Accepted |
+| [0042](0042-research-area-and-ideas.md) | The Research area and Ideas: Claude's ideas on a 70/30 hold-out (C3) | Accepted |
