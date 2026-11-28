@@ -37,7 +37,7 @@ def compute(frame: BarFrame, params: Params) -> dict[str, FloatArray]:
     days = frame.time // SECONDS_PER_DAY if frame.session is None else frame.session
     months = days.astype("datetime64[D]").astype("datetime64[M]")
     first_day = months.astype("datetime64[D]").astype(np.int64)
-    next_first = (months + 1).astype("datetime64[D]").astype(np.int64)
+    next_first = (months + np.timedelta64(1, "M")).astype("datetime64[D]").astype(np.int64)
     if frame.session is None:  # daily and longer bars have no time of day
         hour = minute = np.full(len(frame), np.nan)
     else:
