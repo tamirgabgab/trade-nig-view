@@ -26,20 +26,12 @@ from app.data.universe import Universe
 from app.indicators.registry import ParamValue
 from app.models.bars import Interval
 
-from .claude import (
-    ClaudeAnswerError,
-    ClaudeChoice,
-    Tally,
-    Turn,
-    Usage,
-    call,
-    text_of,
-)
+from .claude import ClaudeChoice, Turn, Usage, checked
 from .prompt import guide, symbols
 
 if TYPE_CHECKING:
     import anthropic
-    from anthropic.types.beta import BetaMessage, BetaTextBlockParam
+    from anthropic.types.beta import BetaTextBlockParam
 
 
 class ParamPair(BaseModel):
@@ -227,32 +219,9 @@ def translate(
         {"type": "text", "text": prompt, "cache_control": {"type": "ephemeral"}}
     ]
     turns = [*body.history, Turn(role="user", text=_context(body, universe, today))]
-    tally = Tally()
-
-    def ask(convo: list[Turn]) -> tuple[BetaMessage, str]:
-        message = call(client, body.model, body.effort, system, convo, draft_schema())
-        tally.add(message)
-        return message, text_of(message)
-
-    message, text = ask(turns)
-    try:
-        translation = _accept(text, universe)
-    except ValueError as first:
-        repair = (
-            f"The app rejected this answer:\n{str(first)[:4_000]}\n\n"
-            "Answer again with the whole corrected JSON."
-        )
-        message, text = ask(
-            [*turns, Turn(role="assistant", text=text), Turn(role="user", text=repair)]
-        )
-        try:
-            translation = _accept(text, universe)
-        except ValueError as second:
-            raise ClaudeAnswerError(
-                f"Claude's answer failed the app's checks twice: {str(second)[:2_000]}"
-            ) from None
+    translation, text, usage = checked(
+        client, body, system, turns, draft_schema(), lambda text, _last: _accept(text, universe)
+    )
     return TranslateResponse(
-        translation=translation,
-        history=[*turns, Turn(role="assistant", text=text)],
-        usage=tally.usage(message.model),
+        translation=translation, history=[*turns, Turn(role="assistant", text=text)], usage=usage
     )

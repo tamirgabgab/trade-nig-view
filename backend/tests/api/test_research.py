@@ -1,4 +1,4 @@
-"""``/api/research`` (C2, ADR 0040) on the synthetic e2e universe: the research around a backtest,
+"""``/api/research`` (C2, ADR 0041) on the synthetic e2e universe: the research around a backtest,
 the watchlist from cached bars only, saving and reopening, and Claude's explanation (a mocked
 transport, no network)."""
 

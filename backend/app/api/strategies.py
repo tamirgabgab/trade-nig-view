@@ -257,11 +257,16 @@ def signals_of(strategy: Strategy, source: IndicatorSource, files: PythonStrateg
     return python_signals(files.load(strategy.module), strategy.params, source)
 
 
-def evaluate(body: SignalsRequest, service: BarService, files: PythonStrategies) -> Evaluated:
-    """The signals of ``body.strategy`` on ``body.symbol`` (shared with ``/backtest``)."""
-    strategy = body.strategy
-    profile = PROFILES[strategy.profile]
-    interval = body.interval or profile.decision_intervals[0]
+def source_of(
+    symbol: str,
+    profile: TraderProfile,
+    interval: Interval | None,
+    until: date | None,
+    service: BarService,
+) -> tuple[BarsResult, IndicatorSource]:
+    """``profile``'s decision bars of ``symbol`` (``interval``, null: the profile's first) up to
+    ``until``, and the indicator source on them."""
+    interval = interval or profile.decision_intervals[0]
     if interval not in profile.decision_intervals:
         allowed = ", ".join(profile.decision_intervals)
         raise InvalidStrategyError(
@@ -272,14 +277,20 @@ def evaluate(body: SignalsRequest, service: BarService, files: PythonStrategies)
     context = profile.context_for(interval)
 
     def bars(iv: Interval) -> BarsResult:
-        return service.get_bars(body.symbol, iv, until=body.until, limit=HISTORY_LIMIT)
+        return service.get_bars(symbol, iv, until=until, limit=HISTORY_LIMIT)
 
     result = bars(interval)
-
-    source = IndicatorSource(
+    return result, IndicatorSource(
         result.frame, interval, lambda iv: bars(iv).frame, context, result.symbol
     )
-    return Evaluated(result, interval, profile, signals_of(strategy, source, files), source)
+
+
+def evaluate(body: SignalsRequest, service: BarService, files: PythonStrategies) -> Evaluated:
+    """The signals of ``body.strategy`` on ``body.symbol`` (shared with ``/backtest``)."""
+    profile = PROFILES[body.strategy.profile]
+    bars, source = source_of(body.symbol, profile, body.interval, body.until, service)
+    signals = signals_of(body.strategy, source, files)
+    return Evaluated(bars, source.interval, profile, signals, source)
 
 
 def bar_times(times: IntArray, interval: Interval) -> Times:

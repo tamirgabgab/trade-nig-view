@@ -87,16 +87,18 @@ def trade(
         fills=fills_of(strategy),
         hindsight=hindsight,
     )
-    years = float(frame.time[-1] - frame.time[start]) / YEAR_SECONDS
+    years = _years(frame, start)
     metrics = compute(result.equity, result.trades, result.in_market, years, market.bars_per_year)
     return Traded(result, metrics, market, max_trades, years)
 
 
-def hold(
-    frame: BarFrame, start: int, settings: Settings, run: Traded
-) -> tuple[FloatArray, Metrics]:
-    """Buy-and-hold over ``run``'s bars: bought at the first open, sold at the last close, a fill's
-    cost on each side; its equity and its metrics (one trade)."""
+def _years(frame: BarFrame, start: int) -> float:
+    return float(frame.time[-1] - frame.time[start]) / YEAR_SECONDS
+
+
+def hold(frame: BarFrame, start: int, settings: Settings) -> tuple[FloatArray, Metrics]:
+    """Buy-and-hold over the bars from ``start``: bought at the first open, sold at the last close,
+    a fill's cost on each side; its equity and its metrics (one trade)."""
     equity = buy_and_hold(frame.open[start:], frame.close[start:], settings.capital, settings.cost)
     held = Trade(
         side=1,
@@ -113,4 +115,6 @@ def hold(
         mfe=float(frame.high[start:].max() / frame.open[start] - 1),
     )
     in_market = np.ones(len(equity), dtype=np.bool_)
-    return equity, compute(equity, [held], in_market, run.years, run.market.bars_per_year)
+    years = _years(frame, start)
+    per_year = (len(frame) - start - 1) / years if years > 0 else float("nan")  # as build_market
+    return equity, compute(equity, [held], in_market, years, per_year)
