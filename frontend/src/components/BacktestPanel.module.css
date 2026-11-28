@@ -20,27 +20,6 @@
   gap: var(--space-1);
 }
 
-.tab {
-  margin-bottom: -1px;
-  padding: var(--space-2);
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: transparent;
-  color: var(--color-text-muted);
-  font: inherit;
-  cursor: pointer;
-}
-
-.tab:hover {
-  color: var(--color-text);
-}
-
-.tab[aria-selected='true'] {
-  border-bottom-color: var(--color-accent);
-  color: var(--color-text-strong);
-}
-
-.tab:focus-visible,
 .close:focus-visible,
 .pick:focus-visible {
   outline: 2px solid var(--color-focus);

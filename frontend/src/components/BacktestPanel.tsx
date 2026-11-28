@@ -13,6 +13,7 @@ import f from './ForecastPanel.module.css';
 import { MetricsTable } from './MetricsTable.tsx';
 import { MonthlyReturns } from './MonthlyReturns.tsx';
 import { ResizeHandle } from './ResizeHandle.tsx';
+import tabStyles from './SettingsDialog.module.css';
 import { TradeStatsTable } from './TradeStatsTable.tsx';
 import { TradesTable } from './TradesTable.tsx';
 import { useDisplayTimeZone } from './useDisplayTimeZone.ts';
@@ -73,7 +74,7 @@ export function BacktestPanel({ className }: { className?: string | undefined })
               id={`results-tab-${id}`}
               aria-selected={tab === id}
               aria-controls="results-body"
-              className={styles.tab}
+              className={tabStyles.tab}
               onClick={() => {
                 setTab(id);
               }}

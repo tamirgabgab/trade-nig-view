@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { apiPost, fieldsOf, isRecord, type Schemas } from './client.ts';
-import type { Strategy } from './strategies.ts';
+import { list, type Strategy } from './strategies.ts';
 
 /** A strategy run on the chart's symbol (P4 B1, ADR 0037; the results panel of B2). */
 
@@ -30,8 +30,6 @@ export interface BacktestResult {
   equity: number[];
   buyAndHoldEquity: number[];
 }
-
-const array = (v: unknown): unknown[] => (Array.isArray(v) ? (v as unknown[]) : []);
 
 const num = (v: unknown) => (typeof v === 'number' ? v : Number.NaN);
 const numOrNull = (v: unknown) => (typeof v === 'number' ? v : null);
@@ -94,11 +92,11 @@ export function parseBacktest(body: unknown): BacktestResult {
     },
     openAtEnd: f('open_at_end') === true,
     sides: sides as unknown as Sides,
-    months: array(f('months')) as MonthRow[],
-    trades: array(f('trades')) as BacktestTrade[],
-    time: array(f('time')) as (string | number)[],
-    equity: array(f('equity')).map(num),
-    buyAndHoldEquity: array(f('buy_and_hold_equity')).map(num),
+    months: list(f('months')) as MonthRow[],
+    trades: list(f('trades')) as BacktestTrade[],
+    time: list(f('time')) as (string | number)[],
+    equity: list(f('equity')).map(num),
+    buyAndHoldEquity: list(f('buy_and_hold_equity')).map(num),
   };
 }
 
