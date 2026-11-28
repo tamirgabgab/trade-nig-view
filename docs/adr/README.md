@@ -42,3 +42,4 @@ rewritten after acceptance — supersede with a new ADR instead.
 | [0035](0035-open-completions.md) | The open completions of Phases H and J (K4) | Accepted |
 | [0036](0036-strategy-model-and-signals.md) | Trader profiles, the strategy model and causal signals (B0) | Accepted |
 | [0037](0037-backtest-engine.md) | The backtest engine: fills, exits, decisions and metrics (B1) | Accepted |
+| [0038](0038-calendar-and-same-bar-fills.md) | The calendar indicator, `eq` and `in`, same-bar fills and the rule editor (C0) | Accepted |

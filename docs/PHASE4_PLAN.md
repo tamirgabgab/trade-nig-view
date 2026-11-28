@@ -129,7 +129,7 @@ way, for the user to decide. Phase A ([ALPACA_PLAN.md](ALPACA_PLAN.md), planned 
 All work with strategies happens in the Strategy tab, without code and without the chat. Four rounds, each with its
 own demo and approval:
 
-- **C0 — Calendar rules and the rule editor (L, no language model).**
+- **C0 — Calendar rules and the rule editor (L, no language model).** ✅ done 2026-11-28 (ADR 0038)
   - A `calendar` indicator in the registry: weekday, day of the month, month, hour and minute (intraday, exchange
     time), the trading day of the month from its start and from its end (first and last trading day). Trading days
     from the exchange calendar (`exchange_calendars`: NYSE holidays and early closes, published in advance, so not
