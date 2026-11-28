@@ -1580,7 +1580,7 @@ export interface components {
              * Op
              * @enum {string}
              */
-            op: "lt" | "gt" | "crosses_above" | "crosses_below";
+            op: "lt" | "gt" | "crosses_above" | "crosses_below" | "eq" | "in";
             right: components["schemas"]["Operand"];
         };
         /**
@@ -3532,7 +3532,8 @@ export interface components {
         };
         /**
          * Operand
-         * @description Exactly one of ``{indicator, output}``, ``{price}`` or ``{value}``.
+         * @description Exactly one of ``{indicator, output}``, ``{price}``, ``{value}`` or ``{values}`` (the
+         *     right side of ``in`` only).
          */
         Operand: {
             /**
@@ -3549,6 +3550,11 @@ export interface components {
             price?: ("open" | "high" | "low" | "close") | null;
             /** Value */
             value?: number | null;
+            /**
+             * Values
+             * @description The set of `in`
+             */
+            values?: number[] | null;
             /**
              * Ago
              * @description Bars back (the series k bars earlier)
@@ -5166,6 +5172,20 @@ export interface components {
              * @description OR of AND-groups
              */
             exit?: components["schemas"]["Condition"][][];
+            /**
+             * Entry Fill
+             * @description open or close of the bar: calendar rules only
+             * @default next_open
+             * @enum {string}
+             */
+            entry_fill: "next_open" | "open" | "close";
+            /**
+             * Exit Fill
+             * @description open or close of the bar: calendar rules only
+             * @default next_open
+             * @enum {string}
+             */
+            exit_fill: "next_open" | "open" | "close";
         };
         /** SignalsRequest */
         SignalsRequest: {

@@ -9,7 +9,7 @@ from __future__ import annotations
 import math
 from typing import Any
 
-from app.backtest.engine import Market, Settings
+from app.backtest.engine import Fills, Market, Settings
 from app.backtest.signals import Signals
 from app.backtest.strategy import Exits, Level
 
@@ -52,8 +52,15 @@ def golden_run(  # noqa: PLR0912, PLR0915 - a model is one long, plain loop
     settings: Settings,
     start: int = 0,
     *,
+    fills: Fills | None = None,
     hindsight: bool = False,
 ) -> dict[str, Any]:
+    mode = fills or Fills()
+
+    def fires(name: str, t: int, when: str) -> bool:
+        """Signal ``name`` fires at bar ``t`` and fills ``when`` (next_open, open or close)."""
+        return bool(getattr(signals, name)[t]) and getattr(mode, name) == when
+
     f = market.frame
     opens, highs, lows, closes = (
         f.open.tolist(),
@@ -139,6 +146,23 @@ def golden_run(  # noqa: PLR0912, PLR0915 - a model is one long, plain loop
         key = int(market.period[t])
         per_period[key] = per_period.get(key, 0) + 1
 
+    def same_bar(t: int, when: str, price: float, count_bar: bool, late: bool) -> None:
+        """Calendar rules filling at this bar's open or close: the exit, then (flat) the entry."""
+        if st["pos"] is not None:
+            exit_name = "long_exit" if st["pos"]["side"] == 1 else "short_exit"
+            if fires(exit_name, t, when):
+                finish(t, price, "exit", count_bar)
+        if st["pos"] is None and st["cash"] > 0 and not late:
+            le, se = fires("long_entry", t, when), fires("short_entry", t, when)
+            if le and se:
+                counts["conflicts"] += 1
+                counts["c_none"] += 1
+            elif le or se:
+                if per_period.get(int(market.period[t]), 0) >= max_trades:
+                    counts["skipped"] += 1
+                else:
+                    enter(t, 1 if le else -1, price)
+
     for t in range(start, n):
         # 1. A new session (Day): what is held closes at its open, and no order carries over.
         if bool(market.session_open[t]):
@@ -156,6 +180,9 @@ def golden_run(  # noqa: PLR0912, PLR0915 - a model is one long, plain loop
                     counts["skipped"] += 1
                 else:
                     enter(t, new_side, opens[t])
+        # 2b. Calendar rules that fill at this open (not in the Day profile's last minutes).
+        late = t > 0 and bool(market.no_entry[t - 1]) and not bool(market.session_open[t])
+        same_bar(t, "open", opens[t], False, late)
         # 3. Stops and targets inside the bar.
         if st["pos"] is not None:
             held_now = True
@@ -199,6 +226,8 @@ def golden_run(  # noqa: PLR0912, PLR0915 - a model is one long, plain loop
                     p["trail"] = min(p["trail"], lows[t] + p["trail_d"])
             if bool(market.session_end[t]):
                 finish(t, closes[t], "session", True)
+        # 4b. Calendar rules that fill at this close.
+        same_bar(t, "close", closes[t], True, bool(market.no_entry[t]))
         # 5. Mark to market.
         if st["pos"] is None:
             value = st["cash"]
@@ -221,14 +250,14 @@ def golden_run(  # noqa: PLR0912, PLR0915 - a model is one long, plain loop
             break
         if t == n - 1:
             break
-        # 6. Decisions at the close.
-        le, se = bool(signals.long_entry[t]), bool(signals.short_entry[t])
+        # 6. Decisions at the close (the signals that fill at the next open).
+        le, se = fires("long_entry", t, "next_open"), fires("short_entry", t, "next_open")
         if st["pos"] is not None:
             p = st["pos"]
             if p["side"] == 1:
-                own, opposite = bool(signals.long_exit[t]), se and not le
+                own, opposite = fires("long_exit", t, "next_open"), se and not le
             else:
-                own, opposite = bool(signals.short_exit[t]), le and not se
+                own, opposite = fires("short_exit", t, "next_open"), le and not se
             timed = exits.time_stop_bars is not None and (t - p["at"] + 1) >= exits.time_stop_bars
             if own or timed:
                 why = "exit" if own else "time"

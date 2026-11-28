@@ -10,16 +10,17 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from app.analysis.synthetic import Scenario, synthetic_bars
-from app.backtest.engine import Market, Settings, run
+from app.backtest.engine import Fills, Market, Settings, run
 from app.backtest.market import cap_periods
 from app.backtest.signals import Signals
-from app.backtest.strategy import Exits, Level
+from app.backtest.strategy import Exits, Fill, Level
 from app.indicators.catalog import get_spec
 from app.models.bars import Interval
 from tests.golden.backtest_model import golden_run
 
 RTOL, ATOL = 1e-9, 1e-12
 
+FILLS: st.SearchStrategy[Fill] = st.sampled_from(["next_open", "next_open", "open", "close"])
 levels = st.one_of(
     st.none(),
     st.builds(Level, kind=st.just("percent"), value=st.floats(0.5, 15)),
@@ -63,6 +64,7 @@ def cases(draw: st.DrawFn) -> dict[str, object]:
             reversal_window=draw(st.integers(1, 30)),
         ),
         "start": draw(st.integers(0, 20)),
+        "fills": Fills(draw(FILLS), draw(FILLS), draw(FILLS), draw(FILLS)),
         "hindsight": draw(st.booleans()),
     }
 

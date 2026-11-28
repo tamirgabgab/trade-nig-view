@@ -11,7 +11,12 @@ Two kinds share one document (stored in ``DocumentStore("strategies")``):
   Filters (the same shape) gate the entries of both sides; exits are not filtered.
 * ``python``: a file in ``strategies/`` (``app.backtest.python_loader``) with its parameters.
 
-Both sides always exist (the user, 2026-11-28); either may be left without entries. The exits
+Both sides always exist (the user, 2026-11-28); either may be left without entries.
+
+**Fills** (C0, ADR 0038): a side's entries and its exits fill at the next open (``next_open``, the
+default) or, for rules on the calendar only, at the ``open`` or the ``close`` of the bar the rule
+holds on: the calendar is known before the bar starts, a price or any other indicator only at its
+close. For entries, the filters must be on the calendar too. The exits
 (stop, target, trailing stop, time stop, the opposite signal) and the trade cap are stored and
 validated here and executed by the engine (B1).
 """
@@ -31,6 +36,9 @@ from app.models.bars import Interval
 from .profiles import PROFILES, ProfileId
 
 ConditionGroup = Annotated[list[Condition], Field(min_length=1, max_length=8)]
+Fill = Literal["next_open", "open", "close"]
+#: The only indicator a same-bar fill may read: known before the bar starts.
+CALENDAR = "calendar"
 Groups = Annotated[list[ConditionGroup], Field(max_length=8)]
 
 
@@ -53,6 +61,12 @@ class SideRules(BaseModel):
 
     entry: Groups = Field(default_factory=list[list[Condition]], description="OR of AND-groups")
     exit: Groups = Field(default_factory=list[list[Condition]], description="OR of AND-groups")
+    entry_fill: Fill = Field(
+        default="next_open", description="open or close of the bar: calendar rules only"
+    )
+    exit_fill: Fill = Field(
+        default="next_open", description="open or close of the bar: calendar rules only"
+    )
 
 
 class Level(BaseModel):
@@ -117,6 +131,13 @@ class RulesStrategy(_Common):
             except ChartLabError as e:
                 raise ValueError(f"indicators[{i}]: {e.detail}") from None
             outputs.append([o.name for o in spec.outputs])
+        ids = [ind.id for ind in self.indicators]
+        for name, side in (("long", self.long), ("short", self.short)):
+            if side.entry_fill != "next_open":
+                _calendar_only(side.entry, ids, f"{name}.entry", side.entry_fill)
+                _calendar_only(self.filters, ids, "filters", side.entry_fill)
+            if side.exit_fill != "next_open":
+                _calendar_only(side.exit, ids, f"{name}.exit", side.exit_fill)
         for where, groups in (
             ("long.entry", self.long.entry),
             ("long.exit", self.long.exit),
@@ -129,6 +150,23 @@ class RulesStrategy(_Common):
                     for side, op in (("left", cond.left), ("right", cond.right)):
                         _check_operand(op, outputs, f"{where}[{g}][{c}].{side}")
         return self
+
+
+def _calendar_only(groups: Groups, ids: list[str], where: str, fill: str) -> None:
+    """A fill at the bar's open or close needs rules known before the bar: calendar or numbers."""
+    for g, group in enumerate(groups):
+        for c, cond in enumerate(group):
+            for side, op in (("left", cond.left), ("right", cond.right)):
+                if op.price is not None or (
+                    op.indicator is not None
+                    and op.indicator < len(ids)
+                    and ids[op.indicator] != CALENDAR
+                ):
+                    raise ValueError(
+                        f"{where}[{g}][{c}].{side}: a fill at the bar's {fill} needs rules on the "
+                        "calendar only (a price or another indicator is known at the close: use "
+                        "next_open)"
+                    )
 
 
 def _check_operand(op: Operand, outputs: list[list[str]], where: str) -> None:

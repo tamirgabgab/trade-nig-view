@@ -221,3 +221,46 @@ def test_the_examples_are_valid_position_strategies() -> None:
         assert s.profile is ProfileId.POSITION
         assert s.long.entry
         assert s.short.entry
+
+
+_WEEKDAY = {"indicator": 0, "output": "weekday"}
+_CAL_IN = [{"left": _WEEKDAY, "op": "in", "right": {"values": [1]}}]
+_SMA1 = {"indicator": 1, "output": "ma"}
+
+
+def test_a_calendar_rule_may_fill_on_its_own_bar() -> None:
+    s = RulesStrategy.model_validate(
+        {
+            "profile": "position",
+            "indicators": [{"id": "calendar"}],
+            "long": {
+                "entry": [_CAL_IN],
+                "exit": [[{"left": _WEEKDAY, "op": "eq", "right": {"value": 3}}]],
+                "entry_fill": "open",
+                "exit_fill": "close",
+            },
+        }
+    )
+    assert (s.long.entry_fill, s.long.exit_fill, s.short.entry_fill) == (
+        "open",
+        "close",
+        "next_open",
+    )
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        # A price is known only at the close.
+        {"long": {"entry": [[_cond(_CLOSE, "gt", _value(1))]], "entry_fill": "close"}},
+        # Another indicator too.
+        {"indicators": [{"id": "calendar"}, {"id": "sma"}],
+         "long": {"entry": [_CAL_IN], "exit": [[_cond(_CLOSE, "lt", _SMA1)]], "exit_fill": "open"}},
+        # A filter gates the entries: it must be on the calendar too.
+        {"indicators": [{"id": "calendar"}], "long": {"entry": [_CAL_IN], "entry_fill": "open"},
+         "filters": [[_cond(_CLOSE, "gt", _value(1))]]},
+    ],
+)  # fmt: skip
+def test_a_same_bar_fill_needs_calendar_rules(body: dict[str, Any]) -> None:
+    with pytest.raises(ValidationError, match="calendar only"):
+        RulesStrategy.model_validate({"profile": "position", **body})

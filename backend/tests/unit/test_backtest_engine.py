@@ -9,7 +9,7 @@ from datetime import date
 import numpy as np
 import pytest
 
-from app.backtest.engine import Market, Settings, run
+from app.backtest.engine import Fills, Market, Settings, run
 from app.backtest.signals import Signals
 from app.backtest.strategy import Exits, Level
 from app.models.bars import BarFrame, date_to_ts
@@ -279,3 +279,51 @@ def test_the_hindsight_conflict_pays_a_round_trip() -> None:
         market(rows), sig, Exits(), 10, Settings(cost=0.0005, reversal_window=1), hindsight=True
     )
     assert r.decisions.conflict_none == 1
+
+
+def test_buy_monday_at_the_open_sell_wednesday_at_the_close() -> None:
+    # Mon 2024-01-08 .. Fri 01-12, Mon 01-15 .. Wed 01-17: open 10, 20, 30 ... close open + 1.
+    rows = [(10.0 * k, 10.0 * k + 2, 10.0 * k - 1, 10.0 * k + 1) for k in range(1, 9)]
+    m = market(rows)
+    sig = signals(8, long_entry=[0, 5], long_exit=[2, 7])  # the Mondays and the Wednesdays
+    fills = Fills(long_entry="open", long_exit="close")
+    r = run(m, sig, Exits(), 10, Settings(cost=0), fills=fills)
+    assert [
+        (t.entry_index, t.entry_price, t.exit_index, t.exit_price, t.bars) for t in r.trades
+    ] == [
+        (0, 10, 2, 31, 3),
+        (5, 60, 7, 81, 3),
+    ]
+    assert r.in_market[3:5].tolist() == [False, False]  # flat on Thursday and Friday
+
+
+def test_an_entry_at_the_close_holds_from_the_next_bar() -> None:
+    m = market([flat(10), (10, 12, 9, 11), flat(12), flat(12)])
+    fills = Fills(long_entry="close")
+    r = run(
+        m, signals(4, long_entry=[1], long_exit=[2]), Exits(), 10, Settings(cost=0), fills=fills
+    )
+    ((t),) = r.trades
+    assert (t.entry_index, t.entry_price, t.exit_index, t.exit_price) == (1, 11, 3, 12)
+    assert (t.mae, t.mfe) == (0, pytest.approx(12 / 11 - 1))  # extremes start at the fill
+    assert r.in_market.tolist() == [False, False, True, False]  # out at bar 3's open
+
+
+def test_same_bar_entries_respect_the_day_profiles_last_minutes() -> None:
+    m = market([flat(10)] * 5, no_entry=[1, 2], session_open=[3])
+    sig = signals(5, long_entry=[2, 3])
+    # Bar 2 opens in the last minutes (bar 1 ended there); bar 3 starts a new session.
+    r = run(m, sig, Exits(), 10, Settings(cost=0), fills=Fills(long_entry="open"))
+    assert [t.entry_index for t in r.trades] == [3]
+    closing = run(
+        m, signals(5, long_entry=[1]), Exits(), 10, Settings(), fills=Fills(long_entry="close")
+    )
+    assert closing.trades == []  # a fill at bar 1's close is in its last minutes
+
+
+def test_same_bar_entries_on_both_sides_take_none() -> None:
+    m = market([flat(10)] * 3)
+    sig = signals(3, long_entry=[1], short_entry=[1])
+    r = run(m, sig, Exits(), 10, Settings(), fills=Fills(long_entry="open", short_entry="open"))
+    assert r.trades == []
+    assert (r.decisions.conflicts, r.decisions.conflict_none) == (1, 1)

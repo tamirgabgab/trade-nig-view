@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -104,3 +104,34 @@ def test_errors(api: TestClient, extra: dict[str, Any], status: int, code: str |
     assert response.status_code == status
     if code is not None:
         assert response.json()["code"] == code
+
+
+def test_monday_open_to_wednesday_close(api: TestClient) -> None:
+    weekday = {"indicator": 0, "output": "weekday"}
+    strategy = {
+        "kind": "rules",
+        "profile": "position",
+        "indicators": [{"id": "calendar"}],
+        "long": {
+            "entry": [[{"left": weekday, "op": "eq", "right": {"value": 1}}]],
+            "exit": [[{"left": weekday, "op": "eq", "right": {"value": 3}}]],
+            "entry_fill": "open",
+            "exit_fill": "close",
+        },
+        "max_trades": 10,
+    }
+    body = _run(api, strategy, start="2024-01-01", until="2024-12-31").json()
+    trades = body["trades"]
+    assert len(trades) > 40  # one a week, less holiday weeks
+    bars = api.get(
+        "/api/bars",
+        params={"symbol": "AAPL", "interval": "1D", "start": "2024-01-01", "end": "2024-12-31"},
+    ).json()["bars"]
+    by_day = {b["time"]: b for b in bars}
+    assert {t["reason"] for t in trades[:-1]} == {"exit"}  # the last may end with the data
+    for t in trades[:-1]:
+        entry, out = date.fromisoformat(t["entry_time"]), date.fromisoformat(t["exit_time"])
+        assert entry.isoweekday() == 1
+        assert out.isoweekday() == 3
+        assert t["entry_price"] == pytest.approx(by_day[t["entry_time"]]["open"])
+        assert t["exit_price"] == pytest.approx(by_day[t["exit_time"]]["close"])

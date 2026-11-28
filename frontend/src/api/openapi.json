@@ -4339,7 +4339,9 @@
               "lt",
               "gt",
               "crosses_above",
-              "crosses_below"
+              "crosses_below",
+              "eq",
+              "in"
             ],
             "title": "Op"
           },
@@ -8473,6 +8475,23 @@
             ],
             "title": "Value"
           },
+          "values": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array",
+                "maxItems": 31,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Values",
+            "description": "The set of `in`"
+          },
           "ago": {
             "type": "integer",
             "maximum": 500.0,
@@ -8485,7 +8504,7 @@
         "additionalProperties": false,
         "type": "object",
         "title": "Operand",
-        "description": "Exactly one of ``{indicator, output}``, ``{price}`` or ``{value}``."
+        "description": "Exactly one of ``{indicator, output}``, ``{price}``, ``{value}`` or ``{values}`` (the\nright side of ``in`` only)."
       },
       "OptionIn": {
         "properties": {
@@ -11880,6 +11899,28 @@
             "maxItems": 8,
             "title": "Exit",
             "description": "OR of AND-groups"
+          },
+          "entry_fill": {
+            "type": "string",
+            "enum": [
+              "next_open",
+              "open",
+              "close"
+            ],
+            "title": "Entry Fill",
+            "description": "open or close of the bar: calendar rules only",
+            "default": "next_open"
+          },
+          "exit_fill": {
+            "type": "string",
+            "enum": [
+              "next_open",
+              "open",
+              "close"
+            ],
+            "title": "Exit Fill",
+            "description": "open or close of the bar: calendar rules only",
+            "default": "next_open"
           }
         },
         "additionalProperties": false,

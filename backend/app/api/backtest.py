@@ -19,10 +19,11 @@ from pydantic import BaseModel, Field
 
 from app.api.deps import get_bar_service, get_python_strategies
 from app.api.strategies import SignalsRequest, Times, bar_times, evaluate
-from app.backtest.engine import Settings, Trade, run
+from app.backtest.engine import Fills, Settings, Trade, run
 from app.backtest.market import YEAR_SECONDS, build_market, first_bar
 from app.backtest.metrics import Metrics, buy_and_hold, compute
 from app.backtest.python_loader import PythonStrategies
+from app.backtest.strategy import RulesStrategy
 from app.data.bar_service import BarService
 from app.errors import ChartLabError
 from app.models.bars import Interval
@@ -142,8 +143,20 @@ def backtest(
     max_trades = strategy.max_trades or profile.default_max_trades
     years = float(frame.time[-1] - frame.time[start]) / YEAR_SECONDS
     bpy = market.bars_per_year
-    result = run(market, ev.signals, strategy.exits, max_trades, settings, start)
-    ceiling = run(market, ev.signals, strategy.exits, max_trades, settings, start, hindsight=True)
+    fills = (
+        Fills(
+            long_entry=strategy.long.entry_fill,
+            long_exit=strategy.long.exit_fill,
+            short_entry=strategy.short.entry_fill,
+            short_exit=strategy.short.exit_fill,
+        )
+        if isinstance(strategy, RulesStrategy)
+        else None  # a Python strategy's signals fill at the next open
+    )
+    result = run(market, ev.signals, strategy.exits, max_trades, settings, start, fills=fills)
+    ceiling = run(
+        market, ev.signals, strategy.exits, max_trades, settings, start, fills=fills, hindsight=True
+    )
     hold = buy_and_hold(frame.open[start:], frame.close[start:], s.capital, settings.cost)
     held = Trade(
         side=1,

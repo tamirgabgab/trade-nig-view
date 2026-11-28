@@ -142,3 +142,36 @@ def test_ago_reads_the_series_k_bars_earlier() -> None:
         Operand.model_validate({"price": "close", "ago": -1})
     with pytest.raises(ValidationError, match="needs a series"):
         Operand.model_validate({"value": 30, "ago": 5})
+
+
+def test_eq_within_a_billionth_and_never_on_nan() -> None:
+    assert run([1, 2, 2 + 1e-10, NAN, 3], "eq", [1, 1, 2, 3, NAN]) == [
+        True,
+        False,
+        True,
+        False,
+        False,
+    ]
+
+
+def test_in_a_set_of_values() -> None:
+    outputs: list[dict[str, FloatArray]] = [{"weekday": np.array([1.0, 2, 3, NAN, 5])}]
+    c = cond({"indicator": 0, "output": "weekday"}, "in", {"values": [1, 5]})
+    assert evaluate([c], frame_of([1.0] * 5), outputs).tolist() == [True, False, False, False, True]
+
+
+@pytest.mark.parametrize(
+    ("left", "op", "right", "message"),
+    [
+        ({"price": "close"}, "in", {"value": 1}, "`in` takes a set of values"),
+        ({"price": "close"}, "eq", {"values": [1]}, "and only `in`"),
+        ({"values": [1]}, "in", {"values": [1]}, "only be the right side"),
+        ({"price": "close"}, "in", {"values": []}, "at least 1"),
+        ({"price": "close"}, "in", {"values": [1], "ago": 2}, "`ago` needs a series"),
+    ],
+)
+def test_sets_belong_to_in(
+    left: dict[str, Any], op: Op, right: dict[str, Any], message: str
+) -> None:
+    with pytest.raises(ValidationError, match=message):
+        cond(left, op, right)

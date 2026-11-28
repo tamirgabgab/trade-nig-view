@@ -4,6 +4,12 @@ r"""The backtest engine (B1, ADR 0037): one symbol, one strategy, bar by bar.
 of bar :math:`t + 1`. An entry is refused at its open when the trade cap of that bar's period
 (the profile's day, week, month or year) is used up; it is counted, never silently dropped.
 
+**Same-bar fills** (C0, ADR 0038; ``fills``, for calendar rules, which are known before the bar):
+a signal of bar :math:`t` that fills at its **open** is taken right after the orders of that open
+(an exit first, then, when flat, an entry; not in the Day profile's last minutes); one that fills
+at its **close** right after the session end, before the mark. Both entries on one bar take no
+side. Only next-open signals make reversal decisions and conflicts.
+
 **Size and costs.** An entry takes the whole equity :math:`E` as its notional (no leverage beyond
 the fee): :math:`u = E / p` units. Every fill pays :math:`c` times its traded value (commission and
 slippage together). The equity is :math:`\text{cash} + s\,u\,P` for side :math:`s = \pm 1`, so a
@@ -53,12 +59,28 @@ import numpy.typing as npt
 
 from app.models.bars import BarFrame, FloatArray, IntArray
 
-from .signals import Signals
-from .strategy import Exits, Level
+from .signals import SIGNAL_NAMES, Signals
+from .strategy import Exits, Fill, Level
 
 BoolArray = npt.NDArray[np.bool_]
 Action = Literal["reverse", "close", "hold"]
 ACTIONS: tuple[Action, ...] = ("reverse", "close", "hold")  # ties go to the first
+
+
+@dataclass(frozen=True, slots=True)
+class Fills:
+    """When each signal fills: the next open (default) or its own bar's open or close."""
+
+    long_entry: Fill = "next_open"
+    long_exit: Fill = "next_open"
+    short_entry: Fill = "next_open"
+    short_exit: Fill = "next_open"
+
+    def only(self, signals: Signals, when: Fill) -> Signals:
+        """The signals that fill ``when`` (the others never fire)."""
+        return Signals(
+            *(getattr(signals, name) & (getattr(self, name) == when) for name in SIGNAL_NAMES)
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -178,9 +200,13 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
     settings: Settings,
     start: int = 0,
     *,
+    fills: Fills | None = None,
     hindsight: bool = False,
 ) -> Run:
     """Trade ``signals`` on ``market`` from bar ``start`` (the signals cover all bars)."""
+    when = fills or Fills()
+    at_open, at_close = when.only(signals, "open"), when.only(signals, "close")
+    signals = when.only(signals, "next_open")  # the rest of the loop: decisions at the close
     f = market.frame
     o, h, lo, c = f.open, f.high, f.low, f.close
     n = len(f)
@@ -259,6 +285,26 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
         )
         cap_used[int(market.period[t])] = cap_used.get(int(market.period[t]), 0) + 1
 
+    def enter(t: int, side: int, price: float) -> None:
+        """An entry at ``price``, unless the trade cap of bar ``t``'s period is used up."""
+        if cap_used.get(int(market.period[t]), 0) >= max_trades:
+            dec.skipped_by_cap += 1
+        else:
+            open_at(t, side, price)
+
+    def same_bar(t: int, fired: Signals, price: float, include_bar: bool, late: bool) -> None:
+        """A calendar rule's exit, then (flat) its entry, at bar ``t``'s open or close."""
+        if pos is not None and bool((fired.long_exit if pos.side == 1 else fired.short_exit)[t]):
+            close_at(t, price, "exit", include_bar)
+        if pos is not None or cash <= 0 or late:
+            return
+        long_e, short_e = bool(fired.long_entry[t]), bool(fired.short_entry[t])
+        if long_e and short_e:
+            dec.conflicts += 1
+            dec.conflict_none += 1
+        elif long_e or short_e:
+            enter(t, 1 if long_e else -1, price)
+
     def risk_exit(t: int) -> None:
         """Stop (or trailing stop) and target inside bar ``t``: the open first, then the stop."""
         assert pos is not None  # noqa: S101 - callers check
@@ -319,10 +365,10 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
             if pos is not None and action in ("close", "reverse"):
                 close_at(t, float(o[t]), reason, False)
             if action in ("open", "reverse") and cash > 0:  # no equity: ruined at the mark below
-                if cap_used.get(int(market.period[t]), 0) >= max_trades:
-                    dec.skipped_by_cap += 1
-                else:
-                    open_at(t, side, float(o[t]))
+                enter(t, side, float(o[t]))
+        # An entry at this open would fill in the Day profile's last minutes of a session.
+        late_open = t > 0 and bool(market.no_entry[t - 1]) and not market.session_open[t]
+        same_bar(t, at_open, float(o[t]), False, late_open)
         if pos is not None:
             in_market[t - start] = True
             risk_exit(t)
@@ -337,6 +383,7 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
                 )
             if market.session_end[t]:
                 close_at(t, float(c[t]), "session", True)
+        same_bar(t, at_close, float(c[t]), True, bool(market.no_entry[t]))
         mark = cash if pos is None else cash + pos.side * pos.units * float(c[t])
         if mark <= 0:  # whichever fill lost it all (a gap at the open, or the close)
             if pos is not None:
