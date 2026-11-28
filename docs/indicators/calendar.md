@@ -23,7 +23,7 @@ $$
 |---|---|---|
 | $\textcolor{#2962FF}{\text{weekday}_t}$ | ISO weekday (`weekday`): Monday = 1 ... Sunday = 7 | 1 to 7 |
 | `day`, `month` | the day of the month and the month of $d_t$ | 1 to 31, 1 to 12 |
-| `hour`, `minute` | the start of an intraday bar in the exchange's time zone (empty on daily and longer bars) | 0 to 23, 0 to 59 |
+| `hour`, `minute` | the start of an intraday bar in the chosen time zone (empty on daily and longer bars) | 0 to 23, 0 to 59 |
 | $\textcolor{#00BCD4}{k_t}$ | the trading day of the month (`trading_day`): 1 on the first trading day | 1 to about 23 |
 | $\textcolor{#F23645}{r_t}$ | the trading days left in the month after this one (`trading_days_left`): 0 on the last | 0 to about 22 |
 | $S$ | the calendar's sessions (trading days) | a set of days |
@@ -41,6 +41,9 @@ New York belongs to the next day, as its daily bar does).
   library's Tel Aviv calendar cannot be built at the moment.
 - **Monday to Friday**: 24-hour markets (futures, forex) and synthetic symbols.
 
+The **time zone** of `hour` and `minute` is the symbol's own by default (New York for US symbols, Jerusalem for TASE
+ones); it can be set to New York, Jerusalem or UTC, for example to read a US stock in Israel time.
+
 Holidays are published in advance, so knowing on a Wednesday that Friday is a holiday is not looking ahead: every
 value at bar $t$ depends on bar $t$'s date only, never on later bars.
 
@@ -56,3 +59,4 @@ Not a filter: exact values of the date, with no lag and no noise.
 | Param | Default | Why |
 |---|---|---|
 | Calendar | By exchange | The symbol's own trading days |
+| Time zone | By exchange | The symbol's own clock |

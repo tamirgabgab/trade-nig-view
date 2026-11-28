@@ -86,3 +86,15 @@ def test_the_calendar_of_a_symbol(exchange: str, extra: dict[str, object], want:
     assert bind_symbol(SPEC, {"calendar": "auto"}, info) == {"calendar": want}
     assert bind_symbol(SPEC, {"calendar": "tase"}, info) == {"calendar": "tase"}  # chosen stays
     assert bind_symbol(SPEC, {"calendar": "auto"}, None) == {"calendar": "auto"}
+
+
+def test_hours_in_the_symbols_time_zone() -> None:
+    start = date_to_ts(date(2024, 7, 1)) + 13 * 3600 + 30 * 60  # 16:30 in Jerusalem
+    f = BarFrame.from_columns([start], *([np.ones(1)] * 4)).with_session(
+        np.array([date_to_ts(date(2024, 7, 1)) // 86_400], dtype=np.int64)
+    )
+    tase = _info("TASE", timezone="Asia/Jerusalem")
+    bound = bind_symbol(SPEC, {"calendar": "weekdays", "zone": "auto"}, tase)
+    assert bound == {"calendar": "weekdays", "zone": "Asia/Jerusalem"}  # the chosen calendar stays
+    assert SPEC.run(f, bound)["hour"].tolist() == [16]
+    assert SPEC.run(f, {"calendar": "weekdays", "zone": "UTC"})["hour"].tolist() == [13]

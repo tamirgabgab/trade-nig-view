@@ -423,6 +423,6 @@ def test_the_calendar_takes_the_symbols_exchange(e2e_client: TestClient) -> None
         "/api/indicators/compute",
         json={"id": "calendar", "symbol": "AAPL", "interval": "1D", "start": None},
     ).json()
-    assert body["params"] == {"calendar": "auto"}  # as asked: the chart keeps "By exchange"
+    assert body["params"] == {"calendar": "auto", "zone": "auto"}  # as asked: "By exchange"
     by_time = dict(zip(body["time"], body["outputs"]["trading_day"], strict=True))
     assert by_time["2024-01-02"] == 1  # NYSE: Jan 1 is a holiday, so Jan 2 is the first

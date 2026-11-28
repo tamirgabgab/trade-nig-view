@@ -5,8 +5,8 @@ date; day 0 = 1970-01-01, a Thursday):
 
 * weekday :math:`((d_t + 3) \bmod 7) + 1` (ISO: Monday = 1 ... Sunday = 7), day of the month, month
   (1 to 12);
-* hour and minute of the bar's **start** in the exchange's time zone (intraday bars only; ``NaN``
-  on daily and longer bars);
+* hour and minute of the bar's **start** in the symbol's time zone (``zone``: by exchange, else
+  the calendar's; intraday bars only; ``NaN`` on daily and longer bars);
 * trading day of the month :math:`k_t = |\{s \in S : m_0 \le s \le d_t\}|` and trading days left
   :math:`r_t = |\{s \in S : d_t < s < m_1\}|`, with :math:`S` the calendar's sessions and
   :math:`[m_0, m_1)` the month of :math:`d_t`. The first trading day of a month has
@@ -30,6 +30,9 @@ from app.indicators.registry import IndicatorSpec, OutputSpec, Params, ParamSpec
 from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray
 from app.models.symbols import SymbolInfo
 
+#: Time zones for the hour and minute (the universe's exchanges, and UTC).
+ZONES = ("America/New_York", "Asia/Jerusalem", "UTC")
+
 
 def compute(frame: BarFrame, params: Params) -> dict[str, FloatArray]:
     name = str(params["calendar"])
@@ -41,7 +44,8 @@ def compute(frame: BarFrame, params: Params) -> dict[str, FloatArray]:
     if frame.session is None:  # daily and longer bars have no time of day
         hour = minute = np.full(len(frame), np.nan)
     else:
-        seconds = local_wall_seconds(frame.time, TIMEZONES[name]) % SECONDS_PER_DAY
+        zone = TIMEZONES[name] if params["zone"] == "auto" else str(params["zone"])
+        seconds = local_wall_seconds(frame.time, zone) % SECONDS_PER_DAY
         hour, minute = (
             (seconds // 3600).astype(np.float64),
             (seconds % 3600 // 60).astype(np.float64),
@@ -65,10 +69,14 @@ def compute(frame: BarFrame, params: Params) -> dict[str, FloatArray]:
 
 
 def for_symbol(params: dict[str, ParamValue], info: SymbolInfo) -> dict[str, ParamValue]:
-    """``calendar = auto`` becomes the symbol's exchange calendar."""
-    if params.get("calendar") == "auto":
-        return {**params, "calendar": calendar_for(info)}
-    return params
+    """``auto`` becomes the symbol's exchange calendar and time zone (a zone not listed stays the
+    calendar's)."""
+    bound = dict(params)
+    if bound.get("calendar") == "auto":
+        bound["calendar"] = calendar_for(info)
+    if bound.get("zone") == "auto" and info.timezone in ZONES:
+        bound["zone"] = info.timezone
+    return bound
 
 
 def _output(name: str, label: str, color: str) -> OutputSpec:
@@ -91,6 +99,14 @@ SPEC = IndicatorSpec(
             "Calendar",
             options=("auto", *CALENDARS),
             option_labels=("By exchange", "NYSE", "TASE (weekdays)", "Monday to Friday"),
+        ),
+        ParamSpec(
+            "zone",
+            "enum",
+            "auto",
+            "Time zone",
+            options=("auto", *ZONES),
+            option_labels=("By exchange", "New York", "Jerusalem", "UTC"),
         ),
     ),
     outputs=(

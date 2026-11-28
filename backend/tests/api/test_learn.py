@@ -289,3 +289,20 @@ def test_bad_operands_are_invalid_lab_requests(
 )
 def test_malformed_requests_are_422(client: TestClient, request_body: dict[str, Any]) -> None:
     assert lab(client, request_body, 422)["code"] == "validation_error"
+
+
+def test_the_lab_takes_the_calendar_of_its_symbol(e2e_client: TestClient) -> None:
+    lab_body = e2e_client.post(
+        "/api/learn/lab",
+        json={"source": {"kind": "symbol", "symbol": "AAPL", "bars": 600},
+              "indicators": [{"id": "calendar"}]},
+    ).json()  # fmt: skip
+    lab = dict(
+        zip(lab_body["time"], lab_body["indicators"][0]["outputs"]["trading_day"], strict=True)
+    )
+    chart = e2e_client.post(
+        "/api/indicators/compute", json={"id": "calendar", "symbol": "AAPL", "interval": "1D"}
+    ).json()
+    on_chart = dict(zip(chart["time"], chart["outputs"]["trading_day"], strict=True))
+    assert lab
+    assert all(on_chart[t] == v for t, v in lab.items())  # NYSE holidays on both

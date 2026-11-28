@@ -28,8 +28,9 @@ from app.config import Settings, get_settings
 from app.data.bar_service import BarService
 from app.errors import ChartLabError
 from app.indicators.catalog import CATALOG, get_spec
-from app.indicators.registry import Category, IndicatorSpec, resolve_params
+from app.indicators.registry import Category, IndicatorSpec, bind_symbol, resolve_params
 from app.models.bars import BarFrame, FloatArray, Interval, ts_to_iso_dates
+from app.models.symbols import SymbolInfo
 
 router = APIRouter(tags=["learn"])
 
@@ -276,12 +277,17 @@ def _check_operands(conditions: Iterable[Condition], specs: list[IndicatorSpec])
                 )
 
 
-def _lab_frame(source: SyntheticSource | SymbolSource, service: BarService) -> BarFrame:
+def _lab_frame(
+    source: SyntheticSource | SymbolSource, service: BarService
+) -> tuple[BarFrame, SymbolInfo | None]:
+    """The bars, and the symbol they belong to (what an indicator may take from it)."""
     if isinstance(source, SyntheticSource):
-        return synthetic_bars(
+        bars = synthetic_bars(
             source.scenario, source.seed, source.bars, intraday=source.interval == "1h"
         )
-    return service.get_bars(source.symbol, Interval(source.interval), limit=source.bars).frame
+        return bars, None
+    result = service.get_bars(source.symbol, Interval(source.interval), limit=source.bars)
+    return result.frame, result.symbol
 
 
 @router.post("/learn/lab", response_model=LabResponse)
@@ -297,8 +303,10 @@ def learn_lab(
         for spec, ind in zip(specs, request.indicators, strict=True)
     ]
     _check_operands(request.conditions, specs)
-    frame = _lab_frame(request.source, service)
-    outputs = [spec.run(frame, p) for spec, p in zip(specs, params, strict=True)]
+    frame, info = _lab_frame(request.source, service)
+    outputs = [
+        spec.run(frame, bind_symbol(spec, p, info)) for spec, p in zip(specs, params, strict=True)
+    ]
     study = None
     if request.conditions:
         es = event_study(frame.close, evaluate(request.conditions, frame, outputs), request.horizon)
@@ -354,7 +362,7 @@ def learn_forecast(
     """The OHLC forecast (``GET /api/forecast``, auto-tuned) on a lab source: a synthetic
     scenario or a symbol's last bars, for the learn page's widget."""
     source = body.source
-    frame = _lab_frame(source, service)
+    frame, _ = _lab_frame(source, service)
     origin: tuple[object, ...] = (
         ("synthetic", source.scenario, source.seed, source.bars)
         if isinstance(source, SyntheticSource)
@@ -385,7 +393,7 @@ def learn_volatility(
     """The volatility cone (``GET /api/volatility``, default squeeze) on a lab source, for the
     learn page's widget."""
     source = body.source
-    frame = _lab_frame(source, service)
+    frame, _ = _lab_frame(source, service)
     name = source.scenario.value if isinstance(source, SyntheticSource) else source.symbol
     return volatility_response(
         frame, Interval(source.interval), name, body.estimator, "month", 10.0, 1.5
@@ -402,7 +410,7 @@ def learn_risk(
 ) -> RiskResponse:
     """VaR and ES (``GET /api/risk``) on a lab source, for the learn page's widget."""
     source = body.source
-    frame = _lab_frame(source, service)
+    frame, _ = _lab_frame(source, service)
     name = source.scenario.value if isinstance(source, SyntheticSource) else source.symbol
     return risk_response(frame, Interval(source.interval), name)
 
@@ -413,6 +421,6 @@ def learn_regime(
 ) -> RegimeResponse:
     """The market regime (``GET /api/regime``) on a lab source, for the learn page's widget."""
     source = body.source
-    frame = _lab_frame(source, service)
+    frame, _ = _lab_frame(source, service)
     name = source.scenario.value if isinstance(source, SyntheticSource) else source.symbol
     return regime_response(frame, Interval(source.interval), name)
