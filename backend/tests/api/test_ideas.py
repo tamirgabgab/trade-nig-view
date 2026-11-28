@@ -7,17 +7,19 @@ from __future__ import annotations
 
 import json
 import re
-from typing import Any
+from typing import Any, cast
 
 import anthropic
 import httpx2
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.api import ideas as ideas_api
 from app.api import strategies
 from app.backtest.examples import EXAMPLES
 from app.errors import DataUnavailableError
+from app.storage.documents import DocumentStore
 from tests.api.test_assistant import KEY, Claude, message
 
 CROSS = next(s for n, s in EXAMPLES.items() if "MA 20/50" in n).model_dump(mode="json")
@@ -220,7 +222,7 @@ def test_a_long_history_trades_the_same_bars_in_sample(
 def test_the_newest_request_first_in_claudes_order(api: TestClient, claude: Claude) -> None:
     claude.answer(THREE)
     saved = propose(api)["ideas"][0]["idea"]
-    store = api.app.state.ideas  # type: ignore[attr-defined]
+    store = cast("DocumentStore", cast("FastAPI", api.app).state.ideas)
     for name in ("20300101000001-1-bbbbbb", "20300101000002-0-cccccc", "20300101000001-0-aaaaaa"):
         store.put(name, 0, {"schema_version": 1, "idea": saved})
     ids = [i["id"] for i in api.get("/api/ideas").json()]

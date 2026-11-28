@@ -312,7 +312,7 @@ test('C3: ideas toward a goal, shown on the chart and researched in sample', asy
   });
   await page.getByRole('button', { name: 'Show strategy' }).click();
   const tab = page.getByRole('region', { name: 'Strategy' });
-  await tab.getByLabel('A goal, in your own words').fill('פחות עסקאות, ירידות קטנות יותר');
+  await tab.getByLabel('Your goal').fill('פחות עסקאות, ירידות קטנות יותר');
   await tab.getByRole('button', { name: 'Propose ideas' }).click();
   const card = tab.getByRole('region', { name: 'Idea: RSI 30/70' });
   await expect(card).toContainText('3 ideas tried for this goal on NVDA');

@@ -130,7 +130,7 @@ describe('ResearchArea', () => {
     const user = userEvent.setup();
     renderWithQuery(<ResearchArea onUse={onUse} />);
     await user.type(
-      await screen.findByRole('textbox', { name: 'A goal, in your own words' }),
+      await screen.findByRole('textbox', { name: 'Your goal' }),
       'Fewer trades, smaller drawdowns',
     );
     await user.selectOptions(screen.getByLabelText('Ideas'), '4');
