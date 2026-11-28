@@ -11,9 +11,17 @@ export type Op = Condition['op'];
 export type Fill = 'next_open' | 'open' | 'close';
 type Params = Record<string, number | boolean | string>;
 
+/** A price or an indicator output may be read `ago` bars back (absent = this bar). */
 export type Ref =
-  | { kind: 'price'; price: Price }
-  | { kind: 'indicator'; id: string; params: Params; output: string; interval: Interval | null }
+  | { kind: 'price'; price: Price; ago?: number }
+  | {
+      kind: 'indicator';
+      id: string;
+      params: Params;
+      output: string;
+      interval: Interval | null;
+      ago?: number;
+    }
   | { kind: 'value'; value: number }
   | { kind: 'values'; values: number[] };
 
@@ -52,7 +60,9 @@ type Indicators = NonNullable<RulesStrategy['indicators']>;
 function refOf(op: Operand, indicators: Indicators): Ref {
   if (op.values !== null && op.values !== undefined) return { kind: 'values', values: op.values };
   if (op.value !== null && op.value !== undefined) return { kind: 'value', value: op.value };
-  if (op.price !== null && op.price !== undefined) return { kind: 'price', price: op.price };
+  const ago = op.ago > 0 ? { ago: op.ago } : {};
+  if (op.price !== null && op.price !== undefined)
+    return { kind: 'price', price: op.price, ...ago };
   const ind = indicators[op.indicator ?? -1];
   return {
     kind: 'indicator',
@@ -60,6 +70,7 @@ function refOf(op: Operand, indicators: Indicators): Ref {
     params: ind?.params ?? {},
     output: op.output ?? '',
     interval: ind?.interval ?? null,
+    ...ago,
   };
 }
 
@@ -100,7 +111,7 @@ export function toStrategy(
   const operand = (ref: Ref): Operand => {
     switch (ref.kind) {
       case 'price':
-        return { price: ref.price, ago: 0 };
+        return { price: ref.price, ago: ref.ago ?? 0 };
       case 'value':
         return { value: ref.value, ago: 0 };
       case 'values':
@@ -112,7 +123,7 @@ export function toStrategy(
           index = keys.push(key) - 1;
           indicators.push({ id: ref.id, params: ref.params, interval: ref.interval });
         }
-        return { indicator: index, output: ref.output, ago: 0 };
+        return { indicator: index, output: ref.output, ago: ref.ago ?? 0 };
       }
     }
   };

@@ -33,14 +33,17 @@ export function OperandPicker({
   allowNumber: boolean;
   label: string;
 }) {
+  const ago = value.kind === 'price' || value.kind === 'indicator' ? value.ago : undefined;
   const choose = (key: string) => {
     const [kind, a = '', b = ''] = key.split(':');
-    if (kind === 'price') onChange({ kind: 'price', price: a as Price });
+    const back = ago === undefined ? {} : { ago };
+    if (kind === 'price') onChange({ kind: 'price', price: a as Price, ...back });
     else if (kind === 'value') onChange({ kind: 'value', value: 0 });
+    else if (value.kind === 'indicator' && value.id === a) onChange({ ...value, output: b });
     else {
       const spec = indicators.find((i) => i.id === a);
       const params = Object.fromEntries((spec?.params ?? []).map((p) => [p.name, p.default]));
-      onChange({ kind: 'indicator', id: a, params, output: b, interval: null });
+      onChange({ kind: 'indicator', id: a, params, output: b, interval: null, ...back });
     }
   };
   const spec = value.kind === 'indicator' ? indicators.find((i) => i.id === value.id) : undefined;
@@ -76,6 +79,18 @@ export function OperandPicker({
           )}
         </optgroup>
       </select>
+      {(value.kind === 'price' || value.kind === 'indicator') && (
+        <NumberField
+          label="bars ago"
+          value={value.ago ?? 0}
+          min={-0.5}
+          max={500}
+          step={1}
+          onCommit={(v) => {
+            onChange({ ...value, ago: Math.round(v) });
+          }}
+        />
+      )}
       {value.kind === 'value' && (
         <NumberField
           label=""

@@ -100,6 +100,20 @@ describe('the rule draft', () => {
     expect(back.short.entry[0]?.[0]?.right).toEqual({ kind: 'values', values: [4, 5] });
   });
 
+  it('keeps the bars ago of a price and an indicator', () => {
+    const back: Row = {
+      left: { kind: 'price', price: 'close', ago: 2 },
+      op: 'gt',
+      right: { ...above.right, ago: 1 } as Row['right'],
+    };
+    const s = toStrategy({ profile: 'position', description: '' }, side([[back]]), side([]), []);
+    expect(s.long?.entry?.[0]?.[0]).toMatchObject({
+      left: { price: 'close', ago: 2 },
+      right: { indicator: 0, ago: 1 },
+    });
+    expect(fromStrategy(s).long.entry).toEqual([[back]]);
+  });
+
   it('knows which rules are on the calendar only', () => {
     expect(calendarOnly([[weekday('eq', { kind: 'value', value: 1 })]])).toBe(true);
     expect(calendarOnly([[weekday('eq', { kind: 'value', value: 1 }), above]])).toBe(false);
@@ -198,5 +212,56 @@ describe('StrategyEditor', () => {
     );
     await user.click(within(entry).getByRole('button', { name: 'Tue' }));
     expect(json().long?.entry?.[0]?.[0]?.right).toEqual({ values: [1, 2], ago: 0 });
+  });
+
+  it('keeps parameters on a new output, a value for "=" and the set of a row moved up', async () => {
+    stubApi({ '/api/indicators': { body: [...INDICATORS, CALENDAR_SPEC] } });
+    const user = userEvent.setup();
+    const day = (values: number[]): Row => ({
+      left: {
+        kind: 'indicator',
+        id: 'calendar',
+        params: { calendar: 'nyse' },
+        output: 'day',
+        interval: null,
+      },
+      op: 'in',
+      right: { kind: 'values', values },
+    });
+    const start = toStrategy(
+      { profile: 'position', description: '' },
+      side([[day([5]), day([20, 21])]]),
+      side([]),
+      [],
+    );
+    renderWithQuery(<Harness start={start} />);
+    const json = () => JSON.parse(screen.getByTestId('json').textContent) as RulesStrategy;
+    const entry = screen.getByRole('group', { name: 'Long: enter when' });
+    await within(entry).findAllByRole('option', { name: 'Calendar · Weekday (Mon = 1)' });
+
+    // The second row moves up: its own set shows, not the first row's.
+    await user.click(within(entry).getByRole('button', { name: 'Remove Long: enter when 1.1' }));
+    expect(within(entry).getByRole('textbox', { name: /1\.1: values/ })).toHaveValue('20, 21');
+
+    // Another output of the same indicator keeps its parameters.
+    const row = within(entry).getByRole('group', { name: 'Long: enter when 1.1' });
+    await user.selectOptions(within(row).getByRole('combobox', { name: /: left$/ }), [
+      'ind:calendar:month',
+    ]);
+    expect(json().indicators).toEqual([
+      { id: 'calendar', params: { calendar: 'nyse' }, interval: null },
+    ]);
+    const [leftAgo] = within(row).getAllByRole('spinbutton', { name: 'bars ago' });
+    if (leftAgo === undefined) throw new Error('no bars ago');
+    await user.type(leftAgo, '1{Enter}');
+    expect(json().long?.entry?.[0]?.[0]?.left).toEqual({ indicator: 0, output: 'month', ago: 1 });
+
+    // A month compared with an indicator, then "=": the right side becomes a month again.
+    await user.selectOptions(within(row).getByRole('combobox', { name: /: operator$/ }), 'gt');
+    await user.selectOptions(within(row).getByRole('combobox', { name: /: right$/ }), [
+      'ind:calendar:day',
+    ]);
+    await user.selectOptions(within(row).getByRole('combobox', { name: /: operator$/ }), 'eq');
+    expect(json().long?.entry?.[0]?.[0]?.right).toEqual({ value: 1, ago: 0 });
   });
 });

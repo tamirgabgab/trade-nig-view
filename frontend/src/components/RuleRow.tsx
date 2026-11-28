@@ -47,6 +47,8 @@ export function RuleRow({
       onChange({ ...row, op, right: { kind: 'values', values: valuesOf(row.right) } });
     else if (row.op === 'in')
       onChange({ ...row, op, right: { kind: 'value', value: valuesOf(row.right)[0] ?? 1 } });
+    else if (op === 'eq' && names !== null && row.right.kind !== 'value')
+      onChange({ ...row, op, right: { kind: 'value', value: 1 } }); // "= Mon", not "= an indicator"
     else onChange({ ...row, op });
   };
   return (
@@ -91,6 +93,7 @@ export function RuleRow({
         />
       ) : row.op === 'in' ? (
         <input
+          key={valuesOf(row.right).join(',')} // a new set from outside (a new left) shows anew
           className={styles.cell}
           aria-label={`${label}: values`}
           defaultValue={valuesOf(row.right).join(', ')}
