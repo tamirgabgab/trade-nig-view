@@ -23,6 +23,7 @@ import { NumberField } from './NumberField.tsx';
 import styles from './StrategyPanel.module.css';
 import { StrategyBacktest } from './StrategyBacktest.tsx';
 import { emptySide, newRow, toStrategy } from './ruleDraft.ts';
+import { ResearchArea } from './ResearchArea.tsx';
 import { SavedResearch } from './SavedResearch.tsx';
 import { StrategyAssistant } from './StrategyAssistant.tsx';
 import { StrategyEditor } from './StrategyEditor.tsx';
@@ -128,7 +129,6 @@ export function StrategyPanel() {
     }
   };
 
-  /** Claude's strategy into the tab, with the run it suggests: the user checks it and runs it. */
   /** A profile, with the chart moved to its first decision interval unless it is on one. */
   const switchProfile = (id: ProfileId) => {
     setProfile(id);
@@ -139,7 +139,12 @@ export function StrategyPanel() {
 
   /** Claude's strategy into the tab with the run it suggests: the user checks it and runs it. A
    * saved Python file comes in as that file. */
-  const takeFromClaude = (strategy: Strategy, from: string, run: DraftRun) => {
+  const takeFromClaude = (
+    strategy: Strategy,
+    from: string,
+    run: DraftRun,
+    note = 'From Claude: check it, then run the backtest.',
+  ) => {
     switchProfile(strategy.profile);
     if (run.symbol !== null) setSymbol(run.symbol);
     if (run.interval !== null) setChartInterval(run.interval);
@@ -147,7 +152,7 @@ export function StrategyPanel() {
     const source = strategy.kind === 'python' ? 'python' : 'claude';
     const range = { start: run.start, until: run.end };
     pick({ source, name: from, revision: 0, strategy, range }, from);
-    setMessage('From Claude: check it, then run the backtest.');
+    setMessage(note);
   };
 
   const save = () => {
@@ -475,6 +480,12 @@ export function StrategyPanel() {
           }}
         />
       )}
+      <ResearchArea
+        onUse={(strategy, from, run, note) => {
+          takeFromClaude(strategy, from, run, note);
+          setShow(true); // an idea's signals on the chart
+        }}
+      />
       <SavedResearch />
       <p className={`${f.note} ${f.section}`}>Paper research only, not investment advice.</p>
     </div>

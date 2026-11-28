@@ -1105,6 +1105,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ideas/propose": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Propose Ideas
+         * @description Claude's ideas toward ``body.goal``, each tested in and out of sample, and saved.
+         */
+        post: operations["propose_ideas_api_ideas_propose_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ideas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Ideas
+         * @description The ideas not deleted, newest first, each with the count tried for its goal and symbol.
+         */
+        get: operations["list_ideas_api_ideas_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ideas/{idea_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Idea
+         * @description Hide an idea: it stays stored, and counted among the ideas tried.
+         */
+        delete: operations["delete_idea_api_ideas__idea_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/planner/simulate": {
         parameters: {
             query?: never;
@@ -2930,6 +2990,103 @@ export interface components {
              */
             expected_range: number;
         };
+        /** Idea */
+        Idea: {
+            /** Goal */
+            goal: string;
+            /** Symbol */
+            symbol: string;
+            interval: components["schemas"]["Interval"];
+            settings: components["schemas"]["BacktestSettings"];
+            split: components["schemas"]["Split"];
+            /** Name */
+            name: string;
+            /** Summary */
+            summary: string;
+            /** Why */
+            why: string;
+            /** Risks */
+            risks: string[];
+            /** @description Null: the idea could not be tested */
+            strategy: components["schemas"]["RulesStrategy"] | null;
+            /**
+             * Error
+             * @description Why the idea could not be tested
+             */
+            error: string | null;
+            in_sample: components["schemas"]["Outcome"] | null;
+            out_of_sample: components["schemas"]["Outcome"] | null;
+            /** Warnings */
+            warnings: string[];
+            /**
+             * Model
+             * @description The model that proposed it
+             */
+            model: string;
+        };
+        /** IdeaOut */
+        IdeaOut: {
+            /** Id */
+            id: string;
+            /** Revision */
+            revision: number;
+            /**
+             * Tried
+             * @description Ideas tried for this goal on this symbol, failed and deleted ones included
+             */
+            tried: number;
+            idea: components["schemas"]["Idea"];
+        };
+        /** IdeasRequest */
+        IdeasRequest: {
+            /**
+             * Model
+             * @default claude-opus-5-5
+             * @enum {string}
+             */
+            model: "claude-opus-5-5" | "claude-sonnet-5-5" | "claude-haiku-5-5";
+            /**
+             * Effort
+             * @default medium
+             * @enum {string}
+             */
+            effort: "low" | "medium" | "high";
+            /** Goal */
+            goal: string;
+            /**
+             * Count
+             * @description How many ideas
+             * @default 3
+             */
+            count: number;
+            /** Symbol */
+            symbol: string;
+            profile: components["schemas"]["ProfileId"];
+            /** @description A decision interval of the profile; null = its default */
+            interval?: components["schemas"]["Interval"] | null;
+            /**
+             * Start
+             * @description First bar traded (inclusive)
+             */
+            start?: string | null;
+            /**
+             * Until
+             * @description Last bar (inclusive)
+             */
+            until?: string | null;
+            settings?: components["schemas"]["BacktestSettings"];
+            /**
+             * Base
+             * @description The strategy in the tab, if any
+             */
+            base?: (components["schemas"]["RulesStrategy"] | components["schemas"]["PythonStrategy"]) | null;
+        };
+        /** IdeasResponse */
+        IdeasResponse: {
+            /** Ideas */
+            ideas: components["schemas"]["IdeaOut"][];
+            usage: components["schemas"]["Usage"];
+        };
         /** IndicatorInfo */
         IndicatorInfo: {
             /**
@@ -3944,6 +4101,11 @@ export interface components {
             sharpe: number | null;
             /** Sortino */
             sortino: number | null;
+        };
+        /** Outcome */
+        Outcome: {
+            strategy: components["schemas"]["Metrics"];
+            buy_and_hold: components["schemas"]["Metrics"];
         };
         /** OutputInfo */
         OutputInfo: {
@@ -5747,6 +5909,36 @@ export interface components {
             samples: components["schemas"]["Samples"];
             /** Warnings */
             warnings: string[];
+        };
+        /** Split */
+        Split: {
+            /**
+             * First
+             * Format: date
+             * @description The first bar traded
+             */
+            first: string;
+            /**
+             * In Sample Until
+             * Format: date
+             * @description The in-sample run's last day (inclusive)
+             */
+            in_sample_until: string;
+            /**
+             * Split
+             * Format: date
+             * @description The first out-of-sample bar's day
+             */
+            split: string;
+            /**
+             * Last
+             * Format: date
+             */
+            last: string;
+            /** In Sample Bars */
+            in_sample_bars: number;
+            /** Out Of Sample Bars */
+            out_of_sample_bars: number;
         };
         /**
          * SplitOut
@@ -9529,6 +9721,124 @@ export interface operations {
                 content?: never;
             };
             /** @description Saved meanwhile elsewhere: reload (problem+json) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    propose_ideas_api_ideas_propose_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IdeasRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdeasResponse"];
+                };
+            };
+            /** @description Claude declined, was cut off, or its answer failed the checks */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Claude's rate limit (problem+json) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The key was refused, or Claude could not be reached (problem+json) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No ANTHROPIC_API_KEY in .env (problem+json) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_ideas_api_ideas_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdeaOut"][];
+                };
+            };
+        };
+    };
+    delete_idea_api_ideas__idea_id__delete: {
+        parameters: {
+            query: {
+                /** @description Revision the client last read */
+                revision: number;
+            };
+            header?: never;
+            path: {
+                idea_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No idea with this id (problem+json) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Changed meanwhile elsewhere: reload (problem+json) */
             409: {
                 headers: {
                     [name: string]: unknown;

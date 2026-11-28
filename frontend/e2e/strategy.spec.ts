@@ -223,3 +223,118 @@ test('C2: research in depth on a backtest, explained, saved and reopened', async
   await expect(reopened).toContainText('variations were tried');
   await expect(reopened).toContainText('did not survive higher costs'); // kept with it
 });
+
+test('C3: ideas toward a goal, shown on the chart and researched in sample', async ({ page }) => {
+  // The backend has no key in e2e: Claude's ideas are stubbed here, the runs on the chart are real.
+  const rsi = { indicator: 0, output: 'rsi', ago: 0 };
+  const side = { entry_fill: 'next_open', exit_fill: 'next_open' };
+  const metrics = (cagr: number) => ({
+    net_profit: cagr * 1e6,
+    total_return: cagr * 10,
+    cagr,
+    volatility: null,
+    sharpe: 0.8,
+    sortino: null,
+    max_drawdown: -0.2,
+    max_drawdown_bars: 10,
+    calmar: null,
+    trades: 12,
+    win_rate: 0.5,
+    profit_factor: 1.4,
+    expectancy: null,
+    avg_r: null,
+    exposure: 0.4,
+  });
+  const idea = {
+    id: 'i1',
+    revision: 1,
+    tried: 3,
+    idea: {
+      goal: 'פחות עסקאות, ירידות קטנות יותר',
+      symbol: 'NVDA',
+      interval: '1D',
+      settings: { capital: 100000, cost_pct: 0.05, decide_after: 5, reversal_window: null },
+      split: {
+        first: '2015-01-02',
+        in_sample_until: '2021-12-31',
+        split: '2022-01-03',
+        last: '2024-12-31',
+        in_sample_bars: 1762,
+        out_of_sample_bars: 755,
+      },
+      name: 'RSI 30/70',
+      summary: 'קנייה כשה-RSI מתחת ל-30, יציאה מעל 70',
+      why: 'קונה ירידות בתוך המגמה.',
+      risks: ['ירידה ארוכה משאירה אותו מתחת ל-30.'],
+      strategy: {
+        kind: 'rules',
+        profile: 'position',
+        description: '',
+        indicators: [{ id: 'rsi', params: { length: 14 }, interval: null }],
+        long: {
+          entry: [[{ left: rsi, op: 'lt', right: { value: 30, ago: 0 } }]],
+          exit: [[{ left: rsi, op: 'gt', right: { value: 70, ago: 0 } }]],
+          ...side,
+        },
+        short: { entry: [], exit: [], ...side },
+        filters: [],
+      },
+      error: null,
+      in_sample: { strategy: metrics(0.12), buy_and_hold: metrics(0.1) },
+      out_of_sample: { strategy: metrics(0.02), buy_and_hold: metrics(0.08) },
+      warnings: ['Out of sample it trailed buy-and-hold (2.0% against 8.0% a year).'],
+      model: 'claude-opus-5-5',
+    },
+  };
+  let proposed = false;
+  await page.route('**/api/assistant', (route) =>
+    route.fulfill({
+      json: { enabled: true, models: [{ id: 'claude-opus-5-5', label: 'Claude Opus 5.5' }] },
+    }),
+  );
+  await page.route('**/api/ideas', (route) => route.fulfill({ json: proposed ? [idea] : [] }));
+  await page.route('**/api/ideas/propose', (route) => {
+    proposed = true;
+    return route.fulfill({
+      json: {
+        ideas: [idea],
+        usage: {
+          model: 'claude-opus-5-5',
+          calls: 1,
+          input_tokens: 9000,
+          output_tokens: 3000,
+          cache_read_tokens: 0,
+          cache_write_tokens: 0,
+          cost_usd: 0.096,
+        },
+      },
+    });
+  });
+  await page.getByRole('button', { name: 'Show strategy' }).click();
+  const tab = page.getByRole('region', { name: 'Strategy' });
+  await tab.getByLabel('A goal, in your own words').fill('פחות עסקאות, ירידות קטנות יותר');
+  await tab.getByRole('button', { name: 'Propose ideas' }).click();
+  const card = tab.getByRole('region', { name: 'Idea: RSI 30/70' });
+  await expect(card).toContainText('3 ideas tried for this goal on NVDA');
+  await expect(card.getByRole('list', { name: 'Warnings' })).toContainText('trailed buy-and-hold');
+  await card.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'test-results/strategy-ideas.png' });
+
+  await card.getByRole('button', { name: 'Show on chart' }).click();
+  await expect(tab.getByRole('combobox', { name: 'Strategy' })).toHaveValue('claude:RSI 30/70');
+  await expect(page.getByLabel('Price legend')).toContainText('NVIDIA Corporation · 1D');
+  const signals = tab.getByRole('table', { name: 'Signals' });
+  await expect(signals.getByRole('row', { name: /Long entries/ }).getByRole('cell')).not.toHaveText(
+    '0',
+    { timeout: 30_000 },
+  );
+
+  await card.getByRole('button', { name: 'Research deeper (in sample)' }).click();
+  await expect(tab).toContainText('in sample only, to 2021-12-31');
+  await expect(tab.getByLabel('To', { exact: true })).toHaveValue('2021-12-31');
+  await tab.getByRole('button', { name: 'Run backtest' }).click();
+  await tab.getByRole('button', { name: 'Research', exact: true }).click({ timeout: 30_000 });
+  const view = tab.getByRole('region', { name: 'Research results' });
+  await expect(view).toContainText('variations were tried', { timeout: 60_000 });
+  await expect(view).toContainText('to 2021-12-31'); // the research stops at the split
+});

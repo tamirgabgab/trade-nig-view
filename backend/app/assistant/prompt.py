@@ -1,4 +1,4 @@
-"""The system prompt of the strategy assistant (C1, ADR 0039).
+"""The system prompt of the strategy assistant (C1, ADR 0039; the rules part also C3's, ADR 0043).
 
 The guide (the strategy model, the profiles, the indicators, the Python contract as
 ``python_loader`` states it) and the universe's symbols, sent as one block the API caches (prompt
@@ -34,6 +34,10 @@ text does not name (the chart's symbol, the profile's default interval, the whol
 
 A later message may correct your answer: change what it asks for, keep the rest.
 
+"""
+
+#: The strategy model, the profiles and the indicators: shared by C1 and the ideas of C3.
+RULES = """\
 ## Rules
 - The app decides at a bar's close and fills at the next bar's open. A value at bar t uses bars up \
 to t only: never write a rule that needs a later bar.
@@ -66,7 +70,9 @@ default), trading_day (1 on the month's first trading day) and trading_days_left
 {profiles}
 
 ## Indicators (id: parameters with defaults and ranges; outputs)
-{indicators}
+{indicators}"""
+
+PYTHON = """
 
 ## Python files (only when rules cannot express the strategy)
 The file is saved to strategies/<module>.py only after the user has read it, and it runs inside \
@@ -87,8 +93,8 @@ def _param(p: ParamSpec) -> str:
 
 
 @cache
-def guide() -> str:
-    """The cached block: the same for every request of this version of the app."""
+def rules() -> str:
+    """The strategy model, the profiles and the indicators of this version of the app."""
     profiles = "\n".join(
         f"- {p.id} ({p.label}): {p.description} Decision intervals "
         f"{', '.join(p.decision_intervals)} (the first is the default); context intervals "
@@ -102,10 +108,15 @@ def guide() -> str:
         + ("; intraday bars only" if s.intraday_only else "")
         for s in CATALOG.values()
     )
-    contract = python_loader.__doc__ or ""  # the contract, as the loader states it
     # Not str.format: the guide's own braces ({price}, ...) are text.
-    filled = GUIDE.replace("{profiles}", profiles).replace("{indicators}", indicators)
-    return filled.replace("{contract}", contract)
+    return RULES.replace("{profiles}", profiles).replace("{indicators}", indicators)
+
+
+@cache
+def guide() -> str:
+    """The cached block of C1: the same for every request of this version of the app."""
+    contract = python_loader.__doc__ or ""  # the contract, as the loader states it
+    return GUIDE + rules() + PYTHON.replace("{contract}", contract)
 
 
 def symbols(universe: Universe) -> str:

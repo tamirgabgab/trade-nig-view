@@ -135,7 +135,7 @@ def backtest(
     main = trade(*args)
     top = trade(*args, hindsight=True).metrics
     result = main.result
-    hold_equity, hold_metrics = hold(frame, start, settings, main)
+    hold_equity, hold_metrics = hold(frame, start, settings)
     times = bar_times(frame.time, ev.interval)
     d = result.decisions
     return BacktestResponse(

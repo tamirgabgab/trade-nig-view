@@ -1,5 +1,5 @@
-"""Calling Claude (P4 C1 and C2, ADR 0039 and 0041): the models the tab offers, the call, its
-errors as problem+json, and the tokens and estimated cost of an answer.
+"""Calling Claude (P4 C1 to C3, ADR 0039, 0041 and 0043): the models the tab offers, the call, its
+errors as problem+json, one repair round, and the tokens and estimated cost of an answer.
 
 The key comes from ``Settings.anthropic_api_key`` (the ``.env`` file) only. It is never logged,
 never sent to the frontend, and the client is built only when it is set.
@@ -7,6 +7,7 @@ never sent to the frontend, and the client is built only when it is set.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from http import HTTPStatus
 from typing import TYPE_CHECKING, Annotated, Any, Literal, cast
@@ -210,3 +211,41 @@ class Tally:
             cache_write_tokens=self.write,
             cost_usd=self.cost,
         )
+
+
+def checked[T](
+    client: anthropic.Anthropic,
+    choice: ClaudeChoice,
+    system: list[BetaTextBlockParam],
+    turns: list[Turn],
+    schema: dict[str, Any],
+    accept: Callable[[str, bool], T],
+) -> tuple[T, str, Usage]:
+    """Claude's answer to ``turns``, checked by ``accept(text, last)``: a ``ValueError`` sends it
+    back once with the error (``last`` is then true); a second one is a ``ClaudeAnswerError``.
+    Returns the accepted value, the answer's text and what the calls cost."""
+    tally = Tally()
+
+    def ask(convo: list[Turn]) -> tuple[BetaMessage, str]:
+        message = call(client, choice.model, choice.effort, system, convo, schema)
+        tally.add(message)
+        return message, text_of(message)
+
+    message, text = ask(turns)
+    try:
+        value = accept(text, False)
+    except ValueError as first:
+        repair = (
+            f"The app rejected this answer:\n{str(first)[:4_000]}\n\n"
+            "Answer again with the whole corrected JSON."
+        )
+        message, text = ask(
+            [*turns, Turn(role="assistant", text=text), Turn(role="user", text=repair)]
+        )
+        try:
+            value = accept(text, True)
+        except ValueError as second:
+            raise ClaudeAnswerError(
+                f"Claude's answer failed the app's checks twice: {str(second)[:2_000]}"
+            ) from None
+    return value, text, tally.usage(message.model)

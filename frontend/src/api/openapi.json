@@ -3348,6 +3348,132 @@
         }
       }
     },
+    "/api/ideas/propose": {
+      "post": {
+        "tags": [
+          "ideas"
+        ],
+        "summary": "Propose Ideas",
+        "description": "Claude's ideas toward ``body.goal``, each tested in and out of sample, and saved.",
+        "operationId": "propose_ideas_api_ideas_propose_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IdeasRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdeasResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Claude declined, was cut off, or its answer failed the checks"
+          },
+          "429": {
+            "description": "Claude's rate limit (problem+json)"
+          },
+          "502": {
+            "description": "The key was refused, or Claude could not be reached (problem+json)"
+          },
+          "503": {
+            "description": "No ANTHROPIC_API_KEY in .env (problem+json)"
+          }
+        }
+      }
+    },
+    "/api/ideas": {
+      "get": {
+        "tags": [
+          "ideas"
+        ],
+        "summary": "List Ideas",
+        "description": "The ideas not deleted, newest first, each with the count tried for its goal and symbol.",
+        "operationId": "list_ideas_api_ideas_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/IdeaOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Ideas Api Ideas Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ideas/{idea_id}": {
+      "delete": {
+        "tags": [
+          "ideas"
+        ],
+        "summary": "Delete Idea",
+        "description": "Hide an idea: it stays stored, and counted among the ideas tried.",
+        "operationId": "delete_idea_api_ideas__idea_id__delete",
+        "parameters": [
+          {
+            "name": "idea_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "title": "Idea Id"
+            }
+          },
+          {
+            "name": "revision",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Revision the client last read",
+              "title": "Revision"
+            },
+            "description": "Revision the client last read"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No idea with this id (problem+json)"
+          },
+          "409": {
+            "description": "Changed meanwhile elsewhere: reload (problem+json)"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/planner/simulate": {
       "post": {
         "tags": [
@@ -7097,6 +7223,288 @@
         ],
         "title": "HorizonForecast"
       },
+      "Idea": {
+        "properties": {
+          "goal": {
+            "type": "string",
+            "title": "Goal"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "interval": {
+            "$ref": "#/components/schemas/Interval"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/BacktestSettings"
+          },
+          "split": {
+            "$ref": "#/components/schemas/Split"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why"
+          },
+          "risks": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Risks"
+          },
+          "strategy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RulesStrategy"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null: the idea could not be tested"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error",
+            "description": "Why the idea could not be tested"
+          },
+          "in_sample": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Outcome"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "out_of_sample": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Outcome"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model",
+            "description": "The model that proposed it"
+          }
+        },
+        "type": "object",
+        "required": [
+          "goal",
+          "symbol",
+          "interval",
+          "settings",
+          "split",
+          "name",
+          "summary",
+          "why",
+          "risks",
+          "strategy",
+          "error",
+          "in_sample",
+          "out_of_sample",
+          "warnings",
+          "model"
+        ],
+        "title": "Idea"
+      },
+      "IdeaOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "tried": {
+            "type": "integer",
+            "title": "Tried",
+            "description": "Ideas tried for this goal on this symbol, failed and deleted ones included"
+          },
+          "idea": {
+            "$ref": "#/components/schemas/Idea"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "revision",
+          "tried",
+          "idea"
+        ],
+        "title": "IdeaOut"
+      },
+      "IdeasRequest": {
+        "properties": {
+          "model": {
+            "type": "string",
+            "enum": [
+              "claude-opus-5-5",
+              "claude-sonnet-5-5",
+              "claude-haiku-5-5"
+            ],
+            "title": "Model",
+            "default": "claude-opus-5-5"
+          },
+          "effort": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "title": "Effort",
+            "default": "medium"
+          },
+          "goal": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Goal"
+          },
+          "count": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 3.0,
+            "title": "Count",
+            "description": "How many ideas",
+            "default": 3
+          },
+          "symbol": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Symbol"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/ProfileId"
+          },
+          "interval": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Interval"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A decision interval of the profile; null = its default"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start",
+            "description": "First bar traded (inclusive)"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Until",
+            "description": "Last bar (inclusive)"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/BacktestSettings"
+          },
+          "base": {
+            "anyOf": [
+              {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/RulesStrategy"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PythonStrategy"
+                  }
+                ],
+                "discriminator": {
+                  "propertyName": "kind",
+                  "mapping": {
+                    "python": "#/components/schemas/PythonStrategy",
+                    "rules": "#/components/schemas/RulesStrategy"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base",
+            "description": "The strategy in the tab, if any"
+          }
+        },
+        "type": "object",
+        "required": [
+          "goal",
+          "symbol",
+          "profile"
+        ],
+        "title": "IdeasRequest"
+      },
+      "IdeasResponse": {
+        "properties": {
+          "ideas": {
+            "items": {
+              "$ref": "#/components/schemas/IdeaOut"
+            },
+            "type": "array",
+            "title": "Ideas"
+          },
+          "usage": {
+            "$ref": "#/components/schemas/Usage"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ideas",
+          "usage"
+        ],
+        "title": "IdeasResponse"
+      },
       "IndicatorInfo": {
         "properties": {
           "id": {
@@ -9476,6 +9884,22 @@
           "sortino"
         ],
         "title": "OptionRisk"
+      },
+      "Outcome": {
+        "properties": {
+          "strategy": {
+            "$ref": "#/components/schemas/Metrics"
+          },
+          "buy_and_hold": {
+            "$ref": "#/components/schemas/Metrics"
+          }
+        },
+        "type": "object",
+        "required": [
+          "strategy",
+          "buy_and_hold"
+        ],
+        "title": "Outcome"
       },
       "OutputInfo": {
         "properties": {
@@ -13415,6 +13839,51 @@
           "warnings"
         ],
         "title": "SimulateResponse"
+      },
+      "Split": {
+        "properties": {
+          "first": {
+            "type": "string",
+            "format": "date",
+            "title": "First",
+            "description": "The first bar traded"
+          },
+          "in_sample_until": {
+            "type": "string",
+            "format": "date",
+            "title": "In Sample Until",
+            "description": "The in-sample run's last day (inclusive)"
+          },
+          "split": {
+            "type": "string",
+            "format": "date",
+            "title": "Split",
+            "description": "The first out-of-sample bar's day"
+          },
+          "last": {
+            "type": "string",
+            "format": "date",
+            "title": "Last"
+          },
+          "in_sample_bars": {
+            "type": "integer",
+            "title": "In Sample Bars"
+          },
+          "out_of_sample_bars": {
+            "type": "integer",
+            "title": "Out Of Sample Bars"
+          }
+        },
+        "type": "object",
+        "required": [
+          "first",
+          "in_sample_until",
+          "split",
+          "last",
+          "in_sample_bars",
+          "out_of_sample_bars"
+        ],
+        "title": "Split"
       },
       "SplitOut": {
         "properties": {
