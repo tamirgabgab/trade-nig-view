@@ -22,6 +22,7 @@ from app.api import (
     forecast,
     health,
     home,
+    ideas,
     indicators,
     layouts,
     learn,
@@ -96,6 +97,7 @@ def close_stores(app: FastAPI) -> None:
         "scenarios",
         "strategies",
         "research",
+        "ideas",
         "synthetic",
     )
     for name in stores:
@@ -155,6 +157,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.scenarios = DocumentStore(app_db, "scenarios", scenarios.ScenarioNotFoundError)
     app.state.strategies = DocumentStore(app_db, "strategies", strategies.StrategyNotFoundError)
     app.state.research = DocumentStore(app_db, "research", research.ResearchNotFoundError)
+    app.state.ideas = DocumentStore(app_db, "ideas", ideas.IdeaNotFoundError)
     app.state.python_strategies = PythonStrategies(settings.strategies_dir)
     app.state.claude = None
     if settings.anthropic_api_key is not None:
@@ -190,6 +193,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         assistant.router,
         backtest.router,
         research.router,
+        ideas.router,
         simulate.router,
         withdraw.router,
         withdraw_study.router,

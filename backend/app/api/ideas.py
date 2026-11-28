@@ -1,0 +1,332 @@
+"""``/api/ideas`` - the Research area's ideas (P4 C3, ADR 0042).
+
+Claude proposes 3 to 5 ideas toward a goal (``app.assistant.ideas``) from in-sample results only.
+Each idea is backtested on the in-sample bars (the first 70 % of the run, ``app.backtest.holdout``)
+and on the out-of-sample bars (the last 30 %, never sent to Claude), against buy-and-hold on each,
+and saved at once, a failed idea too. The count of the ideas tried, by goal and symbol, includes
+the failed and the deleted ones: deleting an idea hides it.
+"""
+
+from __future__ import annotations
+
+import json
+import uuid
+from collections import Counter
+from collections.abc import Sequence
+from dataclasses import asdict
+from datetime import UTC, date, datetime, timedelta
+from http import HTTPStatus
+from typing import TYPE_CHECKING, Annotated, Any, NamedTuple, Self, cast
+
+from fastapi import APIRouter, Depends, Query, Response
+from pydantic import BaseModel, Field, ValidationError, model_validator
+
+from app.api.backtest import BacktestSettings, engine_settings
+from app.api.deps import get_bar_service, get_claude, get_ideas, get_python_strategies
+from app.api.strategies import signals_of, source_of
+from app.assistant.claude import ERRORS, ClaudeChoice, Turn, Usage, checked
+from app.assistant.ideas import DraftIdea, DraftIdeas, ideas_schema, system
+from app.backtest import holdout
+from app.backtest.metrics import Metrics
+from app.backtest.profiles import PROFILES, ProfileId
+from app.backtest.python_loader import PythonStrategies
+from app.backtest.runs import Traded, hold, start_of, trade
+from app.backtest.signals import bar_days
+from app.backtest.strategy import RulesStrategy, Strategy
+from app.data.bar_service import BarService
+from app.errors import ChartLabError
+from app.models.bars import IntArray, Interval
+from app.models.layouts import DocumentName
+from app.storage.documents import SCHEMA_VERSION, Document, DocumentStore
+
+if TYPE_CHECKING:
+    import anthropic
+    from anthropic.types.beta import BetaTextBlockParam
+
+router = APIRouter(tags=["ideas"])
+
+
+class IdeaNotFoundError(ChartLabError):
+    status = HTTPStatus.NOT_FOUND
+    code = "idea_not_found"
+
+
+class IdeasRequest(ClaudeChoice):
+    goal: Annotated[str, Field(min_length=1, max_length=2_000)]
+    count: int = Field(default=3, ge=3, le=5, description="How many ideas")
+    symbol: Annotated[str, Field(min_length=1, max_length=20)]
+    profile: ProfileId
+    interval: Interval | None = Field(
+        default=None, description="A decision interval of the profile; null = its default"
+    )
+    start: date | None = Field(default=None, description="First bar traded (inclusive)")
+    until: date | None = Field(default=None, description="Last bar (inclusive)")
+    settings: BacktestSettings = Field(default_factory=BacktestSettings)
+    base: Strategy | None = Field(default=None, description="The strategy in the tab, if any")
+
+    @model_validator(mode="after")
+    def _same_profile(self) -> Self:
+        if self.base is not None and self.base.profile != self.profile:
+            raise ValueError("base: the strategy in the tab is of another profile")
+        return self
+
+
+class Split(BaseModel):
+    first: date = Field(description="The first bar traded")
+    in_sample_until: date = Field(description="The in-sample run's last day (inclusive)")
+    split: date = Field(description="The first out-of-sample bar's day")
+    last: date
+    in_sample_bars: int
+    out_of_sample_bars: int
+
+
+class Outcome(BaseModel):
+    strategy: Metrics
+    buy_and_hold: Metrics
+
+
+class Idea(BaseModel):
+    goal: str
+    symbol: str
+    interval: Interval
+    settings: BacktestSettings
+    split: Split
+    name: str
+    summary: str
+    why: str
+    risks: list[str]
+    strategy: RulesStrategy | None = Field(description="Null: the idea could not be tested")
+    error: str | None = Field(description="Why the idea could not be tested")
+    in_sample: Outcome | None
+    out_of_sample: Outcome | None
+    warnings: list[str]
+    model: str = Field(description="The model that proposed it")
+
+
+class IdeaOut(BaseModel):
+    id: str
+    revision: int
+    created_at: str
+    tried: int = Field(
+        description="Ideas tried for this goal on this symbol, failed and deleted ones included"
+    )
+    idea: Idea
+
+
+class IdeasResponse(BaseModel):
+    ideas: list[IdeaOut]
+    usage: Usage
+
+
+class _Tested(NamedTuple):
+    draft: DraftIdea
+    strategy: RulesStrategy | None  # None: it could not be tested (``error`` says why)
+    inner: Traded | None
+    outer: Traded | None = None
+    error: str | None = None
+
+
+def _why(e: Exception) -> str:
+    return e.detail if isinstance(e, ChartLabError) else str(e)[:1_000]
+
+
+def _day(number: int) -> date:
+    return date(1970, 1, 1) + timedelta(days=number)
+
+
+def _split(days: IntArray, start: int) -> tuple[int, Split]:
+    """The first out-of-sample bar, and the split's days (``days``: each bar's day number)."""
+    cut = holdout.split(days, start)
+    return cut, Split(
+        first=_day(int(days[start])),
+        in_sample_until=_day(int(days[cut]) - 1),
+        split=_day(int(days[cut])),
+        last=_day(int(days[-1])),
+        in_sample_bars=cut - start,
+        out_of_sample_bars=len(days) - cut,
+    )
+
+
+def _idea(
+    body: IdeasRequest,
+    where: tuple[str, Interval],
+    split: Split,
+    t: _Tested,
+    held: tuple[Metrics, Metrics],
+    model: str,
+    default_name: str,
+) -> Idea:
+    held_in, held_out = held
+    inner, outer = t.inner, t.outer
+    results: tuple[Outcome | None, Outcome | None, list[str]] = (None, None, [])
+    if t.strategy is not None and inner is not None and outer is not None:
+        results = (
+            Outcome(strategy=inner.metrics, buy_and_hold=held_in),
+            Outcome(strategy=outer.metrics, buy_and_hold=held_out),
+            holdout.warnings(inner.metrics, outer.metrics, held_out),
+        )
+    return Idea(
+        goal=body.goal,
+        symbol=where[0],
+        interval=where[1],
+        settings=body.settings,
+        split=split,
+        name=(t.draft.name.replace("/", "-").strip() or default_name)[:60],
+        summary=t.draft.summary,
+        why=t.draft.why,
+        risks=t.draft.risks,
+        strategy=t.strategy,
+        error=t.error,
+        in_sample=results[0],
+        out_of_sample=results[1],
+        warnings=results[2],
+        model=model,
+    )
+
+
+def _group(goal: str, symbol: str) -> tuple[str, str]:
+    """Ideas count together when their goals differ only in case and spacing."""
+    return " ".join(goal.split()).casefold(), symbol
+
+
+def _tried(rows: Sequence[tuple[str, int, str, Document]]) -> Counter[tuple[str, str]]:
+    counts: Counter[tuple[str, str]] = Counter()
+    for *_, document in rows:
+        idea = cast("dict[str, Any]", document.get("idea") or {})
+        counts[_group(str(idea.get("goal", "")), str(idea.get("symbol", "")))] += 1
+    return counts
+
+
+@router.post("/ideas/propose", response_model=IdeasResponse, responses=ERRORS)
+def propose_ideas(
+    body: IdeasRequest,
+    client: Annotated[object, Depends(get_claude)],
+    service: Annotated[BarService, Depends(get_bar_service)],
+    files: Annotated[PythonStrategies, Depends(get_python_strategies)],
+    store: Annotated[DocumentStore, Depends(get_ideas)],
+) -> IdeasResponse:
+    """Claude's ideas toward ``body.goal``, each tested in and out of sample, and saved."""
+    profile = PROFILES[body.profile]
+    full, full_source = source_of(body.symbol, profile, body.interval, body.until, service)
+    frame, interval, info = full.frame, full_source.interval, full.symbol
+    start = start_of(frame, interval, body.start)
+    cut, split = _split(bar_days(frame, interval), start)
+    # Loaded up to the day before the split: no out-of-sample bar reaches the in-sample runs.
+    inside, in_source = source_of(info.symbol, profile, interval, split.in_sample_until, service)
+    settings = engine_settings(body.settings, profile)
+    _, held_in = hold(inside.frame, start, settings)
+    _, held_out = hold(frame, cut, settings)
+
+    def run_in(strategy: Strategy) -> Traded:
+        signals = signals_of(strategy, in_source, files)
+        return trade(inside.frame, interval, profile, info, signals, strategy, settings, start)
+
+    def test(draft: DraftIdea) -> _Tested:
+        try:
+            strategy = draft.rules.strategy()
+            if strategy.profile != body.profile:
+                raise ValueError(f"rules.profile is {strategy.profile}: give {body.profile}")
+            return _Tested(draft, strategy, run_in(strategy))
+        except (ChartLabError, ValueError) as e:
+            return _Tested(draft, None, None, error=_why(e))
+
+    def accept(text: str, last: bool) -> list[_Tested]:
+        drafts = DraftIdeas.model_validate_json(text).ideas
+        if len(drafts) != body.count and not (last and drafts):
+            raise ValueError(f"ideas: give exactly {body.count} (there were {len(drafts)})")
+        tested = [test(d) for d in drafts[: body.count]]
+        problems = [
+            f"ideas[{i}] ({t.draft.name}): {t.error}" for i, t in enumerate(tested) if t.error
+        ]
+        if problems and not last:  # after the repair round, an idea that fails is saved as failed
+            raise ValueError("\n".join(problems))
+        return tested
+
+    base = body.base
+    facts = {
+        "goal": body.goal,
+        "ideas": body.count,
+        "profile": body.profile,
+        "interval": interval,
+        "in_sample_bars": split.in_sample_bars,
+        "buy_and_hold_in_sample": asdict(held_in),
+        "strategy": None if base is None else base.model_dump(mode="json"),
+        "strategy_in_sample": None if base is None else asdict(run_in(base).metrics),
+    }
+    blocks: list[BetaTextBlockParam] = [
+        {"type": "text", "text": system(), "cache_control": {"type": "ephemeral"}}
+    ]
+    turns = [Turn(role="user", text=json.dumps(facts))]
+    claude = cast("anthropic.Anthropic", client)
+    tested, _, usage = checked(claude, body, blocks, turns, ideas_schema(), accept)
+
+    stamp = datetime.now(UTC).strftime("%Y%m%d%H%M%S")
+    saved: list[tuple[str, int, str, Idea]] = []
+    for i, inner in enumerate(tested):
+        t = inner
+        if t.strategy is not None:
+            try:
+                signals = signals_of(t.strategy, full_source, files)
+                outer = trade(frame, interval, profile, info, signals, t.strategy, settings, cut)
+                t = t._replace(outer=outer)
+            except (ChartLabError, ValueError) as e:
+                t = t._replace(strategy=None, error=_why(e))
+        held = (held_in, held_out)
+        idea = _idea(body, (info.symbol, interval), split, t, held, usage.model, f"Idea {i + 1}")
+        # Named by time, then Claude's order: the list (newest first) keeps each batch in order.
+        name = f"{stamp}-{i}-{uuid.uuid4().hex[:6]}"
+        document: Document = {
+            "schema_version": SCHEMA_VERSION,
+            "idea": idea.model_dump(mode="json"),
+        }
+        revision, created = store.put(name, 0, document)
+        saved.append((name, revision, created, idea))
+    tried = _tried(store.list())
+    return IdeasResponse(
+        ideas=[
+            IdeaOut(id=n, revision=r, created_at=c, tried=tried[_group(d.goal, d.symbol)], idea=d)
+            for n, r, c, d in saved
+        ],
+        usage=usage,
+    )
+
+
+@router.get("/ideas", response_model=list[IdeaOut])
+def list_ideas(store: Annotated[DocumentStore, Depends(get_ideas)]) -> list[IdeaOut]:
+    """The ideas not deleted, newest first, each with the count tried for its goal and symbol."""
+    rows = store.list()
+    tried = _tried(rows)
+    out: list[IdeaOut] = []
+    for name, revision, updated_at, document in rows:
+        if document.get("deleted"):
+            continue
+        try:
+            idea = Idea.model_validate(document["idea"])
+        except (KeyError, ValidationError):
+            continue  # a document this version cannot read hides no other
+        group = tried[_group(idea.goal, idea.symbol)]
+        out.append(
+            IdeaOut(id=name, revision=revision, created_at=updated_at, tried=group, idea=idea)
+        )
+    return out
+
+
+@router.delete(
+    "/ideas/{idea_id}",
+    status_code=HTTPStatus.NO_CONTENT,
+    response_class=Response,
+    responses={
+        404: {"description": "No idea with this id (problem+json)"},
+        409: {"description": "Changed meanwhile elsewhere: reload (problem+json)"},
+    },
+)
+def delete_idea(
+    idea_id: DocumentName,
+    revision: Annotated[int, Query(ge=0, description="Revision the client last read")],
+    store: Annotated[DocumentStore, Depends(get_ideas)],
+) -> None:
+    """Hide an idea: it stays stored, and counted among the ideas tried."""
+    found = store.get(idea_id)
+    if found is None or found[1].get("deleted"):
+        raise IdeaNotFoundError(f"No idea {idea_id!r}")
+    store.put(idea_id, revision, {**found[1], "deleted": True})

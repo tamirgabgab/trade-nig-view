@@ -72,3 +72,7 @@ def get_claude(request: Request) -> anthropic.Anthropic:
 
 def get_research(request: Request) -> DocumentStore:
     return cast("DocumentStore", request.app.state.research)
+
+
+def get_ideas(request: Request) -> DocumentStore:
+    return cast("DocumentStore", request.app.state.ideas)
