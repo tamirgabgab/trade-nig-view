@@ -2,13 +2,13 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { savePython, type DraftRun, type TranslateResult } from '../api/assistant.ts';
+import { errorText } from '../api/client.ts';
 import type { PythonStrategy, Strategy } from '../api/strategies.ts';
 import f from './ForecastPanel.module.css';
 import styles from './StrategyPanel.module.css';
 import { StrategyRules } from './StrategyRules.tsx';
 
 const count = (n: number) => n.toLocaleString('en-US');
-const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 function runText(run: DraftRun): string {
   const symbol = run.symbol ?? "the chart's symbol";

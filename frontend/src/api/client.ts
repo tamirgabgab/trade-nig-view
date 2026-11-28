@@ -101,6 +101,9 @@ export function fieldsOf<T>(record: Record<string, unknown>): (key: keyof T & st
 
 export { isRecord };
 
+/** The message to show for a failed request (an `ApiError` carries the problem's detail). */
+export const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
 /** DELETE `path` on top of `revision`; a missing document counts as deleted. */
 export async function apiDelete(path: string, revision: number): Promise<void> {
   const response = await fetch(`/api${path}?revision=${String(revision)}`, { method: 'DELETE' });

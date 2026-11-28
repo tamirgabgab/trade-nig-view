@@ -9,6 +9,7 @@ import {
   type TranslateResult,
   type Turn,
 } from '../api/assistant.ts';
+import { errorText } from '../api/client.ts';
 import type { Strategy } from '../api/strategies.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
@@ -19,8 +20,6 @@ import styles from './StrategyPanel.module.css';
 const EFFORTS: Effort[] = ['low', 'medium', 'high'];
 /** The turns the backend takes back (20 answers). */
 const MAX_TURNS = 40;
-
-const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /**
  * "Describe a strategy" (P4 C1, ADR 0039): the text goes to Claude through the backend, which

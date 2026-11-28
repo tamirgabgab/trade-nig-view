@@ -14,6 +14,7 @@ import {
 } from '../api/strategies.ts';
 import type { DraftRun } from '../api/assistant.ts';
 import { isInterval } from '../api/bars.ts';
+import { errorText } from '../api/client.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useStrategyStore, type CurrentStrategy } from '../store/strategyStore.ts';
 import { ConfirmDialog } from './ConfirmDialog.tsx';
@@ -34,8 +35,6 @@ const ROWS: { kind: SignalKind; label: string; glyph: string; color: string }[] 
   { kind: 'short_exit', label: 'Short exits', glyph: '●', color: 'var(--color-down)' },
   { kind: 'conflict', label: 'Both entries', glyph: '■', color: 'var(--color-warning)' },
 ];
-
-const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /** A blank rules strategy: one long entry to start from. */
 const newRules = (profile: Strategy['profile']): RulesStrategy =>
