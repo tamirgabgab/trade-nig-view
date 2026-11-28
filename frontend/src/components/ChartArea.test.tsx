@@ -56,6 +56,29 @@ afterEach(() => {
 });
 
 describe('ChartArea', () => {
+  it('passes where the provisional bars start and says so under the legend', async () => {
+    const start = 1_770_301_800; // 2026-02-05 14:30 UTC: 16:30 in Israel
+    const minutes = AAPL_BARS.map((bar, i) => ({ ...bar, time: start + 60 * i }));
+    stubApi({
+      '/api/symbols': { body: SYMBOLS },
+      '/api/quotes': { body: QUOTES },
+      '/api/bars': () =>
+        jsonResponse({
+          ...barsBody('AAPL', '1m', minutes),
+          source: 'alpaca',
+          provisional_from: start + 60,
+        }),
+    });
+    useChartStore.setState({ interval: '1m' });
+    renderWithQuery(<ChartArea />);
+
+    expect(
+      await within(legend()).findByText(/From 16:31: provisional \(Yahoo\)/),
+    ).toBeInTheDocument();
+    expect(within(legend()).getByText(/Alpaca SIP, older bars load/)).toBeInTheDocument();
+    expect(liveEngine().calls.at(-1)?.options).toMatchObject({ provisionalFrom: start + 60 });
+  });
+
   it('draws the selected symbol and shows the last bar in the legend', async () => {
     stubBars();
     renderWithQuery(<ChartArea />);

@@ -73,8 +73,9 @@ OVERLAP_RTOL = 1e-5
 #: bars simply replace them), not a split (a full re-download and rescale).
 SPLIT_MIN_CHANGE = 0.01
 QUOTE_WORKERS = 4
-CHUNK_DAYS: dict[Interval, int] = {Interval.MIN1: 30, Interval.MIN5: 180, Interval.H1: 730}
-"""Days of one older chunk of an Alpaca series (scrolling back, a backfill): a few pages each."""
+CHUNK_DAYS: dict[Interval, int] = {Interval.MIN1: 30, Interval.MIN5: 180}
+"""Days of one older chunk of an Alpaca series (scrolling back, a backfill): a few pages each.
+1h needs none: its first download already starts in 2016."""
 MAX_CHUNKS_PER_PAGE = 4
 DIVIDEND_TYPES = frozenset({"stock", "etf"})
 """Symbol types whose adjusted close can differ from the close (pay dividends)."""
