@@ -143,7 +143,7 @@ own demo and approval:
     model; the engine and its golden model extended.
   - In the tab: a rule editor (rows of indicator, operator, value or another output; long and short; entries and
     exits; OR groups; menus for weekdays and months; the fill), save as.
-- **C1 — A strategy in free text (M–L).** A text box; the backend sends the text to Claude (the official `anthropic`
+- **C1 — A strategy in free text (M–L).** ✅ done 2026-11-28 (ADR 0039). A text box; the backend sends the text to Claude (the official `anthropic`
   SDK, structured output in the shape of the strategy schema; the model chosen in the tab: Opus 5.5 by default,
   Sonnet 5.5 or Haiku 5.5) and gets rules as JSON plus the run (symbol, dates, profile, interval), what it
   understood, its assumptions and open questions, in the language the user wrote. Nothing runs before the user
@@ -286,3 +286,8 @@ closes from the exchange calendar (B3), which removes B1's guess at the next ope
 6. Claude answers in the language the user wrote; the app's own labels stay English.
 7. The research summary from a fixed template, with Claude's explanation as an option.
 
+## The user's answers before C1 (2026-11-28)
+1. An answer that fails the app's checks is sent back to Claude once, automatically.
+2. A correction continues the same conversation (kept in the open tab only).
+3. The effort is chosen in the tab (low, medium or high; medium by default).
+4. Each answer shows its tokens and an estimated cost.
