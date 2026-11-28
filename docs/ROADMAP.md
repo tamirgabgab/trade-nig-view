@@ -536,8 +536,9 @@ Compare, the Planner's mix and (later) the backtester use it with no change of t
 Asked for by the user on 2026-11-28: deeper and finer US data than Yahoo, historical and live. The plan, the facts
 with their sources and the questions are in [ALPACA_PLAN.md](ALPACA_PLAN.md). **Data only**: it needs the user's
 approval of an amendment to CLAUDE.md §10 ("no broker APIs or credentials") before A0.
-- [ ] A0 — the safety rule and its hosts test, settings, the full probe (trades, quotes, snapshots, the streams),
-  recorded fixtures. The first probe (2026-11-28) already showed SIP history on the free paper account
+- [x] A0 — the safety rule and its hosts test, settings, the full probe (bars, trades, quotes, snapshots; the
+  streams moved to A3), local recordings (ADR 0040). The first probe (2026-11-28) showed SIP history on the free
+  paper account
 - [ ] A1 — 1m/5m/1h bars from SIP since 2016, one source per series (no splice into Yahoo's bars), the newest 15
   minutes as a provisional tail, backfill, a scoreboard against Yahoo
 - [ ] A2 — SIP trades and quotes: bars to the second (1s–30s, on demand by day), the spread

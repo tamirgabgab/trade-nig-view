@@ -40,6 +40,7 @@ Treat every indicator like a DUT (golden model, directed + property tests, score
 | Rebuild the planner's fill table (`app/planner/fill_table.npz`, ~5 min) | `cd backend; uv run python ..\scripts\make_fill_table.py 8000000` | same with `../scripts/` |
 | Refresh the Bank of Israel macro snapshots (`backend/fixtures/macro`) | `cd backend; uv run python ..\scripts\make_macro_fixtures.py` | same with `../scripts/` |
 | Paste the Alpaca market-data keys into `.env` (opens Notepad; run again to check they are set) | `.\scripts\alpaca-keys.ps1` | — |
+| Record real Alpaca responses for the local tests (`data/alpaca-recordings/`, never committed) | `.\scripts\record-alpaca.ps1` | — |
 | Check what the Alpaca keys can read (prints and saves `data/alpaca-probe.txt`) | `.\scripts\alpaca-probe.ps1` | — |
 | Collect 1m/5m/1h bars of the watchlists now / schedule it on weekdays | `.\scripts\collect-intraday.ps1` / `.\scripts\install-collector.ps1` | `./scripts/collect-intraday.sh` |
 | Backend tests | `cd backend; uv run python -m pytest` | same |
@@ -58,7 +59,7 @@ ruff), never `uv run <tool>`. The user's Windows blocks the unsigned launcher `.
 - `strategies/` — the user's Python strategies (`SPEC` + `signals(bars, params, ind)`, ADR 0036), in git.
 - `frontend/` — React app (`src/api`, `src/chart`, `src/drawings`, `src/components`, `src/planner`, `src/store`, `src/styles`, `src/test`), `e2e/`.
 - `docs/` — `ROADMAP.md`, `ARCHITECTURE.md`, `TRADINGVIEW_RESEARCH.md`, `adr/`, `indicators/` (learn pages).
-- `scripts/` — setup, dev, test, lint, update, gen-api in `.ps1` + `.sh`; `make-fixtures.ps1`, `install-shortcut.ps1`, `install-collector.ps1`, `alpaca-keys.ps1`, `alpaca-probe.ps1` (Windows only).
+- `scripts/` — setup, dev, test, lint, update, gen-api in `.ps1` + `.sh`; `make-fixtures.ps1`, `install-shortcut.ps1`, `install-collector.ps1`, `alpaca-keys.ps1`, `alpaca-probe.ps1`, `record-alpaca.ps1` (Windows only).
 - `.github/workflows/` — CI (quality gates on ubuntu + windows, e2e on ubuntu).
 
 ## 5. Conventions
@@ -125,6 +126,13 @@ ruff), never `uv run <tool>`. The user's Windows blocks the unsigned launcher `.
 
 ## 10. Safety
 No real-money trading, no broker APIs or credentials, no order routing. The agent (P5) is paper-only. Not financial advice.
+
+**Amendment (approved by the user 2026-11-28, ADR 0040):** market data may come from a broker's **market-data API
+only** (Alpaca: `data.alpaca.markets` and `stream.data.alpaca.markets`). No trading, account or order endpoint is ever
+called, no trading client is imported (`alpaca.trading`, `alpaca.broker`, or the SDK at all), and a test fails if the
+code or the scripts name any other Alpaca host (`backend/tests/unit/test_alpaca_safety.py`). Paper-account keys are
+preferred; the keys live only in `.env` (`ALPACA_API_KEY_ID`, `ALPACA_API_SECRET_KEY`), never committed, logged,
+recorded in fixtures or sent to the frontend.
 
 ## 11. Definition of Done (every round)
 - [ ] Tests green (backend + frontend; e2e from R2), no network in tests

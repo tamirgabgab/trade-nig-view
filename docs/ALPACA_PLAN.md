@@ -1,7 +1,6 @@
 # Phase A — Market data from Alpaca (plan)
 
-- Status: **planned** (2026-11-28). Asked for by the user on 2026-11-28; nothing is implemented yet except the
-  probe (`scripts/alpaca-probe.ps1`), whose first result is in "Probe results" below.
+- Status: **in progress.** A0 done (2026-11-28, ADR 0040); A1 next.
 - Rounds: A0 (gate) → A1 → A2 → A3 → A4. Sizes: A0 S, A1 M, A2 L, A3 L, A4 M.
 
 ## Goal
@@ -156,6 +155,9 @@ Rules that follow:
 ## Rounds
 
 ### A0 — The safety rule, settings, the full probe and the recordings (S) — the gate
+**Done 2026-11-28 (ADR 0040).** Changed from the text below by the user's answers: no `ALPACA_FEED` (history is
+always SIP), the stream checks moved to A3, and the recordings stay on the user's machine
+(`scripts/record-alpaca.ps1` → `data/alpaca-recordings/`, gitignored; the public repository holds hand-made payloads).
 - The ADR and the §10 amendment as approved; `ALPACA_API_KEY_ID`, `ALPACA_API_SECRET_KEY` (already in `.env.example`
   and filled by `scripts/alpaca-keys.ps1`) and `ALPACA_FEED` (default `sip`) in `Settings`; `alpaca` in
   `DATA_PROVIDERS`.

@@ -18,38 +18,15 @@
     .\scripts\alpaca-probe.ps1
 #>
 . "$PSScriptRoot\_common.ps1"
-[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-
-$kv = @{}
-foreach ($line in (Get-Content (Join-Path $RepoRoot '.env') -ErrorAction SilentlyContinue)) {
-    if ($line -match '^\s*(ALPACA_API_\w+)\s*=\s*(.*?)\s*$') { $kv[$Matches[1]] = $Matches[2] -replace '^[''"]|[''"]$' }
-}
-if (-not $kv['ALPACA_API_KEY_ID'] -or -not $kv['ALPACA_API_SECRET_KEY']) {
-    throw 'ALPACA_API_KEY_ID / ALPACA_API_SECRET_KEY are empty in .env: run .\scripts\alpaca-keys.ps1 first.'
-}
-$headers = @{ 'APCA-API-KEY-ID' = $kv['ALPACA_API_KEY_ID']; 'APCA-API-SECRET-KEY' = $kv['ALPACA_API_SECRET_KEY'] }
-$inv = [Globalization.CultureInfo]::InvariantCulture
+. "$PSScriptRoot\_alpaca.ps1"
 $now = [DateTime]::UtcNow
 
-function Utc([DateTime]$d) { $d.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", $inv) }
+function Utc([DateTime]$d) { $d.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", $Inv) }
 
 # A JSON time as text: Windows PowerShell keeps the string, PowerShell 7 parses it to a date.
 function Ts($t) {
     if ($t -is [string]) { return $t }
-    ([DateTimeOffset]$t).UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", $inv)
-}
-
-function Call([string]$PathAndQuery) {
-    try {
-        $r = Invoke-WebRequest -UseBasicParsing -Headers $headers -Uri ('https://data.alpaca.markets' + $PathAndQuery)
-        $rl = ($r.Headers.GetEnumerator() | Where-Object { $_.Key -like '*ratelimit-limit' } |
-            ForEach-Object { $_.Value }) -join ''
-        return [pscustomobject]@{ Code = 200; Json = ($r.Content | ConvertFrom-Json); Error = ''; RateLimit = $rl }
-    } catch {
-        $code = if ($_.Exception.Response) { [int]($_.Exception.Response.StatusCode) } else { 'no-response' }
-        $msg = if ($_.ErrorDetails.Message) { $_.ErrorDetails.Message } else { $_.Exception.Message }
-        return [pscustomobject]@{ Code = $code; Json = $null; Error = $msg; RateLimit = '' }
-    }
+    ([DateTimeOffset]$t).UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", $Inv)
 }
 
 function Bars([string]$Symbol, [string]$Timeframe, [string]$Feed, [string]$Start, [string]$End,
@@ -57,7 +34,7 @@ function Bars([string]$Symbol, [string]$Timeframe, [string]$Feed, [string]$Start
     $q = "/v2/stocks/$Symbol/bars?timeframe=$Timeframe&adjustment=$Adjustment&feed=$Feed" +
         "&start=$Start&end=$End&limit=$Limit"
     if ($Token) { $q += '&page_token=' + [Uri]::EscapeDataString($Token) }
-    $res = Call $q
+    $res = Invoke-AlpacaData $q
     $list = @()
     $next = ''
     if ($res.Json) {
@@ -137,14 +114,14 @@ foreach ($adj in 'raw', 'split') {
 }
 
 # 16-17: one second of SIP trades and quotes.
-$q = Call '/v2/stocks/AAPL/trades?feed=sip&start=2026-11-24T15:00:00Z&end=2026-11-24T15:00:01Z&limit=1000'
+$q = Invoke-AlpacaData '/v2/stocks/AAPL/trades?feed=sip&start=2026-11-24T15:00:00Z&end=2026-11-24T15:00:01Z&limit=1000'
 $detail = '-'
 if ($q.Json) {
     $tr = @($q.Json.trades | Where-Object { $_ })
     if ($tr.Count) { $detail = 'trades={0} first: t={1} p={2} s={3} x={4} c=[{5}] fields={6}' -f $tr.Count, (Ts $tr[0].t), $tr[0].p, $tr[0].s, $tr[0].x, (@($tr[0].c) -join ','), (($tr[0].PSObject.Properties | ForEach-Object { $_.Name }) -join ',') }
 }
 $report.Add((Line '16 sip trades, 1 second' $q $detail))
-$q = Call '/v2/stocks/AAPL/quotes?feed=sip&start=2026-11-24T15:00:00Z&end=2026-11-24T15:00:01Z&limit=1000'
+$q = Invoke-AlpacaData '/v2/stocks/AAPL/quotes?feed=sip&start=2026-11-24T15:00:00Z&end=2026-11-24T15:00:01Z&limit=1000'
 $detail = '-'
 if ($q.Json) {
     $qu = @($q.Json.quotes | Where-Object { $_ })
@@ -155,7 +132,7 @@ $report.Add((Line '17 sip quotes, 1 second' $q $detail))
 # 18-19: the multi-symbol snapshot.
 foreach ($feed in 'iex', 'delayed_sip') {
     $n = if ($feed -eq 'iex') { 18 } else { 19 }
-    $q = Call "/v2/stocks/snapshots?symbols=AAPL,SPY&feed=$feed"
+    $q = Invoke-AlpacaData "/v2/stocks/snapshots?symbols=AAPL,SPY&feed=$feed"
     $detail = '-'
     if ($q.Json) {
         $map = if ($q.Json.snapshots) { $q.Json.snapshots } else { $q.Json }
@@ -172,10 +149,7 @@ foreach ($feed in 'iex', 'delayed_sip') {
 $b = Bars 'AAPL' '1Min' 'sip' '2026-11-24T09:00:00Z' '2026-11-24T09:10:00Z' 100
 $report.Add((Line '20 sip 1Min at 04:00-04:10 ET' $b "bars=$($b.Bars.Count) volume=$(Vol $b.Bars)"))
 
-$text = $report -join [Environment]::NewLine
-foreach ($key in $kv.Values) {
-    if ($key -and $text.Contains($key)) { throw 'A key appeared in the report: nothing printed or saved.' }
-}
+Assert-NoAlpacaKeys ($report -join [Environment]::NewLine)
 $report | Out-Host
 $out = Join-Path $RepoRoot 'data\alpaca-probe.txt'
 New-Item -ItemType Directory -Force -Path (Split-Path $out) | Out-Null
