@@ -1,0 +1,255 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it } from 'vitest';
+
+import type { BacktestQuery } from '../api/backtest.ts';
+import type { Luck, ResearchResult } from '../api/research.ts';
+import type { Strategy } from '../api/strategies.ts';
+import { useWatchlistStore } from '../store/watchlistStore.ts';
+import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
+import { LuckHistogram } from './LuckHistogram.tsx';
+import { SavedResearch } from './SavedResearch.tsx';
+import { StrategyResearch } from './StrategyResearch.tsx';
+
+const STRATEGY: Strategy = { kind: 'python', profile: 'position', module: 'm', description: '' };
+const QUERY: BacktestQuery = {
+  symbol: 'AAPL',
+  interval: '1D',
+  strategy: STRATEGY,
+  settings: { capital: 100000, cost_pct: 0.05 },
+  start: null,
+  until: null,
+};
+
+const metrics = (total: number) => ({
+  net_profit: total * 1e5,
+  total_return: total,
+  cagr: total / 10,
+  volatility: null,
+  sharpe: null,
+  sortino: null,
+  max_drawdown: -0.2,
+  max_drawdown_bars: 10,
+  calmar: null,
+  trades: 12,
+  win_rate: null,
+  profit_factor: null,
+  expectancy: null,
+  avg_r: null,
+  exposure: 0.5,
+});
+
+const LUCK: Luck = {
+  copies: 4,
+  block_days: 21,
+  total_return: 0.3,
+  copy_returns: [-0.1, 0.0, 0.1, 0.5],
+  better_than: 0.75,
+};
+
+const RESULT: ResearchResult = {
+  symbol: 'AAPL',
+  interval: '1D',
+  first: '2015-01-02',
+  last: '2024-12-31',
+  bars: 2500,
+  strategy: metrics(0.3),
+  buy_and_hold: metrics(0.8),
+  years: [
+    { year: 2015, strategy: 0.1, buy_and_hold: 0.05, trades: 5 },
+    { year: 2016, strategy: -0.05, buy_and_hold: 0.12, trades: 7 },
+  ],
+  costs: [0, 0.05, 0.1, 0.2].map((c) => ({
+    cost_pct: c,
+    total_return: 0.35 - c,
+    cagr: null,
+    trades: 12,
+  })),
+  break_even_cost_pct: null,
+  variations: [
+    {
+      what: 'm length',
+      base: 20,
+      value: 22,
+      change: 0.1,
+      total_return: 0.4,
+      cagr: null,
+      trades: 9,
+    },
+    {
+      what: 'm length',
+      base: 20,
+      value: 18,
+      change: -0.1,
+      total_return: 0.1,
+      cagr: null,
+      trades: 9,
+    },
+  ],
+  watchlist: [
+    { symbol: 'SPY', total_return: 0.2, cagr: 0.02, buy_and_hold_cagr: 0.07, trades: 8 },
+    { symbol: 'NVDA', note: 'No cached 1D bars for NVDA' },
+  ],
+  regimes: [
+    {
+      regime: 'mean_reversion',
+      trades: 12,
+      win_rate: 0.5,
+      avg_return: 0.02,
+      pnl: 3000,
+      share_of_bars: 1,
+    },
+  ],
+  luck: LUCK,
+  luck_note: null,
+  summary: 'From 2015-01-02 to 2024-12-31: the template summary.',
+};
+
+const INFO = { enabled: true, models: [{ id: 'claude-haiku-5-5', label: 'Claude Haiku 5.5' }] };
+
+describe('StrategyResearch', () => {
+  beforeEach(() => {
+    useWatchlistStore.setState({ active: 'Default' });
+  });
+
+  it('researches the backtest on the open watchlist, explains it and saves it', async () => {
+    const posted: unknown[] = [];
+    const saved: unknown[] = [];
+    const explained: unknown[] = [];
+    stubApi({
+      '/api/assistant': { body: INFO },
+      '/api/research/run': (_url, init) => {
+        posted.push(JSON.parse(init?.body as string));
+        return jsonResponse(RESULT);
+      },
+      '/api/research/explain': (_url, init) => {
+        explained.push(JSON.parse(init?.body as string));
+        return jsonResponse({
+          text: 'It did not hold across costs.',
+          usage: {
+            model: 'claude-haiku-5-5',
+            calls: 1,
+            input_tokens: 2000,
+            output_tokens: 300,
+            cache_read_tokens: 0,
+            cache_write_tokens: 0,
+            cost_usd: 0.0004,
+          },
+        });
+      },
+      '/api/research/AAPL%20research': (_url, init) => {
+        saved.push(JSON.parse(init?.body as string));
+        return jsonResponse({ name: 'AAPL research', revision: 1, updated_at: '' });
+      },
+    });
+    const user = userEvent.setup();
+    renderWithQuery(<StrategyResearch query={QUERY} />);
+    await screen.findByText(/Default \(\d+ symbols, cached bars\)/);
+    await user.click(screen.getByRole('button', { name: 'Research' }));
+
+    const view = await screen.findByRole('region', { name: 'Research results' });
+    const [body] = posted as { symbols: string[] }[];
+    expect(body).toMatchObject(QUERY);
+    expect(body?.symbols.length).toBeGreaterThan(0); // the Default watchlist's symbols
+    expect(view).toHaveTextContent('the template summary');
+    expect(within(view).getByRole('table', { name: 'By year' })).toHaveTextContent('2016-5.00%');
+    expect(view).toHaveTextContent('Still profitable at the highest cost tried.');
+    expect(view).toHaveTextContent('2 variations tried');
+    expect(view).toHaveTextContent('1 did better than this run');
+    const watch = within(view).getByRole('table', { name: 'Watchlist' });
+    expect(watch).toHaveTextContent('NVDANo cached 1D bars for NVDA');
+    expect(within(view).getByRole('table', { name: 'Regimes' })).toHaveTextContent(
+      'mean reversion',
+    );
+    expect(within(view).getByRole('img')).toHaveAccessibleName(/beat 75% of them/);
+
+    await user.selectOptions(within(view).getByLabelText('Effort'), 'low');
+    await user.click(within(view).getByRole('button', { name: 'Explain in words' }));
+    expect(await within(view).findByText('It did not hold across costs.')).toBeInTheDocument();
+    expect(view).toHaveTextContent('2,000 in · 300 out · under $0.01');
+    expect(explained[0]).toMatchObject({
+      research: RESULT,
+      strategy: STRATEGY,
+      model: 'claude-opus-5-5',
+      effort: 'low',
+    });
+
+    const name = screen.getByRole('textbox', { name: 'Research name' });
+    await user.clear(name);
+    await user.type(name, 'AAPL research');
+    await user.click(screen.getByRole('button', { name: 'Save research' }));
+    expect(await screen.findByText('Saved as “AAPL research”.')).toBeInTheDocument();
+    expect(saved[0]).toMatchObject({
+      revision: 0,
+      research: { request: QUERY, result: RESULT, explanation: 'It did not hold across costs.' },
+    });
+  });
+
+  it('says why there is no luck check', async () => {
+    stubApi({
+      '/api/research/run': {
+        body: { ...RESULT, luck: null, luck_note: 'No luck check on minute bars yet.' },
+      },
+    });
+    const user = userEvent.setup();
+    renderWithQuery(<StrategyResearch query={QUERY} />);
+    await user.click(screen.getByRole('button', { name: 'Research' }));
+    expect(await screen.findByText('No luck check on minute bars yet.')).toBeInTheDocument();
+    expect(screen.getByText(/Claude is off/)).toBeInTheDocument();
+  });
+});
+
+describe('SavedResearch', () => {
+  it('reopens a research as it was saved and deletes it', async () => {
+    const deleted: string[] = [];
+    stubApi({
+      '/api/research': {
+        body: [{ name: 'Mine', revision: 2, updated_at: '', symbol: 'AAPL', profile: 'position' }],
+      },
+      '/api/research/Mine': (url, init) => {
+        if (init?.method === 'DELETE') {
+          deleted.push(url.search);
+          return Promise.resolve(new Response(null, { status: 204 }));
+        }
+        return jsonResponse({
+          name: 'Mine',
+          revision: 2,
+          updated_at: '',
+          research: {
+            request: { ...QUERY, symbols: [] },
+            result: RESULT,
+            explanation: 'Read before.',
+          },
+        });
+      },
+    });
+    const user = userEvent.setup();
+    renderWithQuery(<SavedResearch />);
+    const select = await screen.findByRole('combobox', { name: 'Saved research' });
+    await within(select).findByRole('option', { name: 'Mine (AAPL, position)' });
+    await user.selectOptions(select, 'Mine');
+    const view = await screen.findByRole('region', { name: 'Research results' });
+    expect(view).toHaveTextContent('the template summary');
+    expect(view).toHaveTextContent('Read before.');
+    expect(screen.getByText('Python file m.py')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Delete research' }));
+    await waitFor(() => {
+      expect(deleted).toEqual(['?revision=2']);
+    });
+  });
+});
+
+describe('LuckHistogram', () => {
+  it('bins the copies, marks this run and lists the bins', () => {
+    renderWithQuery(<LuckHistogram luck={LUCK} />);
+    const rows = within(screen.getByRole('table', { name: 'Shuffled copies by total return' }))
+      .getAllByRole('row')
+      .map((r) => Number(r.lastChild?.textContent));
+    expect(rows).toHaveLength(10);
+    expect(rows.reduce((a, b) => a + b, 0)).toBe(4);
+    expect(screen.getByRole('img')).toHaveAccessibleName(
+      'Total returns of 4 shuffled copies; this run, 30.00%, beat 75% of them',
+    );
+    expect(screen.getByText('this run')).toBeInTheDocument();
+  });
+});

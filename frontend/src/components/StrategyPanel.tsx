@@ -23,6 +23,7 @@ import { NumberField } from './NumberField.tsx';
 import styles from './StrategyPanel.module.css';
 import { StrategyBacktest } from './StrategyBacktest.tsx';
 import { emptySide, newRow, toStrategy } from './ruleDraft.ts';
+import { SavedResearch } from './SavedResearch.tsx';
 import { StrategyAssistant } from './StrategyAssistant.tsx';
 import { StrategyEditor } from './StrategyEditor.tsx';
 import { StrategyRules } from './StrategyRules.tsx';
@@ -474,6 +475,7 @@ export function StrategyPanel() {
           }}
         />
       )}
+      <SavedResearch />
       <p className={`${f.note} ${f.section}`}>Paper research only, not investment advice.</p>
     </div>
   );

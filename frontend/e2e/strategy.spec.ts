@@ -166,3 +166,60 @@ test('C1: a strategy described in words, taken into the tab and backtested', asy
   await expect(trades.getByRole('cell').last()).toHaveText('1', { timeout: 30_000 });
   await expect(trades.getByRole('cell').first()).not.toHaveText('0');
 });
+
+test('C2: research in depth on a backtest, explained, saved and reopened', async ({ page }) => {
+  // The backend has no key in e2e: Claude's reading is stubbed here, the research is real.
+  await page.route('**/api/assistant', (route) =>
+    route.fulfill({
+      json: { enabled: true, models: [{ id: 'claude-opus-5-5', label: 'Claude Opus 5.5' }] },
+    }),
+  );
+  await page.route('**/api/research/explain', (route) =>
+    route.fulfill({
+      json: {
+        text: 'The run lost to buy-and-hold in most years and did not survive higher costs.',
+        usage: {
+          model: 'claude-opus-5-5',
+          calls: 1,
+          input_tokens: 4200,
+          output_tokens: 600,
+          cache_read_tokens: 0,
+          cache_write_tokens: 0,
+          cost_usd: 0.0288,
+        },
+      },
+    }),
+  );
+  await page.getByRole('button', { name: 'Show strategy' }).click();
+  const tab = page.getByRole('region', { name: 'Strategy' });
+  await tab
+    .getByRole('combobox', { name: 'Strategy' })
+    .selectOption({ label: 'Example: MA 20/50 cross with the weekly trend' });
+  await tab.getByRole('button', { name: 'Run backtest' }).click();
+  await expect(tab.getByRole('table', { name: 'Backtest results' })).toBeVisible({
+    timeout: 30_000,
+  });
+  await tab.getByRole('button', { name: 'Research', exact: true }).click();
+  const view = tab.getByRole('region', { name: 'Research results' });
+  await expect(view).toContainText('variations were tried', { timeout: 60_000 });
+  await expect(view.getByRole('table', { name: 'By year' })).toBeVisible();
+  await expect(view.getByRole('table', { name: 'Costs' })).toBeVisible();
+  await expect(view.getByRole('img')).toHaveAccessibleName(/shuffled copies/);
+  await view.getByRole('button', { name: 'Explain in words' }).click();
+  await expect(view).toContainText('did not survive higher costs');
+  await view.getByRole('heading', { name: 'Luck check' }).scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'test-results/strategy-research.png' });
+
+  await tab.getByRole('textbox', { name: 'Research name' }).fill('MA cross research');
+  await tab.getByRole('button', { name: 'Save research' }).click();
+  await expect(tab).toContainText('Saved as “MA cross research”.');
+  await page.reload();
+  await page.getByRole('button', { name: 'Show strategy' }).click();
+  const saved = page
+    .getByRole('region', { name: 'Strategy' })
+    .getByRole('combobox', { name: 'Saved research' });
+  await saved.selectOption('MA cross research');
+  const reopened = page.getByRole('region', { name: 'Research results' });
+  await expect(reopened).toContainText('variations were tried');
+  await expect(reopened).toContainText('did not survive higher costs'); // kept with it
+});
