@@ -2305,3 +2305,4 @@
 - המשתמש פתח חשבון paper בתוכנית Basic (נראה בדשבורד: "Apply for your Live account", ‏Basic מסומן Current Plan) ויצר מפתחות.
 - נוספו `ALPACA_API_KEY_ID` ו-`ALPACA_API_SECRET_KEY` (ריקים) ל-`.env.example`, ו-`scripts/alpaca-keys.ps1`: יוצר `.env` אם חסר, מוסיף את שתי השורות אם חסרות, מדפיס `set`/`empty` לכל מפתח (בלי הערך) ופותח את `.env` ב-Notepad. ה-backend עוד לא קורא אותם (`extra="ignore"`).
 - הבא: המשתמש מריץ את בדיקת ה-PowerShell (בצ'אט) ושולח את הפלט; אחר כך A0, אחרי אישור התיקון ל-§10.
+- נוסף `scripts/alpaca-probe.ps1`: הבדיקה שהייתה בצ'אט, כסקריפט. שבע שורות (עומק מ-2016 לכל feed, ‏IEX מול SIP על אותה חצי שעה, ‏SIP בתוך ומחוץ ל-15 הדקות, rate limit), פונה רק ל-`data.alpaca.markets`, ושומר את הדוח ב-`data/alpaca-probe.txt` (ב-gitignore). ב-A0 הוא יורחב (stream, ‏fixtures).

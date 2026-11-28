@@ -40,6 +40,7 @@ Treat every indicator like a DUT (golden model, directed + property tests, score
 | Rebuild the planner's fill table (`app/planner/fill_table.npz`, ~5 min) | `cd backend; uv run python ..\scripts\make_fill_table.py 8000000` | same with `../scripts/` |
 | Refresh the Bank of Israel macro snapshots (`backend/fixtures/macro`) | `cd backend; uv run python ..\scripts\make_macro_fixtures.py` | same with `../scripts/` |
 | Paste the Alpaca market-data keys into `.env` (opens Notepad; run again to check they are set) | `.\scripts\alpaca-keys.ps1` | — |
+| Check what the Alpaca keys can read (prints and saves `data/alpaca-probe.txt`) | `.\scripts\alpaca-probe.ps1` | — |
 | Collect 1m/5m/1h bars of the watchlists now / schedule it on weekdays | `.\scripts\collect-intraday.ps1` / `.\scripts\install-collector.ps1` | `./scripts/collect-intraday.sh` |
 | Backend tests | `cd backend; uv run python -m pytest` | same |
 | Backend lint/format/types | `uv run python -m ruff check . ; uv run python -m ruff format --check . ; uv run python -m pyright` | same |
@@ -57,7 +58,7 @@ ruff), never `uv run <tool>`. The user's Windows blocks the unsigned launcher `.
 - `strategies/` — the user's Python strategies (`SPEC` + `signals(bars, params, ind)`, ADR 0036), in git.
 - `frontend/` — React app (`src/api`, `src/chart`, `src/drawings`, `src/components`, `src/planner`, `src/store`, `src/styles`, `src/test`), `e2e/`.
 - `docs/` — `ROADMAP.md`, `ARCHITECTURE.md`, `TRADINGVIEW_RESEARCH.md`, `adr/`, `indicators/` (learn pages).
-- `scripts/` — setup, dev, test, lint, update, gen-api in `.ps1` + `.sh`; `make-fixtures.ps1`, `install-shortcut.ps1`, `install-collector.ps1`, `alpaca-keys.ps1` (Windows only).
+- `scripts/` — setup, dev, test, lint, update, gen-api in `.ps1` + `.sh`; `make-fixtures.ps1`, `install-shortcut.ps1`, `install-collector.ps1`, `alpaca-keys.ps1`, `alpaca-probe.ps1` (Windows only).
 - `.github/workflows/` — CI (quality gates on ubuntu + windows, e2e on ubuntu).
 
 ## 5. Conventions
