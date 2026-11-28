@@ -447,7 +447,7 @@ def test_every_interval_maps_to_a_base_it_is_built_from() -> None:
     ]  # fmt: skip
 
 
-# ---------------------------------------------------------------- extended hours (ADR 0044)
+# ---------------------------------------------------------------- extended hours (ADR 0045)
 
 
 class FakeExtended(FakeProvider):

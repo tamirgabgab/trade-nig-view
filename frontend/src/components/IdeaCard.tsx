@@ -5,6 +5,7 @@ import type { DraftRun } from '../api/assistant.ts';
 import { errorText } from '../api/client.ts';
 import { deleteIdea, type IdeaOut } from '../api/ideas.ts';
 import type { Strategy } from '../api/strategies.ts';
+import { useStrategyStore } from '../store/strategyStore.ts';
 import { ConfirmDialog } from './ConfirmDialog.tsx';
 import f from './ForecastPanel.module.css';
 import { MetricsTable } from './MetricsTable.tsx';
@@ -35,10 +36,27 @@ export function IdeaCard({ item, onUse }: { item: IdeaOut; onUse: UseIdea }) {
       },
     );
   };
-  const use = (end: string, note: string) => {
+  const take = (end: string, note: string) => {
     if (strategy === null) return;
     const run = { symbol: idea.symbol, interval: idea.interval, start: s.first, end };
     onUse(strategy, idea.name, run, note);
+  };
+  /** The idea over its whole range, in the results panel, the split marked. */
+  const results = () => {
+    if (strategy === null) return;
+    take(s.last, `Idea “${idea.name}”: its results are under the chart.`);
+    const { capital, cost_pct } = idea.settings;
+    useStrategyStore.getState().showRun({
+      query: {
+        symbol: idea.symbol,
+        interval: idea.interval,
+        strategy,
+        settings: { capital, cost_pct },
+        start: s.first,
+        until: s.last,
+      },
+      split: s.split,
+    });
   };
 
   return (
@@ -47,8 +65,9 @@ export function IdeaCard({ item, onUse }: { item: IdeaOut; onUse: UseIdea }) {
         {idea.name}
       </h4>
       <p className={f.note}>
-        {idea.symbol}, {idea.interval} bars · {tried} {tried === 1 ? 'idea' : 'ideas'} tried for
-        this goal on {idea.symbol} (failed and deleted ones too)
+        {idea.symbol}, {idea.interval} bars, {idea.settings.cost_pct}% a fill · {tried}{' '}
+        {tried === 1 ? 'idea' : 'ideas'} tried for this goal on {idea.symbol} (failed and deleted
+        ones too)
       </p>
       <p dir="auto">{idea.summary}</p>
       <p dir="auto">{idea.why}</p>
@@ -107,11 +126,14 @@ export function IdeaCard({ item, onUse }: { item: IdeaOut; onUse: UseIdea }) {
       <div className={styles.actions}>
         {strategy !== null && (
           <>
+            <button type="button" className={f.button} onClick={results}>
+              Results
+            </button>
             <button
               type="button"
               className={f.button}
               onClick={() => {
-                use(s.last, `Idea “${idea.name}” in the tab: run the backtest.`);
+                take(s.last, `Idea “${idea.name}” in the tab: run the backtest.`);
               }}
             >
               Show on chart
@@ -120,7 +142,7 @@ export function IdeaCard({ item, onUse }: { item: IdeaOut; onUse: UseIdea }) {
               type="button"
               className={f.button}
               onClick={() => {
-                use(
+                take(
                   s.in_sample_until,
                   `Idea “${idea.name}” in sample only, to ${s.in_sample_until}: run the backtest, then Research.`,
                 );

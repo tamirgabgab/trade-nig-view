@@ -1,6 +1,7 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
@@ -316,6 +317,78 @@ describe('ChartArea', () => {
     useStrategyStore.setState(useStrategyStore.getInitialState());
   });
 
+  it('draws the last backtest’s trades on their bars, only on its symbol and bars', async () => {
+    const stats = { trades: 1, net_profit: 0, win_rate: null, profit_factor: null };
+    const trade = (entry: string, exit: string) => ({
+      side: 'long',
+      entry_time: entry,
+      entry_price: 10,
+      exit_time: exit,
+      exit_price: 11,
+      reason: 'exit',
+      bars: 1,
+      pnl: 100,
+      ret: 0.1,
+      r_multiple: null,
+      mae: 0,
+      mfe: 0.1,
+    });
+    stubApi({
+      '/api/symbols': { body: SYMBOLS },
+      '/api/quotes': { body: QUOTES },
+      '/api/bars': (url) =>
+        jsonResponse(barsBody('AAPL', url.searchParams.get('interval') ?? '', AAPL_BARS)),
+      '/api/backtest': {
+        body: {
+          symbol: 'AAPL',
+          interval: '1D',
+          strategy: {},
+          buy_and_hold: {},
+          hindsight: {},
+          decisions: {},
+          sides: { all: stats, long: stats, short: stats },
+          // The second trade's entry is not a loaded bar.
+          trades: [trade('2026-11-19', '2026-11-20'), trade('2001-01-02', '2026-11-20')],
+        },
+      },
+    });
+    const strategy = { kind: 'python', profile: 'position', module: 'm', description: '' } as const;
+    useStrategyStore.setState({
+      showTrades: true,
+      run: {
+        query: {
+          symbol: 'AAPL',
+          interval: '1D',
+          strategy,
+          settings: { capital: 1e5, cost_pct: 0.05 },
+          start: null,
+          until: null,
+        },
+        split: null,
+      },
+    });
+    renderWithQuery(<ChartArea />);
+    await waitFor(() => {
+      expect(liveEngine().trades).toEqual([
+        { entry: 1, exit: 2, entryPrice: 10, exitPrice: 11, side: 'long', ret: 0.1 },
+      ]);
+    });
+    act(() => {
+      useStrategyStore.setState({ showTrades: false });
+    });
+    await waitFor(() => {
+      expect(liveEngine().trades).toEqual([]);
+    });
+    act(() => {
+      useStrategyStore.setState({ showTrades: true });
+      useChartStore.getState().setInterval('1W');
+    });
+    await waitFor(() => {
+      expect(liveEngine().trades).toEqual([]); // another interval than the run's
+    });
+    useStrategyStore.setState(useStrategyStore.getInitialState());
+  });
+
   describe('history paging', () => {
     /** `count` consecutive calendar days ending 2026-11-20 (weekends included, for simplicity). */
     const days = (count: number) =>
@@ -379,6 +452,23 @@ describe('ChartArea', () => {
         liveEngine().scrollTo({ from: 0, to: 19 });
       });
       expect(requested).toHaveLength(2);
+    });
+
+    it('loads older pages until a trade picked in the results is in, then shows it', async () => {
+      const all = days(70);
+      stubPaged(all, 20);
+      renderWithQuery(<ChartArea />);
+      await waitFor(() => {
+        expect(liveEngine().calls.at(-1)?.bars).toHaveLength(20);
+      });
+      const old = all[5]?.time ?? '';
+      act(() => {
+        useChartDataStore.getState().focusBar(old);
+      });
+      await waitFor(() => {
+        expect(liveEngine().shownBar).toBe(5); // three pages back, the 6th bar of all
+      });
+      expect(requested).toHaveLength(4);
     });
 
     it('loads older pages until a range button is covered, then shows that range', async () => {

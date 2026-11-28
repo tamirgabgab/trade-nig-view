@@ -9,6 +9,7 @@ import {
   useCompareBars,
   type Bar,
 } from '../api/bars.ts';
+import { useBacktest } from '../api/backtest.ts';
 import { useSymbols } from '../api/market.ts';
 import { isSynthetic, PLACEHOLDER_PREFIX } from '../api/synthetic.ts';
 import { SIGNAL_KINDS } from '../api/strategies.ts';
@@ -19,6 +20,7 @@ import type { ForecastView } from '../chart/forecastLayer.ts';
 import type { GapZone } from '../chart/gapLayer.ts';
 import type { LogicalRange } from '../chart/seriesData.ts';
 import type { SignalMark } from '../chart/signalMarkers.ts';
+import type { TradeBox } from '../chart/tradeLayer.ts';
 import { barSeconds, logicalRangeFrom, RANGE_INTERVAL, rangeStart } from '../chart/visibleRange.ts';
 import { DEFAULT_SYMBOL, useChartStore } from '../store/chartStore.ts';
 import { useIndicatorStore } from '../store/indicatorStore.ts';
@@ -29,6 +31,7 @@ import { useLayoutStore } from '../store/layoutStore.ts';
 import { useReplayStore } from '../store/replayStore.ts';
 import { registerViewCapture, scheduleSave } from '../store/layoutSync.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
+import { useStrategyStore } from '../store/strategyStore.ts';
 import { useStructureStore } from '../store/structureStore.ts';
 import { useThemeStore } from '../store/themeStore.ts';
 import { EMPHASIS_MS, useUiStore } from '../store/uiStore.ts';
@@ -119,6 +122,7 @@ export function ChartArea({ className }: ChartAreaProps) {
   const forecastRef = useRef<ForecastView | null>(null);
   const compareRef = useRef<readonly CompareBars[]>([]);
   const signalMarksRef = useRef<readonly SignalMark[]>([]);
+  const tradeBoxesRef = useRef<readonly TradeBox[]>([]);
   // The forecast candle under the pointer (its tooltip); a click on the fan opens the Forecast tab.
   const [forecastHover, setForecastHover] = useState<{
     h: number;
@@ -143,6 +147,7 @@ export function ChartArea({ className }: ChartAreaProps) {
       engine?.setForecast(forecastRef.current);
       engine?.setCompare(compareRef.current);
       engine?.setSignals(signalMarksRef.current);
+      engine?.setTrades(tradeBoxesRef.current);
       unsubscribeForecast.current();
       if (engine === null) return;
       const offPointer = engine.onPointer((at) => {
@@ -448,6 +453,31 @@ export function ChartArea({ className }: ChartAreaProps) {
     engineRef.current?.setSignals(signalMarksRef.current);
   }, [signals, barIndex]);
 
+  // The last backtest's trades (B2), on its own symbol and bars only; in a replay only the trades
+  // closed by the cursor have both their bars here.
+  const run = useStrategyStore((s) => s.run);
+  const showTrades = useStrategyStore((s) => s.showTrades);
+  const backtest = useBacktest(run?.query ?? null).data;
+  useEffect(() => {
+    const on =
+      showTrades &&
+      backtest !== undefined &&
+      backtest.symbol === symbol &&
+      backtest.interval === interval;
+    tradeBoxesRef.current = on
+      ? backtest.trades.flatMap((t) => {
+          const entry = barIndex.get(t.entry_time);
+          const exit = barIndex.get(t.exit_time);
+          if (entry === undefined || exit === undefined) return [];
+          const side = t.side === 'short' ? 'short' : 'long';
+          return [
+            { entry, exit, entryPrice: t.entry_price, exitPrice: t.exit_price, side, ret: t.ret },
+          ];
+        })
+      : [];
+    engineRef.current?.setTrades(tradeBoxesRef.current);
+  }, [backtest, showTrades, symbol, interval, barIndex]);
+
   // The forecast (Structure menu), one query shared with the Forecast tab; drawn from its origin
   // bar (the last one, the frozen replay origin or a past bar), so a stale symbol's forecast is
   // not drawn; the actual closes shown after it get a dot in their band's colour.
@@ -515,15 +545,23 @@ export function ChartArea({ className }: ChartAreaProps) {
   useEffect(() => {
     setChartData({ bars, decimals, hasVolume, views: indicators.views, gaps });
   }, [setChartData, bars, decimals, hasVolume, indicators.views, gaps]);
-  // A gap picked in the Gaps panel: scroll the chart to it.
+  // A gap picked in the Gaps panel, a trade in the results: scroll the chart to it, once its bar
+  // is here (a trade of another symbol switches the chart first; an older one loads older pages
+  // until it is in, or history ends). Each request scrolls once.
   const focusBar = useChartDataStore((s) => s.focus);
+  const focused = useRef(0);
   useEffect(() => {
-    if (focusBar === null) return;
+    if (focusBar === null || focusBar.seq === focused.current) return;
     const index = barIndex.get(focusBar.time);
-    if (index !== undefined) engineRef.current?.showBar(index);
-    // Only a new request scrolls (not new bars).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [focusBar]);
+    if (index !== undefined) {
+      focused.current = focusBar.seq;
+      engineRef.current?.showBar(index);
+      return;
+    }
+    const h = latest.current;
+    const older = barSeconds(focusBar.time) < (times[0] ?? -Infinity);
+    if (older && h.hasOlder && !h.isLoadingOlder) h.loadOlder();
+  }, [focusBar, barIndex, times, history.isLoadingOlder]);
   const shownLines = useMemo(
     () => presentLines(indicators.lines, legendFocus, emphasis),
     [indicators.lines, legendFocus, emphasis],

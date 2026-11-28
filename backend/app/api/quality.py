@@ -1,4 +1,4 @@
-"""``GET /api/data-quality``: what ChartLab holds of a symbol and where it came from (ADR 0044).
+"""``GET /api/data-quality``: what ChartLab holds of a symbol and where it came from (ADR 0045).
 
 The series come from the cache only (nothing is downloaded); the scoreboard compares an Alpaca
 series with Yahoo's bars of the same days, downloading Yahoo's on request (``app.data.scoreboard``).

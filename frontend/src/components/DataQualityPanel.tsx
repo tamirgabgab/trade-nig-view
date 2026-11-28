@@ -33,7 +33,7 @@ function depth(s: SeriesQuality): string {
 const fixed = (x: number | null, digits: number) => (x === null ? 'n/a' : x.toFixed(digits));
 
 /**
- * Data quality (ADR 0044): every cached series of the chart's symbol (where it came from, its
+ * Data quality (ADR 0045): every cached series of the chart's symbol (where it came from, its
  * span, bars, freshness and depth), read from the cache only; and on request an Alpaca series
  * against Yahoo's bars of the same days (the A1 scoreboard).
  */

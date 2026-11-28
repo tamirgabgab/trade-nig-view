@@ -10,7 +10,7 @@ import pytest
 
 from app.backtest.engine import Trade
 from app.backtest.market import cap_periods, first_bar, session_flags
-from app.backtest.metrics import buy_and_hold, compute
+from app.backtest.metrics import buy_and_hold, compute, trade_stats
 from app.models.bars import BarFrame, Interval, date_to_ts
 from app.models.symbols import SymbolInfo
 
@@ -138,3 +138,49 @@ def test_a_start_date_is_a_session_date() -> None:
     )
     assert first_bar(f, Interval.H1, date(2024, 3, 5)) == 1
     assert first_bar(_days(date(2024, 3, 4), date(2024, 3, 5)), Interval.D1, date(2024, 3, 5)) == 1
+
+
+def _closed(side: int, ret: float, pnl: float, bars: int) -> Trade:
+    return Trade(
+        side=side,
+        entry_index=0,
+        entry_price=1.0,
+        exit_index=bars,
+        exit_price=1.0,
+        reason="exit",
+        bars=bars,
+        pnl=pnl,
+        ret=ret,
+        r_multiple=None,
+        mae=0.0,
+        mfe=0.0,
+    )
+
+
+def test_trade_stats_by_hand() -> None:
+    trades = [
+        _closed(1, 0.10, 1_000.0, 4),
+        _closed(-1, -0.05, -550.0, 2),
+        _closed(1, 0.02, 209.0, 6),
+        _closed(1, 0.0, 0.0, 1),  # flat: not a win (as in ``compute``)
+    ]
+    s = trade_stats(trades)
+    assert (s.trades, s.net_profit) == (4, pytest.approx(659.0))
+    assert s.win_rate == 0.5
+    assert s.profit_factor == pytest.approx(1_209 / 550)
+    assert s.avg_return == pytest.approx(0.0175)
+    assert (s.avg_win, s.avg_loss) == (pytest.approx(0.06), pytest.approx(-0.025))
+    assert (s.best, s.worst, s.avg_bars) == (0.10, -0.05, 3.25)
+    longs = trade_stats([t for t in trades if t.side == 1])
+    assert (longs.trades, longs.profit_factor, longs.avg_loss) == (3, None, 0.0)  # no losing pnl
+    none = trade_stats([])
+    assert none.trades == 0
+    assert none.net_profit == 0
+    assert none.win_rate is none.avg_return is none.best is none.avg_bars is None
+    # The same win rate, profit factor and average return as the run's metrics.
+    m = compute(np.array([1e4, 1e4]), trades, np.zeros(2, dtype=np.bool_), 1.0, 252.0)
+    assert (s.win_rate, s.profit_factor, s.avg_return) == (
+        m.win_rate,
+        m.profit_factor,
+        pytest.approx(m.expectancy),
+    )

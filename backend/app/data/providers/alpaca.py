@@ -189,7 +189,7 @@ class AlpacaProvider:
         self, symbol: SymbolInfo, base: Interval, start: date, end: date
     ) -> BarFrame:
         """``1m`` or ``5m`` bars with the extended hours: every bar of a session's New York day
-        (04:00-20:00) that ended by the cut (ADR 0044)."""
+        (04:00-20:00) that ended by the cut (ADR 0045)."""
         if base not in {Interval.MIN1, Interval.MIN5}:
             raise ProviderError(f"Extended hours come as 1m and 5m bars, not {base}")
         return self.fetch_intraday(symbol, base, start, end, extended=True)

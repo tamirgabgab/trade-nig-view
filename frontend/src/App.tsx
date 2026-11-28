@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect } from 'react';
 
 import styles from './App.module.css';
+import { BacktestPanel } from './components/BacktestPanel.tsx';
 import { BottomBar } from './components/BottomBar.tsx';
 import { ChartArea } from './components/ChartArea.tsx';
 import { CommandPalette } from './components/CommandPalette.tsx';
@@ -19,15 +20,18 @@ import { useAppHotkeys } from './components/useAppHotkeys.ts';
 import { recordHistory } from './store/historyStore.ts';
 import { startLayoutSync } from './store/layoutSync.ts';
 import { useSettingsStore } from './store/settingsStore.ts';
+import { useStrategyStore } from './store/strategyStore.ts';
 import { useThemeStore } from './store/themeStore.ts';
 import { useUiStore } from './store/uiStore.ts';
 
-/** Application shell: five regions laid out like a desktop charting terminal. */
+/** Application shell: five regions laid out like a desktop charting terminal, and the backtest
+ * results under the chart when they are open (B2). */
 export function App() {
   const theme = useThemeStore((s) => s.theme);
   const accent = useSettingsStore((s) => s.accent);
   const textScale = useSettingsStore((s) => s.textScale);
   const view = useUiStore((s) => s.view);
+  const results = useStrategyStore((s) => s.resultsOpen && s.run !== null);
   // Before paint, so the chart (a child) reads the new tokens when it repaints.
   useLayoutEffect(() => {
     const root = document.documentElement;
@@ -41,10 +45,11 @@ export function App() {
   // The open layout is loaded from the backend, then saved after every change.
   useEffect(() => startLayoutSync(), []);
   return (
-    <div className={styles.shell}>
+    <div className={results ? `${styles.shell} ${styles.withResults}` : styles.shell}>
       <TopToolbar className={styles.top} />
       <DrawingToolbar className={styles.left} />
       <ChartArea className={styles.chart} />
+      <BacktestPanel className={styles.results} />
       <RightSidebar className={styles.right} />
       <BottomBar className={styles.bottom} />
       {/* Over the chart, which stays mounted (its state and data survive the visit). */}

@@ -312,7 +312,7 @@ test('C3: ideas toward a goal, shown on the chart and researched in sample', asy
   });
   await page.getByRole('button', { name: 'Show strategy' }).click();
   const tab = page.getByRole('region', { name: 'Strategy' });
-  await tab.getByLabel('A goal, in your own words').fill('פחות עסקאות, ירידות קטנות יותר');
+  await tab.getByLabel('Your goal').fill('פחות עסקאות, ירידות קטנות יותר');
   await tab.getByRole('button', { name: 'Propose ideas' }).click();
   const card = tab.getByRole('region', { name: 'Idea: RSI 30/70' });
   await expect(card).toContainText('3 ideas tried for this goal on NVDA');
@@ -329,6 +329,13 @@ test('C3: ideas toward a goal, shown on the chart and researched in sample', asy
     { timeout: 30_000 },
   );
 
+  // B2: the idea over its whole range in the results panel, the split marked (a real run).
+  await card.getByRole('button', { name: 'Results' }).click();
+  const results = page.getByRole('region', { name: 'Results panel' });
+  await expect(results).toContainText('out of sample from 2022-01-03', { timeout: 30_000 });
+  await expect(results.getByRole('img')).toHaveAccessibleName(/strategy ended at/);
+  await expect(results).toContainText('Out of sample →');
+
   await card.getByRole('button', { name: 'Research deeper (in sample)' }).click();
   await expect(tab).toContainText('in sample only, to 2021-12-31');
   await expect(tab.getByLabel('To', { exact: true })).toHaveValue('2021-12-31');
@@ -337,4 +344,38 @@ test('C3: ideas toward a goal, shown on the chart and researched in sample', asy
   const view = tab.getByRole('region', { name: 'Research results' });
   await expect(view).toContainText('variations were tried', { timeout: 60_000 });
   await expect(view).toContainText('to 2021-12-31'); // the research stops at the split
+});
+
+test('B2: the results under the chart, the trades on it, by side and by month', async ({
+  page,
+}) => {
+  await page.getByRole('button', { name: 'Show strategy' }).click();
+  const tab = page.getByRole('region', { name: 'Strategy' });
+  await tab
+    .getByRole('combobox', { name: 'Strategy' })
+    .selectOption({ label: 'Example: MA 20/50 cross with the weekly trend' });
+  await tab.getByRole('button', { name: 'Run backtest' }).click();
+  const panel = page.getByRole('region', { name: 'Results panel' });
+  await expect(panel.getByRole('img')).toHaveAccessibleName(/strategy ended at/, {
+    timeout: 30_000,
+  });
+  await expect(tab.getByRole('button', { name: 'Hide trades on the chart' })).toBeVisible();
+  await page.screenshot({ path: 'test-results/strategy-results.png' });
+
+  await panel.getByRole('tab', { name: 'Performance' }).click();
+  await expect(panel.getByRole('table', { name: 'Trades by side' })).toContainText('Win rate');
+  await panel.getByRole('tab', { name: 'Trades' }).click();
+  const trades = panel.getByRole('table', { name: 'Trades' });
+  await expect(trades.getByRole('row')).not.toHaveCount(1); // the header and the trades
+  await trades.getByRole('button', { name: 'Show trade 1 on the chart' }).click();
+  await panel.getByRole('tab', { name: 'Monthly' }).click();
+  await expect(panel.getByRole('table', { name: 'Monthly returns' })).toContainText('Jan');
+  await page.screenshot({ path: 'test-results/strategy-results-monthly.png' });
+
+  await panel.getByRole('button', { name: 'Close the results' }).click();
+  await expect(panel).toBeHidden();
+  await tab.getByRole('button', { name: 'Open the results' }).click();
+  await expect(panel).toBeVisible();
+  await page.reload(); // results are not kept: run again
+  await expect(page.getByRole('region', { name: 'Results panel' })).toBeHidden();
 });

@@ -1,4 +1,4 @@
-# ADR 0044 — The data-quality tab and extended trading hours (A4a)
+# ADR 0045 — The data-quality tab and extended trading hours (A4a)
 
 - Status: Accepted (2026-11-28)
 

@@ -85,6 +85,19 @@ def test_years_from_the_previous_years_last_close() -> None:
     assert [r.strategy for r in ruined] == [-1.0, None, None]  # nothing left to return on
 
 
+def test_months_from_the_previous_months_last_close() -> None:
+    days = _days(
+        date(2020, 1, 30), date(2020, 1, 31), date(2020, 2, 3), date(2020, 3, 31), date(2020, 4, 1)
+    )
+    equity = np.array([100.0, 110, 99, 0, 0])
+    hold = np.array([101.0, 100, 105, 84, 42])
+    rows = rs.by_month(days, equity, hold, capital=100)
+    assert [(r.year, r.month) for r in rows] == [(2020, 1), (2020, 2), (2020, 3), (2020, 4)]
+    assert [r.strategy for r in rows[:3]] == pytest.approx([0.10, -0.1, -1.0])
+    assert rows[3].strategy is None  # nothing left to return on after the ruin
+    assert [r.buy_and_hold for r in rows] == pytest.approx([0.0, 0.05, -0.2, -0.5])
+
+
 def test_the_break_even_cost() -> None:
     assert rs.break_even([0, 0.05, 0.1, 0.2], [0.1, 0.05, -0.05, -0.2]) == pytest.approx(0.075)
     assert rs.break_even([0, 0.05], [-0.01, -0.02]) == 0.0  # not profitable even without costs

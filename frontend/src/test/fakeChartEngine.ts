@@ -1,6 +1,7 @@
 import type { ForecastView } from '../chart/forecastLayer.ts';
 import type { GapZone } from '../chart/gapLayer.ts';
 import type { SignalMark } from '../chart/signalMarkers.ts';
+import type { TradeBox } from '../chart/tradeLayer.ts';
 import type { Anchor, DrawingView, Point } from '../drawings/types.ts';
 /**
  * Test double for chart/ChartEngine.ts (jsdom has no canvas). Use with
@@ -199,8 +200,14 @@ export class FakeChartEngine {
 
   signals: readonly SignalMark[] = [];
 
+  trades: readonly TradeBox[] = [];
+
   setSignals(marks: readonly SignalMark[]): void {
     this.signals = marks;
+  }
+
+  setTrades(boxes: readonly TradeBox[]): void {
+    this.trades = boxes;
   }
 
   forecast: ForecastView | null = null;

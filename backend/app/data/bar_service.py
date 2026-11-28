@@ -81,7 +81,7 @@ MAX_CHUNKS_PER_PAGE = 4
 EXTENDED_INTERVALS = frozenset(
     {Interval.MIN1, Interval.MIN2, Interval.MIN5, Interval.MIN10, Interval.MIN15, Interval.MIN30}
 )
-"""Intervals with extended hours (the user's choice, ADR 0044): 90m and 1h blocks counted from
+"""Intervals with extended hours (the user's choice, ADR 0045): 90m and 1h blocks counted from
 04:00 would not meet the 09:30 open."""
 STATUS_SERIES = (
     (Interval.D1, False),
@@ -138,7 +138,7 @@ class BarsResult:
 
 @dataclass(frozen=True, slots=True)
 class SeriesStatus:
-    """What the cache holds of one series (the data-quality tab, ADR 0044)."""
+    """What the cache holds of one series (the data-quality tab, ADR 0045)."""
 
     key: str
     source: str
@@ -342,7 +342,7 @@ class BarService:
 
     def history(self, info: SymbolInfo, base: Interval, extended: bool = False) -> CachedBars:
         """The cached series of ``base``; ``extended``: the separate series with the extended
-        hours (US stocks and ETFs, 1m and 5m, ADR 0044)."""
+        hours (US stocks and ETFs, 1m and 5m, ADR 0045)."""
         if base not in BASE_INTERVALS:
             raise ValueError(f"{base} is not a base interval")
         if is_synthetic(info):
@@ -814,7 +814,7 @@ class BarService:
         chunks until ``limit`` bars exist before ``before``; other callers read the cache only.
 
         ``extended``: the extended hours too (04:00-20:00 New York; US stocks and ETFs, 1m to
-        30m, ADR 0044), with each session's regular hours in ``regular_hours`` for the shading.
+        30m, ADR 0045), with each session's regular hours in ``regular_hours`` for the shading.
 
         Intervals under a minute need ``seconds=True``: only the chart and its indicators ask for
         them (an analysis over a day of 1s bars would mean little and cost a session of trades).

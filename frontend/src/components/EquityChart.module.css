@@ -1,0 +1,89 @@
+.figure {
+  min-width: 0;
+  margin: 0;
+}
+
+.figure svg {
+  display: block;
+  touch-action: none;
+}
+
+.head {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  min-height: 22px;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.readout {
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.strategyKey {
+  color: var(--color-accent);
+}
+
+.heldKey {
+  color: var(--color-text);
+}
+
+.grid {
+  stroke: var(--color-border);
+  stroke-width: 1;
+}
+
+.tick,
+.date,
+.splitLabel {
+  fill: var(--color-text-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tick {
+  text-anchor: end;
+}
+
+.end {
+  text-anchor: end;
+}
+
+.strategy {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 1.5;
+}
+
+.held {
+  fill: none;
+  stroke: var(--color-text-muted);
+  stroke-dasharray: 4 3;
+  stroke-width: 1;
+}
+
+.ddArea {
+  fill: var(--color-down);
+  opacity: 0.35;
+}
+
+.heldArea {
+  fill: var(--color-text-muted);
+  opacity: 0.18;
+}
+
+.split {
+  stroke: var(--color-warning);
+  stroke-dasharray: 3 3;
+  stroke-width: 1;
+}
+
+.cursor {
+  stroke: var(--color-text-muted);
+  stroke-width: 1;
+}

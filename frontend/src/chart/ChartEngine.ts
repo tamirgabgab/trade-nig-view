@@ -68,6 +68,7 @@ import { GapLayer, type GapZone } from './gapLayer.ts';
 import { ReplayLayer } from './replayLayer.ts';
 import { readChartTheme, withAlpha, type ChartTheme } from './theme.ts';
 import { signalSources, type SignalMark } from './signalMarkers.ts';
+import { TradeLayer, tradeSources, type TradeBox } from './tradeLayer.ts';
 import { barSeconds } from './visibleRange.ts';
 import { DISPLAY_TIME_ZONE } from './timeZone.ts';
 
@@ -307,6 +308,12 @@ export class ChartEngine {
     (price) => this.priceToY(price),
     () => ({ up: this.theme.up, down: this.theme.down, filled: this.theme.textMuted }),
   );
+  private readonly tradeLayer = new TradeLayer(
+    (index) => this.chart.timeScale().logicalToCoordinate(index as Logical),
+    (price) => this.priceToY(price),
+    () => ({ up: this.theme.up, down: this.theme.down }),
+  );
+  private tradeBoxes: readonly TradeBox[] = [];
   private readonly forecastLayer = new ForecastLayer(
     (index) => this.chart.timeScale().logicalToCoordinate(index as Logical),
     (price) => this.priceToY(price),
@@ -386,6 +393,7 @@ export class ChartEngine {
     this.main.attachPrimitive(this.sessionLayer);
     this.main.attachPrimitive(this.backgroundLayer);
     this.main.attachPrimitive(this.gapLayer);
+    this.main.attachPrimitive(this.tradeLayer);
     this.main.attachPrimitive(this.drawingLayer);
     this.main.attachPrimitive(this.forecastLayer);
     this.main.attachPrimitive(this.replayLayer);
@@ -694,7 +702,8 @@ export class ChartEngine {
   private setMarkers(lines: readonly MarkerSource[]): void {
     this.indicatorMarkers = lines;
     const signals = signalSources(this.signalMarks, this.times.length, this.theme);
-    this.markerData = withTime(toMarkers([...lines, ...signals], this.times));
+    const trades = tradeSources(this.tradeBoxes, this.times.length, this.theme);
+    this.markerData = withTime(toMarkers([...lines, ...signals, ...trades], this.times));
     this.renderMarkers();
   }
 
@@ -856,6 +865,7 @@ export class ChartEngine {
     this.main.attachPrimitive(this.sessionLayer);
     this.main.attachPrimitive(this.backgroundLayer);
     this.main.attachPrimitive(this.gapLayer);
+    this.main.attachPrimitive(this.tradeLayer);
     this.main.attachPrimitive(this.drawingLayer);
     this.main.attachPrimitive(this.forecastLayer);
     this.main.attachPrimitive(this.replayLayer);
@@ -954,6 +964,13 @@ export class ChartEngine {
     const before = ts.getVisibleLogicalRange();
     ts.applyOptions({ rightOffset: offset });
     if (before !== null && before.to < this.bars.length - 1) ts.setVisibleLogicalRange(before);
+  }
+
+  /** Draw a backtest's trades (bar indexes of the current bars, B2); [] removes them. */
+  setTrades(boxes: readonly TradeBox[]): void {
+    this.tradeBoxes = boxes;
+    this.tradeLayer.set(boxes);
+    this.setMarkers(this.indicatorMarkers);
   }
 
   /** Show these gap zones (bar indexes of the current bars) under the bars. */

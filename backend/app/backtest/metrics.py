@@ -110,3 +110,41 @@ def buy_and_hold(open_: FloatArray, close: FloatArray, capital: float, cost: flo
     equity = capital - cost * capital + units * (close - float(open_[0]))
     equity[-1] -= cost * units * float(close[-1])
     return equity
+
+
+@dataclass(frozen=True, slots=True)
+class TradeStats:
+    """The closed trades of one side (or both), as the Performance table shows them (B2). Returns
+    are each trade's net return; a win is a return above zero, as in ``compute``."""
+
+    trades: int
+    net_profit: float
+    win_rate: float | None
+    profit_factor: float | None
+    avg_return: float | None
+    avg_win: float | None
+    avg_loss: float | None
+    best: float | None
+    worst: float | None
+    avg_bars: float | None
+
+
+def trade_stats(trades: Sequence[Trade]) -> TradeStats:
+    """``TradeStats`` of ``trades`` (``None`` where there is nothing to average)."""
+    rets = [t.ret for t in trades]
+    won = [r for r in rets if r > 0]
+    lost = [r for r in rets if r <= 0]
+    gains = sum(t.pnl for t in trades if t.pnl > 0)
+    losses = -sum(t.pnl for t in trades if t.pnl < 0)
+    return TradeStats(
+        trades=len(trades),
+        net_profit=float(sum(t.pnl for t in trades)),
+        win_rate=len(won) / len(rets) if rets else None,
+        profit_factor=gains / losses if losses > 0 else None,
+        avg_return=float(np.mean(rets)) if rets else None,
+        avg_win=float(np.mean(won)) if won else None,
+        avg_loss=float(np.mean(lost)) if lost else None,
+        best=max(rets) if rets else None,
+        worst=min(rets) if rets else None,
+        avg_bars=float(np.mean([t.bars for t in trades])) if trades else None,
+    )

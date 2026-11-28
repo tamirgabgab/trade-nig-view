@@ -59,6 +59,13 @@ class YearRow(BaseModel):
     trades: int = Field(description="Entered in the year")
 
 
+class MonthRow(BaseModel):
+    year: int
+    month: int = Field(ge=1, le=12)
+    strategy: float | None = Field(description="Net return of the month; null after a ruin")
+    buy_and_hold: float
+
+
 class CostRow(BaseModel):
     cost_pct: float = Field(description="Per fill, %")
     total_return: float
@@ -137,19 +144,34 @@ def by_year(
     ``capital`` (its first bar's move and fills count); a year after a ruin has no return."""
     years = days.astype("datetime64[D]").astype("datetime64[Y]").astype(np.int64) + 1970
     entered = years[np.asarray(entries, dtype=np.int64)] if len(entries) else years[:0]
-    rows: list[YearRow] = []
-    e0, h0 = capital, capital  # the anchors: the previous year's last close (the capital at first)
-    for y in np.unique(years).tolist():
-        last = int(np.flatnonzero(years == y)[-1])
+    return [
+        YearRow(year=y, strategy=s, buy_and_hold=h, trades=int(np.count_nonzero(entered == y)))
+        for y, s, h in _by_period(years, equity, hold, capital)
+    ]
+
+
+def by_month(
+    days: IntArray, equity: FloatArray, hold: FloatArray, capital: float
+) -> list[MonthRow]:
+    """As ``by_year``, by calendar month (B2's heat map)."""
+    months = days.astype("datetime64[D]").astype("datetime64[M]").astype(np.int64)  # from 1970-01
+    return [
+        MonthRow(year=1970 + m // 12, month=m % 12 + 1, strategy=s, buy_and_hold=h)
+        for m, s, h in _by_period(months, equity, hold, capital)
+    ]
+
+
+def _by_period(
+    periods: IntArray, equity: FloatArray, hold: FloatArray, capital: float
+) -> list[tuple[int, float | None, float]]:
+    """(period, the strategy's return, buy-and-hold's) of each period in ``periods`` (one per bar,
+    ascending): its last close against the previous period's (the capital for the first)."""
+    rows: list[tuple[int, float | None, float]] = []
+    e0, h0 = capital, capital
+    for p in np.unique(periods).tolist():
+        last = int(np.flatnonzero(periods == p)[-1])
         e1, h1 = float(equity[last]), float(hold[last])
-        rows.append(
-            YearRow(
-                year=int(y),
-                strategy=e1 / e0 - 1 if e0 > 0 else None,
-                buy_and_hold=h1 / h0 - 1,
-                trades=int(np.count_nonzero(entered == y)),
-            )
-        )
+        rows.append((int(p), e1 / e0 - 1 if e0 > 0 else None, h1 / h0 - 1))
         e0, h0 = e1, h1
     return rows
 

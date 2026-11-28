@@ -1,0 +1,158 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it } from 'vitest';
+
+import type { Strategy } from '../api/strategies.ts';
+import { useChartDataStore } from '../store/chartDataStore.ts';
+import { useChartStore } from '../store/chartStore.ts';
+import { useStrategyStore } from '../store/strategyStore.ts';
+import { renderWithQuery, stubApi } from '../test/render.tsx';
+import { BacktestPanel } from './BacktestPanel.tsx';
+
+const STRATEGY: Strategy = { kind: 'python', profile: 'position', module: 'm', description: '' };
+const QUERY = {
+  symbol: 'AAPL',
+  interval: '1D',
+  strategy: STRATEGY,
+  settings: { capital: 100_000, cost_pct: 0.05 },
+  start: null,
+  until: null,
+};
+
+const metrics = (cagr: number) => ({
+  net_profit: cagr * 1e5,
+  total_return: cagr,
+  cagr,
+  volatility: null,
+  sharpe: 1.2,
+  sortino: null,
+  max_drawdown: -0.1,
+  max_drawdown_bars: 3,
+  calmar: null,
+  trades: 2,
+  win_rate: 0.5,
+  profit_factor: 2,
+  expectancy: 0.02,
+  avg_r: null,
+  exposure: 0.5,
+});
+
+const stats = (trades: number, winRate: number | null) => ({
+  trades,
+  net_profit: trades * 1000,
+  win_rate: winRate,
+  profit_factor: null,
+  avg_return: 0.02,
+  avg_win: 0.1,
+  avg_loss: -0.06,
+  best: 0.1,
+  worst: -0.06,
+  avg_bars: 2,
+});
+
+const trade = (side: string, entry: string, exit: string, ret: number, pnl: number) => ({
+  side,
+  entry_time: entry,
+  entry_price: 100,
+  exit_time: exit,
+  exit_price: 100 * (1 + ret),
+  reason: 'exit',
+  bars: 2,
+  pnl,
+  ret,
+  r_multiple: null,
+  mae: -0.02,
+  mfe: 0.12,
+});
+
+const BODY = {
+  symbol: 'AAPL',
+  interval: '1D',
+  bars: 5,
+  max_trades: 10,
+  reversal_window: 20,
+  strategy: metrics(0.08),
+  buy_and_hold: metrics(0.05),
+  hindsight: { net_profit: 0, total_return: 0, cagr: null },
+  decisions: {
+    skipped_by_cap: 0,
+    conflicts: 0,
+    conflict_long: 0,
+    conflict_short: 0,
+    conflict_none: 0,
+    opposite: 0,
+    reversed: 0,
+    closed: 0,
+    held: 0,
+    scores: {},
+  },
+  open_at_end: false,
+  sides: { all: stats(2, 0.5), long: stats(1, 1), short: stats(1, 0) },
+  months: [
+    { year: 2020, month: 12, strategy: 0.04, buy_and_hold: 0.01 },
+    { year: 2021, month: 1, strategy: -0.03, buy_and_hold: 0.02 },
+  ],
+  trades: [
+    trade('long', '2020-12-29', '2020-12-31', 0.1, 10_000),
+    trade('short', '2021-01-04', '2021-01-05', -0.06, -6_600),
+  ],
+  time: ['2020-12-29', '2020-12-30', '2020-12-31', '2021-01-04', '2021-01-05'],
+  equity: [100_000, 104_000, 110_000, 107_000, 103_400],
+  buy_and_hold_equity: [100_000, 100_500, 101_000, 102_000, 103_000],
+};
+
+describe('BacktestPanel', () => {
+  beforeEach(() => {
+    useChartStore.setState({ symbol: 'NVDA', interval: '1D' });
+    useStrategyStore.setState({ run: { query: QUERY, split: '2021-01-04' }, resultsOpen: true });
+    stubApi({ '/api/backtest': { body: BODY } });
+  });
+
+  it('shows the equity, the trades by side, every trade and the months', async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<BacktestPanel />);
+    const panel = screen.getByRole('region', { name: 'Results panel' });
+    expect(await within(panel).findByRole('img')).toHaveAccessibleName(
+      /strategy ended at 103,400, buy-and-hold at 103,000; deepest drawdown -6.00% against 0.00%/,
+    );
+    expect(panel).toHaveTextContent('Out of sample →');
+    expect(panel).toHaveTextContent(
+      'AAPL · 1D · 5 bars · 0.05% a fill · out of sample from 2021-01-04',
+    );
+
+    await user.click(within(panel).getByRole('tab', { name: 'Performance' }));
+    const sides = within(panel).getByRole('table', { name: 'Trades by side' });
+    expect(within(sides).getByRole('row', { name: /Win rate/ })).toHaveTextContent(
+      'Win rate50.00%100.00%0.00%',
+    );
+    expect(within(panel).getByRole('table', { name: 'Performance' })).toHaveTextContent(
+      'Sharpe1.201.20',
+    );
+
+    await user.click(within(panel).getByRole('tab', { name: 'Trades' }));
+    const trades = within(panel).getByRole('table', { name: 'Trades' });
+    const rows = within(trades).getAllByRole('row');
+    expect(rows[2]).toHaveTextContent('-6,600-6.00%3,400'); // its P&L, return and the running total
+    await user.click(within(trades).getByRole('button', { name: 'Show trade 2 on the chart' }));
+    expect(useChartStore.getState().symbol).toBe('AAPL'); // the run's symbol first
+    expect(useChartDataStore.getState().focus?.time).toBe('2021-01-04');
+
+    await user.click(within(panel).getByRole('tab', { name: 'Monthly' }));
+    const months = within(panel).getByRole('table', { name: 'Monthly returns' });
+    expect(within(months).getByRole('row', { name: /2020/ })).toHaveTextContent('4.0%');
+    expect(
+      within(months).getByTitle('Jan 2021: strategy -3.0%, buy & hold 2.0%'),
+    ).toHaveTextContent('-3.0%');
+
+    await user.click(within(panel).getByRole('button', { name: 'Close the results' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('region', { name: 'Results panel' })).not.toBeInTheDocument();
+    });
+  });
+
+  it('stays closed without a run', () => {
+    useStrategyStore.setState({ run: null, resultsOpen: true });
+    renderWithQuery(<BacktestPanel />);
+    expect(screen.queryByRole('region', { name: 'Results panel' })).not.toBeInTheDocument();
+  });
+});

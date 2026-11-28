@@ -4,40 +4,53 @@ import { PANEL_WIDTHS, usePanelWidthStore, type Panel } from '../store/panelWidt
 import styles from './ResizeHandle.module.css';
 
 const STEP = 24;
-/** Room the chart keeps when a panel is widened. */
+/** Room the chart keeps when a panel is widened (or, under it, raised). */
 const CHART_ROOM = 360;
+const CHART_HEIGHT_ROOM = 200;
 
 /**
- * The left edge of a right-hand panel: drag it left to widen the panel, right to narrow it;
- * ←/→ move it by 24 px, a double click restores the default width. Remembered between visits.
+ * The left edge of a right-hand panel (or the top edge of a panel under the chart): drag it to
+ * widen the panel or narrow it; ←/→ (↑/↓ for the top edge) move it by 24 px, a double click
+ * restores the default size. Remembered between visits.
  */
-export function ResizeHandle({ panel, label }: { panel: Panel; label: string }) {
+export function ResizeHandle({
+  panel,
+  label,
+  edge = 'left',
+}: {
+  panel: Panel;
+  label: string;
+  edge?: 'left' | 'top';
+}) {
   const width = usePanelWidthStore((s) => s[panel]);
   const setWidth = usePanelWidthStore((s) => s.setWidth);
-  const drag = useRef<{ x: number; width: number } | null>(null);
+  const drag = useRef<{ at: number; width: number } | null>(null);
   const { min, max, initial } = PANEL_WIDTHS[panel];
+  const top = edge === 'top';
+  const room = top ? window.innerHeight - CHART_HEIGHT_ROOM : window.innerWidth - CHART_ROOM;
   const apply = (next: number) => {
-    setWidth(panel, Math.min(next, Math.max(window.innerWidth - CHART_ROOM, min)));
+    setWidth(panel, Math.min(next, Math.max(room, min)));
   };
+  const at = (event: PointerEvent<HTMLDivElement>) => (top ? event.clientY : event.clientX);
 
   return (
     <div
       role="separator"
-      aria-orientation="vertical"
+      aria-orientation={top ? 'horizontal' : 'vertical'}
       aria-label={label}
       aria-valuenow={width}
       aria-valuemin={min}
       aria-valuemax={max}
       tabIndex={0}
-      className={styles.handle}
+      className={top ? styles.top : styles.handle}
       onPointerDown={(event: PointerEvent<HTMLDivElement>) => {
         if (event.button !== 0) return;
         event.preventDefault();
         event.currentTarget.setPointerCapture(event.pointerId);
-        drag.current = { x: event.clientX, width };
+        drag.current = { at: at(event), width };
       }}
       onPointerMove={(event: PointerEvent<HTMLDivElement>) => {
-        if (drag.current !== null) apply(drag.current.width + drag.current.x - event.clientX);
+        if (drag.current !== null) apply(drag.current.width + drag.current.at - at(event));
       }}
       onPointerUp={() => {
         drag.current = null;
@@ -49,7 +62,10 @@ export function ResizeHandle({ panel, label }: { panel: Panel; label: string }) 
         setWidth(panel, initial);
       }}
       onKeyDown={(event: KeyboardEvent<HTMLDivElement>) => {
-        const delta = { ArrowLeft: STEP, ArrowRight: -STEP }[event.key];
+        const keys = top
+          ? { ArrowUp: STEP, ArrowDown: -STEP }
+          : { ArrowLeft: STEP, ArrowRight: -STEP };
+        const delta = (keys as Record<string, number | undefined>)[event.key];
         if (delta === undefined) return;
         event.preventDefault();
         apply(width + delta);

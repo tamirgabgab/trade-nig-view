@@ -3515,7 +3515,7 @@
           "ideas"
         ],
         "summary": "List Ideas",
-        "description": "The ideas not deleted, newest first, each with the count tried for its goal and symbol.",
+        "description": "The ideas not hidden, newest request first in Claude's order, each with the count tried for\nits goal and symbol.",
         "operationId": "list_ideas_api_ideas_get",
         "responses": {
           "200": {
@@ -4253,6 +4253,17 @@
             "type": "boolean",
             "title": "Open At End"
           },
+          "sides": {
+            "$ref": "#/components/schemas/Sides"
+          },
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/MonthRow"
+            },
+            "type": "array",
+            "title": "Months",
+            "description": "Net return by calendar month, from the capital"
+          },
           "trades": {
             "items": {
               "$ref": "#/components/schemas/TradeOut"
@@ -4304,6 +4315,8 @@
           "hindsight",
           "decisions",
           "open_at_end",
+          "sides",
+          "months",
           "trades",
           "time",
           "equity",
@@ -9590,6 +9603,44 @@
         ],
         "title": "ModelInfo"
       },
+      "MonthRow": {
+        "properties": {
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "month": {
+            "type": "integer",
+            "maximum": 12.0,
+            "minimum": 1.0,
+            "title": "Month"
+          },
+          "strategy": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Strategy",
+            "description": "Net return of the month; null after a ruin"
+          },
+          "buy_and_hold": {
+            "type": "number",
+            "title": "Buy And Hold"
+          }
+        },
+        "type": "object",
+        "required": [
+          "year",
+          "month",
+          "strategy",
+          "buy_and_hold"
+        ],
+        "title": "MonthRow"
+      },
       "MoveOut": {
         "properties": {
           "input": {
@@ -13777,6 +13828,27 @@
         "type": "object",
         "title": "SideRules"
       },
+      "Sides": {
+        "properties": {
+          "all": {
+            "$ref": "#/components/schemas/TradeStats"
+          },
+          "long": {
+            "$ref": "#/components/schemas/TradeStats"
+          },
+          "short": {
+            "$ref": "#/components/schemas/TradeStats"
+          }
+        },
+        "type": "object",
+        "required": [
+          "all",
+          "long",
+          "short"
+        ],
+        "title": "Sides",
+        "description": "The closed trades by side (B2's Performance table)."
+      },
       "SignalsRequest": {
         "properties": {
           "symbol": {
@@ -15792,6 +15864,121 @@
           "actual_r"
         ],
         "title": "TradePlanResponse"
+      },
+      "TradeStats": {
+        "properties": {
+          "trades": {
+            "type": "integer",
+            "title": "Trades"
+          },
+          "net_profit": {
+            "type": "number",
+            "title": "Net Profit"
+          },
+          "win_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Win Rate"
+          },
+          "profit_factor": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profit Factor"
+          },
+          "avg_return": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Return"
+          },
+          "avg_win": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Win"
+          },
+          "avg_loss": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Loss"
+          },
+          "best": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best"
+          },
+          "worst": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Worst"
+          },
+          "avg_bars": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Bars"
+          }
+        },
+        "type": "object",
+        "required": [
+          "trades",
+          "net_profit",
+          "win_rate",
+          "profit_factor",
+          "avg_return",
+          "avg_win",
+          "avg_loss",
+          "best",
+          "worst",
+          "avg_bars"
+        ],
+        "title": "TradeStats",
+        "description": "The closed trades of one side (or both), as the Performance table shows them (B2). Returns\nare each trade's net return; a win is a return above zero, as in ``compute``."
       },
       "TraderProfile": {
         "properties": {

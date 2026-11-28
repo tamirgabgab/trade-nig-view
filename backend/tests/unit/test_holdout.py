@@ -45,9 +45,9 @@ def test_the_split_holds_whole_days_on_both_sides(runs: list[int], start: int) -
     assert days[cut] != days[cut - 1]
 
 
-def _metrics(cagr: float | None, trades: int = 20) -> Metrics:
+def _metrics(cagr: float | None, trades: int = 20, total: float = 0.0) -> Metrics:
     fields = {f.name: None for f in dataclasses.fields(Metrics)}
-    return Metrics(**fields | {"cagr": cagr, "trades": trades, "total_return": 0.0})  # type: ignore[arg-type]
+    return Metrics(**fields | {"cagr": cagr, "trades": trades, "total_return": total})  # type: ignore[arg-type]
 
 
 def test_the_warnings_from_the_numbers() -> None:
@@ -57,8 +57,13 @@ def test_the_warnings_from_the_numbers() -> None:
         "Out of sample it earned less than half its in-sample annual return (4.0% against 10.0%).",
         "Out of sample it trailed buy-and-hold (4.0% against 5.0% a year).",
     ]
-    ruin = warnings(_metrics(0.10), _metrics(None), _metrics(0.05))
+    ruin = warnings(_metrics(0.10), _metrics(None, total=-1.0), _metrics(0.05))
     assert ruin[0] == (
         "Out of sample it earned less than half its in-sample annual return (a ruin against 10.0%)."
     )
     assert warnings(_metrics(-0.02), _metrics(-0.03), _metrics(-0.05)) == []  # nothing to halve
+    huge = _metrics(None, total=1e300)  # a CAGR too large for a float: no ruin
+    assert warnings(_metrics(0.10), huge, _metrics(0.05)) == []
+    assert warnings(_metrics(0.10), _metrics(0.08), huge) == [
+        "Out of sample it trailed buy-and-hold (8.0% against beyond any number a year)."
+    ]

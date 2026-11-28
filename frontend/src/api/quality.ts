@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { apiGet, fieldsOf, isRecord, type Schemas } from './client.ts';
 
 /**
- * What ChartLab holds of a symbol and where it came from (ADR 0044): each cached series read from
+ * What ChartLab holds of a symbol and where it came from (ADR 0045): each cached series read from
  * the cache only, and on request a comparison of an Alpaca series with Yahoo's bars.
  */
 

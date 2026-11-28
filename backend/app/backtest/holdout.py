@@ -3,12 +3,15 @@
 The bars of a run, from its first bar traded to its last, are split once: the first 70 % are
 **in-sample**, where Claude sees the results; the last 30 % are **out-of-sample**, which only the
 user sees. The in-sample run is loaded up to the day before the split, so no later bar reaches it
-(nor a later dividend's adjustment); the out-of-sample run trades the last 30 % with indicators
-warmed up on the bars before them (a value at bar t uses bars up to t only). B4's walk-forward
-replaces this single split.
+(adjusted prices still carry the dividends paid later, as any adjusted history does: a constant
+factor per dividend, the returns unchanged); the out-of-sample run trades the last 30 % with
+indicators warmed up on the bars before them (a value at bar t uses bars up to t only). B4's
+walk-forward replaces this single split.
 """
 
 from __future__ import annotations
+
+import math
 
 from app.models.bars import IntArray
 
@@ -35,22 +38,30 @@ def split(days: IntArray, start: int) -> int:
     return cut
 
 
+def _annual(m: Metrics) -> float:
+    """The CAGR; with none, a ruin (-inf) or a gain beyond any number (+inf)."""
+    if m.cagr is not None:
+        return m.cagr
+    return -math.inf if m.total_return <= -1 else math.inf
+
+
 def warnings(inside: Metrics, outside: Metrics, held_outside: Metrics) -> list[str]:
-    """What to know before trusting an idea, by a fixed template from the numbers (a CAGR of
-    ``None`` is a ruin: worse than any number)."""
+    """What to know before trusting an idea, by a fixed template from the numbers."""
     out: list[str] = []
     if outside.trades < MIN_TRADES:
         out.append(f"Only {outside.trades} trades out of sample: too few to judge it.")
-    i, o, h = inside.cagr, outside.cagr, held_outside.cagr
-    if i is not None and i > 0 and (o is None or o < i / 2):
+    i, o, h = _annual(inside), _annual(outside), _annual(held_outside)
+    if 0 < i < math.inf and o < i / 2:
         out.append(
             f"Out of sample it earned less than half its in-sample annual return "
             f"({_pct(o)} against {_pct(i)})."
         )
-    if h is not None and (o is None or o < h):
+    if o < h:
         out.append(f"Out of sample it trailed buy-and-hold ({_pct(o)} against {_pct(h)} a year).")
     return out
 
 
-def _pct(v: float | None) -> str:
-    return "a ruin" if v is None else f"{v:.1%}"
+def _pct(v: float) -> str:
+    if math.isinf(v):
+        return "a ruin" if v < 0 else "beyond any number"
+    return f"{v:.1%}"
