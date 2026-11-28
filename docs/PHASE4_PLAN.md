@@ -125,9 +125,44 @@ way, for the user to decide. Phase A ([ALPACA_PLAN.md](ALPACA_PLAN.md), planned 
     on every bar; determinism; a strategy that never trades equals cash;
   - metrics checked against known series (a constant return, a single drawdown).
 
-### B2 — The Strategy tab and trades on the chart (L)
-- A **Strategy tab** in the side panel: a rule builder (rows of indicator, output, operator, value or another
-  output, like the learn lab's "combine rules"), side, exits, Run; save, load and rename strategies.
+### C0–C3 — Composing and researching strategies in the tab (asked for by the user, 2026-11-28; before B2)
+All work with strategies happens in the Strategy tab, without code and without the chat. Four rounds, each with its
+own demo and approval:
+
+- **C0 — Calendar rules and the rule editor (L, no language model).**
+  - A `calendar` indicator in the registry: weekday, day of the month, month, hour and minute (intraday, exchange
+    time), the trading day of the month from its start and from its end (first and last trading day). Trading days
+    from the exchange calendar (`exchange_calendars`: NYSE holidays and early closes, published in advance, so not
+    lookahead); the library's Tel Aviv calendar fails to build, so TASE uses its weekdays (Sunday to Thursday, Monday
+    to Friday from 2026-01-05) without holidays; 24-hour markets use Monday to Friday. The full indicator harness and
+    a learn page.
+  - `eq` and `in` in `conditions.py` ("weekday in {Monday, Tuesday}").
+  - **Same-bar fills** for calendar rules only (the user, 2026-11-28): an entry or an exit may fill at the open or
+    the close of the bar its calendar condition holds on ("buy Monday at the open, sell Wednesday at the close");
+    a rule that reads a price or any other indicator fills at the next open, as before. Validated in the strategy
+    model; the engine and its golden model extended.
+  - In the tab: a rule editor (rows of indicator, operator, value or another output; long and short; entries and
+    exits; OR groups; menus for weekdays and months; the fill), save as.
+- **C1 — A strategy in free text (M–L).** A text box; the backend sends the text to Claude (the official `anthropic`
+  SDK, structured output in the shape of the strategy schema; the model chosen in the tab: Opus 5.5 by default,
+  Sonnet 5.5 or Haiku 5.5) and gets rules as JSON plus the run (symbol, dates, profile, interval), what it
+  understood, its assumptions and open questions, in the language the user wrote. Nothing runs before the user
+  confirms or corrects. When rules cannot express it, a proposed Python file is shown and saved to `strategies/` only
+  after an explicit confirmation (no sandbox). The key only in `.env`; without it the feature says so; tests use a
+  mocked client. The text, the schema and the indicator list are what is sent (no bars, no keys).
+- **C2 — Research in depth (L).** After a run, automatic robustness runs: by year, at several costs, small variations
+  of the rule (each one counted), the watchlist's symbols (cached bars only), by regime, and against shuffled copies
+  of the symbol (K3) for a luck check. A summary from the numbers by a fixed template (reproducible, never
+  promises), plus an optional explanation in words from Claude. A warning that B4 does the full walk-forward. Save
+  and reopen.
+- **C3 — The Research area and Ideas (M).** In the tab: a goal in free text, a list of Ideas (each with its rules in
+  words, the results on the held-out last 30 % of the history, the risks, how many variations were tried), and Run,
+  Research deeper, Save, Show on chart. Ideas are stored (`DocumentStore("ideas")`). The first source: Claude
+  proposes 3 to 5 variations of the strategy at hand, each backtested and researched as in C2. The rule that cannot
+  be bypassed: every idea is tested on past data only, and the number of variations tried is shown.
+
+### B2 — Results and trades on the chart (L)
+- The rule builder moved to C0; B2 is the results. They also show inside an Idea's card (C3).
 - **Results:** the metrics table with buy-and-hold beside it; the equity curve (and buy-and-hold) and the drawdown
   under it (SVG, like the volatility cone); the trades table (a click scrolls the chart to the trade); a monthly
   returns heat map.
@@ -147,6 +182,9 @@ way, for the user to decide. Phase A ([ALPACA_PLAN.md](ALPACA_PLAN.md), planned 
   loss at the stop equals the chosen % (before slippage).
 
 ### B4 — Honest evaluation (L)
+- **A source of Ideas** (C3): walk-forward searches and parameter sweeps put their results in the Research area. The
+  Deflated Sharpe uses the Ideas' count of variations tried; walk-forward replaces C3's simple 70/30 hold-out and
+  formalises C2's luck check.
 - **In-sample and out-of-sample split**, and **walk-forward optimisation**: optimise the parameters on a rolling
   window, trade the next window with them, stitch the out-of-sample trades (the forecast's walk-forward pattern).
 - **Parameter sweep:** a grid over one or two parameters, the metric as a heat map, the chosen point and how flat its
@@ -160,6 +198,8 @@ way, for the user to decide. Phase A ([ALPACA_PLAN.md](ALPACA_PLAN.md), planned 
   zero, and the Deflated Sharpe rejects about 5 % of them; a test checks both.
 
 ### B5 — Watchlist runs, portfolio and screener (M)
+- Builds on C2's watchlist runner. The portfolio comes in equal weight and in risk parity (inverse volatility), with
+  a risk level the user chooses (the user, 2026-11-28).
 - Run a strategy over a watchlist: a table per symbol (the metrics), sortable; an equal-weight portfolio of the
   symbols' strategies with its own equity curve and metrics (rebalanced at trades).
 - **Screener:** which symbols' rules fire on the last bar, with filters (regime, volatility percentile, forecast
@@ -167,6 +207,7 @@ way, for the user to decide. Phase A ([ALPACA_PLAN.md](ALPACA_PLAN.md), planned 
 - Cache-first and rate-limit aware: a watchlist run reads cached bars and refreshes at most the stale ones.
 
 ### B6 — Learn pages and the replay link (M)
+- The calendar learn page comes with C0; "Backtesting honestly" links to the research of C2.
 (Also per profile: a learn page for each of the four trading styles: what the numbers mean for it, its typical
 costs, and the history it needs.)
 - Learn pages: **Backtesting honestly** (lookahead, survivorship, costs, overfitting, the Deflated Sharpe) and
@@ -179,6 +220,8 @@ costs, and the history it needs.)
   Phase 5 paper agent.
 
 ### B7 — The final models: one validated set per profile (L)
+- The leaderboard per profile lives in the Research area (C3); every final model is an Idea. Claude may propose
+  strategy families as a further source, always tested walk-forward.
 - For each profile, a **model set**: the strategy families that suit it (e.g. Day: opening-range breakout, VWAP
   reversion, momentum bursts; Swing: pullbacks in a trend, RSI and Bollinger reversion by regime; Position: MA and
   breakout trends with volatility sizing; Long-term: trend and momentum on weekly/monthly bars, buy-and-hold with a
@@ -195,7 +238,8 @@ costs, and the history it needs.)
 D0 can run first or in parallel with B0–B2 (only the Day profile needs it). B0 → B1 → B2 is the core (a usable
 backtester for the Swing, Position and Long-term profiles after three rounds). B3 and B4 make the numbers honest; B5
 and B6 widen and teach; B7 delivers the final per-profile models. Sizes: D0 M, B0 M, B1 L, B2 L, B3 M, B4 L, B5 M,
-B6 M, B7 L.
+B6 M, B7 L. Before B2: C0 L, C1 M–L, C2 L, C3 M (the user, 2026-11-28). Noted for later: the Day profile's early
+closes from the exchange calendar (B3), which removes B1's guess at the next open.
 
 ## Architecture notes
 - New backend package `app/backtest/` (`strategy.py` models, `signals.py`, `engine.py`, `metrics.py`,
@@ -232,4 +276,13 @@ B6 M, B7 L.
    is net (B3 adds the full cost model).
 5. **UI:** a minimal results table in the Strategy tab (B2 adds the equity curve and the trades on the chart).
 6. **Sharpe and Sortino:** a risk-free rate of 0.
+
+## The user's answers before C0 (2026-11-28)
+1. Four rounds, C0 to C3, each with its own demo and approval.
+2. The official `anthropic` SDK; the model is the user's choice in the tab (Opus 5.5, Sonnet 5.5, Haiku 5.5).
+3. The user has an API key and puts it in `.env`.
+4. Holidays from `exchange_calendars`.
+5. Same-bar fills for calendar rules only.
+6. Claude answers in the language the user wrote; the app's own labels stay English.
+7. The research summary from a fixed template, with Claude's explanation as an option.
 
