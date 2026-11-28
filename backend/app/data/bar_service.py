@@ -94,6 +94,7 @@ STATUS_SERIES = (
 )
 """The series the data-quality tab lists, longest bars first."""
 PRE_MARKET_S = 5 * 3600 + 1800  # 04:00 to the 09:30 open
+REGULAR_OPEN_S = 9 * 3600 + 1800  # 09:30 New York, seconds after local midnight
 AFTER_HOURS_S = 4 * 3600  # the close to 20:00 (17:00 on a half day)
 DIVIDEND_TYPES = frozenset({"stock", "etf"})
 """Symbol types whose adjusted close can differ from the close (pay dividends)."""
@@ -383,9 +384,12 @@ class BarService:
             )
         return out
 
-    def provider(self, provider_id: str) -> DataProvider | None:
-        """The provider ``provider_id`` of the chain, if it is in it."""
-        return next((p for p in self._providers if p.id == provider_id), None)
+    def yahoo_window(self, info: SymbolInfo, base: Interval) -> BarFrame:
+        """Yahoo's whole window of ``base`` bars (the scoreboard's reference), never cached, through
+        the same breaker and backoff as every download. Raises DataUnavailableError."""
+        today = self._today()
+        start = today - timedelta(days=INTRADAY_MAX_DAYS[base])
+        return self._fetch(info, base, start, today, require_data=True, only=YahooProvider.id).frame
 
     def has_extended_hours(self, info: SymbolInfo) -> bool:
         """Whether ``info`` trades outside the regular session in ChartLab: a US stock or ETF,
@@ -904,7 +908,9 @@ class BarService:
         frame_sessions = sessions
         if interval is not interval.base:
             offsets = session_offsets(frame.time, info.timezone, info.session_start_minutes)
-            frame = resample_intraday(frame, sessions, interval, offsets)
+            # Extended hours: blocks on the 09:30 open's grid, not the first pre-market bar's.
+            grid = REGULAR_OPEN_S if extended else None
+            frame = resample_intraday(frame, sessions, interval, offsets, grid)
             frame_sessions = session_days(frame.time, info.timezone, info.session_start_minutes)
         frame = apply_transform(frame, transform).with_session(frame_sessions)
         history_start = int(frame.time[0]) if len(frame) else None
@@ -1076,18 +1082,22 @@ def _sessions_after(first: int, last: int) -> int:
 
 
 def _sip_behind(last: int, step: int, now: float, extended: bool = False) -> bool:
-    """Whether today's session has bars after ``last`` that SIP cannot serve yet: the session has
-    opened and the last cached bar (length ``step``) ended before :math:`\\min(now, close)`.
+    """Whether the session running at ``now`` has bars after ``last`` that SIP cannot serve yet:
+    it has opened and the last cached bar (length ``step``) ended before :math:`\\min(now, close)`.
     With ``extended`` the session runs from 04:00 to 20:00 New York (the open minus 5.5 h, the
-    regular close plus 4 h, which on a half day ends the after-hours at 17:00)."""
+    regular close plus 4 h, which on a half day ends the after-hours at 17:00), past midnight UTC
+    in winter: the session is the UTC day's or the one before."""
     days, opens, closes = nyse_hours()
     today = int(now) // SECONDS_PER_DAY
-    i = int(np.searchsorted(days, today))
-    if i >= len(days) or days[i] != today:
-        return False
-    first = opens[i] - PRE_MARKET_S if extended else opens[i]
-    last_close = closes[i] + AFTER_HOURS_S if extended else closes[i]
-    return bool(first <= now and last + step < min(now, last_close))
+    i = int(np.searchsorted(days, today, side="right")) - 1  # the latest session up to today
+    for k in (i, i - 1):
+        if k < 0 or days[k] < today - 1:
+            continue
+        first = opens[k] - PRE_MARKET_S if extended else opens[k]
+        end = closes[k] + AFTER_HOURS_S if extended else closes[k]
+        if first <= now <= end:
+            return bool(last + step < min(now, end))
+    return False
 
 
 def _regular_hours(times: IntArray) -> list[tuple[int, int]]:

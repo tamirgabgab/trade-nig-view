@@ -284,6 +284,8 @@ export class ChartEngine {
   private barTimes: number[] = [];
   /** Index of the first provisional bar (`bars.length` when there is none). */
   private provisionalIndex = 0;
+  /** With the extended hours: the regular sessions; the bars outside them are shaded. */
+  private regularHours: readonly (readonly [number, number])[] | null = null;
   private readonly drawingLayer = new DrawingLayer(
     (anchor) => this.project(anchor),
     () => ({
@@ -434,9 +436,8 @@ export class ChartEngine {
     const provisional =
       provisionalFrom === null ? -1 : this.barTimes.findIndex((t) => t >= provisionalFrom);
     this.provisionalIndex = provisional === -1 ? bars.length : provisional;
-    this.sessionLayer.set(
-      regularHours === null ? [] : outsideRuns(this.barTimes, regularHours, this.theme.textMuted),
-    );
+    this.regularHours = regularHours;
+    this.renderSessions();
     this.decimals = decimals;
     this.hasVolume = hasVolume;
     this.times = chartTimes(bars, timeZone);
@@ -742,6 +743,7 @@ export class ChartEngine {
     this.recreateMain();
     this.renderCompare();
     this.renderVolume();
+    this.renderSessions();
     // Level lines take their colour from the theme: redraw them (indicator data stays as is).
     for (const entry of this.lines.values()) {
       entry.levels = '';
@@ -842,6 +844,13 @@ export class ChartEngine {
   }
 
   /** Volume bars coloured by candle direction (the colours come from the theme). */
+  private renderSessions(): void {
+    const sessions = this.regularHours;
+    this.sessionLayer.set(
+      sessions === null ? [] : outsideRuns(this.barTimes, sessions, this.theme.textMuted),
+    );
+  }
+
   private renderVolume(): void {
     const alpha = this.display.quietVolume ? QUIET_VOLUME_ALPHA : VOLUME_ALPHA;
     const points = toVolume(

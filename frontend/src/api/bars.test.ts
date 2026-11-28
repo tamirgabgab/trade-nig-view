@@ -1,5 +1,13 @@
 import { AAPL_BARS, barsBody } from '../test/render.tsx';
-import { barsPath, isInterval, mergePages, olderCursor, parseBars, withLatest } from './bars.ts';
+import {
+  barsPath,
+  isInterval,
+  mergePages,
+  mergeSessions,
+  olderCursor,
+  parseBars,
+  withLatest,
+} from './bars.ts';
 
 describe('parseBars', () => {
   it('maps the snake_case response to camelCase', () => {
@@ -128,5 +136,31 @@ describe('withLatest', () => {
   it('leaves an empty history alone', () => {
     const old = { pages: [page([])], pageParams: [undefined] };
     expect(withLatest(old, page([60]))).toBe(old);
+  });
+});
+
+describe('mergeSessions', () => {
+  it('joins the regular sessions of every page, by open and once each', () => {
+    const page = (regularHours: [number, number][] | null) => ({
+      ...parseBars(barsBody('AAPL', '5m', [])),
+      regularHours,
+    });
+    const pages = [
+      page([
+        [300, 400],
+        [500, 600],
+      ]),
+      page([
+        [100, 200],
+        [300, 400],
+      ]),
+    ];
+    expect(mergeSessions(pages)).toEqual([
+      [100, 200],
+      [300, 400],
+      [500, 600],
+    ]);
+    expect(mergeSessions([page(null)])).toBeNull();
+    expect(mergeSessions(undefined)).toBeNull();
   });
 });

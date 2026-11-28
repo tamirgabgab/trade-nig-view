@@ -543,3 +543,37 @@ def test_the_pre_market_tail_comes_from_yahoo(
     assert result.provisional_from == PRE + 30 * 60
     assert y.ext_calls  # Yahoo's extended bars, not its regular ones
     assert y.minute_calls == []
+
+
+def test_the_after_hours_tail_runs_past_midnight_utc() -> None:
+    from app.data import bar_service  # noqa: PLC0415
+
+    friday_close = date_to_ts(TODAY) + 21 * 3600  # 16:00 New York (EST)
+    now = friday_close + 3 * 3600 + 1800  # 19:30 New York = 00:30 UTC on Saturday
+    behind = bar_service._sip_behind  # pyright: ignore[reportPrivateUsage]
+    assert behind(friday_close + 3600, 60, now, extended=True)
+    assert not behind(friday_close + 3600, 60, now)  # the regular session is over
+    assert not behind(friday_close + 3600, 60, now + 3600, extended=True)  # 20:30: closed
+
+
+def test_extended_blocks_keep_the_regular_grid_for_a_thin_symbol(
+    make_us: Callable[..., tuple[BarService, Clock]],
+) -> None:
+    # Pre-market trades at 06:40 and 07:05 only: the first bars are off the 30-minute grid.
+    day1, day2 = DAY1, DAY2
+    thin = BarFrame.concat(
+        [
+            minutes(date_to_ts(day1) + 11 * 3600 + 40 * 60, 1),
+            session(day1),
+            minutes(date_to_ts(day2) + 12 * 3600 + 5 * 60, 1),
+            session(day2),
+        ]
+    )
+    service, _ = make_us(FakeExtended("alpaca", series(day1, day2), thin))
+    halves = service.get_bars("USA", Interval.MIN30, extended=True).frame
+    for day in (day1, day2):
+        open_, _ = session_bounds(day)
+        times = halves.time.tolist()
+        # 09:30, 10:00, ...: off-grid blocks (06:40 + k x 30 min) would start bars at 09:40.
+        assert {open_, open_ + 1800} <= set(times)
+        assert open_ + 600 not in times

@@ -40,7 +40,8 @@ export function backgroundRuns(
 
 /**
  * The runs of bars outside every regular session `[open, close)` (UTC seconds): the pre-market
- * and after-hours of a chart with the extended hours, tinted `color`.
+ * and after-hours of a chart with the extended hours, tinted `color`. Bars and sessions are
+ * walked together in time order (both sorted), so the cost is linear.
  */
 export function outsideRuns(
   times: readonly number[],
@@ -48,8 +49,11 @@ export function outsideRuns(
   color: string,
 ): BackgroundRun[] {
   const runs: BackgroundRun[] = [];
+  let k = 0;
   times.forEach((time, i) => {
-    if (sessions.some(([open, close]) => time >= open && time < close)) return;
+    while (k < sessions.length && (sessions[k]?.[1] ?? Infinity) <= time) k++;
+    const session = sessions[k];
+    if (session !== undefined && time >= session[0]) return; // inside [open, close)
     const last = runs.at(-1);
     if (last !== undefined && last.end === i - 1) last.end = i;
     else runs.push({ start: i, end: i, color });

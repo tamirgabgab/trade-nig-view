@@ -57,6 +57,26 @@ describe('DataQualityPanel', () => {
     expect(compared).toBe(1);
   });
 
+  it('asks Yahoo again when the comparison is clicked after a failure', async () => {
+    const user = userEvent.setup();
+    let calls = 0;
+    stubApi({
+      '/api/data-quality': { body: { symbol: 'AAPL', series: [SERIES('alpaca')] } },
+      '/api/data-quality/scoreboard': () => {
+        calls += 1;
+        return jsonResponse({ detail: 'Yahoo rate limit' }, 503);
+      },
+    });
+    render(<DataQualityPanel />);
+    const button = await screen.findByRole('button', { name: 'Compare with Yahoo' });
+    await user.click(button);
+    await screen.findByText(/Yahoo rate limit/);
+    await user.click(button);
+    await vi.waitFor(() => {
+      expect(calls).toBe(2);
+    });
+  });
+
   it('says the comparison needs Alpaca for a Yahoo series', async () => {
     stubApi({ '/api/data-quality': { body: { symbol: 'AAPL', series: [SERIES('yahoo')] } } });
     render(<DataQualityPanel />);

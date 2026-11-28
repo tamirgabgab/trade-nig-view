@@ -780,7 +780,7 @@ export function ChartArea({ className }: ChartAreaProps) {
         decimals={decimals}
         hasVolume={hasVolume}
         provisionalFrom={data?.provisionalFrom ?? null}
-        regularHours={data?.regularHours ?? null}
+        regularHours={history.regularHours}
         viewKey={`${shownSymbol}|${shownInterval}`}
         display={display}
         timeZone={timeZone}

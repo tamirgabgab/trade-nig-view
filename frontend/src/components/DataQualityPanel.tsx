@@ -95,7 +95,8 @@ export function DataQualityPanel() {
               type="button"
               className={styles.button}
               onClick={() => {
-                setAsked(key);
+                if (asked === key) void score.refetch();
+                else setAsked(key);
               }}
             >
               Compare with Yahoo

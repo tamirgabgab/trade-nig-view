@@ -7,7 +7,7 @@ series with Yahoo's bars of the same days, downloading Yahoo's on request (``app
 from __future__ import annotations
 
 import math
-from datetime import UTC, date, datetime, timedelta
+from datetime import date
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query
@@ -15,11 +15,8 @@ from pydantic import BaseModel, Field
 
 from app.api.deps import get_bar_service
 from app.data.bar_service import BarService
-from app.data.providers.base import ProviderError
-from app.data.providers.yahoo import INTRADAY_MAX_DAYS
 from app.data.scoreboard import compare
-from app.data.validate import validate_bars
-from app.errors import DataUnavailableError, IntervalUnavailableError
+from app.errors import IntervalUnavailableError
 from app.models.bars import Interval
 
 router = APIRouter(tags=["data quality"])
@@ -100,20 +97,13 @@ def get_scoreboard(
     info = service.resolve(symbol)
     base = Interval(interval)
     cached = service.history(info, base)
-    yahoo = service.provider("yahoo")
-    if cached.source != "alpaca" or yahoo is None:
+    if cached.source != "alpaca":
         raise IntervalUnavailableError(
-            f"The comparison needs an Alpaca series and Yahoo in DATA_PROVIDERS "
-            f"({info.symbol} {base} comes from {cached.source})"
+            f"The comparison needs an Alpaca series ({info.symbol} {base} comes from "
+            f"{cached.source})"
         )
-    today = datetime.now(UTC).date()
-    try:
-        raw = yahoo.fetch_intraday(
-            info, base, today - timedelta(days=INTRADAY_MAX_DAYS[base]), today
-        )
-    except ProviderError as exc:
-        raise DataUnavailableError(f"Yahoo's {base} bars for {info.symbol}: {exc}") from exc
-    score = compare(cached.frame, validate_bars(raw, symbol=info.symbol)[0])
+    yahoo = service.yahoo_window(info, base)
+    score = compare(cached.frame, yahoo)
     return ScoreboardResponse(
         symbol=info.symbol,
         interval=interval,

@@ -200,6 +200,14 @@ export function mergePages(pages: readonly BarsData[]): Bar[] {
   return [...pages].reverse().flatMap((page) => page.bars);
 }
 
+/** The regular sessions of all pages, by open and without repeats (a session can span two). */
+export function mergeSessions(pages: readonly BarsData[] | undefined): [number, number][] | null {
+  if (pages?.[0]?.regularHours == null) return null;
+  const byOpen = new Map<number, [number, number]>();
+  for (const page of pages) for (const s of page.regularHours ?? []) byOpen.set(s[0], s);
+  return [...byOpen.values()].sort((a, b) => a[0] - b[0]);
+}
+
 /** The `before=` cursor for the page older than `page`, or undefined when there is none. */
 export function olderCursor(page: BarsData): number | undefined {
   const first = page.bars[0];
@@ -211,6 +219,8 @@ export interface BarHistory {
   data: BarsData | undefined;
   /** Every loaded bar, oldest first. */
   bars: Bar[];
+  /** With the extended hours: the regular sessions of every loaded page (null without them). */
+  regularHours: [number, number][] | null;
   hasOlder: boolean;
   loadOlder: () => void;
   isLoadingOlder: boolean;
@@ -279,10 +289,12 @@ export function useBarHistory(query: BarsQuery, live = false): BarHistory {
   }, [client, live, symbol, interval, adjusted, transform, extended]);
   const pages = (result.data as BarPages | undefined)?.pages;
   const bars = useMemo(() => (pages === undefined ? [] : mergePages(pages)), [pages]);
+  const regularHours = useMemo(() => mergeSessions(pages), [pages]);
   const { fetchNextPage, refetch } = result;
   return {
     data: pages?.[0],
     bars,
+    regularHours,
     hasOlder: result.hasNextPage,
     loadOlder: () => {
       void fetchNextPage({ cancelRefetch: false });

@@ -1,4 +1,4 @@
-import { EXTENDED_INTERVALS } from '../api/bars.ts';
+import { extendedHoursOn } from '../api/bars.ts';
 import { useSymbols } from '../api/market.ts';
 import { RANGE_LABEL, RANGES } from '../chart/visibleRange.ts';
 import { useChartStore } from '../store/chartStore.ts';
@@ -28,7 +28,7 @@ export function BottomBar({ className }: BottomBarProps) {
   const symbol = useChartStore((s) => s.symbol);
   const interval = useChartStore((s) => s.interval);
   const hasEth = useSymbols().data?.find((s) => s.symbol === symbol)?.hasExtendedHours === true;
-  const ethHere = hasEth && EXTENDED_INTERVALS.includes(interval);
+  const ethHere = extendedHoursOn(true, interval, hasEth);
   // Range buttons switch the interval: locked during a bar replay.
   const locked = useReplayStore((s) => s.mode !== 'off');
 
