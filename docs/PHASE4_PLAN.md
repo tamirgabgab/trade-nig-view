@@ -150,7 +150,7 @@ own demo and approval:
   confirms or corrects. When rules cannot express it, a proposed Python file is shown and saved to `strategies/` only
   after an explicit confirmation (no sandbox). The key only in `.env`; without it the feature says so; tests use a
   mocked client. The text, the schema and the indicator list are what is sent (no bars, no keys).
-- **C2 — Research in depth (L).** After a run, automatic robustness runs: by year, at several costs, small variations
+- **C2 — Research in depth (L).** ✅ done 2026-11-28 (ADR 0040). After a run, automatic robustness runs: by year, at several costs, small variations
   of the rule (each one counted), the watchlist's symbols (cached bars only), by regime, and against shuffled copies
   of the symbol (K3) for a luck check. A summary from the numbers by a fixed template (reproducible, never
   promises), plus an optional explanation in words from Claude. A warning that B4 does the full walk-forward. Save
