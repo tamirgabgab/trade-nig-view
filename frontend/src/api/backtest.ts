@@ -85,6 +85,9 @@ export interface BacktestQuery {
   interval: string | null;
   strategy: Strategy;
   settings: { capital: number; cost_pct: number };
+  /** The first and last bars traded ('YYYY-MM-DD', inclusive; null: the whole history). */
+  start: string | null;
+  until: string | null;
 }
 
 /** Runs once per distinct query (null: not asked yet). */

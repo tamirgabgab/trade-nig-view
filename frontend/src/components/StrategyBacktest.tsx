@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useBacktest, type BacktestQuery, type Metrics } from '../api/backtest.ts';
 import type { Strategy } from '../api/strategies.ts';
 import { useChartStore } from '../store/chartStore.ts';
+import { useStrategyStore } from '../store/strategyStore.ts';
 import f from './ForecastPanel.module.css';
 import { formatPercent, formatPrice } from './formatNumber.ts';
 import { NumberField } from './NumberField.tsx';
@@ -32,6 +33,8 @@ export function StrategyBacktest({ strategy }: { strategy: Strategy }) {
   const symbol = useChartStore((s) => s.symbol);
   const interval = useChartStore((s) => s.interval);
   const { profile, onDecision } = useChartSignals();
+  const range = useStrategyStore((s) => s.range);
+  const { setRange } = useStrategyStore.getState();
   const [capital, setCapital] = useState(100_000);
   const [cost, setCost] = useState(0.05);
   const [query, setQuery] = useState<BacktestQuery | null>(null);
@@ -61,6 +64,19 @@ export function StrategyBacktest({ strategy }: { strategy: Strategy }) {
           step={0.01}
           onCommit={setCost}
         />
+        {(['start', 'until'] as const).map((key) => (
+          <label key={key} className={f.field}>
+            {key === 'start' ? 'From' : 'To'}
+            <input
+              type="date"
+              className={f.input}
+              value={range[key] ?? ''}
+              onChange={(event) => {
+                setRange({ ...range, [key]: event.target.value || null });
+              }}
+            />
+          </label>
+        ))}
         <button
           type="button"
           className={f.button}
@@ -70,6 +86,7 @@ export function StrategyBacktest({ strategy }: { strategy: Strategy }) {
               interval: onDecision ? interval : null,
               strategy,
               settings: { capital, cost_pct: cost },
+              ...range,
             });
           }}
         >

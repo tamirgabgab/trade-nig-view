@@ -17,6 +17,7 @@ test('Strategy tab: a profile, an example and a Python file, their signals, save
     'true',
   );
   await expect(tab).toContainText('10 a month by default (a parameter)');
+  await expect(tab).toContainText('Claude is off'); // no ANTHROPIC_API_KEY in the e2e backend
 
   const select = tab.getByRole('combobox', { name: 'Strategy' });
   await select.selectOption({ label: 'Example: MA 20/50 cross with the weekly trend' });
@@ -93,4 +94,75 @@ test('C0: a calendar rule built in the editor, filled at its own open and close'
   await tab.getByRole('textbox', { name: 'Name' }).fill('Mon to Wed');
   await tab.getByRole('button', { name: 'Save strategy' }).click();
   await expect(tab).toContainText('Saved as “Mon to Wed”.');
+});
+
+test('C1: a strategy described in words, taken into the tab and backtested', async ({ page }) => {
+  // The backend has no key in e2e: Claude's answer is stubbed here, the backtest is real.
+  const rsi = { indicator: 0, output: 'rsi', ago: 0 };
+  const side = { entry_fill: 'next_open', exit_fill: 'next_open' };
+  const strategy = {
+    kind: 'rules',
+    profile: 'position',
+    description: '',
+    indicators: [{ id: 'rsi', params: { length: 14 }, interval: null }],
+    long: {
+      entry: [[{ left: rsi, op: 'lt', right: { value: 30, ago: 0 } }]],
+      exit: [[{ left: rsi, op: 'gt', right: { value: 70, ago: 0 } }]],
+      ...side,
+    },
+    short: { entry: [], exit: [], ...side },
+    filters: [],
+  };
+  await page.route('**/api/assistant', (route) =>
+    route.fulfill({
+      json: { enabled: true, models: [{ id: 'claude-opus-5-5', label: 'Claude Opus 5.5' }] },
+    }),
+  );
+  await page.route('**/api/assistant/translate', (route) =>
+    route.fulfill({
+      json: {
+        translation: {
+          understood: 'קנייה כשה-RSI מתחת ל-30 ויציאה כשהוא מעל 70',
+          assumptions: ['RSI של 14 ברים'],
+          questions: [],
+          name: 'RSI 30/70',
+          strategy,
+          python: null,
+          run: { symbol: 'NVDA', interval: '1D', start: '2015-01-02', end: null },
+        },
+        history: [
+          { role: 'user', text: 'x' },
+          { role: 'assistant', text: '{}' },
+        ],
+        usage: {
+          model: 'claude-opus-5-5',
+          calls: 1,
+          input_tokens: 9120,
+          output_tokens: 2840,
+          cache_read_tokens: 3000,
+          cache_write_tokens: 0,
+          cost_usd: 0.0941,
+        },
+      },
+    }),
+  );
+  await page.getByRole('button', { name: 'Show strategy' }).click();
+  const tab = page.getByRole('region', { name: 'Strategy' });
+  await tab.getByLabel('In your own words').fill('תקנה כשה-RSI מתחת ל-30 ותמכור מעל 70');
+  await tab.getByRole('button', { name: 'Translate' }).click();
+  const shown = tab.getByRole('region', { name: "Claude's answer" });
+  await expect(shown).toContainText('RSI של 14 ברים');
+  await expect(shown).toContainText('about $0.09 · Claude Opus 5.5');
+  await page.screenshot({ path: 'test-results/strategy-claude.png' });
+
+  await shown.getByRole('button', { name: 'Use this strategy' }).click();
+  await expect(tab.getByRole('combobox', { name: 'Strategy' })).toHaveValue('claude:RSI 30/70');
+  await expect(page.getByLabel('Price legend')).toContainText('NVIDIA Corporation · 1D');
+  await expect(tab.getByLabel('From', { exact: true })).toHaveValue('2015-01-02');
+  await tab.getByRole('button', { name: 'Run backtest' }).click();
+  const trades = tab
+    .getByRole('table', { name: 'Backtest results' })
+    .getByRole('row', { name: /Trades/ });
+  await expect(trades.getByRole('cell').last()).toHaveText('1', { timeout: 30_000 });
+  await expect(trades.getByRole('cell').first()).not.toHaveText('0');
 });

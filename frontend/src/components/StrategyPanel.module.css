@@ -164,3 +164,49 @@
   font: inherit;
   cursor: pointer;
 }
+
+/* "Describe a strategy" (C1): the text, Claude's answer and a proposed Python file. */
+.stack {
+  display: grid;
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
+}
+
+.describe {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 4.5em;
+  resize: vertical;
+  font: inherit;
+}
+
+.answer {
+  margin-top: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.answer p {
+  margin: 0 0 var(--space-2);
+}
+
+.subheading {
+  margin: var(--space-2) 0 var(--space-1);
+  font-size: inherit;
+}
+
+.points {
+  margin: 0 0 var(--space-2);
+  padding-inline-start: var(--space-4);
+}
+
+.code {
+  max-height: 320px;
+  overflow: auto;
+  padding: var(--space-2);
+  background: var(--color-bg);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  white-space: pre;
+}

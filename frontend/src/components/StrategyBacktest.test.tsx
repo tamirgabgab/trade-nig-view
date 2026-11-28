@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -82,7 +82,12 @@ describe('StrategyBacktest', () => {
 
   beforeEach(() => {
     posted = [];
-    useStrategyStore.setState({ profile: 'position', current: null, show: false });
+    useStrategyStore.setState({
+      profile: 'position',
+      current: null,
+      show: false,
+      range: { start: null, until: null },
+    });
     useChartStore.setState({ symbol: 'AAPL', interval: '1D' });
     stubApi({
       '/api/strategy-profiles': { body: PROFILES },
@@ -136,7 +141,16 @@ describe('StrategyBacktest', () => {
         interval: '1D',
         strategy: STRATEGY,
         settings: { capital: 100000, cost_pct: 0.1 },
+        start: null,
+        until: null,
       },
     ]);
+    // C1: a first date (Claude's run, or typed) goes with the next run.
+    await user.type(screen.getByLabelText('From'), '2015-01-02');
+    await user.click(screen.getByRole('button', { name: 'Run backtest' }));
+    await waitFor(() => {
+      expect(posted).toHaveLength(2);
+    });
+    expect(posted[1]).toMatchObject({ start: '2015-01-02', until: null });
   });
 });

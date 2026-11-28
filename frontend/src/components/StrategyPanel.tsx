@@ -12,6 +12,8 @@ import {
   type SignalKind,
   type Strategy,
 } from '../api/strategies.ts';
+import type { DraftRun } from '../api/assistant.ts';
+import { isInterval } from '../api/bars.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useStrategyStore, type CurrentStrategy } from '../store/strategyStore.ts';
 import { ConfirmDialog } from './ConfirmDialog.tsx';
@@ -20,6 +22,7 @@ import { NumberField } from './NumberField.tsx';
 import styles from './StrategyPanel.module.css';
 import { StrategyBacktest } from './StrategyBacktest.tsx';
 import { emptySide, newRow, toStrategy } from './ruleDraft.ts';
+import { StrategyAssistant } from './StrategyAssistant.tsx';
 import { StrategyEditor } from './StrategyEditor.tsx';
 import { StrategyRules } from './StrategyRules.tsx';
 import { useChartSignals } from './useChartSignals.ts';
@@ -64,9 +67,10 @@ export function StrategyPanel() {
   const profileId = useStrategyStore((s) => s.profile);
   const current = useStrategyStore((s) => s.current);
   const show = useStrategyStore((s) => s.show);
-  const { setProfile, choose, edit, setShow } = useStrategyStore.getState();
+  const { setProfile, choose, edit, setShow, setRange } = useStrategyStore.getState();
   const chartInterval = useChartStore((s) => s.interval);
   const setChartInterval = useChartStore((s) => s.setInterval);
+  const setSymbol = useChartStore((s) => s.setSymbol);
   const { result, profile, onDecision } = useChartSignals();
   const client = useQueryClient();
   const [name, setName] = useState('');
@@ -122,6 +126,19 @@ export function StrategyPanel() {
     } else {
       pick(null);
     }
+  };
+
+  /** Claude's strategy into the tab, with the run it suggests: the user checks it and runs it. */
+  const takeFromClaude = (strategy: RulesStrategy, from: string, run: DraftRun) => {
+    setProfile(strategy.profile);
+    if (run.symbol !== null) setSymbol(run.symbol);
+    const decides = profiles.find((p) => p.id === strategy.profile)?.decisionIntervals ?? [];
+    const iv = run.interval ?? (decides.includes(chartInterval) ? null : decides[0]);
+    if (iv !== null && iv !== undefined && isInterval(iv)) setChartInterval(iv);
+    setRange({ start: run.start, until: run.end });
+    setEditing(false);
+    pick({ source: 'claude', name: from, revision: 0, strategy }, from);
+    setMessage('From Claude: check the rules, then run the backtest.');
   };
 
   const save = () => {
@@ -210,6 +227,8 @@ export function StrategyPanel() {
         </div>
       )}
 
+      <StrategyAssistant onUse={takeFromClaude} />
+
       <div className={f.section}>
         <label className={f.field}>
           Strategy
@@ -221,6 +240,9 @@ export function StrategyPanel() {
             }}
           >
             <option value="">Choose…</option>
+            {current?.source === 'claude' && (
+              <option value={`claude:${current.name}`}>From Claude: {current.name}</option>
+            )}
             <optgroup label="New">
               <option value="new:rules">New rules strategy</option>
             </optgroup>
