@@ -21,7 +21,7 @@ from app.backtest.engine import Settings
 from app.backtest.metrics import Metrics
 from app.backtest.profiles import TraderProfile
 from app.backtest.python_loader import PythonStrategies
-from app.backtest.runs import hold, start_of, trade
+from app.backtest.runs import DEFAULT_COST_PCT, hold, start_of, trade
 from app.data.bar_service import BarService
 from app.models.bars import Interval
 
@@ -31,7 +31,7 @@ router = APIRouter(tags=["backtest"])
 class BacktestSettings(BaseModel):
     capital: float = Field(default=100_000, gt=0, le=1e12, description="Starting equity")
     cost_pct: float = Field(
-        default=0.05,
+        default=DEFAULT_COST_PCT,
         ge=0,
         le=5,
         description="Per fill, % of the traded value (commission and slippage together)",
@@ -135,7 +135,7 @@ def backtest(
     main = trade(*args)
     top = trade(*args, hindsight=True).metrics
     result = main.result
-    hold_equity, hold_metrics = hold(frame, start, settings, main.years, main.market.bars_per_year)
+    hold_equity, hold_metrics = hold(frame, start, settings, main)
     times = bar_times(frame.time, ev.interval)
     d = result.decisions
     return BacktestResponse(

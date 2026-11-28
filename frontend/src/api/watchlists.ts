@@ -48,6 +48,10 @@ function parseWatchlists(body: unknown): Watchlist[] {
 
 export const WATCHLISTS_KEY = ['watchlists'] as const;
 
+/** The watchlist shown: the one named, or the first when it no longer exists. */
+export const activeWatchlist = (lists: readonly Watchlist[], name: string) =>
+  lists.find((l) => l.name === name) ?? lists[0];
+
 /** Every watchlist (a built-in Default from the universe until one is saved). */
 export function useWatchlists() {
   return useQuery({

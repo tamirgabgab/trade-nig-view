@@ -28,8 +28,7 @@ from app.models.bars import Interval
 
 from .claude import (
     ClaudeAnswerError,
-    Effort,
-    ModelId,
+    ClaudeChoice,
     Tally,
     Turn,
     Usage,
@@ -132,10 +131,8 @@ def draft_schema() -> dict[str, Any]:
 # --- The request and the answer the tab gets ---------------------------------------------------
 
 
-class TranslateRequest(BaseModel):
+class TranslateRequest(ClaudeChoice):
     text: Annotated[str, Field(min_length=1, max_length=4_000)]
-    model: ModelId = "claude-opus-5-5"
-    effort: Effort = "medium"
     history: list[Turn] = Field(
         default_factory=list[Turn],
         max_length=40,

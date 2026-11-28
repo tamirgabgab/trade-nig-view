@@ -5,13 +5,13 @@ import type { Strategy } from '../api/strategies.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
 import f from './ForecastPanel.module.css';
-import { formatPercent, formatPrice } from './formatNumber.ts';
+import { formatFraction, formatPrice } from './formatNumber.ts';
 import { NumberField } from './NumberField.tsx';
 import styles from './StrategyPanel.module.css';
 import { StrategyResearch } from './StrategyResearch.tsx';
 import { useChartSignals } from './useChartSignals.ts';
 
-const pct = (v: number | null) => (v === null ? '—' : formatPercent(v * 100));
+const pct = formatFraction;
 const ratio = (v: number | null) => (v === null ? '—' : v.toFixed(2));
 
 const ROWS: { label: string; value: (m: Metrics) => string }[] = [

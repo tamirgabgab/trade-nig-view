@@ -3025,7 +3025,7 @@
             }
           },
           "422": {
-            "description": "Claude declined, was cut off, or its answer failed the checks twice"
+            "description": "Claude declined, was cut off, or its answer failed the checks"
           },
           "429": {
             "description": "Claude's rate limit (problem+json)"
@@ -3152,14 +3152,16 @@
             }
           },
           "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
+            "description": "Claude declined, was cut off, or its answer failed the checks"
+          },
+          "429": {
+            "description": "Claude's rate limit (problem+json)"
+          },
+          "502": {
+            "description": "The key was refused, or Claude could not be reached (problem+json)"
+          },
+          "503": {
+            "description": "No ANTHROPIC_API_KEY in .env (problem+json)"
           }
         }
       }
@@ -5730,6 +5732,26 @@
       },
       "ExplainRequest": {
         "properties": {
+          "model": {
+            "type": "string",
+            "enum": [
+              "claude-opus-5-5",
+              "claude-sonnet-5-5",
+              "claude-haiku-5-5"
+            ],
+            "title": "Model",
+            "default": "claude-opus-5-5"
+          },
+          "effort": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "title": "Effort",
+            "default": "medium"
+          },
           "research": {
             "$ref": "#/components/schemas/ResearchResult"
           },
@@ -5750,26 +5772,6 @@
                 "rules": "#/components/schemas/RulesStrategy"
               }
             }
-          },
-          "model": {
-            "type": "string",
-            "enum": [
-              "claude-opus-5-5",
-              "claude-sonnet-5-5",
-              "claude-haiku-5-5"
-            ],
-            "title": "Model",
-            "default": "claude-opus-5-5"
-          },
-          "effort": {
-            "type": "string",
-            "enum": [
-              "low",
-              "medium",
-              "high"
-            ],
-            "title": "Effort",
-            "default": "medium"
           }
         },
         "type": "object",
@@ -11170,12 +11172,19 @@
       "RegimeRow": {
         "properties": {
           "regime": {
-            "type": "string",
-            "enum": [
-              "trend",
-              "random",
-              "mean_reversion",
-              "unknown"
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "trend",
+                  "random",
+                  "reversion"
+                ]
+              },
+              {
+                "type": "string",
+                "const": "unknown"
+              }
             ],
             "title": "Regime"
           },
@@ -15022,12 +15031,6 @@
       },
       "TranslateRequest": {
         "properties": {
-          "text": {
-            "type": "string",
-            "maxLength": 4000,
-            "minLength": 1,
-            "title": "Text"
-          },
           "model": {
             "type": "string",
             "enum": [
@@ -15047,6 +15050,12 @@
             ],
             "title": "Effort",
             "default": "medium"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Text"
           },
           "history": {
             "items": {

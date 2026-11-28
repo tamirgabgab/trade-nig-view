@@ -7,13 +7,13 @@ edits it or corrects it in words (ADR 0039).
 from __future__ import annotations
 
 from datetime import date
-from typing import TYPE_CHECKING, Annotated, Any, cast
+from typing import TYPE_CHECKING, Annotated, cast
 
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
 
 from app.api.deps import get_claude, get_universe
-from app.assistant.claude import MODELS, ModelId
+from app.assistant.claude import ERRORS, MODELS, ModelId
 from app.assistant.translate import TranslateRequest, TranslateResponse, translate
 from app.data.universe import Universe
 
@@ -21,13 +21,6 @@ if TYPE_CHECKING:
     import anthropic
 
 router = APIRouter(tags=["assistant"])
-
-_ERRORS: dict[int | str, dict[str, Any]] = {
-    422: {"description": "Claude declined, was cut off, or its answer failed the checks twice"},
-    429: {"description": "Claude's rate limit (problem+json)"},
-    502: {"description": "The key was refused, or Claude could not be reached (problem+json)"},
-    503: {"description": "No ANTHROPIC_API_KEY in .env (problem+json)"},
-}
 
 
 class ModelInfo(BaseModel):
@@ -49,7 +42,7 @@ def assistant_info(request: Request) -> AssistantInfo:
     )
 
 
-@router.post("/assistant/translate", response_model=TranslateResponse, responses=_ERRORS)
+@router.post("/assistant/translate", response_model=TranslateResponse, responses=ERRORS)
 def translate_text(
     body: TranslateRequest,
     client: Annotated[object, Depends(get_claude)],  # not the SDK's class: FastAPI reads it

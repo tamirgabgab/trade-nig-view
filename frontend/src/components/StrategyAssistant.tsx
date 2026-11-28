@@ -13,10 +13,10 @@ import type { Strategy } from '../api/strategies.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
 import { AssistantAnswer } from './AssistantAnswer.tsx';
+import { ClaudeOptions } from './ClaudeOptions.tsx';
 import f from './ForecastPanel.module.css';
 import styles from './StrategyPanel.module.css';
 
-const EFFORTS: Effort[] = ['low', 'medium', 'high'];
 /** The turns the backend takes back (20 answers). */
 const MAX_TURNS = 40;
 
@@ -90,38 +90,13 @@ export function StrategyAssistant({
         />
       </label>
       <div className={styles.actions}>
-        <label className={f.field}>
-          Model
-          <select
-            className={f.select}
-            value={model}
-            onChange={(event) => {
-              setModel(models.find((m) => m.id === event.target.value)?.id ?? model);
-            }}
-          >
-            {models.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className={f.field}>
-          Effort
-          <select
-            className={f.select}
-            value={effort}
-            onChange={(event) => {
-              setEffort(EFFORTS.find((e) => e === event.target.value) ?? effort);
-            }}
-          >
-            {EFFORTS.map((e) => (
-              <option key={e} value={e}>
-                {e}
-              </option>
-            ))}
-          </select>
-        </label>
+        <ClaudeOptions
+          models={models}
+          model={model}
+          effort={effort}
+          onModel={setModel}
+          onEffort={setEffort}
+        />
         <button
           type="button"
           className={f.button}

@@ -2188,9 +2188,6 @@ export interface components {
         };
         /** ExplainRequest */
         ExplainRequest: {
-            research: components["schemas"]["ResearchResult"];
-            /** Strategy */
-            strategy: components["schemas"]["RulesStrategy"] | components["schemas"]["PythonStrategy"];
             /**
              * Model
              * @default claude-opus-5-5
@@ -2203,6 +2200,9 @@ export interface components {
              * @enum {string}
              */
             effort: "low" | "medium" | "high";
+            research: components["schemas"]["ResearchResult"];
+            /** Strategy */
+            strategy: components["schemas"]["RulesStrategy"] | components["schemas"]["PythonStrategy"];
         };
         /** Explanation */
         Explanation: {
@@ -4727,11 +4727,8 @@ export interface components {
         };
         /** RegimeRow */
         RegimeRow: {
-            /**
-             * Regime
-             * @enum {string}
-             */
-            regime: "trend" | "random" | "mean_reversion" | "unknown";
+            /** Regime */
+            regime: ("trend" | "random" | "reversion") | "unknown";
             /** Trades */
             trades: number;
             /** Win Rate */
@@ -6456,8 +6453,6 @@ export interface components {
         Transform: "none" | "heikin_ashi";
         /** TranslateRequest */
         TranslateRequest: {
-            /** Text */
-            text: string;
             /**
              * Model
              * @default claude-opus-5-5
@@ -6470,6 +6465,8 @@ export interface components {
              * @enum {string}
              */
             effort: "low" | "medium" | "high";
+            /** Text */
+            text: string;
             /**
              * History
              * @description The conversation so far, as the last answer returned it
@@ -9250,7 +9247,7 @@ export interface operations {
                     "application/json": components["schemas"]["TranslateResponse"];
                 };
             };
-            /** @description Claude declined, was cut off, or its answer failed the checks twice */
+            /** @description Claude declined, was cut off, or its answer failed the checks */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -9368,14 +9365,33 @@ export interface operations {
                     "application/json": components["schemas"]["Explanation"];
                 };
             };
-            /** @description Validation Error */
+            /** @description Claude declined, was cut off, or its answer failed the checks */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                content?: never;
+            };
+            /** @description Claude's rate limit (problem+json) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
                 };
+                content?: never;
+            };
+            /** @description The key was refused, or Claude could not be reached (problem+json) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No ANTHROPIC_API_KEY in .env (problem+json) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

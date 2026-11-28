@@ -7,6 +7,11 @@ export function formatPrice(value: number, decimals: number): string {
 }
 
 /** Percent with two decimals and a % sign, e.g. -1.9 -> "-1.90%". */
+/** A fraction as a percent with two decimals (0.0841 -> "8.41%"); none -> "—". */
+export function formatFraction(value: number | null | undefined): string {
+  return value === null || value === undefined ? '—' : formatPercent(value * 100);
+}
+
 export function formatPercent(value: number): string {
   return `${value.toFixed(2)}%`;
 }

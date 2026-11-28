@@ -3,13 +3,8 @@ import { useState } from 'react';
 
 import type { BacktestQuery } from '../api/backtest.ts';
 import { errorText } from '../api/client.ts';
-import {
-  runResearch,
-  saveResearch,
-  type ResearchQuery,
-  type ResearchResult,
-} from '../api/research.ts';
-import { useWatchlists } from '../api/watchlists.ts';
+import { runResearch, saveResearch, useResearchList, type SavedResearch } from '../api/research.ts';
+import { activeWatchlist, useWatchlists } from '../api/watchlists.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
 import { useWatchlistStore } from '../store/watchlistStore.ts';
 import f from './ForecastPanel.module.css';
@@ -22,22 +17,21 @@ import styles from './StrategyPanel.module.css';
  * only), by market regime and against shuffled copies of the symbol. Saved in a list of its own.
  */
 export function StrategyResearch({ query }: { query: BacktestQuery }) {
-  const lists = useWatchlists().data ?? [];
-  const active = useWatchlistStore((s) => s.active);
+  const watchlist = activeWatchlist(
+    useWatchlists().data ?? [],
+    useWatchlistStore((s) => s.active),
+  );
+  const taken = useResearchList().data ?? [];
   const from = useStrategyStore((s) => s.current?.name) ?? 'Research';
   const client = useQueryClient();
-  /** The research shown, with the request it was run with (saved and explained as one). */
-  const [shown, setShown] = useState<{ request: ResearchQuery; result: ResearchResult } | null>(
-    null,
-  );
+  /** The research shown: the request it was run with, its result and Claude's reading. */
+  const [research, setResearch] = useState<SavedResearch | null>(null);
   /** Where it was saved last: saving again under that name replaces it. */
   const [saved, setSaved] = useState<{ name: string; revision: number } | null>(null);
-  const [explanation, setExplanation] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [message, setMessage] = useState<string | null>(null);
-  const watchlist = lists.find((w) => w.name === active) ?? lists[0];
   const symbols = watchlist?.sections.flatMap((s) => s.symbols) ?? [];
 
   const run = () => {
@@ -45,26 +39,31 @@ export function StrategyResearch({ query }: { query: BacktestQuery }) {
     setError(null);
     setMessage(null);
     const request = { ...query, symbols };
-    runResearch(request).then(
-      (r) => {
-        setShown({ request, result: r });
-        setSaved(null);
-        setExplanation(null);
-        setName(`${from} on ${r.symbol}`.slice(0, 60));
+    runResearch(request)
+      .then(
+        (result) => {
+          setResearch({ request, result, explanation: null });
+          setSaved(null);
+          setName(`${from} on ${result.symbol}`.slice(0, 60));
+        },
+        (e: unknown) => {
+          setError(errorText(e));
+        },
+      )
+      .finally(() => {
         setPending(false);
-      },
-      (e: unknown) => {
-        setError(errorText(e));
-        setPending(false);
-      },
-    );
+      });
   };
 
   const save = () => {
     const as = name.trim();
-    if (shown === null || as === '') return;
+    if (research === null || as === '') return;
     const revision = saved?.name === as ? saved.revision : 0;
-    saveResearch(as, revision, { ...shown, explanation }).then(
+    if (revision === 0 && taken.some((r) => r.name === as)) {
+      setMessage(`There is a research “${as}”: choose another name.`);
+      return;
+    }
+    saveResearch(as, revision, research).then(
       (next) => {
         setSaved({ name: as, revision: next });
         setMessage(`Saved as “${as}”.`);
@@ -98,13 +97,15 @@ export function StrategyResearch({ query }: { query: BacktestQuery }) {
           {error}
         </p>
       )}
-      {shown !== null && (
+      {research !== null && (
         <>
           <ResearchView
-            result={shown.result}
-            strategy={shown.request.strategy}
-            explanation={explanation}
-            onExplained={setExplanation}
+            result={research.result}
+            strategy={research.request.strategy}
+            explanation={research.explanation ?? null}
+            onExplained={(explanation) => {
+              setResearch({ ...research, explanation });
+            }}
           />
           <div className={styles.actions}>
             <label className={f.field}>

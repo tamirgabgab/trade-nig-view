@@ -110,11 +110,14 @@ class IndicatorSource:
         # Context bars and their outputs do not depend on the decision bars: shared by prefixes.
         self._bars: dict[Interval, BarFrame] = {}
         self._outputs: dict[tuple[Interval, str, str], Outputs] = {}
+        # Outputs on the decision bars too: a research's variations (C2) mostly reuse them.
+        self._decision: dict[tuple[str, str], Outputs] = {}
 
     def prefix(self, n: int) -> IndicatorSource:
         """The same source on the first ``n`` decision bars (sharing the context caches)."""
-        out = copy.copy(self)  # shallow: the caches are shared
+        out = copy.copy(self)  # shallow: the context caches are shared
         out.frame = self.frame.take(slice(0, n))
+        out._decision = {}  # other bars
         return out
 
     def __call__(
@@ -122,19 +125,22 @@ class IndicatorSource:
     ) -> Outputs:
         spec = get_spec(indicator_id)
         params = bind_symbol(spec, resolve_params(spec, params), self.info)
+        key = (indicator_id, repr(sorted(params.items())))
         if interval is None or interval is self.interval:
-            return spec.run(self.frame, params)
+            if key not in self._decision:
+                self._decision[key] = spec.run(self.frame, params)
+            # Copies: a Python strategy may write into what it is given.
+            return {name: v.copy() for name, v in self._decision[key].items()}
         if interval not in self._allowed:
             allowed = ", ".join(self._allowed) or "none"
             raise ValueError(f"{interval} is not a context interval here (allowed: {allowed})")
         if interval not in self._bars:
             self._bars[interval] = self._context(interval)
         bars = self._bars[interval]
-        key = (interval, indicator_id, repr(sorted(params.items())))
-        if key not in self._outputs:
-            self._outputs[key] = spec.run(bars, params)
+        if (interval, *key) not in self._outputs:
+            self._outputs[(interval, *key)] = spec.run(bars, params)
         index = align_context(self.frame, self.interval, bars, interval)
-        return {name: take_aligned(v, index) for name, v in self._outputs[key].items()}
+        return {name: take_aligned(v, index) for name, v in self._outputs[(interval, *key)].items()}
 
 
 def any_group(

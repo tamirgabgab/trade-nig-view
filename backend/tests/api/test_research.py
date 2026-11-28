@@ -55,7 +55,7 @@ def test_the_research_around_a_backtest(api: TestClient) -> None:
     assert set(rows) == {"SPY", "NVDA", "ZZZZ"}  # AAPL is the run itself
     assert rows["SPY"]["note"] is None
     assert rows["SPY"]["trades"] > 0
-    assert rows["NVDA"]["note"] == "No cached 1D bars for NVDA"  # never loaded: not downloaded
+    assert rows["NVDA"]["note"] == "No cached bars for NVDA"  # never loaded: not downloaded
     assert "ZZZZ" in rows["ZZZZ"]["note"]
 
     assert sum(r["trades"] for r in result["regimes"]) == s["trades"]

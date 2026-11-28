@@ -257,11 +257,8 @@ def signals_of(strategy: Strategy, source: IndicatorSource, files: PythonStrateg
     return python_signals(files.load(strategy.module), strategy.params, source)
 
 
-def evaluate(
-    body: SignalsRequest, service: BarService, files: PythonStrategies, *, cached_only: bool = False
-) -> Evaluated:
-    """The signals of ``body.strategy`` on ``body.symbol`` (shared with ``/backtest``);
-    ``cached_only``: from cached bars, never downloaded (a research's watchlist runs)."""
+def evaluate(body: SignalsRequest, service: BarService, files: PythonStrategies) -> Evaluated:
+    """The signals of ``body.strategy`` on ``body.symbol`` (shared with ``/backtest``)."""
     strategy = body.strategy
     profile = PROFILES[strategy.profile]
     interval = body.interval or profile.decision_intervals[0]
@@ -275,9 +272,7 @@ def evaluate(
     context = profile.context_for(interval)
 
     def bars(iv: Interval) -> BarsResult:
-        return service.get_bars(
-            body.symbol, iv, until=body.until, limit=HISTORY_LIMIT, cached_only=cached_only
-        )
+        return service.get_bars(body.symbol, iv, until=body.until, limit=HISTORY_LIMIT)
 
     result = bars(interval)
 

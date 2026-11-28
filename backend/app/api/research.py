@@ -10,7 +10,9 @@ and a research is saved in a list of its own.
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from dataclasses import replace
+from functools import partial
 from http import HTTPStatus
 from typing import TYPE_CHECKING, Annotated, Any, cast
 
@@ -26,18 +28,18 @@ from app.api.strategies import (
     evaluate,
     signals_of,
 )
-from app.assistant.claude import Effort, ModelId, Tally, Turn, Usage, call, text_of
+from app.assistant.claude import ERRORS, ClaudeChoice, Tally, Turn, Usage, call, text_of
 from app.backtest import research as rs
 from app.backtest.engine import Settings
 from app.backtest.python_loader import PythonStrategies
-from app.backtest.runs import fills_of, hold, start_of, trade
+from app.backtest.runs import DEFAULT_COST_PCT, Traded, fills_of, hold, start_of, trade
 from app.backtest.signals import IndicatorSource, bar_days
 from app.backtest.strategy import PythonStrategy, Strategy
 from app.data.bar_service import BarService
 from app.data.resample import resample
 from app.data.synthetic_shuffle import shuffled
-from app.errors import ChartLabError
-from app.models.bars import BarFrame, Interval, ts_to_iso_dates
+from app.errors import ChartLabError, DataUnavailableError
+from app.models.bars import Interval, ts_to_iso_dates
 from app.models.layouts import DocumentName
 from app.storage.documents import SCHEMA_VERSION, Document, DocumentStore
 
@@ -63,39 +65,36 @@ class ResearchRequest(BacktestRequest):
 # --- Running --------------------------------------------------------------------------------------
 
 
+def _scores(t: Traded) -> dict[str, Any]:
+    """The numbers every row of a research shows for one run."""
+    return {
+        "total_return": t.metrics.total_return,
+        "cagr": t.metrics.cagr,
+        "trades": t.metrics.trades,
+    }
+
+
+def _runner(ev: Evaluated, start: int) -> Callable[..., Traded]:
+    """``trade`` on the run's own bars: (signals, strategy, settings) -> the run."""
+    return partial(trade, ev.bars.frame, ev.interval, ev.profile, ev.bars.symbol, start=start)
+
+
 def _costs(
     ev: Evaluated, body: ResearchRequest, settings: Settings, start: int
 ) -> list[rs.CostRow]:
-    frame = ev.bars.frame
-    base = body.settings.cost_pct
-    pcts = sorted({base * m for m in rs.COST_MULTIPLES} if base > 0 else set(rs.NO_COST_SWEEP))
+    go = _runner(ev, start)
+    unit = body.settings.cost_pct or DEFAULT_COST_PCT  # a run without costs still tries some
     rows: list[rs.CostRow] = []
-    for pct in pcts:
-        t = trade(
-            frame,
-            ev.interval,
-            ev.profile,
-            ev.bars.symbol,
-            ev.signals,
-            body.strategy,
-            replace(settings, cost=pct / 100),
-            start,
-        )
-        rows.append(
-            rs.CostRow(
-                cost_pct=pct,
-                total_return=t.metrics.total_return,
-                cagr=t.metrics.cagr,
-                trades=t.metrics.trades,
-            )
-        )
+    for pct in sorted({unit * m for m in rs.COST_MULTIPLES}):
+        t = go(ev.signals, body.strategy, replace(settings, cost=pct / 100))
+        rows.append(rs.CostRow(cost_pct=pct, **_scores(t)))
     return rows
 
 
 def _variations(
     ev: Evaluated, strategy: Strategy, settings: Settings, start: int, files: PythonStrategies
 ) -> list[rs.VariantRow]:
-    frame = ev.bars.frame
+    go = _runner(ev, start)
     python = files.load(strategy.module).params if isinstance(strategy, PythonStrategy) else ()
     rows: list[rs.VariantRow] = []
     for v in rs.variants(strategy, ev.profile.default_max_trades, python):
@@ -103,19 +102,9 @@ def _variations(
             signals = signals_of(v.strategy, ev.source, files)
         except (ChartLabError, ValueError):
             continue  # this value cannot run (an indicator rejects it): not a variation tried
-        t = trade(
-            frame, ev.interval, ev.profile, ev.bars.symbol, signals, v.strategy, settings, start
-        )
+        t = go(signals, v.strategy, settings)
         rows.append(
-            rs.VariantRow(
-                what=v.what,
-                base=v.base,
-                value=v.value,
-                change=v.change,
-                total_return=t.metrics.total_return,
-                cagr=t.metrics.cagr,
-                trades=t.metrics.trades,
-            )
+            rs.VariantRow(what=v.what, base=v.base, value=v.value, change=v.change, **_scores(t))
         )
     return rows
 
@@ -127,6 +116,7 @@ def _watchlist(
     service: BarService,
     files: PythonStrategies,
 ) -> list[rs.SymbolRow]:
+    cached = service.cache_only()  # never a download (the user, 2026-11-28)
     rows: list[rs.SymbolRow] = []
     for symbol in dict.fromkeys(body.symbols):  # in order, once each
         if symbol in (ev.bars.symbol.symbol, ev.bars.symbol.display):
@@ -135,31 +125,18 @@ def _watchlist(
             symbol=symbol, strategy=body.strategy, interval=ev.interval, until=body.until
         )
         try:
-            w = evaluate(request, service, files, cached_only=True)
+            w = evaluate(request, cached, files)
             start = start_of(w.bars.frame, ev.interval, body.start)
-            t = trade(
-                w.bars.frame,
-                ev.interval,
-                ev.profile,
-                w.bars.symbol,
-                w.signals,
-                body.strategy,
-                settings,
-                start,
-            )
-            _, held = hold(w.bars.frame, start, settings, t.years, t.market.bars_per_year)
+            t = _runner(w, start)(w.signals, body.strategy, settings)
+            _, held = hold(w.bars.frame, start, settings, t)
+        except DataUnavailableError:
+            rows.append(rs.SymbolRow(symbol=symbol, note=f"No cached bars for {symbol}"))
+            continue
         except (ChartLabError, ValueError) as e:
-            note = e.detail if isinstance(e, ChartLabError) else str(e)
-            rows.append(rs.SymbolRow(symbol=symbol, note=note))
+            rows.append(rs.SymbolRow(symbol=symbol, note=str(e)))
             continue
         rows.append(
-            rs.SymbolRow(
-                symbol=w.bars.symbol.symbol,
-                total_return=t.metrics.total_return,
-                cagr=t.metrics.cagr,
-                buy_and_hold_cagr=held.cagr,
-                trades=t.metrics.trades,
-            )
+            rs.SymbolRow(symbol=w.bars.symbol.symbol, buy_and_hold_cagr=held.cagr, **_scores(t))
         )
     return rows
 
@@ -181,12 +158,8 @@ def _luck(
     returns: list[float] = []
     try:
         for seed in range(rs.COPIES):
-            copy = shuffled(daily, rs.BLOCK_DAYS, seed)
-            frame = resample(copy, ev.interval)
-
-            def bars(iv: Interval, copy: BarFrame = copy) -> BarFrame:
-                return resample(copy, iv)
-
+            bars = partial(resample, shuffled(daily, rs.BLOCK_DAYS, seed))
+            frame = bars(ev.interval)
             source = IndicatorSource(frame, ev.interval, bars, context, ev.bars.symbol)
             signals = signals_of(body.strategy, source, files)
             start = start_of(frame, ev.interval, body.start)
@@ -202,8 +175,7 @@ def _luck(
             )
             returns.append(t.metrics.total_return)
     except (ChartLabError, ValueError) as e:
-        detail = e.detail if isinstance(e, ChartLabError) else str(e)
-        return None, f"No luck check: {detail}."
+        return None, f"No luck check: {e}."
     return rs.luck(real, returns), None
 
 
@@ -218,19 +190,16 @@ def run_research(
     frame, strategy = ev.bars.frame, body.strategy
     start = start_of(frame, ev.interval, body.start)
     settings = engine_settings(body.settings, ev.profile)
-    main = trade(
-        frame, ev.interval, ev.profile, ev.bars.symbol, ev.signals, strategy, settings, start
-    )
-    held_equity, held = hold(frame, start, settings, main.years, main.market.bars_per_year)
-    entries = [t.entry_index - start for t in main.result.trades]
+    main = _runner(ev, start)(ev.signals, strategy, settings)
+    held_equity, held = hold(frame, start, settings, main)
+    trades = main.result.trades
     # The bar an entry was decided on: its own for a fill at its close (C0), else the one before.
     fills = fills_of(strategy)
-    at_close = {1: False, -1: False}
-    if fills is not None:
-        at_close = {1: fills.long_entry == "close", -1: fills.short_entry == "close"}
-    decided = [
-        t.entry_index if at_close[t.side] else max(t.entry_index - 1, 0) for t in main.result.trades
-    ]
+    close = {
+        1: fills is not None and fills.long_entry == "close",
+        -1: fills is not None and fills.short_entry == "close",
+    }
+    decided = [t.entry_index if close[t.side] else max(t.entry_index - 1, 0) for t in trades]
     costs = _costs(ev, body, settings, start)
     luck, luck_note = _luck(ev, body, settings, main.metrics.total_return, service, files)
     first, last = ts_to_iso_dates(frame.time[[start, -1]])
@@ -246,7 +215,7 @@ def run_research(
             bar_days(frame, ev.interval)[start:],
             main.result.equity,
             held_equity,
-            entries,
+            [t.entry_index - start for t in trades],
             settings.capital,
         ),
         costs=costs,
@@ -255,9 +224,7 @@ def run_research(
         ),
         variations=_variations(ev, strategy, settings, start, files),
         watchlist=_watchlist(ev, body, settings, service, files),
-        regimes=rs.by_regime(
-            ev.source("regime", None, {})["regime"], start, main.result.trades, decided
-        ),
+        regimes=rs.by_regime(ev.source("regime", None, {})["regime"], start, trades, decided),
         luck=luck,
         luck_note=luck_note,
         summary="",
@@ -277,11 +244,9 @@ Say what the past shows; do not predict, do not promise, do not advise buying or
 the numbers you rely on. Plain text, no Markdown headings."""
 
 
-class ExplainRequest(BaseModel):
+class ExplainRequest(ClaudeChoice):
     research: rs.ResearchResult
     strategy: Strategy
-    model: ModelId = "claude-opus-5-5"
-    effort: Effort = "medium"
 
 
 class Explanation(BaseModel):
@@ -289,7 +254,7 @@ class Explanation(BaseModel):
     usage: Usage
 
 
-@router.post("/research/explain", response_model=Explanation)
+@router.post("/research/explain", response_model=Explanation, responses=ERRORS)
 def explain_research(
     body: ExplainRequest, client: Annotated[object, Depends(get_claude)]
 ) -> Explanation:

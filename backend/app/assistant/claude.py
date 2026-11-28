@@ -70,6 +70,22 @@ class ClaudeAnswerError(ChartLabError):
     code = "claude_answer"
 
 
+#: The problems a route that asks Claude answers with (problem+json), for its API docs.
+ERRORS: dict[int | str, dict[str, Any]] = {
+    422: {"description": "Claude declined, was cut off, or its answer failed the checks"},
+    429: {"description": "Claude's rate limit (problem+json)"},
+    502: {"description": "The key was refused, or Claude could not be reached (problem+json)"},
+    503: {"description": "No ANTHROPIC_API_KEY in .env (problem+json)"},
+}
+
+
+class ClaudeChoice(BaseModel):
+    """The model and the effort chosen in the tab."""
+
+    model: ModelId = "claude-opus-5-5"
+    effort: Effort = "medium"
+
+
 class Turn(BaseModel):
     role: Literal["user", "assistant"]
     # An answer is at most MAX_TOKENS tokens (a Python file in one can be long).

@@ -156,13 +156,13 @@ def test_trades_by_the_regime_known_when_entering() -> None:
     rows = {r.regime: r for r in rs.by_regime(regime, 1, trades, decided)}
     assert rows["trend"].trades == 1  # entered at 2: decided at 1
     assert rows["random"].trades == 1  # entered at 4: decided at 3
-    assert rows["mean_reversion"].trades == 1
+    assert rows["reversion"].trades == 1
     assert rows["unknown"].trades == 1  # decided at 0: the regime's warm-up
     assert rows["trend"].share_of_bars == pytest.approx(0.4)  # bars 1..5: +1, +1, 0, -1, -1
     assert rows["unknown"].share_of_bars == 0
     assert rows["random"].avg_return == pytest.approx(-0.05)
     at_close = {r.regime: r.trades for r in rs.by_regime(regime, 1, trades, [2, 4, 5, 1])}
-    assert at_close == {"trend": 2, "mean_reversion": 2, "random": 0}  # filled at their own close
+    assert at_close == {"trend": 2, "reversion": 2, "random": 0}  # filled at their own close
 
 
 def test_luck_counts_ties_half() -> None:
@@ -217,7 +217,7 @@ def test_the_summary_says_the_numbers_in_the_past_tense() -> None:
         ],
         watchlist=[
             rs.SymbolRow(symbol="SPY", cagr=0.05, buy_and_hold_cagr=0.04, trades=3),
-            rs.SymbolRow(symbol="NVDA", note="No cached 1D bars for NVDA"),
+            rs.SymbolRow(symbol="NVDA", note="No cached bars for NVDA"),
         ],
         regimes=[
             rs.RegimeRow(

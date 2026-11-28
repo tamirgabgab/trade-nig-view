@@ -18,10 +18,13 @@ export function DistributionChart({
   dist,
   label,
   curve: given,
+  marker,
 }: {
   dist: Pick<Distribution, 'edges' | 'counts'> & Partial<Pick<Distribution, 'n' | 'mean' | 'std'>>;
   label: string;
   curve?: readonly (readonly [number, number])[];
+  /** A value to mark with a labelled line (a research's own run against its copies, C2). */
+  marker?: { at: number; label: string };
 }) {
   const { edges, counts, n = 0, mean = 0, std = Number.NaN } = dist;
   const lo = edges[0] ?? 0;
@@ -70,6 +73,25 @@ export function DistributionChart({
         )}
         {lo <= 0 && hi >= 0 && (
           <line className={styles.zero} x1={x(0)} x2={x(0)} y1={2} y2={H - BOTTOM} />
+        )}
+        {marker && (
+          <>
+            <line
+              className={styles.marker}
+              x1={x(marker.at)}
+              x2={x(marker.at)}
+              y1={12}
+              y2={H - BOTTOM}
+            />
+            <text
+              className={styles.markerLabel}
+              x={Math.min(Math.max(x(marker.at), 24), W - 24)}
+              y={10}
+              textAnchor="middle"
+            >
+              {marker.label}
+            </text>
+          </>
         )}
         <text className={styles.tick} x={4} y={H - 3}>
           {pct(lo)}

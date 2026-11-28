@@ -93,7 +93,7 @@ const RESULT: ResearchResult = {
   ],
   regimes: [
     {
-      regime: 'mean_reversion',
+      regime: 'reversion',
       trades: 12,
       win_rate: 0.5,
       avg_return: 0.02,
@@ -159,15 +159,15 @@ describe('StrategyResearch', () => {
     expect(view).toHaveTextContent('1 did better than this run');
     const watch = within(view).getByRole('table', { name: 'Watchlist' });
     expect(watch).toHaveTextContent('NVDANo cached 1D bars for NVDA');
-    expect(within(view).getByRole('table', { name: 'Regimes' })).toHaveTextContent(
-      'mean reversion',
-    );
+    expect(within(view).getByRole('table', { name: 'Regimes' })).toHaveTextContent('reversion');
     expect(within(view).getByRole('img')).toHaveAccessibleName(/beat 75% of them/);
 
     await user.selectOptions(within(view).getByLabelText('Effort'), 'low');
     await user.click(within(view).getByRole('button', { name: 'Explain in words' }));
     expect(await within(view).findByText('It did not hold across costs.')).toBeInTheDocument();
-    expect(view).toHaveTextContent('2,000 in · 300 out · under $0.01');
+    expect(view).toHaveTextContent(
+      '2,000 in · 300 out · 0 from cache · under $0.01 · Claude Haiku 5.5',
+    );
     expect(explained[0]).toMatchObject({
       research: RESULT,
       strategy: STRATEGY,
@@ -277,6 +277,10 @@ describe('SavedResearch', () => {
     expect(view).toHaveTextContent('Read before.');
     expect(screen.getByText('Python file m.py')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Delete research' }));
+    expect(deleted).toEqual([]); // asked first
+    await user.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete research' }),
+    );
     await waitFor(() => {
       expect(deleted).toEqual(['?revision=2']);
     });

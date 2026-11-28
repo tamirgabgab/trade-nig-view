@@ -11,10 +11,8 @@ import { errorText } from '../api/client.ts';
 import type { PythonStrategy, Strategy } from '../api/strategies.ts';
 import f from './ForecastPanel.module.css';
 import styles from './StrategyPanel.module.css';
-import { formatPrice } from './formatNumber.ts';
+import { usageText } from './claudeUsage.ts';
 import { StrategyRules } from './StrategyRules.tsx';
-
-const count = (n: number) => formatPrice(n, 0);
 
 function runText(run: DraftRun): string {
   const symbol = run.symbol ?? "the chart's symbol";
@@ -39,12 +37,6 @@ export function AssistantAnswer({
   const [module, setModule] = useState(python?.module ?? '');
   const [read, setRead] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  const cost =
-    u.cost_usd === null
-      ? ''
-      : u.cost_usd < 0.01
-        ? ' · under $0.01'
-        : ` · about $${formatPrice(u.cost_usd, 2)}`;
 
   /** Save the file, then put it in the tab with Claude's profile and run (as for rules). */
   const save = (python: DraftPython) => {
@@ -154,11 +146,7 @@ export function AssistantAnswer({
           {message}
         </p>
       )}
-      <p className={f.note}>
-        {count(u.input_tokens)} in · {count(u.output_tokens)} out · {count(u.cache_read_tokens)}{' '}
-        from cache{cost} · {modelLabel}
-        {u.calls > 1 ? ' · corrected once' : ''}
-      </p>
+      <p className={f.note}>{usageText(u, modelLabel)}</p>
     </section>
   );
 }

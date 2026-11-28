@@ -16,6 +16,8 @@ export type DraftPython = Schemas['DraftPython'];
 export type DraftRun = Schemas['DraftRun'];
 export type Usage = Schemas['Usage'];
 
+export const EFFORTS: readonly Effort[] = ['low', 'medium', 'high'];
+
 export type AssistantInfo = Schemas['AssistantInfo'];
 export type Translation = Schemas['Translation'];
 export type TranslateResult = Schemas['TranslateResponse'];
