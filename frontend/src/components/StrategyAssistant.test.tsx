@@ -127,7 +127,7 @@ describe('StrategyAssistant', () => {
     expect(screen.queryByRole('region', { name: "Claude's answer" })).toBeNull();
   });
 
-  it('saves a proposed Python file only after it was read', async () => {
+  it('saves a proposed Python file only after it was read, then takes it in', async () => {
     const code = 'def signals(bars, params, ind):\n    return {}\n';
     const saved: unknown[] = [];
     stubApi({
@@ -144,18 +144,29 @@ describe('StrategyAssistant', () => {
       },
     });
     const user = userEvent.setup();
-    renderWithQuery(<StrategyAssistant onUse={vi.fn()} />);
+    const onUse = vi.fn();
+    renderWithQuery(<StrategyAssistant onUse={onUse} />);
     await screen.findByRole('option', { name: 'Claude Opus 5.5' });
     await user.type(screen.getByLabelText('In your own words'), 'something rules cannot say');
     await user.click(screen.getByRole('button', { name: 'Translate' }));
     expect(await screen.findByLabelText('Proposed Python file')).toHaveTextContent('def signals');
     expect(screen.queryByRole('button', { name: 'Use this strategy' })).toBeNull();
+    expect(
+      screen.getByText(
+        'For the position profile, run on AAPL, 1D bars, from 2015-01-01 to the last bar.',
+      ),
+    ).toBeInTheDocument();
     const save = screen.getByRole('button', { name: 'Save to strategies/' });
     expect(save).toBeDisabled();
     await user.click(screen.getByLabelText('I have read this code'));
     await user.click(save);
     expect(await screen.findByText(/Saved strategies\/up_days.py/)).toBeInTheDocument();
     expect(saved).toEqual([{ module: 'up_days', code, confirmed: true }]);
+    expect(onUse).toHaveBeenCalledWith(
+      { kind: 'python', profile: 'position', module: 'up_days', description: '', params: {} },
+      'up_days',
+      RUN,
+    );
   });
 
   it("shows Claude's error", async () => {
@@ -177,5 +188,26 @@ describe('StrategyAssistant', () => {
     await user.type(screen.getByLabelText('In your own words'), 'x');
     await user.click(screen.getByRole('button', { name: 'Translate' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Claude declined this request');
+  });
+
+  it('stops a conversation at 20 answers and lets a failed status be retried', async () => {
+    let calls = 0;
+    stubApi({
+      '/api/assistant': () => {
+        calls += 1;
+        return calls === 1 ? jsonResponse({ detail: 'backend starting' }, 503) : jsonResponse(INFO);
+      },
+      '/api/assistant/translate': { body: answer({}, 40) },
+    });
+    const user = userEvent.setup();
+    renderWithQuery(<StrategyAssistant onUse={vi.fn()} />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('backend starting');
+    await user.click(screen.getByRole('button', { name: 'Retry' }));
+    await screen.findByRole('option', { name: 'Claude Opus 5.5' });
+    await user.type(screen.getByLabelText('In your own words'), 'x');
+    await user.click(screen.getByRole('button', { name: 'Translate' }));
+    expect(await screen.findByText(/This conversation is long/)).toBeInTheDocument();
+    await user.type(screen.getByLabelText('A correction'), 'y');
+    expect(screen.getByRole('button', { name: 'Send correction' })).toBeDisabled();
   });
 });

@@ -30,7 +30,8 @@ def test_the_guide_names_every_indicator_profile_and_the_python_contract() -> No
     for profile in PROFILES.values():
         assert f"- {profile.id} ({profile.label}):" in text
     assert "rsi (Relative Strength Index): length=14 [1..5000]" in text
-    assert "Bar `t` may use only bars up to `t`" in text  # strategies/README.md
+    assert "def signals(bars, params, ind):" in text  # the loader's contract
+    assert "Each run is repeated on prefixes of the bars" in text
     assert "{profiles}" not in text
 
 

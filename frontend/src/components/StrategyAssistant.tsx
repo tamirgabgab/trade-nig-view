@@ -9,7 +9,7 @@ import {
   type TranslateResult,
   type Turn,
 } from '../api/assistant.ts';
-import type { RulesStrategy } from '../api/strategies.ts';
+import type { Strategy } from '../api/strategies.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
 import { AssistantAnswer } from './AssistantAnswer.tsx';
@@ -17,6 +17,8 @@ import f from './ForecastPanel.module.css';
 import styles from './StrategyPanel.module.css';
 
 const EFFORTS: Effort[] = ['low', 'medium', 'high'];
+/** The turns the backend takes back (20 answers). */
+const MAX_TURNS = 40;
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -29,7 +31,7 @@ const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 export function StrategyAssistant({
   onUse,
 }: {
-  onUse: (strategy: RulesStrategy, name: string, run: DraftRun) => void;
+  onUse: (strategy: Strategy, name: string, run: DraftRun) => void;
 }) {
   const info = useAssistantInfo();
   const symbol = useChartStore((s) => s.symbol);
@@ -73,6 +75,7 @@ export function StrategyAssistant({
   };
 
   const models = info.data?.models ?? [];
+  const full = history.length >= MAX_TURNS;
   const label = models.find((m) => m.id === result?.usage.model)?.label;
   return (
     <div className={f.section}>
@@ -125,7 +128,7 @@ export function StrategyAssistant({
         <button
           type="button"
           className={f.button}
-          disabled={pending || text.trim() === '' || info.data === undefined}
+          disabled={pending || full || text.trim() === '' || info.data === undefined}
           onClick={send}
         >
           {history.length === 0 ? 'Translate' : 'Send correction'}
@@ -145,6 +148,21 @@ export function StrategyAssistant({
           </button>
         )}
       </div>
+      {full && <p className={f.note}>This conversation is long: start over to go on.</p>}
+      {info.isError && (
+        <p className={styles.error} role="alert">
+          {errorText(info.error)}{' '}
+          <button
+            type="button"
+            className={f.button}
+            onClick={() => {
+              void info.refetch();
+            }}
+          >
+            Retry
+          </button>
+        </p>
+      )}
       {pending && (
         <p className={f.note} role="status">
           Claude is reading the strategy…

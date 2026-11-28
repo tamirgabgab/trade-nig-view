@@ -181,7 +181,8 @@ DRAFT_SCHEMA = transform_schema(Draft)
 
 class Turn(BaseModel):
     role: Literal["user", "assistant"]
-    text: Annotated[str, Field(min_length=1, max_length=60_000)]
+    # An answer is at most MAX_TOKENS tokens of JSON (a Python file in it can be long).
+    text: Annotated[str, Field(min_length=1, max_length=200_000)]
 
 
 class TranslateRequest(BaseModel):
@@ -286,7 +287,10 @@ def _text(message: BetaMessage) -> str:
         raise ClaudeAnswerError(
             f"The answer was cut off at {MAX_TOKENS:,} tokens: try a lower effort or a shorter text"
         )
-    return "".join(b.text for b in message.content if b.type == "text")
+    text = "".join(b.text for b in message.content if b.type == "text")
+    if not text:
+        raise ClaudeAnswerError("Claude answered without any text: try again")
+    return text
 
 
 def _accept(text: str, universe: Universe) -> Translation:
@@ -345,21 +349,29 @@ class _Tally:
     output: int = 0
     read: int = 0
     write: int = 0
+    cost: float | None = 0.0
 
     def add(self, m: BetaMessage) -> None:
+        """One call's tokens, priced at the model that answered it (a fallback can differ)."""
+        u = m.usage
+        tokens = (
+            u.input_tokens,
+            u.output_tokens,
+            u.cache_read_input_tokens or 0,
+            u.cache_creation_input_tokens or 0,
+        )
         self.calls += 1
-        self.input += m.usage.input_tokens
-        self.output += m.usage.output_tokens
-        self.read += m.usage.cache_read_input_tokens or 0
-        self.write += m.usage.cache_creation_input_tokens or 0
+        self.input += tokens[0]
+        self.output += tokens[1]
+        self.read += tokens[2]
+        self.write += tokens[3]
+        known = next((x for k, x in MODELS.items() if k == m.model), None)
+        if known is None or self.cost is None:
+            self.cost = None
+        else:
+            self.cost += sum(t * p for t, p in zip(tokens, known.prices, strict=True)) / 1e6
 
     def usage(self, model: str) -> Usage:
-        known = next((m for k, m in MODELS.items() if k == model), None)
-        cost = None
-        if known is not None:
-            p_in, p_out, p_read, p_write = known.prices
-            spent = self.input * p_in + self.output * p_out + self.read * p_read
-            cost = (spent + self.write * p_write) / 1e6
         return Usage(
             model=model,
             calls=self.calls,
@@ -367,7 +379,7 @@ class _Tally:
             output_tokens=self.output,
             cache_read_tokens=self.read,
             cache_write_tokens=self.write,
-            cost_usd=cost,
+            cost_usd=self.cost,
         )
 
 

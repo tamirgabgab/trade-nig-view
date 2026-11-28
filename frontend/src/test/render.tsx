@@ -28,6 +28,8 @@ export function stubFetchJson(status: number, body: unknown): void {
 const DEFAULTS: Record<string, () => Route> = {
   '/api/watchlists': () => ({ body: defaultWatchlists() }),
   '/api/planner/scenarios': () => ({ body: { scenarios: [] } }),
+  // Claude is off unless a test turns it on (the backend has no key).
+  '/api/assistant': () => ({ body: { enabled: false, models: [] } }),
 };
 
 type Route =

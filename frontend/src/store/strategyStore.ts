@@ -35,7 +35,11 @@ export const useStrategyStore = create<StrategyState>()((set) => ({
   show: false,
   range: { start: null, until: null },
   setProfile: (profile) => {
-    set((s) => (s.profile === profile ? s : { profile, current: null, show: false }));
+    set((s) =>
+      s.profile === profile
+        ? s
+        : { profile, current: null, show: false, range: { start: null, until: null } },
+    );
   },
   choose: (current) => {
     set({ current });

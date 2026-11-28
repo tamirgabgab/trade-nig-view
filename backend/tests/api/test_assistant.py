@@ -337,3 +337,29 @@ def test_a_python_proposal_that_does_not_parse_is_sent_back(
     claude.answer(message(rules(rules=None, python=broken)), message())
     assert ask(api).status_code == 200
     assert "python.code, line 1" in claude.body()["messages"][2]["content"]
+
+
+def test_each_call_is_priced_at_the_model_that_answered(api: TestClient, claude: Claude) -> None:
+    bad = rules()
+    bad["rules"]["long"]["entry_fill"] = "open"
+    claude.answer(message(bad), message(model="claude-sonnet-5-5"))  # a fallback answered
+    usage = ask(api).json()["usage"]
+    # Opus 100 * 4 + 50 * 20 + 3000 * 0.2; Sonnet 100 * 2 + 50 * 10 + 3000 * 0.1 (a million).
+    assert usage["cost_usd"] == pytest.approx((2000 + 1000) / 1e6)
+    assert usage["model"] == "claude-sonnet-5-5"
+    claude.answer(message(model="claude-opus-4-8"))  # no price in the app
+    assert ask(api).json()["usage"]["cost_usd"] is None
+
+
+def test_an_answer_without_text_and_a_long_one(api: TestClient, claude: Claude) -> None:
+    thinking_only = message()
+    thinking_only["content"] = thinking_only["content"][:1]
+    claude.answer(thinking_only)
+    r = ask(api)
+    assert (r.status_code, r.json()["code"]) == (422, "claude_answer")
+    code = "x = 1\n" * 15_000  # 90,000 characters
+    python = {"module": "big", "profile": "position", "code": code}
+    claude.answer(message(rules(rules=None, python=python)))
+    r = ask(api)
+    assert r.status_code == 200
+    assert len(r.json()["history"][1]["text"]) > 90_000

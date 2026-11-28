@@ -174,7 +174,10 @@ describe('StrategyPanel', () => {
     const select = screen.getByRole('combobox', { name: 'Strategy' });
     // The saved strategy is a Swing one: not listed under Position.
     expect(within(select).queryByRole('option', { name: 'Mine' })).toBeNull();
+    // Dates Claude suggested for another strategy do not stay on (C1 review).
+    useStrategyStore.setState({ range: { start: '2015-01-02', until: null } });
     await user.selectOptions(select, 'example:Example: cross');
+    expect(useStrategyStore.getState().range).toEqual({ start: null, until: null });
     const long = screen.getByRole('list', { name: 'Long rules' });
     expect(long).toHaveTextContent('enter when close crosses above SMA(20) and close > SMA(30) 1W');
     expect(long).toHaveTextContent('exit when close crosses below SMA(20)');

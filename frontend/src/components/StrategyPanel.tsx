@@ -96,6 +96,7 @@ export function StrategyPanel() {
     const [source, ...rest] = value.split(':');
     const key = rest.join(':');
     setEditing(source === 'new');
+    setRange({ start: null, until: null }); // dates belong to the strategy they came with
     if (source === 'new') {
       pick({ source: 'new', name: 'rules', revision: 0, strategy: newRules(profileId) });
     } else if (source === 'saved') {
@@ -129,7 +130,7 @@ export function StrategyPanel() {
   };
 
   /** Claude's strategy into the tab, with the run it suggests: the user checks it and runs it. */
-  const takeFromClaude = (strategy: RulesStrategy, from: string, run: DraftRun) => {
+  const takeFromClaude = (strategy: Strategy, from: string, run: DraftRun) => {
     setProfile(strategy.profile);
     if (run.symbol !== null) setSymbol(run.symbol);
     const decides = profiles.find((p) => p.id === strategy.profile)?.decisionIntervals ?? [];

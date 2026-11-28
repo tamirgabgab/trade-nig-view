@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { savePython, type DraftRun, type TranslateResult } from '../api/assistant.ts';
-import type { RulesStrategy } from '../api/strategies.ts';
+import type { PythonStrategy, Strategy } from '../api/strategies.ts';
 import f from './ForecastPanel.module.css';
 import styles from './StrategyPanel.module.css';
 import { StrategyRules } from './StrategyRules.tsx';
@@ -25,7 +25,7 @@ export function AssistantAnswer({
 }: {
   result: TranslateResult;
   modelLabel: string;
-  onUse: (strategy: RulesStrategy, name: string, run: DraftRun) => void;
+  onUse: (strategy: Strategy, name: string, run: DraftRun) => void;
 }) {
   const { translation: t, usage: u } = result;
   const client = useQueryClient();
@@ -39,11 +39,20 @@ export function AssistantAnswer({
         ? ' · under $0.01'
         : ` · about $${u.cost_usd.toFixed(2)}`;
 
-  const save = (code: string) => {
-    savePython(module, code).then(
+  /** Save the file, then put it in the tab with Claude's profile and run (as for rules). */
+  const save = (python: NonNullable<typeof t.python>) => {
+    savePython(module, python.code).then(
       () => {
-        setMessage(`Saved strategies/${module}.py: choose it under Python files.`);
         void client.invalidateQueries({ queryKey: ['strategies'] });
+        const strategy: PythonStrategy = {
+          kind: 'python',
+          profile: python.profile,
+          module,
+          description: '',
+          params: {},
+        };
+        onUse(strategy, module, t.run);
+        setMessage(`Saved strategies/${module}.py.`);
       },
       (e: unknown) => {
         setMessage(errorText(e));
@@ -58,8 +67,8 @@ export function AssistantAnswer({
         <>
           <h4 className={styles.subheading}>Assumptions</h4>
           <ul className={styles.points} dir="auto">
-            {t.assumptions.map((a) => (
-              <li key={a}>{a}</li>
+            {t.assumptions.map((a, i) => (
+              <li key={i}>{a}</li>
             ))}
           </ul>
         </>
@@ -68,8 +77,8 @@ export function AssistantAnswer({
         <>
           <h4 className={styles.subheading}>Open questions</h4>
           <ul className={styles.points} dir="auto">
-            {t.questions.map((q) => (
-              <li key={q}>{q}</li>
+            {t.questions.map((q, i) => (
+              <li key={i}>{q}</li>
             ))}
           </ul>
         </>
@@ -94,6 +103,9 @@ export function AssistantAnswer({
           <p className={f.note}>
             Rules cannot express this, so Claude wrote a Python file. Read it: it runs inside the
             app with your rights, without a sandbox.
+          </p>
+          <p className={f.note}>
+            For the {t.python.profile} profile, run on {runText(t.run)}.
           </p>
           <pre className={styles.code} aria-label="Proposed Python file">
             {t.python.code}
@@ -124,7 +136,7 @@ export function AssistantAnswer({
               className={f.button}
               disabled={!read || module === ''}
               onClick={() => {
-                if (t.python !== null) save(t.python.code);
+                if (t.python !== null) save(t.python);
               }}
             >
               Save to strategies/

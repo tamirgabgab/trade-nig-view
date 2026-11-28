@@ -1,17 +1,17 @@
 """The system prompt of the strategy assistant (C1, ADR 0039).
 
 Two blocks, both cached by the API (prompt caching): the guide (the strategy model, the profiles,
-the indicators, the Python contract), fixed for a version of the app; and the symbols, which change
-when a synthetic symbol is added. The request's own context (the chart, today) goes in the user
-turn, after the cached prefix.
+the indicators, the Python contract as ``python_loader`` states it), fixed for a version of the
+app; and the symbols, which change when a synthetic symbol is added. The request's own context
+(the chart, today) goes in the user turn, after the cached prefix.
 """
 
 from __future__ import annotations
 
 from functools import cache
 
+from app.backtest import python_loader
 from app.backtest.profiles import PROFILES
-from app.config import REPO_ROOT
 from app.data.universe import Universe
 from app.indicators.catalog import CATALOG
 from app.indicators.registry import ParamSpec
@@ -103,7 +103,7 @@ def guide() -> str:
         + ("; intraday bars only" if s.intraday_only else "")
         for s in CATALOG.values()
     )
-    contract = (REPO_ROOT / "strategies" / "README.md").read_text(encoding="utf-8")
+    contract = python_loader.__doc__ or ""  # the contract, as the loader states it
     # Not str.format: the guide's own braces ({price}, ...) are text.
     filled = GUIDE.replace("{profiles}", profiles).replace("{indicators}", indicators)
     return filled.replace("{contract}", contract)

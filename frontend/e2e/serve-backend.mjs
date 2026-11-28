@@ -38,6 +38,7 @@ const child = spawn(
       CHARTLAB_DATA_DIR: dataDir,
       CHARTLAB_CORS_ORIGINS: 'http://127.0.0.1:5183',
       TIINGO_API_KEY: '',
+      ANTHROPIC_API_KEY: '', // Claude is off in e2e: its answers are stubbed in the browser
     },
   },
 );
