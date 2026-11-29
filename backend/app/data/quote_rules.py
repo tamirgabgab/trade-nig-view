@@ -26,6 +26,13 @@ The spread is :math:`s = a - b`, averaged over the time of the two-sided rows th
 crossed, each row weighted by its duration :math:`d_i`: :math:`\\bar s = \\sum_i s_i d_i /
 \\sum_i d_i`; in basis points of the mid :math:`m = (a + b) / 2`, :math:`10^4 \\sum_i (s_i / m_i)
 d_i / \\sum_i d_i`.
+
+Whether that mean is the market's width or a few odd rows is checked per window, as is: the
+time-weighted median, p90, p99 and largest spread, the share of the time at a cent or less, the
+rows adding the most to the mean, and where the trades that set the price fall between the bid and
+the ask in force (:math:`2|p - m| / s`: 0 at the mid, 1 at the bid or the ask). A median near the
+mean with trades at the bid and the ask says the width is real; a median far below it, or trades
+well inside the quote, says some rows should not count, and the listing names them.
 """
 
 from __future__ import annotations
@@ -55,6 +62,7 @@ MIN_INSIDE = 0.95
 CENT = 0.01 + 1e-9
 TICK = 1e-9  # two prices are equal within this (quoted to 4 decimals at most)
 PAGE_ROWS = 10_000
+WIDEST = 5  # rows listed per window: those adding the most to its mean spread
 PROFILE_SHORT = 5 * 60 * NS  # a window up to five minutes long is profiled by the minute
 CALLS_PER_MINUTE = 190  # AlpacaProvider's token bucket (the free plan allows 200)
 PAGE = re.compile(
@@ -75,6 +83,8 @@ class Quotes:
     ask: FloatArray
     bid_x: StrArray
     ask_x: StrArray
+    bid_size: IntArray
+    ask_size: IntArray
     combo: IntArray
     combos: tuple[Combo, ...]
 
@@ -89,6 +99,8 @@ class Quotes:
             ask=np.array([float(r.get("ap") or 0) for r in rows], dtype=np.float64),
             bid_x=np.array([str(r.get("bx", "")) for r in rows], dtype=np.str_),
             ask_x=np.array([str(r.get("ax", "")) for r in rows], dtype=np.str_),
+            bid_size=np.array([int(r.get("bs") or 0) for r in rows], dtype=np.int64),
+            ask_size=np.array([int(r.get("as") or 0) for r in rows], dtype=np.int64),
             combo=np.array(
                 [
                     index.setdefault(
@@ -115,6 +127,8 @@ class Quotes:
             ask=np.concatenate([p.ask for p in parts]),
             bid_x=np.concatenate([p.bid_x for p in parts]),
             ask_x=np.concatenate([p.ask_x for p in parts]),
+            bid_size=np.concatenate([p.bid_size for p in parts]),
+            ask_size=np.concatenate([p.ask_size for p in parts]),
             combo=np.concatenate(combo),
             combos=tuple(index),
         )
@@ -302,6 +316,70 @@ def _print_window(w: Window, readings: dict[str, Measure]) -> None:
         )
 
 
+def _quantiles(values: FloatArray, weights: FloatArray, qs: tuple[float, ...]) -> list[float]:
+    """Weighted quantiles: for each ``q``, the smallest value whose weight up to it reaches ``q``
+    of the whole (``q = 1``: the largest value with weight); NaN without weight."""
+    keep = weights > 0
+    v, w = values[keep], weights[keep]
+    if not len(v):
+        return [math.nan] * len(qs)
+    order = np.argsort(v, kind="stable")
+    cum = np.cumsum(w[order])
+    return [float(v[order][np.searchsorted(cum, q * cum[-1])]) for q in qs]
+
+
+def _clock(ns: int) -> str:
+    return f"{datetime.fromtimestamp(ns / NS, NEW_YORK):%H:%M:%S.%f}"[:-3]
+
+
+def _print_spread(w: Window) -> None:
+    """The as-is spread's distribution over the window's time, the rows behind its mean, and where
+    the trades that set the price fall between the bid and the ask in force."""
+    q = w.quotes
+    bid, ask = as_is(q)
+    d = durations(w)
+    ok = np.isfinite(bid) & np.isfinite(ask) & (bid <= ask + TICK)
+    s = np.where(ok, 100 * (ask - bid), 0.0)  # cents
+    weight = np.where(ok, d, 0.0)
+    p50, p90, p99, top = _quantiles(s, weight, (0.5, 0.9, 0.99, 1.0))
+    zero = ((q.bid > 0) & (q.bid_size == 0)) | ((q.ask > 0) & (q.ask_size == 0))
+    print(
+        f"  as is, by time: median {p50:.2f} c, p90 {p90:.2f}, p99 {p99:.2f}, max {top:.2f}; a cent"
+        f" or less {_share(float(weight[s <= 100 * CENT].sum()), float(weight.sum())):.2%} of the"
+        f" time; rows with a zero size: {int(zero.sum()):,}; rows out of time order:"
+        f" {int((np.diff(q.time_ns) < 0).sum()):,}"
+    )
+    part = s * weight  # cent-seconds
+    total = float(part.sum())
+    print("  the rows adding the most to the mean (New York; bid, ask: exchange price x size):")
+    for k in np.argsort(part, kind="stable")[::-1][:WIDEST]:
+        if part[k] <= 0:
+            break
+        tape, codes = q.combos[q.combo[k]]
+        print(
+            f"    {_clock(int(q.time_ns[k]))} {q.bid_x[k]} {q.bid[k]} x {q.bid_size[k]},"
+            f" {q.ask_x[k]} {q.ask[k]} x {q.ask_size[k]} ({tape} {' '.join(codes) or '-'}):"
+            f" {s[k]:.2f} c for {d[k]:.3f} s, {part[k] / total:.1%} of the mean"
+        )
+    i = np.searchsorted(q.time_ns, w.trade_ns, side="right") - 1
+    b, a = _at(bid, i), _at(ask, i)
+    quoted = np.isfinite(b) & np.isfinite(a) & (a - b > TICK)  # a spread in force
+    p, b, a = w.trade_price[quoted], b[quoted], a[quoted]
+    if not len(p):
+        return
+    edge = (np.abs(p - b) <= TICK) | (np.abs(p - a) <= TICK)
+    between = (p > b + TICK) & (p < a - TICK)
+    outside = (p < b - TICK) | (p > a + TICK)
+    off = 2 * np.abs(p - (a + b) / 2)
+    print(
+        f"  trades that set the price, against the quote in force ({len(p):,}): at the bid or the"
+        f" ask {edge.mean():.2%}, between {between.mean():.2%}, outside {outside.mean():.2%};"
+        f" 2|p - mid| / spread: median"
+        f" {float(np.median(off / (a - b))):.2f} (0 the mid, 1 the bid or the ask); 2|p - mid|:"
+        f" median {100 * float(np.median(off)):.2f} c"
+    )
+
+
 def _print_combos(ws: list[Window], meta: dict[tuple[str, str], str]) -> None:
     rows: Counter[Combo] = Counter()
     time: defaultdict[Combo, float] = defaultdict(float)
@@ -357,6 +435,7 @@ def main(argv: list[str] | None = None) -> int:
             "rebuilt": measure(w, *rebuilt(w.quotes)),
         }
         _print_window(w, readings)
+        _print_spread(w)
         for reading, m in readings.items():
             totals[reading].append(m)
     _print_combos(ws, names(folder, "quote"))

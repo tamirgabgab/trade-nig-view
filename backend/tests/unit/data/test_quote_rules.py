@@ -155,6 +155,35 @@ def test_each_exchange_s_own_quote_is_rebuilt_into_the_nbbo(
     assert _verdict(out).endswith("PASS")
 
 
+def test_the_spread_s_spread_names_the_rows_behind_the_mean(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # 2 c every 0.1 s, but $1.00 wide for the 0.1 s from 0.5 s: the mean is (59.9 * 2 + 0.1 * 100)
+    # / 60 = 2.16 c, the median still 2 c; the trade at 0.5 s (100.01) is inside that quote.
+    quotes = [_quote(T0 + k * NS // 10, "P", 99.99, "Q", 100.01) for k in range(600)]
+    quotes[5] = _quote(T0 + 5 * NS // 10, "P", 99.50, "Q", 100.50)
+    quotes[7] = {**quotes[7], "bs": 0}
+    _record(tmp_path, quotes, _trades())
+    main([str(tmp_path)])
+    out = capsys.readouterr().out
+    assert "as is    spread 2.16 c" in out
+    assert (
+        "as is, by time: median 2.00 c, p90 2.00, p99 2.00, max 100.00; a cent or less 0.00% of"
+        " the time; rows with a zero size: 1; rows out of time order: 0" in out
+    )
+    assert (
+        "(New York; bid, ask: exchange price x size):\n"
+        "    10:00:00.500 P 99.5 x 1, Q 100.5 x 2 (C R): 100.00 c for 0.100 s, 7.7% of the mean\n"
+        "    10:00:59.900 P 99.99 x 1, Q 100.01 x 2 (C R): 2.00 c for 0.100 s, 0.2% of the mean"
+        in out
+    )
+    assert (
+        "against the quote in force (240): at the bid or the ask 99.58%, between 0.42%, outside"
+        " 0.00%; 2|p - mid| / spread: median 1.00 (0 the mid, 1 the bid or the ask);"
+        " 2|p - mid|: median 2.00 c" in out
+    )
+
+
 def test_a_crossed_nbbo_fails(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     quotes = [
         _quote(T0 + k * NS // 10, "P", 100.02 if k % 3 == 0 else 99.99, "Q", 100.01)
