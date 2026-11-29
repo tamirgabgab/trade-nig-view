@@ -518,3 +518,32 @@ test('B6: practice by hand in a replay, then the strategy and buy-and-hold besid
   await expect(panel.getByRole('table', { name: 'Trades' })).toContainText('long');
   await page.screenshot({ path: 'test-results/strategy-practice-ended.png' });
 });
+
+test('B6: the learn pages on backtesting, sizing and the profiles open from the tab', async ({
+  page,
+}) => {
+  await page.getByRole('button', { name: 'Show strategy' }).click();
+  const tab = page.getByRole('region', { name: 'Strategy' });
+  await tab.getByRole('link', { name: "What the Position profile's numbers mean" }).click();
+  const profile = page.getByRole('complementary', { name: 'The Position profile' });
+  await expect(profile).toContainText('about 252 daily bars a year');
+  await expect(profile.locator('.katex').first()).toBeVisible();
+  await page.keyboard.press('Escape'); // the drawer covers the sidebar's button
+
+  await page.getByRole('button', { name: 'Learn pages' }).click();
+  await page.keyboard.type('Backtesting honestly');
+  await page.keyboard.press('Enter');
+  const honest = page.getByRole('complementary', { name: 'Backtesting honestly' });
+  await expect(honest).toContainText('Lookahead');
+  await expect(honest.getByRole('region', { name: 'Replay exercise' })).toBeVisible();
+  await page.screenshot({ path: 'test-results/learn-backtesting-honestly.png' });
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('button', { name: 'Learn pages' }).click();
+  await page.keyboard.type('Position sizing');
+  await page.keyboard.press('Enter');
+  const sizing = page.getByRole('complementary', { name: 'Position sizing' });
+  await sizing.getByRole('heading', { name: 'The Kelly fraction' }).scrollIntoViewIfNeeded();
+  await expect(sizing).toContainText('half Kelly');
+  await page.screenshot({ path: 'test-results/learn-position-sizing.png' });
+});

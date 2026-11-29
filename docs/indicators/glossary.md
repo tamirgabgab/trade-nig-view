@@ -18,7 +18,9 @@ it. Volume is not changed. See [Adjusted prices](learn:adjusted-prices).
 ### Backtest
 
 A simulation of a trading rule over past data, with entries, exits, position sizing and costs, that gives an equity
-curve. The labs in these pages are event studies, not backtests; backtesting is a later phase of ChartLab.
+curve. The labs in these pages are event studies, not backtests; the Strategy tab runs backtests.
+
+See [Backtesting honestly](learn:backtesting-honestly) for what a backtest can and cannot show.
 
 See [Overfitting and multiple testing](learn:combinations#overfitting-and-multiple-testing) for why a good result on
 one sample is weak evidence.
@@ -67,6 +69,13 @@ A fast moving average crossing below a slow one, read as a turn to a downtrend; 
 the 200-day. The MA Cross indicator marks it for any pair, by default 9 and 21 bars. It arrives late by construction.
 
 See [Moving Average Cross](learn:ma-cross#why-it-works).
+
+### Deflated Sharpe
+
+The probability that a strategy's true Sharpe ratio is above the best one expected by chance among all the variants
+tried on the same rules and symbol, given the run's length, skew and fat tails. Below 95 %, the result may be luck.
+
+See [Overfitting](learn:backtesting-honestly#overfitting).
 
 ### Divergence
 
@@ -184,6 +193,13 @@ See [Lag and noise](learn:lag-and-noise).
 
 ## K
 
+### Kelly fraction
+
+The fraction of the equity in each trade that grows it fastest in the long run: about the mean return of a trade over
+its variance. Betting more grows it slower and with deeper drawdowns; most traders use a quarter to a half of it.
+
+See [Position sizing](learn:position-sizing#the-kelly-fraction).
+
 ### Kernel
 
 The weights a linear filter puts on the current and past bars, equal to its impulse response. An SMA weights its bars
@@ -291,6 +307,13 @@ See [RSI](learn:rsi#how-to-read-it) and [Stochastic](learn:stochastic).
 
 ## P
 
+### Position size
+
+How much of the equity one trade puts in: a share of the equity, fixed money or units, a fixed risk at the stop, or a
+volatility target. The same rules at another size end with another return and another drawdown.
+
+See [Position sizing](learn:position-sizing).
+
 ### Pivot point
 
 In the Pivots indicator, a bar whose high is strictly above the highs of a set number of bars before and after it (a
@@ -388,6 +411,13 @@ See [Pivots](learn:pivots) and [Previous Period High/Low/Close](learn:previous-h
 
 ## T
 
+### Survivorship bias
+
+Testing only on symbols that still exist today: the delisted and bankrupt ones are missing, so a strategy looks better
+than it would have been. Compare with buy-and-hold of the same symbols, which shares the survivor's luck.
+
+See [Survivorship](learn:backtesting-honestly#survivorship).
+
 ### t-statistic
 
 The edge divided by its standard error: how many standard errors the edge lies from zero. A size above about 2 looks
@@ -433,6 +463,13 @@ the synthetic scenarios it carries direction only in accumulation; elsewhere it 
 See [On Balance Volume](learn:obv) and [Volume SMA](learn:volume-sma).
 
 ## W
+
+### Walk-forward
+
+Choosing a strategy's numbers on the years before each window, then trading the window with them, and stitching the
+windows: nothing the choice saw is in the result. The Evaluate section runs it.
+
+See [Overfitting](learn:backtesting-honestly#overfitting).
 
 ### Warm-up
 

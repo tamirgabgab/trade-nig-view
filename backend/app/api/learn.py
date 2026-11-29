@@ -62,6 +62,13 @@ CONCEPT_PAGES: dict[str, str] = {
     "sustainable-withdrawals": "How much can be taken",
     # The synthetic symbols (Phase K, ADR 0032).
     "synthetic-symbols": "Synthetic symbols",
+    # Backtesting (Phase 4, B6, ADR 0049).
+    "backtesting-honestly": "Backtesting honestly",
+    "position-sizing": "Position sizing",
+    "profile-day": "The Day profile",
+    "profile-swing": "The Swing profile",
+    "profile-position": "The Position profile",
+    "profile-long-term": "The Long-term profile",
 }
 _HEADING_ID = re.compile(r"\s*\(`[^`]*`\)\s*$")
 _CATEGORY_ORDER: dict[str | None, int] = {c: i for i, c in enumerate(get_args(Category))}

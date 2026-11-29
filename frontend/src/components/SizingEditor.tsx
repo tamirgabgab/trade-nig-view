@@ -1,5 +1,6 @@
 import type { Strategy } from '../api/strategies.ts';
 import f from './ForecastPanel.module.css';
+import { LearnLink } from './LearnLink.tsx';
 import { NumberField } from './NumberField.tsx';
 
 type Sizing = NonNullable<Strategy['sizing']>;
@@ -109,6 +110,9 @@ export function SizingEditor({
           }}
         />
       )}
+      <span className={f.note}>
+        <LearnLink target="position-sizing">How to size a trade</LearnLink>
+      </span>
     </div>
   );
 }

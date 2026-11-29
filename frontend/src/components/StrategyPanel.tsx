@@ -18,6 +18,7 @@ import { errorText } from '../api/client.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useStrategyStore, type CurrentStrategy } from '../store/strategyStore.ts';
 import { ConfirmDialog } from './ConfirmDialog.tsx';
+import { LearnLink } from './LearnLink.tsx';
 import f from './ForecastPanel.module.css';
 import { NumberField } from './NumberField.tsx';
 import styles from './StrategyPanel.module.css';
@@ -220,7 +221,12 @@ export function StrategyPanel() {
       </div>
       {profile !== undefined && (
         <div className={f.section}>
-          <p className={f.note}>{profile.description}</p>
+          <p className={f.note}>
+            {profile.description}{' '}
+            <LearnLink target={`profile-${profile.id.replace('_', '-')}`}>
+              What the {profile.label} profile&apos;s numbers mean
+            </LearnLink>
+          </p>
           <dl className={styles.facts}>
             <dt>Decides on</dt>
             <dd>{profile.decisionIntervals.join(' or ')} bars</dd>

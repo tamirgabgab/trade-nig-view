@@ -13,6 +13,7 @@ import {
 import type { Strategy } from '../api/strategies.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
+import { LearnLink } from './LearnLink.tsx';
 import f from './ForecastPanel.module.css';
 import { NumberField } from './NumberField.tsx';
 import styles from './StrategyPanel.module.css';
@@ -204,7 +205,8 @@ export function StrategyEvaluate({ strategy }: { strategy: Strategy }) {
         </button>
       </div>
       <p className={f.note}>
-        {`${String(points)} ${points === 1 ? 'point' : 'points'}. A sweep runs each on the same bars (${String(SWEEP_POINTS)} at most); a walk-forward chooses one in each window from the years before it and trades the next (${String(WALK_POINTS)} at most). Every point is counted among the trials of these rules on ${symbol}; the chosen point is saved as an idea.`}
+        {`${String(points)} ${points === 1 ? 'point' : 'points'}. A sweep runs each on the same bars (${String(SWEEP_POINTS)} at most); a walk-forward chooses one in each window from the years before it and trades the next (${String(WALK_POINTS)} at most). Every point is counted among the trials of these rules on ${symbol}; the chosen point is saved as an idea. `}
+        <LearnLink target="backtesting-honestly#overfitting">Why the trials count</LearnLink>
       </p>
     </section>
   );
