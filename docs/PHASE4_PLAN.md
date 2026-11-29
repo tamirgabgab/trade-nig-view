@@ -225,6 +225,9 @@ costs, and the history it needs.)
   Phase 5 paper agent.
 
 ### B7 — The final models: one validated set per profile (L)
+Split in two (the user, 2026-11-29): **B7a** the leaderboard, its UI, saving v1, the synthetic tests and the
+Position and Long-term families (full daily history); **B7b** Swing and Day on Alpaca's 1h and 5m bars, the
+forecast-driven rules and the families Claude proposes.
 - The leaderboard per profile lives in the Research area (C3); every final model is an Idea. Claude may propose
   strategy families as a further source, always tested walk-forward.
 - For each profile, a **model set**: the strategy families that suit it (e.g. Day: opening-range breakout, VWAP
@@ -330,6 +333,43 @@ closes from the exchange calendar (B3), which removes B1's guess at the next ope
 9. Extend the golden model to the new rules (approved).
 10. Fixed-risk sizing without a stop is refused when the strategy is saved.
 11. Cash not invested earns nothing.
+
+## The user's answers before B7 (2026-11-29)
+B7a:
+1. The families are built-in rules strategies (open in the editor); a Donchian Channels indicator is added with the
+   full harness so breakouts are rules too.
+2. A fixed set of symbols per profile, shown in the leaderboard and editable.
+3. A family's rank is the median of its out-of-sample Deflated Sharpe across the symbols; beside it, on how many
+   symbols it beat buy-and-hold after costs.
+4. A final holdout: the last 30 % (as C3) stays out of all tuning and of the family choice; only the chosen model is
+   run on it.
+5. The leaderboard runs as a background job in the app with a progress bar; each finished part is saved at once, so
+   a run stopped midway resumes where it stopped.
+6. The trials: every family of the profile together, on each symbol (the conservative count).
+7. Default costs per profile (0.05 % commission; slippage Day 3 bps, Swing 2, Position and Long-term 1; a short's
+   borrow 1 % a year), shown and editable.
+8. Walk-forward windows per profile (Long-term 10 years in sample and 3 out, Position 4 and 1, Swing 1 year and 3
+   months, Day 3 months and 1), editable.
+9. Each family runs twice: long only, and long and short; both compete and both count among the trials.
+10. When nothing beats buy-and-hold after costs, the best is still saved as v1, marked so in its name and
+    description.
+11. A family needs 30 out-of-sample trades over all the symbols to be ranked ("not enough trades" otherwise).
+12. v1 keeps the numbers checked on the holdout (the last window's); you save it with Save as v1, the top row marked.
+
+B7b:
+13. Day and Swing run on Alpaca's SIP bars since 2016 (5m and 1h), filled by the existing backfill command, US
+    stocks and ETFs; the real runs are on the user's machine, the tests on synthetic markets.
+14. An `opening_range` indicator (the high and low of the session's first minutes, known once the range has closed),
+    full harness, so the opening-range breakout is rules.
+15. A causal forecast indicator (P(up) and the expected move at the profile's horizon, refitted on the past only),
+    full harness and a learn page, and a forecast family in each profile.
+16. A button asks Claude for up to three more families for a profile (rules; model and effort as in C3), each
+    walked forward like the built-in ones and counted; Claude never sees the holdout.
+
+Two details decided while planning (2026-11-29): in each window the point is chosen jointly, by the median of its
+in-sample scores over the symbols, so v1 has one set of numbers; and the holdout starts on one date for every symbol
+(at 70 % of the span from the set's earliest bar), so no symbol's later bars inform a choice checked on another's
+holdout.
 
 ## The user's answers before B6 (2026-11-29)
 1. Learn pages: Backtesting honestly and Position sizing, and one page for each of the four profiles (Day, Swing,
