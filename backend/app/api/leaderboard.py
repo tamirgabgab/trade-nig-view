@@ -475,19 +475,11 @@ def _claude_name(profile: ProfileId) -> str:
 def _claude_families(store: DocumentStore, profile: ProfileId) -> list[Family]:
     found = store.get(_claude_name(profile))
     stored = cast("list[dict[str, Any]]", (found[1].get("families") if found else None) or [])
-    return [
-        Family(
-            f["id"],
-            profile,
-            f["name"],
-            RulesStrategy.model_validate(f["strategy"]),
-            tuple(
-                Axis(a["what"], tuple(a["path"]), tuple(a["values"]), a["integer"])
-                for a in f["axes"]
-            ),
-        )
-        for f in stored
-    ]
+    out: list[Family] = []
+    for f in stored:  # the axes follow from the rules (``axes_of``): not stored
+        strategy = RulesStrategy.model_validate(f["strategy"])
+        out.append(Family(f["id"], profile, f["name"], strategy, axes_of(strategy)))
+    return out
 
 
 def families(store: DocumentStore, profile: ProfileId) -> list[Family]:
@@ -845,21 +837,7 @@ def propose_families(
     found = store.get(_claude_name(profile))
     stored = cast("list[Any]", (found[1].get("families") if found else None) or [])
     stored += [
-        {
-            "id": f.id,
-            "name": f.name,
-            "strategy": f.strategy.model_dump(mode="json"),
-            "axes": [
-                {
-                    "what": a.what,
-                    "path": list(a.path),
-                    "values": list(a.values),
-                    "integer": a.integer,
-                }
-                for a in f.axes
-            ],
-        }
-        for f in new
+        {"id": f.id, "name": f.name, "strategy": f.strategy.model_dump(mode="json")} for f in new
     ]
     doc: Document = {"schema_version": SCHEMA_VERSION, "families": stored}
     store.put(_claude_name(profile), 0 if found is None else found[0], doc)
