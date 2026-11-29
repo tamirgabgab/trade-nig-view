@@ -568,7 +568,7 @@ test('B7a: a leaderboard run in the background, ranked, its top saved and opened
   await board.getByRole('button', { name: 'Run' }).click();
   await expect(board).toContainText('is seen only by the chosen model', { timeout: 150_000 });
   const rows = board.getByRole('table', { name: 'Leaderboard rows' });
-  await expect(rows.getByRole('row')).toHaveCount(9); // the header and 4 families x 2 sides
+  await expect(rows.getByRole('row')).toHaveCount(11); // the header and 5 families x 2 sides
   await expect(board.getByText(/^Holdout from /)).toHaveCount(1); // the top row's, shown in full
   await rows.scrollIntoViewIfNeeded();
   await page.screenshot({ path: 'test-results/leaderboard.png' });
