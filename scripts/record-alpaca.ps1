@@ -4,9 +4,10 @@
     on this machine. The folder is gitignored: the repository is public and holds only hand-made
     payloads of the same shape (ADR 0040). The backend's tests read these recordings when they are
     present and skip them otherwise. Refuses to save anything if a key appears in a response.
-    A2a: also SIP trades (read by 'uv run python -m app.data.trade_rules'): three-minute windows
-    on each tape that the rules are fitted on, and the trades they are only checked on (AAPL's whole
-    session, timed, and an hour of SPY and of BRK.B); and whether trades take adjustment=split.
+    A2a: also SIP trades (read by 'uv run python -m app.data.trade_rules'): all of 2026-11-24 for
+    the rules to be fitted on (three-minute windows on each tape, AAPL's whole session, timed, and
+    an hour of SPY and of BRK.B), and an hour of each on 2026-11-25 that only checks them; and
+    whether trades take adjustment=split. A trades window saved whole is not downloaded again.
 .EXAMPLE
     .\scripts\record-alpaca.ps1
 #>
@@ -25,6 +26,7 @@ function Bars-Path([string]$Symbol, [string]$Timeframe, [string]$Start, [string]
 $day = '2026-11-24T09:00:00Z', '2026-11-25T01:00:00Z'
 $half = '2026-11-27T09:00:00Z', '2026-11-28T01:00:00Z'
 $nvda = '2024-06-06T08:00:00Z', '2024-06-12T00:00:00Z'  # NVDA's 10:1 split, effective 2024-06-10
+$check = '2026-11-25T09:00:00Z', '2026-11-26T01:00:00Z'  # the day the trade rules are checked on
 $requests = [ordered]@{
     'bars_AAPL_1Min_2026-11-24.json'           = (Bars-Path 'AAPL' '1Min' $day[0] $day[1] 10000)
     'bars_AAPL_1Min_2026-11-27_half_day.json'  = (Bars-Path 'AAPL' '1Min' $half[0] $half[1] 10000)
@@ -33,6 +35,9 @@ $requests = [ordered]@{
     'bars_AAPL_1Hour_2026-11-24.json'          = (Bars-Path 'AAPL' '1Hour' $day[0] $day[1] 10000)
     'bars_SPY_1Min_2026-11-24.json'            = (Bars-Path 'SPY' '1Min' $day[0] $day[1] 10000)
     'bars_BRK.B_1Min_2026-11-24.json'          = (Bars-Path 'BRK.B' '1Min' $day[0] $day[1] 10000)
+    'bars_AAPL_1Min_2026-11-25.json'           = (Bars-Path 'AAPL' '1Min' $check[0] $check[1] 10000)
+    'bars_SPY_1Min_2026-11-25.json'            = (Bars-Path 'SPY' '1Min' $check[0] $check[1] 10000)
+    'bars_BRK.B_1Min_2026-11-25.json'          = (Bars-Path 'BRK.B' '1Min' $check[0] $check[1] 10000)
     'bars_NVDA_30Min_2024-06-06_11_split.json' = (Bars-Path 'NVDA' '30Min' $nvda[0] $nvda[1] 10000)
     'bars_NVDA_30Min_2024-06-06_11_raw.json'   = (Bars-Path 'NVDA' '30Min' $nvda[0] $nvda[1] 10000 'raw')
     'bars_AAPL_1Min_2026-11-24_page1.json'     = (Bars-Path 'AAPL' '1Min' $day[0] $day[1] 400)
@@ -64,6 +69,8 @@ Write-Host "Saved $($saved.Count) responses to $dir (not in git)."
 # UTC) on each tape (AAPL: Nasdaq, C; SPY: NYSE Arca, B; BRK.B: NYSE, A), and the half day's close.
 # Every page is saved as it comes: a window holds tens of thousands of trades.
 function Save-TradePages([string]$Symbol, [string]$Day, [string]$Label, [string]$From, [string]$To) {
+    $done = Join-Path $dir "trades_${Symbol}_${Day}_${Label}.done"  # written once every page is saved
+    if (Test-Path $done) { Write-Host ('{0,-44} already saved' -f "trades_${Symbol}_${Day}_${Label}"); return }
     $base = "/v2/stocks/$Symbol/trades?feed=sip&limit=10000&start=${Day}T${From}Z&end=${Day}T${To}Z"
     $token = ''
     $n = 0
@@ -82,6 +89,7 @@ function Save-TradePages([string]$Symbol, [string]$Day, [string]$Label, [string]
         $count += @($res.Json.trades).Count
         $token = [string]$res.Json.next_page_token
     } while ($token)
+    [IO.File]::WriteAllText($done, '')
     Write-Host ('{0,-44} {1,3} pages {2,9:N0} trades' -f "trades_${Symbol}_${Day}_${Label}", $n, $count)
 }
 
@@ -91,8 +99,10 @@ foreach ($symbol in 'AAPL', 'SPY', 'BRK.B') {
     Save-TradePages $symbol '2026-11-24' 'close' '20:58:00' '21:00:59.999'
 }
 Save-TradePages 'AAPL' '2026-11-27' 'halfclose' '17:58:00' '18:00:59.999'
-# Checked only: an hour of the other two tapes (10:00-11:00 New York).
+# Fitted too: an hour of the other two tapes (10:00-11:00 New York).
 foreach ($symbol in 'SPY', 'BRK.B') { Save-TradePages $symbol '2026-11-24' 'hour' '15:00:00' '15:59:59.999' }
+# Checked only, on a day the rules never see: 10:00-11:00 New York of 2026-11-25 on each tape.
+foreach ($symbol in 'AAPL', 'SPY', 'BRK.B') { Save-TradePages $symbol '2026-11-25' 'check' '15:00:00' '15:59:59.999' }
 
 # Alpaca's own list of conditions, if the data host serves it (not every plan does).
 foreach ($tape in 'A', 'B', 'C') {
@@ -109,7 +119,9 @@ foreach ($adj in '', '&adjustment=split') {
     Write-Host "NVDA trade on 2024-06-07 ($(if ($adj) { 'split' } else { 'raw' })): HTTP $($res.Code) first price $first"
 }
 
-# How long does one whole AAPL session of trades take? Saved too: the rules are checked on it.
+# How long does one whole AAPL session of trades take? Saved too: the rules are fitted on it.
+$sessionDone = Join-Path $dir 'trades_AAPL_2026-11-24_session.done'
+if (Test-Path $sessionDone) { Write-Host 'AAPL 2026-11-24 session: already saved'; return }
 $clock = [Diagnostics.Stopwatch]::StartNew()
 $base = '/v2/stocks/AAPL/trades?feed=sip&limit=10000&start=2026-11-24T14:30:00Z&end=2026-11-24T20:59:59.999Z'
 $token = ''
@@ -133,4 +145,5 @@ do {
     $m = [regex]::Match($r.Content, '"next_page_token":"([^"]+)"')
     $token = if ($m.Success) { $m.Groups[1].Value } else { '' }
 } while ($token)
+[IO.File]::WriteAllText($sessionDone, '')
 Write-Host ('AAPL 2026-11-24 session: {0} pages, {1:N0} trades, {2:N0} seconds' -f $pages, $trades, $clock.Elapsed.TotalSeconds)

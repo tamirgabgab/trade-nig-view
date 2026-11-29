@@ -20,6 +20,9 @@ price-setting trade does; then
 
 The volume of a key without a price-setting trade is dropped: a bar is never made up.
 
+A trade Alpaca marks as updated (its ``u`` field, e.g. a cancel) carries ``u=<value>`` as one more
+condition, so the same rules decide whether it moves the price or counts in the volume.
+
 Trades arrive in pages; each page is reduced to a :class:`Partial` and the partials are merged, so
 a day of trades is never held at once and a second split across two pages comes out whole.
 """
@@ -50,6 +53,12 @@ Combo = tuple[str, tuple[str, ...]]
 """A trade's tape and its conditions."""
 
 
+def _codes(row: Mapping[str, Any]) -> tuple[str, ...]:
+    """The sale conditions, then ``u=<value>`` if Alpaca marks the trade as updated."""
+    codes = tuple(str(c) for c in (row.get("c") or ()))
+    return (*codes, f"u={row['u']}") if row.get("u") else codes
+
+
 @dataclass(frozen=True, slots=True)
 class Trades:
     """A page of trades in time order (Alpaca's ``t, p, s, z, c``); ``combo[i]`` indexes
@@ -67,12 +76,7 @@ class Trades:
         stamps = np.array([str(r["t"]).rstrip("Z") for r in rows], dtype="datetime64[ns]")
         index: dict[Combo, int] = {}
         combo = np.array(
-            [
-                index.setdefault(
-                    (str(r.get("z", "")), tuple(str(c) for c in (r.get("c") or ()))), len(index)
-                )
-                for r in rows
-            ],
+            [index.setdefault((str(r.get("z", "")), _codes(r)), len(index)) for r in rows],
             dtype=np.int64,
         )
         return cls(

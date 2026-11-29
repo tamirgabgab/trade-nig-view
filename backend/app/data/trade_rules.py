@@ -10,17 +10,21 @@ ones that rebuild those bars exactly.
 
 The search is a coordinate ascent, tape by tape: every (tape, condition) starts as (price,
 volume) = (yes, yes); one flag, or a pair, is flipped and kept when more fields match exactly (O, H,
-L, C to the cent, V exactly, summed over the minutes), until no flip helps. It is fitted on the
-three-minute windows at the open, midday and close of AAPL (tape C), SPY (tape B) and BRK.B
-(tape A), and only checked on the rest: AAPL's whole session, an hour of SPY and of BRK.B, and the
-half day's close (minutes a fitted window covers are not counted again).
+L, C to the cent, V exactly, summed over the minutes), until no flip helps. It is fitted on all of
+2026-11-24 (three-minute windows at the open, midday and close of AAPL, tape C, SPY, tape B, and
+BRK.B, tape A; AAPL's whole session; an hour of SPY and of BRK.B) and checked on days it never
+sees: an hour of each symbol on 2026-11-25 and the half day's close.
 
 The report says how far the data supports each flag. A flag whose flip alone changes no field on
 any window is *undecided* and takes UNSEEN's value (a trade nobody has seen move the price does
-not); a pair of flags whose joint flip fits every window as well is an *alias*: the data cannot
-tell the two conditions apart. Every mismatched minute is printed with the trades in it. The pass
-criterion is fixed before the run: every checked regular-hours minute matches on all five fields,
-and no alias involves conditions that trade together in regular hours.
+not). Two flags are an *alias* when each flip alone loses fields but flipping both fits every
+window as well: the data cannot tell the two conditions apart. An alias takes the values the other
+tape of its SIP plan decides for both codes (tapes A and B share the CTA's codes), shown as an
+exception in the verdict. Every mismatched minute is printed with its trades (and, for a volume
+gap, the trades of exactly that size), as are the trades Alpaca marks as updated (``u``) and any
+trade id repeated in a window. The pass criterion is fixed before the run: every checked
+regular-hours minute matches on all five fields, and no unresolved alias involves conditions that
+trade together in regular hours.
 """
 
 from __future__ import annotations
@@ -29,7 +33,7 @@ import json
 import re
 import sys
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 from typing import Any, cast
@@ -40,11 +44,14 @@ import numpy as np
 from app.config import REPO_ROOT
 from app.data.seconds import NS, UNSEEN, Combo, Rule, Trades, bars_from_trades, flags
 from app.data.trading_calendar import nyse_hours
+from app.models.bars import IntArray
 
 RECORDINGS = REPO_ROOT / "data" / "alpaca-recordings"
 CENT = 5e-5  # prices match to a fraction of a cent (they are quoted to 4 decimals at most)
-FIT = ("open", "mid", "close")
-"""Labels of the windows the rules are fitted on (every tape); the others only check them."""
+FIT = ("open", "mid", "close", "session", "hour")
+"""Labels of the windows the rules are fitted on (all of 2026-11-24); the others only check."""
+PLAN = {"A": "CTA", "B": "CTA", "C": "UTP"}
+"""The SIP plan of each tape: its condition codes and their meaning."""
 FIELDS = "OHLCV"
 NEW_YORK = ZoneInfo("America/New_York")
 SHOWN = 40
@@ -56,6 +63,12 @@ PAGE = re.compile(
 Key = tuple[str, str]
 Flag = tuple[Key, int]
 """A (tape, condition) and which of its flags: 0 = sets the price, 1 = counts in the volume."""
+Alias = tuple[Flag, Flag, bool]
+"""Two flags the data cannot tell apart, and whether they trade together in regular hours."""
+
+
+def _no_ids() -> IntArray:
+    return np.empty(0, dtype=np.int64)
 
 
 @dataclass
@@ -63,6 +76,10 @@ class Window:
     name: str
     trades: Trades
     minutes: dict[int, dict[str, Any]]  # minute start (UTC s) -> Alpaca's 1m bar
+    ids: IntArray = field(default_factory=_no_ids)  # Alpaca's trade id per trade (-1 unknown)
+    exchanges: list[str] = field(default_factory=list[str])
+    updated: list[dict[str, Any]] = field(default_factory=list[dict[str, Any]])
+    """The rows Alpaca marks as updated (``u``), as recorded."""
 
     @property
     def label(self) -> str:
@@ -99,10 +116,17 @@ def windows(folder: Path = RECORDINGS) -> list[Window]:
     out: list[Window] = []
     for (symbol, day, label), pages in sorted(groups.items()):
         loaded: list[Trades] = []
+        ids: list[int] = []
+        exchanges: list[str] = []
+        updated: list[dict[str, Any]] = []
         for _, path in sorted(pages):  # one page of rows at a time: a session is ~100 MB of JSON
             rows: list[dict[str, Any]] = _load(path).get("trades") or []
             for row in rows:
                 fields.update(row.keys())
+                ids.append(int(row.get("i", -1)))
+                exchanges.append(str(row.get("x", "")))
+                if row.get("u"):
+                    updated.append(row)
             loaded.append(Trades.from_rows(rows))
         bars = next(iter(sorted(folder.glob(f"bars_{symbol}_1Min_{day}*.json"))), None)
         trades = _concat(loaded)
@@ -111,7 +135,8 @@ def windows(folder: Path = RECORDINGS) -> list[Window]:
         rows = _load(bars)["bars"]
         stamps = [np.datetime64(str(b["t"]).rstrip("Z"), "s").astype(np.int64) for b in rows]
         minutes = dict(zip((int(s) for s in stamps), rows, strict=True))
-        out.append(Window(f"{symbol}_{day}_{label}", trades, minutes))
+        name = f"{symbol}_{day}_{label}"
+        out.append(Window(name, trades, minutes, np.array(ids, np.int64), exchanges, updated))
     print("trade fields seen:", dict(fields))
     return out
 
@@ -177,8 +202,8 @@ def scored(
         if minute in skip:
             continue
         score["minutes"] += 1
-        for field, good in ok.items():
-            score[field] += good
+        for f, good in ok.items():
+            score[f] += good
         score["all"] += all(ok.values())
     return score
 
@@ -252,31 +277,33 @@ def settle(ws: list[Window], rules: dict[Key, Rule], lost: dict[Flag, int]) -> d
     return settled if total(ws, settled) == total(ws, rules) else rules
 
 
+def _keys_per_minute(w: Window) -> dict[int, set[Key]]:
+    """The (tape, condition) of the trades of each minute (UTC s)."""
+    n = len(w.trades.combos)
+    both = np.unique(w.trades.time_ns // (60 * NS) * n + w.trades.combo)
+    out: dict[int, set[Key]] = {}
+    for k in range(len(both)):
+        tape, codes = w.trades.combos[int(both[k] % n)]
+        out.setdefault(int(both[k] // n) * 60, set()).update((tape, x) for x in codes)
+    return out
+
+
 def _together(ws: list[Window]) -> dict[tuple[Key, Key], bool]:
     """Pairs of conditions traded in one minute, and whether one such minute is regular hours."""
     out: dict[tuple[Key, Key], bool] = {}
     for w in ws:
-        n = len(w.trades.combos)
-        both = np.unique(w.trades.time_ns // (60 * NS) * n + w.trades.combo)
-        per: dict[int, set[Key]] = {}
-        for k in range(len(both)):
-            tape, codes = w.trades.combos[int(both[k] % n)]
-            per.setdefault(int(both[k] // n), set()).update((tape, x) for x in codes)
-        for minute, keys in per.items():
+        for minute, keys in _keys_per_minute(w).items():
             ordered = sorted(keys)
-            inside = regular(minute * 60)
+            inside = regular(minute)
             for i, a in enumerate(ordered):
                 for b in ordered[i + 1 :]:
                     out[(a, b)] = out.get((a, b), False) or inside
     return out
 
 
-def aliases(
-    ws: list[Window], rules: dict[Key, Rule], lost: dict[Flag, int]
-) -> list[tuple[Flag, Flag, bool]]:
-    """Pairs of flags (one supported at least) whose joint flip fits every window as well, and
-    whether the two conditions trade together in regular hours."""
-    out: list[tuple[Flag, Flag, bool]] = []
+def aliases(ws: list[Window], rules: dict[Key, Rule], lost: dict[Flag, int]) -> list[Alias]:
+    """Pairs of flags, each supported alone, whose joint flip fits every window as well."""
+    out: list[Alias] = []
     for (a, b), inside in sorted(_together(ws).items()):
         if a not in rules or b not in rules:
             continue
@@ -285,10 +312,31 @@ def aliases(
         out += [
             ((a, j), (b, j), inside)
             for j in (0, 1)
-            if (lost[(a, j)] or lost[(b, j)])
+            if lost[(a, j)] > 0
+            and lost[(b, j)] > 0
             and total(mine, _flip(rules, ((a, j), (b, j)))) == best
         ]
     return out
+
+
+def resolve(
+    ws: list[Window], rules: dict[Key, Rule], lost: dict[Flag, int], found: list[Alias]
+) -> tuple[dict[Key, Rule], dict[tuple[Flag, Flag], str]]:
+    """Each alias takes the values the other tape of its plan decides for both codes; returns the
+    rules and the tape each resolved alias followed."""
+    out, done = dict(rules), dict[tuple[Flag, Flag], str]()
+    for (a, j), (b, _), _ in found:
+        for tape in sorted(t for t, plan in PLAN.items() if plan == PLAN[a[0]] and t != a[0]):
+            ka, kb = (tape, a[1]), (tape, b[1])
+            if ka not in rules or kb not in rules or lost[(ka, j)] <= 0 or lost[(kb, j)] <= 0:
+                continue
+            want, now = (rules[ka][j], rules[kb][j]), (out[a][j], out[b][j])
+            if want == (not now[0], not now[1]):
+                out = _flip(out, ((a, j), (b, j)))
+            if want in (now, (not now[0], not now[1])):
+                done[((a, j), (b, j))] = tape
+                break
+    return (out, done) if total(ws, out) == total(ws, rules) else (rules, {})
 
 
 def evidence(ws: list[Window]) -> tuple[Counter[Combo], Counter[Combo]]:
@@ -334,11 +382,27 @@ def _combo_rule(combo: Combo, rules: dict[Key, Rule]) -> Rule:
 
 
 def _quoted(codes: tuple[str, ...]) -> str:
-    return "'" + "".join(codes) + "'"
+    return "'" + "".join(c if len(c) == 1 else f"+{c}" for c in codes) + "'"
+
+
+def _clock(ns: int) -> str:
+    return datetime.fromtimestamp(ns / NS, NEW_YORK).strftime("%H:%M:%S.%f")
+
+
+def _trade(w: Window, i: int) -> str:
+    """One trade: New York time, tape and conditions, price, size, exchange and id."""
+    tape, codes = w.trades.combos[int(w.trades.combo[i])]
+    x = w.exchanges[i] if i < len(w.exchanges) else "?"
+    ident = int(w.ids[i]) if i < len(w.ids) else -1
+    return (
+        f"{_clock(int(w.trades.time_ns[i]))} {tape} {_quoted(codes):8} {w.trades.price[i]:.4f}"
+        f" x {w.trades.size[i]:.0f} on {x} (id {ident})"
+    )
 
 
 def misses(w: Window, rules: dict[Key, Rule]) -> list[list[str]]:
-    """Each mismatched minute: a header line, then one line per (tape, conditions) traded in it."""
+    """Each mismatched minute: a header line, one line per (tape, conditions) traded in it, and for
+    a volume gap the trades of exactly that size."""
     mine = bars_from_trades([w.trades], 60, rules)
     by_time = dict(zip(mine.time.tolist(), range(len(mine)), strict=True))
     minute_of = w.trades.time_ns // NS // 60 * 60
@@ -358,7 +422,11 @@ def misses(w: Window, rules: dict[Key, Rule]) -> list[list[str]]:
             if not ok[f]
         )
         clock = datetime.fromtimestamp(minute, NEW_YORK).strftime("%H:%M")
-        lines = [f"{w.name} {clock} NY ({'regular' if regular(minute) else 'extended'}): {diff}"]
+        new = any(k not in rules for k in _keys_per_minute(w).get(minute, set()))
+        lines = [
+            f"{w.name} {clock} NY ({'regular' if regular(minute) else 'extended'})"
+            f"{' [a condition the fit never met]' if new else ''}: {diff}"
+        ]
         here = minute_of == minute
         traded = np.unique(w.trades.combo[here])
         for k in range(len(traded)):
@@ -367,10 +435,15 @@ def misses(w: Window, rules: dict[Key, Rule]) -> list[list[str]]:
             price, volume = _combo_rule(combo, rules)
             p = w.trades.price[m]
             lines.append(
-                f"    {combo[0]} {_quoted(combo[1]):6} {int(m.sum()):6} trades, size "
+                f"    {combo[0]} {_quoted(combo[1]):8} {int(m.sum()):6} trades, size "
                 f"{w.trades.size[m].sum():9.0f}, {p.min():.4f}-{p.max():.4f}, "
                 f"price {_yes(price)}, volume {_yes(volume)}"
             )
+        if not ok["V"] and "V" in ours:
+            gap = abs(ours["V"] - float(bar["v"]))
+            same = np.flatnonzero(here & (w.trades.size == gap))  # sizes are whole shares
+            lines.append(f"    trades of size {gap:.0f} (the volume gap): {len(same)}")
+            lines += [f"      {_trade(w, int(j))}" for j in same[:6]]
         out.append(lines)
     return out
 
@@ -398,6 +471,29 @@ def _print_rules(
         print(f"{key[0]:4} {key[1]:4} {label.get(key, '')[:36]:36} {codes[key]:7}  {flag}")
 
 
+def _print_aliases(
+    ws: list[Window], found: list[Alias], resolved: dict[tuple[Flag, Flag], str]
+) -> None:
+    print("\naliases (each flip alone loses fields, both together do not):")
+    if not found:
+        print("  none")
+    for a, b, inside in found:
+        tape = resolved.get((a, b))
+        print(
+            f"  {'price' if a[1] == 0 else 'volume'}: {a[0][0]}{a[0][1]!r} and {b[0][0]}"
+            f"{b[0][1]!r} ({'together in regular hours' if inside else 'only out of hours'}); "
+            + (f"resolved as on tape {tape}" if tape else "unresolved")
+        )
+        for key in (a[0], b[0]):
+            for w in ws:
+                hits = [
+                    i for i, (z, cs) in enumerate(w.trades.combos) if z == key[0] and key[1] in cs
+                ]
+                rows = np.flatnonzero(np.isin(w.trades.combo, hits))
+                for j in rows[:6]:
+                    print(f"      {w.name} {_trade(w, int(j))}")
+
+
 def _print_combos(seen: Counter[Combo], outside: Counter[Combo], rules: dict[Key, Rule]) -> None:
     print("\ntape conditions  trades  outside-HL  price  volume")
     for combo in sorted(seen):
@@ -410,19 +506,16 @@ def _print_combos(seen: Counter[Combo], outside: Counter[Combo], rules: dict[Key
 
 def _print_windows(
     ws: list[Window], train: list[Window], rules: dict[Key, Rule]
-) -> tuple[int, int]:
-    """The score per window, regular hours apart; returns (checked regular minutes, all good)."""
-    # A checked window does not count again the minutes a fitted window of its day covers.
+) -> tuple[int, int, int]:
+    """The score per window, regular hours apart; returns the checked regular minutes, those that
+    match on all five fields, and those holding a condition the fit never met."""
     fit_names = {w.name for w in train}
-    covered = {(w.name.rsplit("_", 1)[0], m) for w in train for m in checks(w, rules)}
     print("\nwindow                         regular  O    H    L    C    V    all  | out  all  fit")
-    held = good = 0
+    held = good = new = 0
     for w in ws:
-        day = w.name.rsplit("_", 1)[0]
-        skip = frozenset(m for m in w.minutes if w.name not in fit_names and (day, m) in covered)
         extended = frozenset(m for m in w.minutes if not regular(m))
-        s = scored(w, rules, skip | extended)
-        o = scored(w, rules, skip | (frozenset(w.minutes) - extended))
+        s = scored(w, rules, extended)
+        o = scored(w, rules, frozenset(w.minutes) - extended)
         print(
             f"{w.name:30} {s['minutes']:7} {s['O']:4} {s['H']:4} {s['L']:4} {s['C']:4} "
             f"{s['V']:4} {s['all']:4}  | {o['minutes']:3} {o['all']:4}  {_yes(w.name in fit_names)}"
@@ -430,7 +523,37 @@ def _print_windows(
         if w.name not in fit_names:
             held += s["minutes"]
             good += s["all"]
-    return held, good
+            per = _keys_per_minute(w)
+            new += sum(
+                1
+                for m in checks(w, rules)
+                if m not in extended and any(k not in rules for k in per.get(m, set()))
+            )
+    return held, good, new
+
+
+def _print_updates(ws: list[Window]) -> None:
+    rows = [(w, r) for w in ws for r in w.updated]
+    print(f"\ntrades Alpaca marks as updated (u): {len(rows)}")
+    for w, r in rows:
+        stamp = int(np.datetime64(str(r["t"]).rstrip("Z"), "ns").astype(np.int64))
+        print(
+            f"  {w.name} {_clock(stamp)} u={r.get('u')} c={r.get('c')} p={r.get('p')}"
+            f" s={r.get('s')} x={r.get('x')} i={r.get('i')}"
+        )
+
+
+def _print_duplicates(ws: list[Window]) -> None:
+    print("\ntrade ids repeated in a window (exchange, id):")
+    found = False
+    for w in ws:
+        counts = Counter(zip(w.exchanges, w.ids.tolist(), strict=True))
+        twice = [(key, n) for key, n in counts.items() if n > 1 and key[1] >= 0]
+        if twice:
+            found = True
+            print(f"  {w.name}: {len(twice)} ids, e.g. {twice[:5]}")
+    if not found:
+        print("  none")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -445,20 +568,17 @@ def main(argv: list[str] | None = None) -> int:
     if rules is fitted:
         print("Undecided flags kept as fitted: giving them UNSEEN's value loses a field.")
     lost = support(ws, rules)
+    found = aliases(ws, rules, lost)
+    rules, resolved = resolve(ws, rules, lost, found)
+    if resolved:
+        lost = support(ws, rules)
     seen, outside = evidence(ws)
     _print_rules(rules, lost, names(folder), seen)
-
-    print("\naliases (two flags the data cannot tell apart):")
-    found = aliases(ws, rules, lost)
-    for a, b, inside in found:
-        print(
-            f"  {'price' if a[1] == 0 else 'volume'}: {a[0][0]}{a[0][1]!r} and {b[0][0]}{b[0][1]!r}"
-            f" ({'together in regular hours' if inside else 'only out of hours'})"
-        )
-    if not found:
-        print("  none")
+    _print_aliases(ws, found, resolved)
     _print_combos(seen, outside, rules)
-    held, good = _print_windows(ws, train, rules)
+    held, good, new = _print_windows(ws, train, rules)
+    _print_updates(ws)
+    _print_duplicates(ws)
 
     shown = [lines for w in ws for lines in misses(w, rules)]
     print(f"\nmismatched minutes: {len(shown)}")
@@ -468,11 +588,16 @@ def main(argv: list[str] | None = None) -> int:
         print(f"... and {len(shown) - SHOWN} more")
 
     print(f"\nvolume in seconds without a price trade: {100 * dropped_volume(ws, rules):.3f} %")
-    blocking = [a for a in found if a[2]]
+    blocking = [a for a in found if a[2] and (a[0], a[1]) not in resolved]
     verdict = held > 0 and good == held and not blocking
+    exceptions = "; ".join(
+        f"{a[0][0]}{a[0][1]!r}/{b[0][0]}{b[0][1]!r} as on tape {t}"
+        for (a, b), t in resolved.items()
+    )
     print(
-        f"checked regular-hours minutes matching on all five fields: {good} of {held};"
-        f" aliases in regular hours: {len(blocking)} -> {'PASS' if verdict else 'FAIL'}"
+        f"checked regular-hours minutes matching on all five fields: {good} of {held}"
+        f" ({new} with a condition the fit never met); unresolved aliases in regular hours:"
+        f" {len(blocking)}; exceptions: {exceptions or 'none'} -> {'PASS' if verdict else 'FAIL'}"
     )
     print("RULES =", {f"{k[0]}{k[1]}": v for k, v in sorted(rules.items())})
     return 0
