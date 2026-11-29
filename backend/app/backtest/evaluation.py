@@ -33,7 +33,7 @@ from statistics import NormalDist
 
 import numpy as np
 
-from app.models.bars import FloatArray
+from app.models.bars import FloatArray, IntArray
 
 EULER = 0.5772156649015329
 NORMAL = NormalDist()
@@ -166,15 +166,20 @@ def bootstrap_bars(
     if t < 2:  # noqa: PLR2004
         return None
     rng = np.random.default_rng(SEED)
-    rows: list[FloatArray] = []
-    at = np.arange(t)
-    for done in range(0, draws, CHUNK):
-        k = min(CHUNK, draws - done)
-        new = rng.random((k, t)) < 1 / max(block, 1)
-        new[:, 0] = True
-        block_id = np.cumsum(new, axis=1) - 1
-        began = np.maximum.accumulate(np.where(new, at, 0), axis=1)
-        starts = rng.integers(0, t, size=(k, t))
-        index = (np.take_along_axis(starts, block_id, axis=1) + at - began) % t
-        rows.append(np.cumprod(1 + returns[index], axis=1))
+    rows = [
+        np.cumprod(1 + returns[stationary_index(rng, min(CHUNK, draws - done), t, block)], axis=1)
+        for done in range(0, draws, CHUNK)
+    ]
     return _summarise(np.concatenate(rows), years)
+
+
+def stationary_index(rng: np.random.Generator, k: int, t: int, block: int) -> IntArray:
+    """``k`` rows of ``t`` indices into the bars: blocks of consecutive bars from a uniform start,
+    each ending with a chance of ``1 / block`` at each bar (a mean length of ``block``)."""
+    at = np.arange(t)
+    new = rng.random((k, t)) < 1 / max(block, 1)
+    new[:, 0] = True
+    block_id = np.cumsum(new, axis=1) - 1
+    began = np.maximum.accumulate(np.where(new, at, 0), axis=1)
+    starts = rng.integers(0, t, size=(k, t))
+    return (np.take_along_axis(starts, block_id, axis=1) + at - began) % t
