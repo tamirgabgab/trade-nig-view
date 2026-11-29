@@ -379,3 +379,29 @@ test('B2: the results under the chart, the trades on it, by side and by month', 
   await page.reload(); // results are not kept: run again
   await expect(page.getByRole('region', { name: 'Results panel' })).toBeHidden();
 });
+
+test('B3: a position size saved with the strategy, and every cost of a fill', async ({ page }) => {
+  await page.getByRole('button', { name: 'Show strategy' }).click();
+  const tab = page.getByRole('region', { name: 'Strategy' });
+  await tab
+    .getByRole('combobox', { name: 'Strategy' })
+    .selectOption({ label: 'Example: MA 20/50 cross with the weekly trend' });
+  await tab.getByLabel('Position size').selectOption('equity');
+  const share = tab.getByRole('spinbutton', { name: '% of the equity' });
+  await share.fill('50');
+  await share.press('Enter');
+  await expect(tab).toContainText('Trades 50% of the equity.');
+  await tab.getByText('More costs').click();
+  const borrow = tab.getByRole('spinbutton', { name: 'Short borrow % a year' });
+  await borrow.fill('3');
+  await borrow.press('Enter');
+  const slippage = tab.getByRole('spinbutton', { name: 'Slippage, bps' });
+  await slippage.fill('5');
+  await slippage.press('Enter');
+  await tab.getByRole('button', { name: 'Run backtest' }).click();
+  await expect(tab).toContainText('each trade with 50% of the equity', { timeout: 30_000 });
+  await page.screenshot({ path: 'test-results/strategy-sizing.png' });
+  // A fixed risk needs a stop: this example has one (3 ATR), so it can be chosen.
+  await tab.getByLabel('Position size').selectOption('risk');
+  await expect(tab.getByRole('spinbutton', { name: '% of the equity at risk' })).toHaveValue('1');
+});

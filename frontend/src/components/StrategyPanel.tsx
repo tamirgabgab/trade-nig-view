@@ -25,6 +25,7 @@ import { StrategyBacktest } from './StrategyBacktest.tsx';
 import { emptySide, newRow, toStrategy } from './ruleDraft.ts';
 import { ResearchArea } from './ResearchArea.tsx';
 import { SavedResearch } from './SavedResearch.tsx';
+import { SizingEditor } from './SizingEditor.tsx';
 import { StrategyAssistant } from './StrategyAssistant.tsx';
 import { StrategyEditor } from './StrategyEditor.tsx';
 import { StrategyRules } from './StrategyRules.tsx';
@@ -361,6 +362,7 @@ export function StrategyPanel() {
                 />
               </div>
             )}
+            <SizingEditor strategy={strategy} onChange={edit} />
           </>
         )}
       </div>

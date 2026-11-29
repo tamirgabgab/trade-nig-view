@@ -1,4 +1,4 @@
-"""Golden model of the backtest engine (ADR 0037; sizing and the cost model of B3, ADR 0045),
+"""Golden model of the backtest engine (ADR 0037; sizing and the cost model of B3, ADR 0046),
 written from the rules, not from the engine.
 
 Plain Python over lists, one explicit phase after another per bar, state in a dict. Slow and

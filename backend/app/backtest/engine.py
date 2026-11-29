@@ -11,7 +11,7 @@ at its **close** right after the session end, before the mark. Both entries on o
 side; none takes the side just closed at that same price. Only next-open signals make reversal
 decisions and conflicts. The time stop counts whole bars held (a close entry from the next bar).
 
-**Size** (B3, ADR 0045; ``Sizing``, never more than the equity :math:`E`, flat when it enters):
+**Size** (B3, ADR 0046; ``Sizing``, never more than the equity :math:`E`, flat when it enters):
 ``equity`` :math:`M = E\,v/100`; ``money`` :math:`M = v`; ``units`` :math:`M = v\,p`; ``risk``
 :math:`M = E\,v/100 \cdot p/d` (:math:`d` the stop's distance: the stop loses :math:`v\%` of
 :math:`E`); ``volatility`` :math:`M = E\,v/100 / \sigma` (:math:`\sigma` the HAR forecast a year at

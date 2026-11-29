@@ -1,4 +1,4 @@
-"""The engine against its golden model (ADR 0037, 0045): every bar of the equity, every trade, every
+"""The engine against its golden model (ADR 0037, 0046): every bar of the equity, every trade, every
 decision count, on random signals, exits, sizing, costs (commission, slippage, borrow), whole units,
 caps, session flags and both decision modes."""
 

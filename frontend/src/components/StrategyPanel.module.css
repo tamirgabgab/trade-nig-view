@@ -215,3 +215,11 @@
 .explanation {
   white-space: pre-wrap;
 }
+
+/* The backtest's less common costs (B3). */
+.more summary {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+

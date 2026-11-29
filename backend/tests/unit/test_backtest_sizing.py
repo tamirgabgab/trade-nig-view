@@ -1,4 +1,4 @@
-"""B3: the engine's sizing and cost model (ADR 0045), every number by hand, two properties, and the
+"""B3: the engine's sizing and cost model (ADR 0046), every number by hand, two properties, and the
 causal inputs the sizing reads (the HAR forecast, the 99 % VaR)."""
 
 from __future__ import annotations

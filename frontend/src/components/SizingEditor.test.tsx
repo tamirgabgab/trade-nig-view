@@ -1,0 +1,70 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+
+import type { Strategy } from '../api/strategies.ts';
+import { emptySide, toStrategy } from './ruleDraft.ts';
+import { SizingEditor } from './SizingEditor.tsx';
+import { sizingText } from './strategyText.ts';
+
+const BASE: Strategy = { kind: 'python', profile: 'position', module: 'm', description: '' };
+const STOP = { on_opposite: true, atr_length: 14, stop: { kind: 'percent' as const, value: 5 } };
+
+describe('SizingEditor', () => {
+  it('sets a kind with its starting value, a value and a VaR cap', async () => {
+    const onChange = vi.fn();
+    const user = userEvent.setup();
+    const { rerender } = render(<SizingEditor strategy={BASE} onChange={onChange} />);
+    await user.selectOptions(screen.getByLabelText('Position size'), 'volatility');
+    expect(onChange).toHaveBeenLastCalledWith({
+      ...BASE,
+      sizing: { kind: 'volatility', value: 15, var_cap: null },
+    });
+    const sized: Strategy = { ...BASE, sizing: { kind: 'money', value: 10_000, var_cap: null } };
+    rerender(<SizingEditor strategy={sized} onChange={onChange} />);
+    const money = screen.getByRole('spinbutton', { name: 'Money' });
+    await user.clear(money);
+    await user.type(money, '25000{Enter}');
+    expect(onChange).toHaveBeenLastCalledWith({
+      ...sized,
+      sizing: { ...sized.sizing, value: 25_000 },
+    });
+    await user.click(screen.getByRole('checkbox', { name: 'Cap the one-bar 99% VaR' }));
+    expect(onChange).toHaveBeenLastCalledWith({
+      ...sized,
+      sizing: { ...sized.sizing, var_cap: 2 },
+    });
+  });
+
+  it('offers a fixed risk only with a stop', () => {
+    const { rerender } = render(<SizingEditor strategy={BASE} onChange={vi.fn()} />);
+    expect(
+      screen.getByRole('option', { name: /Fixed risk at the stop \(needs a stop\)/ }),
+    ).toBeDisabled();
+    rerender(<SizingEditor strategy={{ ...BASE, exits: STOP }} onChange={vi.fn()} />);
+    expect(screen.getByRole('option', { name: 'Fixed risk at the stop' })).toBeEnabled();
+  });
+});
+
+describe('sizingText', () => {
+  it('says how much each entry trades', () => {
+    expect(sizingText(undefined)).toBe('all of the equity');
+    expect(sizingText({ kind: 'equity', value: 25, var_cap: null })).toBe('25% of the equity');
+    expect(sizingText({ kind: 'risk', value: 1, var_cap: 2 })).toBe(
+      'the size that loses 1% of the equity at the stop, its one-bar 99% VaR at most 2% of the equity',
+    );
+  });
+});
+
+describe('toStrategy', () => {
+  it('keeps the sizing when the rules are edited', () => {
+    const sizing = { kind: 'units' as const, value: 30, var_cap: null };
+    const s = toStrategy(
+      { profile: 'position', description: '', sizing },
+      emptySide(),
+      emptySide(),
+      [],
+    );
+    expect(s.sizing).toEqual(sizing);
+  });
+});

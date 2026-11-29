@@ -1,4 +1,4 @@
-"""What the engine's sizing reads at each close (B3, ADR 0045): pure, causal, one value per bar.
+"""What the engine's sizing reads at each close (B3, ADR 0046): pure, causal, one value per bar.
 
 * ``har_volatility``: the HAR forecast (V1, ``app.analysis.volatility``) of the mean variance over
   the next ``H`` bars, refitted every ``REFIT`` bars on the pairs whose outcome is known by then

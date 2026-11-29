@@ -1,5 +1,5 @@
 """B1 properties of the engine: no lookahead, compounding, determinism, a strategy that never
-trades (ADR 0037; with B3's sizing and costs, ADR 0045)."""
+trades (ADR 0037; with B3's sizing and costs, ADR 0046)."""
 
 from __future__ import annotations
 
