@@ -57,8 +57,13 @@ def finish(client: TestClient, profile: str = "position", timeout: float = 240) 
 
 def test_families_defaults_and_no_run(client: TestClient) -> None:
     board = client.get(f"{URL}/position").json()
-    assert [f["id"] for f in board["families"]] == ["ma_trend", "channel_breakout", "rsi_pullback"]
-    assert [f["points"] for f in board["families"]] == [50, 66, 42]
+    assert [f["id"] for f in board["families"]] == [
+        "ma_trend",
+        "channel_breakout",
+        "rsi_pullback",
+        "forecast_position",
+    ]
+    assert [f["points"] for f in board["families"]] == [50, 66, 42, 20]
     assert board["defaults"]["symbols"][:4] == ["SPY", "QQQ", "IWM", "DIA"]
     assert board["defaults"]["settings"]["slippage_bps"] == 1
     assert board["defaults"]["settings"]["borrow_pct"] == 1
@@ -69,11 +74,16 @@ def test_families_defaults_and_no_run(client: TestClient) -> None:
     assert board["run"] is None
     assert board["saved"] == []
     board = client.get(f"{URL}/long_term").json()
-    assert len(board["families"]) == 4
+    assert len(board["families"]) == 5
     assert board["defaults"]["in_sample_years"] == 10
-    swing = client.get(f"{URL}/swing").json()
-    assert swing["families"] == []  # B7b
-    assert client.post(f"{URL}/swing/run", json=config(["SPY"])).status_code == 422
+    day = client.get(f"{URL}/day").json()
+    assert [f["id"] for f in day["families"]] == [
+        "opening_range_breakout",
+        "vwap_reversion",
+        "momentum_burst",
+        "forecast_day",
+    ]
+    assert day["defaults"]["settings"]["slippage_bps"] == 3
 
 
 #: A family with the opposite of the planted edge: long below the weekly SMA, short above.
@@ -117,11 +127,11 @@ def test_a_planted_edge_is_found_and_saves_as_v1_then_v2(client: TestClient) -> 
     assert started.json()["status"] == "running"
     run = finish(client, "long_term")["run"]
     assert run["status"] == "done", run["error"]
-    assert run["done"] == run["total"] == 6 * 8  # windows x (4 families x 2 sides)
+    assert run["done"] == run["total"] == 6 * 10  # windows x (5 families x 2 sides)
     assert run["holdout"] == "2006-10-30"
     assert run["skipped"] == {}
     rows = run["rows"]
-    assert len(rows) == 8
+    assert len(rows) == 10
     top = rows[0]
     assert top["rank"] == 1
     assert top["median_dsr"] >= CONFIDENT
@@ -232,7 +242,7 @@ def test_resume_walks_only_what_is_missing(
     walked.clear()
     client.post(f"{URL}/position/run", json={**body, "in_sample_years": 3})
     assert finish(client)["run"]["status"] == "done"
-    assert len(walked) == 6
+    assert len(walked) == 8  # 4 families x 2 sides
 
 
 def test_stop_then_busy_refusals(client: TestClient) -> None:
@@ -246,7 +256,7 @@ def test_stop_then_busy_refusals(client: TestClient) -> None:
     assert client.post(f"{URL}/position/stop").status_code == 204
     run = finish(client)["run"]
     assert run["status"] == "stopped"
-    assert len(run["rows"]) < 6
+    assert len(run["rows"]) < 8
     assert 0 < run["done"] < run["total"]  # its real progress
     # Ranked as it stands: every row deflated by the same, final count.
     assert len({s["trials"] for r in run["rows"] for s in r["symbols"]}) <= 1
