@@ -2,11 +2,13 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Fragment, useState } from 'react';
 
 import type { DraftRun } from '../api/assistant.ts';
+import type { Metrics } from '../api/backtest.ts';
 import { errorText } from '../api/client.ts';
 import { deleteIdea, type IdeaOut } from '../api/ideas.ts';
 import type { Strategy } from '../api/strategies.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
 import { ConfirmDialog } from './ConfirmDialog.tsx';
+import { trialsText } from './evaluationText.ts';
 import f from './ForecastPanel.module.css';
 import { MetricsTable } from './MetricsTable.tsx';
 import styles from './StrategyPanel.module.css';
@@ -15,14 +17,19 @@ import { StrategyRules } from './StrategyRules.tsx';
 /** Into the tab: the strategy, its name, the run (symbol, bars, dates) and what to tell the user. */
 export type UseIdea = (strategy: Strategy, name: string, run: DraftRun, note: string) => void;
 
+type Outcome = [title: string, results: { strategy: Metrics; buy_and_hold: Metrics }, when: string];
+
 /**
  * One idea of the Research area (C3, ADR 0043): its rules in words and as rules, why and its
  * risks, its results in sample (Claude saw them) and out of sample (never sent to Claude) against
- * buy-and-hold, the warnings, and how many ideas were tried for its goal on its symbol.
+ * buy-and-hold, the warnings, and how many ideas were tried for its goal on its symbol. A sweep's
+ * or a walk-forward's point (B4) shows its one run and the trials of its rules instead.
  */
 export function IdeaCard({ item, onUse }: { item: IdeaOut; onUse: UseIdea }) {
   const { idea, tried } = item;
   const { split: s, strategy, in_sample: inside, out_of_sample: outside } = idea;
+  const first = s?.first ?? idea.first ?? null;
+  const last = s?.last ?? idea.last ?? null;
   const client = useQueryClient();
   const [deleting, setDeleting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -37,26 +44,74 @@ export function IdeaCard({ item, onUse }: { item: IdeaOut; onUse: UseIdea }) {
     );
   };
   const take = (end: string, note: string) => {
-    if (strategy === null) return;
-    const run = { symbol: idea.symbol, interval: idea.interval, start: s.first, end };
-    onUse(strategy, idea.name, run, note);
+    if (strategy === null || first === null) return;
+    onUse(
+      strategy,
+      idea.name,
+      { symbol: idea.symbol, interval: idea.interval, start: first, end },
+      note,
+    );
   };
+  const query = (until: string | null) =>
+    strategy === null
+      ? null
+      : {
+          symbol: idea.symbol,
+          interval: idea.interval,
+          strategy,
+          settings: idea.settings, // the costs it was tested at (and its decision settings)
+          start: first,
+          until,
+        };
   /** The idea over its whole range, in the results panel, the split marked. */
   const results = () => {
-    if (strategy === null) return;
-    take(s.last, `Idea “${idea.name}”: its results are under the chart.`);
-    useStrategyStore.getState().showRun({
-      query: {
-        symbol: idea.symbol,
-        interval: idea.interval,
-        strategy,
-        settings: idea.settings, // the costs it was tested at (and its decision settings)
-        start: s.first,
-        until: s.last,
-      },
-      split: s.split,
+    const q = query(last);
+    if (q === null || last === null) return;
+    take(last, `Idea “${idea.name}”: its results are under the chart.`);
+    useStrategyStore.getState().showRun({ query: q, split: s?.split ?? null });
+  };
+  /** Each year chosen on the three before it (the first two numbers moved), in the panel. */
+  const walkForward = () => {
+    const q = query(last);
+    if (q === null) return;
+    useStrategyStore.getState().showWalk({
+      ...q,
+      axes: [],
+      metric: 'sharpe',
+      name: idea.name,
+      in_sample_years: 3,
+      out_of_sample_years: 1,
+      anchored: false,
     });
   };
+
+  const outcomes: Outcome[] = [];
+  if (inside !== null) {
+    outcomes.push(
+      s === null
+        ? [
+            'Whole range',
+            inside,
+            `${first ?? ''} to ${last ?? ''}, every point of the sweep ran on it`,
+          ]
+        : [
+            'In sample',
+            inside,
+            `${s.first} to ${s.in_sample_until} (${String(s.in_sample_bars)} bars), the results Claude saw`,
+          ],
+    );
+  }
+  if (outside !== null && s !== null) {
+    const how =
+      idea.source === 'walk_forward'
+        ? 'each window chose on the years before it'
+        : 'never sent to Claude';
+    outcomes.push([
+      'Out of sample',
+      outside,
+      `${s.split} to ${s.last} (${String(s.out_of_sample_bars)} bars), ${how}`,
+    ]);
+  }
 
   return (
     <section className={styles.answer} aria-label={`Idea: ${idea.name}`}>
@@ -64,9 +119,10 @@ export function IdeaCard({ item, onUse }: { item: IdeaOut; onUse: UseIdea }) {
         {idea.name}
       </h4>
       <p className={f.note}>
-        {idea.symbol}, {idea.interval} bars, {idea.settings.cost_pct}% a fill · {tried}{' '}
-        {tried === 1 ? 'idea' : 'ideas'} tried for this goal on {idea.symbol} (failed and deleted
-        ones too)
+        {idea.symbol}, {idea.interval} bars, {idea.settings.cost_pct}% a fill ·{' '}
+        {idea.source === 'claude'
+          ? `${String(tried)} ${tried === 1 ? 'idea' : 'ideas'} tried for this goal on ${idea.symbol} (failed and deleted ones too)`
+          : trialsText(idea.trials ?? 0, idea.deflated_sharpe, idea.symbol)}
       </p>
       <p dir="auto">{idea.summary}</p>
       <p dir="auto">{idea.why}</p>
@@ -80,27 +136,24 @@ export function IdeaCard({ item, onUse }: { item: IdeaOut; onUse: UseIdea }) {
           </ul>
         </>
       )}
-      {strategy === null || inside === null || outside === null ? (
+      {strategy === null || outcomes.length === 0 ? (
         <p className={styles.error} role="alert">
           Not tested: {idea.error ?? 'unknown error'}
         </p>
       ) : (
         <>
-          <StrategyRules strategy={strategy} />
-          {(
-            [
-              [
-                'In sample',
-                inside,
-                `${s.first} to ${s.in_sample_until} (${s.in_sample_bars} bars), the results Claude saw`,
-              ],
-              [
-                'Out of sample',
-                outside,
-                `${s.split} to ${s.last} (${s.out_of_sample_bars} bars), never sent to Claude`,
-              ],
-            ] as const
-          ).map(([title, o, when]) => (
+          {strategy.kind === 'rules' ? (
+            <StrategyRules strategy={strategy} />
+          ) : (
+            <p className={f.note}>
+              The Python file {strategy.module}.py, with{' '}
+              {Object.entries(strategy.params ?? {})
+                .map(([k, v]) => `${k} ${String(v)}`)
+                .join(', ') || 'its defaults'}
+              .
+            </p>
+          )}
+          {outcomes.map(([title, o, when]) => (
             <Fragment key={title}>
               <h4 className={styles.subheading}>
                 {title}: {when}
@@ -123,7 +176,7 @@ export function IdeaCard({ item, onUse }: { item: IdeaOut; onUse: UseIdea }) {
         </>
       )}
       <div className={styles.actions}>
-        {strategy !== null && (
+        {strategy !== null && first !== null && last !== null && (
           <>
             <button type="button" className={f.button} onClick={results}>
               Results
@@ -132,22 +185,27 @@ export function IdeaCard({ item, onUse }: { item: IdeaOut; onUse: UseIdea }) {
               type="button"
               className={f.button}
               onClick={() => {
-                take(s.last, `Idea “${idea.name}” in the tab: run the backtest.`);
+                take(last, `Idea “${idea.name}” in the tab: run the backtest.`);
               }}
             >
               Show on chart
             </button>
-            <button
-              type="button"
-              className={f.button}
-              onClick={() => {
-                take(
-                  s.in_sample_until,
-                  `Idea “${idea.name}” in sample only, to ${s.in_sample_until}: run the backtest, then Research.`,
-                );
-              }}
-            >
-              Research deeper (in sample)
+            {s !== null && (
+              <button
+                type="button"
+                className={f.button}
+                onClick={() => {
+                  take(
+                    s.in_sample_until,
+                    `Idea “${idea.name}” in sample only, to ${s.in_sample_until}: run the backtest, then Research.`,
+                  );
+                }}
+              >
+                Research deeper (in sample)
+              </button>
+            )}
+            <button type="button" className={f.button} onClick={walkForward}>
+              Walk-forward
             </button>
           </>
         )}

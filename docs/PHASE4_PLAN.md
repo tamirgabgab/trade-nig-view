@@ -184,6 +184,7 @@ own demo and approval:
   loss at the stop equals the chosen % (before slippage).
 
 ### B4 — Honest evaluation (L)
+✅ done 2026-11-29 (ADR 0047).
 - **A source of Ideas** (C3): walk-forward searches and parameter sweeps put their results in the Research area. The
   Deflated Sharpe uses the Ideas' count of variations tried; walk-forward replaces C3's simple 70/30 hold-out and
   formalises C2's luck check.
@@ -327,6 +328,22 @@ closes from the exchange calendar (B3), which removes B1's guess at the next ope
 9. Extend the golden model to the new rules (approved).
 10. Fixed-risk sizing without a stop is refused when the strategy is saved.
 11. Cash not invested earns nothing.
+
+## The user's answers before B4 (2026-11-29)
+1. An Evaluate section under the backtest; its results as new tabs of the results panel (Sweep, Walk-forward, Luck).
+   The point a sweep or a walk-forward chose is saved as an Idea, with its trial count.
+2. The user picks each number's range and step; a sweep has 400 points at most.
+3. The metric to choose by is the user's (Sharpe by default; net annual return, Calmar, net profit).
+4. Walk-forward windows roll: 3 years in sample, 1 out; anchored on request; the lengths editable.
+5. A persistent trial counter per set of rules and symbol, across sessions: sweep and walk-forward points, C2's
+   variations and C3's ideas (and every backtest) count.
+6. PBO by CSCV with 10 blocks.
+7. A bootstrap of the trades and of the returns, 1,000 draws each (the 5/50/95 % points and the share that lost).
+8. C3's 70/30 split stays; each idea card gets a Walk-forward button.
+9. "The same strategy" is its rules without the numbers; a Python file is identified by its name.
+10. A table by volatility tercile in C2's research.
+11. A walk-forward has 100 points at most and runs as one request with a "running" note; every point of every
+    window is counted.
 
 ## The user's answers before B2 (2026-11-28)
 1. The results in a panel under the chart, like a strategy tester (tabs Overview, Performance, Trades, Monthly).

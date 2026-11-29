@@ -22,6 +22,7 @@ import f from './ForecastPanel.module.css';
 import { NumberField } from './NumberField.tsx';
 import styles from './StrategyPanel.module.css';
 import { StrategyBacktest } from './StrategyBacktest.tsx';
+import { StrategyEvaluate } from './StrategyEvaluate.tsx';
 import { emptySide, newRow, toStrategy } from './ruleDraft.ts';
 import { ResearchArea } from './ResearchArea.tsx';
 import { SavedResearch } from './SavedResearch.tsx';
@@ -433,6 +434,7 @@ export function StrategyPanel() {
       )}
 
       {strategy !== undefined && <StrategyBacktest strategy={strategy} />}
+      {strategy !== undefined && <StrategyEvaluate strategy={strategy} />}
 
       {strategy !== undefined && (
         <div className={f.section}>

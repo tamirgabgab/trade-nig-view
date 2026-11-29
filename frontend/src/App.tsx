@@ -31,7 +31,9 @@ export function App() {
   const accent = useSettingsStore((s) => s.accent);
   const textScale = useSettingsStore((s) => s.textScale);
   const view = useUiStore((s) => s.view);
-  const results = useStrategyStore((s) => s.resultsOpen && s.run !== null);
+  const results = useStrategyStore(
+    (s) => s.resultsOpen && [s.run, s.sweep, s.walk, s.luck].some((x) => x !== null),
+  );
   // Before paint, so the chart (a child) reads the new tokens when it repaints.
   useLayoutEffect(() => {
     const root = document.documentElement;

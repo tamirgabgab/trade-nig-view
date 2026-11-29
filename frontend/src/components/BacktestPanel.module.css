@@ -123,3 +123,19 @@
 .down {
   background: color-mix(in srgb, var(--color-down) var(--shade), transparent);
 }
+
+.grid td {
+  min-width: 64px;
+  text-align: right;
+}
+
+.best {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+  font-weight: 600;
+}
+
+table.wide {
+  width: auto; /* over the shared table's 100% */
+  white-space: nowrap;
+}

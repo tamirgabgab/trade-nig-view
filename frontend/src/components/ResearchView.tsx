@@ -190,6 +190,36 @@ export function ResearchView({
         </tbody>
       </table>
 
+      {(r.volatility ?? []).length > 0 && (
+        <>
+          <h4 className={styles.subheading}>Volatility forecast when entering</h4>
+          <table className={f.table} aria-label="Volatility">
+            <thead>
+              <tr>
+                <th scope="col">Tercile</th>
+                <th scope="col">Trades</th>
+                <th scope="col">Avg trade</th>
+                <th scope="col">Of the bars</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(r.volatility ?? []).map((g) => (
+                <tr key={g.tercile}>
+                  <th scope="row">{g.tercile}</th>
+                  <td>{g.trades}</td>
+                  <td>{formatFraction(g.avg_return)}</td>
+                  <td>{formatFraction(g.share_of_bars)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className={f.note}>
+            The HAR forecast of the volatility at the bar each entry was decided on; the terciles
+            split the forecasts of the bars traded.
+          </p>
+        </>
+      )}
+
       <h4 className={styles.subheading}>Luck check</h4>
       {r.luck ? <LuckHistogram luck={r.luck} /> : <p className={f.note}>{r.luck_note}</p>}
 

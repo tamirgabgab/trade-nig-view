@@ -101,6 +101,17 @@ const RESULT: ResearchResult = {
       share_of_bars: 1,
     },
   ],
+  volatility: [
+    { tercile: 'low', trades: 4, win_rate: 1, avg_return: 0.05, pnl: 2000, share_of_bars: 0.34 },
+    {
+      tercile: 'high',
+      trades: 8,
+      win_rate: 0.25,
+      avg_return: -0.01,
+      pnl: 1000,
+      share_of_bars: 0.33,
+    },
+  ],
   luck: LUCK,
   luck_note: null,
   summary: 'From 2015-01-02 to 2024-12-31: the template summary.',
@@ -160,6 +171,14 @@ describe('StrategyResearch', () => {
     const watch = within(view).getByRole('table', { name: 'Watchlist' });
     expect(watch).toHaveTextContent('NVDANo cached 1D bars for NVDA');
     expect(within(view).getByRole('table', { name: 'Regimes' })).toHaveTextContent('reversion');
+    const terciles = within(within(view).getByRole('table', { name: 'Volatility' })).getAllByRole(
+      'row',
+    );
+    expect(terciles.map((r) => r.textContent)).toEqual([
+      'TercileTradesAvg tradeOf the bars',
+      'low45.00%34.00%',
+      'high8-1.00%33.00%',
+    ]);
     expect(within(view).getByRole('img')).toHaveAccessibleName(/beat 75% of them/);
 
     await user.selectOptions(within(view).getByLabelText('Effort'), 'low');

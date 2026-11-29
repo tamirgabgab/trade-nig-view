@@ -106,7 +106,14 @@ const BODY = {
 describe('BacktestPanel', () => {
   beforeEach(() => {
     useChartStore.setState({ symbol: 'NVDA', interval: '1D' });
-    useStrategyStore.setState({ run: { query: QUERY, split: '2021-01-04' }, resultsOpen: true });
+    useStrategyStore.setState({
+      run: { query: QUERY, split: '2021-01-04' },
+      resultsOpen: true,
+      resultsTab: 'overview', // the store keeps the tab last chosen
+      sweep: null,
+      walk: null,
+      luck: null,
+    });
     stubApi({ '/api/backtest': { body: BODY } });
   });
 

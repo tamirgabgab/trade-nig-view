@@ -1,27 +1,26 @@
-import { useState } from 'react';
-
 import { useBacktest, type BacktestTrade } from '../api/backtest.ts';
 import { isInterval } from '../api/bars.ts';
 import { errorText } from '../api/client.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { usePanelWidthStore } from '../store/panelWidthStore.ts';
-import { useStrategyStore } from '../store/strategyStore.ts';
+import { useStrategyStore, type ResultsTab } from '../store/strategyStore.ts';
 import styles from './BacktestPanel.module.css';
 import { EquityChart } from './EquityChart.tsx';
 import f from './ForecastPanel.module.css';
+import { LuckResults } from './LuckResults.tsx';
 import { MetricsTable } from './MetricsTable.tsx';
 import { MonthlyReturns } from './MonthlyReturns.tsx';
 import { ResizeHandle } from './ResizeHandle.tsx';
 import tabStyles from './SettingsDialog.module.css';
+import { SweepResults } from './SweepResults.tsx';
 import { TradeStatsTable } from './TradeStatsTable.tsx';
 import { TradesTable } from './TradesTable.tsx';
 import { costsText } from './strategyText.ts';
 import { useDisplayTimeZone } from './useDisplayTimeZone.ts';
+import { WalkResults } from './WalkResults.tsx';
 
-type Tab = 'overview' | 'performance' | 'trades' | 'monthly';
-
-const TABS: [Tab, string][] = [
+const RUN_TABS: [ResultsTab, string][] = [
   ['overview', 'Overview'],
   ['performance', 'Performance'],
   ['trades', 'Trades'],
@@ -35,20 +34,31 @@ const CHART_ROOM = 200;
 /**
  * The results of the last backtest under the chart (P4 B2), like a strategy tester: the equity
  * against buy-and-hold with the drawdowns, the metrics and the trades by side, every trade (one
- * scrolls the chart to it) and the monthly returns. It opens after each run; its height is
- * remembered.
+ * scrolls the chart to it) and the monthly returns; then the Evaluate section's last sweep,
+ * walk-forward and luck check (B4). It opens after each; its height is remembered.
  */
 export function BacktestPanel({ className }: { className?: string | undefined }) {
   const run = useStrategyStore((s) => s.run);
   const open = useStrategyStore((s) => s.resultsOpen);
-  const setOpen = useStrategyStore((s) => s.setResultsOpen);
+  const chosen = useStrategyStore((s) => s.resultsTab);
+  const sweep = useStrategyStore((s) => s.sweep);
+  const walk = useStrategyStore((s) => s.walk);
+  const luck = useStrategyStore((s) => s.luck);
+  const { setResultsOpen: setOpen, setResultsTab: setTab } = useStrategyStore.getState();
   const saved = usePanelWidthStore((s) => s.results);
   const height = Math.max(Math.min(saved, window.innerHeight - CHART_ROOM), CHROME + 120);
   const result = useBacktest(run?.query ?? null);
   const zone = useDisplayTimeZone();
-  const [tab, setTab] = useState<Tab>('overview');
-  if (!open || run === null) return null;
+  const tabs: [ResultsTab, string][] = [
+    ...(run === null ? [] : RUN_TABS),
+    ...(sweep === null ? [] : [['sweep', 'Sweep'] as [ResultsTab, string]]),
+    ...(walk === null ? [] : [['walk', 'Walk-forward'] as [ResultsTab, string]]),
+    ...(luck === null ? [] : [['luck', 'Luck'] as [ResultsTab, string]]),
+  ];
+  const tab = tabs.some(([id]) => id === chosen) ? chosen : tabs[0]?.[0];
+  if (!open || tab === undefined) return null;
   const data = result.data;
+  const evaluated = tab === 'sweep' ? sweep : tab === 'walk' ? walk : tab === 'luck' ? luck : null;
 
   /** The trade on the chart: the run's symbol and bars first, if the chart shows others. */
   const pick = (trade: BacktestTrade) => {
@@ -72,7 +82,7 @@ export function BacktestPanel({ className }: { className?: string | undefined })
       <ResizeHandle panel="results" edge="top" label="Resize the results panel" />
       <header className={styles.header}>
         <div className={styles.tabs} role="tablist" aria-label="Results">
-          {TABS.map(([id, name]) => (
+          {tabs.map(([id, name]) => (
             <button
               key={id}
               type="button"
@@ -90,9 +100,11 @@ export function BacktestPanel({ className }: { className?: string | undefined })
           ))}
         </div>
         <span className={styles.title}>
-          {data === undefined
-            ? run.query.symbol
-            : `${data.symbol} · ${data.interval} · ${String(data.bars)} bars · ${costsText(run.query.settings)}${run.split === null ? '' : ` · out of sample from ${run.split}`}`}
+          {evaluated !== null
+            ? `${evaluated.symbol} · ${costsText(evaluated.settings)}`
+            : run === null || data === undefined
+              ? (run?.query.symbol ?? '')
+              : `${data.symbol} · ${data.interval} · ${String(data.bars)} bars · ${costsText(run.query.settings)}${run.split === null ? '' : ` · out of sample from ${run.split}`}`}
         </span>
         <button
           type="button"
@@ -112,17 +124,24 @@ export function BacktestPanel({ className }: { className?: string | undefined })
         role="tabpanel"
         aria-labelledby={`results-tab-${tab}`}
       >
-        {result.isFetching && data === undefined && (
+        {tab === 'sweep' && sweep !== null && <SweepResults query={sweep} />}
+        {tab === 'walk' && walk !== null && (
+          <WalkResults query={walk} height={height - CHROME} zone={zone} />
+        )}
+        {tab === 'luck' && luck !== null && <LuckResults query={luck} />}
+        {evaluated === null && result.isFetching && data === undefined && (
           <p className={f.note} role="status">
             Running the backtest…
           </p>
         )}
-        {result.isError && (
+        {evaluated === null && result.isError && (
           <p className={styles.error} role="alert">
             {errorText(result.error)}
           </p>
         )}
-        {data !== undefined &&
+        {evaluated === null &&
+          run !== null &&
+          data !== undefined &&
           (tab === 'overview' ? (
             <EquityChart
               time={data.time}

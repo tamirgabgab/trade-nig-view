@@ -72,6 +72,7 @@ const IDEA: IdeaOut = {
     out_of_sample: { strategy: metrics(0.02), buy_and_hold: metrics(0.08) },
     warnings: ['Out of sample it trailed buy-and-hold (2.0% against 8.0% a year).'],
     model: 'claude-opus-5-5',
+    source: 'claude',
   },
 };
 
@@ -98,6 +99,35 @@ const USAGE = {
   cache_read_tokens: 0,
   cache_write_tokens: 0,
   cost_usd: 0.1,
+};
+
+const SWEPT: IdeaOut = {
+  ...IDEA,
+  id: 'i3',
+  tried: 1,
+  idea: {
+    ...IDEA.idea,
+    goal: 'Sweep of breakout length',
+    source: 'sweep',
+    split: null,
+    first: '2015-01-02',
+    last: '2024-12-31',
+    name: 'Breakout, swept',
+    summary: 'breakout length 30 (was 20)',
+    strategy: {
+      kind: 'python',
+      profile: 'position',
+      module: 'breakout',
+      params: { length: 30 },
+      description: '',
+    },
+    in_sample: { strategy: metrics(0.09), buy_and_hold: metrics(0.08) },
+    out_of_sample: null,
+    warnings: ['All 9 points ran on the same bars, none held out: run a walk-forward.'],
+    model: '',
+    trials: 9,
+    deflated_sharpe: 0.42,
+  },
 };
 
 describe('ResearchArea', () => {
@@ -206,6 +236,46 @@ describe('ResearchArea', () => {
       expect(posted).toHaveLength(1);
     });
     expect(posted[0]).toMatchObject({ base: null, count: 3 });
+  });
+
+  it("shows a sweep's point with its trials, and walks an idea forward", async () => {
+    stubApi({ '/api/ideas': () => jsonResponse([SWEPT, IDEA]) });
+    const user = userEvent.setup();
+    renderWithQuery(<ResearchArea onUse={vi.fn()} />);
+    const card = await screen.findByRole('region', { name: 'Idea: Breakout, swept' });
+    expect(card).toHaveTextContent(
+      'Deflated Sharpe 42.00% after 9 configurations of these rules tried on AAPL',
+    );
+    expect(card).toHaveTextContent('The Python file breakout.py, with length 30.');
+    expect(card).toHaveTextContent(
+      'Whole range: 2015-01-02 to 2024-12-31, every point of the sweep ran on it',
+    );
+    expect(
+      within(card).getByRole('table', { name: 'Breakout, swept: whole range' }),
+    ).toBeInTheDocument();
+    expect(within(card).queryByRole('button', { name: /Research deeper/ })).not.toBeInTheDocument();
+    await user.click(within(card).getByRole('button', { name: 'Results' }));
+    expect(useStrategyStore.getState().run).toMatchObject({
+      query: { start: '2015-01-02', until: '2024-12-31', strategy: SWEPT.idea.strategy },
+      split: null,
+    });
+    const claude = screen.getByRole('region', { name: 'Idea: RSI 10' });
+    await user.click(within(claude).getByRole('button', { name: 'Walk-forward' }));
+    expect(useStrategyStore.getState().walk).toEqual({
+      symbol: 'AAPL',
+      interval: '1D',
+      strategy: STRATEGY,
+      settings: IDEA.idea.settings,
+      start: '2015-01-02',
+      until: '2024-12-31',
+      axes: [],
+      metric: 'sharpe',
+      name: 'RSI 10',
+      in_sample_years: 3,
+      out_of_sample_years: 1,
+      anchored: false,
+    });
+    expect(useStrategyStore.getState().resultsTab).toBe('walk');
   });
 
   it('deletes an idea after asking, and lists the saved ones with Claude off', async () => {

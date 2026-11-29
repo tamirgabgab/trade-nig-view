@@ -405,3 +405,48 @@ test('B3: a position size saved with the strategy, and every cost of a fill', as
   await tab.getByLabel('Position size').selectOption('risk');
   await expect(tab.getByRole('spinbutton', { name: '% of the equity at risk' })).toHaveValue('1');
 });
+
+test('B4: a sweep, a walk-forward and the luck check, each point counted', async ({ page }) => {
+  test.setTimeout(180_000);
+  await page.getByRole('button', { name: 'Show strategy' }).click();
+  const tab = page.getByRole('region', { name: 'Strategy' });
+  await tab
+    .getByRole('combobox', { name: 'Strategy' })
+    .selectOption({ label: 'Example: MA 20/50 cross with the weekly trend' });
+  const evaluate = tab.getByRole('region', { name: 'Evaluate' });
+  await expect(evaluate.getByText(/^11 points\./)).toBeVisible({ timeout: 30_000 }); // SMA 10 to 30
+  await evaluate.getByRole('button', { name: 'Sweep' }).click();
+  const panel = page.getByRole('region', { name: 'Results panel' });
+  const grid = panel.getByRole('table', { name: 'Sweep' });
+  await expect(grid.locator('[aria-current="true"]')).toHaveCount(1, { timeout: 60_000 });
+  await expect(panel).toContainText('configurations of these rules tried on');
+  await expect(panel).toContainText('Saved as the idea');
+  await page.screenshot({ path: 'test-results/strategy-sweep.png' });
+
+  await evaluate.getByRole('button', { name: 'Walk-forward' }).click();
+  const windows = panel.getByRole('table', { name: 'Windows' });
+  await expect(windows.getByRole('row')).not.toHaveCount(1, { timeout: 60_000 });
+  await expect(panel.getByRole('img')).toHaveAccessibleName(/strategy ended at/);
+  await expect(panel).toContainText('Efficiency');
+  await page.screenshot({ path: 'test-results/strategy-walk-forward.png' });
+
+  await evaluate.getByRole('button', { name: 'Luck & skill' }).click();
+  await expect(panel.getByRole('table', { name: 'The trades redrawn' })).toContainText('Median', {
+    timeout: 30_000,
+  });
+  await expect(panel).toContainText('Probabilistic Sharpe');
+  await page.screenshot({ path: 'test-results/strategy-luck.png' });
+
+  // Both chosen points are ideas; one walks forward again from its card.
+  const swept = tab.getByRole('region', { name: /, swept$/ });
+  await expect(swept).toContainText('Whole range');
+  await expect(tab.getByRole('region', { name: /, walk-forward$/ })).toContainText('Out of sample');
+  await panel.getByRole('tab', { name: 'Sweep' }).click();
+  await expect(grid).toBeVisible(); // kept, not run again
+  await swept.getByRole('button', { name: 'Walk-forward' }).click();
+  await expect(panel.getByRole('tab', { name: 'Walk-forward' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(windows.getByRole('row')).not.toHaveCount(1, { timeout: 60_000 });
+});

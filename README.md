@@ -8,7 +8,8 @@ trading agent can plug in later.
 > started** ([docs/PHASE4_PLAN.md](docs/PHASE4_PLAN.md)): B0, the trader profiles, strategies and their signals; B1,
 > the backtest engine; C0, calendar rules and the rule editor; C1, a strategy described in words to Claude; C2, research in depth on a backtest; C3, the Research area with
 > Claude's ideas tested on a held-out 30 %; B2, the results under the chart and the trades on it;
-> B3, position sizing and the full cost model.
+> B3, position sizing and the full cost model; B4, honest evaluation (sweeps, walk-forward, the luck check and the
+> Deflated Sharpe over every variant tried).
 > - **Charting:** candles and other chart types, 35 indicators (each verified like a DUT against scalar golden
 >   models, TA-Lib and property tests incl. no lookahead), 20+ drawing tools (lines, Fib, channels, measuring and
 >   statistics tools, the trade plan, patterns, icons), market structure, compare, layouts, undo/redo, bar replay.
@@ -87,6 +88,7 @@ The screenshot uses the synthetic end-to-end fixtures; real data comes from Yaho
 | Research area and Ideas (Phase 4, C3; ADR 0043): a goal in your own words; Claude proposes 3 to 5 rules ideas from the results of the first 70 % of the bars only (never the symbol, the dates or the rest); each idea is tested on the last 30 % too, against buy-and-hold, with warnings when it fades; every idea is saved and counted by goal and symbol (failed and deleted ones too); show one on the chart or research it in sample | ✅ Done |
 | Backtest results (Phase 4, B2; ADR 0044): a panel under the chart after each run, like a strategy tester: the equity against buy-and-hold with both drawdowns (log scale on request, an idea's split marked), the metrics and the trades by side (all, long, short), every trade with the running net profit (a click scrolls the chart to it), and a monthly heat map; each trade on the chart as a green or red box with its return and entry and exit markers | ✅ Done |
 | Position sizing and costs (Phase 4, B3; ADR 0046): the size of each trade saved with the strategy (a share of the equity, fixed units or money, a fixed risk at the stop, a volatility target by the HAR forecast, an optional 99 % VaR cap; never more than the equity; whole shares for stocks and ETFs); every fill pays a commission (a %, a unit, a fill) and slippage (bps, or a share of the bar before's range), shorts pay a borrow; buy-and-hold pays the same; the Day profile closes at each NYSE session's own close (half days at 13:00); the metrics count from the capital | ✅ Done |
+| Honest evaluation (Phase 4, B4; ADR 0047): an Evaluate section under the backtest: a sweep of one or two numbers (a heat map, the best point's neighbours, the probability of backtest overfitting by CSCV), a walk-forward (rolling or anchored windows; each chooses its numbers on the years before it and trades the next; the windows stitched against buy-and-hold, the efficiency) and the luck check (the trades and the bars redrawn 1,000 times, the Probabilistic Sharpe); every configuration tried on the same rules and symbol is counted across sessions for the Deflated Sharpe; the chosen points become ideas, and each idea can walk forward; C2's research adds the trades by volatility tercile | ✅ Done |
 | Honest evaluation, portfolio, final models per profile (Phase 4, B4–B7), paper agent (Phase 5) | 🗺️ Roadmap |
 
 ## Quick start
