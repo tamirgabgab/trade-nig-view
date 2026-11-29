@@ -14,7 +14,7 @@ from app.analysis.gaps import Gap, find_gaps
 from app.indicators.catalog import CATALOG
 from app.models.bars import BarFrame
 from tests.golden.harness import check_no_lookahead
-from tests.golden.models import golden_pivots, golden_prev_hlc
+from tests.golden.models import golden_opening_range, golden_pivots, golden_prev_hlc
 from tests.golden.test_golden_structure import as_golden, golden_of
 from tests.property.test_bands_oscillators_properties import bars
 
@@ -148,3 +148,36 @@ def test_gap_fill_only_deepens_as_bars_arrive(frame: BarFrame, setting: tuple[fl
             else:
                 assert gap.fill_price is None or gap.bottom < gap.fill_price < gap.top
         previous = current
+
+
+@st.composite
+def session_bars(draw: st.DrawFn) -> BarFrame:
+    """``bars()`` as intraday bars: 1 to 60 minutes apart, the session a UTC day."""
+    frame = draw(bars())
+    steps = draw(
+        arrays(np.int64, len(frame), elements=st.sampled_from([60, 300, 900, 3600, 6 * 3600]))
+    )
+    time = 1_700_000_000 + np.cumsum(steps)
+    return replace(frame, time=time, session=time // 86_400)
+
+
+@settings(max_examples=60, deadline=None)
+@given(data=st.data(), frame=session_bars(), minutes=st.integers(1, 390))
+def test_opening_range_no_lookahead_and_golden(
+    data: st.DataObject, frame: BarFrame, minutes: int
+) -> None:
+    spec = CATALOG["opening_range"]
+    check_no_lookahead(spec, frame, {"minutes": minutes}, _ks(data, frame))
+    out = spec.run(frame, {"minutes": minutes})
+    assert frame.session is not None
+    want_high, want_low = golden_opening_range(
+        frame.time.tolist(),
+        frame.session.tolist(),
+        frame.high.tolist(),
+        frame.low.tolist(),
+        minutes,
+    )
+    np.testing.assert_array_equal(out["high"], want_high)
+    np.testing.assert_array_equal(out["low"], want_low)
+    known = ~np.isnan(out["high"])
+    assert (out["high"][known] >= out["low"][known]).all()

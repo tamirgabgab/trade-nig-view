@@ -40,7 +40,9 @@ def clean_frame(n: int = 600) -> BarFrame:
 #: Outputs that are all ``NaN`` while their switch is off (the defaults): RSI smoothing and bands.
 SWITCHED_OFF = {("rsi", "rsi_ma"), ("rsi", "bb_upper"), ("rsi", "bb_lower")}
 #: Warm-up depends on the data (first bar of the second period), declared 0: only "no earlier".
-DATA_DEPENDENT_WARMUP = {"prev_hlc"}
+DATA_DEPENDENT_WARMUP = {"prev_hlc", "opening_range"}
+#: Empty again at each session's start by design (the range's own bars: not known yet).
+SESSION_GAPS = {"opening_range"}
 
 
 @pytest.mark.parametrize("spec", SPECS, ids=lambda s: s.id)
@@ -97,7 +99,7 @@ def test_warmup_matches_the_nan_prefix(spec: IndicatorSpec, length: int) -> None
             assert valid.size == 0, o.name
             continue
         start = int(valid[0])
-        assert not np.isnan(values[start:]).any(), o.name
+        assert spec.id in SESSION_GAPS or not np.isnan(values[start:]).any(), o.name
         if spec.id in DATA_DEPENDENT_WARMUP:
             assert start >= warmup, o.name
             continue

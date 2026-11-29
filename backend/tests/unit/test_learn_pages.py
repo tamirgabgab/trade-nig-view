@@ -36,6 +36,7 @@ V2_PAGES: set[str] = {
     "mcginley",
     "moving-average",
     "obv",
+    "opening-range",
     "pivots",
     "previous-hlc",
     "rsi",
