@@ -451,3 +451,35 @@ test('B4: a sweep, a walk-forward and the luck check, each point counted', async
   );
   await expect(windows.getByRole('row')).not.toHaveCount(1, { timeout: 60_000 });
 });
+
+test('B5: the strategy over the watchlist, its portfolio and the screener', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.getByRole('button', { name: 'Show strategy' }).click();
+  const tab = page.getByRole('region', { name: 'Strategy' });
+  await tab
+    .getByRole('combobox', { name: 'Strategy' })
+    .selectOption({ label: 'Example: MA 20/50 cross with the weekly trend' });
+  const section = tab.getByRole('region', { name: 'Watchlist' });
+  await expect(section).toContainText('symbols. The bars come from the cache');
+  await section.getByRole('button', { name: 'Run on watchlist' }).click();
+  const panel = page.getByRole('region', { name: 'Results panel' });
+  const symbols = panel.getByRole('table', { name: 'Symbols' });
+  await expect(symbols.getByRole('row')).not.toHaveCount(1, { timeout: 60_000 });
+  await expect(symbols).toContainText('AAPL');
+  await page.screenshot({ path: 'test-results/strategy-watchlist.png' });
+
+  await panel.getByRole('tab', { name: 'Portfolio' }).click();
+  await expect(panel.getByRole('img')).toHaveAccessibleName(/strategy ended at/);
+  await panel.getByRole('button', { name: 'Risk parity' }).click();
+  await expect(panel).toContainText('volatility a year (by its HAR forecast');
+  await page.screenshot({ path: 'test-results/strategy-portfolio.png' });
+
+  await section.getByRole('button', { name: 'Screen' }).click();
+  const screener = panel.getByRole('table', { name: 'Screener' });
+  await expect(screener.getByRole('row')).not.toHaveCount(1, { timeout: 60_000 });
+  await expect(panel).toContainText('symbols pass the filters');
+  await page.screenshot({ path: 'test-results/strategy-screener.png' });
+  await screener.getByRole('button', { name: 'MSFT' }).click();
+  await expect(page.getByLabel('Price legend')).toContainText('Microsoft');
+  await expect(tab.getByRole('button', { name: 'Hide signals' })).toBeVisible();
+});

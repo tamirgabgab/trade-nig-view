@@ -2,6 +2,7 @@ import { create } from 'zustand';
 
 import { DEFAULT_COSTS, type BacktestQuery, type CostSettings } from '../api/backtest.ts';
 import type { SweepQuery, WalkQuery } from '../api/evaluate.ts';
+import type { ScreenQuery, WatchlistQuery } from '../api/watchlistRuns.ts';
 import type { ProfileId, Strategy } from '../api/strategies.ts';
 
 export type StrategySource = 'saved' | 'example' | 'python' | 'new' | 'claude';
@@ -34,7 +35,7 @@ export type RunSettings = CostSettings;
 
 /** The results panel's tabs: the backtest's (B2), then the Evaluate section's (B4). */
 export type ResultsTab = 'overview' | 'performance' | 'trades' | 'monthly' | Evaluation;
-export type Evaluation = 'sweep' | 'walk' | 'luck';
+export type Evaluation = 'sweep' | 'walk' | 'luck' | 'symbols' | 'portfolio' | 'screener';
 
 interface StrategyState {
   profile: ProfileId;
@@ -53,6 +54,9 @@ interface StrategyState {
   sweep: SweepQuery | null;
   walk: WalkQuery | null;
   luck: BacktestQuery | null;
+  /** The Watchlist section's last run and screen (B5). */
+  watchlistRun: WatchlistQuery | null;
+  screen: ScreenQuery | null;
   setProfile: (profile: ProfileId) => void;
   choose: (current: CurrentStrategy | null) => void;
   edit: (strategy: Strategy) => void;
@@ -68,9 +72,18 @@ interface StrategyState {
   showSweep: (query: SweepQuery) => void;
   showWalk: (query: WalkQuery) => void;
   showLuck: (query: BacktestQuery) => void;
+  showWatchlistRun: (query: WatchlistQuery) => void;
+  showScreen: (query: ScreenQuery) => void;
 }
 
-const EVALUATIONS: readonly ResultsTab[] = ['sweep', 'walk', 'luck'];
+const EVALUATIONS: readonly ResultsTab[] = [
+  'sweep',
+  'walk',
+  'luck',
+  'symbols',
+  'portfolio',
+  'screener',
+];
 
 /** The Strategy tab (P4 B0). Not saved: strategies themselves are saved on the backend. */
 export const useStrategyStore = create<StrategyState>()((set) => ({
@@ -85,6 +98,8 @@ export const useStrategyStore = create<StrategyState>()((set) => ({
   sweep: null,
   walk: null,
   luck: null,
+  watchlistRun: null,
+  screen: null,
   setProfile: (profile) => {
     set((s) => (s.profile === profile ? s : { profile, current: null, show: false }));
   },
@@ -127,5 +142,11 @@ export const useStrategyStore = create<StrategyState>()((set) => ({
   },
   showLuck: (luck) => {
     set({ luck, resultsOpen: true, resultsTab: 'luck' });
+  },
+  showWatchlistRun: (watchlistRun) => {
+    set({ watchlistRun, resultsOpen: true, resultsTab: 'symbols' });
+  },
+  showScreen: (screen) => {
+    set({ screen, resultsOpen: true, resultsTab: 'screener' });
   },
 }));

@@ -49,22 +49,25 @@ export const useNumbers = (strategy: Strategy) =>
       }),
   });
 
-/** One evaluation (null: not asked yet); a sweep or a walk-forward saves an idea. */
-function useEvaluation<T>(path: string, key: string, query: BacktestQuery | null) {
+/**
+ * One run of the Evaluate or Watchlist sections (null: not asked yet), once per query for the
+ * session (running again would save a sweep's or a walk-forward's idea again). `saves`: it saves
+ * an idea. The body is checked for `key`; the rest is the backend's.
+ */
+export function usePosted<T>(path: string, key: string, query: object | null, saves = false) {
   const client = useQueryClient();
   return useQuery({
-    queryKey: ['evaluate', path, query],
+    queryKey: ['posted', path, query],
     enabled: query !== null,
     staleTime: Infinity,
-    gcTime: Infinity, // run once: running again would save the idea again
+    gcTime: Infinity,
     retry: false,
     queryFn: () =>
-      apiPost(`/evaluate/${path}`, query, (body) => {
-        // The body, when it has `key` (the rest is the backend's).
-        if (!isRecord(body) || !(key in body)) throw new Error('Unexpected evaluation response');
+      apiPost(path, query, (body) => {
+        if (!isRecord(body) || !(key in body)) throw new Error('Unexpected response');
         return body as unknown as T;
       }).then((r) => {
-        if (path !== 'luck') void client.invalidateQueries({ queryKey: ['ideas'] });
+        if (saves) void client.invalidateQueries({ queryKey: ['ideas'] });
         return r;
       }),
   });
@@ -72,15 +75,15 @@ function useEvaluation<T>(path: string, key: string, query: BacktestQuery | null
 
 /** Seconds: every point on the run's bars. */
 export const useSweep = (query: SweepQuery | null) =>
-  useEvaluation<SweepResult>('sweep', 'cells', query);
+  usePosted<SweepResult>('/evaluate/sweep', 'cells', query, true);
 
 /** Seconds to a minute: every point in every window. */
 export const useWalkForward = (query: WalkQuery | null) =>
-  useEvaluation<WalkResult>('walk-forward', 'windows', query);
+  usePosted<WalkResult>('/evaluate/walk-forward', 'windows', query, true);
 
 /** A second or two: 1,000 draws of each kind. */
 export const useLuck = (query: BacktestQuery | null) =>
-  useEvaluation<LuckResult>('luck', 'by_bar', query);
+  usePosted<LuckResult>('/evaluate/luck', 'by_bar', query);
 
 /** The number of values from `min` by `step` to `max` (as the backend counts them). */
 export const axisCount = (a: Axis) => Math.floor((a.max - a.min) / a.step + 1e-9) + 1;
