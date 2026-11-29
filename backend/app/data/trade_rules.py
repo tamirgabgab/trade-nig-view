@@ -147,11 +147,12 @@ def windows(folder: Path = RECORDINGS) -> list[Window]:
     return out
 
 
-def names(folder: Path = RECORDINGS) -> dict[Key, str]:
-    """Alpaca's name of each (tape, condition), from its conditions list if it was recorded."""
+def names(folder: Path = RECORDINGS, kind: str = "trade") -> dict[Key, str]:
+    """Alpaca's name of each (tape, condition) of a trade or a quote (``kind``), from its
+    conditions list if it was recorded."""
     out: dict[Key, str] = {}
     for tape in "ABC":
-        path = folder / f"meta_conditions_trade_{tape}.json"
+        path = folder / f"meta_conditions_{kind}_{tape}.json"
         if not path.exists():
             continue
         body = _load(path)

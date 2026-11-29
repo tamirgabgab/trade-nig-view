@@ -1,6 +1,7 @@
 # Phase A — Market data from Alpaca (plan)
 
-- Status: **in progress.** A0 (ADR 0040) and A1 (ADR 0042) done 2026-11-28; A2 next.
+- Status: **in progress.** A0 (ADR 0040) and A1 (ADR 0042) done 2026-11-28; A2a (ADR 0052) and A4a (ADR 0045) done
+  2026-11-29; A2b in progress (stage 1, the measurement).
 - Rounds: A0 (gate) → A1 → A2 → A3 → A4. Sizes: A0 S, A1 M, A2 L, A3 L, A4 M.
 
 ## Goal
@@ -198,6 +199,15 @@ half day is cut at its early close. The user chose to drop the Yahoo-collected b
   no-splice cache rule, the resampled intervals over Alpaca's bases (counts, totals, no lookahead), from recordings.
 
 ### A2 — Trades, quotes and bars to the second (L)
+**Split 2026-11-28:** A2a, bars to the second (done, ADR 0052); A2b, quotes and the spread. **The user's choices for
+A2b (2026-11-29):** the spread in a separate pane under the chart (the time-weighted spread of each bar, in cents and
+bps), off by default and turned on by a button, so the first load stays as fast; A2b measures the spread and builds
+its table by time of day, and **A4b** connects it to the backtester (A2b leaves `app/backtest` alone: Day's costs
+change results, and Review 3 has open findings there); **measure first**, as in A2a: `record-alpaca.ps1` saves the
+quotes of the windows whose trades are recorded and `app.data.quote_rules` reports what a quote row is (the NBBO or one
+exchange's quote, the `bx != ax` share and a rebuilt NBBO), its conditions, crossed time, the trades within a cent of
+the bid and ask, the spread by time of day and the download per half hour. The days, symbols, depth and intervals of
+the line wait for those numbers.
 - `/v2/stocks/trades` on `sip` → base `1s` bars built by ChartLab from the trades that update OHLC by the SIP condition
   rules (the table in the ADR); intervals `1s`, `5s`, `10s`, `15s`, `30s`. A busy symbol has several hundred thousand
   trades a day, so seconds are **on demand, by day, for a limited number of recent days**, cached by day.
