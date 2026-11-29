@@ -505,10 +505,7 @@ def _model(row: RowOut, profile: ProfileId) -> RulesStrategy:
     family = next((f for f in families_of(profile) if f.id == row.family), None)
     if family is None or row.values is None:
         raise RowNotFoundError(f"{row.name} has no model to run")
-    for values, strategy in family.points(row.side):
-        if values == row.values:
-            return strategy
-    raise RowNotFoundError(f"{row.name}: its point is not in the family's grid any more")
+    return family.at(row.side, row.values)
 
 
 def with_holdout(
@@ -540,7 +537,7 @@ def _family_out(f: Family) -> FamilyOut:
         name=f.name,
         description=f.strategy.description,
         axes=[AxisOut(what=a.what, values=list(a.values)) for a in f.axes],
-        points=len(list(f.points("long"))),
+        points=math.prod(len(a.values) for a in f.axes),
     )
 
 

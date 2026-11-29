@@ -9,6 +9,7 @@ import {
   useLeaderboard,
   type LeaderboardConfig,
   type LeaderboardRow,
+  type LeaderboardRun,
   type ProfileId,
 } from '../api/leaderboard.ts';
 import { fetchStrategy } from '../api/strategies.ts';
@@ -338,8 +339,7 @@ function Board({ profile }: { profile: ProfileId }) {
   );
 }
 
-function Status({ run }: { run: NonNullable<ReturnType<typeof useLeaderboard>['data']>['run'] }) {
-  if (run === null) return null;
+function Status({ run }: { run: LeaderboardRun }) {
   const skipped = Object.entries(run.skipped);
   return (
     <>

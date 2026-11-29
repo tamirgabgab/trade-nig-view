@@ -11,7 +11,7 @@ Donchian window includes the bar itself.
 from __future__ import annotations
 
 import itertools
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
 
@@ -40,15 +40,18 @@ class Family:
     strategy: RulesStrategy
     axes: tuple[Axis, ...]
 
+    def at(self, side: Side, values: Sequence[float]) -> RulesStrategy:
+        """The strategy of ``side`` with the axes' numbers set to ``values``."""
+        s = variant(self.strategy, side)
+        for a, v in zip(self.axes, values, strict=True):
+            s = with_number(s, a.path, v, a.integer)
+        assert isinstance(s, RulesStrategy)  # noqa: S101 - with_number keeps the kind
+        return s
+
     def points(self, side: Side) -> Iterator[tuple[list[float], RulesStrategy]]:
         """Every point of the grid (the first axis outer) as the strategy of ``side``."""
-        base = variant(self.strategy, side)
         for values in itertools.product(*(a.values for a in self.axes)):
-            s = base
-            for a, v in zip(self.axes, values, strict=True):
-                s = with_number(s, a.path, v, a.integer)
-            assert isinstance(s, RulesStrategy)  # noqa: S101 - with_number keeps the kind
-            yield list(values), s
+            yield list(values), self.at(side, values)
 
 
 def variant(strategy: RulesStrategy, side: Side) -> RulesStrategy:

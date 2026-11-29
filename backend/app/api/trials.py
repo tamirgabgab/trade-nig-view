@@ -38,7 +38,7 @@ def record(
 ) -> Trials:
     """Add ``sharpes`` (configuration: annual Sharpe) to the trials of ``structure`` on
     ``symbol``; all the trials so far."""
-    name = hashlib.sha1(f"{structure}|{symbol}".encode()).hexdigest()  # noqa: S324 - a key
+    name = _name(structure, symbol)
     while True:  # another request saved meanwhile (it got through): read again
         found = store.get(name)
         revision, document = (0, {}) if found is None else found[:2]
@@ -48,17 +48,22 @@ def record(
             break
         except RevisionConflictError:
             continue
-    values = [float(v) for v in trials.values()]
+    return _trials(trials)
+
+
+def _name(structure: str, symbol: str) -> str:
+    return hashlib.sha1(f"{structure}|{symbol}".encode()).hexdigest()  # noqa: S324 - a key
+
+
+def _trials(trials: Mapping[str, object]) -> Trials:
+    values = [float(cast("float", v)) for v in trials.values()]
     return Trials(len(values), statistics.pvariance(values) if len(values) > 1 else 0.0)
 
 
 def counted(store: DocumentStore, structure: str, symbol: str) -> Trials:
     """The trials of ``structure`` on ``symbol`` so far (none: 0)."""
-    found = store.get(hashlib.sha1(f"{structure}|{symbol}".encode()).hexdigest())  # noqa: S324
-    values = [
-        float(v) for v in cast("dict[str, Any]", (found or (0, {}))[1].get("trials") or {}).values()
-    ]
-    return Trials(len(values), statistics.pvariance(values) if len(values) > 1 else 0.0)
+    found = store.get(_name(structure, symbol))
+    return _trials(cast("dict[str, Any]", (found or (0, {}))[1].get("trials") or {}))
 
 
 def params_of(strategy: Strategy, files: PythonStrategies) -> tuple[ParamSpec, ...]:
