@@ -6106,7 +6106,10 @@ export interface components {
              * @description Symbols with an out-of-sample result
              */
             scored: number;
-            /** Trades */
+            /**
+             * Trades
+             * @description Out-of-sample trades the strategy closed, over the symbols (a close at a window's end does not count)
+             */
             trades: number;
             /** Worst Drawdown */
             worst_drawdown: number | null;

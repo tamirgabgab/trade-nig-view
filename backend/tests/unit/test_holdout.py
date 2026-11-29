@@ -9,7 +9,8 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from app.backtest.holdout import split, warnings
+from app.backtest.engine import Trade
+from app.backtest.holdout import decided, split, warnings
 from app.backtest.metrics import Metrics
 from app.backtest.runs import TooFewBarsError
 
@@ -67,3 +68,12 @@ def test_the_warnings_from_the_numbers() -> None:
     assert warnings(_metrics(0.10), _metrics(0.08), huge) == [
         "Out of sample it trailed buy-and-hold (8.0% against beyond any number a year)."
     ]
+
+
+def test_a_close_at_a_windows_end_does_not_count_among_the_decided_trades() -> None:
+    def closed(reason: str) -> Trade:
+        return Trade(1, 0, 1.0, 1, 1.0, reason, 1, 0.0, 0.0, None, 0.0, 0.0)
+
+    reasons = ["exit", "end", "stop", "target", "time", "session", "ruin", "end", "reverse"]
+    assert decided([closed(r) for r in reasons]) == 7
+    assert decided([]) == 0

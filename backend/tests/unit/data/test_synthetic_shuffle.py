@@ -103,9 +103,11 @@ def test_the_order_is_never_the_identity() -> None:
         block_order(10, 10, 0)
 
 
-def golden(src: BarFrame, block: int, seed: int) -> tuple[FloatArray, ...]:
-    """The rebuild by a scalar loop, from the module's own order."""
-    pick = block_order(len(src) - 1, block, seed)
+def golden(src: BarFrame, block: int, seed: int, first: int = 1) -> tuple[FloatArray, ...]:
+    """The rebuild by a scalar loop, from the module's own order of the bars from ``first`` (the
+    ones before it in place)."""
+    moved = [first - 1 + int(k) for k in block_order(len(src) - first, block, seed)]
+    pick = [*range(1, first), *moved]
     o, h, lo, c, v = (
         [float(col[0])] for col in (src.open, src.high, src.low, src.close, src.volume)
     )
@@ -120,13 +122,16 @@ def golden(src: BarFrame, block: int, seed: int) -> tuple[FloatArray, ...]:
     return tuple(np.array(x) for x in (o, h, lo, c, v))
 
 
-@pytest.mark.parametrize(("block", "seed"), [(21, 0), (1, 1), (5, 2), (250, 3)])
-def test_the_rebuild_matches_the_golden_model(block: int, seed: int) -> None:
+@pytest.mark.parametrize(
+    ("block", "seed", "first"),
+    [(21, 0, 1), (1, 1, 1), (5, 2, 1), (250, 3, 1), (21, 4, 2), (21, 5, 400), (5, 6, 590)],
+)
+def test_the_rebuild_matches_the_golden_model(block: int, seed: int, first: int) -> None:
     src = source()
-    copy = shuffled(src, block, seed)
+    copy = shuffled(src, block, seed, first)
     for got, want in zip(
         (copy.open, copy.high, copy.low, copy.close, copy.volume),
-        golden(src, block, seed),
+        golden(src, block, seed, first),
         strict=True,
     ):
         np.testing.assert_allclose(got, want, rtol=1e-12)
@@ -148,6 +153,23 @@ def test_a_permutation_keeps_the_first_bar_the_dates_the_ratios_and_the_last_clo
     clean, report = validate_bars(copy)
     assert report.ok
     assert clean.equals(copy)
+
+
+def test_a_copy_from_a_first_bar_keeps_the_bars_before_it_and_the_return_after_it() -> None:
+    """V1a-2: the luck check shuffles the days a backtest traded only, after its real warm-up."""
+    src, first = source(), 400
+    copy = shuffled(src, 21, 4, first)
+    for column in ("open", "high", "low", "close", "volume"):  # rebuilt from their own ratios
+        np.testing.assert_allclose(
+            getattr(copy, column)[:first], getattr(src, column)[:first], rtol=1e-12
+        )
+    assert copy.close[-1] == pytest.approx(src.close[-1], rel=1e-12)  # the window's total return
+    mine = copy.close[first:] / copy.close[first - 1 : -1]
+    theirs = src.close[first:] / src.close[first - 1 : -1]
+    np.testing.assert_allclose(np.sort(mine), np.sort(theirs), rtol=1e-12)  # its days, reordered
+    assert not np.allclose(copy.close[first:], src.close[first:])
+    with pytest.raises(ValueError, match="one block"):
+        shuffled(src, 21, 4, len(src) - 21)  # 21 days after it: one block, nothing to shuffle
 
 
 def test_the_level_follows_the_sources_adjustment() -> None:

@@ -36,6 +36,7 @@ from app.models.bars import BarFrame, FloatArray, Interval
 from app.models.symbols import SymbolInfo
 
 from .engine import Settings, Trade
+from .holdout import decided
 from .market import YEAR_SECONDS
 from .metrics import Metrics, compute
 from .profiles import TraderProfile
@@ -50,8 +51,8 @@ JOIN_SLACK = 31 * 86_400
 MAX_WINDOWS = 200
 #: Histories longer than ``LONG`` bars (years of minute bars) are traded from ``WARM`` bars before
 #: each span instead of their first bar: the market's ATR and session flags have long converged,
-#: and building them over the whole history at every run would take hours. Daily histories (12,000
-#: bars at most) are never cut.
+#: and building them over the whole history at every run would take hours. A daily history is cut
+#: only past 20,000 days (an index since the 1920s).
 LONG = 20_000
 WARM = 5_000
 
@@ -118,6 +119,7 @@ class SymbolRun:
     bars_per_year: float
     first: date | None
     last: date | None
+    decided: int = 0  # its trades a minimum counts (``holdout.decided``)
 
 
 @dataclass(slots=True, eq=False)
@@ -286,6 +288,7 @@ def _finish(x: Listing, track: _Track, settings: Settings) -> SymbolRun:
         per_year,
         day_of(frame.time[b]),
         day_of(frame.time[e - 1]),
+        decided(track.trades),
     )
 
 

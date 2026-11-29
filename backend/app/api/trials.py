@@ -16,8 +16,8 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, cast
 
-from app.backtest.evaluation import bar_returns, deflated_sharpe, moments
-from app.backtest.metrics import Metrics
+from app.backtest.evaluation import deflated_sharpe, moments
+from app.backtest.metrics import Metrics, bar_returns
 from app.backtest.python_loader import PythonStrategies
 from app.backtest.research import structure_key
 from app.backtest.strategy import PythonStrategy, Strategy

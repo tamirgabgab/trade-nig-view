@@ -14636,7 +14636,8 @@
           },
           "trades": {
             "type": "integer",
-            "title": "Trades"
+            "title": "Trades",
+            "description": "Out-of-sample trades the strategy closed, over the symbols (a close at a window's end does not count)"
           },
           "worst_drawdown": {
             "anyOf": [

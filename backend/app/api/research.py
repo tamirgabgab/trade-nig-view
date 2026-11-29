@@ -16,6 +16,7 @@ from functools import partial
 from http import HTTPStatus
 from typing import TYPE_CHECKING, Annotated, Any, cast
 
+import numpy as np
 from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, Field
 
@@ -167,11 +168,15 @@ def _luck(
     daily = service.get_bars(
         ev.bars.symbol.symbol, Interval.D1, until=body.until, limit=HISTORY_LIMIT
     ).frame
+    # Only the days traded are shuffled: the warm-up before them stays (V1a-2), so every copy
+    # trades the same days' moves, in another order, from the same close.
+    begin = int(ev.bars.frame.time[start_of(ev.bars.frame, ev.interval, body.start)])
+    first = max(1, int(np.searchsorted(daily.time, begin)))
     context = ev.profile.context_for(ev.interval)
     returns: list[float] = []
     try:
         for seed in range(rs.COPIES):
-            bars = partial(resample, shuffled(daily, rs.BLOCK_DAYS, seed))
+            bars = partial(resample, shuffled(daily, rs.BLOCK_DAYS, seed, first))
             frame = bars(ev.interval)
             source = IndicatorSource(frame, ev.interval, bars, context, ev.bars.symbol)
             signals = signals_of(body.strategy, source, files)

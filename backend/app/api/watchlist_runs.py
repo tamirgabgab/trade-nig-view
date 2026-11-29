@@ -115,7 +115,12 @@ def _portfolio(
         for r in ran
     ]
     vols = (
-        [har_volatility(r.ev.bars.frame, r.traded.market.bars_per_year) for r in ran]
+        [  # a volatility sizing has it already (more symbols than the cache holds, V1a-5)
+            r.traded.market.vol
+            if r.traded.market.vol is not None
+            else har_volatility(r.ev.bars.frame, r.traded.market.bars_per_year)
+            for r in ran
+        ]
         if weighting == "risk_parity"
         else None
     )
