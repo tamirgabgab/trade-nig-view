@@ -25,6 +25,7 @@ V2_PAGES: set[str] = {
     "donchian-channels",
     "ema",
     "envelope",
+    "forecast-probability",
     "historical-volatility",
     "hma",
     "kama",
