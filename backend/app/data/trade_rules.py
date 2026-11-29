@@ -24,11 +24,10 @@ the official open at one price and time: one of them sets the open). Alpaca's up
 flags are an *alias* when each flip alone loses fields but flipping both fits as well: the data
 cannot tell the two conditions apart. An alias takes the values the other tape of its SIP plan
 decides for both codes (tapes A and B share the CTA's codes), shown as an exception in the
-verdict. Every mismatched minute is printed with its trades (and, for a volume
-gap, the trades of exactly that size), as are the trades Alpaca marks as updated (``u``) and any
-trade id repeated in a window. The pass criterion is fixed before the run: every checked
-regular-hours minute matches on all five fields, and no unresolved alias involves conditions that
-trade together in regular hours.
+verdict. Every mismatched minute is printed with its trades (and, for a volume gap, the trades of
+exactly that size), as are the trades Alpaca marks as updated (``u``). The pass criterion is fixed
+before the run: every checked regular-hours minute matches on all five fields, and no unresolved
+alias involves conditions that trade together in regular hours.
 """
 
 from __future__ import annotations
@@ -433,6 +432,7 @@ def misses(w: Window, rules: dict[Key, Rule]) -> list[list[str]]:
     mine = bars_from_trades([w.trades], 60, rules)
     by_time = dict(zip(mine.time.tolist(), range(len(mine)), strict=True))
     minute_of = w.trades.time_ns // NS // 60 * 60
+    per = _keys_per_minute(w)
     out: list[list[str]] = []
     for minute, ok in checks(w, rules).items():
         if all(ok.values()):
@@ -449,7 +449,7 @@ def misses(w: Window, rules: dict[Key, Rule]) -> list[list[str]]:
             if not ok[f]
         )
         clock = datetime.fromtimestamp(minute, NEW_YORK).strftime("%H:%M")
-        new = any(k not in rules for k in _keys_per_minute(w).get(minute, set()))
+        new = any(k not in rules for k in per.get(minute, set()))
         lines = [
             f"{w.name} {clock} NY ({'regular' if regular(minute) else 'extended'})"
             f"{' [a condition the fit never met]' if new else ''}: {diff}"
@@ -571,19 +571,6 @@ def _print_updates(ws: list[Window]) -> None:
         )
 
 
-def _print_duplicates(ws: list[Window]) -> None:
-    print("\ntrade ids repeated in a window (exchange, id):")
-    found = False
-    for w in ws:
-        counts = Counter(zip(w.exchanges, w.ids.tolist(), strict=True))
-        twice = [(key, n) for key, n in counts.items() if n > 1 and key[1] >= 0]
-        if twice:
-            found = True
-            print(f"  {w.name}: {len(twice)} ids, e.g. {twice[:5]}")
-    if not found:
-        print("  none")
-
-
 def main(argv: list[str] | None = None) -> int:
     folder = Path(argv[0]) if argv else RECORDINGS
     ws = windows(folder)
@@ -604,7 +591,6 @@ def main(argv: list[str] | None = None) -> int:
     _print_combos(seen, outside, rules)
     held, good, new = _print_windows(ws, train, rules)
     _print_updates(ws)
-    _print_duplicates(ws)
 
     shown = [lines for w in ws for lines in misses(w, rules)]
     print(f"\nmismatched minutes: {len(shown)}")
