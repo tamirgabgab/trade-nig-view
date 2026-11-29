@@ -31,7 +31,8 @@ def signals(bars, params, ind):
 - `params`: the values from the Strategy tab, checked against `SPEC`.
 - `ind(id, interval=None, **params)`: any indicator of the app (the same code the chart draws), as a dict of output
   arrays aligned to `bars`. With `interval` (one of the profile's context intervals, e.g. `"1W"` for Position), a value
-  arrives on the first bar after its context bar has closed.
+  arrives on the first bar of a later period than its context bar's: a week's on the next week's first day; a month's,
+  on weekly bars, on the first week that starts after the month (up to a week late, never early).
 - Return any of `long_entry`, `long_exit`, `short_entry`, `short_exit`, one boolean per bar. A missing key never fires.
 
 Rules:
