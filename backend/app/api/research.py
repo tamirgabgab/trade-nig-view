@@ -21,7 +21,7 @@ from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, Field
 
 from app.api import trials as tr
-from app.api.backtest import BacktestRequest, engine_settings, run_on
+from app.api.backtest import WholeHistoryRequest, engine_settings, run_on
 from app.api.deps import (
     get_bar_service,
     get_claude,
@@ -62,7 +62,7 @@ class ResearchNotFoundError(ChartLabError):
     code = "research_not_found"
 
 
-class ResearchRequest(BacktestRequest):
+class ResearchRequest(WholeHistoryRequest):
     symbols: list[Annotated[str, Field(min_length=1, max_length=20)]] = Field(
         default_factory=list[str],
         max_length=200,

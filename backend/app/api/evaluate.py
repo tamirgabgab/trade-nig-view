@@ -33,7 +33,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
 from app.api import trials as tr
-from app.api.backtest import BacktestRequest, engine_settings
+from app.api.backtest import WholeHistoryRequest, engine_settings
 from app.api.deps import get_bar_service, get_ideas, get_python_strategies, get_trials
 from app.api.ideas import Idea, IdeaOut, Outcome, Split, day_of, save, why
 from app.api.strategies import Evaluated, Times, bar_times, evaluate, signals_of
@@ -203,7 +203,7 @@ def _point_text(axes: Sequence[AxisOut], values: Sequence[float]) -> str:
 # --- Sweep ----------------------------------------------------------------------------------------
 
 
-class SweepRequest(BacktestRequest):
+class SweepRequest(WholeHistoryRequest):
     axes: list[Axis] = Field(min_length=1, max_length=2)
     metric: Metric = "sharpe"
     name: str = Field(default="Strategy", min_length=1, max_length=60, description="For its idea")
@@ -370,7 +370,7 @@ def sweep(
 # --- Walk-forward ---------------------------------------------------------------------------------
 
 
-class WalkRequest(BacktestRequest):
+class WalkRequest(WholeHistoryRequest):
     axes: list[Axis] = Field(
         default_factory=list[Axis],
         max_length=2,
@@ -667,7 +667,7 @@ class LuckResponse(BaseModel):
 
 @router.post("/evaluate/luck", response_model=LuckResponse)
 def luck(
-    body: BacktestRequest,
+    body: WholeHistoryRequest,
     service: Annotated[BarService, Depends(get_bar_service)],
     files: Annotated[PythonStrategies, Depends(get_python_strategies)],
     trials: Annotated[DocumentStore, Depends(get_trials)],

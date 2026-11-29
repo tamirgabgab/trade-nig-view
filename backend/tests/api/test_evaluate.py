@@ -111,6 +111,19 @@ def test_a_sweep_is_bounded(api: TestClient) -> None:
     assert status(axes=[{"path": LENGTH, "min": 10, "max": 20, "step": 5}]) == 200
 
 
+@pytest.mark.parametrize(
+    "path", ["/api/research/run", "/api/evaluate/sweep", "/api/evaluate/walk-forward",
+             "/api/evaluate/luck"],
+)  # fmt: skip
+def test_a_replay_cursor_is_refused_where_it_would_be_ignored(api: TestClient, path: str) -> None:
+    """V1a-9: these run on the whole history up to ``until``; only /backtest replays."""
+    axes = [{"path": LENGTH, "min": 10, "max": 20, "step": 5}]  # a sweep needs them
+    body = {"symbol": "AAPL", "strategy": SMA_CROSS, "axes": axes, "cursor": "2020-01-02"}
+    r = api.post(path, json=body)
+    assert r.status_code == 422
+    assert "use until" in r.text
+
+
 def _day_before(day: str) -> str:
     return str(date.fromisoformat(day) - timedelta(days=1))
 

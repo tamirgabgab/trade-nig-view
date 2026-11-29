@@ -11,10 +11,10 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 from datetime import date
-from typing import Annotated
+from typing import Annotated, Self
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from app.api import trials as tr
 from app.api.deps import get_bar_service, get_python_strategies, get_trials
@@ -79,6 +79,17 @@ class BacktestRequest(SignalsRequest):
         description="Replay (B6): the last bar shown, as /api/bars gives times: the run as if the "
         "data ended there (not counted among the trials)",
     )
+
+
+class WholeHistoryRequest(BacktestRequest):
+    """A run on the whole history up to ``until`` (a research, a sweep, a walk-forward, a luck
+    check): a replay's ``cursor`` is ``/backtest``'s, refused here rather than ignored (V1a-9)."""
+
+    @model_validator(mode="after")
+    def _no_cursor(self) -> Self:
+        if self.cursor is not None:
+            raise ValueError("cursor is for /backtest only: use until to end the bars here")
+        return self
 
 
 class TradeOut(BaseModel):
