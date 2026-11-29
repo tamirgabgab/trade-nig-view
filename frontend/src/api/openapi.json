@@ -631,6 +631,83 @@
         }
       }
     },
+    "/api/spread": {
+      "get": {
+        "tags": [
+          "spread"
+        ],
+        "summary": "Get Spread",
+        "description": "The spread of each ``interval`` bar (1s to 30s) from ``start`` to ``end``, from the SIP\nquotes (Alpaca); the parts not cached yet are downloaded first.",
+        "operationId": "get_spread_api_spread_get",
+        "parameters": [
+          {
+            "name": "symbol",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 20,
+              "title": "Symbol"
+            }
+          },
+          {
+            "name": "interval",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Interval"
+            }
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "UTC epoch seconds, inclusive",
+              "title": "Start"
+            },
+            "description": "UTC epoch seconds, inclusive"
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "UTC epoch seconds, inclusive",
+              "title": "End"
+            },
+            "description": "UTC epoch seconds, inclusive"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpreadResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/indicators": {
       "get": {
         "tags": [
@@ -16784,6 +16861,58 @@
           "p95"
         ],
         "title": "Spread"
+      },
+      "SpreadBar": {
+        "properties": {
+          "time": {
+            "type": "integer",
+            "title": "Time",
+            "description": "UTC epoch seconds of the bar start, as in /api/bars"
+          },
+          "cents": {
+            "type": "number",
+            "title": "Cents",
+            "description": "Time-weighted quoted spread, in cents at the chart's prices"
+          },
+          "bps": {
+            "type": "number",
+            "title": "Bps",
+            "description": "Time-weighted quoted spread over the mid, in basis points"
+          }
+        },
+        "type": "object",
+        "required": [
+          "time",
+          "cents",
+          "bps"
+        ],
+        "title": "SpreadBar"
+      },
+      "SpreadResponse": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "interval": {
+            "$ref": "#/components/schemas/Interval"
+          },
+          "bars": {
+            "items": {
+              "$ref": "#/components/schemas/SpreadBar"
+            },
+            "type": "array",
+            "title": "Bars",
+            "description": "The bars inside regular sessions that had a two-sided quote"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "interval",
+          "bars"
+        ],
+        "title": "SpreadResponse"
       },
       "StatsBlock": {
         "properties": {

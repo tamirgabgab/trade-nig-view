@@ -20,13 +20,18 @@ What ``scripts/alpaca-probe.ps1`` measured (2026-11-28), and what follows from i
   :math:`k = \\lfloor (t - open) / 3600 \\rfloor`; the session's last block may be half an hour
   long (15:30-16:00), as Yahoo's.
 * Pages hold at most 10,000 bars and are linked by ``next_page_token``; a 429 retries that page.
+
+Quotes (A2b, ADR 0054) are the NBBO; they share the token bucket with everything else, so the
+calls of the background spread table wait while the chart loads anything (``_foreground``).
 """
 
 from __future__ import annotations
 
+import threading
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator, Iterator
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from datetime import date, timedelta
 from itertools import repeat
 from typing import Any
@@ -36,12 +41,13 @@ import httpx2
 import numpy as np
 
 from app.data.providers.base import ProviderError, RateLimitedError
+from app.data.quotes import Quotes, SpreadSums, spread_sums
 from app.data.ratelimit import TokenBucket, retry_with_backoff
 from app.data.resample import aggregate
-from app.data.seconds import Partial, Trades, flags, merge, partial
+from app.data.seconds import NS, Partial, Trades, flags, merge, partial
 from app.data.sessions import local_wall_seconds
 from app.data.trading_calendar import calendar_for, nyse_hours
-from app.models.bars import SECONDS_PER_DAY, BarFrame, IntArray, Interval, date_to_ts
+from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, IntArray, Interval, date_to_ts
 from app.models.symbols import SymbolInfo
 
 BASE_URL = "https://data.alpaca.markets"
@@ -55,6 +61,9 @@ SLICE_S = 5 * 60
 a busy symbol's half hour is several pages, and the token bucket (the free plan's 200 calls a
 minute) lets a burst of ten through."""
 PARALLEL = 4
+QUOTE_SLICE_S = 60
+"""Quotes are asked in slices of this many seconds, ``PARALLEL`` at once (a minute of SPY at the
+open is four or five pages)."""
 EXTENDED_OPEN_S, EXTENDED_CLOSE_S = 4 * 3600, 20 * 3600
 """The extended hours, New York wall clock: 04:00 to 20:00."""
 TIMEFRAMES: dict[Interval, tuple[str, int]] = {
@@ -178,6 +187,8 @@ class AlpacaProvider:
         # Split factor per (symbol, session day) for trades, which come unadjusted. A split
         # announced later changes them: restart to re-read (A4 watches corporate actions).
         self._factors: dict[tuple[str, int], float] = {}
+        self._gate = threading.Condition()
+        self._loading = 0  # chart loads running: background calls wait for none
 
     def supports(self, symbol: SymbolInfo) -> bool:
         return False  # no daily bars from Alpaca
@@ -214,6 +225,12 @@ class AlpacaProvider:
             return self.fetch_seconds(
                 symbol, date_to_ts(start), date_to_ts(end) + SECONDS_PER_DAY - 1
             )
+        with self._foreground():
+            return self._fetch_bars(symbol, base, start, end, extended=extended)
+
+    def _fetch_bars(
+        self, symbol: SymbolInfo, base: Interval, start: date, end: date, *, extended: bool
+    ) -> BarFrame:
         timeframe, step = TIMEFRAMES[base]
         cut = self._clock() - SIP_DELAY_S
         first = date_to_ts(max(start, HISTORY_START))
@@ -251,11 +268,69 @@ class AlpacaProvider:
             return BarFrame.empty()
         starts = range(first, last + 1, SLICE_S)
         ends = [min(s + SLICE_S - 1, last) for s in starts]
-        with ThreadPoolExecutor(max_workers=min(PARALLEL, len(starts))) as pool:
+        with self._foreground(), ThreadPoolExecutor(min(PARALLEL, len(starts))) as pool:
             slices = list(pool.map(self._slice_partials, repeat(symbol), starts, ends))
-        frame = merge([p for parts in slices for p in parts], 1)
-        frame, _ = regular_hours(frame, 1, cut)
-        return self._split_adjusted(symbol, frame)
+            frame = merge([p for parts in slices for p in parts], 1)
+            frame, _ = regular_hours(frame, 1, cut)
+            return self._split_adjusted(symbol, frame)
+
+    def fetch_spread(self, symbol: SymbolInfo, start: int, end: int) -> SpreadSums:
+        """The spread sums (``app.data.quotes``) of every second of ``start..end`` (UTC epoch
+        seconds, inclusive, inside one regular session) that ended by the cut, at the prices of
+        the day (``day_factors`` brings :math:`Q` to the chart's prices).
+
+        One call takes the quote in force before ``start``; the range follows in slices of
+        ``QUOTE_SLICE_S`` seconds, ``PARALLEL`` at once, joined in time order and integrated as one
+        run, so each slice starts from the last quote of the one before.
+        """
+        last = min(end, int(self._clock() - SIP_DELAY_S) - 1)
+        if last < start:
+            return SpreadSums.empty()
+        starts = range(start, last + 1, QUOTE_SLICE_S)
+        ends = [min(s + QUOTE_SLICE_S - 1, last) for s in starts]
+        with self._foreground(), ThreadPoolExecutor(min(PARALLEL, len(starts))) as pool:
+            before = pool.submit(self.quote_before, symbol, start)
+            parts = list(pool.map(self.quotes, repeat(symbol), starts, ends))
+            run = Quotes.concat([before.result(), *parts])
+        return spread_sums(run, start * NS, (last + 1) * NS)
+
+    def quotes(
+        self, symbol: SymbolInfo, first: int, last: int, *, background: bool = False
+    ) -> Quotes:
+        """Every quote of ``first..last`` (whole seconds, inclusive)."""
+        params = {
+            "start": _rfc3339(first),
+            "end": _last_ns(last),
+            "limit": str(PAGE_LIMIT),
+            "feed": "sip",
+        }
+        pages = self._pages(_path(symbol, "quotes"), params, background=background)
+        return Quotes.concat([Quotes.from_rows(page.get("quotes") or []) for page in pages])
+
+    def quote_before(self, symbol: SymbolInfo, at: int, *, background: bool = False) -> Quotes:
+        """The quote in force at ``at`` (UTC epoch seconds): the last one before it since its UTC
+        day began (the pre-market included); none on a symbol not quoted since."""
+        params = {
+            "start": _rfc3339(at // SECONDS_PER_DAY * SECONDS_PER_DAY),
+            "end": _last_ns(at - 1),
+            "limit": "1",
+            "sort": "desc",
+            "feed": "sip",
+        }
+        payload = self._one(_path(symbol, "quotes"), params, background=background)
+        return Quotes.from_rows(payload.get("quotes") or [])
+
+    @contextmanager
+    def _foreground(self) -> Generator[None]:
+        """A chart load: the background calls wait until none runs."""
+        with self._gate:
+            self._loading += 1
+        try:
+            yield
+        finally:
+            with self._gate:
+                self._loading -= 1
+                self._gate.notify_all()
 
     def _slice_partials(self, symbol: SymbolInfo, first: int, last: int) -> list[Partial]:
         """The pages of trades of ``first..last`` (whole seconds), each reduced to 1s bars."""
@@ -278,8 +353,24 @@ class AlpacaProvider:
         """
         if len(frame) == 0:
             return frame
-        days = frame.time // SECONDS_PER_DAY
-        first, last = int(days[0]), int(days[-1])
+        factor = self.day_factors(symbol, frame.time // SECONDS_PER_DAY)
+        if np.all(factor == 1.0):
+            return frame
+        return BarFrame(
+            frame.time,
+            frame.open / factor,
+            frame.high / factor,
+            frame.low / factor,
+            frame.close / factor,
+            frame.adj_close / factor,
+            frame.volume * factor,
+        )
+
+    def day_factors(self, symbol: SymbolInfo, days: IntArray) -> FloatArray:
+        """:math:`F_d` of each UTC session day (1 on a day without bars), read once a day."""
+        if not len(days):
+            return np.ones(0)
+        first, last = int(days.min()), int(days.max())
         missing = [d for d in range(first, last + 1) if (symbol.symbol, d) not in self._factors]
         if missing:
             volumes: dict[str, dict[int, float]] = {}
@@ -304,36 +395,38 @@ class AlpacaProvider:
             for d in missing:
                 raw, split = volumes["raw"].get(d, 0.0), volumes["split"].get(d, 0.0)
                 self._factors[(symbol.symbol, d)] = split / raw if raw > 0 and split > 0 else 1.0
-        factor = np.array([self._factors[(symbol.symbol, int(d))] for d in days])
-        if np.all(factor == 1.0):
-            return frame
-        return BarFrame(
-            frame.time,
-            frame.open / factor,
-            frame.high / factor,
-            frame.low / factor,
-            frame.close / factor,
-            frame.adj_close / factor,
-            frame.volume * factor,
-        )
+        return np.array([self._factors[(symbol.symbol, int(d))] for d in days])
 
-    def _pages(self, path: str, params: dict[str, str]) -> Iterator[dict[str, Any]]:
+    def _pages(
+        self, path: str, params: dict[str, str], *, background: bool = False
+    ) -> Iterator[dict[str, Any]]:
         """Every page of a request, following ``next_page_token``; a 429 retries that page."""
         params = dict(params)
         while True:
-            payload = retry_with_backoff(
-                lambda p=dict(params): self._get(path, p),
-                retry_on=(RateLimitedError,),
-                attempts=4,
-                sleep=self._sleep,
-            )
+            payload = self._one(path, params, background=background)
             yield payload
             token = payload.get("next_page_token")
             if not token:
                 return
             params["page_token"] = str(token)
 
-    def _get(self, path: str, params: dict[str, str]) -> dict[str, Any]:
+    def _one(
+        self, path: str, params: dict[str, str], *, background: bool = False
+    ) -> dict[str, Any]:
+        """One page; a 429 retries it."""
+        return retry_with_backoff(
+            lambda p=dict(params): self._get(path, p, background=background),
+            retry_on=(RateLimitedError,),
+            attempts=4,
+            sleep=self._sleep,
+        )
+
+    def _get(
+        self, path: str, params: dict[str, str], *, background: bool = False
+    ) -> dict[str, Any]:
+        if background:
+            with self._gate:
+                self._gate.wait_for(lambda: self._loading == 0)
         self._bucket.acquire()
         try:
             response = self._client.get(path, params=params, headers=self._headers)
@@ -365,6 +458,11 @@ def _path(symbol: SymbolInfo, what: str) -> str:
 
 def _rfc3339(ts: int) -> str:
     return f"{np.datetime64(ts, 's')}Z"
+
+
+def _last_ns(ts: int) -> str:
+    """The last nanosecond of the second ``ts``: a range's inclusive end."""
+    return f"{np.datetime64(ts, 's')}.999999999Z"
 
 
 def error_text(response: httpx2.Response) -> str:

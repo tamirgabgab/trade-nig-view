@@ -4,6 +4,7 @@ recordings stay on the user's machine, ``test_alpaca_recordings.py``)."""
 from __future__ import annotations
 
 import logging
+import threading
 from collections.abc import Callable
 from datetime import UTC, date, datetime
 
@@ -19,6 +20,7 @@ from app.data.providers.alpaca import (
     regular_hours,
 )
 from app.data.providers.base import ProviderError, RateLimitedError
+from app.data.quotes import spread_bars
 from app.data.ratelimit import TokenBucket
 from app.models.bars import Interval
 from app.models.symbols import SymbolInfo
@@ -445,6 +447,94 @@ def test_seconds_are_split_adjusted_once_per_day() -> None:
     assert sorted(r.url.params.get("adjustment", "") for r in seen) == ["", "raw", "split"]
     p.fetch_seconds(AAPL, utc("2026-11-24T15:00:00"), utc("2026-11-24T15:00:59"))
     assert len(seen) == 4  # the day's factor is kept: only the trades are asked again
+
+
+def quote(t: str, bid: float, ask: float) -> dict[str, object]:
+    return {"t": f"{t}Z", "bx": "P", "bp": bid, "bs": 1, "ax": "Q", "ap": ask, "as": 1,
+            "c": ["R"], "z": "C"}  # fmt: skip
+
+
+def quote_server(rows: list[dict[str, object]]) -> tuple[Handler, list[httpx2.Request]]:
+    """Serves the quotes from start to end (``sort=desc``: the newest ``limit`` of them)."""
+    seen: list[httpx2.Request] = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        seen.append(request)
+        params = request.url.params
+        lo, hi = params["start"].rstrip("Z"), params["end"].rstrip("Z")
+        mine = [q for q in rows if lo <= str(q["t"]).rstrip("Z") <= hi]
+        if params.get("sort") == "desc":
+            mine = mine[::-1][: int(params["limit"])]
+        return httpx2.Response(200, json={"quotes": mine, "next_page_token": None})
+
+    return handler, seen
+
+
+SPREAD_QUOTES = [
+    quote("2026-11-24T14:59:59.5", 99.99, 100.01),  # in force at 15:00: 2 c
+    quote("2026-11-24T15:00:30", 99.98, 100.02),  # 4 c
+    quote("2026-11-24T15:01:30", 99.99, 100.01),  # 2 c
+]
+
+
+def test_the_spread_starts_from_the_quote_in_force_and_runs_across_slices() -> None:
+    handler, seen = quote_server(SPREAD_QUOTES)
+    start = utc("2026-11-24T15:00:00")
+    sums = provider(handler).fetch_spread(AAPL, start, start + 119)
+    _, cents, bps = spread_bars(sums, 30)
+    np.testing.assert_allclose(cents, [2.0, 4.0, 4.0, 2.0])
+    np.testing.assert_allclose(bps, [2.0, 4.0, 4.0, 2.0], rtol=1e-3)
+    asked = [r.url.params for r in seen if r.url.path == "/v2/stocks/AAPL/quotes"]
+    [before] = [a for a in asked if a.get("sort") == "desc"]
+    assert (before["start"], before["end"], before["limit"]) == (
+        "2026-11-24T00:00:00Z", "2026-11-24T14:59:59.999999999Z", "1"
+    )  # fmt: skip
+    slices = sorted((a["start"], a["end"]) for a in asked if "sort" not in a)
+    assert slices == [
+        ("2026-11-24T15:00:00Z", "2026-11-24T15:00:59.999999999Z"),
+        ("2026-11-24T15:01:00Z", "2026-11-24T15:01:59.999999999Z"),
+    ]
+    assert {a["feed"] for a in asked} == {"sip"}
+
+
+def test_the_spread_stops_at_the_cut() -> None:
+    handler, _ = quote_server(SPREAD_QUOTES)
+    start = utc("2026-11-24T15:00:00")
+    p = provider(handler, now=utc("2026-11-24T15:17:30"))  # cut 15:01:30
+    sums = p.fetch_spread(AAPL, start, start + 119)
+    assert int(sums.second[-1]) == utc("2026-11-24T15:01:29")
+    np.testing.assert_allclose(spread_bars(sums, 30)[1], [2.0, 4.0, 4.0])
+
+
+def test_background_calls_wait_while_the_chart_loads() -> None:
+    entered, release = threading.Event(), threading.Event()
+    order: list[str] = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        if request.url.path.endswith("/quotes"):
+            order.append("background")
+            return httpx2.Response(200, json={"quotes": []})
+        order.append("chart")
+        entered.set()
+        release.wait(5)
+        return httpx2.Response(200, json={"bars": [], "next_page_token": None})
+
+    p = provider(handler)
+    day = date(2026, 11, 24)
+    chart = threading.Thread(target=p.fetch_intraday, args=(AAPL, Interval.MIN1, day, day))
+    chart.start()
+    assert entered.wait(5)
+    background = threading.Thread(
+        target=p.quote_before, args=(AAPL, utc("2026-11-24T15:00:00")), kwargs={"background": True}
+    )
+    background.start()
+    background.join(0.2)
+    assert background.is_alive()
+    assert order == ["chart"]
+    release.set()
+    chart.join(5)
+    background.join(5)
+    assert order == ["chart", "background"]
 
 
 def test_1s_is_served_for_us_stocks_only() -> None:
