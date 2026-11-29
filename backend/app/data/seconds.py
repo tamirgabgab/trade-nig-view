@@ -42,7 +42,7 @@ Rule = tuple[bool, bool]
 UNSEEN: Rule = (False, True)
 """A condition the rules do not know: kept out of the price, counted in the volume."""
 RULES: dict[tuple[str, str], Rule] = {}
-"""Learned per (tape, condition) by ``app.data.trade_rules`` from Alpaca's 1m bars (ADR 0043).
+"""Learned per (tape, condition) by ``app.data.trade_rules`` from Alpaca's 1m bars (A2a).
 Empty until the user's recordings have been read: every condition is then UNSEEN."""
 
 

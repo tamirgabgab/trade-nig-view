@@ -4,9 +4,9 @@
     on this machine. The folder is gitignored: the repository is public and holds only hand-made
     payloads of the same shape (ADR 0040). The backend's tests read these recordings when they are
     present and skip them otherwise. Refuses to save anything if a key appears in a response.
-    A2a: also three-minute windows of SIP trades on each tape (read by
-    'uv run python -m app.data.trade_rules'), whether trades take adjustment=split, and how long
-    one whole AAPL session of trades takes to page through.
+    A2a: also SIP trades (read by 'uv run python -m app.data.trade_rules'): three-minute windows
+    on each tape that the rules are fitted on, and the trades they are only checked on (AAPL's whole
+    session, timed, and an hour of SPY and of BRK.B); and whether trades take adjustment=split.
 .EXAMPLE
     .\scripts\record-alpaca.ps1
 #>
@@ -71,6 +71,10 @@ function Save-TradePages([string]$Symbol, [string]$Day, [string]$Label, [string]
     do {
         $path = if ($token) { $base + '&page_token=' + [Uri]::EscapeDataString($token) } else { $base }
         $res = Invoke-AlpacaData $path
+        for ($try = 1; $res.Code -eq 429 -and $try -lt 5; $try++) {
+            Start-Sleep -Seconds 15  # 200 calls a minute: let the limit refill
+            $res = Invoke-AlpacaData $path
+        }
         Assert-NoAlpacaKeys $res.Content
         if ($res.Code -ne 200) { Write-Host "trades ${Symbol} ${Day} ${Label}: HTTP $($res.Code) $($res.Error)"; return }
         $n++
@@ -87,6 +91,8 @@ foreach ($symbol in 'AAPL', 'SPY', 'BRK.B') {
     Save-TradePages $symbol '2026-11-24' 'close' '20:58:00' '21:00:59.999'
 }
 Save-TradePages 'AAPL' '2026-11-27' 'halfclose' '17:58:00' '18:00:59.999'
+# Checked only: an hour of the other two tapes (10:00-11:00 New York).
+foreach ($symbol in 'SPY', 'BRK.B') { Save-TradePages $symbol '2026-11-24' 'hour' '15:00:00' '15:59:59.999' }
 
 # Alpaca's own list of conditions, if the data host serves it (not every plan does).
 foreach ($tape in 'A', 'B', 'C') {
@@ -103,7 +109,7 @@ foreach ($adj in '', '&adjustment=split') {
     Write-Host "NVDA trade on 2024-06-07 ($(if ($adj) { 'split' } else { 'raw' })): HTTP $($res.Code) first price $first"
 }
 
-# How long does one whole AAPL session of trades take? Counted, not saved.
+# How long does one whole AAPL session of trades take? Saved too: the rules are checked on it.
 $clock = [Diagnostics.Stopwatch]::StartNew()
 $base = '/v2/stocks/AAPL/trades?feed=sip&limit=10000&start=2026-11-24T14:30:00Z&end=2026-11-24T20:59:59.999Z'
 $token = ''
@@ -120,7 +126,9 @@ do {
             Start-Sleep -Seconds 15  # 200 calls a minute: let the limit refill
         }
     }
+    Assert-NoAlpacaKeys $r.Content
     $pages++
+    [IO.File]::WriteAllText((Join-Path $dir "trades_AAPL_2026-11-24_session_p$pages.json"), [string]$r.Content)
     $trades += ([regex]::Matches($r.Content, '"t":')).Count
     $m = [regex]::Match($r.Content, '"next_page_token":"([^"]+)"')
     $token = if ($m.Success) { $m.Groups[1].Value } else { '' }
