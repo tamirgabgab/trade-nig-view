@@ -12,6 +12,7 @@ from app.indicators.catalog import CATALOG
 from app.indicators.ma import MA_TYPES
 from app.models.bars import BarFrame, FloatArray
 from tests.golden.harness import check_no_lookahead
+from tests.golden.models import golden_donchian
 
 ALL_TYPES = sorted(MA_TYPES)
 
@@ -52,6 +53,7 @@ PARAMS: dict[str, dict[str, object]] = {
     "macd": {"fast_length": 3, "slow_length": 7, "signal_length": 4},
     "stoch": {"k_length": 5, "k_smoothing": 2, "d_smoothing": 3},
     "atr": {"length": 4},
+    "donchian": {"length": 5},
     "obv": {},
     "vwap": {"source": "hlc3"},
     "vol_sma": {"length": 3},
@@ -171,3 +173,20 @@ def test_macd_histogram_is_macd_minus_signal(frame: BarFrame, osc: str) -> None:
     params = {"fast_length": 3, "slow_length": 6, "signal_length": 3, "osc_ma_type": osc}
     out = CATALOG["macd"].run(frame, params)
     np.testing.assert_array_equal(out["hist"], out["macd"] - out["signal"])
+
+
+@settings(max_examples=60, deadline=None)
+@given(frame=bars(), length=st.integers(1, 30))
+def test_donchian_contains_the_window_and_matches_golden(frame: BarFrame, length: int) -> None:
+    """The channel holds every high and low of its window, touches one of each, and is the golden
+    model's on every bar."""
+    out = CATALOG["donchian"].run(frame, {"length": length})
+    upper, basis, lower = golden_donchian(frame.high.tolist(), frame.low.tolist(), length)
+    np.testing.assert_array_equal(out["upper"], upper)
+    np.testing.assert_array_equal(out["lower"], lower)
+    np.testing.assert_allclose(out["basis"], basis, rtol=1e-12, atol=1e-12)
+    for t in range(length - 1, len(frame)):
+        window = slice(t - length + 1, t + 1)
+        assert out["upper"][t] == frame.high[window].max() >= frame.close[t]
+        assert out["lower"][t] == frame.low[window].min() <= frame.close[t]
+        assert out["lower"][t] <= out["basis"][t] <= out["upper"][t]

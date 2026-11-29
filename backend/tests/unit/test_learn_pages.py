@@ -22,6 +22,7 @@ V2_PAGES: set[str] = {
     "atr",
     "bollinger-bands",
     "dema",
+    "donchian-channels",
     "ema",
     "envelope",
     "historical-volatility",
