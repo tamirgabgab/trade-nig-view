@@ -136,7 +136,8 @@ class ResearchResult(BaseModel):
     years: list[YearRow]
     costs: list[CostRow]
     break_even_cost_pct: float | None = Field(
-        description="Per fill, % where the profit is gone; 0: not profitable even without costs; "
+        description="Per fill, % where the profit is gone; 0: not profitable even without "
+        "commission (the run's other costs kept); "
         "null: still profitable at the highest cost tried"
     )
     variations: list[VariantRow]
@@ -471,8 +472,12 @@ def summary(r: ResearchResult, cost_pct: float, others: bool = False) -> str:
     top = r.costs[-1].cost_pct if r.costs else cost_pct
     if r.break_even_cost_pct is None:
         out.append(f"It stayed profitable up to {top:g}% a fill, the highest cost tried.")
-    elif r.break_even_cost_pct == 0:
-        out.append("It was not profitable even without costs.")
+    elif r.break_even_cost_pct == 0:  # the sweep moves only the commission (V1a-10)
+        out.append(
+            "It was not profitable even without commission (the other costs kept)."
+            if others
+            else "It was not profitable even without costs."
+        )
     else:
         out.append(f"Its profit was gone at about {r.break_even_cost_pct:.3f}% a fill.")
     if r.variations:

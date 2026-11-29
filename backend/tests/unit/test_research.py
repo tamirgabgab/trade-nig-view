@@ -277,6 +277,10 @@ def test_the_summary_says_the_numbers_in_the_past_tense() -> None:
     assert "beat 90% of 10 shuffled copies of AAPL" in text
     assert "will" not in text.split()  # no promise
     assert "net of 0.05% a fill and the run's other costs:" in rs.summary(result, 0.05, others=True)
+    lost = result.model_copy(update={"break_even_cost_pct": 0.0})
+    assert "not profitable even without costs." in rs.summary(lost, 0.05)
+    # V1a-10: the sweep moves only the commission; slippage and the other costs stay.
+    assert "even without commission (the other costs kept)." in rs.summary(lost, 0.05, others=True)
 
 
 RW = SymbolInfo(symbol="RW", display="RW", name="RW", type="stock", group="G", exchange="NYSE")
