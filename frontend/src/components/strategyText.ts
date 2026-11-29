@@ -1,4 +1,5 @@
-import type { Condition, Operand, RulesStrategy } from '../api/strategies.ts';
+import type { CostSettings } from '../api/backtest.ts';
+import type { Condition, Operand, RulesStrategy, Strategy } from '../api/strategies.ts';
 import { MONTHS, WEEKDAYS } from './ruleDraft.ts';
 
 /** Readable rules for the Strategy tab (P4 B0); the rule builder arrives in B2. */
@@ -71,4 +72,35 @@ export function exitsText(exits: Exits | undefined): string[] {
     ...(e.trailing ? [`trailing stop ${levelText(e.trailing, atr)}`] : []),
     ...(e.time_stop_bars ? [`after ${String(e.time_stop_bars)} bars`] : []),
   ];
+}
+
+type Sizing = NonNullable<Strategy['sizing']>;
+
+/** How much each entry trades (B3): "all of the equity" by default. */
+export function sizingText(sizing: Sizing | undefined): string {
+  const s: Partial<Sizing> = sizing ?? {};
+  const v = s.value ?? 100;
+  const size = {
+    equity: v === 100 ? 'all of the equity' : `${String(v)}% of the equity`,
+    units: `${String(v)} units`,
+    money: `${String(v)} in the symbol's currency`,
+    risk: `the size that loses ${String(v)}% of the equity at the stop`,
+    volatility: `a size for ${String(v)}% volatility a year (the HAR forecast)`,
+  }[s.kind ?? 'equity'];
+  return s.var_cap
+    ? `${size}, its one-bar 99% VaR at most ${String(s.var_cap)}% of the equity`
+    : size;
+}
+
+/** The costs of a run: the commission and every other one that is set (B3). */
+export function costsText(s: CostSettings): string {
+  const parts = [
+    `${String(s.cost_pct)}% a fill`,
+    ...(s.slippage_bps ? [`${String(s.slippage_bps)} bps slippage`] : []),
+    ...(s.slippage_range_pct ? [`${String(s.slippage_range_pct)}% of a bar's range slippage`] : []),
+    ...(s.per_unit ? [`${String(s.per_unit)} a unit`] : []),
+    ...(s.per_fill ? [`${String(s.per_fill)} a fill`] : []),
+    ...(s.borrow_pct ? [`${String(s.borrow_pct)}% a year to borrow`] : []),
+  ];
+  return parts.join(', ');
 }

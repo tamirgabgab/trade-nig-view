@@ -18,13 +18,18 @@ import { errorText } from '../api/client.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useStrategyStore, type CurrentStrategy } from '../store/strategyStore.ts';
 import { ConfirmDialog } from './ConfirmDialog.tsx';
+import { LearnLink } from './LearnLink.tsx';
 import f from './ForecastPanel.module.css';
 import { NumberField } from './NumberField.tsx';
 import styles from './StrategyPanel.module.css';
 import { StrategyBacktest } from './StrategyBacktest.tsx';
+import { StrategyEvaluate } from './StrategyEvaluate.tsx';
+import { StrategyWatchlist } from './StrategyWatchlist.tsx';
 import { emptySide, newRow, toStrategy } from './ruleDraft.ts';
+import { Leaderboard } from './Leaderboard.tsx';
 import { ResearchArea } from './ResearchArea.tsx';
 import { SavedResearch } from './SavedResearch.tsx';
+import { SizingEditor } from './SizingEditor.tsx';
 import { StrategyAssistant } from './StrategyAssistant.tsx';
 import { StrategyEditor } from './StrategyEditor.tsx';
 import { StrategyRules } from './StrategyRules.tsx';
@@ -217,7 +222,12 @@ export function StrategyPanel() {
       </div>
       {profile !== undefined && (
         <div className={f.section}>
-          <p className={f.note}>{profile.description}</p>
+          <p className={f.note}>
+            {profile.description}{' '}
+            <LearnLink target={`profile-${profile.id.replace('_', '-')}`}>
+              What the {profile.label} profile&apos;s numbers mean
+            </LearnLink>
+          </p>
           <dl className={styles.facts}>
             <dt>Decides on</dt>
             <dd>{profile.decisionIntervals.join(' or ')} bars</dd>
@@ -361,6 +371,7 @@ export function StrategyPanel() {
                 />
               </div>
             )}
+            <SizingEditor strategy={strategy} onChange={edit} />
           </>
         )}
       </div>
@@ -431,6 +442,8 @@ export function StrategyPanel() {
       )}
 
       {strategy !== undefined && <StrategyBacktest strategy={strategy} />}
+      {strategy !== undefined && <StrategyEvaluate strategy={strategy} />}
+      {strategy !== undefined && <StrategyWatchlist strategy={strategy} />}
 
       {strategy !== undefined && (
         <div className={f.section}>
@@ -486,6 +499,7 @@ export function StrategyPanel() {
           setShow(true); // an idea's signals on the chart
         }}
       />
+      <Leaderboard />
       <SavedResearch />
       <p className={`${f.note} ${f.section}`}>Paper research only, not investment advice.</p>
     </div>

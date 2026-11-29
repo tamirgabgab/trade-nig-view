@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 from datetime import date
 
 import numpy as np
 import pytest
 
-from app.backtest.engine import Trade
+from app.backtest.engine import Settings, Trade
 from app.backtest.market import cap_periods, first_bar, session_flags
 from app.backtest.metrics import buy_and_hold, compute, trade_stats
 from app.models.bars import BarFrame, Interval, date_to_ts
@@ -21,14 +22,15 @@ def trade(pnl: float, ret: float, r: float | None = None) -> Trade:
 
 def test_a_single_drawdown() -> None:
     equity = np.array([100.0, 120, 90, 100, 130])
-    m = compute(equity, [], np.zeros(5, dtype=np.bool_), years=1.0, bars_per_year=4.0)
+    m = compute(equity, [], np.zeros(5, dtype=np.bool_), 1.0, 4.0, capital=100)
     assert m.total_return == pytest.approx(0.3)
     assert m.net_profit == pytest.approx(30)
     assert m.cagr == pytest.approx(0.3)  # one year
     assert m.max_drawdown == pytest.approx(90 / 120 - 1)
     assert m.max_drawdown_bars == 2  # 90 and 100 are under the peak of 120
     assert m.calmar == pytest.approx(0.3 / 0.25)
-    r = equity[1:] / equity[:-1] - 1
+    curve = np.concatenate(([100.0], equity))  # from the capital: the first bar's return too
+    r = curve[1:] / curve[:-1] - 1
     assert m.sharpe == pytest.approx(r.mean() / r.std(ddof=1) * 2)
     assert m.sortino == pytest.approx(r.mean() / math.sqrt(np.mean(np.minimum(r, 0) ** 2)) * 2)
     assert m.volatility == pytest.approx(r.std(ddof=1) * 2)
@@ -42,8 +44,8 @@ def test_a_single_drawdown() -> None:
 
 
 def test_a_constant_return_has_no_sharpe_and_two_years_compound() -> None:
-    equity = 100 * 1.01 ** np.arange(9, dtype=np.float64)
-    m = compute(equity, [], np.ones(9, dtype=np.bool_), years=2.0, bars_per_year=4.0)
+    equity = 100 * 1.01 ** np.arange(9, dtype=np.float64)  # 1 % a bar from a capital of 100/1.01
+    m = compute(equity, [], np.ones(9, dtype=np.bool_), 2.25, 4.0, capital=100 / 1.01)
     assert m.sharpe is None  # no deviation
     assert m.sortino is None  # no losing bar
     assert m.cagr == pytest.approx(1.01**4 - 1)
@@ -54,7 +56,7 @@ def test_a_constant_return_has_no_sharpe_and_two_years_compound() -> None:
 
 def test_trade_statistics() -> None:
     trades = [trade(30, 0.3, 3.0), trade(-10, -0.1, -1.0), trade(-5, -0.05), trade(20, 0.2)]
-    m = compute(np.array([100.0, 135]), trades, np.array([True, False]), 1.0, 1.0)
+    m = compute(np.array([100.0, 135]), trades, np.array([True, False]), 1.0, 1.0, capital=100)
     assert m.win_rate == 0.5
     assert m.profit_factor == pytest.approx(50 / 15)
     assert m.expectancy == pytest.approx(0.0875)
@@ -63,15 +65,42 @@ def test_trade_statistics() -> None:
 
 
 def test_buy_and_hold_pays_both_fills() -> None:
-    e = buy_and_hold(np.array([10.0, 11, 12]), np.array([10.5, 11.5, 12.0]), 1000, 0.001)
+    opens, closes = np.array([10.0, 11, 12]), np.array([10.5, 11.5, 12.0])
+    e, *_ = buy_and_hold(opens, closes, Settings(capital=1000, cost=0.001))
     assert e.tolist() == pytest.approx(
         [1000 - 1 + 50, 1000 - 1 + 150, 1000 - 1 + 200 - 0.001 * 1200]
+    )
+    # B3: whole units, slippage (1 % and 10 % of the bar before's range), so much a unit and a fill.
+    costs = Settings(capital=1000, cost=0.001, per_unit=0.01, per_fill=1, slippage=0.01)
+    e, units_held, buy_at, sell_at = buy_and_hold(
+        opens, closes, replace(costs, slippage_range=0.1), whole_units=True, spreads=(2.0, 3.0)
+    )
+    buy = 10 * 1.01 + 0.1 * 2  # 10.3
+    units = 97  # 1000 / 10.3 = 97.08, rounded down
+    cash = 1000 - units * buy - (0.001 * units * buy + 0.01 * units + 1)
+    sell = 12 * 0.99 - 0.1 * 3  # 11.58
+    assert (units_held, buy_at, sell_at) == (units, pytest.approx(buy), pytest.approx(sell))
+    assert e.tolist() == pytest.approx(
+        [
+            cash + units * 10.5,
+            cash + units * 11.5,
+            cash + units * sell - (0.001 * units * sell + 0.01 * units + 1),
+        ]
     )
 
 
 def _days(*days: date) -> BarFrame:
     t = [date_to_ts(d) for d in days]
     return BarFrame.from_columns(t, *([np.ones(len(t))] * 4))
+
+
+def test_buy_and_hold_without_a_whole_unit_keeps_the_capital() -> None:
+    dear = Settings(capital=1000, cost=0.001, per_fill=5)
+    e, units, _, _ = buy_and_hold(
+        np.array([2000.0, 2100]), np.array([2050.0, 2200]), dear, whole_units=True
+    )
+    assert units == 0
+    assert e.tolist() == [1000, 1000]  # nothing bought, nothing paid
 
 
 def test_cap_periods() -> None:
@@ -116,6 +145,17 @@ def test_the_session_end_of_15m_bars() -> None:
     assert np.flatnonzero(end_fri).tolist()[0] == 13  # 12:45 ends at 13:00
 
 
+def test_an_early_close_ends_the_session_at_13() -> None:
+    # The day after Thanksgiving 2024: the NYSE closes at 13:00 New York (exchange_calendars).
+    end, no_entry, _ = session_flags(_fifteen(date(2024, 11, 29)), Interval.MIN15, US, 15)
+    assert np.flatnonzero(end).tolist()[0] == 13  # the 12:45 bar ends at 13:00
+    assert np.flatnonzero(no_entry).tolist()[0] == 12  # fills at 12:45 or later
+    # The universe's own hours, when it gives them, come first.
+    own = US.model_copy(update={"cash_hours": "09:30-16:00"})
+    end_own, _, _ = session_flags(_fifteen(date(2024, 11, 29)), Interval.MIN15, own, 15)
+    assert np.flatnonzero(end_own).tolist() == [25]
+
+
 def test_no_session_end_for_daily_bars_or_24_hour_markets() -> None:
     f = _fifteen(date(2024, 1, 3))
     fx = US.model_copy(update={"session_start": "17:00"})
@@ -124,7 +164,7 @@ def test_no_session_end_for_daily_bars_or_24_hour_markets() -> None:
 
 
 def test_a_huge_short_gain_has_no_annual_return() -> None:
-    m = compute(np.array([100.0, 1e6]), [], np.zeros(2, dtype=np.bool_), 1e-6, 1e6)
+    m = compute(np.array([100.0, 1e6]), [], np.zeros(2, dtype=np.bool_), 1e-6, 1e6, capital=100)
     assert m.cagr is None
     assert m.total_return == pytest.approx(9999)
 
@@ -178,7 +218,7 @@ def test_trade_stats_by_hand() -> None:
     assert none.net_profit == 0
     assert none.win_rate is none.avg_return is none.best is none.avg_bars is None
     # The same win rate, profit factor and average return as the run's metrics.
-    m = compute(np.array([1e4, 1e4]), trades, np.zeros(2, dtype=np.bool_), 1.0, 252.0)
+    m = compute(np.array([1e4, 1e4]), trades, np.zeros(2, dtype=np.bool_), 1.0, 252.0, 1e4)
     assert (s.win_rate, s.profit_factor, s.avg_return) == (
         m.win_rate,
         m.profit_factor,

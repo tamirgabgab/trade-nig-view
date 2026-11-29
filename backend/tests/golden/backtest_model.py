@@ -1,4 +1,5 @@
-"""Golden model of the backtest engine (ADR 0037), written from the rules, not from the engine.
+"""Golden model of the backtest engine (ADR 0037; sizing and the cost model of B3, ADR 0046),
+written from the rules, not from the engine.
 
 Plain Python over lists, one explicit phase after another per bar, state in a dict. Slow and
 obvious on purpose; the engine must agree with it to 1e-9 on every bar and every trade.
@@ -11,7 +12,7 @@ from typing import Any
 
 from app.backtest.engine import Fills, Market, Settings
 from app.backtest.signals import Signals
-from app.backtest.strategy import Exits, Level
+from app.backtest.strategy import Exits, Level, Sizing
 
 ORDER = ["reverse", "close", "hold"]
 
@@ -54,8 +55,11 @@ def golden_run(  # noqa: PLR0912, PLR0915 - a model is one long, plain loop
     *,
     fills: Fills | None = None,
     hindsight: bool = False,
+    sizing: Sizing | None = None,
+    stops: Any = None,  # a stop % of the fill for an entry filled at each bar (NaN: the exits')
 ) -> dict[str, Any]:
     mode = fills or Fills()
+    sz = sizing or Sizing()
 
     def fires(name: str, t: int, when: str) -> bool:
         """Signal ``name`` fires at bar ``t`` and fills ``when`` (next_open, open or close)."""
@@ -70,6 +74,7 @@ def golden_run(  # noqa: PLR0912, PLR0915 - a model is one long, plain loop
     )
     n = len(opens)
     cost = settings.cost
+    decision_cost = settings.cost + settings.slippage  # a fill's proportional costs, for decisions
     big_h = settings.reversal_window
     st: dict[str, Any] = {"cash": settings.capital, "pos": None, "order": None}
     trades: list[dict[str, Any]] = []
@@ -81,6 +86,17 @@ def golden_run(  # noqa: PLR0912, PLR0915 - a model is one long, plain loop
     counts = dict.fromkeys(
         ["skipped", "conflicts", "c_long", "c_short", "c_none", "opp", "rev", "close", "hold"], 0
     )
+    counts["unsized"] = 0
+
+    def slipped(t: int, buy: int, price: float) -> float:
+        """The price a buy (1) or a sale (-1) fills at: worse by the slippage."""
+        spread = highs[t - 1] - lows[t - 1] if t >= 1 else 0.0
+        price = price * (1 + buy * settings.slippage) + buy * settings.slippage_range * spread
+        return price if price > 0 else 0.0  # a sale never fills below zero
+
+    def commission(units: float, value: float) -> float:
+        return cost * value + settings.per_unit * units + settings.per_fill
+
     totals = [0.0, 0.0, 0.0]
     done = 0
     ruined = False
@@ -90,11 +106,13 @@ def golden_run(  # noqa: PLR0912, PLR0915 - a model is one long, plain loop
         if count_bar:
             p["lo"] = min(p["lo"], lows[t])
             p["hi"] = max(p["hi"], highs[t])
+        price = slipped(t, -p["side"], price)  # closing a long sells, a short buys
+        value = p["units"] * price
         if p["side"] == 1:
-            st["cash"] = st["cash"] + p["units"] * price - cost * p["units"] * price
+            st["cash"] = st["cash"] + value - commission(p["units"], value)
         else:
-            st["cash"] = st["cash"] - p["units"] * price - cost * p["units"] * price
-        r = st["cash"] / p["before"] - 1.0
+            st["cash"] = st["cash"] - value - commission(p["units"], value)
+        r = (st["cash"] - p["before"]) / p["notional"]
         nbars = t - p["at"] + 1 if count_bar else t - p["at"]
         if p["side"] == 1:
             mae, mfe = p["lo"] / p["price"] - 1.0, p["hi"] / p["price"] - 1.0
@@ -119,22 +137,53 @@ def golden_run(  # noqa: PLR0912, PLR0915 - a model is one long, plain loop
         finished[p["side"]].append((math.log(max(1.0 + r, 1e-12)), nbars))
         st["pos"] = None
 
-    def enter(t: int, side: int, price: float, at_close: bool = False) -> None:
+    def enter(t: int, side: int, price: float, at_close: bool = False) -> None:  # noqa: PLR0912
         before = st["cash"]
-        if side == 1:
-            st["cash"] = before - before - cost * before
-        else:
-            st["cash"] = before + before - cost * before
+        price = slipped(t, side, price)
         atr = market.atr[t - 1] if t >= 1 else math.nan
         ds = _level_distance(exits.stop, price, atr)
+        if stops is not None and stops[t] > 0:  # this entry's own stop
+            ds = price * stops[t] / 100
         dt = _level_distance(exits.target, price, atr)
         dtr = _level_distance(exits.trailing, price, atr)
+        # The money the size puts in (NaN: it cannot be computed), never more than the equity.
+        if sz.kind == "equity":
+            money = before * sz.value / 100
+        elif sz.kind == "money":
+            money = sz.value
+        elif sz.kind == "units":
+            money = sz.value * price
+        elif sz.kind == "risk":
+            money = before * sz.value / 100 * price / ds if ds is not None else math.nan
+        else:
+            vol = market.vol[t - 1] if market.vol is not None and t >= 1 else 0.0
+            money = before * sz.value / 100 / vol if vol > 0 else math.nan
+        money = min(money, before)
+        if sz.var_cap is not None:
+            var = market.var_long if side == 1 else market.var_short
+            q = var[t - 1] if var is not None and t >= 1 else math.nan
+            if math.isnan(q):
+                money = math.nan  # no VaR yet
+            elif q > 0:
+                money = min(money, before * sz.var_cap / 100 / q)  # zero: the cap cannot bind
+        units = money / price if money > 0 else 0.0
+        if market.whole_units:
+            units = float(math.floor(units))
+        if units <= 0:
+            counts["unsized"] += 1
+            return
+        notional = units * price
+        if side == 1:
+            st["cash"] = before - notional - commission(units, notional)
+        else:
+            st["cash"] = before + notional - commission(units, notional)
         st["pos"] = {
             "side": side,
-            "units": before / price,
+            "units": units,
             "at": t,
             "price": price,
             "before": before,
+            "notional": notional,
             "stop": None if ds is None else (price - ds if side == 1 else price + ds),
             "target": None if dt is None else (price + dt if side == 1 else price - dt),
             "trail": None if dtr is None else (price - dtr if side == 1 else price + dtr),
@@ -238,7 +287,10 @@ def golden_run(  # noqa: PLR0912, PLR0915 - a model is one long, plain loop
                 finish(t, closes[t], "session", True)
         # 4b. Calendar rules that fill at this close.
         same_bar(t, "close", closes[t], True, bool(market.no_entry[t]), 0)
-        # 5. Mark to market.
+        # 5. A short's borrow for this bar, then the mark to market.
+        p = st["pos"]
+        if p is not None and p["side"] == -1 and settings.borrow > 0 and market.bars_per_year > 0:
+            st["cash"] -= settings.borrow / market.bars_per_year * p["units"] * closes[t]
         if st["pos"] is None:
             value = st["cash"]
         else:
@@ -280,11 +332,11 @@ def golden_run(  # noqa: PLR0912, PLR0915 - a model is one long, plain loop
                 counts["opp"] += 1
                 if hindsight:
                     g = closes[min(t + big_h, n - 1)] / opens[t + 1]
-                    choice = _pick(_scores(g, p["side"], cost))
+                    choice = _pick(_scores(g, p["side"], decision_cost))
                 else:
                     while done < len(events) and events[done][0] + big_h <= t:
                         s0, side0 = events[done]
-                        sc = _scores(closes[s0 + big_h] / opens[s0 + 1], side0, cost)
+                        sc = _scores(closes[s0 + big_h] / opens[s0 + 1], side0, decision_cost)
                         for i in range(3):
                             totals[i] += sc[i]
                         done += 1
@@ -306,7 +358,7 @@ def golden_run(  # noqa: PLR0912, PLR0915 - a model is one long, plain loop
                 counts["conflicts"] += 1
                 if hindsight:
                     g = closes[min(t + big_h, n - 1)] / opens[t + 1]
-                    fee = 2 * math.log(1.0 - cost)  # the side's entry and its exit
+                    fee = 2 * math.log(1.0 - decision_cost)  # the side's entry and its exit
                     gl, gs = fee + _side_log(g, 1), fee + _side_log(g, -1)
                     pick = 0 if max(gl, gs) <= 0 else (1 if gl >= gs else -1)
                 elif (

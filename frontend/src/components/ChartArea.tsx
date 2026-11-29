@@ -10,6 +10,7 @@ import {
   type Bar,
 } from '../api/bars.ts';
 import { useBacktest } from '../api/backtest.ts';
+import { usePractice } from '../api/practice.ts';
 import { useSymbols } from '../api/market.ts';
 import { isSynthetic, PLACEHOLDER_PREFIX } from '../api/synthetic.ts';
 import { SIGNAL_KINDS } from '../api/strategies.ts';
@@ -29,6 +30,7 @@ import { useDrawingStore } from '../store/drawingStore.ts';
 import { useForecastOriginStore } from '../store/forecastOriginStore.ts';
 import { useLayoutStore } from '../store/layoutStore.ts';
 import { useReplayStore } from '../store/replayStore.ts';
+import { usePracticeStore } from '../store/practiceStore.ts';
 import { registerViewCapture, scheduleSave } from '../store/layoutSync.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
@@ -52,6 +54,7 @@ import { ForecastTooltip } from './ForecastTooltip.tsx';
 import { forecastView } from './forecastView.ts';
 import { useChartForecast } from './useChartForecast.ts';
 import { useChartSignals } from './useChartSignals.ts';
+import { usePracticeQuery } from './usePracticeQuery.ts';
 import { RemoveConfirm } from './RemoveConfirm.tsx';
 import { LegendOHLC } from './LegendOHLC.tsx';
 import { MarketStatus } from './MarketStatus.tsx';
@@ -438,11 +441,14 @@ export function ChartArea({ className }: ChartAreaProps) {
   }, [gaps, barIndex]);
 
   // The Strategy tab's signals (P4 B0): computed over the whole history, so in a replay only those
-  // up to the cursor have a bar here (a signal never depends on later bars).
+  // up to the cursor have a bar here (a signal never depends on later bars). Hidden while the user
+  // practises (B6): the strategy shows only once the practice ends.
   const signals = useChartSignals().result.data;
+  const practising = usePracticeStore((s) => s.session !== null);
+  const practice = usePractice(usePracticeQuery()).data; // null query: no practice
   useEffect(() => {
     signalMarksRef.current =
-      signals === undefined
+      signals === undefined || practising
         ? []
         : SIGNAL_KINDS.flatMap((kind) =>
             signals.times[kind].flatMap((time) => {
@@ -451,10 +457,10 @@ export function ChartArea({ className }: ChartAreaProps) {
             }),
           );
     engineRef.current?.setSignals(signalMarksRef.current);
-  }, [signals, barIndex]);
+  }, [signals, barIndex, practising]);
 
-  // The last backtest's trades (B2), on its own symbol and bars only; in a replay only the trades
-  // closed by the cursor have both their bars here.
+  // The last backtest's trades (B2), on its own symbol and bars only; in a replay a trade still
+  // open at the cursor shows up to it (B6). While practising, the user's own trades instead.
   const run = useStrategyStore((s) => s.run);
   const showTrades = useStrategyStore((s) => s.showTrades);
   const tabStrategy = useStrategyStore((s) => s.current?.strategy);
@@ -462,26 +468,59 @@ export function ChartArea({ className }: ChartAreaProps) {
   // The bars shown are the ones asked for (not the previous symbol's, kept while loading).
   const ownBars = !history.isLoading && data?.symbol === symbol && data.interval === interval;
   useEffect(() => {
-    const on =
+    const own =
       showTrades &&
       ownBars &&
       run?.query.strategy === tabStrategy && // the tab's strategy, as the tab shows its result
       backtest !== undefined &&
       backtest.symbol === symbol &&
       backtest.interval === interval;
-    tradeBoxesRef.current = on
-      ? backtest.trades.flatMap((t) => {
-          const entry = barIndex.get(t.entry_time);
-          const exit = barIndex.get(t.exit_time);
-          if (entry === undefined || exit === undefined) return [];
-          const side = t.side === 'short' ? 'short' : 'long';
-          return [
-            { entry, exit, entryPrice: t.entry_price, exitPrice: t.exit_price, side, ret: t.ret },
-          ];
-        })
-      : [];
+    const mine =
+      ownBars &&
+      practice !== undefined &&
+      practice.symbol === symbol &&
+      practice.interval === interval;
+    const trades = practising ? (mine ? practice.trades : []) : own ? backtest.trades : [];
+    const last = bars.at(-1);
+    tradeBoxesRef.current = trades.flatMap((t) => {
+      const entry = barIndex.get(t.entry_time);
+      if (entry === undefined) return [];
+      const side = t.side === 'short' ? 'short' : 'long';
+      const exit = barIndex.get(t.exit_time);
+      if (exit !== undefined) {
+        return [
+          { entry, exit, entryPrice: t.entry_price, exitPrice: t.exit_price, side, ret: t.ret },
+        ];
+      }
+      if (!replayOn || last === undefined) return []; // beyond the bars loaded
+      // Still open at the replay's bar: marked at its close.
+      const ret = (side === 'short' ? -1 : 1) * (last.close / t.entry_price - 1);
+      return [
+        {
+          entry,
+          exit: bars.length - 1,
+          entryPrice: t.entry_price,
+          exitPrice: last.close,
+          side,
+          ret,
+        },
+      ];
+    });
     engineRef.current?.setTrades(tradeBoxesRef.current);
-  }, [backtest, showTrades, run, tabStrategy, ownBars, symbol, interval, barIndex]);
+  }, [
+    backtest,
+    showTrades,
+    run,
+    tabStrategy,
+    ownBars,
+    symbol,
+    interval,
+    barIndex,
+    bars,
+    replayOn,
+    practising,
+    practice,
+  ]);
 
   // The forecast (Structure menu), one query shared with the Forecast tab; drawn from its origin
   // bar (the last one, the frozen replay origin or a past bar), so a stale symbol's forecast is

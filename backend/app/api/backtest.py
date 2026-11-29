@@ -9,23 +9,27 @@ and the equity curves.
 from __future__ import annotations
 
 import math
+from dataclasses import dataclass
 from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
-from app.api.deps import get_bar_service, get_python_strategies
-from app.api.strategies import SignalsRequest, Times, bar_times, evaluate
-from app.backtest.engine import Settings
+from app.api import trials as tr
+from app.api.deps import get_bar_service, get_python_strategies, get_trials
+from app.api.strategies import Evaluated, SignalsRequest, Times, bar_index, bar_times, evaluate
+from app.backtest.engine import Settings, Trade
 from app.backtest.metrics import Metrics, TradeStats, trade_stats
 from app.backtest.profiles import TraderProfile
 from app.backtest.python_loader import PythonStrategies
 from app.backtest.research import MonthRow, by_month
-from app.backtest.runs import DEFAULT_COST_PCT, hold, start_of, trade
+from app.backtest.runs import DEFAULT_COST_PCT, Traded, hold, start_of, trade
 from app.backtest.signals import bar_days
+from app.backtest.strategy import Strategy
 from app.data.bar_service import BarService
-from app.models.bars import Interval
+from app.models.bars import FloatArray, Interval
+from app.storage.documents import DocumentStore
 
 router = APIRouter(tags=["backtest"])
 
@@ -36,7 +40,24 @@ class BacktestSettings(BaseModel):
         default=DEFAULT_COST_PCT,
         ge=0,
         le=5,
-        description="Per fill, % of the traded value (commission and slippage together)",
+        description="Commission a fill, % of the traded value",
+    )
+    per_unit: float = Field(default=0, ge=0, le=1000, description="Commission a unit, each fill")
+    per_fill: float = Field(default=0, ge=0, le=1e6, description="Commission a fill")
+    slippage_bps: float = Field(
+        default=0,
+        ge=0,
+        le=1000,
+        description="Slippage against each fill, basis points of the price",
+    )
+    slippage_range_pct: float = Field(
+        default=0,
+        ge=0,
+        le=100,
+        description="Slippage against each fill, % of the previous bar's high - low",
+    )
+    borrow_pct: float = Field(
+        default=0, ge=0, le=100, description="A short's borrow, % of its value a year"
     )
     decide_after: int = Field(
         default=5,
@@ -53,6 +74,11 @@ class BacktestSettings(BaseModel):
 class BacktestRequest(SignalsRequest):
     start: date | None = Field(default=None, description="First bar traded (inclusive)")
     settings: BacktestSettings = Field(default_factory=BacktestSettings)
+    cursor: date | int | None = Field(
+        default=None,
+        description="Replay (B6): the last bar shown, as /api/bars gives times: the run as if the "
+        "data ended there (not counted among the trials)",
+    )
 
 
 class TradeOut(BaseModel):
@@ -74,6 +100,7 @@ class TradeOut(BaseModel):
 
 class DecisionsOut(BaseModel):
     skipped_by_cap: int
+    unsized: int = Field(description="Entries whose size could not be computed or was nothing")
     conflicts: int
     conflict_long: int
     conflict_short: int
@@ -130,7 +157,65 @@ def engine_settings(s: BacktestSettings, profile: TraderProfile) -> Settings:
         cost=s.cost_pct / 100,
         decide_after=s.decide_after,
         reversal_window=s.reversal_window or profile.reversal_window,
+        per_unit=s.per_unit,
+        per_fill=s.per_fill,
+        slippage=s.slippage_bps / 10_000,
+        slippage_range=s.slippage_range_pct / 100,
+        borrow=s.borrow_pct / 100,
     )
+
+
+def trades_out(trades: list[Trade], times: Times) -> list[TradeOut]:
+    """The engine's trades as the API gives them (``times``: every bar's, as /api/bars)."""
+    return [
+        TradeOut(
+            side="long" if t.side == 1 else "short",
+            entry_time=times[t.entry_index],
+            entry_price=t.entry_price,
+            exit_time=times[t.exit_index],
+            exit_price=t.exit_price,
+            reason=t.reason,
+            bars=t.bars,
+            pnl=t.pnl,
+            ret=t.ret,
+            r_multiple=t.r_multiple,
+            mae=t.mae,
+            mfe=t.mfe,
+        )
+        for t in trades
+    ]
+
+
+@dataclass(frozen=True, slots=True, eq=False)
+class Ran:
+    """A strategy run on one symbol, and buy-and-hold over the same bars."""
+
+    ev: Evaluated
+    start: int
+    traded: Traded
+    held_equity: FloatArray
+    held: Metrics
+
+
+def run_on(
+    symbol: str,
+    strategy: Strategy,
+    interval: Interval | None,
+    dates: tuple[date | None, date | None],
+    settings: Settings,
+    service: BarService,
+    files: PythonStrategies,
+) -> Ran:
+    """``strategy`` on ``symbol`` from ``dates`` (start, until), as ``/backtest`` runs it (a
+    research's watchlist, C2, and a watchlist run, B5)."""
+    start_day, until = dates
+    request = SignalsRequest(symbol=symbol, strategy=strategy, interval=interval, until=until)
+    ev = evaluate(request, service, files)
+    frame = ev.bars.frame
+    start = start_of(frame, ev.interval, start_day)
+    t = trade(frame, ev.interval, ev.profile, ev.bars.symbol, ev.signals, strategy, settings, start)
+    held_equity, held = hold(frame, start, settings, ev.bars.symbol)
+    return Ran(ev, start, t, held_equity, held)
 
 
 @router.post("/backtest", response_model=BacktestResponse)
@@ -138,16 +223,24 @@ def backtest(
     body: BacktestRequest,
     service: Annotated[BarService, Depends(get_bar_service)],
     files: Annotated[PythonStrategies, Depends(get_python_strategies)],
+    trials: Annotated[DocumentStore, Depends(get_trials)],
 ) -> BacktestResponse:
+    """The run, counted among the trials of its rules on the symbol (B4)."""
     ev = evaluate(body, service, files)
-    frame, strategy, profile = ev.bars.frame, body.strategy, ev.profile
+    frame, strategy, profile, signals = ev.bars.frame, body.strategy, ev.profile, ev.signals
+    if body.cursor is not None:  # the bars after the cursor are not known yet
+        n = bar_index(frame.time, body.cursor) + 1
+        frame, signals = frame.take(slice(0, n)), signals.head(n)
     start = start_of(frame, ev.interval, body.start)
     settings = engine_settings(body.settings, profile)
-    args = (frame, ev.interval, profile, ev.bars.symbol, ev.signals, strategy, settings, start)
+    args = (frame, ev.interval, profile, ev.bars.symbol, signals, strategy, settings, start)
     main = trade(*args)
+    if body.cursor is None:  # a replay's view is the same configuration, partly
+        python = tr.params_of(strategy, files)
+        tr.record_run(trials, strategy, ev.bars.symbol.symbol, ev.interval, main.metrics, python)
     top = trade(*args, hindsight=True).metrics
     result = main.result
-    hold_equity, hold_metrics = hold(frame, start, settings)
+    hold_equity, hold_metrics = hold(frame, start, settings, ev.bars.symbol)
     times = bar_times(frame.time, ev.interval)
     d = result.decisions
     return BacktestResponse(
@@ -163,6 +256,7 @@ def backtest(
         ),
         decisions=DecisionsOut(
             skipped_by_cap=d.skipped_by_cap,
+            unsized=d.unsized,
             conflicts=d.conflicts,
             conflict_long=d.conflict_long,
             conflict_short=d.conflict_short,
@@ -182,23 +276,7 @@ def backtest(
         months=by_month(
             bar_days(frame, ev.interval)[start:], result.equity, hold_equity, settings.capital
         ),
-        trades=[
-            TradeOut(
-                side="long" if t.side == 1 else "short",
-                entry_time=times[t.entry_index],
-                entry_price=t.entry_price,
-                exit_time=times[t.exit_index],
-                exit_price=t.exit_price,
-                reason=t.reason,
-                bars=t.bars,
-                pnl=t.pnl,
-                ret=t.ret,
-                r_multiple=t.r_multiple,
-                mae=t.mae,
-                mfe=t.mfe,
-            )
-            for t in result.trades
-        ],
+        trades=trades_out(result.trades, times),
         time=times[start:],
         equity=result.equity.tolist(),
         buy_and_hold_equity=hold_equity.tolist(),

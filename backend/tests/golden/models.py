@@ -404,6 +404,28 @@ def golden_true_range(h: Sequence[float], lo: Sequence[float], c: Sequence[float
     return out
 
 
+def golden_donchian(
+    h: Sequence[float], lo: Sequence[float], n: int
+) -> tuple[list[float], list[float], list[float]]:
+    """Donchian Channels as a scalar loop: the max high and min low of bars t-n+1..t (NaN before
+    bar n-1), and their mean."""
+    upper: list[float] = []
+    lower: list[float] = []
+    for t in range(len(h)):
+        if t < n - 1:
+            upper.append(math.nan)
+            lower.append(math.nan)
+            continue
+        hi, low = h[t], lo[t]
+        for k in range(1, n):
+            hi = max(hi, h[t - k])
+            low = min(low, lo[t - k])
+        upper.append(hi)
+        lower.append(low)
+    basis = [(u + v) / 2 for u, v in zip(upper, lower, strict=True)]
+    return upper, basis, lower
+
+
 def golden_obv(c: Sequence[float], volume: Sequence[float]) -> list[float]:
     out: list[float] = []
     level = 0.0

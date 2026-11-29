@@ -32,6 +32,13 @@ const DEFAULTS: Record<string, () => Route> = {
   '/api/assistant': () => ({ body: { enabled: false, models: [] } }),
   '/api/research': () => ({ body: [] }),
   '/api/ideas': () => ({ body: [] }),
+  // No leaderboard families (the Strategy tab shows a note) unless a test stubs its own.
+  ...Object.fromEntries(
+    ['day', 'swing', 'position', 'long_term'].map((p) => [
+      `/api/leaderboard/${p}`,
+      () => ({ body: { profile: p, families: [], defaults: null, run: null, saved: [] } }),
+    ]),
+  ),
 };
 
 type Route =

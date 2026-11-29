@@ -53,6 +53,18 @@ def test_bb_matches_talib(length: int, mult: float, data: str) -> None:
     np.testing.assert_allclose(out["lower"], lower, rtol=1e-9, equal_nan=True)
 
 
+@pytest.mark.parametrize("length", [2, 20, 55])
+@pytest.mark.parametrize("data", DATA)
+def test_donchian_matches_talib_max_min(length: int, data: str) -> None:
+    """Every bar: TA-Lib's MAX of the highs and MIN of the lows over the same window."""
+    assert talib is not None
+    frame = FRAMES[data]
+    out = CATALOG["donchian"].run(frame, {"length": length})
+    h, lo, _ = _hlc(frame)
+    np.testing.assert_array_equal(out["upper"], talib.MAX(h, length))
+    np.testing.assert_array_equal(out["lower"], talib.MIN(lo, length))
+
+
 @pytest.mark.parametrize("length", [2, 14, 50])
 @pytest.mark.parametrize("data", DATA)
 def test_rsi_matches_talib_except_flat_history(length: int, data: str) -> None:

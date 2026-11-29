@@ -1,0 +1,78 @@
+import type { LeaderboardRow } from '../api/leaderboard.ts';
+import f from './ForecastPanel.module.css';
+import { formatFraction } from './formatNumber.ts';
+import t from './Leaderboard.module.css';
+import { ratio } from './leaderboardText.ts';
+
+/** A leaderboard row in full: its numbers, out-of-sample summary, holdout and symbols; Save. */
+export function LeaderboardDetail({
+  row,
+  version,
+  disabled,
+  onSave,
+}: {
+  row: LeaderboardRow;
+  version: number;
+  disabled: boolean;
+  onSave: () => void;
+}) {
+  const last = row.values;
+  const h = row.holdout;
+  return (
+    <div aria-label={`Details of ${row.name}`}>
+      <p className={f.note}>
+        <strong>{row.name}.</strong> {row.description}{' '}
+        {last !== null
+          ? `The last window chose ${row.axes.map((a, i) => `${a} ${String(last[i] ?? '')}`).join(', ')}.`
+          : 'No window chose a point.'}{' '}
+        Out of sample: median Sharpe {ratio(row.median_sharpe)}, return a year{' '}
+        {formatFraction(row.median_return)} against {formatFraction(row.median_hold_return)} for
+        buy-and-hold, worst drawdown {formatFraction(row.worst_drawdown)}.
+      </p>
+      {h !== null && h !== undefined && (
+        <p className={f.note} aria-label={`Holdout of ${row.name}`}>
+          Holdout from {h.first}: beat buy-and-hold on {h.beat} of {h.symbols.length} symbols;
+          median return a year {formatFraction(h.median_return)} against{' '}
+          {formatFraction(h.median_hold_return)}; {h.trades} trades.
+        </p>
+      )}
+      <table className={`${f.table} ${t.compact}`} aria-label={`Symbols of ${row.name}`}>
+        <thead>
+          <tr>
+            <th>Symbol</th>
+            <th>DSR</th>
+            <th>Return</th>
+            <th title="Buy-and-hold over the same bars">B&amp;H</th>
+            <th>Trades</th>
+          </tr>
+        </thead>
+        <tbody>
+          {row.symbols.map((s) => (
+            <tr
+              key={s.symbol}
+              title={
+                s.note ??
+                `Out of sample ${s.first ?? ''} to ${s.last ?? ''}, ${String(s.trials)} trials`
+              }
+            >
+              <th scope="row">{s.symbol}</th>
+              <td>{ratio(s.deflated_sharpe)}</td>
+              <td>{formatFraction(s.strategy?.cagr)}</td>
+              <td>{formatFraction(s.buy_and_hold?.cagr)}</td>
+              <td>{s.strategy?.trades ?? '—'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <button
+        type="button"
+        className={f.button}
+        disabled={disabled}
+        title="Run it on the holdout (if not yet) and save it as a strategy"
+        onClick={onSave}
+      >
+        Save as v{version}
+      </button>
+    </div>
+  );
+}

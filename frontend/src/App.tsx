@@ -20,6 +20,7 @@ import { useAppHotkeys } from './components/useAppHotkeys.ts';
 import { recordHistory } from './store/historyStore.ts';
 import { startLayoutSync } from './store/layoutSync.ts';
 import { useSettingsStore } from './store/settingsStore.ts';
+import { usePracticeStore } from './store/practiceStore.ts';
 import { useStrategyStore } from './store/strategyStore.ts';
 import { useThemeStore } from './store/themeStore.ts';
 import { useUiStore } from './store/uiStore.ts';
@@ -31,7 +32,12 @@ export function App() {
   const accent = useSettingsStore((s) => s.accent);
   const textScale = useSettingsStore((s) => s.textScale);
   const view = useUiStore((s) => s.view);
-  const results = useStrategyStore((s) => s.resultsOpen && s.run !== null);
+  const open = useStrategyStore((s) => s.resultsOpen);
+  const asked = useStrategyStore((s) =>
+    [s.run, s.sweep, s.walk, s.luck, s.watchlistRun, s.screen].some((x) => x !== null),
+  );
+  const practice = usePracticeStore((s) => s.session !== null || s.shown !== null);
+  const results = open && (asked || practice);
   // Before paint, so the chart (a child) reads the new tokens when it repaints.
   useLayoutEffect(() => {
     const root = document.documentElement;

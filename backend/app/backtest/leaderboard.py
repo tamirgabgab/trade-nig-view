@@ -1,0 +1,305 @@
+r"""A family walked forward on a profile's symbols together (B7, ADR 0050).
+
+**The holdout** starts on one date for every symbol, at 70 % of the span from the set's earliest bar
+to its last (C3's split, in calendar time):
+
+.. math:: T_h = T_0 + 0.7\,(T_1 - T_0)
+
+so no symbol's later bars inform a choice that is checked on another symbol's holdout.
+
+**The windows** (calendar): out-of-sample spans of ``outside`` years follow each other from
+``inside`` years after :math:`T_0` up to :math:`T_h`; each one's in-sample span is the ``inside``
+years before it. A symbol takes part in a window once its history covers the in-sample span (its
+first bar at most a month after the span's start) and the window has two bars of it on each side.
+
+**The choice** in each window: every point of the grid is traded on each taking-part symbol's
+in-sample bars (no later bar exists for it), and the point with the best median annual Sharpe over
+them is traded on each one's out-of-sample bars, from the equity its windows before left (B4's
+stitching): one set of numbers for every symbol, so the model is one strategy.
+
+Each symbol's in-sample Sharpes of every point in every window are its trials (``sharpes``); the
+caller records them and deflates the stitched out-of-sample Sharpe by them.
+"""
+
+from __future__ import annotations
+
+import math
+import statistics
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, field, replace
+from datetime import date
+
+import numpy as np
+
+from app.errors import ChartLabError
+from app.models.bars import BarFrame, FloatArray, Interval
+from app.models.symbols import SymbolInfo
+
+from .engine import Settings, Trade
+from .market import YEAR_SECONDS
+from .metrics import Metrics, compute
+from .profiles import TraderProfile
+from .runs import hold, trade
+from .signals import IndicatorSource, Signals, rule_signals
+from .strategy import RulesStrategy
+
+#: The share of the span kept for the final check (C3's 30 %).
+HOLDOUT_SHARE = 0.3
+#: A symbol's first bar may come this long after a window's in-sample start.
+JOIN_SLACK = 31 * 86_400
+MAX_WINDOWS = 200
+
+Point = tuple[list[float], RulesStrategy]
+
+
+class Stopped(Exception):  # noqa: N818 - a request, not an error
+    """The run was asked to stop (between two windows)."""
+
+
+@dataclass(frozen=True, slots=True, eq=False)
+class Listing:
+    """A symbol's decision bars up to the run's last day, and their indicator source."""
+
+    info: SymbolInfo
+    source: IndicatorSource
+
+    @property
+    def frame(self) -> BarFrame:
+        return self.source.frame
+
+
+def day_of(ts: float) -> date:
+    return date.fromordinal(date(1970, 1, 1).toordinal() + int(ts // 86_400))
+
+
+def holdout_start(listings: Sequence[Listing]) -> int:
+    """:math:`T_h`, epoch seconds."""
+    first = min(int(x.frame.time[0]) for x in listings)
+    last = max(int(x.frame.time[-1]) for x in listings)
+    return first + round((1 - HOLDOUT_SHARE) * (last - first))
+
+
+def windows(first: int, end: int, inside: float, outside: float) -> list[tuple[int, int, int]]:
+    """(in-sample start, out-of-sample start, out-of-sample end) of each window, epoch seconds."""
+    out: list[tuple[int, int, int]] = []
+    while (begin := first + round((inside + len(out) * outside) * YEAR_SECONDS)) < end:
+        if len(out) == MAX_WINDOWS:
+            raise ValueError(f"More than {MAX_WINDOWS} windows: lengthen the out-of-sample")
+        start = begin - round(inside * YEAR_SECONDS)
+        out.append((start, begin, min(begin + round(outside * YEAR_SECONDS), end)))
+    return out
+
+
+@dataclass(frozen=True, slots=True)
+class Chosen:
+    """A window's choice: its out-of-sample span, the point's values, how many symbols chose."""
+
+    first: date
+    last: date
+    values: list[float]
+    symbols: int
+
+
+@dataclass(frozen=True, slots=True, eq=False)
+class SymbolRun:
+    """One symbol's out-of-sample windows stitched (``metrics`` None: it took part in none)."""
+
+    info: SymbolInfo
+    sharpes: dict[str, float]  # "<configuration>:<window>": in-sample annual Sharpe
+    equity: FloatArray | None
+    metrics: Metrics | None
+    held: Metrics | None
+    bars_per_year: float
+    first: date | None
+    last: date | None
+
+
+@dataclass(slots=True, eq=False)
+class _Track:
+    equity: float
+    curve: list[float] = field(default_factory=list[float])
+    in_market: list[bool] = field(default_factory=list[bool])
+    trades: list[Trade] = field(default_factory=list[Trade])
+    first: int | None = None
+    end: int = 0
+    sharpes: dict[str, float] = field(default_factory=dict[str, float])
+
+
+@dataclass(frozen=True, slots=True, eq=False)
+class Walked:
+    windows: list[Chosen]
+    runs: list[SymbolRun]
+    model: RulesStrategy | None  # the last window's point
+    values: list[float] | None
+
+
+def walk(  # noqa: PLR0912, PLR0915 - one loop over the windows: choose, then trade
+    points: Sequence[Point],
+    listings: Sequence[Listing],
+    profile: TraderProfile,
+    interval: Interval,
+    settings: Settings,
+    holdout: int,
+    inside: float,
+    outside: float,
+    key: Callable[[RulesStrategy], str],
+    tick: Callable[[], bool] = lambda: False,
+) -> Walked:
+    """The family's points walked forward (module docstring); ``key`` names a configuration among
+    the trials; ``tick`` is called after each window and stops the walk when it returns True."""
+    first = min(int(x.frame.time[0]) for x in listings)
+    spans = windows(first, holdout, inside, outside)
+    tracks = [_Track(settings.capital) for _ in listings]
+    cache: dict[tuple[int, int], Signals | None] = {}
+
+    def signals(p: int, s: int) -> Signals | None:
+        if (p, s) not in cache:
+            try:
+                cache[p, s] = rule_signals(points[p][1], listings[s].source)
+            except (ChartLabError, ValueError):
+                cache[p, s] = None  # this point cannot run on this symbol
+        return cache[p, s]
+
+    chosen: list[Chosen] = []
+    model: Point | None = None
+    for t_in, t_begin, t_end in spans:
+        taking: list[tuple[int, int, int, int, BarFrame]] = []  # (symbol, a, b, e, in-sample bars)
+        for s, x in enumerate(listings):
+            times = x.frame.time
+            a, b, e = (int(np.searchsorted(times, t)) for t in (t_in, t_begin, t_end))
+            if int(times[0]) <= t_in + JOIN_SLACK and b - a >= 2 and e - b >= 2:  # noqa: PLR2004
+                taking.append((s, a, b, e, x.frame.take(slice(0, b))))
+            elif tracks[s].first is not None:  # joined, but a gap in its bars: flat here
+                tracks[s].curve += [tracks[s].equity] * (e - tracks[s].end)
+                tracks[s].in_market += [False] * (e - tracks[s].end)
+                tracks[s].end = e
+        if not taking:
+            if tick():
+                raise Stopped
+            continue
+        best: tuple[float, int] | None = None
+        for p, (_, strategy) in enumerate(points):
+            scores: list[float] = []
+            for s, a, b, _, inside_bars in taking:
+                sig = signals(p, s)
+                if sig is None:
+                    continue
+                x = listings[s]
+                try:
+                    t = trade(
+                        inside_bars, interval, profile, x.info, sig.head(b), strategy, settings, a
+                    )
+                except (ChartLabError, ValueError):
+                    continue  # cannot run on these bars: not tried here
+                sharpe = t.metrics.sharpe
+                window = f"{day_of(x.frame.time[a])}-{day_of(x.frame.time[b])}"
+                tracks[s].sharpes[f"{key(strategy)}:{window}"] = sharpe or 0.0
+                scores.append(-math.inf if sharpe is None else sharpe)
+            if scores and (best is None or statistics.median(scores) > best[0]):
+                best = (statistics.median(scores), p)
+        if best is not None:
+            model = points[best[1]]
+            chosen.append(Chosen(day_of(t_begin), day_of(t_end - 1), model[0], len(taking)))
+        for s, _, b, e, _ in taking:
+            track, x = tracks[s], listings[s]
+            track.first = b if track.first is None else track.first
+            track.end = e
+            sig = None if best is None else signals(best[1], s)
+            o = None
+            if sig is not None and model is not None and track.equity > 0:
+                try:
+                    o = trade(
+                        x.frame.take(slice(0, e)),
+                        interval,
+                        profile,
+                        x.info,
+                        sig.head(e),
+                        model[1],
+                        replace(settings, capital=track.equity),
+                        b,
+                    )
+                except (ChartLabError, ValueError):
+                    o = None  # flat in this window
+            if o is None:
+                track.curve += [track.equity] * (e - b)
+                track.in_market += [False] * (e - b)
+            else:
+                track.curve += o.result.equity.tolist()
+                track.in_market += o.result.in_market.tolist()
+                track.trades += o.result.trades
+                track.equity = float(o.result.equity[-1])
+        if tick():
+            raise Stopped
+    runs = [_finish(x, tr, settings) for x, tr in zip(listings, tracks, strict=True)]
+    return Walked(
+        chosen, runs, None if model is None else model[1], None if model is None else model[0]
+    )
+
+
+def _finish(x: Listing, track: _Track, settings: Settings) -> SymbolRun:
+    if track.first is None:
+        return SymbolRun(x.info, track.sharpes, None, None, None, math.nan, None, None)
+    frame, b, e = x.frame, track.first, track.end
+    years = float(frame.time[e - 1] - frame.time[b]) / YEAR_SECONDS
+    per_year = (e - b - 1) / years if years > 0 else math.nan
+    curve = np.asarray(track.curve)
+    metrics = compute(
+        curve,
+        track.trades,
+        np.asarray(track.in_market, dtype=np.bool_),
+        years,
+        per_year,
+        settings.capital,
+    )
+    held = hold(frame.take(slice(0, e)), b, settings, x.info)[1]
+    return SymbolRun(
+        x.info,
+        track.sharpes,
+        curve,
+        metrics,
+        held,
+        per_year,
+        day_of(frame.time[b]),
+        day_of(frame.time[e - 1]),
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class Held:
+    """The model on one symbol's holdout, and buy-and-hold over the same bars."""
+
+    info: SymbolInfo
+    metrics: Metrics
+    held: Metrics
+
+
+def on_holdout(
+    model: RulesStrategy,
+    listings: Sequence[Listing],
+    profile: TraderProfile,
+    interval: Interval,
+    settings: Settings,
+    holdout: int,
+) -> list[Held]:
+    """``model`` traded from the holdout's first bar of each symbol (its signals on every bar up to
+    the run's last day: causal), where it has two bars at least."""
+    out: list[Held] = []
+    for x in listings:
+        h = int(np.searchsorted(x.frame.time, holdout))
+        if len(x.frame) - h < 2:  # noqa: PLR2004
+            continue
+        try:
+            t = trade(
+                x.frame,
+                interval,
+                profile,
+                x.info,
+                rule_signals(model, x.source),
+                model,
+                settings,
+                h,
+            )
+        except (ChartLabError, ValueError):
+            continue
+        out.append(Held(x.info, t.metrics, hold(x.frame, h, settings, x.info)[1]))
+    return out

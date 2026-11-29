@@ -1,5 +1,6 @@
-"""The engine against its golden model (ADR 0037): every bar of the equity, every trade, every
-decision count, on random signals, exits, costs, caps, session flags and both decision modes."""
+"""The engine against its golden model (ADR 0037, 0046): every bar of the equity, every trade, every
+decision count, on random signals, exits, sizing, costs (commission, slippage, borrow), whole units,
+caps, session flags and both decision modes."""
 
 from __future__ import annotations
 
@@ -13,7 +14,7 @@ from app.analysis.synthetic import Scenario, synthetic_bars
 from app.backtest.engine import Fills, Market, Settings, run
 from app.backtest.market import cap_periods
 from app.backtest.signals import Signals
-from app.backtest.strategy import Exits, Fill, Level
+from app.backtest.strategy import Exits, Fill, Level, Sizing, SizingKind
 from app.indicators.catalog import get_spec
 from app.models.bars import Interval
 from tests.golden.backtest_model import golden_run
@@ -36,6 +37,12 @@ def cases(draw: st.DrawFn) -> dict[str, object]:
     density = draw(st.floats(0.02, 0.3))
     sig = Signals(*(rng.random(n) < density for _ in range(4)))
     flags = draw(st.floats(0, 0.1))
+
+    def per_bar(low: float, high: float) -> np.ndarray:  # with a gap of NaN before it is known
+        values = rng.uniform(low, high, n)
+        values[: draw(st.integers(0, n // 3))] = np.nan
+        return values
+
     market = Market(
         frame=frame,
         atr=get_spec("atr").run(frame, {"length": draw(st.integers(1, 20))})["atr"],
@@ -44,7 +51,21 @@ def cases(draw: st.DrawFn) -> dict[str, object]:
         no_entry=rng.random(n) < flags,
         session_open=rng.random(n) < flags,
         bars_per_year=252.0,
+        whole_units=draw(st.booleans()),
+        vol=per_bar(0.05, 0.6),
+        var_long=per_bar(0.005, 0.08),
+        var_short=per_bar(0.005, 0.08),
     )
+    kinds: list[SizingKind] = ["equity", "equity", "units", "money", "risk", "volatility"]
+    kind = draw(st.sampled_from(kinds))
+    value = {
+        "equity": draw(st.floats(1, 100)),
+        "units": draw(st.floats(0.5, 2_000)),
+        "money": draw(st.floats(100, 2e6)),
+        "risk": draw(st.floats(0.1, 10)),
+        "volatility": draw(st.floats(2, 60)),
+    }[kind]
+    sizing = Sizing(kind=kind, value=value, var_cap=draw(st.one_of(st.none(), st.floats(0.2, 5))))
     exits = Exits(
         on_opposite=draw(st.booleans()),
         stop=draw(levels),
@@ -62,10 +83,17 @@ def cases(draw: st.DrawFn) -> dict[str, object]:
             cost=draw(st.sampled_from([0.0, 0.0005, 0.003])),
             decide_after=draw(st.integers(1, 6)),
             reversal_window=draw(st.integers(1, 30)),
+            per_unit=draw(st.sampled_from([0.0, 0.0, 0.01])),
+            per_fill=draw(st.sampled_from([0.0, 0.0, 1.0, 20.0])),
+            slippage=draw(st.sampled_from([0.0, 0.0, 0.0005, 0.002])),
+            slippage_range=draw(st.sampled_from([0.0, 0.0, 0.05])),
+            borrow=draw(st.sampled_from([0.0, 0.0, 0.03])),
         ),
         "start": draw(st.integers(0, 20)),
         "fills": Fills(draw(FILLS), draw(FILLS), draw(FILLS), draw(FILLS)),
         "hindsight": draw(st.booleans()),
+        "sizing": sizing,
+        "stops": draw(st.one_of(st.none(), st.just(per_bar(0.5, 12)))),  # a stop for each entry
     }
 
 
@@ -94,3 +122,4 @@ def test_the_engine_equals_its_golden_model(case: dict[str, object]) -> None:
         c["c_none"],
     )
     assert (d.opposite, d.reversed, d.closed, d.held) == (c["opp"], c["rev"], c["close"], c["hold"])
+    assert d.unsized == c["unsized"]

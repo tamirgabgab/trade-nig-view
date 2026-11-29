@@ -7,6 +7,7 @@ import { runResearch, saveResearch, useResearchList, type SavedResearch } from '
 import { activeWatchlist, useWatchlists } from '../api/watchlists.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
 import { useWatchlistStore } from '../store/watchlistStore.ts';
+import { LearnLink } from './LearnLink.tsx';
 import f from './ForecastPanel.module.css';
 import { ResearchView } from './ResearchView.tsx';
 import styles from './StrategyPanel.module.css';
@@ -84,7 +85,8 @@ export function StrategyResearch({ query }: { query: BacktestQuery }) {
         </button>
         <span className={f.note}>
           Costs, variations, {watchlist?.name ?? 'the watchlist'} ({symbols.length} symbols, cached
-          bars), regimes and luck: seconds.
+          bars), regimes and luck: seconds.{' '}
+          <LearnLink target="backtesting-honestly">Backtesting honestly</LearnLink>
         </span>
       </div>
       {pending && (

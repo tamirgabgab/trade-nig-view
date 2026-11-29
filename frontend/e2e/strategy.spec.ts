@@ -284,6 +284,7 @@ test('C3: ideas toward a goal, shown on the chart and researched in sample', asy
       out_of_sample: { strategy: metrics(0.02), buy_and_hold: metrics(0.08) },
       warnings: ['Out of sample it trailed buy-and-hold (2.0% against 8.0% a year).'],
       model: 'claude-opus-5-5',
+      source: 'claude',
     },
   };
   let proposed = false;
@@ -378,4 +379,204 @@ test('B2: the results under the chart, the trades on it, by side and by month', 
   await expect(panel).toBeVisible();
   await page.reload(); // results are not kept: run again
   await expect(page.getByRole('region', { name: 'Results panel' })).toBeHidden();
+});
+
+test('B3: a position size saved with the strategy, and every cost of a fill', async ({ page }) => {
+  await page.getByRole('button', { name: 'Show strategy' }).click();
+  const tab = page.getByRole('region', { name: 'Strategy' });
+  await tab
+    .getByRole('combobox', { name: 'Strategy' })
+    .selectOption({ label: 'Example: MA 20/50 cross with the weekly trend' });
+  await tab.getByLabel('Position size').selectOption('equity');
+  const share = tab.getByRole('spinbutton', { name: '% of the equity' });
+  await share.fill('50');
+  await share.press('Enter');
+  await expect(tab).toContainText('Trades 50% of the equity.');
+  await tab.getByText('More costs').click();
+  const borrow = tab.getByRole('spinbutton', { name: 'Short borrow % a year' });
+  await borrow.fill('3');
+  await borrow.press('Enter');
+  // The backtest's (the leaderboard below has its own).
+  const slippage = tab.getByRole('spinbutton', { name: 'Slippage, bps' }).first();
+  await slippage.fill('5');
+  await slippage.press('Enter');
+  await tab.getByRole('button', { name: 'Run backtest' }).click();
+  await expect(tab).toContainText('each trade with 50% of the equity', { timeout: 30_000 });
+  await page.screenshot({ path: 'test-results/strategy-sizing.png' });
+  // A fixed risk needs a stop: this example has one (3 ATR), so it can be chosen.
+  await tab.getByLabel('Position size').selectOption('risk');
+  await expect(tab.getByRole('spinbutton', { name: '% of the equity at risk' })).toHaveValue('1');
+});
+
+test('B4: a sweep, a walk-forward and the luck check, each point counted', async ({ page }) => {
+  test.setTimeout(180_000);
+  await page.getByRole('button', { name: 'Show strategy' }).click();
+  const tab = page.getByRole('region', { name: 'Strategy' });
+  await tab
+    .getByRole('combobox', { name: 'Strategy' })
+    .selectOption({ label: 'Example: MA 20/50 cross with the weekly trend' });
+  const evaluate = tab.getByRole('region', { name: 'Evaluate' });
+  await expect(evaluate.getByText(/^11 points\./)).toBeVisible({ timeout: 30_000 }); // SMA 10 to 30
+  await evaluate.getByRole('button', { name: 'Sweep' }).click();
+  const panel = page.getByRole('region', { name: 'Results panel' });
+  const grid = panel.getByRole('table', { name: 'Sweep' });
+  await expect(grid.locator('[aria-current="true"]')).toHaveCount(1, { timeout: 60_000 });
+  await expect(panel).toContainText('configurations of these rules tried on');
+  await expect(panel).toContainText('Saved as the idea');
+  await page.screenshot({ path: 'test-results/strategy-sweep.png' });
+
+  await evaluate.getByRole('button', { name: 'Walk-forward' }).click();
+  const windows = panel.getByRole('table', { name: 'Windows' });
+  await expect(windows.getByRole('row')).not.toHaveCount(1, { timeout: 60_000 });
+  await expect(panel.getByRole('img')).toHaveAccessibleName(/strategy ended at/);
+  await expect(panel).toContainText('Efficiency');
+  await page.screenshot({ path: 'test-results/strategy-walk-forward.png' });
+
+  await evaluate.getByRole('button', { name: 'Luck & skill' }).click();
+  await expect(panel.getByRole('table', { name: 'The trades redrawn' })).toContainText('Median', {
+    timeout: 30_000,
+  });
+  await expect(panel).toContainText('Probabilistic Sharpe');
+  await page.screenshot({ path: 'test-results/strategy-luck.png' });
+
+  // Both chosen points are ideas; one walks forward again from its card.
+  const swept = tab.getByRole('region', { name: /, swept$/ });
+  await expect(swept).toContainText('Whole range');
+  await expect(tab.getByRole('region', { name: /, walk-forward$/ })).toContainText('Out of sample');
+  await panel.getByRole('tab', { name: 'Sweep' }).click();
+  await expect(grid).toBeVisible(); // kept, not run again
+  await swept.getByRole('button', { name: 'Walk-forward' }).click();
+  await expect(panel.getByRole('tab', { name: 'Walk-forward' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(windows.getByRole('row')).not.toHaveCount(1, { timeout: 60_000 });
+});
+
+test('B5: the strategy over the watchlist, its portfolio and the screener', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.getByRole('button', { name: 'Show strategy' }).click();
+  const tab = page.getByRole('region', { name: 'Strategy' });
+  await tab
+    .getByRole('combobox', { name: 'Strategy' })
+    .selectOption({ label: 'Example: MA 20/50 cross with the weekly trend' });
+  const section = tab.getByRole('region', { name: 'Watchlist' });
+  await expect(section).toContainText('symbols. The bars come from the cache');
+  await section.getByRole('button', { name: 'Run on watchlist' }).click();
+  const panel = page.getByRole('region', { name: 'Results panel' });
+  const symbols = panel.getByRole('table', { name: 'Symbols' });
+  await expect(symbols.getByRole('row')).not.toHaveCount(1, { timeout: 60_000 });
+  await expect(symbols).toContainText('AAPL');
+  await page.screenshot({ path: 'test-results/strategy-watchlist.png' });
+
+  await panel.getByRole('tab', { name: 'Portfolio' }).click();
+  await expect(panel.getByRole('img')).toHaveAccessibleName(/strategy ended at/);
+  await panel.getByRole('button', { name: 'Risk parity' }).click();
+  await expect(panel).toContainText('volatility a year (by its HAR forecast');
+  await page.screenshot({ path: 'test-results/strategy-portfolio.png' });
+
+  await section.getByRole('button', { name: 'Screen' }).click();
+  const screener = panel.getByRole('table', { name: 'Screener' });
+  await expect(screener.getByRole('row')).not.toHaveCount(1, { timeout: 60_000 });
+  await expect(panel).toContainText('symbols pass the filters');
+  await page.screenshot({ path: 'test-results/strategy-screener.png' });
+  await screener.getByRole('button', { name: 'MSFT' }).click();
+  await expect(page.getByLabel('Price legend')).toContainText('Microsoft');
+  await expect(tab.getByRole('button', { name: 'Hide signals' })).toBeVisible();
+});
+
+test('B6: practice by hand in a replay, then the strategy and buy-and-hold beside it', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.getByRole('button', { name: 'Show strategy' }).click();
+  const tab = page.getByRole('region', { name: 'Strategy' });
+  await tab
+    .getByRole('combobox', { name: 'Strategy' })
+    .selectOption({ label: 'Example: MA 20/50 cross with the weekly trend' });
+  await page.getByRole('button', { name: 'Bar replay' }).click();
+  const bar = page.getByRole('toolbar', { name: 'Bar replay' });
+  await bar.getByRole('button', { name: 'Start at a random bar' }).click();
+  await bar.getByRole('button', { name: 'Practice' }).click();
+  const panel = page.getByRole('region', { name: 'Results panel' });
+  await expect(panel.getByRole('tab')).toHaveText(['Practice']);
+
+  await bar.getByLabel('Stop %').fill('5');
+  await bar.getByRole('button', { name: 'Buy' }).click();
+  for (let i = 0; i < 6; i += 1) await bar.getByRole('button', { name: 'Next bar' }).click();
+  await expect(bar.getByLabel('Your practice')).toContainText(/You -?\d/, { timeout: 30_000 });
+  await expect(panel).toContainText('The strategy stays hidden', { timeout: 30_000 });
+  await bar.getByRole('button', { name: 'Close' }).click();
+  for (let i = 0; i < 2; i += 1) await bar.getByRole('button', { name: 'Next bar' }).click();
+  await page.screenshot({ path: 'test-results/strategy-practice.png' });
+
+  await bar.getByRole('button', { name: 'End practice' }).click();
+  const table = panel.getByRole('table', { name: 'Practice' });
+  await expect(table.getByRole('row').first()).toContainText('YouStrategyBuy & hold', {
+    timeout: 30_000,
+  });
+  await expect(panel.getByRole('table', { name: 'Practice sessions' })).toContainText('AAPL');
+  await expect(panel.getByRole('table', { name: 'Trades' })).toContainText('long');
+  await page.screenshot({ path: 'test-results/strategy-practice-ended.png' });
+});
+
+test('B6: the learn pages on backtesting, sizing and the profiles open from the tab', async ({
+  page,
+}) => {
+  await page.getByRole('button', { name: 'Show strategy' }).click();
+  const tab = page.getByRole('region', { name: 'Strategy' });
+  await tab.getByRole('link', { name: "What the Position profile's numbers mean" }).click();
+  const profile = page.getByRole('complementary', { name: 'The Position profile' });
+  await expect(profile).toContainText('about 252 daily bars a year');
+  await expect(profile.locator('.katex').first()).toBeVisible();
+  await page.keyboard.press('Escape'); // the drawer covers the sidebar's button
+
+  await page.getByRole('button', { name: 'Learn pages' }).click();
+  await page.keyboard.type('Backtesting honestly');
+  await page.keyboard.press('Enter');
+  const honest = page.getByRole('complementary', { name: 'Backtesting honestly' });
+  await expect(honest).toContainText('Lookahead');
+  await expect(honest.getByRole('region', { name: 'Replay exercise' })).toBeVisible();
+  await page.screenshot({ path: 'test-results/learn-backtesting-honestly.png' });
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('button', { name: 'Learn pages' }).click();
+  await page.keyboard.type('Position sizing');
+  await page.keyboard.press('Enter');
+  const sizing = page.getByRole('complementary', { name: 'Position sizing' });
+  await sizing.getByRole('heading', { name: 'The Kelly fraction' }).scrollIntoViewIfNeeded();
+  await expect(sizing).toContainText('half Kelly');
+  await page.screenshot({ path: 'test-results/learn-position-sizing.png' });
+});
+
+test('B7a: a leaderboard run in the background, ranked, its top saved and opened', async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  await page.getByRole('button', { name: 'Show strategy' }).click();
+  const tab = page.getByRole('region', { name: 'Strategy' });
+  const board = tab.getByRole('region', { name: 'Leaderboard' });
+  await board.getByLabel('Profile').selectOption('long_term');
+  await expect(board).toContainText('Weekly trend (11 points)');
+  const symbols = board.getByLabel('Symbols');
+  await symbols.fill('AAPL, NVDA');
+  await symbols.blur();
+  // The e2e data has one long history (AAPL): shorter windows give it enough trades.
+  await board.getByLabel('In sample, years').fill('5');
+  await board.getByLabel('Out of sample, years').fill('2');
+  await board.getByLabel('Out of sample, years').blur();
+  await board.getByRole('button', { name: 'Run' }).click();
+  await expect(board).toContainText('is seen only by the chosen model', { timeout: 150_000 });
+  const rows = board.getByRole('table', { name: 'Leaderboard rows' });
+  await expect(rows.getByRole('row')).toHaveCount(9); // the header and 4 families x 2 sides
+  await expect(board.getByText(/^Holdout from /)).toHaveCount(1); // the top row's, shown in full
+  await rows.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'test-results/leaderboard.png' });
+
+  await board.getByRole('button', { name: /^Save as v/ }).click();
+  await expect(board.getByRole('status')).toContainText('Saved as “Long-term — v1', {
+    timeout: 60_000,
+  });
+  await board.getByRole('button', { name: 'Open in the tab' }).click();
+  await expect(tab.getByRole('combobox', { name: 'Strategy' })).toHaveValue(/Long-term — v1/);
 });

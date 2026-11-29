@@ -1,30 +1,44 @@
-import { useState } from 'react';
-
 import { useBacktest, type BacktestTrade } from '../api/backtest.ts';
 import { isInterval } from '../api/bars.ts';
 import { errorText } from '../api/client.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { usePanelWidthStore } from '../store/panelWidthStore.ts';
-import { useStrategyStore } from '../store/strategyStore.ts';
+import { usePracticeStore } from '../store/practiceStore.ts';
+import { useReplayStore } from '../store/replayStore.ts';
+import { useStrategyStore, type Evaluation, type ResultsTab } from '../store/strategyStore.ts';
 import styles from './BacktestPanel.module.css';
 import { EquityChart } from './EquityChart.tsx';
 import f from './ForecastPanel.module.css';
+import { useDebounced } from './lab/useDebounced.ts';
+import { LuckResults } from './LuckResults.tsx';
 import { MetricsTable } from './MetricsTable.tsx';
 import { MonthlyReturns } from './MonthlyReturns.tsx';
+import { PracticeResults } from './PracticeResults.tsx';
 import { ResizeHandle } from './ResizeHandle.tsx';
+import { ScreenerResults } from './ScreenerResults.tsx';
 import tabStyles from './SettingsDialog.module.css';
+import { SweepResults } from './SweepResults.tsx';
 import { TradeStatsTable } from './TradeStatsTable.tsx';
 import { TradesTable } from './TradesTable.tsx';
+import { costsText } from './strategyText.ts';
 import { useDisplayTimeZone } from './useDisplayTimeZone.ts';
+import { WalkResults } from './WalkResults.tsx';
+import { WatchlistResults } from './WatchlistResults.tsx';
 
-type Tab = 'overview' | 'performance' | 'trades' | 'monthly';
-
-const TABS: [Tab, string][] = [
+const RUN_TABS: [ResultsTab, string][] = [
   ['overview', 'Overview'],
   ['performance', 'Performance'],
   ['trades', 'Trades'],
   ['monthly', 'Monthly'],
+];
+const EVALUATION_TABS: [Evaluation, string][] = [
+  ['sweep', 'Sweep'],
+  ['walk', 'Walk-forward'],
+  ['luck', 'Luck'],
+  ['symbols', 'Symbols'],
+  ['portfolio', 'Portfolio'],
+  ['screener', 'Screener'],
 ];
 /** The panel's header, the chart's readout and the padding: the equity chart gets the rest. */
 const CHROME = 76;
@@ -34,20 +48,65 @@ const CHART_ROOM = 200;
 /**
  * The results of the last backtest under the chart (P4 B2), like a strategy tester: the equity
  * against buy-and-hold with the drawdowns, the metrics and the trades by side, every trade (one
- * scrolls the chart to it) and the monthly returns. It opens after each run; its height is
- * remembered.
+ * scrolls the chart to it) and the monthly returns; then the Evaluate section's last sweep,
+ * walk-forward and luck check (B4), and the Watchlist section's run, portfolio and screen (B5). It
+ * opens after each; its height is remembered.
  */
 export function BacktestPanel({ className }: { className?: string | undefined }) {
   const run = useStrategyStore((s) => s.run);
   const open = useStrategyStore((s) => s.resultsOpen);
-  const setOpen = useStrategyStore((s) => s.setResultsOpen);
+  const chosen = useStrategyStore((s) => s.resultsTab);
+  const sweep = useStrategyStore((s) => s.sweep);
+  const walk = useStrategyStore((s) => s.walk);
+  const luck = useStrategyStore((s) => s.luck);
+  const watchlistRun = useStrategyStore((s) => s.watchlistRun);
+  const screen = useStrategyStore((s) => s.screen);
+  const { setResultsOpen: setOpen, setResultsTab: setTab } = useStrategyStore.getState();
   const saved = usePanelWidthStore((s) => s.results);
   const height = Math.max(Math.min(saved, window.innerHeight - CHART_ROOM), CHROME + 120);
-  const result = useBacktest(run?.query ?? null);
+  const full = useBacktest(run?.query ?? null);
+  // A replay of the run's symbol and bars (B6): only what is known at its bar.
+  const replay = useReplayStore();
+  const chartInterval = useChartStore((s) => s.interval);
+  const replaying =
+    replay.mode === 'on' &&
+    full.data !== undefined &&
+    replay.symbol === full.data.symbol &&
+    chartInterval === full.data.interval;
+  const cursor = useDebounced(replaying ? replay.cursor : null, 250);
+  const cut = useBacktest(cursor !== null && run !== null ? { ...run.query, cursor } : null, true);
+  const result = cursor !== null ? cut : full;
+  const practising = usePracticeStore((s) => s.session !== null);
+  const practiceShown = usePracticeStore((s) => s.shown !== null);
+  const practiceSymbol = usePracticeStore((s) => s.session?.symbol ?? s.shown?.symbol);
+  const tabSettings = useStrategyStore((s) => s.settings);
+  const practiceSettings = usePracticeStore((s) => s.shown?.settings) ?? tabSettings;
   const zone = useDisplayTimeZone();
-  const [tab, setTab] = useState<Tab>('overview');
-  if (!open || run === null) return null;
+  const asked = {
+    sweep,
+    walk,
+    luck,
+    symbols: watchlistRun,
+    portfolio: watchlistRun,
+    screener: screen,
+  };
+  // While practising, only the practice: the strategy's runs stay hidden until it ends.
+  const practice: [ResultsTab, string][] =
+    practising || practiceShown ? [['practice', 'Practice']] : [];
+  const tabs = practising
+    ? practice
+    : [
+        ...(run === null ? [] : RUN_TABS),
+        ...EVALUATION_TABS.filter(([id]) => asked[id] !== null),
+        ...practice,
+      ];
+  const tab = tabs.some(([id]) => id === chosen) ? chosen : tabs[0]?.[0];
+  if (!open || tab === undefined) return null;
   const data = result.data;
+  const evaluated = tab === 'sweep' ? sweep : tab === 'walk' ? walk : tab === 'luck' ? luck : null;
+  const onRun = RUN_TABS.some(([id]) => id === tab);
+  const listed =
+    tab === 'screener' ? screen : tab === 'symbols' || tab === 'portfolio' ? watchlistRun : null;
 
   /** The trade on the chart: the run's symbol and bars first, if the chart shows others. */
   const pick = (trade: BacktestTrade) => {
@@ -71,7 +130,7 @@ export function BacktestPanel({ className }: { className?: string | undefined })
       <ResizeHandle panel="results" edge="top" label="Resize the results panel" />
       <header className={styles.header}>
         <div className={styles.tabs} role="tablist" aria-label="Results">
-          {TABS.map(([id, name]) => (
+          {tabs.map(([id, name]) => (
             <button
               key={id}
               type="button"
@@ -89,9 +148,15 @@ export function BacktestPanel({ className }: { className?: string | undefined })
           ))}
         </div>
         <span className={styles.title}>
-          {data === undefined
-            ? run.query.symbol
-            : `${data.symbol} · ${data.interval} · ${String(data.bars)} bars · ${String(run.query.settings.cost_pct)}% a fill${run.split === null ? '' : ` · out of sample from ${run.split}`}`}
+          {tab === 'practice'
+            ? `${practiceSymbol ?? ''} · ${costsText(practiceSettings)} · your orders fill at the next open`
+            : listed !== null
+              ? `${String(listed.symbols.length)} symbols${'settings' in listed ? ` · ${costsText(listed.settings)}` : ' · the last closed bar'}`
+              : evaluated !== null
+                ? `${evaluated.symbol} · ${costsText(evaluated.settings)}`
+                : run === null || data === undefined
+                  ? (run?.query.symbol ?? '')
+                  : `${data.symbol} · ${data.interval} · ${String(data.bars)} bars · ${costsText(run.query.settings)}${run.split === null ? '' : ` · out of sample from ${run.split}`}${cursor === null ? '' : ' · to the replay’s bar'}`}
         </span>
         <button
           type="button"
@@ -111,23 +176,46 @@ export function BacktestPanel({ className }: { className?: string | undefined })
         role="tabpanel"
         aria-labelledby={`results-tab-${tab}`}
       >
-        {result.isFetching && data === undefined && (
+        {tab === 'sweep' && sweep !== null && <SweepResults query={sweep} />}
+        {tab === 'walk' && walk !== null && (
+          <WalkResults query={walk} height={height - CHROME} zone={zone} />
+        )}
+        {tab === 'luck' && luck !== null && <LuckResults query={luck} />}
+        {(tab === 'symbols' || tab === 'portfolio') && watchlistRun !== null && (
+          <WatchlistResults
+            query={watchlistRun}
+            portfolio={tab === 'portfolio'}
+            height={height - CHROME}
+            zone={zone}
+          />
+        )}
+        {tab === 'screener' && screen !== null && <ScreenerResults query={screen} zone={zone} />}
+        {tab === 'practice' && <PracticeResults height={height - CHROME} zone={zone} />}
+        {onRun && result.isFetching && data === undefined && (
           <p className={f.note} role="status">
             Running the backtest…
           </p>
         )}
-        {result.isError && (
+        {onRun && result.isError && cursor === null && (
           <p className={styles.error} role="alert">
             {errorText(result.error)}
           </p>
         )}
-        {data !== undefined &&
+        {onRun && result.isError && cursor !== null && (
+          <p className={f.note} role="status">
+            Nothing traded yet at the replay&apos;s bar: {errorText(result.error)}
+          </p>
+        )}
+        {onRun &&
+          run !== null &&
+          data !== undefined &&
           (tab === 'overview' ? (
             <EquityChart
               time={data.time}
               equity={data.equity}
               held={data.buyAndHoldEquity}
               split={run.split}
+              capital={run.query.settings.capital}
               height={height - CHROME}
               zone={zone}
             />

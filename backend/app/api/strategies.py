@@ -11,6 +11,7 @@ from datetime import date
 from http import HTTPStatus
 from typing import Annotated, Any, Literal, cast
 
+import numpy as np
 from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, Field, TypeAdapter
 
@@ -291,6 +292,13 @@ def evaluate(body: SignalsRequest, service: BarService, files: PythonStrategies)
     bars, source = source_of(body.symbol, profile, body.interval, body.until, service)
     signals = signals_of(body.strategy, source, files)
     return Evaluated(bars, source.interval, profile, signals, source)
+
+
+def bar_index(times: IntArray, time: date | int) -> int:
+    """The last bar at or before ``time`` (as ``/api/bars`` gives times: a day or epoch seconds);
+    -1: none."""
+    ts = time if isinstance(time, int) else (time - date(1970, 1, 1)).days * 86_400
+    return int(np.searchsorted(times, ts, side="right")) - 1
 
 
 def bar_times(times: IntArray, interval: Interval) -> Times:

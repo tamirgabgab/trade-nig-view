@@ -1,0 +1,16 @@
+/* The leaderboard's tables fit the Strategy tab's width: the family names wrap, left-aligned. */
+.compact th[scope='row'],
+.compact thead th:nth-child(2) {
+  white-space: normal;
+  text-align: left;
+}
+
+.compact th[scope='row'] button {
+  text-align: left;
+}
+
+.why {
+  display: block;
+  color: var(--color-text-muted);
+  font-weight: 400;
+}

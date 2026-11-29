@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { parseBacktest } from '../api/backtest.ts';
+import { DEFAULT_COSTS, parseBacktest } from '../api/backtest.ts';
 import type { Strategy } from '../api/strategies.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
@@ -105,7 +105,7 @@ describe('StrategyBacktest', () => {
       show: false,
       run: null,
       resultsOpen: false,
-      settings: { capital: 100_000, cost_pct: 0.05 },
+      settings: { ...DEFAULT_COSTS, capital: 100_000, cost_pct: 0.05 },
     });
     useChartStore.setState({ symbol: 'AAPL', interval: '1D' });
     stubApi({
@@ -128,7 +128,7 @@ describe('StrategyBacktest', () => {
   it('runs the strategy against buy-and-hold, with its costs', async () => {
     const user = userEvent.setup();
     renderWithQuery(<StrategyBacktest strategy={STRATEGY} />);
-    const cost = screen.getByRole('spinbutton', { name: 'Cost % a fill' });
+    const cost = screen.getByRole('spinbutton', { name: 'Commission % a fill' });
     await user.clear(cost);
     await user.type(cost, '0.1{Enter}');
     await user.click(screen.getByRole('button', { name: 'Run backtest' }));
@@ -153,13 +153,13 @@ describe('StrategyBacktest', () => {
     // Editing the cost without running again leaves the note on the cost of the run shown.
     await user.clear(cost);
     await user.type(cost, '0.5{Enter}');
-    expect(screen.getByText(/a fill, the whole equity/)).toHaveTextContent('0.1% a fill');
+    expect(screen.getByText(/a fill, each trade/)).toHaveTextContent('0.1% a fill');
     expect(posted).toEqual([
       {
         symbol: 'AAPL',
         interval: '1D',
         strategy: STRATEGY,
-        settings: { capital: 100000, cost_pct: 0.1 },
+        settings: { ...DEFAULT_COSTS, capital: 100000, cost_pct: 0.1 },
         start: null,
         until: null,
       },
@@ -171,6 +171,16 @@ describe('StrategyBacktest', () => {
       expect(posted).toHaveLength(2);
     });
     expect(posted[1]).toMatchObject({ start: '2015-01-02', until: null });
+    // B3: the costs under "More costs" go with the next run.
+    await user.click(screen.getByText('More costs'));
+    const borrow = screen.getByRole('spinbutton', { name: 'Short borrow % a year' });
+    await user.clear(borrow);
+    await user.type(borrow, '2{Enter}');
+    await user.click(screen.getByRole('button', { name: 'Run backtest' }));
+    await waitFor(() => {
+      expect(posted).toHaveLength(3);
+    });
+    expect(posted[2]).toMatchObject({ settings: { borrow_pct: 2, cost_pct: 0.5 } });
     // B2: the run opens the results panel; the trades on the chart are toggled here.
     expect(useStrategyStore.getState().resultsOpen).toBe(true);
     expect(useStrategyStore.getState().run?.query).toMatchObject({ start: '2015-01-02' });

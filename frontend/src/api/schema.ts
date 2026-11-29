@@ -1015,7 +1015,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Backtest */
+        /**
+         * Backtest
+         * @description The run, counted among the trials of its rules on the symbol (B4).
+         */
         post: operations["backtest_api_backtest_post"];
         delete?: never;
         options?: never;
@@ -1156,7 +1159,8 @@ export interface paths {
         put?: never;
         /**
          * Propose Ideas
-         * @description Claude's ideas toward ``body.goal``, each tested in and out of sample, and saved.
+         * @description Claude's ideas toward ``body.goal``, each tested in and out of sample, and saved; each
+         *     in-sample run is counted among the trials of its rules on the symbol (B4).
          */
         post: operations["propose_ideas_api_ideas_propose_post"];
         delete?: never;
@@ -1201,6 +1205,269 @@ export interface paths {
          * @description Hide an idea: it stays stored, and counted among the ideas tried.
          */
         delete: operations["delete_idea_api_ideas__idea_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/evaluate/numbers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Strategy Numbers
+         * @description The numbers of the strategy a sweep or a walk-forward may move.
+         */
+        post: operations["strategy_numbers_api_evaluate_numbers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/evaluate/sweep": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sweep
+         * @description Every point of the grid on the run's bars (module docstring); seconds.
+         */
+        post: operations["sweep_api_evaluate_sweep_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/evaluate/walk-forward": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Walk Forward
+         * @description The windows (module docstring): each point of the grid in each in-sample span; seconds
+         *     to a minute (``MAX_WALK`` points).
+         */
+        post: operations["walk_forward_api_evaluate_walk_forward_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/evaluate/luck": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Luck
+         * @description The backtest, then its luck (module docstring); a second or two.
+         */
+        post: operations["luck_api_evaluate_luck_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/watchlist/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Watchlist
+         * @description The strategy on every symbol, then its portfolio (module docstring); seconds.
+         */
+        post: operations["run_watchlist_api_watchlist_run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/watchlist/screen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Screen Watchlist
+         * @description Each symbol on its last closed bar (module docstring).
+         */
+        post: operations["screen_watchlist_api_watchlist_screen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/practice/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Practice Run
+         * @description The practice so far (``compare``: against the strategy and buy-and-hold).
+         */
+        post: operations["practice_run_api_practice_run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/practice/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Sessions
+         * @description The kept sessions, newest first.
+         */
+        get: operations["list_sessions_api_practice_sessions_get"];
+        put?: never;
+        /**
+         * Save Session
+         * @description End a practice: compare it, and keep it.
+         */
+        post: operations["save_session_api_practice_sessions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/practice/sessions/{session_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Session */
+        delete: operations["delete_session_api_practice_sessions__session_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/leaderboard/{profile}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Board
+         * @description The profile's families, its defaults, its last run (ranked) and its saved models.
+         */
+        get: operations["get_board_api_leaderboard__profile__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/leaderboard/{profile}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Run
+         * @description Start the profile's run in the background, or resume the last one if it did not finish
+         *     with the same choices (its last day and holdout kept).
+         */
+        post: operations["start_run_api_leaderboard__profile__run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/leaderboard/{profile}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop Run
+         * @description Stop after the window being walked; Run with the same choices resumes.
+         */
+        post: operations["stop_run_api_leaderboard__profile__stop_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/leaderboard/{profile}/save": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save Model
+         * @description Run the row's model on the holdout (if not yet), then save it as "<Profile> — vN".
+         */
+        post: operations["save_model_api_leaderboard__profile__save_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1474,6 +1741,20 @@ export interface components {
             /** Y Forced */
             y_forced: number | null;
         };
+        /** Axis */
+        Axis: {
+            /**
+             * Path
+             * @description /evaluate/numbers'
+             */
+            path: (string | number)[];
+            /** Min */
+            min: number;
+            /** Max */
+            max: number;
+            /** Step */
+            step: number;
+        };
         /** BacktestRequest */
         BacktestRequest: {
             /** Symbol */
@@ -1493,6 +1774,11 @@ export interface components {
              */
             start?: string | null;
             settings?: components["schemas"]["BacktestSettings"];
+            /**
+             * Cursor
+             * @description Replay (B6): the last bar shown, as /api/bars gives times: the run as if the data ended there (not counted among the trials)
+             */
+            cursor?: string | number | null;
         };
         /** BacktestResponse */
         BacktestResponse: {
@@ -1540,10 +1826,40 @@ export interface components {
             capital: number;
             /**
              * Cost Pct
-             * @description Per fill, % of the traded value (commission and slippage together)
+             * @description Commission a fill, % of the traded value
              * @default 0.05
              */
             cost_pct: number;
+            /**
+             * Per Unit
+             * @description Commission a unit, each fill
+             * @default 0
+             */
+            per_unit: number;
+            /**
+             * Per Fill
+             * @description Commission a fill
+             * @default 0
+             */
+            per_fill: number;
+            /**
+             * Slippage Bps
+             * @description Slippage against each fill, basis points of the price
+             * @default 0
+             */
+            slippage_bps: number;
+            /**
+             * Slippage Range Pct
+             * @description Slippage against each fill, % of the previous bar's high - low
+             * @default 0
+             */
+            slippage_range_pct: number;
+            /**
+             * Borrow Pct
+             * @description A short's borrow, % of its value a year
+             * @default 0
+             */
+            borrow_pct: number;
             /**
              * Decide After
              * @description Ended reversal windows, and closed trades on each side for a conflict, before the past decides
@@ -1754,6 +2070,18 @@ export interface components {
          * @enum {string}
          */
         Cause: "planned" | "empty" | "forced";
+        /** Cell */
+        Cell: {
+            /**
+             * Values
+             * @description One an axis
+             */
+            values: number[];
+            /** @description Null: this point cannot run (`error`) */
+            metrics: components["schemas"]["Metrics"] | null;
+            /** Error */
+            error: string | null;
+        };
         /** Coefficient */
         Coefficient: {
             /** Feature */
@@ -1905,6 +2233,11 @@ export interface components {
         DecisionsOut: {
             /** Skipped By Cap */
             skipped_by_cap: number;
+            /**
+             * Unsized
+             * @description Entries whose size could not be computed or was nothing
+             */
+            unsized: number;
             /** Conflicts */
             conflicts: number;
             /** Conflict Long */
@@ -2336,6 +2669,19 @@ export interface components {
             text: string;
             usage: components["schemas"]["Usage"];
         };
+        /** FamilyOut */
+        FamilyOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Axes */
+            axes: components["schemas"]["app__api__leaderboard__AxisOut"][];
+            /** Points */
+            points: number;
+        };
         /** FanYear */
         FanYear: {
             /** Year */
@@ -2572,6 +2918,15 @@ export interface components {
             /** Providers */
             providers: components["schemas"]["ProviderStatus"][];
         };
+        /** HeldOut */
+        HeldOut: {
+            /** Symbol */
+            symbol: string;
+            strategy: components["schemas"]["Metrics"];
+            buy_and_hold: components["schemas"]["Metrics"];
+            /** Beat */
+            beat: boolean;
+        };
         /** Hindsight */
         Hindsight: {
             /** Net Profit */
@@ -2618,6 +2973,24 @@ export interface components {
              * @description About how many independent terms it holds
              */
             effective: number;
+        };
+        /** HoldoutOut */
+        HoldoutOut: {
+            /**
+             * First
+             * Format: date
+             */
+            first: string;
+            /** Symbols */
+            symbols: components["schemas"]["HeldOut"][];
+            /** Beat */
+            beat: number;
+            /** Trades */
+            trades: number;
+            /** Median Return */
+            median_return: number | null;
+            /** Median Hold Return */
+            median_hold_return: number | null;
         };
         /**
          * HomeIn
@@ -3059,7 +3432,8 @@ export interface components {
             symbol: string;
             interval: components["schemas"]["Interval"];
             settings: components["schemas"]["BacktestSettings"];
-            split: components["schemas"]["Split"];
+            /** @description Null: a sweep's (every point ran on the same bars) */
+            split: components["schemas"]["Split"] | null;
             /** Name */
             name: string;
             /** Summary */
@@ -3068,22 +3442,53 @@ export interface components {
             why: string;
             /** Risks */
             risks: string[];
-            /** @description Null: the idea could not be tested */
-            strategy: components["schemas"]["RulesStrategy"] | null;
+            /**
+             * Strategy
+             * @description Null: the idea could not be tested
+             */
+            strategy: (components["schemas"]["RulesStrategy"] | components["schemas"]["PythonStrategy"]) | null;
             /**
              * Error
              * @description Why the idea could not be tested
              */
             error: string | null;
+            /** @description A sweep's: the whole run */
             in_sample: components["schemas"]["Outcome"] | null;
+            /** @description A walk-forward's: its windows stitched */
             out_of_sample: components["schemas"]["Outcome"] | null;
             /** Warnings */
             warnings: string[];
             /**
              * Model
-             * @description The model that proposed it
+             * @description The model that proposed it ('' for B4's)
              */
             model: string;
+            /**
+             * Source
+             * @default claude
+             * @enum {string}
+             */
+            source: "claude" | "sweep" | "walk_forward";
+            /**
+             * First
+             * @description A sweep's first bar traded
+             */
+            first?: string | null;
+            /**
+             * Last
+             * @description A sweep's last bar
+             */
+            last?: string | null;
+            /**
+             * Trials
+             * @description Configurations of its rules tried on its symbol (B4's)
+             */
+            trials?: number | null;
+            /**
+             * Deflated Sharpe
+             * @description Among those trials
+             */
+            deflated_sharpe?: number | null;
         };
         /** IdeaOut */
         IdeaOut: {
@@ -3386,6 +3791,19 @@ export interface components {
              */
             estimator: "yang_zhang" | "close" | "parkinson" | "garman_klass" | "rogers_satchell";
         };
+        /** LastEntry */
+        LastEntry: {
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "long" | "short";
+            /**
+             * Bars Ago
+             * @description 0: on the last closed bar
+             */
+            bars_ago: number;
+        };
         /** LayoutDocument */
         LayoutDocument: {
             /** Symbol */
@@ -3563,6 +3981,29 @@ export interface components {
              */
             step_months: number;
         };
+        /** LeaderboardConfig */
+        LeaderboardConfig: {
+            /** Symbols */
+            symbols: string[];
+            settings: components["schemas"]["BacktestSettings"];
+            /** In Sample Years */
+            in_sample_years: number;
+            /** Out Of Sample Years */
+            out_of_sample_years: number;
+        };
+        /** LeaderboardOut */
+        LeaderboardOut: {
+            profile: components["schemas"]["ProfileId"];
+            /** Families */
+            families: components["schemas"]["FamilyOut"][];
+            defaults: components["schemas"]["LeaderboardConfig"];
+            run: components["schemas"]["RunOut"] | null;
+            /**
+             * Saved
+             * @description The profile's saved models, newest first
+             */
+            saved: string[];
+        };
         /** LearnIndex */
         LearnIndex: {
             /**
@@ -3661,6 +4102,32 @@ export interface components {
              * @description Share of copies below the real run (ties count half)
              */
             better_than: number;
+        };
+        /** LuckResponse */
+        LuckResponse: {
+            /** Symbol */
+            symbol: string;
+            interval: components["schemas"]["Interval"];
+            /** Bars */
+            bars: number;
+            /** @description The trades' returns on the equity, redrawn; null: no trades */
+            by_trade: components["schemas"]["Resampled"] | null;
+            /** @description The bar returns in blocks of `block_bars` on average, redrawn */
+            by_bar: components["schemas"]["Resampled"] | null;
+            /** Block Bars */
+            block_bars: number;
+            /**
+             * Probabilistic Sharpe
+             * @description P(the true Sharpe is above 0)
+             */
+            probabilistic_sharpe: number | null;
+            /** Deflated Sharpe */
+            deflated_sharpe: number | null;
+            /**
+             * Trials
+             * @description Configurations of these rules tried on this symbol
+             */
+            trials: number;
         };
         /** MacroPoint */
         MacroPoint: {
@@ -3985,6 +4452,17 @@ export interface components {
             /** Label */
             label: string;
         };
+        /** Moments */
+        Moments: {
+            /** Sharpe */
+            sharpe: number;
+            /** Skew */
+            skew: number;
+            /** Kurtosis */
+            kurtosis: number;
+            /** Count */
+            count: number;
+        };
         /** MonthRow */
         MonthRow: {
             /** Year */
@@ -4021,6 +4499,29 @@ export interface components {
             down: number | null;
             /** Up */
             up: number | null;
+        };
+        /** NumberOut */
+        NumberOut: {
+            /**
+             * Path
+             * @description Where it is in the strategy's JSON
+             */
+            path: (string | number)[];
+            /** What */
+            what: string;
+            /** Base */
+            base: number;
+            /** Integer */
+            integer: boolean;
+            /** Min */
+            min: number | null;
+            /** Max */
+            max: number | null;
+        };
+        /** NumbersRequest */
+        NumbersRequest: {
+            /** Strategy */
+            strategy: components["schemas"]["RulesStrategy"] | components["schemas"]["PythonStrategy"];
         };
         /**
          * Operand
@@ -4177,6 +4678,24 @@ export interface components {
             sharpe: number | null;
             /** Sortino */
             sortino: number | null;
+        };
+        /** Order */
+        Order: {
+            /**
+             * Time
+             * @description The bar it was placed on (as /api/bars): it fills at the next
+             */
+            time: string | number;
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "buy" | "sell" | "close";
+            /**
+             * Stop Pct
+             * @description % from the fill
+             */
+            stop_pct?: number | null;
         };
         /** Outcome */
         Outcome: {
@@ -4501,6 +5020,95 @@ export interface components {
              */
             kelly: number | null;
         };
+        /** PortfolioOut */
+        PortfolioOut: {
+            /**
+             * Weighting
+             * @enum {string}
+             */
+            weighting: "equal" | "risk_parity";
+            /** @description Its allocations count as its trades */
+            strategy: components["schemas"]["Metrics"];
+            /** @description The symbols in equal weight, from the start */
+            buy_and_hold: components["schemas"]["Metrics"];
+            /**
+             * Skipped
+             * @description Entries not taken: no cash left, or no forecast yet
+             */
+            skipped: number;
+            /** Time */
+            time: string[] | number[];
+            /** Equity */
+            equity: number[];
+            /** Buy And Hold Equity */
+            buy_and_hold_equity: number[];
+        };
+        /** PracticeRequest */
+        PracticeRequest: {
+            /** Symbol */
+            symbol: string;
+            /**
+             * Strategy
+             * @description The tab's: its profile and size; compared at the end
+             */
+            strategy: components["schemas"]["RulesStrategy"] | components["schemas"]["PythonStrategy"];
+            interval?: components["schemas"]["Interval"] | null;
+            settings?: components["schemas"]["BacktestSettings"];
+            /**
+             * Start
+             * @description The practice's first bar
+             */
+            start: string | number;
+            /**
+             * Cursor
+             * @description The last bar shown
+             */
+            cursor: string | number;
+            /**
+             * Orders
+             * @description In the order placed, forward
+             */
+            orders?: components["schemas"]["Order"][];
+            /**
+             * Compare
+             * @description The strategy and buy-and-hold too
+             * @default false
+             */
+            compare: boolean;
+        };
+        /** PracticeResult */
+        PracticeResult: {
+            /** Symbol */
+            symbol: string;
+            interval: components["schemas"]["Interval"];
+            /** Bars */
+            bars: number;
+            you: components["schemas"]["Metrics"];
+            /**
+             * Trades
+             * @description Yours; one still open closes at the cursor
+             */
+            trades: components["schemas"]["TradeOut"][];
+            /** Open At End */
+            open_at_end: boolean;
+            /**
+             * Unsized
+             * @description Entries with no size: a fixed risk without a stop %, or a volatility target or a VaR cap before its history
+             */
+            unsized: number;
+            /** Time */
+            time: string[] | number[];
+            /** Equity */
+            equity: number[];
+            /** @description Over the same bars: no strategy in it */
+            buy_and_hold: components["schemas"]["Metrics"];
+            /** Buy And Hold Equity */
+            buy_and_hold_equity: number[];
+            /** @description Only once compared */
+            strategy?: components["schemas"]["Metrics"] | null;
+            /** Strategy Equity */
+            strategy_equity?: number[] | null;
+        };
         /**
          * PreviewOut
          * @description What a parametric symbol draws: its daily returns as a histogram (``edges``, ``counts``),
@@ -4718,6 +5326,7 @@ export interface components {
             description: string;
             profile: components["schemas"]["ProfileId"];
             exits?: components["schemas"]["Exits"];
+            sizing?: components["schemas"]["Sizing"];
             /**
              * Max Trades
              * @description Trade cap per the profile's period; null = the profile's default
@@ -4977,8 +5586,6 @@ export interface components {
         };
         /** RegimeRow */
         RegimeRow: {
-            /** Regime */
-            regime: ("trend" | "random" | "reversion") | "unknown";
             /** Trades */
             trades: number;
             /** Win Rate */
@@ -4992,9 +5599,11 @@ export interface components {
             pnl: number;
             /**
              * Share Of Bars
-             * @description Of the bars traded, the share in this regime
+             * @description Of the bars traded, the share in this group
              */
             share_of_bars: number;
+            /** Regime */
+            regime: ("trend" | "random" | "reversion") | "unknown";
         };
         /** RegimeRule */
         RegimeRule: {
@@ -5091,6 +5700,16 @@ export interface components {
          * @enum {string}
          */
         Repayment: "spitzer" | "equal_principal" | "grace" | "balloon";
+        /** Resampled */
+        Resampled: {
+            /** Draws */
+            draws: number;
+            cagr: components["schemas"]["Spread"];
+            total_return: components["schemas"]["Spread"];
+            max_drawdown: components["schemas"]["Spread"];
+            /** Loss Share */
+            loss_share: number;
+        };
         /** ResearchDocument */
         ResearchDocument: {
             /** Name */
@@ -5120,6 +5739,11 @@ export interface components {
              */
             start?: string | null;
             settings?: components["schemas"]["BacktestSettings"];
+            /**
+             * Cursor
+             * @description Replay (B6): the last bar shown, as /api/bars gives times: the run as if the data ended there (not counted among the trials)
+             */
+            cursor?: string | number | null;
             /**
              * Symbols
              * @description The watchlist open in the app: run there too, from cached bars only
@@ -5158,6 +5782,8 @@ export interface components {
             watchlist: components["schemas"]["SymbolRow"][];
             /** Regimes */
             regimes: components["schemas"]["RegimeRow"][];
+            /** Volatility */
+            volatility?: components["schemas"]["VolatilityRow"][];
             luck: components["schemas"]["Luck"] | null;
             /**
              * Luck Note
@@ -5362,6 +5988,55 @@ export interface components {
             /** Exceedances */
             exceedances: number;
         };
+        /** RowOut */
+        RowOut: {
+            /** Family */
+            family: string;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "long" | "both";
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Axes */
+            axes: string[];
+            /**
+             * Values
+             * @description The last window's point: the model's numbers
+             */
+            values: number[] | null;
+            /** Windows */
+            windows: components["schemas"]["app__api__leaderboard__WindowOut"][];
+            /** Symbols */
+            symbols: components["schemas"]["SymbolOut"][];
+            /** Median Dsr */
+            median_dsr?: number | null;
+            /** Median Sharpe */
+            median_sharpe: number | null;
+            /** Beat */
+            beat: number;
+            /**
+             * Scored
+             * @description Symbols with an out-of-sample result
+             */
+            scored: number;
+            /** Trades */
+            trades: number;
+            /** Worst Drawdown */
+            worst_drawdown: number | null;
+            /** Median Return */
+            median_return: number | null;
+            /** Median Hold Return */
+            median_hold_return: number | null;
+            /** Note */
+            note?: string | null;
+            holdout?: components["schemas"]["HoldoutOut"] | null;
+            /** Rank */
+            rank?: number | null;
+        };
         /**
          * Rule
          * @enum {string}
@@ -5399,6 +6074,7 @@ export interface components {
             description: string;
             profile: components["schemas"]["ProfileId"];
             exits?: components["schemas"]["Exits"];
+            sizing?: components["schemas"]["Sizing"];
             /**
              * Max Trades
              * @description Trade cap per the profile's period; null = the profile's default
@@ -5418,6 +6094,47 @@ export interface components {
              * @description Gate both sides' entries
              */
             filters?: components["schemas"]["Condition"][][];
+        };
+        /** RunOut */
+        RunOut: {
+            config: components["schemas"]["LeaderboardConfig"];
+            /**
+             * Until
+             * Format: date
+             * @description The run's last day (fixed when it starts)
+             */
+            until: string;
+            /**
+             * Holdout
+             * @description The holdout's first day, the same for every symbol
+             */
+            holdout: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "stopped" | "done" | "failed";
+            /** Error */
+            error: string | null;
+            /**
+             * Skipped
+             * @description Symbols that could not be loaded, and why
+             */
+            skipped: {
+                [key: string]: string;
+            };
+            /**
+             * Done
+             * @description Windows walked, over every family
+             */
+            done: number;
+            /** Total */
+            total: number;
+            /**
+             * Rows
+             * @description Ranked first, by the median Deflated Sharpe
+             */
+            rows: components["schemas"]["RowOut"][];
         };
         /** RunResponse */
         RunResponse: {
@@ -5515,6 +6232,22 @@ export interface components {
             x_xirr_real: number[];
             /** Y Xirr Real */
             y_xirr_real: number[];
+        };
+        /** SaveOut */
+        SaveOut: {
+            /** Name */
+            name: string;
+            row: components["schemas"]["RowOut"];
+        };
+        /** SaveRequest */
+        SaveRequest: {
+            /** Family */
+            family: string;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "long" | "both";
         };
         /** SavedResearch */
         SavedResearch: {
@@ -5703,6 +6436,71 @@ export interface components {
              */
             volume_ratio_median: number | null;
         };
+        /** ScreenRequest */
+        ScreenRequest: {
+            /** Symbols */
+            symbols: string[];
+            /** Strategy */
+            strategy: components["schemas"]["RulesStrategy"] | components["schemas"]["PythonStrategy"];
+            interval?: components["schemas"]["Interval"] | null;
+            /**
+             * Forecast
+             * @description Add P(up) for the next bar (slow)
+             * @default false
+             */
+            forecast: boolean;
+        };
+        /** ScreenResponse */
+        ScreenResponse: {
+            interval: components["schemas"]["Interval"];
+            /** Rows */
+            rows: components["schemas"]["ScreenRow"][];
+        };
+        /** ScreenRow */
+        ScreenRow: {
+            /** Symbol */
+            symbol: string;
+            /**
+             * Time
+             * @description The last closed bar, as /api/bars
+             */
+            time?: string | number | null;
+            /**
+             * Long Entry
+             * @default false
+             */
+            long_entry: boolean;
+            /**
+             * Long Exit
+             * @default false
+             */
+            long_exit: boolean;
+            /**
+             * Short Entry
+             * @default false
+             */
+            short_entry: boolean;
+            /**
+             * Short Exit
+             * @default false
+             */
+            short_exit: boolean;
+            last_entry?: components["schemas"]["LastEntry"] | null;
+            /** Regime */
+            regime?: ("trend" | "random" | "reversion") | null;
+            /**
+             * Volatility Percentile
+             * @description hv_percentile: % of the past year's volatility below today's
+             */
+            volatility_percentile?: number | null;
+            /**
+             * P Up
+             * @description P(the next close is higher)
+             */
+            p_up?: number | null;
+            /** Note */
+            note?: string | null;
+        };
         /**
          * SequenceOut
          * @description A path's sequence measures (``app.data.synthetic_shuffle.Measures``), in %.
@@ -5775,6 +6573,27 @@ export interface components {
              * @description Older bars download as the chart scrolls back
              */
             more_on_scroll: boolean;
+        };
+        /** Session */
+        Session: {
+            request: components["schemas"]["PracticeRequest"];
+            /** Saved At */
+            saved_at: string;
+            you: components["schemas"]["Metrics"];
+            strategy: components["schemas"]["Metrics"];
+            buy_and_hold: components["schemas"]["Metrics"];
+            /** First */
+            first: string | number;
+            /** Last */
+            last: string | number;
+        };
+        /** SessionOut */
+        SessionOut: {
+            /** Id */
+            id: string;
+            /** Revision */
+            revision: number;
+            session: components["schemas"]["Session"];
         };
         /**
          * ShuffleDefinition
@@ -6089,6 +6908,33 @@ export interface components {
             /** Warnings */
             warnings: string[];
         };
+        /**
+         * Sizing
+         * @description How much an entry buys or sells (B3, ADR 0046); never more than the equity (no leverage).
+         *
+         *     * ``equity``: ``value`` % of the equity (100: all of it, as in B1);
+         *     * ``units``: ``value`` units; ``money``: ``value`` in the symbol's currency;
+         *     * ``risk``: the units that lose ``value`` % of the equity at the stop (``exits.stop``);
+         *     * ``volatility``: ``value`` % a year of target volatility over the HAR forecast's.
+         *
+         *     ``var_cap``: at most this % of the equity as the position's one-bar 99 % VaR (historical,
+         *     the 250 bars before); null: no cap.
+         */
+        Sizing: {
+            /**
+             * Kind
+             * @default equity
+             * @enum {string}
+             */
+            kind: "equity" | "units" | "money" | "risk" | "volatility";
+            /**
+             * Value
+             * @default 100
+             */
+            value: number;
+            /** Var Cap */
+            var_cap?: number | null;
+        };
         /** Split */
         Split: {
             /**
@@ -6132,6 +6978,15 @@ export interface components {
             p5: number;
             /** Cvar5 */
             cvar5: number;
+        };
+        /** Spread */
+        Spread: {
+            /** P5 */
+            p5: number;
+            /** P50 */
+            p50: number;
+            /** P95 */
+            p95: number;
         };
         /** StatsBlock */
         StatsBlock: {
@@ -6309,7 +7164,7 @@ export interface components {
             /** After */
             after: string | null;
             /** Windows */
-            windows: components["schemas"]["WindowOut"][];
+            windows: components["schemas"]["app__api__scenario__WindowOut"][];
             win_map: components["schemas"]["WinMap"];
             /** Warnings */
             warnings: string[];
@@ -6404,6 +7259,103 @@ export interface components {
             /** Target Pct */
             target_pct: number;
         };
+        /** SweepRequest */
+        SweepRequest: {
+            /** Symbol */
+            symbol: string;
+            /** Strategy */
+            strategy: components["schemas"]["RulesStrategy"] | components["schemas"]["PythonStrategy"];
+            /** @description A decision interval of the profile; null = its default */
+            interval?: components["schemas"]["Interval"] | null;
+            /**
+             * Until
+             * @description Replay cursor (inclusive)
+             */
+            until?: string | null;
+            /**
+             * Start
+             * @description First bar traded (inclusive)
+             */
+            start?: string | null;
+            settings?: components["schemas"]["BacktestSettings"];
+            /**
+             * Cursor
+             * @description Replay (B6): the last bar shown, as /api/bars gives times: the run as if the data ended there (not counted among the trials)
+             */
+            cursor?: string | number | null;
+            /** Axes */
+            axes: components["schemas"]["Axis"][];
+            /**
+             * Metric
+             * @default sharpe
+             * @enum {string}
+             */
+            metric: "sharpe" | "cagr" | "calmar" | "net_profit";
+            /**
+             * Name
+             * @description For its idea
+             * @default Strategy
+             */
+            name: string;
+        };
+        /** SweepResponse */
+        SweepResponse: {
+            /** Symbol */
+            symbol: string;
+            interval: components["schemas"]["Interval"];
+            /**
+             * First
+             * Format: date
+             */
+            first: string;
+            /**
+             * Last
+             * Format: date
+             */
+            last: string;
+            /** Bars */
+            bars: number;
+            /**
+             * Metric
+             * @enum {string}
+             */
+            metric: "sharpe" | "cagr" | "calmar" | "net_profit";
+            /** Axes */
+            axes: components["schemas"]["app__api__evaluate__AxisOut"][];
+            /**
+             * Cells
+             * @description The first axis's values outer, the second's inner
+             */
+            cells: components["schemas"]["Cell"][];
+            /**
+             * Best
+             * @description The cell with the best metric; null: none ran
+             */
+            best: number | null;
+            /**
+             * Neighbors
+             * @description The best cell's neighbours' mean metric
+             */
+            neighbors: number | null;
+            /**
+             * Pbo
+             * @description Probability of backtest overfitting (CSCV)
+             */
+            pbo: number | null;
+            buy_and_hold: components["schemas"]["Metrics"];
+            /**
+             * Trials
+             * @description Configurations of these rules tried on this symbol
+             */
+            trials: number;
+            /**
+             * Deflated Sharpe
+             * @description The best cell's, among the trials
+             */
+            deflated_sharpe: number | null;
+            /** @description The best cell, saved as an idea */
+            idea: components["schemas"]["IdeaOut"] | null;
+        };
         /**
          * SymbolInfo
          * @description One tradable or reference instrument.
@@ -6482,6 +7434,44 @@ export interface components {
              */
             has_seconds: boolean;
         };
+        /** SymbolOut */
+        SymbolOut: {
+            /** Symbol */
+            symbol: string;
+            /**
+             * Note
+             * @description Why it has no result (too short)
+             */
+            note: string | null;
+            /**
+             * First
+             * @description Its first out-of-sample bar
+             */
+            first: string | null;
+            /** Last */
+            last: string | null;
+            /** @description The out-of-sample windows stitched */
+            strategy: components["schemas"]["Metrics"] | null;
+            /** @description Over the same bars */
+            buy_and_hold: components["schemas"]["Metrics"] | null;
+            /**
+             * Beat
+             * @description Its net annual return above buy-and-hold's
+             */
+            beat: boolean | null;
+            /** @description Its out-of-sample bar returns' Sharpe and shape (for the DSR) */
+            returns?: components["schemas"]["Moments"] | null;
+            /** Bars Per Year */
+            bars_per_year?: number | null;
+            /** Deflated Sharpe */
+            deflated_sharpe?: number | null;
+            /**
+             * Trials
+             * @description Configurations of the profile's families on it
+             * @default 0
+             */
+            trials: number;
+        };
         /** SymbolRow */
         SymbolRow: {
             /** Symbol */
@@ -6494,6 +7484,30 @@ export interface components {
             buy_and_hold_cagr?: number | null;
             /** Trades */
             trades?: number | null;
+            /**
+             * Note
+             * @description Why the symbol was skipped
+             */
+            note?: string | null;
+        };
+        /** SymbolRun */
+        SymbolRun: {
+            /** Symbol */
+            symbol: string;
+            /**
+             * First
+             * @description The first bar traded, as /api/bars
+             */
+            first?: string | number | null;
+            strategy?: components["schemas"]["Metrics"] | null;
+            buy_and_hold?: components["schemas"]["Metrics"] | null;
+            /**
+             * Trials
+             * @description Of these rules on this symbol
+             */
+            trials?: number | null;
+            /** Deflated Sharpe */
+            deflated_sharpe?: number | null;
             /**
              * Note
              * @description Why the symbol was skipped
@@ -7300,6 +8314,134 @@ export interface components {
              */
             realized: boolean;
         };
+        /** VolatilityRow */
+        VolatilityRow: {
+            /** Trades */
+            trades: number;
+            /** Win Rate */
+            win_rate: number | null;
+            /**
+             * Avg Return
+             * @description Mean net return a trade
+             */
+            avg_return: number | null;
+            /** Pnl */
+            pnl: number;
+            /**
+             * Share Of Bars
+             * @description Of the bars traded, the share in this group
+             */
+            share_of_bars: number;
+            /**
+             * Tercile
+             * @enum {string}
+             */
+            tercile: "low" | "mid" | "high" | "unknown";
+        };
+        /** WalkRequest */
+        WalkRequest: {
+            /** Symbol */
+            symbol: string;
+            /** Strategy */
+            strategy: components["schemas"]["RulesStrategy"] | components["schemas"]["PythonStrategy"];
+            /** @description A decision interval of the profile; null = its default */
+            interval?: components["schemas"]["Interval"] | null;
+            /**
+             * Until
+             * @description Replay cursor (inclusive)
+             */
+            until?: string | null;
+            /**
+             * Start
+             * @description First bar traded (inclusive)
+             */
+            start?: string | null;
+            settings?: components["schemas"]["BacktestSettings"];
+            /**
+             * Cursor
+             * @description Replay (B6): the last bar shown, as /api/bars gives times: the run as if the data ended there (not counted among the trials)
+             */
+            cursor?: string | number | null;
+            /**
+             * Axes
+             * @description Empty: the first two numbers (not the trade cap) moved by -50 % to +50 %
+             */
+            axes?: components["schemas"]["Axis"][];
+            /**
+             * Metric
+             * @default sharpe
+             * @enum {string}
+             */
+            metric: "sharpe" | "cagr" | "calmar" | "net_profit";
+            /**
+             * In Sample Years
+             * @default 3
+             */
+            in_sample_years: number;
+            /**
+             * Out Of Sample Years
+             * @default 1
+             */
+            out_of_sample_years: number;
+            /**
+             * Anchored
+             * @description Every in-sample span starts at the start
+             * @default false
+             */
+            anchored: boolean;
+            /**
+             * Name
+             * @description For its idea
+             * @default Strategy
+             */
+            name: string;
+        };
+        /** WalkResponse */
+        WalkResponse: {
+            /** Symbol */
+            symbol: string;
+            interval: components["schemas"]["Interval"];
+            /**
+             * Metric
+             * @enum {string}
+             */
+            metric: "sharpe" | "cagr" | "calmar" | "net_profit";
+            /** Anchored */
+            anchored: boolean;
+            /** Axes */
+            axes: components["schemas"]["app__api__evaluate__AxisOut"][];
+            /**
+             * Points
+             * @description Points tried in each window
+             */
+            points: number;
+            /** Windows */
+            windows: components["schemas"]["Window"][];
+            /** @description The out-of-sample windows stitched */
+            strategy: components["schemas"]["Metrics"];
+            /** @description From the first out-of-sample bar */
+            buy_and_hold: components["schemas"]["Metrics"];
+            /**
+             * Efficiency
+             * @description Out-of-sample annual return over the chosen points' mean in-sample one
+             */
+            efficiency: number | null;
+            /**
+             * Trials
+             * @description Configurations of these rules tried on this symbol
+             */
+            trials: number;
+            /** Deflated Sharpe */
+            deflated_sharpe: number | null;
+            /** Time */
+            time: string[] | number[];
+            /** Equity */
+            equity: number[];
+            /** Buy And Hold Equity */
+            buy_and_hold_equity: number[];
+            /** @description The last window's point, saved as an idea */
+            idea: components["schemas"]["IdeaOut"];
+        };
         /** WatchlistDocument */
         WatchlistDocument: {
             /**
@@ -7330,6 +8472,40 @@ export interface components {
              */
             watchlists: components["schemas"]["WatchlistDocument"][];
         };
+        /** WatchlistRequest */
+        WatchlistRequest: {
+            /**
+             * Symbols
+             * @description The watchlist open in the app, in its order
+             */
+            symbols: string[];
+            /** Strategy */
+            strategy: components["schemas"]["RulesStrategy"] | components["schemas"]["PythonStrategy"];
+            /** @description null = the profile's default */
+            interval?: components["schemas"]["Interval"] | null;
+            /** Start */
+            start?: string | null;
+            /** Until */
+            until?: string | null;
+            settings?: components["schemas"]["BacktestSettings"];
+            /**
+             * Target Volatility Pct
+             * @description Risk parity: the portfolio's volatility a year
+             * @default 10
+             */
+            target_volatility_pct: number;
+        };
+        /** WatchlistRunResponse */
+        WatchlistRunResponse: {
+            interval: components["schemas"]["Interval"];
+            /** Symbols */
+            symbols: components["schemas"]["SymbolRun"][];
+            /**
+             * Portfolios
+             * @description Equal weight, then risk parity
+             */
+            portfolios: components["schemas"]["PortfolioOut"][];
+        };
         /** WatchlistSection */
         WatchlistSection: {
             /** Title */
@@ -7357,21 +8533,35 @@ export interface components {
             /** Rows */
             rows: components["schemas"]["MapRow"][];
         };
-        /** WindowOut */
-        WindowOut: {
+        /** Window */
+        Window: {
             /**
-             * Start
+             * In Sample First
              * Format: date
              */
-            start: string;
-            /** X Wealth */
-            x_wealth: number;
-            /** Y Wealth */
-            y_wealth: number;
-            /** X Xirr */
-            x_xirr: number | null;
-            /** Y Xirr */
-            y_xirr: number | null;
+            in_sample_first: string;
+            /**
+             * First
+             * Format: date
+             * @description Its first out-of-sample bar's day
+             */
+            first: string;
+            /**
+             * Last
+             * Format: date
+             */
+            last: string;
+            /**
+             * Values
+             * @description The point chosen in sample, one value an axis
+             */
+            values: number[];
+            /** @description The chosen point's, from the capital */
+            in_sample: components["schemas"]["Metrics"];
+            /** @description From the equity the windows before it left; null: nothing left after a ruin */
+            out_of_sample: components["schemas"]["Metrics"] | null;
+            /** @description Over its out-of-sample bars, from the capital */
+            buy_and_hold: components["schemas"]["Metrics"];
         };
         /** WithdrawManyResponse */
         WithdrawManyResponse: {
@@ -7737,6 +8927,65 @@ export interface components {
              * @description Entered in the year
              */
             trades: number;
+        };
+        /** AxisOut */
+        app__api__evaluate__AxisOut: {
+            /** What */
+            what: string;
+            /** Path */
+            path: (string | number)[];
+            /** Base */
+            base: number;
+            /** Integer */
+            integer: boolean;
+            /** Values */
+            values: number[];
+        };
+        /** AxisOut */
+        app__api__leaderboard__AxisOut: {
+            /** What */
+            what: string;
+            /** Values */
+            values: number[];
+        };
+        /** WindowOut */
+        app__api__leaderboard__WindowOut: {
+            /**
+             * First
+             * Format: date
+             */
+            first: string;
+            /**
+             * Last
+             * Format: date
+             */
+            last: string;
+            /**
+             * Values
+             * @description The point chosen, one value an axis
+             */
+            values: number[];
+            /**
+             * Symbols
+             * @description Symbols that took part in the choice
+             */
+            symbols: number;
+        };
+        /** WindowOut */
+        app__api__scenario__WindowOut: {
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /** X Wealth */
+            x_wealth: number;
+            /** Y Wealth */
+            y_wealth: number;
+            /** X Xirr */
+            x_xirr: number | null;
+            /** Y Xirr */
+            y_xirr: number | null;
         };
     };
     responses: never;
@@ -10122,6 +11371,480 @@ export interface operations {
                 content?: never;
             };
             /** @description Changed meanwhile elsewhere: reload (problem+json) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    strategy_numbers_api_evaluate_numbers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NumbersRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NumberOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sweep_api_evaluate_sweep_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SweepRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SweepResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    walk_forward_api_evaluate_walk_forward_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WalkRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WalkResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    luck_api_evaluate_luck_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BacktestRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LuckResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_watchlist_api_watchlist_run_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WatchlistRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchlistRunResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    screen_watchlist_api_watchlist_screen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScreenRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScreenResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    practice_run_api_practice_run_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PracticeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_sessions_api_practice_sessions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"][];
+                };
+            };
+        };
+    };
+    save_session_api_practice_sessions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PracticeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_session_api_practice_sessions__session_id__delete: {
+        parameters: {
+            query: {
+                /** @description Revision the client last read */
+                revision: number;
+            };
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No session with this id (problem+json) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_board_api_leaderboard__profile__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile: components["schemas"]["ProfileId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaderboardOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_run_api_leaderboard__profile__run_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile: components["schemas"]["ProfileId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeaderboardConfig"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunOut"];
+                };
+            };
+            /** @description A leaderboard is running */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stop_run_api_leaderboard__profile__stop_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile: components["schemas"]["ProfileId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_model_api_leaderboard__profile__save_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile: components["schemas"]["ProfileId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaveOut"];
+                };
+            };
+            /** @description No such row (problem+json) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A leaderboard is running */
             409: {
                 headers: {
                     [name: string]: unknown;

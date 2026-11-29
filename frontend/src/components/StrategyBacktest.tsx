@@ -1,4 +1,4 @@
-import { useBacktest } from '../api/backtest.ts';
+import { useBacktest, type CostSettings } from '../api/backtest.ts';
 import type { Strategy } from '../api/strategies.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
@@ -8,9 +8,25 @@ import { MetricsTable } from './MetricsTable.tsx';
 import { NumberField } from './NumberField.tsx';
 import styles from './StrategyPanel.module.css';
 import { StrategyResearch } from './StrategyResearch.tsx';
+import { costsText, sizingText } from './strategyText.ts';
 import { useChartSignals } from './useChartSignals.ts';
 
 const pct = formatFraction;
+
+/** Each fill's costs (B3), the first two shown, the rest under "More costs". */
+const COSTS: {
+  key: Exclude<keyof CostSettings, 'capital'>;
+  label: string;
+  max: number;
+  step: number;
+}[] = [
+  { key: 'cost_pct', label: 'Commission % a fill', max: 5, step: 0.01 },
+  { key: 'slippage_bps', label: 'Slippage, bps', max: 1000, step: 1 },
+  { key: 'per_unit', label: 'Commission a unit', max: 1000, step: 0.005 },
+  { key: 'per_fill', label: 'Commission a fill', max: 1e6, step: 1 },
+  { key: 'slippage_range_pct', label: "Slippage, % of the bar before's range", max: 100, step: 1 },
+  { key: 'borrow_pct', label: 'Short borrow % a year', max: 100, step: 0.5 },
+];
 
 /**
  * Run the strategy on the chart's symbol (P4 B1): the strategy against buy-and-hold over the same
@@ -48,16 +64,19 @@ export function StrategyBacktest({ strategy }: { strategy: Strategy }) {
             setSettings({ ...settings, capital });
           }}
         />
-        <NumberField
-          label="Cost % a fill"
-          value={settings.cost_pct}
-          min={-1e-9}
-          max={5}
-          step={0.01}
-          onCommit={(cost_pct) => {
-            setSettings({ ...settings, cost_pct });
-          }}
-        />
+        {COSTS.slice(0, 2).map((c) => (
+          <NumberField
+            key={c.key}
+            label={c.label}
+            value={settings[c.key]}
+            min={-1e-9}
+            max={c.max}
+            step={c.step}
+            onCommit={(v) => {
+              setSettings({ ...settings, [c.key]: v });
+            }}
+          />
+        ))}
         {(['start', 'until'] as const).map((key) => (
           <label key={key} className={f.field}>
             {key === 'start' ? 'From' : 'To'}
@@ -88,6 +107,24 @@ export function StrategyBacktest({ strategy }: { strategy: Strategy }) {
           Run backtest
         </button>
       </div>
+      <details className={styles.more}>
+        <summary>More costs</summary>
+        <div className={styles.actions}>
+          {COSTS.slice(2).map((c) => (
+            <NumberField
+              key={c.key}
+              label={c.label}
+              value={settings[c.key]}
+              min={-1e-9}
+              max={c.max}
+              step={c.step}
+              onCommit={(v) => {
+                setSettings({ ...settings, [c.key]: v });
+              }}
+            />
+          ))}
+        </div>
+      </details>
       {shown && result.isFetching && (
         <p className={f.note} role="status">
           Running the backtest…
@@ -120,9 +157,13 @@ export function StrategyBacktest({ strategy }: { strategy: Strategy }) {
             </p>
           )}
           <p className={f.note}>
-            Over {data.bars} {data.interval} bars, {query?.settings.cost_pct}% a fill, the whole
-            equity in each trade
-            {data.openAtEnd ? '; the trade still open is closed at the last close' : ''}.
+            Over {data.bars} {data.interval} bars, {query === null ? '' : costsText(query.settings)}
+            , each trade with {sizingText(query?.strategy.sizing)}
+            {data.openAtEnd ? '; the trade still open is closed at the last close' : ''}
+            {d.unsized > 0
+              ? `; ${String(d.unsized)} entries had no size (no stop level, forecast or VaR history yet, or less than one share)`
+              : ''}
+            .
           </p>
           <div className={styles.actions}>
             {!resultsOpen && (

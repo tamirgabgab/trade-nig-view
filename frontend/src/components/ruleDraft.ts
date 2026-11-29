@@ -101,7 +101,9 @@ export function fromStrategy(s: RulesStrategy): {
 
 /** The strategy of a draft: indicators numbered once each (the same id, params and interval). */
 export function toStrategy(
-  base: Pick<RulesStrategy, 'description' | 'exits' | 'max_trades'> & { profile: ProfileId },
+  base: Pick<RulesStrategy, 'description' | 'exits' | 'sizing' | 'max_trades'> & {
+    profile: ProfileId;
+  },
   long: SideDraft,
   short: SideDraft,
   filters: Row[][],
@@ -142,6 +144,7 @@ export function toStrategy(
     profile: base.profile,
     description: base.description,
     ...(base.exits === undefined ? {} : { exits: base.exits }),
+    ...(base.sizing === undefined ? {} : { sizing: base.sizing }),
     max_trades: base.max_trades ?? null,
     indicators,
     long: side(long),

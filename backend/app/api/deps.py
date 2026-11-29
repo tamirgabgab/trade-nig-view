@@ -18,6 +18,8 @@ from app.storage.synthetic import SyntheticSymbols
 if TYPE_CHECKING:
     import anthropic
 
+    from app.api.leaderboard import Jobs
+
 
 def get_universe(request: Request) -> Universe:
     return cast("Universe", request.app.state.universe)
@@ -76,3 +78,19 @@ def get_research(request: Request) -> DocumentStore:
 
 def get_ideas(request: Request) -> DocumentStore:
     return cast("DocumentStore", request.app.state.ideas)
+
+
+def get_trials(request: Request) -> DocumentStore:
+    return cast("DocumentStore", request.app.state.trials)
+
+
+def get_practice(request: Request) -> DocumentStore:
+    return cast("DocumentStore", request.app.state.practice)
+
+
+def get_leaderboard(request: Request) -> DocumentStore:
+    return cast("DocumentStore", request.app.state.leaderboard)
+
+
+def get_leaderboard_jobs(request: Request) -> Jobs:
+    return cast("Jobs", request.app.state.leaderboard_jobs)

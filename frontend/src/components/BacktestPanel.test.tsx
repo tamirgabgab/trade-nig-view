@@ -1,4 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/react';
+import { DEFAULT_COSTS } from '../api/backtest.ts';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -15,7 +16,7 @@ const QUERY = {
   symbol: 'AAPL',
   interval: '1D',
   strategy: STRATEGY,
-  settings: { capital: 100_000, cost_pct: 0.05 },
+  settings: { ...DEFAULT_COSTS, capital: 100_000, cost_pct: 0.05 },
   start: null,
   until: null,
 };
@@ -105,7 +106,14 @@ const BODY = {
 describe('BacktestPanel', () => {
   beforeEach(() => {
     useChartStore.setState({ symbol: 'NVDA', interval: '1D' });
-    useStrategyStore.setState({ run: { query: QUERY, split: '2021-01-04' }, resultsOpen: true });
+    useStrategyStore.setState({
+      run: { query: QUERY, split: '2021-01-04' },
+      resultsOpen: true,
+      resultsTab: 'overview', // the store keeps the tab last chosen
+      sweep: null,
+      walk: null,
+      luck: null,
+    });
     stubApi({ '/api/backtest': { body: BODY } });
   });
 

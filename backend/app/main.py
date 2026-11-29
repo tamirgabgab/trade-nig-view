@@ -19,15 +19,18 @@ from app.api import (
     backtest,
     bars,
     drawings,
+    evaluate,
     forecast,
     health,
     home,
     ideas,
     indicators,
     layouts,
+    leaderboard,
     learn,
     macro,
     planner,
+    practice,
     quality,
     quotes,
     regime,
@@ -41,6 +44,7 @@ from app.api import (
     synthetic,
     trade_plan,
     volatility,
+    watchlist_runs,
     watchlists,
     withdraw,
     withdraw_study,
@@ -56,7 +60,7 @@ from app.data.providers.synthetic import SyntheticProvider
 from app.data.providers.tiingo import TiingoProvider
 from app.data.providers.yahoo import YahooProvider
 from app.data.universe import Universe
-from app.errors import register_error_handlers
+from app.errors import ChartLabError, register_error_handlers
 from app.macro.boi import BoiSource
 from app.macro.fixtures import MacroFixtureSource
 from app.macro.service import MacroCache, MacroService
@@ -100,6 +104,7 @@ def build_providers(settings: Settings) -> list[DataProvider]:
 def close_stores(app: FastAPI) -> None:
     """Close the connections to ``app.db`` an app opened (a throw-away app, before its data
     directory is deleted)."""
+    app.state.leaderboard_jobs.stop_all()  # its thread writes to the stores
     stores = (
         "drawings",
         "layouts",
@@ -108,6 +113,9 @@ def close_stores(app: FastAPI) -> None:
         "strategies",
         "research",
         "ideas",
+        "trials",
+        "practice",
+        "leaderboard",
         "synthetic",
     )
     for name in stores:
@@ -168,6 +176,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.strategies = DocumentStore(app_db, "strategies", strategies.StrategyNotFoundError)
     app.state.research = DocumentStore(app_db, "research", research.ResearchNotFoundError)
     app.state.ideas = DocumentStore(app_db, "ideas", ideas.IdeaNotFoundError)
+    app.state.trials = DocumentStore(app_db, "trials", ChartLabError)
+    app.state.practice = DocumentStore(app_db, "practice", practice.PracticeNotFoundError)
+    app.state.leaderboard = DocumentStore(app_db, "leaderboard", leaderboard.RowNotFoundError)
+    app.state.leaderboard_jobs = leaderboard.Jobs()
     app.state.python_strategies = PythonStrategies(settings.strategies_dir)
     app.state.claude = None
     if settings.anthropic_api_key is not None:
@@ -205,6 +217,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         research.router,
         quality.router,
         ideas.router,
+        evaluate.router,
+        watchlist_runs.router,
+        practice.router,
+        leaderboard.router,
         simulate.router,
         withdraw.router,
         withdraw_study.router,

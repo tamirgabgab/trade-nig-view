@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
 import { apiPost, fieldsOf, isRecord, type Schemas } from './client.ts';
 import { list, type Strategy } from './strategies.ts';
@@ -78,6 +78,7 @@ export function parseBacktest(body: unknown): BacktestResult {
     hindsight: { netProfit: num(top['net_profit']), cagr: numOrNull(top['cagr']) },
     decisions: {
       skipped_by_cap: num(g('skipped_by_cap')),
+      unsized: num(g('unsized')),
       conflicts: num(g('conflicts')),
       conflict_long: num(g('conflict_long')),
       conflict_short: num(g('conflict_short')),
@@ -100,24 +101,52 @@ export function parseBacktest(body: unknown): BacktestResult {
   };
 }
 
+/** The capital and the costs of a run (B3): the tab's, sent with every backtest and idea. */
+export interface CostSettings {
+  capital: number;
+  /** Commission, % of each fill's value. */
+  cost_pct: number;
+  per_unit: number;
+  per_fill: number;
+  slippage_bps: number;
+  /** % of the previous bar's high - low. */
+  slippage_range_pct: number;
+  /** A short's borrow, % a year. */
+  borrow_pct: number;
+}
+
+export const DEFAULT_COSTS: CostSettings = {
+  capital: 100_000,
+  cost_pct: 0.05,
+  per_unit: 0,
+  per_fill: 0,
+  slippage_bps: 0,
+  slippage_range_pct: 0,
+  borrow_pct: 0,
+};
+
 export interface BacktestQuery {
   symbol: string;
   /** Null: the profile's default decision interval. */
   interval: string | null;
   strategy: Strategy;
-  settings: { capital: number; cost_pct: number };
+  settings: CostSettings;
   /** The first and last bars traded ('YYYY-MM-DD', inclusive; null: the whole history). */
   start: string | null;
   until: string | null;
+  /** A replay's bar (B6): the run as if the data ended there. */
+  cursor?: string | number;
 }
 
-/** Runs once per distinct query (null: not asked yet). */
-export function useBacktest(query: BacktestQuery | null) {
+/** Runs once per distinct query (null: not asked yet); `keep`: the last result shows meanwhile
+ * (a replay's steps). */
+export function useBacktest(query: BacktestQuery | null, keep = false) {
   return useQuery({
     queryKey: ['backtest', query],
     enabled: query !== null,
     staleTime: Infinity,
     retry: false,
+    ...(keep ? { placeholderData: keepPreviousData } : {}),
     queryFn: () => apiPost('/backtest', query, parseBacktest),
   });
 }

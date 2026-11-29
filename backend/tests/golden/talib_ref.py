@@ -49,6 +49,8 @@ class TaLib(Protocol):
     ) -> FloatArray: ...
     def TRANGE(self, high: FloatArray, low: FloatArray, close: FloatArray) -> FloatArray: ...  # noqa: N802
     def OBV(self, real: FloatArray, volume: FloatArray) -> FloatArray: ...  # noqa: N802
+    def MAX(self, real: FloatArray, timeperiod: int) -> FloatArray: ...  # noqa: N802
+    def MIN(self, real: FloatArray, timeperiod: int) -> FloatArray: ...  # noqa: N802
     def STDDEV(self, real: FloatArray, timeperiod: int, nbdev: float) -> FloatArray: ...  # noqa: N802
 
 

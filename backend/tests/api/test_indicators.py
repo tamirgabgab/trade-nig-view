@@ -70,7 +70,7 @@ def test_lists_the_registry(client: TestClient) -> None:
 
 def test_lists_ma_types_with_display_names(client: TestClient) -> None:
     by_id = {item["id"]: item for item in client.get("/api/indicators").json()}
-    assert len(by_id) == 36  # calendar (C0) is the 36th
+    assert len(by_id) == 37  # calendar (C0) is the 36th, donchian (B7a) the 37th
     ma_type = by_id["ma"]["params"][0]
     assert ma_type["name"] == "ma_type"
     assert ma_type["type"] == "enum"

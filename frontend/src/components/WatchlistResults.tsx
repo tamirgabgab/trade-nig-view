@@ -1,0 +1,175 @@
+import { useState } from 'react';
+
+import { errorText } from '../api/client.ts';
+import { useWatchlistRun, type SymbolRun, type WatchlistQuery } from '../api/watchlistRuns.ts';
+import styles from './BacktestPanel.module.css';
+import { EquityChart } from './EquityChart.tsx';
+import f from './ForecastPanel.module.css';
+import { formatBarTime } from './formatClock.ts';
+import { formatFraction } from './formatNumber.ts';
+import { MetricsTable } from './MetricsTable.tsx';
+
+const ratio = (v: number | null | undefined) =>
+  v === null || v === undefined ? '—' : v.toFixed(2);
+
+/** The symbols table's columns: a header, the value it sorts by and how it shows. */
+const COLUMNS: [
+  string,
+  (r: SymbolRun) => number | null | undefined,
+  (v: number | null | undefined) => string,
+][] = [
+  ['Net annual', (r) => r.strategy?.cagr, formatFraction],
+  ['Total return', (r) => r.strategy?.total_return, formatFraction],
+  ['Max drawdown', (r) => r.strategy?.max_drawdown, formatFraction],
+  ['Sharpe', (r) => r.strategy?.sharpe, ratio],
+  ['Trades', (r) => r.strategy?.trades, (v) => (v === null || v === undefined ? '—' : String(v))],
+  ['Win rate', (r) => r.strategy?.win_rate, formatFraction],
+  ['Buy & hold', (r) => r.buy_and_hold?.cagr, formatFraction],
+  ['Deflated Sharpe', (r) => r.deflated_sharpe, formatFraction],
+];
+
+/**
+ * A watchlist run (B5): each symbol's results, sortable by any column (a click; again: the other
+ * way), the skipped symbols under them; or the portfolio of the runs on one capital, in equal
+ * weight or in risk parity, against buy-and-hold of the symbols in equal weight.
+ */
+export function WatchlistResults({
+  query,
+  portfolio,
+  height,
+  zone,
+}: {
+  query: WatchlistQuery;
+  portfolio: boolean;
+  height: number;
+  zone: string;
+}) {
+  const result = useWatchlistRun(query);
+  const [sort, setSort] = useState<[number, 1 | -1]>([0, -1]);
+  const [parity, setParity] = useState(false);
+  const r = result.data;
+  if (result.isFetching && r === undefined) {
+    return (
+      <p className={f.note} role="status">
+        Running the strategy on {query.symbols.length} symbols: seconds…
+      </p>
+    );
+  }
+  if (result.isError) {
+    return (
+      <p className={styles.error} role="alert">
+        {errorText(result.error)}
+      </p>
+    );
+  }
+  if (r === undefined) return null;
+
+  if (portfolio) {
+    const p = r.portfolios[parity ? 1 : 0];
+    if (p === undefined) return null;
+    const ran = r.symbols.filter((s) => s.note === null || s.note === undefined).length;
+    return (
+      <>
+        <div className={styles.tabs} role="group" aria-label="Weighting">
+          {(['Equal weight', 'Risk parity'] as const).map((label, i) => (
+            <button
+              key={label}
+              type="button"
+              className={f.button}
+              aria-pressed={parity === (i === 1)}
+              onClick={() => {
+                setParity(i === 1);
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <EquityChart
+          time={p.time}
+          equity={p.equity}
+          held={p.buy_and_hold_equity}
+          split={null}
+          capital={query.settings.capital}
+          height={height - 40}
+          zone={zone}
+        />
+        <p className={f.note}>
+          {ran} symbols on one capital: each entry takes{' '}
+          {parity
+            ? `its share of a ${String(query.target_volatility_pct)}% volatility a year (by its HAR forecast, assuming full correlation)`
+            : `1/${String(ran)}`}{' '}
+          of the equity at the last close, never more than the cash; idle cash earns nothing.{' '}
+          {p.strategy.trades} allocations; {p.skipped} entries not taken (no cash left, or no
+          forecast yet). Against buy-and-hold of the symbols in equal weight.
+        </p>
+        <MetricsTable label="Portfolio" strategy={p.strategy} held={p.buy_and_hold} />
+      </>
+    );
+  }
+
+  const [by, way] = sort;
+  const value = COLUMNS[by]?.[1] ?? (() => null);
+  const ran = r.symbols.filter((s) => s.strategy !== null && s.strategy !== undefined);
+  const rows = [...ran].sort((a, b) => {
+    const [x, y] = [value(a), value(b)];
+    if (x === null || x === undefined) return y === null || y === undefined ? 0 : 1;
+    if (y === null || y === undefined) return -1;
+    return way * (x - y);
+  });
+  return (
+    <table className={`${f.table} ${styles.wide}`} aria-label="Symbols">
+      <thead>
+        <tr>
+          <th scope="col">Symbol</th>
+          <th scope="col">From</th>
+          {COLUMNS.map(([label], i) => (
+            <th
+              key={label}
+              scope="col"
+              aria-sort={i === by ? (way === 1 ? 'ascending' : 'descending') : undefined}
+            >
+              <button
+                type="button"
+                className={styles.pick}
+                onClick={() => {
+                  setSort([i, i === by ? (-way as 1 | -1) : -1]);
+                }}
+              >
+                {label}
+              </button>
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((s) => (
+          <tr key={s.symbol}>
+            <th scope="row">{s.symbol}</th>
+            <td>{typeof s.first === 'number' ? formatBarTime(s.first, zone) : s.first}</td>
+            {COLUMNS.map(([label, get, show]) => (
+              <td
+                key={label}
+                title={
+                  label === 'Deflated Sharpe'
+                    ? `${String(s.trials ?? 0)} configurations tried`
+                    : undefined
+                }
+              >
+                {show(get(s))}
+              </td>
+            ))}
+          </tr>
+        ))}
+        {r.symbols
+          .filter((s) => s.note !== null && s.note !== undefined)
+          .map((s) => (
+            <tr key={s.symbol}>
+              <th scope="row">{s.symbol}</th>
+              <td colSpan={COLUMNS.length + 1}>{s.note}</td>
+            </tr>
+          ))}
+      </tbody>
+    </table>
+  );
+}

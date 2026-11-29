@@ -1,7 +1,7 @@
 import type { RulesStrategy } from '../api/strategies.ts';
 import f from './ForecastPanel.module.css';
 import styles from './StrategyPanel.module.css';
-import { exitsText, groupsText } from './strategyText.ts';
+import { exitsText, groupsText, sizingText } from './strategyText.ts';
 
 /** When a calendar rule fills, if not at the next open. */
 const fillText = (fill: string | undefined) =>
@@ -43,6 +43,9 @@ export function StrategyRules({ strategy }: { strategy: RulesStrategy }) {
       {side('Short', strategy.short)}
       {filters.length > 0 && <p className={f.note}>Entries only while {filters.join(', or ')}.</p>}
       {exits.length > 0 && <p className={f.note}>Also exits {exits.join(', ')}.</p>}
+      {sizingText(strategy.sizing) !== 'all of the equity' && (
+        <p className={f.note}>Trades {sizingText(strategy.sizing)}.</p>
+      )}
     </>
   );
 }

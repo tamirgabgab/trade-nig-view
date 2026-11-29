@@ -38,8 +38,8 @@ def split(days: IntArray, start: int) -> int:
     return cut
 
 
-def _annual(m: Metrics) -> float:
-    """The CAGR; with none, a ruin (-inf) or a gain beyond any number (+inf)."""
+def annual_return(m: Metrics) -> float:
+    """The CAGR; with none, a ruin (-inf) or a gain beyond any number (+inf) (also B4's)."""
     if m.cagr is not None:
         return m.cagr
     return -math.inf if m.total_return <= -1 else math.inf
@@ -50,18 +50,19 @@ def warnings(inside: Metrics, outside: Metrics, held_outside: Metrics) -> list[s
     out: list[str] = []
     if outside.trades < MIN_TRADES:
         out.append(f"Only {outside.trades} trades out of sample: too few to judge it.")
-    i, o, h = _annual(inside), _annual(outside), _annual(held_outside)
+    i, o, h = annual_return(inside), annual_return(outside), annual_return(held_outside)
     if 0 < i < math.inf and o < i / 2:
         out.append(
             f"Out of sample it earned less than half its in-sample annual return "
-            f"({_pct(o)} against {_pct(i)})."
+            f"({pct(o)} against {pct(i)})."
         )
     if o < h:
-        out.append(f"Out of sample it trailed buy-and-hold ({_pct(o)} against {_pct(h)} a year).")
+        out.append(f"Out of sample it trailed buy-and-hold ({pct(o)} against {pct(h)} a year).")
     return out
 
 
-def _pct(v: float) -> str:
+def pct(v: float) -> str:
+    """A fraction as a percent (B4's warnings too); an infinite annual return in words."""
     if math.isinf(v):
         return "a ruin" if v < 0 else "beyond any number"
     return f"{v:.1%}"

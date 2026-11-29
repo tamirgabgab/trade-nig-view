@@ -1,7 +1,9 @@
 """B1 properties of the engine: no lookahead, compounding, determinism, a strategy that never
-trades (ADR 0037)."""
+trades (ADR 0037; with B3's sizing and costs, ADR 0046)."""
 
 from __future__ import annotations
+
+from dataclasses import replace
 
 import numpy as np
 from hypothesis import given, settings
@@ -9,6 +11,7 @@ from hypothesis import strategies as st
 
 from app.backtest.engine import Market, Run, Settings, run
 from app.backtest.signals import Signals
+from app.backtest.strategy import Sizing
 from tests.golden.test_backtest_golden import cases
 
 
@@ -25,6 +28,10 @@ def _prefix(case: dict[str, object], k: int) -> dict[str, object]:
         no_entry=m.no_entry[:k],
         session_open=m.session_open[:k],
         bars_per_year=m.bars_per_year,
+        whole_units=m.whole_units,
+        vol=None if m.vol is None else m.vol[:k],
+        var_long=None if m.var_long is None else m.var_long[:k],
+        var_short=None if m.var_short is None else m.var_short[:k],
     )
     sig = Signals(s.long_entry[:k], s.long_exit[:k], s.short_entry[:k], s.short_exit[:k])
     return {**case, "market": cut, "signals": sig, "hindsight": False}
@@ -55,7 +62,11 @@ def _compounded(r: Run, capital: float) -> float:
 @settings(max_examples=150, deadline=None)
 @given(case=cases())
 def test_the_final_equity_compounds_the_trades(case: dict[str, object]) -> None:
-    """All in or all out: the equity between trades is cash, so it is the product of the trades."""
+    """All in or all out: the equity between trades is cash, so it is the product of the trades
+    (a trade's return is on its traded value: the whole equity, in fractions of a unit, B3)."""
+    m = case["market"]
+    assert isinstance(m, Market)
+    case = {**case, "sizing": Sizing(), "market": replace(m, whole_units=False)}
     r = run(**case)  # type: ignore[arg-type]
     s = case["settings"]
     assert isinstance(s, Settings)

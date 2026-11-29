@@ -31,7 +31,7 @@
 | PJ | Withdrawals: a starting capital (an account, an apartment or both), a fixed or a percent withdrawal rule, what is left over time, the unknown-basis tax bounds, history and simulated worlds, rounds J0–J4 ([WITHDRAWAL_PLAN.md](WITHDRAWAL_PLAN.md)) | L | ✅ J0–J4 (2026-11-27): Phase J closed |
 | PK | Synthetic symbols (a dwelling-price symbol, a parametric one, a shuffled copy of a real one) and the open completions of Phases H and J, rounds K0–K4 (below); after PJ, before P4 | L | K0 ✅, K1 ✅, K2 ✅ (2026-11-27), K3 ✅, K4 ✅ (2026-11-28, approved; ADR 0031 to 0035): Phase K closed; open for the user: the run on real data, regulation 5 |
 | PA | Market data from Alpaca (data only): years of minute bars, bars to the second from trades, quotes and spreads, live prices; rounds A0–A4 ([ALPACA_PLAN.md](ALPACA_PLAN.md)); recommended before P4 | XL | planned (2026-11-28); A0 is a gate: the probe decides the feed, the user approves the §10 amendment |
-| P4 | Strategies and backtesting by trader profile (Day, Swing, Position, Long-term), rounds B0–B7 ([PHASE4_PLAN.md](PHASE4_PLAN.md)) | XL | B0 ✅, B1 ✅ (2026-11-28, ADR 0036, 0037); C0 ✅ (ADR 0038); C1 ✅ (ADR 0039); C2 ✅ (ADR 0041); C3 ✅ (ADR 0043); B2 ✅ (ADR 0044); next B3 |
+| P4 | Strategies and backtesting by trader profile (Day, Swing, Position, Long-term), rounds B0–B7 ([PHASE4_PLAN.md](PHASE4_PLAN.md)) | XL | B0 ✅, B1 ✅ (2026-11-28, ADR 0036, 0037); C0 ✅ (ADR 0038); C1 ✅ (ADR 0039); C2 ✅ (ADR 0041); C3 ✅ (ADR 0043); B2 ✅ (ADR 0044); B3 ✅ (ADR 0046); B4 ✅ (ADR 0047); B5 ✅ (ADR 0048); B6 ✅ (ADR 0049); B7a ✅ (ADR 0050); next B7b |
 
 ---
 
@@ -372,6 +372,28 @@ Phase-2 plan.
 - [x] B2: the results panel under the chart (the equity against buy-and-hold with the drawdowns, the metrics and the
   trades by side, every trade with a click to it, the monthly heat map) and the trades on the chart as boxes and
   markers (ADR 0044, 2026-11-28).
+- [x] B3: position sizing in the strategy (a share of the equity, units, money, a fixed risk at the stop, a HAR
+  volatility target, a VaR cap; no leverage; whole shares), the full cost model (commission, slippage, borrow), the
+  Day profile's early closes from the exchange calendar and the metrics from the capital (ADR 0046, 2026-11-29).
+- [x] B4: honest evaluation: the Evaluate section (a sweep of one or two numbers as a heat map with PBO, a
+  walk-forward with rolling or anchored windows, the luck check by two bootstraps), the Deflated Sharpe against a
+  persistent count of the trials of each set of rules on each symbol, the chosen points saved as ideas, a
+  Walk-forward button on each idea and C2's trades by volatility tercile (ADR 0047, 2026-11-29).
+- [x] B5: the strategy over the watchlist open in the app (a sortable table of each symbol, each counted in its
+  trials), its portfolio on one capital (each entry takes 1/N or its risk-parity share of a target volatility of the
+  equity at the last close; no leverage) against buy-and-hold in equal weight, and the screener on each symbol's last
+  closed bar (signals, regime, volatility percentile, P(up) on request; a click opens the chart) (ADR 0048,
+  2026-11-29).
+- [x] B6: a backtest in replay (the results panel at the cursor, an open trade growing with it), practice by hand in
+  the replay bar (orders filled at the next open, a stop each, the strategy hidden until the end, then you against
+  the strategy and buy-and-hold; sessions kept) and the learn pages Backtesting honestly, Position sizing and one per
+  profile (ADR 0049, 2026-11-29).
+- [x] B7a: the leaderboard of each profile: Position and Long-term families (the Donchian Channels indicator for
+  breakouts), each long only and long and short, walked forward on a fixed set of symbols together as a background
+  job; ranked by the median out-of-sample Deflated Sharpe over every trial of the profile; the top row run once on a
+  holdout of the last 30 %; Save as "<Profile> — vN" (ADR 0050, 2026-11-29).
+- [ ] B7b: Swing and Day on Alpaca's bars, the opening range and forecast indicators, forecast families and the
+  families Claude proposes.
 - [x] C0: the `calendar` indicator (exchange calendars), `eq` and `in`, same-bar fills for calendar rules, the rule
   editor in the tab (ADR 0038, 2026-11-28).
 - [x] C1: a strategy in free text through Claude (structured output, confirm before running, the model and effort

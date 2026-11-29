@@ -53,6 +53,12 @@ class Signals:
     def conflict(self) -> BoolArray:
         return self.long_entry & self.short_entry
 
+    def head(self, n: int) -> Signals:
+        """The signals of the first ``n`` bars (each uses those bars only)."""
+        return Signals(
+            self.long_entry[:n], self.long_exit[:n], self.short_entry[:n], self.short_exit[:n]
+        )
+
 
 SIGNAL_NAMES = ("long_entry", "long_exit", "short_entry", "short_exit")
 

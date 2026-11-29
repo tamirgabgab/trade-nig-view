@@ -1,0 +1,171 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+
+import { DEFAULT_COSTS } from '../api/backtest.ts';
+import { errorText } from '../api/client.ts';
+import {
+  deletePracticeSession,
+  usePractice,
+  usePracticeSessions,
+  type PracticeQuery,
+} from '../api/practice.ts';
+import { useChartDataStore } from '../store/chartDataStore.ts';
+import { usePracticeStore } from '../store/practiceStore.ts';
+import styles from './BacktestPanel.module.css';
+import { EquityChart } from './EquityChart.tsx';
+import f from './ForecastPanel.module.css';
+import { formatBarTime } from './formatClock.ts';
+import { formatFraction } from './formatNumber.ts';
+import { MetricsTable } from './MetricsTable.tsx';
+import { TradesTable } from './TradesTable.tsx';
+import { usePracticeQuery } from './usePracticeQuery.ts';
+
+const when = (t: string | number, zone: string) =>
+  typeof t === 'number' ? formatBarTime(t, zone) : t;
+
+/**
+ * The Practice tab (B6): while practising, your equity against buy-and-hold and your trades so far
+ * (the strategy stays hidden); once ended, you against the strategy and buy-and-hold over the same
+ * bars; and the kept sessions, each to show again or delete.
+ */
+export function PracticeResults({ height, zone }: { height: number; zone: string }) {
+  const session = usePracticeStore((s) => s.session);
+  const shown = usePracticeStore((s) => s.shown);
+  const { show } = usePracticeStore.getState();
+  const running = usePracticeQuery();
+  const query: PracticeQuery | null = session !== null ? running : shown;
+  const result = usePractice(query);
+  const sessions = usePracticeSessions();
+  const client = useQueryClient();
+  const [failed, setFailed] = useState<string | null>(null);
+  const r = result.data;
+  const capital = query?.settings.capital ?? 100_000;
+
+  return (
+    <>
+      {session !== null && query === null && (
+        <p className={f.note} role="status">
+          Step forward: an order fills at the next bar&apos;s open, and the results start there.
+        </p>
+      )}
+      {result.isFetching && r === undefined && (
+        <p className={f.note} role="status">
+          Running your orders…
+        </p>
+      )}
+      {result.isError && (
+        <p className={styles.error} role="alert">
+          {errorText(result.error)}
+        </p>
+      )}
+      {r !== undefined && query !== null && (
+        <>
+          <EquityChart
+            time={r.time}
+            equity={r.equity}
+            held={r.buy_and_hold_equity}
+            split={null}
+            capital={capital}
+            height={height - 40}
+            zone={zone}
+            label="You"
+          />
+          {r.unsized > 0 && (
+            <p className={styles.error} role="alert">
+              {r.unsized} {r.unsized === 1 ? 'order' : 'orders'} opened nothing: no size (a fixed
+              risk needs a Stop %; a volatility target or a VaR cap needs its history first).
+            </p>
+          )}
+          <p className={f.note}>
+            {r.symbol} · {r.interval} · {r.bars} bars from {when(query.start, zone)}
+            {session !== null
+              ? ': each order fills at the next bar’s open. The strategy stays hidden until End practice.'
+              : ': you, the strategy in the tab and buy-and-hold over the same bars, net of the same costs.'}
+          </p>
+          <div className={styles.columns}>
+            {r.strategy === null || r.strategy === undefined ? (
+              <MetricsTable label="Practice" name="You" strategy={r.you} held={r.buy_and_hold} />
+            ) : (
+              <MetricsTable
+                label="Practice"
+                you={r.you}
+                strategy={r.strategy}
+                held={r.buy_and_hold}
+              />
+            )}
+            <TradesTable
+              trades={r.trades}
+              zone={zone}
+              onPick={(t) => {
+                useChartDataStore.getState().focusBar(t.entry_time);
+              }}
+            />
+          </div>
+        </>
+      )}
+      {failed !== null && (
+        <p className={styles.error} role="alert">
+          {failed}
+        </p>
+      )}
+      {session === null && (sessions.data ?? []).length > 0 && (
+        <table className={`${f.table} ${styles.wide}`} aria-label="Practice sessions">
+          <thead>
+            <tr>
+              <th scope="col">Kept</th>
+              <th scope="col">Symbol</th>
+              <th scope="col">Bars</th>
+              <th scope="col">You</th>
+              <th scope="col">Strategy</th>
+              <th scope="col">Buy &amp; hold</th>
+              <th scope="col">Trades</th>
+              <th scope="col" />
+            </tr>
+          </thead>
+          <tbody>
+            {(sessions.data ?? []).map(({ id, revision, session: s }) => (
+              <tr key={id}>
+                <td>{s.saved_at.slice(0, 16).replace('T', ' ')}</td>
+                <th scope="row">{s.request.symbol}</th>
+                <td>
+                  {when(s.first, zone)} to {when(s.last, zone)}
+                </td>
+                <td>{formatFraction(s.you.total_return)}</td>
+                <td>{formatFraction(s.strategy.total_return)}</td>
+                <td>{formatFraction(s.buy_and_hold.total_return)}</td>
+                <td>{s.you.trades}</td>
+                <td>
+                  <button
+                    type="button"
+                    className={styles.pick}
+                    onClick={() => {
+                      show({ ...s.request, settings: { ...DEFAULT_COSTS, ...s.request.settings } });
+                    }}
+                  >
+                    Show
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.pick}
+                    onClick={() => {
+                      setFailed(null);
+                      deletePracticeSession(id, revision)
+                        .catch((e: unknown) => {
+                          setFailed(errorText(e));
+                        })
+                        .finally(() => {
+                          void client.invalidateQueries({ queryKey: ['practice-sessions'] });
+                        });
+                    }}
+                  >
+                    Delete
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </>
+  );
+}

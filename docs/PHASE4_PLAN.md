@@ -173,6 +173,7 @@ own demo and approval:
   chart and in the table, click one, save and reload.
 
 ### B3 — Costs, sizing and risk exits (M)
+✅ done 2026-11-29 (ADR 0046).
 - **Costs:** a commission (per share, % of value or fixed per trade) and slippage (bps, or a fraction of the bar's
   range), applied on both sides; a borrow cost for shorts (annual %).
 - **Position sizing:** fixed units, fixed money, % of equity, **fixed risk** (the % of equity lost at the stop, the
@@ -183,6 +184,7 @@ own demo and approval:
   loss at the stop equals the chosen % (before slippage).
 
 ### B4 — Honest evaluation (L)
+✅ done 2026-11-29 (ADR 0047).
 - **A source of Ideas** (C3): walk-forward searches and parameter sweeps put their results in the Research area. The
   Deflated Sharpe uses the Ideas' count of variations tried; walk-forward replaces C3's simple 70/30 hold-out and
   formalises C2's luck check.
@@ -199,6 +201,7 @@ own demo and approval:
   zero, and the Deflated Sharpe rejects about 5 % of them; a test checks both.
 
 ### B5 — Watchlist runs, portfolio and screener (M)
+✅ done 2026-11-29 (ADR 0048).
 - Builds on C2's watchlist runner. The portfolio comes in equal weight and in risk parity (inverse volatility), with
   a risk level the user chooses (the user, 2026-11-28).
 - Run a strategy over a watchlist: a table per symbol (the metrics), sortable; an equal-weight portfolio of the
@@ -208,6 +211,7 @@ own demo and approval:
 - Cache-first and rate-limit aware: a watchlist run reads cached bars and refreshes at most the stale ones.
 
 ### B6 — Learn pages and the replay link (M)
+✅ done 2026-11-29 (ADR 0049).
 - The calendar learn page comes with C0; "Backtesting honestly" links to the research of C2.
 (Also per profile: a learn page for each of the four trading styles: what the numbers mean for it, its typical
 costs, and the history it needs.)
@@ -221,6 +225,9 @@ costs, and the history it needs.)
   Phase 5 paper agent.
 
 ### B7 — The final models: one validated set per profile (L)
+B7a ✅ done 2026-11-29 (ADR 0050). Split in two (the user, 2026-11-29): **B7a** the leaderboard, its UI, saving v1, the synthetic tests and the
+Position and Long-term families (full daily history); **B7b** Swing and Day on Alpaca's 1h and 5m bars, the
+forecast-driven rules and the families Claude proposes.
 - The leaderboard per profile lives in the Research area (C3); every final model is an Idea. Claude may propose
   strategy families as a further source, always tested walk-forward.
 - For each profile, a **model set**: the strategy families that suit it (e.g. Day: opening-range breakout, VWAP
@@ -312,6 +319,108 @@ closes from the exchange calendar (B3), which removes B1's guess at the next ope
 6. A fixed 70/30 split of the bars of the chosen range (or of the whole history); its dates are shown.
 7. An idea's words (why, risks) are in the goal's language; metric names stay English.
 8. The count of ideas tried is grouped by goal and symbol, across sessions; deleted ideas stay counted.
+
+## The user's answers before B3 (2026-11-29)
+1. The position size belongs to the strategy (saved with it, Claude and ideas may set it); the costs to the backtest.
+2. A detailed cost model (commission a %, a unit or a fill; slippage in bps or a % of the bar's range; a short's
+   borrow), its defaults keeping today's results (0.05 % commission, no slippage, no borrow).
+3. Whole units for stocks and ETFs, fractions for the rest.
+4. No leverage: never more than the equity.
+5. Volatility targeting by the HAR forecast of V1 (15 % a year by default).
+6. A VaR cap as an option (off by default; a one-bar 99 % VaR at most 2 % of the equity when on).
+7. Fix B1's metrics now (from the capital, not the first equity).
+8. The Day profile's early closes from the exchange calendar.
+9. Extend the golden model to the new rules (approved).
+10. Fixed-risk sizing without a stop is refused when the strategy is saved.
+11. Cash not invested earns nothing.
+
+## The user's answers before B7 (2026-11-29)
+B7a:
+1. The families are built-in rules strategies (open in the editor); a Donchian Channels indicator is added with the
+   full harness so breakouts are rules too.
+2. A fixed set of symbols per profile, shown in the leaderboard and editable.
+3. A family's rank is the median of its out-of-sample Deflated Sharpe across the symbols; beside it, on how many
+   symbols it beat buy-and-hold after costs.
+4. A final holdout: the last 30 % (as C3) stays out of all tuning and of the family choice; only the chosen model is
+   run on it.
+5. The leaderboard runs as a background job in the app with a progress bar; each finished part is saved at once, so
+   a run stopped midway resumes where it stopped.
+6. The trials: every family of the profile together, on each symbol (the conservative count).
+7. Default costs per profile (0.05 % commission; slippage Day 3 bps, Swing 2, Position and Long-term 1; a short's
+   borrow 1 % a year), shown and editable.
+8. Walk-forward windows per profile (Long-term 10 years in sample and 3 out, Position 4 and 1, Swing 1 year and 3
+   months, Day 3 months and 1), editable.
+9. Each family runs twice: long only, and long and short; both compete and both count among the trials.
+10. When nothing beats buy-and-hold after costs, the best is still saved as v1, marked so in its name and
+    description.
+11. A family needs 30 out-of-sample trades over all the symbols to be ranked ("not enough trades" otherwise).
+12. v1 keeps the numbers checked on the holdout (the last window's); you save it with Save as v1, the top row marked.
+
+B7b:
+13. Day and Swing run on Alpaca's SIP bars since 2016 (5m and 1h), filled by the existing backfill command, US
+    stocks and ETFs; the real runs are on the user's machine, the tests on synthetic markets.
+14. An `opening_range` indicator (the high and low of the session's first minutes, known once the range has closed),
+    full harness, so the opening-range breakout is rules.
+15. A causal forecast indicator (P(up) and the expected move at the profile's horizon, refitted on the past only),
+    full harness and a learn page, and a forecast family in each profile.
+16. A button asks Claude for up to three more families for a profile (rules; model and effort as in C3), each
+    walked forward like the built-in ones and counted; Claude never sees the holdout.
+
+Two details decided while planning (2026-11-29): in each window the point is chosen jointly, by the median of its
+in-sample scores over the symbols, so v1 has one set of numbers; and the holdout starts on one date for every symbol
+(at 70 % of the span from the set's earliest bar), so no symbol's later bars inform a choice checked on another's
+holdout.
+
+## The user's answers before B6 (2026-11-29)
+1. Learn pages: Backtesting honestly and Position sizing, and one page for each of the four profiles (Day, Swing,
+   Position, Long-term).
+2. The pages use the labs that exist (no new widget kinds).
+3. A backtest replays through the existing Bar Replay: an open trade shows from its entry and grows with the cursor,
+   and the results panel shows only what is known at the cursor (the equity, the drawdowns, the closed trades, the
+   months and the metrics so far).
+4. Practice mode: Buy, Sell and Close buttons and a stop in the replay bar; an order fills at the next bar's open, as
+   the backtester's, with the tab's capital, costs and sizing; a Practice tab compares the user with the strategy and
+   with buy-and-hold over the same bars.
+5. Practice sessions are saved, in a list of their own (the bridge to Phase 5's paper agent).
+6. Long and short, one position at a time, a stop optional.
+7. The size as in the tab.
+8. The strategy's signals and trades stay hidden until the practice ends.
+9. A stop for each order (the engine and the golden model learn a stop set at the entry).
+10. The comparison runs from the practice's first bar to the cursor; a position still open closes at the last close.
+11. A practice session is not counted among the trials (the user's own decisions, not a configuration of rules).
+
+## The user's answers before B5 (2026-11-29)
+1. A Watchlist section in the Strategy tab (under Evaluate); its results as new tabs of the results panel.
+2. The symbols are the watchlist open in the app.
+3. The bars come from the cache; only the stale ones are refreshed (the rate limiter as always).
+4. The portfolio shares one capital: each symbol's entry takes its weight of the portfolio's equity at that moment
+   (equal weight 1/N, or risk parity); idle cash waits; no trades between entries.
+5. The risk level is an annual target volatility: in risk parity each position gets an equal share of it (assuming
+   full correlation, conservative); never more than the equity in all.
+6. Risk parity weighs by the HAR volatility forecast (B3's) at the entry.
+7. The portfolio is compared with buy-and-hold of the same symbols in equal weight, at the same costs.
+8. Watchlist and portfolio runs are not kept: run again (as B2).
+9. The screener shows the entries and exits on the last bar, long and short, and how many bars since the last
+   entry.
+10. Regime and volatility percentile always; the forecast's P(up) on request (it tunes a model per symbol).
+11. The last bar is the last closed one: a bar still forming is left out.
+12. A watchlist run counts in B4's trials, on each symbol (as a backtest on it), with each symbol's Deflated Sharpe.
+
+## The user's answers before B4 (2026-11-29)
+1. An Evaluate section under the backtest; its results as new tabs of the results panel (Sweep, Walk-forward, Luck).
+   The point a sweep or a walk-forward chose is saved as an Idea, with its trial count.
+2. The user picks each number's range and step; a sweep has 400 points at most.
+3. The metric to choose by is the user's (Sharpe by default; net annual return, Calmar, net profit).
+4. Walk-forward windows roll: 3 years in sample, 1 out; anchored on request; the lengths editable.
+5. A persistent trial counter per set of rules and symbol, across sessions: sweep and walk-forward points, C2's
+   variations and C3's ideas (and every backtest) count.
+6. PBO by CSCV with 10 blocks.
+7. A bootstrap of the trades and of the returns, 1,000 draws each (the 5/50/95 % points and the share that lost).
+8. C3's 70/30 split stays; each idea card gets a Walk-forward button.
+9. "The same strategy" is its rules without the numbers; a Python file is identified by its name.
+10. A table by volatility tercile in C2's research.
+11. A walk-forward has 100 points at most and runs as one request with a "running" note; every point of every
+    window is counted.
 
 ## The user's answers before B2 (2026-11-28)
 1. The results in a panel under the chart, like a strategy tester (tabs Overview, Performance, Trades, Monthly).

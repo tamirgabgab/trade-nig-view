@@ -19,12 +19,18 @@ from typing import TYPE_CHECKING, Annotated, Any, cast
 from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, Field
 
-from app.api.backtest import BacktestRequest, engine_settings
-from app.api.deps import get_bar_service, get_claude, get_python_strategies, get_research
+from app.api import trials as tr
+from app.api.backtest import BacktestRequest, engine_settings, run_on
+from app.api.deps import (
+    get_bar_service,
+    get_claude,
+    get_python_strategies,
+    get_research,
+    get_trials,
+)
 from app.api.strategies import (
     HISTORY_LIMIT,
     Evaluated,
-    SignalsRequest,
     evaluate,
     signals_of,
 )
@@ -34,7 +40,8 @@ from app.backtest.engine import Settings
 from app.backtest.python_loader import PythonStrategies
 from app.backtest.runs import DEFAULT_COST_PCT, Traded, fills_of, hold, start_of, trade
 from app.backtest.signals import IndicatorSource, bar_days
-from app.backtest.strategy import PythonStrategy, Strategy
+from app.backtest.sizing import har_volatility
+from app.backtest.strategy import Strategy
 from app.data.bar_service import BarService
 from app.data.resample import resample
 from app.data.synthetic_shuffle import shuffled
@@ -92,20 +99,29 @@ def _costs(
 
 
 def _variations(
-    ev: Evaluated, strategy: Strategy, settings: Settings, start: int, files: PythonStrategies
+    ev: Evaluated,
+    strategy: Strategy,
+    settings: Settings,
+    start: int,
+    files: PythonStrategies,
+    trials: DocumentStore,
 ) -> list[rs.VariantRow]:
+    """Each variation, counted among the trials of the rules on the symbol (B4)."""
     go = _runner(ev, start)
-    python = files.load(strategy.module).params if isinstance(strategy, PythonStrategy) else ()
+    python = tr.params_of(strategy, files)
     rows: list[rs.VariantRow] = []
+    sharpes: dict[str, float] = {}
     for v in rs.variants(strategy, ev.profile.default_max_trades, python):
         try:
             signals = signals_of(v.strategy, ev.source, files)
         except (ChartLabError, ValueError):
             continue  # this value cannot run (an indicator rejects it): not a variation tried
         t = go(signals, v.strategy, settings)
+        sharpes[tr.config(v.strategy, ev.interval, python)[1]] = t.metrics.sharpe or 0.0
         rows.append(
             rs.VariantRow(what=v.what, base=v.base, value=v.value, change=v.change, **_scores(t))
         )
+    tr.record(trials, tr.config(strategy, ev.interval, python)[0], ev.bars.symbol.symbol, sharpes)
     return rows
 
 
@@ -121,14 +137,9 @@ def _watchlist(
     for symbol in dict.fromkeys(body.symbols):  # in order, once each
         if symbol in (ev.bars.symbol.symbol, ev.bars.symbol.display):
             continue  # the run itself
-        request = SignalsRequest(
-            symbol=symbol, strategy=body.strategy, interval=ev.interval, until=body.until
-        )
+        dates = (body.start, body.until)
         try:
-            w = evaluate(request, cached, files)
-            start = start_of(w.bars.frame, ev.interval, body.start)
-            t = _runner(w, start)(w.signals, body.strategy, settings)
-            _, held = hold(w.bars.frame, start, settings)
+            w = run_on(symbol, body.strategy, ev.interval, dates, settings, cached, files)
         except DataUnavailableError:
             rows.append(rs.SymbolRow(symbol=symbol, note=f"No cached bars for {symbol}"))
             continue
@@ -136,7 +147,9 @@ def _watchlist(
             rows.append(rs.SymbolRow(symbol=symbol, note=str(e)))
             continue
         rows.append(
-            rs.SymbolRow(symbol=w.bars.symbol.symbol, buy_and_hold_cagr=held.cagr, **_scores(t))
+            rs.SymbolRow(
+                symbol=w.ev.bars.symbol.symbol, buy_and_hold_cagr=w.held.cagr, **_scores(w.traded)
+            )
         )
     return rows
 
@@ -184,6 +197,7 @@ def run_research(
     body: ResearchRequest,
     service: Annotated[BarService, Depends(get_bar_service)],
     files: Annotated[PythonStrategies, Depends(get_python_strategies)],
+    trials: Annotated[DocumentStore, Depends(get_trials)],
 ) -> rs.ResearchResult:
     """The backtest, then the research around it (module docstring); tens of runs, seconds."""
     ev = evaluate(body, service, files)
@@ -191,7 +205,11 @@ def run_research(
     start = start_of(frame, ev.interval, body.start)
     settings = engine_settings(body.settings, ev.profile)
     main = _runner(ev, start)(ev.signals, strategy, settings)
-    held_equity, held = hold(frame, start, settings)
+    info = ev.bars.symbol
+    tr.record_run(
+        trials, strategy, info.symbol, ev.interval, main.metrics, tr.params_of(strategy, files)
+    )
+    held_equity, held = hold(frame, start, settings, ev.bars.symbol)
     trades = main.result.trades
     # The bar an entry was decided on: its own for a fill at its close (C0), else the one before.
     fills = fills_of(strategy)
@@ -222,14 +240,21 @@ def run_research(
         break_even_cost_pct=rs.break_even(
             [c.cost_pct for c in costs], [c.total_return for c in costs]
         ),
-        variations=_variations(ev, strategy, settings, start, files),
+        variations=_variations(ev, strategy, settings, start, files, trials),
         watchlist=_watchlist(ev, body, settings, service, files),
         regimes=rs.by_regime(ev.source("regime", None, {})["regime"], start, trades, decided),
+        volatility=rs.by_volatility(
+            har_volatility(frame, main.market.bars_per_year), start, trades, decided
+        ),
         luck=luck,
         luck_note=luck_note,
         summary="",
     )
-    return result.model_copy(update={"summary": rs.summary(result, body.settings.cost_pct)})
+    c = body.settings
+    others = bool(
+        c.per_unit or c.per_fill or c.slippage_bps or c.slippage_range_pct or c.borrow_pct
+    )
+    return result.model_copy(update={"summary": rs.summary(result, c.cost_pct, others)})
 
 
 # --- Claude's explanation -------------------------------------------------------------------------
@@ -239,7 +264,8 @@ You read the results of a research on a trading strategy, made in ChartLab, a pe
 backtests strategies on past data (paper research: nothing trades real money). Explain in English, \
 in plain words and at most 250 words, what the numbers show: where the result holds (years, costs, \
 variations of its numbers, other symbols, market regimes, the luck check against shuffled copies) \
-and where it is fragile, and what to check next (walk-forward testing comes later in the app). \
+and where it is fragile, and what to check next (the Evaluate section tests the rules \
+walk-forward and corrects for the variations tried). \
 Say what the past shows; do not predict, do not promise, do not advise buying or selling. Quote \
 the numbers you rely on. Plain text, no Markdown headings."""
 

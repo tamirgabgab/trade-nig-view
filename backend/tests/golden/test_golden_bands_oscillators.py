@@ -19,6 +19,7 @@ from tests.golden.harness import REPO_ROOT, Comparison, compare, golden_frames
 from tests.golden.models import (
     GOLDEN_MA,
     golden_bb,
+    golden_donchian,
     golden_ma_of,
     golden_macd,
     golden_obv,
@@ -216,6 +217,21 @@ def test_atr_matches_golden_model(
     out = CATALOG["atr"].run(frame, {"length": length, "ma_type": smoothing})
     want = GOLDEN_MA[SMOOTHING[smoothing]](golden_true_range(h, lo, c), length, v)
     _record(scoreboard, "atr", f"{smoothing} {length}", data, compare(out["atr"], want))
+
+
+# --- Donchian Channels (B7a) -------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("length", [1, 2, 20, 55])
+@pytest.mark.parametrize("data", DATA)
+def test_donchian_matches_golden_model(length: int, data: str, scoreboard: list[Row]) -> None:
+    frame = FRAMES[data]
+    h, lo, _, _ = _lists(frame)
+    out = CATALOG["donchian"].run(frame, {"length": length})
+    upper, basis, lower = golden_donchian(h, lo, length)
+    compare(out["upper"], upper)
+    compare(out["lower"], lower)
+    _record(scoreboard, "donchian", str(length), data, compare(out["basis"], basis))
 
 
 # --- OBV, VWAP, Volume SMA ---------------------------------------------------------------------
