@@ -15,6 +15,7 @@ on the last closed bar with the bars since the last entry; regime and volatility
 symbol's run counted in its trials.
 
 ## Decision
+- **Each instrument once:** an alias of a symbol already run or screened (its display name) is skipped.
 - **Each symbol** runs as `/api/backtest` runs it (`api.backtest.run_on`, shared with C2's watchlist rows), on the
   strategy's decision interval, from the backtest's dates; the bars come through the normal `BarService` (the cache,
   a stale series refreshed through the providers' rate limiter and circuit breaker). A symbol that cannot run is a
@@ -27,12 +28,14 @@ symbol's run counted in its trials.
   between entries. Equal weight: :math:`w = 1/N`. Risk parity: :math:`w = \tau/(N\sigma)`, where :math:`\sigma` is
   the sleeve's HAR forecast a year at the close before the entry and :math:`\tau` the target volatility. Full
   correlation is assumed, so the portfolio's volatility stays at most :math:`\tau` (conservative). An entry with no
-  cash left or no forecast yet is skipped for its whole episode and counted. The portfolio's trades are its
+  cash left or no forecast yet is skipped for its whole episode and counted. An entry is sized before the bar's
+  exits return their cash (an exit's price may come later in the bar): cash freed on a bar funds the next bar's. The portfolio's trades are its
   allocations. The benchmark is buy-and-hold of the symbols, :math:`C/N` each from its first bar traded (cash
   before), at the same costs. Both weightings come in one answer.
 - **The screener** (`/api/watchlist/screen`): on each symbol's last **closed** bar, a bar still forming is left out.
-  An intraday bar closes at its end. A daily bar dated today in the exchange's time zone closes at the session's
-  close (`cash_hours`, else 16:00). A weekly or monthly bar that holds today is still forming (a shortcut: until the
+  An intraday bar closes at its end, or at its session's close if that comes first. A daily bar dated today in the
+  exchange's time zone closes at the session's close (the Friday hours on a Friday, else `cash_hours`, else 16:00;
+  a session spanning midnight, futures and forex, at the next session's start). A weekly or monthly bar that holds today is still forming (a shortcut: until the
   period ends). For each symbol it gives:
   - the strategy's four signals there;
   - the side of the last entry and how many bars ago it was;
@@ -46,7 +49,9 @@ symbol's run counted in its trials.
   - **Portfolio:** equal weight or risk parity, the equity against buy-and-hold, the metrics.
   - **Screener:** filters by regime, volatility percentile range, the least P(up) and signals only; a symbol's button
     sets the chart's symbol and interval and turns on the strategy's signals.
-  - **Shared:** one hook (`usePosted`) posts the Evaluate and Watchlist runs once per query for the session.
+  - **Shared:** one hook (`usePosted`) posts the Evaluate and Watchlist runs once per query for the session; a
+    Watchlist click drops its query's result first, so each click runs again (bars may have closed since).
+    Intraday times show in the display time zone.
 
 ## Consequences
 - One symbol at full weight reproduces its own run exactly (a test on random walks, `rtol=1e-12`), and hand vectors

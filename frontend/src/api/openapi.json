@@ -16553,11 +16553,14 @@
                 "type": "string"
               },
               {
+                "type": "integer"
+              },
+              {
                 "type": "null"
               }
             ],
             "title": "First",
-            "description": "The first bar traded"
+            "description": "The first bar traded, as /api/bars"
           },
           "strategy": {
             "anyOf": [

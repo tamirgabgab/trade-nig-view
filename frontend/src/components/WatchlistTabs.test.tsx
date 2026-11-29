@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -209,5 +209,36 @@ describe('the Watchlist section and its tabs', () => {
     await user.click(within(screener).getByRole('button', { name: 'AAPL' }));
     expect(useChartStore.getState().symbol).toBe('AAPL');
     expect(useStrategyStore.getState().show).toBe(true); // the strategy's signals on the chart
+  });
+
+  it('screens again on each click, and shows an intraday bar in the display zone', async () => {
+    let calls = 0;
+    const intraday = {
+      interval: '1h',
+      rows: [{ ...SCREEN.rows[0], time: Date.UTC(2026, 10, 27, 15) / 1000 }],
+    };
+    stubApi({
+      '/api/watchlist/screen': () => {
+        calls += 1;
+        return jsonResponse(intraday);
+      },
+    });
+    const user = userEvent.setup();
+    renderWithQuery(
+      <>
+        <StrategyWatchlist strategy={STRATEGY} />
+        <BacktestPanel />
+      </>,
+    );
+    const section = screen.getByRole('region', { name: 'Watchlist' });
+    await within(section).findByText(/^Default: 4 symbols\./);
+    await user.click(within(section).getByRole('button', { name: 'Screen' }));
+    const table = await screen.findByRole('table', { name: 'Screener' });
+    expect(within(table).getAllByRole('row')[1]).toHaveTextContent(/Fri 27 Nov 2026 \d\d:00/);
+    expect(calls).toBe(1);
+    await user.click(within(section).getByRole('button', { name: 'Screen' }));
+    await waitFor(() => {
+      expect(calls).toBe(2); // the same query: bars may have closed since
+    });
   });
 });

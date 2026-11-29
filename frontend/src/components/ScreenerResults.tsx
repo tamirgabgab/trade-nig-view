@@ -7,6 +7,7 @@ import { useChartStore } from '../store/chartStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
 import styles from './BacktestPanel.module.css';
 import f from './ForecastPanel.module.css';
+import { formatBarTime } from './formatClock.ts';
 import { formatFraction } from './formatNumber.ts';
 import { NumberField } from './NumberField.tsx';
 
@@ -28,7 +29,7 @@ function signalsText(r: ScreenRow): string {
  * there, its last entry, the market regime and the volatility percentile, and the forecast's P(up)
  * when asked; filtered by them. A symbol's button opens its chart with the strategy's signals.
  */
-export function ScreenerResults({ query }: { query: ScreenQuery }) {
+export function ScreenerResults({ query, zone }: { query: ScreenQuery; zone: string }) {
   const result = useScreen(query);
   const [regime, setRegime] = useState<(typeof REGIMES)[number]>('any');
   const [low, setLow] = useState(0);
@@ -147,7 +148,7 @@ export function ScreenerResults({ query }: { query: ScreenQuery }) {
                   {x.symbol}
                 </button>
               </th>
-              <td>{x.time}</td>
+              <td>{typeof x.time === 'number' ? formatBarTime(x.time, zone) : x.time}</td>
               <td>{signalsText(x)}</td>
               <td>
                 {x.last_entry === null || x.last_entry === undefined

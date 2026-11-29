@@ -1,5 +1,7 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
+import { postedKey } from '../api/evaluate.ts';
 import type { Strategy } from '../api/strategies.ts';
 import { activeWatchlist, useWatchlists } from '../api/watchlists.ts';
 import { useChartStore } from '../store/chartStore.ts';
@@ -30,6 +32,10 @@ export function StrategyWatchlist({ strategy }: { strategy: Strategy }) {
   const [forecast, setForecast] = useState(false);
   const symbols = [...new Set(watchlist?.sections.flatMap((s) => s.symbols) ?? [])];
   const decided = onDecision ? interval : null;
+  const client = useQueryClient();
+  /** Each click runs again (bars may have closed or been refreshed since). */
+  const fresh = (path: string, query: object) =>
+    void client.resetQueries({ queryKey: postedKey(path, query), exact: true });
 
   return (
     <section className={f.section} aria-label="Watchlist">
@@ -53,14 +59,16 @@ export function StrategyWatchlist({ strategy }: { strategy: Strategy }) {
           className={f.button}
           disabled={symbols.length === 0}
           onClick={() => {
-            showWatchlistRun({
+            const query = {
               symbols,
               strategy,
               interval: decided,
               settings,
               ...range,
               target_volatility_pct: target,
-            });
+            };
+            fresh('/watchlist/run', query);
+            showWatchlistRun(query);
           }}
         >
           Run on watchlist
@@ -82,7 +90,9 @@ export function StrategyWatchlist({ strategy }: { strategy: Strategy }) {
           className={f.button}
           disabled={symbols.length === 0}
           onClick={() => {
-            showScreen({ symbols, strategy, interval: decided, forecast });
+            const query = { symbols, strategy, interval: decided, forecast };
+            fresh('/watchlist/screen', query);
+            showScreen(query);
           }}
         >
           Screen

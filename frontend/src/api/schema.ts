@@ -7029,9 +7029,9 @@ export interface components {
             symbol: string;
             /**
              * First
-             * @description The first bar traded
+             * @description The first bar traded, as /api/bars
              */
-            first?: string | null;
+            first?: string | number | null;
             strategy?: components["schemas"]["Metrics"] | null;
             buy_and_hold?: components["schemas"]["Metrics"] | null;
             /**

@@ -17,7 +17,9 @@ Idle cash earns nothing; nothing trades between entries. The weight is
   sleeve's volatility forecast a year :math:`\sigma` at the close before the entry (HAR, B3);
   no forecast yet, no allocation.
 
-An episode the portfolio cannot take (no cash, no forecast) is skipped whole and counted. The
+An entry is sized before the bar's exits return their cash (an exit's price may come later in the
+bar): cash freed on a bar funds the next bar's entries. An episode the portfolio cannot take (no
+cash, no forecast) is skipped whole and counted. The
 symbols' bars are put on one grid of times (the union); a symbol without a bar at a time holds its
 last mark. Shortcut: a commission a fill or a unit scales with the allocation, as everything else in
 the sleeve does; exact only for a commission in % (the default).

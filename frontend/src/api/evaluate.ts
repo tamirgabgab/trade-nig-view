@@ -49,6 +49,9 @@ export const useNumbers = (strategy: Strategy) =>
       }),
   });
 
+/** The cache key of a posted run (a Watchlist click drops it to run again: new bars). */
+export const postedKey = (path: string, query: object | null) => ['posted', path, query];
+
 /**
  * One run of the Evaluate or Watchlist sections (null: not asked yet), once per query for the
  * session (running again would save a sweep's or a walk-forward's idea again). `saves`: it saves
@@ -57,7 +60,7 @@ export const useNumbers = (strategy: Strategy) =>
 export function usePosted<T>(path: string, key: string, query: object | null, saves = false) {
   const client = useQueryClient();
   return useQuery({
-    queryKey: ['posted', path, query],
+    queryKey: postedKey(path, query),
     enabled: query !== null,
     staleTime: Infinity,
     gcTime: Infinity,

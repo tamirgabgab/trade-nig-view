@@ -63,6 +63,15 @@ def test_a_watchlist_shares_one_capital(api: TestClient) -> None:
     assert abs(parity["strategy"]["max_drawdown"]) < abs(equal["strategy"]["max_drawdown"])
 
 
+def test_an_alias_of_a_symbol_already_run_is_skipped(api: TestClient) -> None:
+    body = _post(api, "run", symbols=["^GSPC", "SPX", "AAPL"])
+    assert [r["symbol"] for r in body["symbols"]] == ["^GSPC", "AAPL"]
+    screened = _post(api, "screen", symbols=["SPX", "^GSPC"])
+    assert [r["symbol"] for r in screened["rows"]] == ["^GSPC"]
+    held = body["portfolios"][0]["buy_and_hold"]
+    assert held["trades"] == 2  # each symbol's buy-and-hold
+
+
 def test_a_watchlist_where_nothing_runs_is_refused(api: TestClient) -> None:
     r = api.post("/api/watchlist/run", json={"strategy": SMA_CROSS, "symbols": ["ZZZZ"]})
     assert r.status_code == 422
@@ -125,3 +134,16 @@ def test_a_bar_still_forming_is_left_out() -> None:
     now = datetime(2026, 11, 23, 15, 30, tzinfo=UTC)
     assert last_closed(hours, Interval.H1, ny, now) == 0  # the 15:00 bar ends at 16:00
     assert last_closed(hours, Interval.H1, ny, datetime(2026, 11, 23, 16, tzinfo=UTC)) == 1
+    # A session's last bar ends at the close: 15:30 to 16:00 New York, closed at 16:10.
+    late = np.array([monday + 19 * 3600 + 1800, monday + 20 * 3600 + 1800], dtype=np.int64)
+    assert last_closed(late, Interval.H1, ny, datetime(2026, 11, 23, 21, 10, tzinfo=UTC)) == 1
+    # Tel Aviv closes at 14:00 on a Friday (12:00 UTC in November).
+    friday = int(datetime(2026, 11, 27, tzinfo=UTC).timestamp())
+    tase = _info(timezone="Asia/Jerusalem", cash_hours="09:59-17:14", friday_hours="09:59-14:00")
+    days = np.array([friday - day, friday], dtype=np.int64)
+    assert last_closed(days, Interval.D1, tase, datetime(2026, 11, 27, 11, 59, tzinfo=UTC)) == 0
+    assert last_closed(days, Interval.D1, tase, datetime(2026, 11, 27, 12, tzinfo=UTC)) == 1
+    # CME crude: a session from 18:00 the day before; today's bar is forming until 18:00.
+    crude = _info(type="future", session_start="18:00")
+    assert last_closed(daily, Interval.D1, crude, at(16, 30)) == 0
+    assert last_closed(daily, Interval.D1, crude, at(18)) == 1

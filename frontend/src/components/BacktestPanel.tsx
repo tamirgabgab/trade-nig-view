@@ -161,7 +161,7 @@ export function BacktestPanel({ className }: { className?: string | undefined })
             zone={zone}
           />
         )}
-        {tab === 'screener' && screen !== null && <ScreenerResults query={screen} />}
+        {tab === 'screener' && screen !== null && <ScreenerResults query={screen} zone={zone} />}
         {onRun && result.isFetching && data === undefined && (
           <p className={f.note} role="status">
             Running the backtest…

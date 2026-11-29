@@ -5,6 +5,7 @@ import { useWatchlistRun, type SymbolRun, type WatchlistQuery } from '../api/wat
 import styles from './BacktestPanel.module.css';
 import { EquityChart } from './EquityChart.tsx';
 import f from './ForecastPanel.module.css';
+import { formatBarTime } from './formatClock.ts';
 import { formatFraction } from './formatNumber.ts';
 import { MetricsTable } from './MetricsTable.tsx';
 
@@ -112,7 +113,7 @@ export function WatchlistResults({
   const ran = r.symbols.filter((s) => s.strategy !== null && s.strategy !== undefined);
   const rows = [...ran].sort((a, b) => {
     const [x, y] = [value(a), value(b)];
-    if (x === null || x === undefined) return 1;
+    if (x === null || x === undefined) return y === null || y === undefined ? 0 : 1;
     if (y === null || y === undefined) return -1;
     return way * (x - y);
   });
@@ -145,7 +146,7 @@ export function WatchlistResults({
         {rows.map((s) => (
           <tr key={s.symbol}>
             <th scope="row">{s.symbol}</th>
-            <td>{s.first}</td>
+            <td>{typeof s.first === 'number' ? formatBarTime(s.first, zone) : s.first}</td>
             {COLUMNS.map(([label, get, show]) => (
               <td
                 key={label}

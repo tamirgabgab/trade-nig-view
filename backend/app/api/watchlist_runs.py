@@ -29,6 +29,7 @@ from app.api.deps import get_bar_service, get_python_strategies, get_trials
 from app.api.forecast import forecast_cache, forecast_frame
 from app.api.ideas import why
 from app.api.strategies import SignalsRequest, Times, bar_times, evaluate
+from app.backtest.engine import Trade
 from app.backtest.market import US_CASH_HOURS, YEAR_SECONDS
 from app.backtest.metrics import Metrics, compute
 from app.backtest.portfolio import Sleeve, combine, held_equally
@@ -69,9 +70,12 @@ class WatchlistRequest(BaseModel):
     )
 
 
+FRIDAY = 4
+
+
 class SymbolRun(BaseModel):
     symbol: str
-    first: str | None = Field(default=None, description="The first bar traded")
+    first: str | int | None = Field(default=None, description="The first bar traded, as /api/bars")
     strategy: Metrics | None = None
     buy_and_hold: Metrics | None = None
     trials: int | None = Field(default=None, description="Of these rules on this symbol")
@@ -127,6 +131,23 @@ def _portfolio(
     held = held_equally(
         [(s.times, r.held_equity) for s, r in zip(sleeves, ran, strict=True)], capital
     )
+    held_trades = [  # each symbol's buy-and-hold, with 1/N of the capital
+        Trade(
+            side=1,
+            entry_index=0,
+            entry_price=float(r.ev.bars.frame.open[r.start]),
+            exit_index=len(held) - 1,
+            exit_price=float(r.ev.bars.frame.close[-1]),
+            reason="end",
+            bars=len(r.held_equity),
+            pnl=(float(r.held_equity[-1]) - capital) / n,
+            ret=float(r.held_equity[-1]) / capital - 1,
+            r_multiple=None,
+            mae=0.0,
+            mfe=0.0,
+        )
+        for r in ran
+    ]
     years = float(c.times[-1] - c.times[0]) / YEAR_SECONDS
     per_year = (len(c.times) - 1) / years if years > 0 else math.nan
     interval = ran[0].ev.interval
@@ -134,7 +155,7 @@ def _portfolio(
         weighting=weighting,
         strategy=compute(c.equity, c.trades, c.in_market, years, per_year, capital),
         buy_and_hold=compute(
-            held, [], np.ones(len(held), dtype=np.bool_), years, per_year, capital
+            held, held_trades, np.ones(len(held), dtype=np.bool_), years, per_year, capital
         ),
         skipped=c.skipped,
         time=bar_times(c.times, interval),
@@ -156,12 +177,16 @@ def run_watchlist(
     python = tr.params_of(body.strategy, files)
     settings = engine_settings(body.settings, PROFILES[body.strategy.profile])
     interval, dates = body.interval, (body.start, body.until)
-    for symbol in dict.fromkeys(body.symbols):  # in order, once each
+    seen: set[str] = set()
+    for symbol in body.symbols:  # in order, each instrument once (an alias is the same one)
         try:
+            if service.resolve(symbol).symbol in seen:
+                continue
             r = run_on(symbol, body.strategy, interval, dates, settings, service, files)
         except (ChartLabError, ValueError) as e:
             rows.append(SymbolRun(symbol=symbol, note=why(e)))
             continue
+        seen.add(r.ev.bars.symbol.symbol)
         interval = r.ev.interval  # one interval for all: the first symbol's (the profile's)
         info, t = r.ev.bars.symbol, r.traded
         tried = tr.record_run(trials, body.strategy, info.symbol, interval, t.metrics, python)
@@ -169,7 +194,7 @@ def run_watchlist(
         rows.append(
             SymbolRun(
                 symbol=info.symbol,
-                first=str(bar_times(r.ev.bars.frame.time[r.start : r.start + 1], interval)[0]),
+                first=bar_times(r.ev.bars.frame.time[r.start : r.start + 1], interval)[0],
                 strategy=t.metrics,
                 buy_and_hold=r.held,
                 trials=tried.count,
@@ -223,21 +248,38 @@ class ScreenResponse(BaseModel):
     rows: list[ScreenRow]
 
 
+def _close_minute(info: SymbolInfo, day: date) -> int:
+    """The local minute a session of ``day`` ends: its Friday hours on a Friday, else its cash
+    hours (the US 09:30-16:00 by default); a session that spans midnight ends where the next one
+    starts (CME futures 18:00, forex 17:00: a little late, never early)."""
+    if info.session_start is not None:
+        return parse_session_start(info.session_start)
+    hours = info.friday_hours if day.weekday() == FRIDAY and info.friday_hours else info.cash_hours
+    return parse_session_start((hours or US_CASH_HOURS).partition("-")[2])
+
+
 def last_closed(times: IntArray, interval: Interval, info: SymbolInfo, now: datetime) -> int:
-    """The index of the last bar that has closed (-1: none). An intraday bar closes at its end; a
-    daily bar dated today (the exchange's day) at the session's close; a weekly or monthly bar that
-    holds today is still forming (shortcut: until the period ends, not its last session's close)."""
+    """The index of the last bar that has closed (-1: none). An intraday bar closes at its end, or
+    at its session's close if that comes first; a daily bar dated today (the exchange's day) at
+    the session's close; a weekly or monthly bar that holds today is still forming (shortcut: until
+    the period ends, not its last session's close)."""
     last = len(times) - 1
     if last < 0:
         return last
+    tz = ZoneInfo(info.timezone)
     if interval.is_intraday:
-        return last if int(times[last]) + interval.seconds <= now.timestamp() else last - 1
-    local = now.astimezone(ZoneInfo(info.timezone))
+        opened = datetime.fromtimestamp(int(times[last]), tz)
+        end = opened.timestamp() + interval.seconds
+        if info.session_start is None:  # a session within the day: its close ends its last bar
+            m = _close_minute(info, opened.date())
+            close = opened.replace(hour=m // 60, minute=m % 60, second=0, microsecond=0)
+            end = min(end, close.timestamp()) if close > opened else end
+        return last if end <= now.timestamp() else last - 1
+    local = now.astimezone(tz)
     day = date(1970, 1, 1) + timedelta(days=int(times[last]) // 86_400)
     today = local.date()
     if interval is Interval.D1:
-        close = parse_session_start((info.cash_hours or US_CASH_HOURS).partition("-")[2])
-        forming = day == today and local.hour * 60 + local.minute < close
+        forming = day == today and local.hour * 60 + local.minute < _close_minute(info, day)
     elif interval is Interval.W1:
         forming = day.isocalendar()[:2] == today.isocalendar()[:2]
     else:
@@ -256,8 +298,11 @@ def screen_watchlist(
     now = datetime.now(UTC)
     rows: list[ScreenRow] = []
     interval = body.interval
-    for symbol in dict.fromkeys(body.symbols):
+    seen: set[str] = set()
+    for symbol in body.symbols:  # each instrument once
         try:
+            if service.resolve(symbol).symbol in seen:
+                continue
             ev = evaluate(
                 SignalsRequest(symbol=symbol, strategy=body.strategy, interval=interval),
                 service,
@@ -265,6 +310,7 @@ def screen_watchlist(
             )
             interval = ev.interval
             frame, info, s = ev.bars.frame, ev.bars.symbol, ev.signals
+            seen.add(info.symbol)
             at = last_closed(frame.time, interval, info, now)
             if at < 0:
                 raise ValueError("no closed bar yet")
