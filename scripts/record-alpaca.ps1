@@ -7,8 +7,9 @@
     A2a: also SIP trades (read by 'uv run python -m app.data.trade_rules'): the windows the rules
     are fitted on (2026-11-24: three-minute windows on each tape, AAPL's whole session, timed, an
     hour of SPY and of BRK.B; an hour of each on 2026-11-25), an hour of each on 2026-11-23 that only
-    checks them, and whether trades take adjustment=split. A trades window saved whole is not
-    downloaded again.
+    checks them, and whether trades take adjustment=split. A2b: SIP quotes of the same windows
+    (read by 'uv run python -m app.data.quote_rules'), each with the quotes before it, and three
+    minutes of 2016 for the depth. A window saved whole is not downloaded again.
 .EXAMPLE
     .\scripts\record-alpaca.ps1
 #>
@@ -69,14 +70,24 @@ foreach ($name in $saved.Keys) {
 }
 Write-Host "Saved $($saved.Count) responses to $dir (not in git)."
 
-# ---- A2a: trades, for the rules that build bars to the second (app.data.trade_rules) ----
-# Three-minute windows at the open, midday and close of 2026-11-24 (EST: the session is 14:30-21:00
-# UTC) on each tape (AAPL: Nasdaq, C; SPY: NYSE Arca, B; BRK.B: NYSE, A), and the half day's close.
-# Every page is saved as it comes: a window holds tens of thousands of trades.
-function Save-TradePages([string]$Symbol, [string]$Day, [string]$Label, [string]$From, [string]$To) {
-    $done = Join-Path $dir "trades_${Symbol}_${Day}_${Label}.done"  # written once every page is saved
-    if (Test-Path $done) { Write-Host ('{0,-44} already saved' -f "trades_${Symbol}_${Day}_${Label}"); return }
-    $base = "/v2/stocks/$Symbol/trades?feed=sip&limit=10000&start=${Day}T${From}Z&end=${Day}T${To}Z"
+# One window of SIP trades or quotes ($What), every page saved as it comes: a window holds tens of
+# thousands of rows. Quotes also save the 1,000 quotes before the window (_prev.json): the latest
+# quote of each exchange, to rebuild the best bid and ask at the window's start.
+function Save-Pages([string]$What, [string]$Symbol, [string]$Day, [string]$Label, [string]$From, [string]$To) {
+    $name = "${What}_${Symbol}_${Day}_${Label}"
+    $done = Join-Path $dir "$name.done"  # written once every page is saved; holds the window's bounds
+    if (Test-Path $done) { Write-Host ('{0,-44} already saved' -f $name); return }
+    $start = "${Day}T${From}Z"
+    $end = "${Day}T${To}Z"
+    $clock = [Diagnostics.Stopwatch]::StartNew()
+    if ($What -eq 'quotes') {
+        $before = [DateTimeOffset]::Parse($start, $Inv).AddMilliseconds(-1).UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", $Inv)
+        $res = Invoke-AlpacaData "/v2/stocks/$Symbol/quotes?feed=sip&limit=1000&sort=desc&start=${Day}T00:00:00Z&end=$before"
+        Assert-NoAlpacaKeys $res.Content
+        if ($res.Code -eq 200 -and $res.Json) { [IO.File]::WriteAllText((Join-Path $dir "${name}_prev.json"), [string]$res.Content) }
+        else { Write-Host "$name, the quotes before the window: HTTP $($res.Code) $($res.Error)" }
+    }
+    $base = "/v2/stocks/$Symbol/${What}?feed=sip&limit=10000&start=$start&end=$end"
     $token = ''
     $n = 0
     $count = 0
@@ -88,35 +99,53 @@ function Save-TradePages([string]$Symbol, [string]$Day, [string]$Label, [string]
             $res = Invoke-AlpacaData $path
         }
         Assert-NoAlpacaKeys $res.Content
-        if ($res.Code -ne 200 -or $null -eq $res.Json) { Write-Host "trades ${Symbol} ${Day} ${Label}: HTTP $($res.Code) $($res.Error)"; return }
+        if ($res.Code -ne 200 -or $null -eq $res.Json) { Write-Host "${name}: HTTP $($res.Code) $($res.Error)"; return }
         $n++
-        [IO.File]::WriteAllText((Join-Path $dir "trades_${Symbol}_${Day}_${Label}_p$n.json"), [string]$res.Content)
-        $count += @($res.Json.trades).Count
+        [IO.File]::WriteAllText((Join-Path $dir "${name}_p$n.json"), [string]$res.Content)
+        $count += @($res.Json.$What).Count
         $token = [string]$res.Json.next_page_token
+        if ($token -and $n % 25 -eq 0) { Write-Host ('  {0}: {1} pages, {2:N0} s so far' -f $name, $n, $clock.Elapsed.TotalSeconds) }
     } while ($token)
-    [IO.File]::WriteAllText($done, '')
-    Write-Host ('{0,-44} {1,3} pages {2,9:N0} trades' -f "trades_${Symbol}_${Day}_${Label}", $n, $count)
+    [IO.File]::WriteAllText($done, "$start $end")
+    Write-Host ('{0,-44} {1,3} pages {2,9:N0} rows {3,5:N0} s' -f $name, $n, $count, $clock.Elapsed.TotalSeconds)
 }
 
+# ---- A2a: trades, for the rules that build bars to the second (app.data.trade_rules) ----
+# Three-minute windows at the open, midday and close of 2026-11-24 (EST: the session is 14:30-21:00
+# UTC) on each tape (AAPL: Nasdaq, C; SPY: NYSE Arca, B; BRK.B: NYSE, A), and the half day's close.
 foreach ($symbol in 'AAPL', 'SPY', 'BRK.B') {
-    Save-TradePages $symbol '2026-11-24' 'open' '14:30:00' '14:32:59.999'
-    Save-TradePages $symbol '2026-11-24' 'mid' '17:00:00' '17:02:59.999'
-    Save-TradePages $symbol '2026-11-24' 'close' '20:58:00' '21:00:59.999'
+    Save-Pages 'trades' $symbol '2026-11-24' 'open' '14:30:00' '14:32:59.999'
+    Save-Pages 'trades' $symbol '2026-11-24' 'mid' '17:00:00' '17:02:59.999'
+    Save-Pages 'trades' $symbol '2026-11-24' 'close' '20:58:00' '21:00:59.999'
 }
-Save-TradePages 'AAPL' '2026-11-27' 'halfclose' '17:58:00' '18:00:59.999'
+Save-Pages 'trades' 'AAPL' '2026-11-27' 'halfclose' '17:58:00' '18:00:59.999'
 # Fitted too: an hour of the other two tapes (10:00-11:00 New York).
-foreach ($symbol in 'SPY', 'BRK.B') { Save-TradePages $symbol '2026-11-24' 'hour' '15:00:00' '15:59:59.999' }
+foreach ($symbol in 'SPY', 'BRK.B') { Save-Pages 'trades' $symbol '2026-11-24' 'hour' '15:00:00' '15:59:59.999' }
 # 10:00-11:00 New York of 2026-11-25 on each tape: the first check day, fitted since the third run.
-foreach ($symbol in 'AAPL', 'SPY', 'BRK.B') { Save-TradePages $symbol '2026-11-25' 'check' '15:00:00' '15:59:59.999' }
+foreach ($symbol in 'AAPL', 'SPY', 'BRK.B') { Save-Pages 'trades' $symbol '2026-11-25' 'check' '15:00:00' '15:59:59.999' }
 # Checked only, on a day the rules never see: 10:00-11:00 New York of 2026-11-23 on each tape.
-foreach ($symbol in 'AAPL', 'SPY', 'BRK.B') { Save-TradePages $symbol '2026-11-23' 'confirm' '15:00:00' '15:59:59.999' }
+foreach ($symbol in 'AAPL', 'SPY', 'BRK.B') { Save-Pages 'trades' $symbol '2026-11-23' 'confirm' '15:00:00' '15:59:59.999' }
 
-# Alpaca's own list of conditions, if the data host serves it (not every plan does).
-foreach ($tape in 'A', 'B', 'C') {
-    $res = Invoke-AlpacaData "/v2/stocks/meta/conditions/trade?tape=$tape"
-    Assert-NoAlpacaKeys $res.Content
-    if ($res.Code -eq 200) { [IO.File]::WriteAllText((Join-Path $dir "meta_conditions_trade_$tape.json"), [string]$res.Content) }
-    Write-Host "conditions meta, tape ${tape}: HTTP $($res.Code)"
+# ---- A2b: quotes, to measure what a SIP quote row is before the spread is built (quote_rules) ----
+# The three-minute windows whose trades are saved above, so each quote can be checked against the
+# trades of its time; then three minutes of 2016 for the depth of the history. Longer windows come
+# once these show how many quotes a minute holds.
+foreach ($symbol in 'AAPL', 'SPY', 'BRK.B') {
+    Save-Pages 'quotes' $symbol '2026-11-24' 'open' '14:30:00' '14:32:59.999'
+    Save-Pages 'quotes' $symbol '2026-11-24' 'mid' '17:00:00' '17:02:59.999'
+    Save-Pages 'quotes' $symbol '2026-11-24' 'close' '20:58:00' '21:00:59.999'
+}
+Save-Pages 'quotes' 'AAPL' '2026-11-27' 'halfclose' '17:58:00' '18:00:59.999'
+Save-Pages 'quotes' 'AAPL' '2016-01-05' 'old' '15:00:00' '15:02:59.999'
+
+# Alpaca's own lists of trade and quote conditions, if the data host serves them.
+foreach ($kind in 'trade', 'quote') {
+    foreach ($tape in 'A', 'B', 'C') {
+        $res = Invoke-AlpacaData "/v2/stocks/meta/conditions/${kind}?tape=$tape"
+        Assert-NoAlpacaKeys $res.Content
+        if ($res.Code -eq 200) { [IO.File]::WriteAllText((Join-Path $dir "meta_conditions_${kind}_$tape.json"), [string]$res.Content) }
+        Write-Host "$kind conditions meta, tape ${tape}: HTTP $($res.Code)"
+    }
 }
 
 # Do trades accept adjustment=split? NVDA's 10:1 split took effect on 2024-06-10.
