@@ -22,17 +22,21 @@ from app.models.bars import BarFrame, FloatArray
 #: The forecast's horizon in bars: a week of daily bars.
 H = 5
 VAR_BARS = 250
+#: Below this condition number of X'X the running sums' solve is within 1e-12 of ``har_fit``'s
+#: least squares (its error is about the condition number times the machine epsilon).
+COND = 1e4
 
 
-@lru_cache(maxsize=32)
+@lru_cache(maxsize=8)
 def har_volatility(frame: BarFrame, bars_per_year: float) -> FloatArray:
     """The volatility a year forecast at each bar's close (NaN before the first fit).
 
     Each refit is ``har_fit``'s least squares solved from running sums :math:`X^\\top X` and
     :math:`X^\\top y` (a refit only adds rows), on the columns centred at the first usable row so
-    that :math:`X^\\top X` stays well conditioned; it matches ``har_fit`` to 1e-12 (V1a-5, ADR
-    0053). Cached by the frame object: a leaderboard reruns each of its up to 20 symbols' frames
-    at every point, a research one frame tens of times; callers only read it."""
+    that :math:`X^\\top X` stays well conditioned; past ``COND``, the least squares on the rows
+    themselves. It matches ``har_fit`` to 1e-12 (V1a-5, ADR 0053). Cached by the frame object (a
+    leaderboard reruns a symbol's frame at every point, a research one frame tens of times);
+    callers only read it."""
     x = har_features(frame, H)
     y = har_target(frame, "yang_zhang", H)
     rows = np.flatnonzero(np.isfinite(y) & np.isfinite(x).all(axis=1))
@@ -50,7 +54,10 @@ def har_volatility(frame: BarFrame, bars_per_year: float) -> FloatArray:
         xty += xs[used:m].T @ ys[used:m]
         used = m
         if m >= max(MIN_TRAIN, MIN_INDEPENDENT * H):
-            beta = np.linalg.lstsq(xtx, xty, rcond=None)[0]
+            if np.linalg.cond(xtx) < COND:
+                beta = np.linalg.solve(xtx, xty)
+            else:  # nearly collinear features: har_fit's own least squares on the rows
+                beta = np.linalg.lstsq(xs[:m], ys[:m], rcond=None)[0]
             model = (beta, float(np.mean(np.exp(ys[:m] - xs[:m] @ beta))))
         if model is not None:  # NaN where a bar's features are not known yet
             beta, smear = model
@@ -58,7 +65,7 @@ def har_volatility(frame: BarFrame, bars_per_year: float) -> FloatArray:
     return out
 
 
-@lru_cache(maxsize=32)
+@lru_cache(maxsize=8)
 def var99(frame: BarFrame) -> tuple[FloatArray, FloatArray]:
     """(long, short) one-bar 99 % VaR at each close, fractions of the position (NaN before
     ``VAR_BARS`` returns)."""

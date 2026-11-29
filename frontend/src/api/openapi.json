@@ -17977,6 +17977,18 @@
             "title": "Trials",
             "description": "Configurations of the profile's families on it",
             "default": 0
+          },
+          "trades": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trades",
+            "description": "Its out-of-sample trades the strategy closed (a close at a window's end does not count; null in a row saved before ADR 0053)"
           }
         },
         "type": "object",

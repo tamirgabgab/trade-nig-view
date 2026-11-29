@@ -187,14 +187,16 @@ def walk(  # noqa: PLR0912, PLR0915 - one loop over the windows: choose, then tr
             if tick():
                 raise Stopped
             continue
-        best: tuple[float, int] | None = None
-        for p, (_, strategy) in enumerate(points):
-            scores: list[float] = []
-            for s, a, b, _, a0, inside_bars in taking:
+        # The symbols outer: the forecast a volatility sizing reads is built once per symbol and
+        # window, not once per point (its cache holds a few frames, V1a-5).
+        scores: list[list[float]] = [[] for _ in points]
+        for s, a, b, _, a0, inside_bars in taking:
+            x = listings[s]
+            window = f"{day_of(x.frame.time[a])}-{day_of(x.frame.time[b])}"
+            for p, (_, strategy) in enumerate(points):
                 sig = signals(p, s)
                 if sig is None:
                     continue
-                x = listings[s]
                 try:
                     t = trade(
                         inside_bars,
@@ -209,11 +211,12 @@ def walk(  # noqa: PLR0912, PLR0915 - one loop over the windows: choose, then tr
                 except (ChartLabError, ValueError):
                     continue  # cannot run on these bars: not tried here
                 sharpe = t.metrics.sharpe
-                window = f"{day_of(x.frame.time[a])}-{day_of(x.frame.time[b])}"
                 tracks[s].sharpes[f"{key(strategy)}:{window}"] = sharpe or 0.0
-                scores.append(-math.inf if sharpe is None else sharpe)
-            if scores and (best is None or statistics.median(scores) > best[0]):
-                best = (statistics.median(scores), p)
+                scores[p].append(-math.inf if sharpe is None else sharpe)
+        best: tuple[float, int] | None = None
+        for p, got in enumerate(scores):
+            if got and (best is None or statistics.median(got) > best[0]):
+                best = (statistics.median(got), p)
         if best is not None:
             model = points[best[1]]
             chosen.append(Chosen(day_of(t_begin), day_of(t_end - 1), model[0], len(taking)))

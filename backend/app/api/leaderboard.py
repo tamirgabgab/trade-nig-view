@@ -159,6 +159,11 @@ class SymbolOut(BaseModel):
     bars_per_year: float | None = None
     deflated_sharpe: float | None = None
     trials: int = Field(default=0, description="Configurations of the profile's families on it")
+    trades: int | None = Field(
+        default=None,
+        description="Its out-of-sample trades the strategy closed (a close at a window's end does "
+        "not count; null in a row saved before ADR 0053)",
+    )
 
 
 class WindowOut(BaseModel):
@@ -281,6 +286,7 @@ def row_of(family: Family, side: Side, walked: lb.Walked, capital: float) -> Row
                 beat=annual_return(run.metrics) > annual_return(run.held),
                 returns=stats.moments(bar_returns(run.equity, capital)),
                 bars_per_year=run.bars_per_year,
+                trades=run.decided,
             )
         )
     done = [s for s in symbols if s.strategy is not None]
@@ -298,7 +304,7 @@ def row_of(family: Family, side: Side, walked: lb.Walked, capital: float) -> Row
         symbols=symbols,
         beat=sum(1 for s in done if s.beat),
         scored=len(done),
-        trades=sum(r.decided for r in walked.runs if r.metrics is not None),
+        trades=sum(s.trades or 0 for s in done),
         worst_drawdown=min(
             (s.strategy.max_drawdown for s in done if s.strategy is not None), default=None
         ),

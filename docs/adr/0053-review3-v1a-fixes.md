@@ -9,7 +9,8 @@ what a run reads, so the user chose each fix (2026-11-29):
 - **V1a-2:** shuffle only the days traded (no open choice: the check was wrong).
 - **V1a-3:** keep a ruin's debt, and define the returns once.
 - **V1a-4:** count only real exits.
-- **V1a-5:** a cache that holds a leaderboard, and an incremental fit, its tolerance stated here.
+- **V1a-5:** a forecast built once per symbol and window in a leaderboard, and an incremental fit, its tolerance
+  stated here.
 
 ## Decision
 - **V1a-1, the history loaded.**
@@ -46,14 +47,18 @@ what a run reads, so the user chose each fix (2026-11-29):
     because a refit only adds rows. Each refit is then a 4×4 solve plus one pass for the smearing term, not a fresh
     `lstsq` over every row so far.
   - **Conditioning:** the feature columns are centred at the first usable row, so $X^\top X$ stays well conditioned.
-    This moves neither the slopes nor the fitted values.
+    This moves neither the slopes nor the fitted values. When the condition number of $X^\top X$ is still 1e4 or
+    more (nearly collinear features), the refit falls back to the least squares on the rows themselves, as `har_fit`:
+    the solve's error is about the condition number times the machine epsilon. No synthetic scenario reaches it.
   - **Tolerance:** **`rtol = 1e-12`** against the old loop, which is kept as the test's golden model. The measured
     worst case is 1.1e-13, over every synthetic scenario, daily and hourly.
-  - **The cache:** the cache of `har_volatility` and `var99` goes from 8 to **32** frames. This covers a leaderboard's
-    20 symbols: there the points are outer and the symbols inner, so 9 symbols already recomputed every forecast at
-    every point.
+  - **The leaderboard's walk:** it runs the symbols outer and the points inner (it was the reverse). The forecast a
+    volatility sizing reads is then built once per symbol and window, from the cache of 8 frames. Before, from 9
+    symbols on, every point rebuilt every symbol's forecast. The choice, the scores and the trials are unchanged: each
+    symbol's Sharpes are recorded in the same order.
+  - **No larger cache:** a cache keeps its frames alive between requests, and a frame can now hold 250,000 bars.
   - **The watchlist:** a watchlist's risk parity reads the forecast its volatility sizing already computed
-    (`market.vol`). A watchlist can hold up to 200 symbols, more than the cache.
+    (`market.vol`). A watchlist can hold up to 200 symbols, far more than the cache.
 
 ## Consequences
 - **Runtime of a Day leaderboard:** on eight years of 5m bars it now walks the whole span, not the newest year. ADR
@@ -67,7 +72,7 @@ what a run reads, so the user chose each fix (2026-11-29):
 - **What moves:**
   - A backtest's numbers on a history longer than 20,000 bars. Before, they were computed on the newest 20,000 only.
   - A luck check's share.
-  - A leaderboard row's trade count.
+  - A leaderboard row's trade count, and each symbol's (a new `trades` field; a row saved before shows its old count).
   - A walk-forward's "too few trades" warning.
   - Volatility-sized runs, by under 1e-12 relative.
 - **What does not move:**

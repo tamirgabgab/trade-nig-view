@@ -306,6 +306,7 @@ def test_a_close_at_a_windows_end_is_not_counted_among_the_trades(
     assert [r.metrics.trades for r in walked.runs if r.metrics] == [2 * windows] * 2
     row = api.row_of(families_of(ProfileId.POSITION)[0], "long", walked, SETTINGS.capital)
     assert row.trades == 2 * windows  # the stops of both symbols, not the closes at the ends
+    assert [s.trades for s in row.symbols] == [windows] * 2  # the detail adds up to the row
 
 
 def test_each_windows_forecast_is_computed_once_over_many_symbols(
