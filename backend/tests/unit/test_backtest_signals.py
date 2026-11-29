@@ -16,6 +16,7 @@ from app.backtest.signals import (
     align_context,
     any_group,
     rule_signals,
+    session_opening,
     take_aligned,
 )
 from app.backtest.strategy import RulesStrategy
@@ -278,3 +279,11 @@ def test_decision_bar_outputs_are_computed_once_and_handed_out_as_copies() -> No
     assert again[-1] == pytest.approx(27.0)  # (25 + 26 + 27 + 28 + 29) / 5: not the -1 written
     assert len(source._decision) == 1  # pyright: ignore[reportPrivateUsage] - computed once
     assert source.prefix(10)("sma", None, {"length": 5})["ma"][-1] == pytest.approx(7.0)
+
+
+def test_a_boundary_inside_a_session_moves_to_the_next_sessions_first_bar() -> None:
+    """V1a-7: whatever its hours, a window or the holdout starts on a session's first bar."""
+    session = np.array([1, 1, 2, 2, 2, 3])
+    assert [session_opening(session, i) for i in range(7)] == [0, 2, 2, 5, 5, 5, 6]
+    assert session_opening(np.array([1, 1, 1]), 1) == 3  # no later session: past the last bar
+    assert session_opening(None, 4) == 4  # daily bars: no session

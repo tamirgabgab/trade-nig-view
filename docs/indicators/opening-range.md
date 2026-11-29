@@ -33,7 +33,9 @@ The range bars are those that **start** before $T_0 + 60m$, so a bar longer than
 range) is the range on its own. The range is known at the close of its last bar, so that bar gets it, and a close above
 it on the very next bar crosses it; the range's earlier bars get no value. The bar length comes only from bars already
 seen: on the data's first bar it is not known yet, and with a bar missing at the range's end, the first bar after the
-range closes it (its value then covers the range's bars only).
+range closes it (its value then covers the range's bars only). Until two bars of one session have been one bar
+apart (a gap in the data's first session), the length is too long, and the range closes one bar early, without its
+last bar.
 
 ## Defaults
 | Param | Default | Why |

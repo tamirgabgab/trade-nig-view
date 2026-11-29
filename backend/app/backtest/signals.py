@@ -70,6 +70,15 @@ def bar_days(frame: BarFrame, interval: Interval) -> IntArray:
     return frame.time // SECONDS_PER_DAY
 
 
+def session_opening(session: IntArray | None, i: int) -> int:
+    """Bar ``i``, or the next session's first bar when ``i`` is inside a session (``len``: none),
+    so a window or the holdout never starts mid-session, whatever the session's hours (V1a-7)."""
+    if session is None or not 0 < i < len(session) or session[i] != session[i - 1]:
+        return i
+    later = np.flatnonzero(session[i:] != session[i])
+    return i + int(later[0]) if len(later) else len(session)
+
+
 def _period(days: IntArray, interval: Interval) -> IntArray:
     if interval is Interval.D1:
         return days

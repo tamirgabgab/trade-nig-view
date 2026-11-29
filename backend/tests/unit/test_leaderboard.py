@@ -86,6 +86,38 @@ def test_intraday_windows_begin_between_two_sessions() -> None:
     assert all(a[2] == b[1] for a, b in itertools.pairwise(spans))
 
 
+def test_runs_start_on_a_sessions_first_bar_when_sessions_span_midnight(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """V1a-7: hourly bars whose sessions open at 18:00 UTC (futures, FX): midnight UTC is inside a
+    session, so every in-sample, out-of-sample and holdout run starts on a session's first bar."""
+    hour = 3_600
+    times = np.arange(18 * hour, int(1.5 * YEAR_SECONDS), hour, dtype=np.int64)  # from an opening
+    close = 100 + np.arange(len(times), dtype=np.float64) * 0.001
+    frame = BarFrame.from_columns(
+        time=times, open=close, high=close + 0.5, low=close - 0.5, close=close
+    ).with_session((times + 6 * hour) // DAY)
+    starts: list[int] = []
+
+    def record(frame: BarFrame, interval: Any, profile: Any, x: SymbolInfo, signals: Any,
+               strategy: Any, settings: Settings, start: int) -> Any:  # fmt: skip
+        starts.append(int(frame.time[start]))
+        bars = len(frame) - start
+        result = SimpleNamespace(
+            equity=np.full(bars, settings.capital), in_market=np.zeros(bars, bool), trades=[]
+        )
+        return SimpleNamespace(metrics=SimpleNamespace(sharpe=0.5), result=result)
+
+    monkeypatch.setattr(lb, "trade", record)
+    listings = [listing("ES", frame)]
+    holdout = lb.holdout_start(listings)
+    points = _points([2])
+    lb.walk(points, listings, POSITION, Interval.H1, SETTINGS, holdout, 0.25, 1 / 12, key=str)
+    lb.on_holdout(points[0][1], listings, POSITION, Interval.H1, SETTINGS, holdout)
+    assert len(starts) > 2
+    assert all((t + 6 * hour) % DAY == 0 for t in starts)
+
+
 def test_too_many_windows_are_refused() -> None:
     end = lb.midnight(round(201 * YEAR_SECONDS))
     assert len(lb.windows(0, end, inside=1, outside=1)) == lb.MAX_WINDOWS

@@ -11,10 +11,12 @@ every later bar :math:`t` of the session get
    L^{OR}_t = \min_{T_0 \le \tau_j \le \tau_k,\ \tau_j < T_0 + 60m} L_j
 
 and the bars before it ``NaN``. With a bar missing at the range's end (or no bar length known yet),
-the first bar after the range closes it. Publishing the range on its own last bar (version 2, ADR
-0054) lets a close above it on the very next bar cross it. The session is the bar's trading session
-(``BarFrame.session``); on daily and longer bars there is none, and every value is ``NaN``. A bar
-longer than the range (a 1h bar, a 30-minute range) is the range on its own.
+the first bar after the range closes it; with a gap before any step of one bar (in the data's first
+session), :math:`\ell_k` is too long and the range closes a bar early. Publishing the range on its
+own last bar (version 2, ADR 0054) lets a close above it on the very next bar cross it. The
+session is the bar's trading session (``BarFrame.session``); on daily and longer bars there is none,
+and every value is ``NaN``. A bar longer than the range (a 1h bar, a 30-minute range) is the range
+on its own.
 """
 
 from __future__ import annotations

@@ -41,12 +41,12 @@ from app.backtest import evaluation as stats
 from app.backtest.engine import Trade
 from app.backtest.holdout import MIN_TRADES, annual_return, decided, pct
 from app.backtest.market import YEAR_SECONDS
-from app.backtest.metrics import Metrics, bar_returns, compute
+from app.backtest.metrics import Metrics, bar_returns, compute, span_years
 from app.backtest.profiles import PROFILES
 from app.backtest.python_loader import PythonStrategies
 from app.backtest.research import moved, numbers, with_number
 from app.backtest.runs import TooFewBarsError, Traded, hold, start_of, trade
-from app.backtest.signals import Signals, bar_days
+from app.backtest.signals import Signals, bar_days, session_opening
 from app.backtest.strategy import Strategy
 from app.data.bar_service import BarService
 from app.errors import ChartLabError
@@ -420,16 +420,22 @@ class WalkResponse(BaseModel):
 
 
 def windows(
-    times: IntArray, start: int, inside: float, outside: float, anchored: bool
+    times: IntArray,
+    start: int,
+    inside: float,
+    outside: float,
+    anchored: bool,
+    session: IntArray | None = None,
 ) -> list[tuple[int, int, int]]:
     """(in-sample start, out-of-sample start, end) bar indexes of each window, by time: the
     out-of-sample spans follow each other from ``inside`` years after bar ``start``, two bars at
-    least each (a shorter one joins the one before it), the last up to the last bar."""
+    least each (a shorter one joins the one before it), the last up to the last bar. With
+    intraday ``session`` days, an out-of-sample span starts on a session's first bar."""
     t0, n = float(times[start]), len(times)
     splits: list[tuple[float, int]] = []  # (the split's time, its first bar)
     for k in itertools.count():
         at = t0 + (inside + k * outside) * YEAR_SECONDS
-        begin = int(np.searchsorted(times, at))
+        begin = session_opening(session, int(np.searchsorted(times, at)))
         if begin > n - 2:
             break
         if not splits or begin >= splits[-1][1] + 2:
@@ -506,7 +512,12 @@ def walk_forward(  # noqa: PLR0915 - the windows in order: choose in sample, tra
     if not points:
         raise EvaluationError(f"No point of the grid can run: {grid[0].error}")
     spans = windows(
-        frame.time, start, body.in_sample_years, body.out_of_sample_years, body.anchored
+        frame.time,
+        start,
+        body.in_sample_years,
+        body.out_of_sample_years,
+        body.anchored,
+        frame.session,
     )
     python = tr.params_of(body.strategy, files)
     days = bar_days(frame, interval)
@@ -698,8 +709,8 @@ def luck(
         symbol=info.symbol,
         interval=ev.interval,
         bars=len(frame) - start,
-        by_trade=stats.bootstrap_trades(rets, t.years),
-        by_bar=stats.bootstrap_bars(r, t.years, block),
+        by_trade=stats.bootstrap_trades(rets, span_years(t.years, len(r))),
+        by_bar=stats.bootstrap_bars(r, span_years(t.years, len(r)), block),
         block_bars=block,
         probabilistic_sharpe=psr if math.isfinite(psr) else None,
         deflated_sharpe=tr.deflated(equity, capital, tried, per_year),

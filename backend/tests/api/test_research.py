@@ -139,6 +139,10 @@ def test_a_research_is_saved_listed_reopened_and_deleted(api: TestClient) -> Non
     api.app.state.research.put("Old", 0, {"schema_version": 1, "research": {"x": 1}})  # type: ignore[attr-defined]
     names = {(x["name"], x["symbol"]) for x in api.get("/api/research").json()}
     assert names == {("Old", ""), ("MA cross", "AAPL")}
+    # One saved with a replay cursor (ignored before V1a-9, refused by a run now) still opens.
+    cursor = {"request": {**saved["request"], "cursor": "2020-01-02"}, "result": result}
+    api.app.state.research.put("Cut", 0, {"schema_version": 1, "research": cursor})  # type: ignore[attr-defined]
+    assert api.get("/api/research/Cut").json()["research"]["result"] == result
     stale = api.put("/api/research/MA%20cross", json={"revision": 0, "research": saved})
     assert stale.status_code == 409
     assert api.delete("/api/research/MA%20cross", params={"revision": 1}).status_code == 204

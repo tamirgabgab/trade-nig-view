@@ -41,7 +41,7 @@ from .market import YEAR_SECONDS
 from .metrics import Metrics, compute
 from .profiles import TraderProfile
 from .runs import hold, trade
-from .signals import SIGNAL_NAMES, IndicatorSource, Signals, rule_signals
+from .signals import SIGNAL_NAMES, IndicatorSource, Signals, rule_signals, session_opening
 from .strategy import RulesStrategy
 
 #: The share of the span kept for the final check (C3's 30 %).
@@ -186,7 +186,10 @@ def walk(  # noqa: PLR0912, PLR0915 - one loop over the windows: choose, then tr
         taking: list[tuple[int, int, int, int, int, BarFrame]] = []
         for s, x in enumerate(listings):
             times = x.frame.time
-            a, b, e = (int(np.searchsorted(times, t)) for t in (t_in, t_begin, t_end))
+            a, b, e = (
+                session_opening(x.frame.session, int(np.searchsorted(times, t)))
+                for t in (t_in, t_begin, t_end)
+            )
             if int(times[0]) <= t_in + JOIN_SLACK and b - a >= 2 and e - b >= 2:  # noqa: PLR2004
                 a0 = _cut(x.frame, a)
                 taking.append((s, a, b, e, a0, x.frame.take(slice(a0, b))))
@@ -327,7 +330,7 @@ def on_holdout(
     the run's last day: causal), where it has two bars at least."""
     out: list[Held] = []
     for x in listings:
-        h = int(np.searchsorted(x.frame.time, holdout))
+        h = session_opening(x.frame.session, int(np.searchsorted(x.frame.time, holdout)))
         if len(x.frame) - h < 2:  # noqa: PLR2004
             continue
         try:

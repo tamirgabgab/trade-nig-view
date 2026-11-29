@@ -25,7 +25,7 @@ def test_a_single_drawdown() -> None:
     m = compute(equity, [], np.zeros(5, dtype=np.bool_), 1.0, 4.0, capital=100)
     assert m.total_return == pytest.approx(0.3)
     assert m.net_profit == pytest.approx(30)
-    # Five bar returns at four bars a year span 1.25 years; the first to the last bar only 1 (V1a-8).
+    # Five bar returns at four a year span 1.25 years; the first to the last bar only 1 (V1a-8).
     assert m.cagr == pytest.approx(1.3**0.8 - 1)
     assert m.max_drawdown == pytest.approx(90 / 120 - 1)
     assert m.max_drawdown_bars == 2  # 90 and 100 are under the peak of 120

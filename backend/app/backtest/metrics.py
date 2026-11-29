@@ -72,6 +72,12 @@ def _longest_run(mask: BoolArray) -> int:
     return best
 
 
+def span_years(years: float, n: int) -> float:
+    """The years :math:`Y_N = Y \\cdot N / (N - 1)` that ``n`` bar returns span: ``years`` (first to
+    last bar) spans only ``n - 1`` of them (ADR 0054). The CAGR and the bootstraps' CAGR read it."""
+    return years * n / (n - 1) if n > 1 else years
+
+
 def bar_returns(equity: FloatArray, capital: float) -> FloatArray:
     """The returns of an equity curve from the capital (B3); after a ruin (an equity at 0 or
     below: flat from there), 0. The metrics, the PSR, the DSR and the bootstraps all read these."""
@@ -99,7 +105,7 @@ def compute(
     dd = equity / np.maximum.accumulate(curve)[1:] - 1.0
     mdd = float(dd.min())
     # (E_N / E_0)^(1/Y_N) - 1 through the log: a short span of a big gain is inf, not an error.
-    span = years * len(equity) / (len(equity) - 1) if len(equity) > 1 else years
+    span = span_years(years, len(equity))
     cagr = annual(math.log(en / e0) / span, 1.0) if span > 0 and en > 0 else math.nan
     rets = [t.ret for t in trades]
     wins = sum(t.pnl for t in trades if t.pnl > 0)

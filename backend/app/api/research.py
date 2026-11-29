@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING, Annotated, Any, cast
 
 import numpy as np
 from fastapi import APIRouter, Depends, Query, Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from app.api import trials as tr
 from app.api.backtest import WholeHistoryRequest, engine_settings, run_on
@@ -315,6 +315,14 @@ class SavedResearch(BaseModel):
     request: ResearchRequest
     result: rs.ResearchResult
     explanation: str | None = None
+
+    @field_validator("request", mode="before")
+    @classmethod
+    def _without_cursor(cls, request: object) -> object:
+        """A research saved with a cursor (ignored before V1a-9, refused now) still opens."""
+        if isinstance(request, dict):
+            return {k: v for k, v in cast("dict[str, Any]", request).items() if k != "cursor"}
+        return request
 
 
 class ResearchSummary(BaseModel):

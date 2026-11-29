@@ -75,17 +75,31 @@ The other six had no open choice: V1a-7, V1a-9, V1a-10, V1a-11, V1a-12 and V1a-1
 - **V1a-15, the trial count (kept, documented).** ADR 0047 now says plainly that the Deflated Sharpe is a lower
   bound: $N$ counts overlapping windows, and $V$ mixes their regimes.
 
+## The round's code review (2026-11-29)
+- **The bootstraps' CAGR** (`/evaluate/luck`): both bootstraps now get the same $Y_N$ as the run's CAGR
+  (`metrics.span_years`). A bootstrap path equal to the run then compounds to the run's CAGR. Before, they got $Y$,
+  and their CAGR spread sat one bar's length above it.
+- **A session that spans midnight UTC** (futures from 18:00 ET, FX from 17:00 ET): every boundary moves on to the
+  next session's first bar when it falls inside a session (`signals.session_opening`). That covers the
+  leaderboard's windows and holdout, and the walk-forward's out-of-sample spans too. The walk-forward split
+  mid-session on intraday bars before (the same issue as V1a-7). On US cash sessions, midnight UTC is already
+  between two sessions, and nothing moves.
+- **The opening range in the data's first session:** documented. With a gap in it before any step of one bar, the
+  known bar length is too long, and the range closes a bar early, without its last bar.
+- **A saved research with a cursor** still opens: `SavedResearch` drops the cursor.
+
 ## Consequences
 - **What moves:**
   - The opening range's values: one bar earlier at each session's range end. With them, the Day family's signals and
     every number built on them.
-  - Every CAGR and Calmar ratio, by one bar's length.
-  - A leaderboard's window boundaries and holdout, by under a day.
+  - Every CAGR and Calmar ratio, by one bar's length, and the luck check's CAGR spread with them.
+  - A leaderboard's window boundaries and holdout, by under a day (to a session's first bar where a session spans
+    midnight UTC), and a walk-forward's out-of-sample starts on intraday bars.
   - A weekly run's year and month rows.
   - A sweep's result when no point has the metric.
 - **Refused:** a request with a cursor to the four endpoints above (the app sends none).
 - **What does not move:**
   - No indicator id, parameter or default.
-  - The bootstraps' numbers.
+  - The bootstraps' draws (only the years their CAGR reads).
   - The alignment of context bars.
   - The trial count.
