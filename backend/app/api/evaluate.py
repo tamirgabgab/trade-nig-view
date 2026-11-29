@@ -224,7 +224,9 @@ class SweepResponse(BaseModel):
     metric: Metric
     axes: list[AxisOut]
     cells: list[Cell] = Field(description="The first axis's values outer, the second's inner")
-    best: int | None = Field(description="The cell with the best metric; null: none ran")
+    best: int | None = Field(
+        description="The cell with the best metric; null: none ran, or none has the metric"
+    )
     neighbors: float | None = Field(description="The best cell's neighbours' mean metric")
     pbo: float | None = Field(description="Probability of backtest overfitting (CSCV)")
     buy_and_hold: Metrics
@@ -299,7 +301,8 @@ def sweep(
     structure = tr.config(body.strategy, interval, python)[0]
     tried = tr.record(trials, structure, info.symbol, sharpes)
     scores = [-math.inf if t is None else score(t.metrics, body.metric) for t in runs]
-    best = max(ran, key=lambda i: scores[i]) if ran else None
+    # No best when no point has the metric (a run that never traded): no idea saved (V1a-12).
+    best = max(ran, key=lambda i: scores[i]) if any(scores[i] > -math.inf for i in ran) else None
     shape = (len(axes[0].values), len(axes[1].values) if len(axes) > 1 else 1)
     near = None if best is None else _neighbors(best, shape, scores)
     pbo = None

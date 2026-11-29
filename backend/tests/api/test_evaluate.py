@@ -124,6 +124,19 @@ def test_a_replay_cursor_is_refused_where_it_would_be_ignored(api: TestClient, p
     assert "use until" in r.text
 
 
+def test_a_sweep_where_no_point_has_the_metric_saves_no_idea(api: TestClient) -> None:
+    """V1a-12: a rule that never trades has no Sharpe anywhere: no best point, and no idea."""
+    never = copy.deepcopy(SMA_CROSS)
+    never["long"]["entry"][0][0]["right"] = {"value": 1e9}  # the close never crosses it
+    never["short"]["entry"][0][0]["right"] = {"value": 0}
+    body = _post(
+        api, "sweep", strategy=never, axes=[{"path": LENGTH, "min": 10, "max": 20, "step": 5}]
+    )
+    assert all(c["metrics"]["sharpe"] is None for c in body["cells"])
+    assert (body["best"], body["idea"], body["deflated_sharpe"]) == (None, None, None)
+    assert api.get("/api/ideas").json() == []
+
+
 def _day_before(day: str) -> str:
     return str(date.fromisoformat(day) - timedelta(days=1))
 
