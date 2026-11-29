@@ -208,6 +208,14 @@ quotes of the three-minute windows whose trades are recorded (with the 1,000 quo
 exchange's quote, the `bx != ax` share and a rebuilt NBBO), its conditions, crossed time, the trades within a cent of
 the bid and ask, the spread by time of day and the download per half hour. The days, symbols, depth and intervals of
 the line wait for those numbers.
+**Stage 1 results (2026-11-29, windows of 2–3 minutes on 2026-11-24):** a row is the NBBO (72% of the rows name two
+exchanges; a book rebuilt from them is crossed almost all the time); PASS (crossed 0.01% of the time, 96.91% of 58,745
+price-setting trades within a cent of the quote). Time-weighted spread in cents (bps), open / mid / close: AAPL 13.66
+(3.94) / 5.34 (1.52) / 1.74 (0.49); SPY 5.23 (0.73) / 3.10 (0.43) / 1.64 (0.23); BRK.B 124.08 (21.66) / 19.84 (3.44) /
+14.09 (2.44); AAPL on 2016-01-05 1.09 (1.05). Quotes per minute: SPY 18–43 thousand, AAPL 2–17 thousand, BRK.B 100–1,400,
+so a half hour of SPY is 54–129 pages (at least 17–41 s at 190 calls a minute). Quotes reach 2016. Open question: whether
+SPY's and AAPL's mid-day mean is the market's width or a few odd rows; `quote_rules` now prints the time-weighted
+median and percentiles, the rows behind the mean and where the trades fall inside the quote.
 - `/v2/stocks/trades` on `sip` → base `1s` bars built by ChartLab from the trades that update OHLC by the SIP condition
   rules (the table in the ADR); intervals `1s`, `5s`, `10s`, `15s`, `30s`. A busy symbol has several hundred thousand
   trades a day, so seconds are **on demand, by day, for a limited number of recent days**, cached by day.
