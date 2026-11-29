@@ -45,13 +45,21 @@ export function IdeaCard({ item, onUse }: { item: IdeaOut; onUse: UseIdea }) {
   const results = () => {
     if (strategy === null) return;
     take(s.last, `Idea “${idea.name}”: its results are under the chart.`);
-    const { capital, cost_pct } = idea.settings;
+    const costs = idea.settings;
     useStrategyStore.getState().showRun({
       query: {
         symbol: idea.symbol,
         interval: idea.interval,
         strategy,
-        settings: { capital, cost_pct },
+        settings: {
+          capital: costs.capital,
+          cost_pct: costs.cost_pct,
+          per_unit: costs.per_unit,
+          per_fill: costs.per_fill,
+          slippage_bps: costs.slippage_bps,
+          slippage_range_pct: costs.slippage_range_pct,
+          borrow_pct: costs.borrow_pct,
+        },
         start: s.first,
         until: s.last,
       },

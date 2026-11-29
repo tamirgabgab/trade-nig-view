@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { parseBacktest } from '../api/backtest.ts';
+import { DEFAULT_COSTS, parseBacktest } from '../api/backtest.ts';
 import type { Strategy } from '../api/strategies.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
@@ -105,7 +105,7 @@ describe('StrategyBacktest', () => {
       show: false,
       run: null,
       resultsOpen: false,
-      settings: { capital: 100_000, cost_pct: 0.05 },
+      settings: { ...DEFAULT_COSTS, capital: 100_000, cost_pct: 0.05 },
     });
     useChartStore.setState({ symbol: 'AAPL', interval: '1D' });
     stubApi({
@@ -159,7 +159,7 @@ describe('StrategyBacktest', () => {
         symbol: 'AAPL',
         interval: '1D',
         strategy: STRATEGY,
-        settings: { capital: 100000, cost_pct: 0.1 },
+        settings: { ...DEFAULT_COSTS, capital: 100000, cost_pct: 0.1 },
         start: null,
         until: null,
       },

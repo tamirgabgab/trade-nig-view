@@ -11,11 +11,21 @@ at its **close** right after the session end, before the mark. Both entries on o
 side; none takes the side just closed at that same price. Only next-open signals make reversal
 decisions and conflicts. The time stop counts whole bars held (a close entry from the next bar).
 
-**Size and costs.** An entry takes the whole equity :math:`E` as its notional (no leverage beyond
-the fee): :math:`u = E / p` units. Every fill pays :math:`c` times its traded value (commission and
-slippage together). The equity is :math:`\text{cash} + s\,u\,P` for side :math:`s = \pm 1`, so a
-long round trip from :math:`p` to :math:`q` returns :math:`(1-c)\,q/p - c - 1` and a short one
-:math:`1 - c - (1+c)\,q/p`.
+**Size** (B3, ADR 0045; ``Sizing``, never more than the equity :math:`E`, flat when it enters):
+``equity`` :math:`M = E\,v/100`; ``money`` :math:`M = v`; ``units`` :math:`M = v\,p`; ``risk``
+:math:`M = E\,v/100 \cdot p/d` (:math:`d` the stop's distance: the stop loses :math:`v\%` of
+:math:`E`); ``volatility`` :math:`M = E\,v/100 / \sigma` (:math:`\sigma` the HAR forecast a year at
+the bar before); with ``var_cap`` also :math:`M \le E\,k/100 / \mathrm{VaR}` (the side's one-bar
+99 % VaR at the bar before). :math:`u = M / p` units, rounded down for stocks and ETFs. A size that
+cannot be computed (no stop level, no forecast yet) or rounds to nothing opens nothing (counted).
+
+**Costs:** each fill moves against the order by the slippage (a fraction of the price, and a
+fraction of the previous bar's range) and pays the commission: :math:`c` times its traded value,
+plus so much a unit and a fill. A short pays its borrow a year, a fraction of its value at each
+close it is held (:math:`b / B` a bar). The equity is :math:`\text{cash} + s\,u\,P` for side
+:math:`s = \pm 1`; with the defaults (all the equity, :math:`c` alone) a long round trip from
+:math:`p` to :math:`q` returns :math:`(1-c)\,q/p - c - 1` and a short one
+:math:`1 - c - (1+c)\,q/p`. A trade's return is its net profit over its entry's traded value.
 
 **Exits inside a bar** (stop, target, trailing stop; levels from the fill price, the ATR of the
 signal bar, the trailing level moved by each bar's extreme only after that bar): the open first,
@@ -61,7 +71,7 @@ import numpy.typing as npt
 from app.models.bars import BarFrame, FloatArray, IntArray
 
 from .signals import SIGNAL_NAMES, Signals
-from .strategy import Exits, Fill, Level
+from .strategy import Exits, Fill, Level, Sizing
 
 BoolArray = npt.NDArray[np.bool_]
 Action = Literal["reverse", "close", "hold"]
@@ -87,9 +97,14 @@ class Fills:
 @dataclass(frozen=True, slots=True)
 class Settings:
     capital: float = 100_000.0
-    cost: float = 0.0005  # per side, a fraction of the traded value
+    cost: float = 0.0005  # commission, a fraction of each fill's traded value
     decide_after: int = 5
     reversal_window: int = 20
+    per_unit: float = 0.0  # commission a unit, each fill
+    per_fill: float = 0.0  # commission a fill
+    slippage: float = 0.0  # a fraction of the price, against each fill
+    slippage_range: float = 0.0  # a fraction of the previous bar's high - low, against each fill
+    borrow: float = 0.0  # a short's borrow a year, a fraction of its value
 
 
 @dataclass(frozen=True, slots=True, eq=False)
@@ -103,6 +118,10 @@ class Market:
     no_entry: BoolArray  # Day: a signal on this bar opens nothing
     session_open: BoolArray  # Day: a new session's first bar (flat at its open if still held)
     bars_per_year: float
+    whole_units: bool = False  # stocks and ETFs trade in whole units
+    vol: FloatArray | None = None  # the HAR volatility forecast a year at each close (sizing)
+    var_long: FloatArray | None = None  # one-bar 99 % VaR of a long, a fraction, at each close
+    var_short: FloatArray | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -129,6 +148,7 @@ class Decisions:
     conflict_short: int = 0
     conflict_none: int = 0
     opposite: int = 0
+    unsized: int = 0  # entries whose size could not be computed or rounded to nothing
     reversed: int = 0
     closed: int = 0
     held: int = 0
@@ -152,6 +172,7 @@ class _Position:
     entry_index: int
     entry_price: float
     equity_before: float
+    notional: float  # the entry's traded value
     stop: float | None
     target: float | None
     trail: float | None
@@ -204,8 +225,10 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
     *,
     fills: Fills | None = None,
     hindsight: bool = False,
+    sizing: Sizing | None = None,
 ) -> Run:
     """Trade ``signals`` on ``market`` from bar ``start`` (the signals cover all bars)."""
+    size = sizing or Sizing()
     when = fills or Fills()
     at_open, at_close = when.only(signals, "open"), when.only(signals, "close")
     signals = when.only(signals, "next_open")  # the rest of the loop: decisions at the close
@@ -234,14 +257,23 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
             return None
         return float(c[min(t + horizon, n - 1)] / o[t + 1])
 
+    def fill(t: int, buy: int, price: float) -> float:
+        """``price`` moved against a buy (``buy`` 1) or a sale (-1) by the slippage."""
+        spread = float(h[t - 1] - lo[t - 1]) if t > 0 else 0.0
+        return price * (1 + buy * settings.slippage) + buy * settings.slippage_range * spread
+
+    def fee(units: float, value: float) -> float:
+        return cost * value + settings.per_unit * units + settings.per_fill
+
     def close_at(t: int, price: float, reason: str, include_bar: bool) -> None:
         nonlocal cash, pos
         assert pos is not None  # noqa: S101 - callers check
         if include_bar:
             pos.low, pos.high = min(pos.low, float(lo[t])), max(pos.high, float(h[t]))
+        price = fill(t, -pos.side, price)
         value = pos.units * price
-        cash += pos.side * value - cost * value
-        ret = cash / pos.equity_before - 1.0
+        cash += pos.side * value - fee(pos.units, value)
+        ret = (cash - pos.equity_before) / pos.notional
         bars = t - pos.entry_index + (1 if include_bar else 0)
         down, up = pos.low / pos.entry_price - 1.0, pos.high / pos.entry_price - 1.0
         trades.append(
@@ -263,20 +295,54 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
         closed[pos.side].append((math.log(max(1.0 + ret, 1e-12)), bars))
         pos = None
 
+    def units_for(t: int, side: int, price: float, stop: float | None) -> float:
+        """The units of an entry at ``price`` (0: none), by ``size`` (the module docstring)."""
+        v = size.value
+        before = t - 1 if t > 0 else None
+        match size.kind:
+            case "equity":
+                money = cash * v / 100
+            case "money":
+                money = v
+            case "units":
+                money = v * price
+            case "risk":
+                money = cash * v / 100 * price / stop if stop else math.nan
+            case "volatility":
+                vol = market.vol[before] if market.vol is not None and before is not None else 0.0
+                money = cash * v / 100 / vol if vol > 0 else math.nan
+        money = min(money, cash)
+        if size.var_cap is not None:
+            var = market.var_long if side == 1 else market.var_short
+            q = float(var[before]) if var is not None and before is not None else math.nan
+            money = min(money, cash * size.var_cap / 100 / q) if q > 0 else math.nan
+        if not money > 0:  # NaN too: a size that could not be computed
+            return 0.0
+        return math.floor(money / price) if market.whole_units else money / price
+
     def open_at(t: int, side: int, price: float, at_close: bool = False) -> None:
         nonlocal cash, pos
-        notional = cash
-        cash -= side * notional + cost * notional  # a long pays for its units, a short receives
+        price = fill(t, side, price)
         atr = float(market.atr[t - 1]) if t > 0 else math.nan
         stop = _distance(exits.stop, price, atr)
         target = _distance(exits.target, price, atr)
         trail = _distance(exits.trailing, price, atr)
+        units = units_for(t, side, price, stop)
+        if units <= 0:
+            dec.unsized += 1
+            return
+        notional = units * price
+        before = cash
+        cash -= side * notional + fee(
+            units, notional
+        )  # a long pays for its units, a short receives
         pos = _Position(
             side=side,
-            units=notional / price,
+            units=units,
             entry_index=t,
             entry_price=price,
-            equity_before=notional,
+            equity_before=before,
+            notional=notional,
             stop=None if stop is None else price - side * stop,
             target=None if target is None else price + side * target,
             trail=None if trail is None else price - side * trail,
@@ -400,6 +466,8 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
             if market.session_end[t]:
                 close_at(t, float(c[t]), "session", True)
         same_bar(t, at_close, float(c[t]), True, bool(market.no_entry[t]), 0)
+        if pos is not None and pos.side == -1 and settings.borrow > 0 and bpy > 0:
+            cash -= settings.borrow / bpy * pos.units * float(c[t])  # this bar's borrow
         mark = cash if pos is None else cash + pos.side * pos.units * float(c[t])
         if mark <= 0:  # whichever fill lost it all (a gap at the open, or the close)
             if pos is not None:

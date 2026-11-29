@@ -246,8 +246,8 @@ def propose_ideas(  # noqa: PLR0915 - one request's steps in order: load, split,
     in_start = int(np.searchsorted(inside.frame.time, int(frame.time[start])))
     assert len(inside.frame) - in_start == split.in_sample_bars  # noqa: S101 - the same bars twice
     settings = engine_settings(body.settings, profile)
-    _, held_in = hold(inside.frame, in_start, settings)
-    _, held_out = hold(frame, cut, settings)
+    _, held_in = hold(inside.frame, in_start, settings, info)
+    _, held_out = hold(frame, cut, settings, info)
 
     def run_in(strategy: Strategy) -> Traded:
         signals = signals_of(strategy, in_source, files)

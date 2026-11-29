@@ -1,4 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/react';
+import { DEFAULT_COSTS } from '../api/backtest.ts';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -15,7 +16,7 @@ const QUERY = {
   symbol: 'AAPL',
   interval: '1D',
   strategy: STRATEGY,
-  settings: { capital: 100_000, cost_pct: 0.05 },
+  settings: { ...DEFAULT_COSTS, capital: 100_000, cost_pct: 0.05 },
   start: null,
   until: null,
 };

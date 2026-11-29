@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-import type { BacktestQuery } from '../api/backtest.ts';
+import { DEFAULT_COSTS, type BacktestQuery, type CostSettings } from '../api/backtest.ts';
 import type { ProfileId, Strategy } from '../api/strategies.ts';
 
 export type StrategySource = 'saved' | 'example' | 'python' | 'new' | 'claude';
@@ -28,11 +28,8 @@ export interface Run {
   split: string | null;
 }
 
-/** The capital and the cost a fill (%) of the tab's backtests and ideas. */
-export interface RunSettings {
-  capital: number;
-  cost_pct: number;
-}
+/** The capital and the costs of the tab's backtests and ideas. */
+export type RunSettings = CostSettings;
 
 interface StrategyState {
   profile: ProfileId;
@@ -63,7 +60,7 @@ export const useStrategyStore = create<StrategyState>()((set) => ({
   profile: 'position',
   current: null,
   show: false,
-  settings: { capital: 100_000, cost_pct: 0.05 },
+  settings: DEFAULT_COSTS,
   run: null,
   resultsOpen: false,
   showTrades: true,

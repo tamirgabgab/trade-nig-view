@@ -36,7 +36,24 @@ class BacktestSettings(BaseModel):
         default=DEFAULT_COST_PCT,
         ge=0,
         le=5,
-        description="Per fill, % of the traded value (commission and slippage together)",
+        description="Commission a fill, % of the traded value",
+    )
+    per_unit: float = Field(default=0, ge=0, le=1000, description="Commission a unit, each fill")
+    per_fill: float = Field(default=0, ge=0, le=1e6, description="Commission a fill")
+    slippage_bps: float = Field(
+        default=0,
+        ge=0,
+        le=1000,
+        description="Slippage against each fill, basis points of the price",
+    )
+    slippage_range_pct: float = Field(
+        default=0,
+        ge=0,
+        le=100,
+        description="Slippage against each fill, % of the previous bar's high - low",
+    )
+    borrow_pct: float = Field(
+        default=0, ge=0, le=100, description="A short's borrow, % of its value a year"
     )
     decide_after: int = Field(
         default=5,
@@ -74,6 +91,7 @@ class TradeOut(BaseModel):
 
 class DecisionsOut(BaseModel):
     skipped_by_cap: int
+    unsized: int = Field(description="Entries whose size could not be computed or was nothing")
     conflicts: int
     conflict_long: int
     conflict_short: int
@@ -130,6 +148,11 @@ def engine_settings(s: BacktestSettings, profile: TraderProfile) -> Settings:
         cost=s.cost_pct / 100,
         decide_after=s.decide_after,
         reversal_window=s.reversal_window or profile.reversal_window,
+        per_unit=s.per_unit,
+        per_fill=s.per_fill,
+        slippage=s.slippage_bps / 10_000,
+        slippage_range=s.slippage_range_pct / 100,
+        borrow=s.borrow_pct / 100,
     )
 
 
@@ -147,7 +170,7 @@ def backtest(
     main = trade(*args)
     top = trade(*args, hindsight=True).metrics
     result = main.result
-    hold_equity, hold_metrics = hold(frame, start, settings)
+    hold_equity, hold_metrics = hold(frame, start, settings, ev.bars.symbol)
     times = bar_times(frame.time, ev.interval)
     d = result.decisions
     return BacktestResponse(
@@ -163,6 +186,7 @@ def backtest(
         ),
         decisions=DecisionsOut(
             skipped_by_cap=d.skipped_by_cap,
+            unsized=d.unsized,
             conflicts=d.conflicts,
             conflict_long=d.conflict_long,
             conflict_short=d.conflict_short,

@@ -62,6 +62,11 @@ Rules that read a price or any other indicator are known at the close only: next
 trailing ({kind: percent or atr, value}: percent of the entry price, or ATR multiples of \
 atr_length bars), time_stop_bars (leave after that many bars held).
 - max_trades: the trade cap per the profile's period; null keeps the profile's default.
+- sizing: {kind, value, var_cap}, never more than the equity: equity (value % of the equity; 100, \
+the default, is all of it), units (value units), money (value in the symbol's currency), risk \
+(the units that lose value % of the equity at exits.stop; needs a stop) or volatility (value % a \
+year of target volatility over the forecast's); var_cap caps the position's one-bar 99 % VaR at \
+that % of the equity (null: none). Keep the default unless the text speaks of position size.
 - The calendar indicator (id calendar) gives weekday (Monday = 1 ... Sunday = 7), day (of the \
 month), month (1 to 12), hour and minute (intraday bars only, the exchange's time zone by \
 default), trading_day (1 on the month's first trading day) and trading_days_left (0 on its last).

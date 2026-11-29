@@ -1,4 +1,5 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
+import { DEFAULT_COSTS } from '../api/backtest.ts';
 import userEvent from '@testing-library/user-event';
 
 import { useChartDataStore } from '../store/chartDataStore.ts';
@@ -360,7 +361,7 @@ describe('ChartArea', () => {
           symbol: 'AAPL',
           interval: '1D',
           strategy,
-          settings: { capital: 1e5, cost_pct: 0.05 },
+          settings: { ...DEFAULT_COSTS, capital: 1e5, cost_pct: 0.05 },
           start: null,
           until: null,
         },

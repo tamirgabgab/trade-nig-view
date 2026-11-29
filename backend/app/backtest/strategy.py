@@ -87,6 +87,34 @@ class Exits(BaseModel):
     atr_length: int = Field(default=14, ge=1, le=500, description="ATR of the ATR levels")
 
 
+SizingKind = Literal["equity", "units", "money", "risk", "volatility"]
+
+
+class Sizing(BaseModel):
+    """How much an entry buys or sells (B3, ADR 0045); never more than the equity (no leverage).
+
+    * ``equity``: ``value`` % of the equity (100: all of it, as in B1);
+    * ``units``: ``value`` units; ``money``: ``value`` in the symbol's currency;
+    * ``risk``: the units that lose ``value`` % of the equity at the stop (``exits.stop``);
+    * ``volatility``: ``value`` % a year of target volatility over the HAR forecast's.
+
+    ``var_cap``: at most this % of the equity as the position's one-bar 99 % VaR (historical,
+    the 250 bars before); null: no cap.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    kind: SizingKind = "equity"
+    value: float = Field(default=100, gt=0, le=1e12)
+    var_cap: float | None = Field(default=None, gt=0, le=100)
+
+    @model_validator(mode="after")
+    def _percent(self) -> Self:
+        if self.kind in ("equity", "risk") and self.value > 100:  # noqa: PLR2004 - a percent
+            raise ValueError(f"sizing.value: {self.kind} is a percent of the equity (at most 100)")
+        return self
+
+
 class StrategyBase(BaseModel):
     """The fields both kinds share (and the rules as Claude writes them, `app.assistant`)."""
 
@@ -95,12 +123,19 @@ class StrategyBase(BaseModel):
     description: str = Field(default="", max_length=500)
     profile: ProfileId
     exits: Exits = Field(default_factory=Exits)
+    sizing: Sizing = Field(default_factory=Sizing)
     max_trades: int | None = Field(
         default=None,
         ge=1,
         le=10_000,
         description="Trade cap per the profile's period; null = the profile's default",
     )
+
+    @model_validator(mode="after")
+    def _risk_needs_a_stop(self) -> Self:
+        if self.sizing.kind == "risk" and self.exits.stop is None:
+            raise ValueError("sizing: fixed-risk sizing needs a stop (exits.stop) to size by")
+        return self
 
 
 class RulesStrategy(StrategyBase):

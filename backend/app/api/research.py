@@ -128,7 +128,7 @@ def _watchlist(
             w = evaluate(request, cached, files)
             start = start_of(w.bars.frame, ev.interval, body.start)
             t = _runner(w, start)(w.signals, body.strategy, settings)
-            _, held = hold(w.bars.frame, start, settings)
+            _, held = hold(w.bars.frame, start, settings, w.bars.symbol)
         except DataUnavailableError:
             rows.append(rs.SymbolRow(symbol=symbol, note=f"No cached bars for {symbol}"))
             continue
@@ -191,7 +191,7 @@ def run_research(
     start = start_of(frame, ev.interval, body.start)
     settings = engine_settings(body.settings, ev.profile)
     main = _runner(ev, start)(ev.signals, strategy, settings)
-    held_equity, held = hold(frame, start, settings)
+    held_equity, held = hold(frame, start, settings, ev.bars.symbol)
     trades = main.result.trades
     # The bar an entry was decided on: its own for a fill at its close (C0), else the one before.
     fills = fills_of(strategy)

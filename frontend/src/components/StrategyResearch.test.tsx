@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import type { BacktestQuery } from '../api/backtest.ts';
+import { DEFAULT_COSTS, type BacktestQuery } from '../api/backtest.ts';
 import type { Luck, ResearchResult } from '../api/research.ts';
 import type { Strategy } from '../api/strategies.ts';
 import { useWatchlistStore } from '../store/watchlistStore.ts';
@@ -17,7 +17,7 @@ const QUERY: BacktestQuery = {
   symbol: 'AAPL',
   interval: '1D',
   strategy: STRATEGY,
-  settings: { capital: 100000, cost_pct: 0.05 },
+  settings: { ...DEFAULT_COSTS, capital: 100000, cost_pct: 0.05 },
   start: null,
   until: null,
 };

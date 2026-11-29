@@ -1,6 +1,7 @@
 r"""The standard metrics of an equity curve and its trades (B1, ADR 0037). Net: costs are in.
 
-With equity :math:`E_0 \dots E_N` at each close, bar returns :math:`r_t = E_t / E_{t-1} - 1`,
+With the capital :math:`E_0` and the equity :math:`E_1 \dots E_N` at each close (B3: from the
+capital, so the first bar's fills and move count), bar returns :math:`r_t = E_t / E_{t-1} - 1`,
 :math:`B` bars a year (from the data) and :math:`Y` years from the first to the last bar:
 
 * total return :math:`E_N / E_0 - 1`; net profit :math:`E_N - E_0`;
@@ -8,8 +9,9 @@ With equity :math:`E_0 \dots E_N` at each close, bar returns :math:`r_t = E_t / 
 * volatility :math:`\sigma \sqrt{B}`, :math:`\sigma` the sample deviation of :math:`r_t`;
 * Sharpe :math:`\bar r / \sigma \cdot \sqrt{B}` (risk-free rate 0, the user's choice);
   Sortino :math:`\bar r / \sqrt{\overline{\min(r_t, 0)^2}} \cdot \sqrt{B}`;
-* drawdown :math:`D_t = E_t / \max_{s \le t} E_s - 1`; max drawdown :math:`\min_t D_t`; its
-  length: the longest run of bars under a previous peak; Calmar: CAGR over :math:`|\min D|`;
+* drawdown :math:`D_t = E_t / \max_{s \le t} E_s - 1` (the capital a peak too); max drawdown
+  :math:`\min_t D_t`; its length: the longest run of bars under a previous peak; Calmar: CAGR over
+  :math:`|\min D|`;
 * per trade :math:`i` (net return :math:`\rho_i`, profit :math:`\pi_i`): win rate (share with
   :math:`\rho_i > 0`), profit factor :math:`\sum_{\pi>0} \pi / |\sum_{\pi<0} \pi|`, expectancy
   :math:`\bar\rho`, average R (over trades with a stop); exposure: the share of bars in a position.
@@ -27,7 +29,7 @@ import numpy as np
 
 from app.models.bars import FloatArray
 
-from .engine import BoolArray, Trade, annual
+from .engine import BoolArray, Settings, Trade, annual
 
 #: A deviation below this is rounding noise (a constant return), not risk.
 TINY = 1e-12
@@ -70,14 +72,16 @@ def compute(
     in_market: BoolArray,
     years: float,
     bars_per_year: float,
+    capital: float,
 ) -> Metrics:
-    e0, en = float(equity[0]), float(equity[-1])
-    r = equity[1:] / equity[:-1] - 1.0
+    e0, en = capital, float(equity[-1])
+    curve = np.concatenate(([capital], equity))
+    r = curve[1:] / curve[:-1] - 1.0
     sd = float(np.std(r, ddof=1)) if len(r) > 1 else math.nan
     mean = float(np.mean(r)) if len(r) else math.nan
     down = float(np.sqrt(np.mean(np.minimum(r, 0.0) ** 2))) if len(r) else math.nan
     root = math.sqrt(bars_per_year) if bars_per_year > 0 else math.nan
-    dd = equity / np.maximum.accumulate(equity) - 1.0
+    dd = equity / np.maximum.accumulate(curve)[1:] - 1.0
     mdd = float(dd.min())
     # (E_N / E_0)^(1/Y) - 1 through the log: a short span of a big gain is inf, not an error.
     cagr = annual(math.log(en / e0) / years, 1.0) if years > 0 and en > 0 else math.nan
@@ -104,11 +108,29 @@ def compute(
     )
 
 
-def buy_and_hold(open_: FloatArray, close: FloatArray, capital: float, cost: float) -> FloatArray:
-    """Equity of buying at the first open (paying ``cost``) and selling at the last close."""
-    units = capital / float(open_[0])
-    equity = capital - cost * capital + units * (close - float(open_[0]))
-    equity[-1] -= cost * units * float(close[-1])
+def buy_and_hold(
+    open_: FloatArray,
+    close: FloatArray,
+    settings: Settings,
+    *,
+    whole_units: bool = False,
+    spreads: tuple[float, float] = (0.0, 0.0),
+) -> FloatArray:
+    """Equity of buying with all the capital at the first open and selling at the last close, each
+    fill paying the engine's costs (``spreads``: the high - low of the bar before each fill, for a
+    slippage by range; B3)."""
+    s = settings
+
+    def fee(units: float, value: float) -> float:
+        return s.cost * value + s.per_unit * units + s.per_fill
+
+    buy = float(open_[0]) * (1 + s.slippage) + s.slippage_range * spreads[0]
+    units = s.capital / buy
+    units = math.floor(units) if whole_units else units
+    cash = s.capital - units * buy - fee(units, units * buy)
+    equity = cash + units * close
+    sell = float(close[-1]) * (1 - s.slippage) - s.slippage_range * spreads[1]
+    equity[-1] = cash + units * sell - fee(units, units * sell)
     return equity
 
 

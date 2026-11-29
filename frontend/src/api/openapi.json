@@ -4222,8 +4222,48 @@
             "maximum": 5.0,
             "minimum": 0.0,
             "title": "Cost Pct",
-            "description": "Per fill, % of the traded value (commission and slippage together)",
+            "description": "Commission a fill, % of the traded value",
             "default": 0.05
+          },
+          "per_unit": {
+            "type": "number",
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Per Unit",
+            "description": "Commission a unit, each fill",
+            "default": 0
+          },
+          "per_fill": {
+            "type": "number",
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Per Fill",
+            "description": "Commission a fill",
+            "default": 0
+          },
+          "slippage_bps": {
+            "type": "number",
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Slippage Bps",
+            "description": "Slippage against each fill, basis points of the price",
+            "default": 0
+          },
+          "slippage_range_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Slippage Range Pct",
+            "description": "Slippage against each fill, % of the previous bar's high - low",
+            "default": 0
+          },
+          "borrow_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Borrow Pct",
+            "description": "A short's borrow, % of its value a year",
+            "default": 0
           },
           "decide_after": {
             "type": "integer",
@@ -5003,6 +5043,11 @@
             "type": "integer",
             "title": "Skipped By Cap"
           },
+          "unsized": {
+            "type": "integer",
+            "title": "Unsized",
+            "description": "Entries whose size could not be computed or was nothing"
+          },
           "conflicts": {
             "type": "integer",
             "title": "Conflicts"
@@ -5055,6 +5100,7 @@
         "type": "object",
         "required": [
           "skipped_by_cap",
+          "unsized",
           "conflicts",
           "conflict_long",
           "conflict_short",
@@ -11028,6 +11074,9 @@
           "exits": {
             "$ref": "#/components/schemas/Exits"
           },
+          "sizing": {
+            "$ref": "#/components/schemas/Sizing"
+          },
           "max_trades": {
             "anyOf": [
               {
@@ -12613,6 +12662,9 @@
           "exits": {
             "$ref": "#/components/schemas/Exits"
           },
+          "sizing": {
+            "$ref": "#/components/schemas/Sizing"
+          },
           "max_trades": {
             "anyOf": [
               {
@@ -13916,6 +13968,46 @@
           "warnings"
         ],
         "title": "SimulateResponse"
+      },
+      "Sizing": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "equity",
+              "units",
+              "money",
+              "risk",
+              "volatility"
+            ],
+            "title": "Kind",
+            "default": "equity"
+          },
+          "value": {
+            "type": "number",
+            "maximum": 1000000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Value",
+            "default": 100
+          },
+          "var_cap": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Var Cap"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Sizing",
+        "description": "How much an entry buys or sells (B3, ADR 0045); never more than the equity (no leverage).\n\n* ``equity``: ``value`` % of the equity (100: all of it, as in B1);\n* ``units``: ``value`` units; ``money``: ``value`` in the symbol's currency;\n* ``risk``: the units that lose ``value`` % of the equity at the stop (``exits.stop``);\n* ``volatility``: ``value`` % a year of target volatility over the HAR forecast's.\n\n``var_cap``: at most this % of the equity as the position's one-bar 99 % VaR (historical,\nthe 250 bars before); null: no cap."
       },
       "Split": {
         "properties": {

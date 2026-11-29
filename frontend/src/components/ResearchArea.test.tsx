@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { Metrics } from '../api/backtest.ts';
+import { DEFAULT_COSTS, type Metrics } from '../api/backtest.ts';
 import type { IdeaOut } from '../api/ideas.ts';
 import type { RulesStrategy } from '../api/strategies.ts';
 import { useChartStore } from '../store/chartStore.ts';
@@ -53,7 +53,7 @@ const IDEA: IdeaOut = {
     goal: 'Fewer trades, smaller drawdowns',
     symbol: 'AAPL',
     interval: '1D',
-    settings: { capital: 100000, cost_pct: 0.05, decide_after: 5, reversal_window: null },
+    settings: { ...DEFAULT_COSTS, decide_after: 5, reversal_window: null },
     split: {
       first: '2015-01-02',
       in_sample_until: '2021-12-31',
@@ -105,7 +105,7 @@ describe('ResearchArea', () => {
     useChartStore.setState({ symbol: 'AAPL', interval: '1D' });
     useStrategyStore.setState({
       profile: 'position',
-      settings: { capital: 50000, cost_pct: 0.2 },
+      settings: { ...DEFAULT_COSTS, capital: 50000, cost_pct: 0.2 },
       current: {
         source: 'saved',
         name: 'Mine',
@@ -145,7 +145,7 @@ describe('ResearchArea', () => {
       start: '2015-01-01',
       until: null,
       base: STRATEGY,
-      settings: { capital: 50000, cost_pct: 0.2 }, // the backtest's
+      settings: { ...DEFAULT_COSTS, capital: 50000, cost_pct: 0.2 }, // the backtest's
       model: 'claude-opus-5-5',
       effort: 'medium',
     });

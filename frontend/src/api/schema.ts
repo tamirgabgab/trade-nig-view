@@ -1500,10 +1500,40 @@ export interface components {
             capital: number;
             /**
              * Cost Pct
-             * @description Per fill, % of the traded value (commission and slippage together)
+             * @description Commission a fill, % of the traded value
              * @default 0.05
              */
             cost_pct: number;
+            /**
+             * Per Unit
+             * @description Commission a unit, each fill
+             * @default 0
+             */
+            per_unit: number;
+            /**
+             * Per Fill
+             * @description Commission a fill
+             * @default 0
+             */
+            per_fill: number;
+            /**
+             * Slippage Bps
+             * @description Slippage against each fill, basis points of the price
+             * @default 0
+             */
+            slippage_bps: number;
+            /**
+             * Slippage Range Pct
+             * @description Slippage against each fill, % of the previous bar's high - low
+             * @default 0
+             */
+            slippage_range_pct: number;
+            /**
+             * Borrow Pct
+             * @description A short's borrow, % of its value a year
+             * @default 0
+             */
+            borrow_pct: number;
             /**
              * Decide After
              * @description Ended reversal windows, and closed trades on each side for a conflict, before the past decides
@@ -1851,6 +1881,11 @@ export interface components {
         DecisionsOut: {
             /** Skipped By Cap */
             skipped_by_cap: number;
+            /**
+             * Unsized
+             * @description Entries whose size could not be computed or was nothing
+             */
+            unsized: number;
             /** Conflicts */
             conflicts: number;
             /** Conflict Long */
@@ -4664,6 +4699,7 @@ export interface components {
             description: string;
             profile: components["schemas"]["ProfileId"];
             exits?: components["schemas"]["Exits"];
+            sizing?: components["schemas"]["Sizing"];
             /**
              * Max Trades
              * @description Trade cap per the profile's period; null = the profile's default
@@ -5338,6 +5374,7 @@ export interface components {
             description: string;
             profile: components["schemas"]["ProfileId"];
             exits?: components["schemas"]["Exits"];
+            sizing?: components["schemas"]["Sizing"];
             /**
              * Max Trades
              * @description Trade cap per the profile's period; null = the profile's default
@@ -5940,6 +5977,33 @@ export interface components {
             samples: components["schemas"]["Samples"];
             /** Warnings */
             warnings: string[];
+        };
+        /**
+         * Sizing
+         * @description How much an entry buys or sells (B3, ADR 0045); never more than the equity (no leverage).
+         *
+         *     * ``equity``: ``value`` % of the equity (100: all of it, as in B1);
+         *     * ``units``: ``value`` units; ``money``: ``value`` in the symbol's currency;
+         *     * ``risk``: the units that lose ``value`` % of the equity at the stop (``exits.stop``);
+         *     * ``volatility``: ``value`` % a year of target volatility over the HAR forecast's.
+         *
+         *     ``var_cap``: at most this % of the equity as the position's one-bar 99 % VaR (historical,
+         *     the 250 bars before); null: no cap.
+         */
+        Sizing: {
+            /**
+             * Kind
+             * @default equity
+             * @enum {string}
+             */
+            kind: "equity" | "units" | "money" | "risk" | "volatility";
+            /**
+             * Value
+             * @default 100
+             */
+            value: number;
+            /** Var Cap */
+            var_cap?: number | null;
         };
         /** Split */
         Split: {

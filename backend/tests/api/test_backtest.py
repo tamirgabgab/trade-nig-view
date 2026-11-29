@@ -35,8 +35,9 @@ def test_an_example_strategy(api: TestClient) -> None:
     s = body["strategy"]
     assert s["trades"] == len(body["trades"]) > 5
     assert s["net_profit"] == pytest.approx(body["equity"][-1] - 100_000)
-    growth = np.prod([1 + t["ret"] for t in body["trades"]])
-    assert body["equity"][-1] == pytest.approx(100_000 * growth, rel=1e-9)
+    # Whole shares of a stock (B3): the cash left over earns nothing, so the trades' profits add up
+    # to the run's (their returns no longer compound to it).
+    assert body["equity"][-1] - 100_000 == pytest.approx(sum(t["pnl"] for t in body["trades"]))
     assert body["buy_and_hold"]["trades"] == 1
     assert body["buy_and_hold"]["exposure"] == 1
     assert set(body["hindsight"]) == {"net_profit", "total_return", "cagr"}
@@ -64,6 +65,30 @@ def test_the_trades_by_side_and_the_months(api: TestClient) -> None:
     assert growth == pytest.approx(body["equity"][-1] / 100_000)
     held = np.prod([1 + m["buy_and_hold"] for m in months])
     assert held == pytest.approx(body["buy_and_hold_equity"][-1] / 100_000)
+
+
+def test_sizing_and_every_cost_reach_the_engine(api: TestClient) -> None:
+    strategy = _example(api)
+    plain = _run(api, strategy).json()
+    half = _run(api, strategy | {"sizing": {"kind": "equity", "value": 50}}).json()
+    assert half["trades"][0]["entry_price"] == plain["trades"][0]["entry_price"]
+    assert abs(half["strategy"]["max_drawdown"]) < abs(plain["strategy"]["max_drawdown"])
+    costly = {
+        "cost_pct": 0.05,
+        "per_unit": 0.01,
+        "per_fill": 5,
+        "slippage_bps": 10,
+        "slippage_range_pct": 5,
+        "borrow_pct": 2,
+    }
+    dear = _run(api, strategy, settings=costly).json()
+    assert dear["strategy"]["net_profit"] < plain["strategy"]["net_profit"]
+    assert dear["trades"][0]["entry_price"] != plain["trades"][0]["entry_price"]  # slipped
+    assert dear["decisions"]["unsized"] == 0
+    risk = strategy | {"sizing": {"kind": "risk", "value": 1}}
+    r = _run(api, risk | {"exits": {"stop": None}})
+    assert r.status_code == 422
+    assert "needs a stop" in r.text
 
 
 def test_costs_lower_the_net_result(api: TestClient) -> None:

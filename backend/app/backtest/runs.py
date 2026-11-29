@@ -15,7 +15,7 @@ from app.models.bars import BarFrame, FloatArray, Interval
 from app.models.symbols import SymbolInfo
 
 from .engine import Fills, Run, Settings, Trade, run
-from .market import YEAR_SECONDS, Market, build_market, first_bar
+from .market import YEAR_SECONDS, Market, build_market, first_bar, whole_units
 from .metrics import Metrics, buy_and_hold, compute
 from .profiles import TraderProfile
 from .signals import Signals
@@ -75,7 +75,8 @@ def trade(
     hindsight: bool = False,
 ) -> Traded:
     """``strategy``'s ``signals`` traded on ``frame`` from bar ``start``."""
-    market = build_market(frame, interval, profile, info, strategy.exits.atr_length, start)
+    exits, sizing = strategy.exits, strategy.sizing
+    market = build_market(frame, interval, profile, info, exits.atr_length, start, sizing)
     max_trades = strategy.max_trades or profile.default_max_trades
     result = run(
         market,
@@ -86,9 +87,17 @@ def trade(
         start,
         fills=fills_of(strategy),
         hindsight=hindsight,
+        sizing=sizing,
     )
     years = _years(frame, start)
-    metrics = compute(result.equity, result.trades, result.in_market, years, market.bars_per_year)
+    metrics = compute(
+        result.equity,
+        result.trades,
+        result.in_market,
+        years,
+        market.bars_per_year,
+        settings.capital,
+    )
     return Traded(result, metrics, market, max_trades, years)
 
 
@@ -96,10 +105,20 @@ def _years(frame: BarFrame, start: int) -> float:
     return float(frame.time[-1] - frame.time[start]) / YEAR_SECONDS
 
 
-def hold(frame: BarFrame, start: int, settings: Settings) -> tuple[FloatArray, Metrics]:
-    """Buy-and-hold over the bars from ``start``: bought at the first open, sold at the last close,
-    a fill's cost on each side; its equity and its metrics (one trade)."""
-    equity = buy_and_hold(frame.open[start:], frame.close[start:], settings.capital, settings.cost)
+def hold(
+    frame: BarFrame, start: int, settings: Settings, info: SymbolInfo
+) -> tuple[FloatArray, Metrics]:
+    """Buy-and-hold over the bars from ``start``: bought with all the capital at the first open,
+    sold at the last close, each fill at the engine's costs; its equity and metrics (one trade)."""
+    spread = frame.high - frame.low
+    spreads = (float(spread[start - 1]) if start > 0 else 0.0, float(spread[-2]))
+    equity = buy_and_hold(
+        frame.open[start:],
+        frame.close[start:],
+        settings,
+        whole_units=whole_units(info),
+        spreads=spreads,
+    )
     held = Trade(
         side=1,
         entry_index=start,
@@ -117,4 +136,4 @@ def hold(frame: BarFrame, start: int, settings: Settings) -> tuple[FloatArray, M
     in_market = np.ones(len(equity), dtype=np.bool_)
     years = _years(frame, start)
     per_year = (len(frame) - start - 1) / years if years > 0 else float("nan")  # as build_market
-    return equity, compute(equity, [held], in_market, years, per_year)
+    return equity, compute(equity, [held], in_market, years, per_year, settings.capital)

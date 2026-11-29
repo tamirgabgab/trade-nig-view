@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 
+import type { CostSettings } from './backtest.ts';
 import { apiDelete, apiGet, apiPost, isRecord, type Schemas } from './client.ts';
 import { records } from './strategies.ts';
 
@@ -10,9 +11,7 @@ import { records } from './strategies.ts';
  */
 
 /** The backend fills in the settings the tab does not set (`decide_after`, ...). */
-export type IdeasRequest = Omit<Schemas['IdeasRequest'], 'settings'> & {
-  settings: { capital: number; cost_pct: number };
-};
+export type IdeasRequest = Omit<Schemas['IdeasRequest'], 'settings'> & { settings: CostSettings };
 export type IdeaOut = Schemas['IdeaOut'];
 export type IdeasResult = Schemas['IdeasResponse'];
 
