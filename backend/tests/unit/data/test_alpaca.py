@@ -22,6 +22,7 @@ from app.data.providers.alpaca import (
 from app.data.providers.base import ProviderError, RateLimitedError
 from app.data.quotes import spread_bars
 from app.data.ratelimit import TokenBucket
+from app.data.spread_service import SpreadSource
 from app.models.bars import Interval
 from app.models.symbols import SymbolInfo
 
@@ -539,6 +540,7 @@ def test_background_calls_wait_while_the_chart_loads() -> None:
 
 def test_1s_is_served_for_us_stocks_only() -> None:
     p = provider(serve()[0])
+    assert isinstance(p, SpreadSource)  # the spread pane finds Alpaca by these methods
     assert p.supports_intraday(AAPL, Interval.SEC1)
     assert not p.supports_intraday(SPX, Interval.SEC1)
 

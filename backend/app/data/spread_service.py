@@ -81,15 +81,15 @@ class SpreadService:
         i = np.minimum(np.searchsorted(closes, grid, side="right"), len(closes) - 1)
         chunks = grid[(opens[i] <= grid) & (grid < closes[i])].tolist()  # in a regular session
         cut = int(self._clock()) - SIP_DELAY_S
-        with self._lock_for(info.symbol):
-            for chunk in sorted(set(chunks) - self._cache.done(info.symbol, chunks)):
-                try:
+        try:
+            with self._lock_for(info.symbol):
+                for chunk in sorted(set(chunks) - self._cache.done(info.symbol, chunks)):
                     sums = source.fetch_spread(info, chunk, chunk + CHUNK_S - 1)
-                except ProviderError as exc:
-                    raise DataUnavailableError(f"No spread for {info.symbol}: {exc}") from exc
-                self._cache.store(info.symbol, sums, chunk if chunk + CHUNK_S <= cut else None)
-        sums = self._cache.read(info.symbol, start, end)
-        factor = source.day_factors(info, sums.second // SECONDS_PER_DAY)
+                    self._cache.store(info.symbol, sums, chunk if chunk + CHUNK_S <= cut else None)
+            sums = self._cache.read(info.symbol, start, end)
+            factor = source.day_factors(info, sums.second // SECONDS_PER_DAY)
+        except ProviderError as exc:
+            raise DataUnavailableError(f"No spread for {info.symbol}: {exc}") from exc
         return spread_bars(replace(sums, quoted=sums.quoted / factor), interval.seconds)
 
     def _lock_for(self, symbol: str) -> threading.Lock:

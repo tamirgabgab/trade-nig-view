@@ -47,6 +47,8 @@ class Source:
         return SpreadSums(second, 0.02 * ones, 0.0002 * ones, ones)
 
     def day_factors(self, symbol: SymbolInfo, days: IntArray) -> FloatArray:
+        if self.fail:
+            raise ProviderError("HTTP 500")
         return np.full(len(days), self.factor)
 
 
@@ -115,3 +117,6 @@ def test_a_provider_failure_is_data_unavailable_and_nothing_is_stored(tmp_path: 
     source.fail = False
     spreads.bars(AAPL, Interval.SEC1, OPEN, OPEN + 299)
     assert len(source.asked) == 2
+    source.fail = True  # every chunk cached: the split factors still come from Alpaca
+    with pytest.raises(DataUnavailableError, match="HTTP 500"):
+        spreads.bars(AAPL, Interval.SEC1, OPEN, OPEN + 299)
