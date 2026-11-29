@@ -31,8 +31,9 @@ Whether that mean is the market's width or a few odd rows is checked per window,
 time-weighted median, p90, p99 and largest spread, the share of the time at a cent or less, the
 rows adding the most to the mean, and where the trades that set the price fall between the bid and
 the ask in force (:math:`2|p - m| / s`: 0 at the mid, 1 at the bid or the ask). A median near the
-mean with trades at the bid and the ask says the width is real; a median far below it, or trades
-well inside the quote, says some rows should not count, and the listing names them.
+mean, with ordinary rows behind it, says the width is real; a median far below it says a few rows
+drive the mean, and the listing names them. Trades between the bid and the ask do not make a row
+wrong: they say what the trades paid, :math:`2|p - m|`, can be less than the quoted spread.
 """
 
 from __future__ import annotations
