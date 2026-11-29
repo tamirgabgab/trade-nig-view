@@ -26,6 +26,32 @@ def test_seconds_are_kept_from_analyses(client: TestClient) -> None:
     assert "Alpaca" in bars.json()["detail"]
 
 
+def test_data_quality_lists_the_cached_series(client: TestClient) -> None:
+    client.get("/api/bars", params={"symbol": "AAA"})
+    body = client.get("/api/data-quality", params={"symbol": "AAA"}).json()
+    assert body["symbol"] == "AAA"
+    daily = body["series"][0]
+    assert (daily["series"], daily["source"], daily["more_on_scroll"]) == ("1D", "fixtures", False)
+    assert daily["bars"] > 0
+    assert daily["first"] < daily["last"]
+
+
+def test_the_scoreboard_needs_an_alpaca_series(client: TestClient) -> None:
+    response = client.get(
+        "/api/data-quality/scoreboard", params={"symbol": "AAA", "interval": "1h"}
+    )
+    assert response.status_code == 422
+    assert "Alpaca series" in response.json()["detail"]
+
+
+def test_extended_hours_are_off_offline(client: TestClient) -> None:
+    assert {s["has_extended_hours"] for s in client.get("/api/symbols").json()} == {False}
+    response = client.get(
+        "/api/bars", params={"symbol": "AAA", "interval": "5m", "extended": "true"}
+    )
+    assert response.status_code == 422
+
+
 def test_symbols_search_and_group_filter(client: TestClient) -> None:
     assert [s["symbol"] for s in client.get("/api/symbols", params={"query": "beta"}).json()] == [
         "BBB"

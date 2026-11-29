@@ -50,8 +50,9 @@ from app.data.providers.base import DataProvider, ProviderError, RateLimitedErro
 from app.data.providers.yahoo import INTRADAY_MAX_DAYS, YahooProvider
 from app.data.ratelimit import CircuitBreaker, retry_with_backoff
 from app.data.resample import resample, resample_intraday
+from app.data.seconds import RULES as TRADE_RULES
 from app.data.sessions import daily_factor_per_session, session_days, session_offsets
-from app.data.trading_calendar import nyse_hours
+from app.data.trading_calendar import calendar_for, nyse_hours
 from app.data.universe import Universe
 from app.data.validate import validate_bars
 from app.errors import DataUnavailableError, IntervalUnavailableError, SymbolNotFoundError
@@ -77,6 +78,24 @@ CHUNK_DAYS: dict[Interval, int] = {Interval.MIN1: 30, Interval.MIN5: 180}
 """Days of one older chunk of an Alpaca series (scrolling back, a backfill): a few pages each.
 1h needs none: its first download already starts in 2016."""
 MAX_CHUNKS_PER_PAGE = 4
+EXTENDED_INTERVALS = frozenset(
+    {Interval.MIN1, Interval.MIN2, Interval.MIN5, Interval.MIN10, Interval.MIN15, Interval.MIN30}
+)
+"""Intervals with extended hours (the user's choice, ADR 0045): 90m and 1h blocks counted from
+04:00 would not meet the 09:30 open."""
+STATUS_SERIES = (
+    (Interval.D1, False),
+    (Interval.H1, False),
+    (Interval.MIN5, False),
+    (Interval.MIN1, False),
+    (Interval.SEC1, False),
+    (Interval.MIN5, True),
+    (Interval.MIN1, True),
+)
+"""The series the data-quality tab lists, longest bars first."""
+PRE_MARKET_S = 5 * 3600 + 1800  # 04:00 to the 09:30 open
+REGULAR_OPEN_S = 9 * 3600 + 1800  # 09:30 New York, seconds after local midnight
+AFTER_HOURS_S = 4 * 3600  # the close to 20:00 (17:00 on a half day)
 DIVIDEND_TYPES = frozenset({"stock", "etf"})
 """Symbol types whose adjusted close can differ from the close (pay dividends)."""
 
@@ -114,6 +133,27 @@ class BarsResult:
     #: Start of the first provisional bar (UTC epoch seconds): from there on the bars are Yahoo's,
     #: drawn faded, until SIP serves those minutes (Alpaca series during the session).
     provisional_from: int | None = None
+    #: With the extended hours: (open, close) of each session's regular hours, for the shading.
+    regular_hours: list[tuple[int, int]] | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class SeriesStatus:
+    """What the cache holds of one series (the data-quality tab, ADR 0045)."""
+
+    key: str
+    source: str
+    bars: int
+    first: int | None
+    last: int | None
+    covered_from: date
+    covered_to: date
+    fetched_at: float
+    stale: bool
+    #: Days the provider keeps (Yahoo's minute bars), or None.
+    window_days: int | None
+    #: Older bars can still be downloaded (an Alpaca series not yet back to 2016).
+    more_on_scroll: bool
 
 
 #: Daily closes in a watchlist sparkline.
@@ -197,6 +237,20 @@ def rescaled_before(cached: BarFrame, fresh: BarFrame) -> BarFrame:
         old.adj_close * r,
         old.volume / r,
     )
+
+
+def series_key(base: Interval, extended: bool = False) -> str:
+    """The cache's name of a series: the base interval, ``+ext`` for the extended hours."""
+    return f"{base}+ext" if extended else str(base)
+
+
+@runtime_checkable
+class ExtendedSource(Protocol):
+    """A provider of intraday bars with the extended hours (04:00-20:00 New York)."""
+
+    def fetch_extended(
+        self, symbol: SymbolInfo, base: Interval, start: date, end: date
+    ) -> BarFrame: ...
 
 
 @runtime_checkable
@@ -287,18 +341,73 @@ class BarService:
         """Return the cached daily history, downloading or refreshing it when needed."""
         return self.history(info, Interval.D1)
 
-    def history(self, info: SymbolInfo, base: Interval) -> CachedBars:
+    def history(self, info: SymbolInfo, base: Interval, extended: bool = False) -> CachedBars:
+        """The cached series of ``base``; ``extended``: the separate series with the extended
+        hours (US stocks and ETFs, 1m and 5m, ADR 0045)."""
         if base not in BASE_INTERVALS:
             raise ValueError(f"{base} is not a base interval")
         if is_synthetic(info):
             return self._synthetic_history(info, base)
-        with self._lock_for(f"{info.symbol}|{base}"):
-            return self._ensure_seconds(info) if base is Interval.SEC1 else self._ensure(info, base)
+        with self._lock_for(f"{info.symbol}|{series_key(base, extended)}"):
+            if base is Interval.SEC1:
+                return self._ensure_seconds(info)
+            return self._ensure(info, base, extended)
 
     # ------------------------------------------------------------------ bars to the second
 
+    def series_status(self, info: SymbolInfo) -> list[SeriesStatus]:
+        """Every cached series of ``info``, read from the cache only (nothing is downloaded)."""
+        out: list[SeriesStatus] = []
+        now = self._clock()
+        for base, ext in STATUS_SERIES:
+            key = series_key(base, ext)
+            coverage = self._cache.coverage(info.symbol, key)
+            if coverage is None:
+                continue
+            bars, first, last = self._cache.stats(info.symbol, key)
+            ttl = self._ttl_s.get(base, self._refresh_ttl_s)
+            limited = base in INTRADAY_MAX_DAYS and coverage.source != AlpacaProvider.id
+            out.append(
+                SeriesStatus(
+                    key=key,
+                    source=coverage.source,
+                    bars=bars,
+                    first=first,
+                    last=last,
+                    covered_from=ts_to_date(coverage.start_ts),
+                    covered_to=ts_to_date(coverage.end_ts),
+                    fetched_at=coverage.fetched_at,
+                    stale=now - coverage.fetched_at >= ttl,
+                    window_days=INTRADAY_MAX_DAYS[base] + 1 if limited else None,
+                    more_on_scroll=self._extendable(coverage),
+                )
+            )
+        return out
+
+    def yahoo_window(self, info: SymbolInfo, base: Interval) -> BarFrame:
+        """Yahoo's whole window of ``base`` bars (the scoreboard's reference), never cached, through
+        the same breaker and backoff as every download. Raises DataUnavailableError."""
+        today = self._today()
+        start = today - timedelta(days=INTRADAY_MAX_DAYS[base])
+        return self._fetch(info, base, start, today, require_data=True, only=YahooProvider.id).frame
+
+    def has_extended_hours(self, info: SymbolInfo) -> bool:
+        """Whether ``info`` trades outside the regular session in ChartLab: a US stock or ETF,
+        with a provider that serves the extended hours."""
+        return (
+            info.type in {"stock", "etf"}
+            and calendar_for(info) == "nyse"
+            and any(
+                isinstance(p, ExtendedSource) and p.supports_intraday(info, Interval.MIN1)
+                for p in self._providers
+            )
+        )
+
     def has_seconds(self, info: SymbolInfo) -> bool:
-        """Whether ``info`` has bars to the second (a provider builds them from trades)."""
+        """Whether ``info`` has bars to the second (a provider builds them from trades). Hidden
+        while the trade rules are not learned yet (A2a): every trade would be unseen."""
+        if not TRADE_RULES:
+            return False
         try:
             self._seconds_source(info)
         except IntervalUnavailableError:
@@ -445,13 +554,14 @@ class BarService:
             and ts_to_date(coverage.start_ts) > ALPACA_HISTORY_START
         )
 
-    def _ensure(self, info: SymbolInfo, base: Interval) -> CachedBars:
-        coverage = self._cache.coverage(info.symbol, base)
+    def _ensure(self, info: SymbolInfo, base: Interval, ext: bool = False) -> CachedBars:
+        key = series_key(base, ext)
+        coverage = self._cache.coverage(info.symbol, key)
         now = self._clock()
         ttl = self._ttl_s.get(base, self._refresh_ttl_s)
         if coverage is not None and now - coverage.fetched_at < ttl:
             return CachedBars(
-                self._cache.read(info.symbol, base),
+                self._cache.read(info.symbol, key),
                 coverage.source,
                 stale=False,
                 fetched_at=coverage.fetched_at,
@@ -459,7 +569,7 @@ class BarService:
 
         today = self._today()
         if coverage is not None and base.is_intraday:
-            switched = self._switch_to_alpaca(info, base, coverage.source, today, now)
+            switched = self._switch_to_alpaca(info, base, coverage.source, today, now, ext)
             if switched is not None:
                 return switched
         # An intraday series is refreshed by its own provider only: sources are never spliced
@@ -475,15 +585,17 @@ class BarService:
             )
         )
         try:
-            result = self._fetch(info, base, start, today, require_data=full, only=only)
+            result = self._fetch(info, base, start, today, require_data=full, only=only, ext=ext)
             if coverage is not None:
-                cached = self._cache.read(info.symbol, base)
+                cached = self._cache.read(info.symbol, key)
                 ratio = overlap_ratio(cached, result.frame)
                 corrected = (
                     base.is_intraday and ratio is not None and abs(ratio - 1.0) < SPLIT_MIN_CHANGE
                 )
                 if not corrected and not overlap_consistent(cached, result.frame):
-                    result = self._fetch(info, base, None, today, require_data=True, only=only)
+                    result = self._fetch(
+                        info, base, None, today, require_data=True, only=only, ext=ext
+                    )
                     kept = rescaled_before(cached, result.frame) if base.is_intraday else None
                     if kept is not None and len(kept):
                         result.frame = BarFrame.concat([kept, result.frame])
@@ -499,7 +611,7 @@ class BarService:
             if coverage is None:
                 raise
             return CachedBars(
-                self._cache.read(info.symbol, base),
+                self._cache.read(info.symbol, key),
                 coverage.source,
                 stale=True,
                 fetched_at=coverage.fetched_at,
@@ -508,7 +620,7 @@ class BarService:
 
         self._cache.store(
             info.symbol,
-            base,
+            key,
             result.frame,
             covered_start_ts=date_to_ts(
                 start if start is not None else self._first_start(result.source, base, today)
@@ -519,7 +631,7 @@ class BarService:
             replace_all=full,
         )
         return CachedBars(
-            self._cache.read(info.symbol, base),
+            self._cache.read(info.symbol, key),
             result.source,
             stale=False,
             fetched_at=now,
@@ -527,7 +639,13 @@ class BarService:
         )
 
     def _switch_to_alpaca(
-        self, info: SymbolInfo, base: Interval, source: str, today: date, now: float
+        self,
+        info: SymbolInfo,
+        base: Interval,
+        source: str,
+        today: date,
+        now: float,
+        ext: bool = False,
     ) -> CachedBars | None:
         """Replace a series another provider collected once Alpaca serves the symbol.
 
@@ -535,6 +653,7 @@ class BarService:
         them: SIP covers the same days and more. None while Alpaca is off or fails: the old series
         keeps being refreshed by its own provider.
         """
+        key = series_key(base, ext)
         alpaca = next((p for p in self._providers if p.id == AlpacaProvider.id), None)
         if (
             source == AlpacaProvider.id
@@ -543,12 +662,14 @@ class BarService:
         ):
             return None
         try:
-            result = self._fetch(info, base, None, today, require_data=True, only=alpaca.id)
+            result = self._fetch(
+                info, base, None, today, require_data=True, only=alpaca.id, ext=ext
+            )
         except DataUnavailableError:
             return None
         self._cache.store(
             info.symbol,
-            base,
+            key,
             result.frame,
             covered_start_ts=date_to_ts(self._first_start(alpaca.id, base, today)),
             covered_end_ts=date_to_ts(today),
@@ -561,21 +682,22 @@ class BarService:
             f"the bars collected from {source} were dropped"
         )
         return CachedBars(
-            self._cache.read(info.symbol, base),
+            self._cache.read(info.symbol, key),
             alpaca.id,
             stale=False,
             fetched_at=now,
             warnings=(*result.warnings, note),
         )
 
-    def extend_back(self, info: SymbolInfo, base: Interval) -> bool:
+    def extend_back(self, info: SymbolInfo, base: Interval, ext: bool = False) -> bool:
         """Download the next older chunk of an Alpaca series (scrolling back, a backfill).
 
         Returns whether the series grew; False once it reaches 2016 or for other providers.
         Raises DataUnavailableError when Alpaca fails.
         """
-        with self._lock_for(f"{info.symbol}|{base}"):
-            coverage = self._cache.coverage(info.symbol, base)
+        key = series_key(base, ext)
+        with self._lock_for(f"{info.symbol}|{key}"):
+            coverage = self._cache.coverage(info.symbol, key)
             if coverage is None or not self._extendable(coverage):
                 return False
             if base is Interval.SEC1:
@@ -589,10 +711,11 @@ class BarService:
                 oldest - timedelta(days=1),
                 require_data=False,
                 only=coverage.source,
+                ext=ext,
             )
             self._cache.store(
                 info.symbol,
-                base,
+                key,
                 result.frame,
                 covered_start_ts=date_to_ts(start),
                 covered_end_ts=coverage.end_ts,
@@ -623,9 +746,11 @@ class BarService:
         *,
         require_data: bool,
         only: str | None = None,
+        ext: bool = False,
     ) -> _FetchResult:
         """Try each provider in order (only ``only`` when given); validate the first usable
-        answer. ``start`` None asks each provider for its first download window."""
+        answer. ``start`` None asks each provider for its first download window; ``ext`` asks
+        for the extended hours too (providers that serve them)."""
         errors: list[str] = []
         for provider in self._providers:
             if only is not None and provider.id != only:
@@ -634,7 +759,7 @@ class BarService:
                 provider.supports_intraday(info, base)
                 if base.is_intraday
                 else provider.supports(info)
-            ):
+            ) or (ext and not isinstance(provider, ExtendedSource)):
                 continue
             breaker = self._breakers[provider.id]
             if not breaker.allow():
@@ -644,7 +769,9 @@ class BarService:
             try:
                 raw = retry_with_backoff(
                     lambda p=provider, first=first: (
-                        p.fetch_intraday(info, base, first, end)
+                        p.fetch_extended(info, base, first, end)
+                        if ext and isinstance(p, ExtendedSource)
+                        else p.fetch_intraday(info, base, first, end)
                         if base.is_intraday
                         else p.fetch_daily(info, first, end)
                     ),
@@ -683,11 +810,15 @@ class BarService:
         transform: Transform = Transform.NONE,
         seconds: bool = False,
         load_older: bool = False,
+        extended: bool = False,
     ) -> BarsResult:
         """Bars for the API. ``until`` (replay cursor) is applied before anything else.
 
         ``load_older`` (the chart scrolling back, ``/api/bars``): an Alpaca series downloads older
         chunks until ``limit`` bars exist before ``before``; other callers read the cache only.
+
+        ``extended``: the extended hours too (04:00-20:00 New York; US stocks and ETFs, 1m to
+        30m, ADR 0045), with each session's regular hours in ``regular_hours`` for the shading.
 
         Intervals under a minute need ``seconds=True``: only the chart and its indicators ask for
         them (an analysis over a day of 1s bars would mean little and cost a session of trades).
@@ -697,13 +828,28 @@ class BarService:
         window is cut, so every page agrees with a full-history computation.
         """
         info = self.resolve(symbol)
+        if extended and (interval not in EXTENDED_INTERVALS or not self.has_extended_hours(info)):
+            raise IntervalUnavailableError(
+                f"Extended hours are for US stocks and ETFs from 1m to 30m, not {info.symbol} "
+                f"{interval}"
+            )
         if interval.is_seconds and not seconds:
             raise IntervalUnavailableError(
                 f"{interval} bars are for the chart and its indicators only; pick 1m or longer"
             )
         if interval.is_intraday:
             return self._intraday_bars(
-                info, interval, adjusted, start, end, until, limit, before, transform, load_older
+                info,
+                interval,
+                adjusted,
+                start,
+                end,
+                until,
+                limit,
+                before,
+                transform,
+                load_older,
+                extended,
             )
         daily = self.daily(info)
         frame = daily.frame
@@ -740,16 +886,17 @@ class BarService:
         before: int | None,
         transform: Transform,
         load_older: bool = False,
+        extended: bool = False,
     ) -> BarsResult:
-        base = self.history(info, interval.base)
+        base = self.history(info, interval.base, extended)
         if before is not None and load_older:
-            base = self._load_older(info, interval, base, before, limit)
+            base = self._load_older(info, interval, base, before, limit, extended)
         frame = base.frame
         warnings = list(base.warnings)
         alpaca = base.source == AlpacaProvider.id and self._provider_limits
         tail = BarFrame.empty()
         if alpaca and until is None and before is None and len(frame):
-            tail = self._provisional_tail(info, interval.base, int(frame.time[-1]))
+            tail = self._provisional_tail(info, interval.base, int(frame.time[-1]), extended)
             frame = BarFrame.concat([frame, tail])
         sessions = session_days(frame.time, info.timezone, info.session_start_minutes)
         if until is not None:
@@ -761,7 +908,9 @@ class BarService:
         frame_sessions = sessions
         if interval is not interval.base:
             offsets = session_offsets(frame.time, info.timezone, info.session_start_minutes)
-            frame = resample_intraday(frame, sessions, interval, offsets)
+            # Extended hours: blocks on the 09:30 open's grid, not the first pre-market bar's.
+            grid = REGULAR_OPEN_S if extended else None
+            frame = resample_intraday(frame, sessions, interval, offsets, grid)
             frame_sessions = session_days(frame.time, info.timezone, info.session_start_minutes)
         frame = apply_transform(frame, transform).with_session(frame_sessions)
         history_start = int(frame.time[0]) if len(frame) else None
@@ -772,7 +921,8 @@ class BarService:
             holder = int(np.searchsorted(frame.time, first_tail, side="right")) - 1
             provisional_from = int(frame.time[max(0, holder)])
         frame, has_more_before = _window(frame, frame_sessions, start, end, limit, before)
-        if alpaca and self._extendable(self._cache.coverage(info.symbol, interval.base)):
+        coverage = self._cache.coverage(info.symbol, series_key(interval.base, extended))
+        if alpaca and self._extendable(coverage):
             has_more_before = True  # older chunks load on demand, back to 2016
         return BarsResult(
             symbol=info,
@@ -788,10 +938,17 @@ class BarService:
             if self._provider_limits and not is_synthetic(info) and not alpaca
             else None,
             provisional_from=provisional_from,
+            regular_hours=_regular_hours(frame.time) if extended else None,
         )
 
     def _load_older(
-        self, info: SymbolInfo, interval: Interval, cached: CachedBars, before: int, limit: int
+        self,
+        info: SymbolInfo,
+        interval: Interval,
+        cached: CachedBars,
+        before: int,
+        limit: int,
+        extended: bool = False,
     ) -> CachedBars:
         """Extend an Alpaca series back until ``limit`` bars of ``interval`` exist before
         ``before`` (a page of scrolling back), or its history starts; a few chunks at most."""
@@ -801,32 +958,40 @@ class BarService:
             if int(np.searchsorted(cached.frame.time, before)) >= need:
                 break
             try:
-                if not self.extend_back(info, interval.base):
+                if not self.extend_back(info, interval.base, extended):
                     break
             except DataUnavailableError as exc:
                 note = f"Older bars could not be loaded: {exc.detail}"
                 return replace(cached, warnings=(*cached.warnings, note))
-            cached = self.history(info, interval.base)
+            cached = self.history(info, interval.base, extended)
         return cached
 
-    def _provisional_tail(self, info: SymbolInfo, base: Interval, last: int) -> BarFrame:
+    def _provisional_tail(
+        self, info: SymbolInfo, base: Interval, last: int, extended: bool = False
+    ) -> BarFrame:
         """Yahoo's bars after ``last`` while the session runs: the minutes SIP cannot give yet
         (the free plan's 15 minutes). Never stored; fetched at most once a minute per series."""
         yahoo = next((p for p in self._providers if p.id == YahooProvider.id), None)
         if (
             yahoo is None
             or not yahoo.supports_intraday(info, base)  # Yahoo has no seconds: no tail for them
-            or not _sip_behind(last, base.seconds, self._clock())
+            or (extended and not isinstance(yahoo, ExtendedSource))
+            or not _sip_behind(last, base.seconds, self._clock(), extended)
         ):
             return BarFrame.empty()
-        key = f"{info.symbol}|{base}"
+        key = f"{info.symbol}|{series_key(base, extended)}"
         with self._lock_for(f"{key}|tail"):
             now = self._clock()
             hit = self._tails.get(key)
             if hit is None or now - hit[0] >= self._ttl_s[Interval.MIN1]:
                 today = self._today()
                 try:
-                    raw = yahoo.fetch_intraday(info, base, today - timedelta(days=1), today)
+                    yesterday = today - timedelta(days=1)
+                    raw = (
+                        yahoo.fetch_extended(info, base, yesterday, today)
+                        if extended and isinstance(yahoo, ExtendedSource)
+                        else yahoo.fetch_intraday(info, base, yesterday, today)
+                    )
                     frame = validate_bars(raw, symbol=info.symbol)[0]
                 except ProviderError:
                     frame = BarFrame.empty()
@@ -916,16 +1081,35 @@ def _sessions_after(first: int, last: int) -> int:
     )
 
 
-def _sip_behind(last: int, step: int, now: float) -> bool:
-    """Whether today's regular session has bars after ``last`` that SIP cannot serve yet: the
-    session has opened and the last cached bar (length ``step``) ended before
-    :math:`\\min(now, close)`."""
+def _sip_behind(last: int, step: int, now: float, extended: bool = False) -> bool:
+    """Whether the session running at ``now`` has bars after ``last`` that SIP cannot serve yet:
+    it has opened and the last cached bar (length ``step``) ended before :math:`\\min(now, close)`.
+    With ``extended`` the session runs from 04:00 to 20:00 New York (the open minus 5.5 h, the
+    regular close plus 4 h, which on a half day ends the after-hours at 17:00), past midnight UTC
+    in winter: the session is the UTC day's or the one before."""
     days, opens, closes = nyse_hours()
     today = int(now) // SECONDS_PER_DAY
-    i = int(np.searchsorted(days, today))
-    if i >= len(days) or days[i] != today:
-        return False
-    return bool(opens[i] <= now and last + step < min(now, closes[i]))
+    i = int(np.searchsorted(days, today, side="right")) - 1  # the latest session up to today
+    for k in (i, i - 1):
+        if k < 0 or days[k] < today - 1:
+            continue
+        first = opens[k] - PRE_MARKET_S if extended else opens[k]
+        end = closes[k] + AFTER_HOURS_S if extended else closes[k]
+        if first <= now <= end:
+            return bool(last + step < min(now, end))
+    return False
+
+
+def _regular_hours(times: IntArray) -> list[tuple[int, int]]:
+    """(open, close) in UTC epoch seconds of the NYSE sessions the bars at ``times`` fall on (by
+    New York date), so the chart can shade what lies outside them."""
+    if len(times) == 0:
+        return []
+    days, opens, closes = nyse_hours()
+    local = session_days(times, "America/New_York")
+    i = np.searchsorted(days, np.unique(local))
+    i = i[(i < len(days)) & (days[np.minimum(i, len(days) - 1)] == np.unique(local))]
+    return [(int(opens[k]), int(closes[k])) for k in i]
 
 
 def _window(

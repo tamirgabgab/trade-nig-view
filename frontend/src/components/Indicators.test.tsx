@@ -163,6 +163,7 @@ describe('indicators on the chart', () => {
       interval: '1D',
       adjusted: true,
       transform: 'none',
+      extended: false,
       id: 'ema',
       params: { length: 9, source: 'close', offset: 0 },
       start: Date.UTC(2026, 10, 18) / 1000,

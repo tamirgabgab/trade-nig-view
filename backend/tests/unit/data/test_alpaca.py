@@ -443,3 +443,24 @@ def test_1s_is_served_for_us_stocks_only() -> None:
     p = provider(serve()[0])
     assert p.supports_intraday(AAPL, Interval.SEC1)
     assert not p.supports_intraday(SPX, Interval.SEC1)
+
+
+# ---------------------------------------------------------------- extended hours
+
+
+def test_extended_hours_keep_the_new_york_day_of_a_session() -> None:
+    # 04:00, 09:30 and 19:59 New York on a session day; 20:00 New York; Thanksgiving.
+    times = ["2026-11-24T09:00:00", "2026-11-24T14:30:00", "2026-11-25T00:59:00",
+             "2026-11-25T01:00:00", "2026-11-26T15:00:00"]  # fmt: skip
+    handler, _ = serve([bar(t) for t in times])
+    frame = provider(handler).fetch_extended(
+        AAPL, Interval.MIN1, date(2026, 11, 24), date(2026, 11, 26)
+    )
+    assert frame.time.tolist() == [utc(t) for t in times[:3]]
+
+
+def test_extended_hours_come_as_minutes_only() -> None:
+    with pytest.raises(ProviderError, match="1m and 5m"):
+        provider(serve()[0]).fetch_extended(
+            AAPL, Interval.H1, date(2026, 11, 24), date(2026, 11, 24)
+        )

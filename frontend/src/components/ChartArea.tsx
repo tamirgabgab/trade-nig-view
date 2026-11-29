@@ -2,6 +2,7 @@ import { ChevronsRight, Pencil } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import {
+  extendedHoursOn,
   isIntraday,
   isSecondInterval,
   useBarHistory,
@@ -102,7 +103,13 @@ export function ChartArea({ className }: ChartAreaProps) {
   const transform = transformFor(chartType);
   // Minute charts follow the market; a replay shows a fixed past.
   const live = useReplayStore((s) => s.mode === 'off');
-  const history = useBarHistory({ symbol, interval, adjusted, transform }, live);
+  const extendedSetting = useChartStore((s) => s.extended);
+  const extended = extendedHoursOn(
+    extendedSetting,
+    interval,
+    symbols?.find((s) => s.symbol === symbol)?.hasExtendedHours === true,
+  );
+  const history = useBarHistory({ symbol, interval, adjusted, transform, extended }, live);
   const hoverIndex = useChartDataStore((s) => s.hoverIndex);
   const setHoverIndex = useChartDataStore((s) => s.setHoverIndex);
   const [paneLayout, setPaneLayout] = useState<PaneLayout>({});
@@ -351,7 +358,13 @@ export function ChartArea({ className }: ChartAreaProps) {
     () =>
       history.isLoading || data === undefined
         ? null
-        : { symbol: data.symbol, interval: data.interval, adjusted: data.adjusted, transform },
+        : {
+            symbol: data.symbol,
+            interval: data.interval,
+            adjusted: data.adjusted,
+            transform,
+            extended: data.regularHours !== null,
+          },
     [history.isLoading, data, transform],
   );
   // Computed over all the loaded bars (a replay step does not ask the backend again) and shown up
@@ -721,14 +734,22 @@ export function ChartArea({ className }: ChartAreaProps) {
                 : 'Older bars stay in the local cache once downloaded, so this history grows (scripts/install-collector.ps1 collects it daily).'
             }
           >
-            {historyDepth(
-              data.interval,
-              data.historyStart,
-              data.providerWindowDays,
-              bars.at(-1)?.time,
-              timeZone,
-              data.source,
-            )}
+            <button
+              type="button"
+              className={styles.hintLink}
+              onClick={() => {
+                useUiStore.getState().openSidebar('quality');
+              }}
+            >
+              {historyDepth(
+                data.interval,
+                data.historyStart,
+                data.providerWindowDays,
+                bars.at(-1)?.time,
+                timeZone,
+                data.source,
+              )}
+            </button>
           </p>
         )}
         {data !== undefined && data.provisionalFrom !== null && (
@@ -765,6 +786,7 @@ export function ChartArea({ className }: ChartAreaProps) {
         decimals={decimals}
         hasVolume={hasVolume}
         provisionalFrom={data?.provisionalFrom ?? null}
+        regularHours={history.regularHours}
         viewKey={`${shownSymbol}|${shownInterval}`}
         display={display}
         timeZone={timeZone}

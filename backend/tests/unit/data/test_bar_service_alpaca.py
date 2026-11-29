@@ -17,6 +17,7 @@ from app.data.cache.bar_cache import BarCache
 from app.data.collect import backfill as collect_backfill
 from app.data.providers.alpaca import HISTORY_START as ALPACA_START
 from app.data.providers.base import ProviderError
+from app.data.seconds import RULES as TRADE_RULES
 from app.data.universe import Universe
 from app.errors import IntervalUnavailableError
 from app.models.bars import BASE_INTERVALS, BarFrame, Interval, date_to_ts, ts_to_date
@@ -288,6 +289,11 @@ def test_a_failing_yahoo_tail_only_drops_the_tail(make: Factory) -> None:
 # ---------------------------------------------------------------- bars to the second
 
 
+@pytest.fixture
+def learned(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setitem(TRADE_RULES, ("C", "@"), (True, True))
+
+
 class FakeSeconds:
     """Serves 1s bars from a fixed frame for ``start..end``; records the calls."""
 
@@ -402,6 +408,13 @@ def test_seconds_resample_and_are_kept_from_other_callers(make: Factory) -> None
         service.get_bars("AAA", Interval.SEC5)
 
 
+def test_seconds_are_hidden_until_the_rules_are_learned(make: Factory) -> None:
+    service, _ = make(FakeSeconds(BarFrame.empty()))
+    assert not TRADE_RULES  # the learned table is not in the repository yet
+    assert not service.has_seconds(AAA)
+
+
+@pytest.mark.usefixtures("learned")
 def test_seconds_need_alpaca(make: Factory) -> None:
     service, _ = make(yahoo(series(DAY1)))
     assert not service.has_seconds(AAA)
@@ -432,3 +445,135 @@ def test_every_interval_maps_to_a_base_it_is_built_from() -> None:
     assert [i for i in Interval if i.is_seconds] == [
         Interval.SEC1, Interval.SEC5, Interval.SEC10, Interval.SEC15, Interval.SEC30,
     ]  # fmt: skip
+
+
+# ---------------------------------------------------------------- extended hours (ADR 0045)
+
+
+class FakeExtended(FakeProvider):
+    """A FakeProvider that also serves the extended hours (``ext``) of the minute bases."""
+
+    def __init__(self, provider_id: str, regular: BarFrame, ext: BarFrame) -> None:
+        bases = {Interval.MIN1: regular, Interval.MIN5: regular}
+        super().__init__(provider_id, BarFrame.empty(), minutes=bases)
+        self.ext = ext
+        self.ext_calls: list[tuple[date, date]] = []
+
+    def fetch_extended(
+        self, symbol: SymbolInfo, base: Interval, start: date, end: date
+    ) -> BarFrame:
+        self.ext_calls.append((start, end))
+        t = self.ext.time
+        return self.ext.take((t >= date_to_ts(start)) & (t < date_to_ts(end) + 86_400))
+
+
+US = SymbolInfo(
+    symbol="USA", display="USA", name="U", type="stock", group="Stocks", exchange="NYSE"
+)
+PRE = OPEN - 5 * 3600 - 1800  # 04:00 New York
+
+
+def with_extended(day: date) -> BarFrame:
+    """Pre-market 04:00-04:59, the regular session, after-hours 16:00-16:59 (New York)."""
+    pre = minutes(date_to_ts(day) + 9 * 3600, 60)
+    after = minutes(date_to_ts(day) + 21 * 3600, 60)
+    return BarFrame.concat([pre, session(day), after])
+
+
+@pytest.fixture
+def make_us(tmp_path: Path) -> Callable[..., tuple[BarService, Clock]]:
+    cache = BarCache(tmp_path / "us.db")
+
+    def factory(*providers: FakeProvider, now: float | None = None) -> tuple[BarService, Clock]:
+        clock = Clock(now if now is not None else date_to_ts(TODAY) + 23 * 3600)
+        service = BarService(
+            Universe([US, IDX]), cache, providers, clock=clock, today=lambda: TODAY,
+            retry_sleep=lambda _s: None,
+        )  # fmt: skip
+        return service, clock
+
+    return factory
+
+
+def test_extended_hours_are_their_own_series(
+    make_us: Callable[..., tuple[BarService, Clock]],
+) -> None:
+    a = FakeExtended("alpaca", series(DAY2), with_extended(DAY2))
+    service, _ = make_us(a)
+    regular = service.get_bars("USA", Interval.MIN1)
+    extended = service.get_bars("USA", Interval.MIN1, extended=True)
+    assert len(regular.frame) == 390
+    assert len(extended.frame) == 510
+    assert regular.regular_hours is None
+    open_, close = session_bounds(DAY2)
+    assert extended.regular_hours == [(open_, close)]
+    assert service.history(US, Interval.MIN1).frame.time[0] == open_  # the regular series is intact
+    assert [s.key for s in service.series_status(US)] == ["1m", "1m+ext"]
+
+
+def test_extended_hours_resample_on_the_regular_grid(
+    make_us: Callable[..., tuple[BarService, Clock]],
+) -> None:
+    a = FakeExtended("alpaca", series(DAY2), with_extended(DAY2))
+    service, _ = make_us(a)
+    fifteen = service.get_bars("USA", Interval.MIN15, extended=True).frame
+    open_, _ = session_bounds(DAY2)
+    assert open_ in fifteen.time.tolist()  # 04:00 + 22 blocks of 15 minutes = 09:30
+
+
+@pytest.mark.parametrize(
+    ("symbol", "interval"), [("USA", Interval.H1), ("USA", Interval.MIN90), ("^IDX", Interval.MIN1)]
+)
+def test_extended_hours_only_where_they_make_sense(
+    make_us: Callable[..., tuple[BarService, Clock]], symbol: str, interval: Interval
+) -> None:
+    service, _ = make_us(FakeExtended("alpaca", series(DAY2), with_extended(DAY2)))
+    with pytest.raises(IntervalUnavailableError, match="Extended hours"):
+        service.get_bars(symbol, interval, extended=True)
+
+
+def test_the_pre_market_tail_comes_from_yahoo(
+    make_us: Callable[..., tuple[BarService, Clock]],
+) -> None:
+    now = PRE + 50 * 60  # 04:50 New York: SIP has 04:00-04:29 (the fake ignores the 15 minutes)
+    a = FakeExtended("alpaca", series(DAY2), BarFrame.concat([session(DAY2), minutes(PRE, 30)]))
+    y = FakeExtended("yahoo", series(DAY2), BarFrame.concat([session(DAY2), minutes(PRE, 50)]))
+    service, _ = make_us(a, y, now=now)
+    result = service.get_bars("USA", Interval.MIN1, extended=True)
+    assert result.provisional_from == PRE + 30 * 60
+    assert y.ext_calls  # Yahoo's extended bars, not its regular ones
+    assert y.minute_calls == []
+
+
+def test_the_after_hours_tail_runs_past_midnight_utc() -> None:
+    from app.data import bar_service  # noqa: PLC0415
+
+    friday_close = date_to_ts(TODAY) + 21 * 3600  # 16:00 New York (EST)
+    now = friday_close + 3 * 3600 + 1800  # 19:30 New York = 00:30 UTC on Saturday
+    behind = bar_service._sip_behind  # pyright: ignore[reportPrivateUsage]
+    assert behind(friday_close + 3600, 60, now, extended=True)
+    assert not behind(friday_close + 3600, 60, now)  # the regular session is over
+    assert not behind(friday_close + 3600, 60, now + 3600, extended=True)  # 20:30: closed
+
+
+def test_extended_blocks_keep_the_regular_grid_for_a_thin_symbol(
+    make_us: Callable[..., tuple[BarService, Clock]],
+) -> None:
+    # Pre-market trades at 06:40 and 07:05 only: the first bars are off the 30-minute grid.
+    day1, day2 = DAY1, DAY2
+    thin = BarFrame.concat(
+        [
+            minutes(date_to_ts(day1) + 11 * 3600 + 40 * 60, 1),
+            session(day1),
+            minutes(date_to_ts(day2) + 12 * 3600 + 5 * 60, 1),
+            session(day2),
+        ]
+    )
+    service, _ = make_us(FakeExtended("alpaca", series(day1, day2), thin))
+    halves = service.get_bars("USA", Interval.MIN30, extended=True).frame
+    for day in (day1, day2):
+        open_, _ = session_bounds(day)
+        times = halves.time.tolist()
+        # 09:30, 10:00, ...: off-grid blocks (06:40 + k x 30 min) would start bars at 09:40.
+        assert {open_, open_ + 1800} <= set(times)
+        assert open_ + 600 not in times

@@ -14,6 +14,7 @@ const info = (symbol: string, display: string, name: string, group: string): Sym
   cashHours: null,
   fridayHours: null,
   hasSeconds: false,
+  hasExtendedHours: false,
   hasVolume: true,
   decimals: 2,
 });

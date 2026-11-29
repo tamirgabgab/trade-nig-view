@@ -12,6 +12,7 @@ const DEFAULTS = {
   scaleMode: 'normal',
   autoScale: true,
   adjusted: true,
+  extended: false,
   compare: [],
 };
 
@@ -24,6 +25,7 @@ describe('sanitizePersisted', () => {
       scaleMode: 'log',
       autoScale: false,
       adjusted: false,
+      extended: true,
       compare: ['SPY'],
     };
     expect(sanitizePersisted(saved)).toEqual(saved);

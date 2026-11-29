@@ -73,6 +73,8 @@ export interface BarsData {
    * during the session, its SIP data 15 minutes behind) and drawn faded; null when all are final.
    */
   provisionalFrom: number | null;
+  /** With the extended hours: [open, close] (UTC seconds) of each session's regular hours. */
+  regularHours: [number, number][] | null;
   bars: Bar[];
 }
 
@@ -117,6 +119,7 @@ export function parseBars(body: unknown): BarsData {
   const historyStart = field('history_start');
   const windowDays = field('provider_window_days');
   const provisionalFrom = field('provisional_from');
+  const regularHours = field('regular_hours');
   return {
     symbol: typeof symbol === 'string' ? symbol : '',
     interval,
@@ -131,6 +134,12 @@ export function parseBars(body: unknown): BarsData {
     historyStart: typeof historyStart === 'number' ? historyStart : null,
     providerWindowDays: typeof windowDays === 'number' ? windowDays : null,
     provisionalFrom: typeof provisionalFrom === 'number' ? provisionalFrom : null,
+    regularHours: Array.isArray(regularHours)
+      ? (regularHours as unknown[]).filter(
+          (r): r is [number, number] =>
+            Array.isArray(r) && r.length === 2 && r.every((x) => typeof x === 'number'),
+        )
+      : null,
     bars: (bars as unknown[]).map(parseBar),
   };
 }
@@ -162,14 +171,24 @@ export interface BarsQuery {
   interval: Interval;
   adjusted: boolean;
   transform: BarTransform;
+  /** With the extended hours (only where they exist: see `extendedHoursOn`). */
+  extended?: boolean;
 }
 
+/** Intervals with extended trading hours (the backend's EXTENDED_INTERVALS). */
+export const EXTENDED_INTERVALS: readonly Interval[] = ['1m', '2m', '5m', '10m', '15m', '30m'];
+
+/** ETH applies: switched on, an interval that has it, a symbol that trades outside the session. */
+export const extendedHoursOn = (on: boolean, interval: Interval, symbolHasThem: boolean) =>
+  on && symbolHasThem && EXTENDED_INTERVALS.includes(interval);
+
 export function barsPath(
-  { symbol, interval, adjusted, transform }: BarsQuery,
+  { symbol, interval, adjusted, transform, extended = false }: BarsQuery,
   { limit = BARS_LIMIT, before }: { limit?: number; before?: number | undefined } = {},
 ): string {
   const query = new URLSearchParams({ symbol, interval, limit: String(limit) });
   if (!adjusted) query.set('adjusted', 'false');
+  if (extended) query.set('extended', 'true');
   if (transform !== 'none') query.set('transform', transform);
   if (before !== undefined) query.set('before', String(before));
   return `/bars?${query.toString()}`;
@@ -179,6 +198,14 @@ export function barsPath(
 export function mergePages(pages: readonly BarsData[]): Bar[] {
   if (pages.length === 1) return pages[0]?.bars ?? [];
   return [...pages].reverse().flatMap((page) => page.bars);
+}
+
+/** The regular sessions of all pages, by open and without repeats (a session can span two). */
+export function mergeSessions(pages: readonly BarsData[] | undefined): [number, number][] | null {
+  if (pages?.[0]?.regularHours == null) return null;
+  const byOpen = new Map<number, [number, number]>();
+  for (const page of pages) for (const s of page.regularHours ?? []) byOpen.set(s[0], s);
+  return [...byOpen.values()].sort((a, b) => a[0] - b[0]);
 }
 
 /** The `before=` cursor for the page older than `page`, or undefined when there is none. */
@@ -192,6 +219,8 @@ export interface BarHistory {
   data: BarsData | undefined;
   /** Every loaded bar, oldest first. */
   bars: Bar[];
+  /** With the extended hours: the regular sessions of every loaded page (null without them). */
+  regularHours: [number, number][] | null;
   hasOlder: boolean;
   loadOlder: () => void;
   isLoadingOlder: boolean;
@@ -209,7 +238,15 @@ export interface BarHistory {
  * charts refresh their newest page every minute (the forming bar moves).
  */
 export function useBarHistory(query: BarsQuery, live = false): BarHistory {
-  const queryKey = ['bars', query.symbol, query.interval, query.adjusted, query.transform];
+  const extended = query.extended === true;
+  const queryKey = [
+    'bars',
+    query.symbol,
+    query.interval,
+    query.adjusted,
+    query.transform,
+    extended,
+  ];
   const result = useInfiniteQuery({
     queryKey,
     queryFn: ({ signal, pageParam }) =>
@@ -231,12 +268,12 @@ export function useBarHistory(query: BarsQuery, live = false): BarHistory {
   const { symbol, interval, adjusted, transform } = query;
   useEffect(() => {
     if (!live || !(isMinuteInterval(interval) || isSecondInterval(interval))) return;
-    const key = ['bars', symbol, interval, adjusted, transform];
+    const key = ['bars', symbol, interval, adjusted, transform, extended];
     const timer = setInterval(() => {
       const newest = client.getQueryData<BarPages>(key)?.pages[0];
       if (newest === undefined) return;
       const path = barsPath(
-        { symbol, interval, adjusted, transform },
+        { symbol, interval, adjusted, transform, extended },
         { limit: newest.bars.length + REFRESH_EXTRA },
       );
       apiGet(path, parseBars).then(
@@ -249,13 +286,15 @@ export function useBarHistory(query: BarsQuery, live = false): BarHistory {
     return () => {
       clearInterval(timer);
     };
-  }, [client, live, symbol, interval, adjusted, transform]);
+  }, [client, live, symbol, interval, adjusted, transform, extended]);
   const pages = (result.data as BarPages | undefined)?.pages;
   const bars = useMemo(() => (pages === undefined ? [] : mergePages(pages)), [pages]);
+  const regularHours = useMemo(() => mergeSessions(pages), [pages]);
   const { fetchNextPage, refetch } = result;
   return {
     data: pages?.[0],
     bars,
+    regularHours,
     hasOlder: result.hasNextPage,
     loadOlder: () => {
       void fetchNextPage({ cancelRefetch: false });

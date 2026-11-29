@@ -33,6 +33,8 @@ export interface ChartState {
   autoScale: boolean;
   /** Dividend-adjusted history (ADJ). */
   adjusted: boolean;
+  /** Extended trading hours (ETH) where they exist: US stocks and ETFs, 1m to 30m. */
+  extended: boolean;
   /** Symbols drawn as % lines over the chart (Compare), at most MAX_COMPARE. */
   compare: string[];
   addCompare: (symbol: string) => void;
@@ -47,13 +49,21 @@ export interface ChartState {
   toggleScaleMode: (mode: Exclude<ScaleMode, 'normal'>) => void;
   setAutoScale: (autoScale: boolean) => void;
   setAdjusted: (adjusted: boolean) => void;
+  setExtended: (extended: boolean) => void;
   /** Range button: switch to the range's interval and show that span. */
   selectRange: (id: RangeId) => void;
 }
 
 type Persisted = Pick<
   ChartState,
-  'symbol' | 'interval' | 'chartType' | 'scaleMode' | 'autoScale' | 'adjusted' | 'compare'
+  | 'symbol'
+  | 'interval'
+  | 'chartType'
+  | 'scaleMode'
+  | 'autoScale'
+  | 'adjusted'
+  | 'extended'
+  | 'compare'
 >;
 
 /** Symbols a chart compares with at most (the backend's MAX_COMPARE). */
@@ -88,6 +98,7 @@ export function sanitizePersisted(persisted: unknown): Persisted {
     scaleMode: isScaleMode(scaleMode) ? scaleMode : 'normal',
     autoScale: record['autoScale'] !== false,
     adjusted: record['adjusted'] !== false,
+    extended: record['extended'] === true,
     compare: sanitizeCompare(record['compare']),
   };
 }
@@ -105,6 +116,7 @@ export const useChartStore = create<ChartState>()(
       scaleMode: 'normal',
       autoScale: true,
       adjusted: true,
+      extended: false,
       compare: [],
       range: null,
       rangeRequest: null,
@@ -149,6 +161,9 @@ export const useChartStore = create<ChartState>()(
       setAdjusted: (adjusted) => {
         set({ adjusted });
       },
+      setExtended: (extended) => {
+        set({ extended });
+      },
       selectRange: (id) => {
         if (useReplayStore.getState().mode !== 'off') return;
         set((s) => ({
@@ -169,6 +184,7 @@ export const useChartStore = create<ChartState>()(
         scaleMode: state.scaleMode,
         autoScale: state.autoScale,
         adjusted: state.adjusted,
+        extended: state.extended,
         compare: state.compare,
       }),
       // Version 1 stored only symbol + interval; sanitizing fills the new fields with defaults.

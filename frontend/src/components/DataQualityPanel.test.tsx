@@ -1,0 +1,87 @@
+import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+import { useChartStore } from '../store/chartStore.ts';
+import { jsonResponse, renderWithQuery as render, stubApi } from '../test/render.tsx';
+import { DataQualityPanel } from './DataQualityPanel.tsx';
+
+const SERIES = (source: string) => ({
+  series: '1m',
+  source,
+  bars: 390,
+  first: Date.UTC(2026, 10, 24, 14, 30) / 1000,
+  last: Date.UTC(2026, 10, 24, 20, 59) / 1000,
+  covered_from: '2026-09-25',
+  covered_to: '2026-11-24',
+  fetched_at: Date.UTC(2026, 10, 24, 21, 30) / 1000,
+  stale: false,
+  window_days: source === 'yahoo' ? 30 : null,
+  more_on_scroll: source === 'alpaca',
+});
+
+beforeEach(() => {
+  useChartStore.setState({ ...useChartStore.getInitialState(), symbol: 'AAPL' });
+});
+
+describe('DataQualityPanel', () => {
+  it('lists the cached series and compares an Alpaca one with Yahoo on request', async () => {
+    const user = userEvent.setup();
+    let compared = 0;
+    stubApi({
+      '/api/data-quality': { body: { symbol: 'AAPL', series: [SERIES('alpaca')] } },
+      '/api/data-quality/scoreboard': () => {
+        compared += 1;
+        return jsonResponse({
+          symbol: 'AAPL',
+          interval: '1m',
+          common: 7700,
+          only_alpaca: 12,
+          only_yahoo: 3,
+          close_bp_median: 0.41,
+          close_bp_p99: 2.5,
+          close_bp_max: 9.1,
+          volume_ratio_median: 1.02,
+        });
+      },
+    });
+    render(<DataQualityPanel />);
+
+    expect(await screen.findByText('Alpaca SIP')).toBeInTheDocument();
+    expect(screen.getByText(/390 bars/)).toBeInTheDocument();
+    expect(screen.getByText(/older bars load as the chart scrolls back/)).toBeInTheDocument();
+    expect(compared).toBe(0); // Yahoo is asked only on request
+
+    await user.click(screen.getByRole('button', { name: 'Compare with Yahoo' }));
+    expect(await screen.findByText('0.41')).toBeInTheDocument();
+    expect(screen.getByText('12 / 3')).toBeInTheDocument();
+    expect(compared).toBe(1);
+  });
+
+  it('asks Yahoo again when the comparison is clicked after a failure', async () => {
+    const user = userEvent.setup();
+    let calls = 0;
+    stubApi({
+      '/api/data-quality': { body: { symbol: 'AAPL', series: [SERIES('alpaca')] } },
+      '/api/data-quality/scoreboard': () => {
+        calls += 1;
+        return jsonResponse({ detail: 'Yahoo rate limit' }, 503);
+      },
+    });
+    render(<DataQualityPanel />);
+    const button = await screen.findByRole('button', { name: 'Compare with Yahoo' });
+    await user.click(button);
+    await screen.findByText(/Yahoo rate limit/);
+    await user.click(button);
+    await vi.waitFor(() => {
+      expect(calls).toBe(2);
+    });
+  });
+
+  it('says the comparison needs Alpaca for a Yahoo series', async () => {
+    stubApi({ '/api/data-quality': { body: { symbol: 'AAPL', series: [SERIES('yahoo')] } } });
+    render(<DataQualityPanel />);
+    expect(await screen.findByText(/the provider keeps ~30 days/)).toBeInTheDocument();
+    expect(screen.getByText(/needs an Alpaca series/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Compare with Yahoo' })).not.toBeInTheDocument();
+  });
+});

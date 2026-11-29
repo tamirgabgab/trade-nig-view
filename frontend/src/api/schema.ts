@@ -1105,6 +1105,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/data-quality": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Quality
+         * @description Every cached series of ``symbol``: source, span, bars, freshness and depth.
+         */
+        get: operations["get_quality_api_data_quality_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-quality/scoreboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Scoreboard
+         * @description The symbol's Alpaca series against Yahoo's bars of the days both have.
+         */
+        get: operations["get_scoreboard_api_data_quality_scoreboard_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ideas/propose": {
         parameters: {
             query?: never;
@@ -1609,6 +1649,14 @@ export interface components {
              */
             provider_window_days: number | null;
             /**
+             * Regular Hours
+             * @description With extended=true: (open, close) in UTC epoch seconds of each session's regular hours, so the chart shades the bars outside them; else null
+             */
+            regular_hours: [
+                number,
+                number
+            ][] | null;
+            /**
              * Provisional From
              * @description UTC epoch seconds of the first provisional bar: from it on the bars come from Yahoo and are drawn faded, because the free SIP data is 15 minutes behind (Alpaca series during the session); null when every bar is final
              */
@@ -1783,6 +1831,12 @@ export interface components {
             adjusted: boolean;
             /** @default none */
             transform: components["schemas"]["Transform"];
+            /**
+             * Extended
+             * @description On the extended-hours bars (US stocks and ETFs, 1m to 30m), like the chart
+             * @default false
+             */
+            extended: boolean;
         };
         /** ComputeResponse */
         ComputeResponse: {
@@ -4723,6 +4777,13 @@ export interface components {
                 [key: string]: number | boolean | string;
             };
         };
+        /** QualityResponse */
+        QualityResponse: {
+            /** Symbol */
+            symbol: string;
+            /** Series */
+            series: components["schemas"]["SeriesQuality"][];
+        };
         /** QuoteOut */
         QuoteOut: {
             /** Symbol */
@@ -5649,6 +5710,36 @@ export interface components {
              */
             rate: number;
         };
+        /** ScoreboardResponse */
+        ScoreboardResponse: {
+            /** Symbol */
+            symbol: string;
+            /** Interval */
+            interval: string;
+            /**
+             * Common
+             * @description Bars both have on the span they share
+             */
+            common: number;
+            /** Only Alpaca */
+            only_alpaca: number;
+            /** Only Yahoo */
+            only_yahoo: number;
+            /**
+             * Close Bp Median
+             * @description |close difference| in basis points
+             */
+            close_bp_median: number | null;
+            /** Close Bp P99 */
+            close_bp_p99: number | null;
+            /** Close Bp Max */
+            close_bp_max: number | null;
+            /**
+             * Volume Ratio Median
+             * @description Alpaca's volume over Yahoo's
+             */
+            volume_ratio_median: number | null;
+        };
         /**
          * SequenceOut
          * @description A path's sequence measures (``app.data.synthetic_shuffle.Measures``), in %.
@@ -5664,6 +5755,63 @@ export interface components {
             worst_year_pct: number;
             /** Longest Losing Streak */
             longest_losing_streak: number;
+        };
+        /** SeriesQuality */
+        SeriesQuality: {
+            /**
+             * Series
+             * @description Base interval of the cached series; '+ext' with extended hours
+             */
+            series: string;
+            /**
+             * Source
+             * @description Provider that filled it: 'alpaca' (SIP), 'yahoo', ...
+             */
+            source: string;
+            /** Bars */
+            bars: number;
+            /**
+             * First
+             * @description UTC epoch seconds of the oldest bar
+             */
+            first: number | null;
+            /**
+             * Last
+             * @description UTC epoch seconds of the newest bar
+             */
+            last: number | null;
+            /**
+             * Covered From
+             * Format: date
+             * @description First date asked from the provider
+             */
+            covered_from: string;
+            /**
+             * Covered To
+             * Format: date
+             * @description Last date asked from the provider
+             */
+            covered_to: string;
+            /**
+             * Fetched At
+             * @description UTC epoch seconds of the last refresh
+             */
+            fetched_at: number;
+            /**
+             * Stale
+             * @description Older than its refresh interval
+             */
+            stale: boolean;
+            /**
+             * Window Days
+             * @description Days the provider keeps (Yahoo's minutes)
+             */
+            window_days: number | null;
+            /**
+             * More On Scroll
+             * @description Older bars download as the chart scrolls back
+             */
+            more_on_scroll: boolean;
         };
         /**
          * ShuffleDefinition
@@ -6385,6 +6533,12 @@ export interface components {
              * @description Local 'HH:MM-HH:MM' Friday session when it differs
              */
             friday_hours?: string | null;
+            /**
+             * Has Extended Hours
+             * @description Bars of the extended hours exist (a US stock or ETF, 1m to 30m); set by /api/symbols
+             * @default false
+             */
+            has_extended_hours: boolean;
             /**
              * Has Seconds
              * @description Bars to the second exist (built from Alpaca's trades: a US stock or ETF, with alpaca in DATA_PROVIDERS); set by /api/symbols, not by the universe file
@@ -7977,6 +8131,8 @@ export interface operations {
                 /** @description Paging: only bars that start before this UTC epoch second (exclusive). Pass the oldest loaded bar's time; a daily date counts as 00:00 UTC. */
                 before?: number | null;
                 transform?: components["schemas"]["Transform"];
+                /** @description Also the extended hours (04:00-20:00 New York): US stocks, 1m to 30m */
+                extended?: boolean;
             };
             header?: never;
             path?: never;
@@ -9854,6 +10010,69 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_quality_api_data_quality_get: {
+        parameters: {
+            query: {
+                symbol: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QualityResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_scoreboard_api_data_quality_scoreboard_get: {
+        parameters: {
+            query: {
+                symbol: string;
+                interval?: "1m" | "5m" | "1h";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScoreboardResponse"];
+                };
             };
             /** @description Validation Error */
             422: {

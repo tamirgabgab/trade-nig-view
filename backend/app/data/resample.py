@@ -56,34 +56,43 @@ def resample(frame: BarFrame, interval: Interval) -> BarFrame:
 
 
 def intraday_block_keys(
-    times: IntArray, sessions: IntArray, seconds: int, offsets: IntArray | None = None
+    times: IntArray,
+    sessions: IntArray,
+    seconds: int,
+    offsets: IntArray | None = None,
+    grid: int | None = None,
 ) -> IntArray:
     """Group id per base bar for ``seconds``-long bars: (session, block since session start).
 
     Blocks count from the session's first bar. With ``offsets`` (seconds since the session's day
     start, ``session_offsets``), that start is snapped back onto the grid of the usual session
     open (the most common first-bar offset), so a session whose opening bars are missing (no
-    trades at 09:30) keeps the 09:30, 09:32, ... grid instead of shifting.
+    trades at 09:30) keeps the 09:30, 09:32, ... grid instead of shifting. ``grid`` fixes that
+    offset instead (the extended hours: the 09:30 open's grid, whatever the first pre-market bar).
     """
     first = session_first_index(sessions)
     anchor = times[first]
     if offsets is not None and len(times):
         opens, counts = np.unique(offsets[np.unique(first)], return_counts=True)  # one per session
-        usual = opens[np.argmax(counts)]
+        usual = opens[np.argmax(counts)] if grid is None else grid
         anchor = anchor - (offsets[first] - usual) % seconds
     block = (times - anchor) // seconds
     return sessions * BLOCKS_PER_SESSION + block
 
 
 def resample_intraday(
-    frame: BarFrame, sessions: IntArray, interval: Interval, offsets: IntArray | None = None
+    frame: BarFrame,
+    sessions: IntArray,
+    interval: Interval,
+    offsets: IntArray | None = None,
+    grid: int | None = None,
 ) -> BarFrame:
     """Aggregate base-interval bars into ``interval`` bars (identity for a base interval)."""
     if not interval.is_intraday:
         raise ValueError(f"No intraday grouping for interval {interval}")
     if interval is interval.base or len(frame) == 0:
         return frame
-    keys = intraday_block_keys(frame.time, sessions, interval.seconds, offsets)
+    keys = intraday_block_keys(frame.time, sessions, interval.seconds, offsets, grid)
     return aggregate(frame, keys)
 
 

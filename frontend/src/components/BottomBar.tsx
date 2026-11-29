@@ -1,3 +1,5 @@
+import { extendedHoursOn } from '../api/bars.ts';
+import { useSymbols } from '../api/market.ts';
 import { RANGE_LABEL, RANGES } from '../chart/visibleRange.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useReplayStore } from '../store/replayStore.ts';
@@ -11,7 +13,7 @@ interface BottomBarProps {
   className?: string | undefined;
 }
 
-/** Bottom bar: visible-range buttons, go-to-date, clock, scale toggles, ADJ, API status. */
+/** Bottom bar: visible-range buttons, go-to-date, clock, scale toggles, ADJ, ETH, API status. */
 export function BottomBar({ className }: BottomBarProps) {
   const range = useChartStore((s) => s.range);
   const selectRange = useChartStore((s) => s.selectRange);
@@ -21,6 +23,12 @@ export function BottomBar({ className }: BottomBarProps) {
   const setAutoScale = useChartStore((s) => s.setAutoScale);
   const adjusted = useChartStore((s) => s.adjusted);
   const setAdjusted = useChartStore((s) => s.setAdjusted);
+  const extended = useChartStore((s) => s.extended);
+  const setExtended = useChartStore((s) => s.setExtended);
+  const symbol = useChartStore((s) => s.symbol);
+  const interval = useChartStore((s) => s.interval);
+  const hasEth = useSymbols().data?.find((s) => s.symbol === symbol)?.hasExtendedHours === true;
+  const ethHere = extendedHoursOn(true, interval, hasEth);
   // Range buttons switch the interval: locked during a bar replay.
   const locked = useReplayStore((s) => s.mode !== 'off');
 
@@ -97,6 +105,23 @@ export function BottomBar({ className }: BottomBarProps) {
         }}
       >
         ADJ
+      </button>
+      <button
+        type="button"
+        className={styles.range}
+        aria-pressed={extended && ethHere}
+        aria-label="Extended trading hours"
+        title={
+          ethHere
+            ? 'Extended trading hours (04:00-20:00 New York); the hours outside the session are shaded'
+            : 'Extended trading hours: US stocks and ETFs, 1m to 30m'
+        }
+        disabled={!ethHere}
+        onClick={() => {
+          setExtended(!extended);
+        }}
+      >
+        ETH
       </button>
       <span className={styles.separator} aria-hidden="true" />
       <HealthBadge />

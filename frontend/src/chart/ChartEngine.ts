@@ -63,7 +63,7 @@ import { spanBetween, type Span } from '../drawings/measure.ts';
 import type { Anchor, DrawingView, Point } from '../drawings/types.ts';
 import { DrawingLayer } from './drawingLayer.ts';
 import { ForecastLayer, type ForecastView } from './forecastLayer.ts';
-import { BackgroundLayer, backgroundRuns } from './backgroundLayer.ts';
+import { BackgroundLayer, backgroundRuns, outsideRuns } from './backgroundLayer.ts';
 import { GapLayer, type GapZone } from './gapLayer.ts';
 import { ReplayLayer } from './replayLayer.ts';
 import { readChartTheme, withAlpha, type ChartTheme } from './theme.ts';
@@ -123,6 +123,8 @@ export interface SetBarsOptions {
   timeZone?: string;
   /** UTC seconds of the first provisional bar (drawn faded), or null when all are final. */
   provisionalFrom?: number | null;
+  /** With the extended hours: each session's regular [open, close]; the bars outside are shaded. */
+  regularHours?: readonly (readonly [number, number])[] | null;
 }
 
 export interface ScaleOptions {
@@ -282,6 +284,8 @@ export class ChartEngine {
   private barTimes: number[] = [];
   /** Index of the first provisional bar (`bars.length` when there is none). */
   private provisionalIndex = 0;
+  /** With the extended hours: the regular sessions; the bars outside them are shaded. */
+  private regularHours: readonly (readonly [number, number])[] | null = null;
   private readonly drawingLayer = new DrawingLayer(
     (anchor) => this.project(anchor),
     () => ({
@@ -295,6 +299,10 @@ export class ChartEngine {
   );
   /** A fractional index's x (bands start and end half a bar outside their bars). */
   private readonly backgroundLayer = new BackgroundLayer((index) =>
+    logicalToX(index, (i) => this.chart.timeScale().logicalToCoordinate(i as Logical)),
+  );
+  /** The extended hours' shading (bars outside the regular sessions), apart from indicators'. */
+  private readonly sessionLayer = new BackgroundLayer((index) =>
     logicalToX(index, (i) => this.chart.timeScale().logicalToCoordinate(i as Logical)),
   );
   private readonly gapLayer = new GapLayer(
@@ -384,6 +392,7 @@ export class ChartEngine {
     });
     this.chart.priceScale(VOLUME_SCALE_ID).applyOptions({ scaleMargins: QUIET_VOLUME_MARGINS });
     this.main = this.createMainSeries(this.chartType);
+    this.main.attachPrimitive(this.sessionLayer);
     this.main.attachPrimitive(this.backgroundLayer);
     this.main.attachPrimitive(this.gapLayer);
     this.main.attachPrimitive(this.tradeLayer);
@@ -416,6 +425,7 @@ export class ChartEngine {
       resetView,
       timeZone = DISPLAY_TIME_ZONE,
       provisionalFrom = null,
+      regularHours = null,
     }: SetBarsOptions,
   ): void {
     const shift = resetView ? 0 : prependedCount(this.bars, bars);
@@ -426,6 +436,8 @@ export class ChartEngine {
     const provisional =
       provisionalFrom === null ? -1 : this.barTimes.findIndex((t) => t >= provisionalFrom);
     this.provisionalIndex = provisional === -1 ? bars.length : provisional;
+    this.regularHours = regularHours;
+    this.renderSessions();
     this.decimals = decimals;
     this.hasVolume = hasVolume;
     this.times = chartTimes(bars, timeZone);
@@ -731,6 +743,7 @@ export class ChartEngine {
     this.recreateMain();
     this.renderCompare();
     this.renderVolume();
+    this.renderSessions();
     // Level lines take their colour from the theme: redraw them (indicator data stays as is).
     for (const entry of this.lines.values()) {
       entry.levels = '';
@@ -831,6 +844,13 @@ export class ChartEngine {
   }
 
   /** Volume bars coloured by candle direction (the colours come from the theme). */
+  private renderSessions(): void {
+    const sessions = this.regularHours;
+    this.sessionLayer.set(
+      sessions === null ? [] : outsideRuns(this.barTimes, sessions, this.theme.textMuted),
+    );
+  }
+
   private renderVolume(): void {
     const alpha = this.display.quietVolume ? QUIET_VOLUME_ALPHA : VOLUME_ALPHA;
     const points = toVolume(
@@ -851,6 +871,7 @@ export class ChartEngine {
     this.markers = null;
     this.chart.removeSeries(this.main);
     this.main = this.createMainSeries(this.chartType);
+    this.main.attachPrimitive(this.sessionLayer);
     this.main.attachPrimitive(this.backgroundLayer);
     this.main.attachPrimitive(this.gapLayer);
     this.main.attachPrimitive(this.tradeLayer);

@@ -24,6 +24,8 @@ interface ChartViewProps {
   hasVolume: boolean;
   /** UTC seconds of the first provisional bar (drawn faded), or null. */
   provisionalFrom?: number | null;
+  /** With the extended hours: each session's regular [open, close]; the rest is shaded. */
+  regularHours?: readonly (readonly [number, number])[] | null;
   /** Identifies the data set (symbol + interval + settings). A new key resets the view. */
   viewKey: string;
   chartType: ChartType;
@@ -61,6 +63,7 @@ export const ChartView = memo(function ChartView({
   decimals,
   hasVolume,
   provisionalFrom = null,
+  regularHours = null,
   viewKey,
   chartType,
   scaleMode,
@@ -125,12 +128,13 @@ export const ChartView = memo(function ChartView({
       hasVolume,
       timeZone,
       provisionalFrom,
+      regularHours,
       resetView: shownKeyRef.current !== viewKey,
     });
     // Mark the data set as shown only once it has bars: the empty placeholder before the first
     // response must not consume the reset, or the chart would open on the oldest bars.
     if (bars.length > 0) shownKeyRef.current = viewKey;
-  }, [bars, decimals, hasVolume, viewKey, timeZone, provisionalFrom]);
+  }, [bars, decimals, hasVolume, viewKey, timeZone, provisionalFrom, regularHours]);
 
   // The engine reads the theme when created; repaint only when it changes.
   useEffect(() => {

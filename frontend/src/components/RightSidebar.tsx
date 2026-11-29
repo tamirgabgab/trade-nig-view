@@ -3,6 +3,7 @@ import {
   Bell,
   BookOpen,
   CalendarRange,
+  Database,
   ChartColumnBig,
   ChartSpline,
   FlaskConical,
@@ -17,6 +18,7 @@ import {
 import { useEffect, useRef } from 'react';
 
 import { useUiStore, type SidebarTab } from '../store/uiStore.ts';
+import { DataQualityPanel } from './DataQualityPanel.tsx';
 import { DataWindow } from './DataWindow.tsx';
 import { GapsPanel } from './GapsPanel.tsx';
 import { ObjectTree } from './ObjectTree.tsx';
@@ -53,6 +55,7 @@ const TABS: { tab: SidebarTab; title: string; icon: typeof List }[] = [
   { tab: 'risk', title: 'Risk', icon: ShieldAlert },
   { tab: 'regime', title: 'Regime', icon: Waves },
   { tab: 'strategy', title: 'Strategy', icon: FlaskConical },
+  { tab: 'quality', title: 'Data quality', icon: Database },
 ];
 
 /**
@@ -124,6 +127,7 @@ export function RightSidebar({ className }: RightSidebarProps) {
             {panel.shown === 'risk' && <RiskPanel />}
             {panel.shown === 'regime' && <RegimePanel />}
             {panel.shown === 'strategy' && <StrategyPanel />}
+            {panel.shown === 'quality' && <DataQualityPanel />}
           </div>
           {panel.shown === 'watchlist' && <SymbolCard />}
         </section>

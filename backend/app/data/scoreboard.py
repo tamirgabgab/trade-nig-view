@@ -20,14 +20,6 @@ from datetime import UTC, datetime, timedelta
 
 import numpy as np
 
-from app.config import get_settings
-from app.data.bar_service import BarService
-from app.data.cache.bar_cache import BarCache
-from app.data.providers.yahoo import INTRADAY_MAX_DAYS, YahooProvider
-from app.data.universe import Universe
-from app.data.validate import validate_bars
-from app.errors import DataUnavailableError
-from app.main import build_providers
 from app.models.bars import BarFrame, Interval
 
 
@@ -71,6 +63,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     if not args:
         print("Usage: scoreboard SYMBOL [1m|5m|1h]")
         return 2
+    # Imported here: app.main imports the API, whose data-quality route imports compare().
+    from app.config import get_settings  # noqa: PLC0415
+    from app.data.bar_service import BarService  # noqa: PLC0415
+    from app.data.cache.bar_cache import BarCache  # noqa: PLC0415
+    from app.data.providers.yahoo import INTRADAY_MAX_DAYS, YahooProvider  # noqa: PLC0415
+    from app.data.universe import Universe  # noqa: PLC0415
+    from app.data.validate import validate_bars  # noqa: PLC0415
+    from app.errors import DataUnavailableError  # noqa: PLC0415
+    from app.main import build_providers  # noqa: PLC0415
+
     base = Interval(args[1]) if len(args) > 1 else Interval.MIN1
     settings = get_settings()
     universe = Universe.load(settings.universe_file)

@@ -544,6 +544,18 @@
               "$ref": "#/components/schemas/Transform",
               "default": "none"
             }
+          },
+          {
+            "name": "extended",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Also the extended hours (04:00-20:00 New York): US stocks, 1m to 30m",
+              "default": false,
+              "title": "Extended"
+            },
+            "description": "Also the extended hours (04:00-20:00 New York): US stocks, 1m to 30m"
           }
         ],
         "responses": {
@@ -3348,6 +3360,111 @@
         }
       }
     },
+    "/api/data-quality": {
+      "get": {
+        "tags": [
+          "data quality"
+        ],
+        "summary": "Get Quality",
+        "description": "Every cached series of ``symbol``: source, span, bars, freshness and depth.",
+        "operationId": "get_quality_api_data_quality_get",
+        "parameters": [
+          {
+            "name": "symbol",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 20,
+              "title": "Symbol"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QualityResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/data-quality/scoreboard": {
+      "get": {
+        "tags": [
+          "data quality"
+        ],
+        "summary": "Get Scoreboard",
+        "description": "The symbol's Alpaca series against Yahoo's bars of the days both have.",
+        "operationId": "get_scoreboard_api_data_quality_scoreboard_get",
+        "parameters": [
+          {
+            "name": "symbol",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 20,
+              "title": "Symbol"
+            }
+          },
+          {
+            "name": "interval",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "1m",
+                "5m",
+                "1h"
+              ],
+              "type": "string",
+              "default": "1m",
+              "title": "Interval"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScoreboardResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/ideas/propose": {
       "post": {
         "tags": [
@@ -4406,6 +4523,31 @@
             "title": "Provider Window Days",
             "description": "Intraday only: days of this interval the provider keeps; older bars exist only where the local cache collected them"
           },
+          "regular_hours": {
+            "anyOf": [
+              {
+                "items": {
+                  "prefixItems": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "integer"
+                    }
+                  ],
+                  "type": "array",
+                  "maxItems": 2,
+                  "minItems": 2
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Regular Hours",
+            "description": "With extended=true: (open, close) in UTC epoch seconds of each session's regular hours, so the chart shades the bars outside them; else null"
+          },
           "provisional_from": {
             "anyOf": [
               {
@@ -4439,6 +4581,7 @@
           "warnings",
           "history_start",
           "provider_window_days",
+          "regular_hours",
           "provisional_from",
           "bars"
         ],
@@ -4811,6 +4954,12 @@
           "transform": {
             "$ref": "#/components/schemas/Transform",
             "default": "none"
+          },
+          "extended": {
+            "type": "boolean",
+            "title": "Extended",
+            "description": "On the extended-hours bars (US stocks and ETFs, 1m to 30m), like the chart",
+            "default": false
           }
         },
         "type": "object",
@@ -11133,6 +11282,27 @@
         ],
         "title": "PythonStrategy"
       },
+      "QualityResponse": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "series": {
+            "items": {
+              "$ref": "#/components/schemas/SeriesQuality"
+            },
+            "type": "array",
+            "title": "Series"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "series"
+        ],
+        "title": "QualityResponse"
+      },
       "QuoteOut": {
         "properties": {
           "symbol": {
@@ -13235,6 +13405,90 @@
         ],
         "title": "ScheduleRow"
       },
+      "ScoreboardResponse": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "interval": {
+            "type": "string",
+            "title": "Interval"
+          },
+          "common": {
+            "type": "integer",
+            "title": "Common",
+            "description": "Bars both have on the span they share"
+          },
+          "only_alpaca": {
+            "type": "integer",
+            "title": "Only Alpaca"
+          },
+          "only_yahoo": {
+            "type": "integer",
+            "title": "Only Yahoo"
+          },
+          "close_bp_median": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Close Bp Median",
+            "description": "|close difference| in basis points"
+          },
+          "close_bp_p99": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Close Bp P99"
+          },
+          "close_bp_max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Close Bp Max"
+          },
+          "volume_ratio_median": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volume Ratio Median",
+            "description": "Alpaca's volume over Yahoo's"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "interval",
+          "common",
+          "only_alpaca",
+          "only_yahoo",
+          "close_bp_median",
+          "close_bp_p99",
+          "close_bp_max",
+          "volume_ratio_median"
+        ],
+        "title": "ScoreboardResponse"
+      },
       "SequenceOut": {
         "properties": {
           "total_return_pct": {
@@ -13268,6 +13522,102 @@
         ],
         "title": "SequenceOut",
         "description": "A path's sequence measures (``app.data.synthetic_shuffle.Measures``), in %."
+      },
+      "SeriesQuality": {
+        "properties": {
+          "series": {
+            "type": "string",
+            "title": "Series",
+            "description": "Base interval of the cached series; '+ext' with extended hours"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "description": "Provider that filled it: 'alpaca' (SIP), 'yahoo', ..."
+          },
+          "bars": {
+            "type": "integer",
+            "title": "Bars"
+          },
+          "first": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First",
+            "description": "UTC epoch seconds of the oldest bar"
+          },
+          "last": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last",
+            "description": "UTC epoch seconds of the newest bar"
+          },
+          "covered_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Covered From",
+            "description": "First date asked from the provider"
+          },
+          "covered_to": {
+            "type": "string",
+            "format": "date",
+            "title": "Covered To",
+            "description": "Last date asked from the provider"
+          },
+          "fetched_at": {
+            "type": "integer",
+            "title": "Fetched At",
+            "description": "UTC epoch seconds of the last refresh"
+          },
+          "stale": {
+            "type": "boolean",
+            "title": "Stale",
+            "description": "Older than its refresh interval"
+          },
+          "window_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Window Days",
+            "description": "Days the provider keeps (Yahoo's minutes)"
+          },
+          "more_on_scroll": {
+            "type": "boolean",
+            "title": "More On Scroll",
+            "description": "Older bars download as the chart scrolls back"
+          }
+        },
+        "type": "object",
+        "required": [
+          "series",
+          "source",
+          "bars",
+          "first",
+          "last",
+          "covered_from",
+          "covered_to",
+          "fetched_at",
+          "stale",
+          "window_days",
+          "more_on_scroll"
+        ],
+        "title": "SeriesQuality"
       },
       "ShuffleDefinition": {
         "properties": {
@@ -14879,6 +15229,12 @@
             ],
             "title": "Friday Hours",
             "description": "Local 'HH:MM-HH:MM' Friday session when it differs"
+          },
+          "has_extended_hours": {
+            "type": "boolean",
+            "title": "Has Extended Hours",
+            "description": "Bars of the extended hours exist (a US stock or ETF, 1m to 30m); set by /api/symbols",
+            "default": false
           },
           "has_seconds": {
             "type": "boolean",

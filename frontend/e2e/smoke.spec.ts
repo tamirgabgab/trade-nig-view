@@ -53,13 +53,13 @@ test('symbol search, interval and log scale end to end', async ({ page }) => {
 test('range buttons switch interval and chart types redraw', async ({ page }) => {
   await expect(legend(page)).toContainText('Apple Inc. · 1D · NASDAQ');
 
-  await page.getByRole('button', { name: '5 days' }).click();
+  await page.getByRole('button', { name: '5 days', exact: true }).click();
   await expect(legend(page)).toContainText('Apple Inc. · 5m · NASDAQ');
-  await expect(page.getByRole('button', { name: '5 days' })).toHaveAttribute(
+  await expect(page.getByRole('button', { name: '5 days', exact: true })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
-  await page.getByRole('button', { name: '1 year' }).click();
+  await page.getByRole('button', { name: '1 year', exact: true }).click();
   await expect(legend(page)).toContainText('Apple Inc. · 1D · NASDAQ');
   // The long ranges keep their daily, weekly and monthly bars.
   for (const [range, interval] of [
@@ -67,11 +67,14 @@ test('range buttons switch interval and chart types redraw', async ({ page }) =>
     ['5 years', '1W'],
     ['All data', '1M'],
   ] as const) {
-    await page.getByRole('button', { name: range }).click();
+    await page.getByRole('button', { name: range, exact: true }).click();
     await expect(legend(page)).toContainText(`Apple Inc. · ${interval} · NASDAQ`);
-    await expect(page.getByRole('button', { name: range })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: range, exact: true })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
   }
-  await page.getByRole('button', { name: '1 year' }).click();
+  await page.getByRole('button', { name: '1 year', exact: true }).click();
   await expect(legend(page)).toContainText('Apple Inc. · 1D · NASDAQ');
 
   const heikin = page.waitForRequest((r) => r.url().includes('transform=heikin_ashi'));

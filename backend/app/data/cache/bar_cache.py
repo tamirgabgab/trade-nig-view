@@ -86,6 +86,19 @@ class BarCache:
             return None
         return Coverage(int(row[0]), int(row[1]), float(row[2]), str(row[3]))
 
+    def stats(self, symbol: str, interval: str) -> tuple[int, int | None, int | None]:
+        """(bars, first, last) of a cached series without reading it (the data-quality tab)."""
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT COUNT(*), MIN(ts), MAX(ts) FROM bars WHERE symbol = ? AND interval = ?",
+                (symbol, interval),
+            ).fetchone()
+        return (
+            int(row[0]),
+            (None if row[1] is None else int(row[1])),
+            (None if row[2] is None else int(row[2])),
+        )
+
     def read(self, symbol: str, interval: str) -> BarFrame:
         with self._connect() as conn:
             rows = conn.execute(
