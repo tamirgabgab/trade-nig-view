@@ -445,8 +445,7 @@ export function ChartArea({ className }: ChartAreaProps) {
   // practises (B6): the strategy shows only once the practice ends.
   const signals = useChartSignals().result.data;
   const practising = usePracticeStore((s) => s.session !== null);
-  const practiceQuery = usePracticeQuery();
-  const practice = usePractice(practising ? practiceQuery : null).data;
+  const practice = usePractice(usePracticeQuery()).data; // null query: no practice
   useEffect(() => {
     signalMarksRef.current =
       signals === undefined || practising
