@@ -8,8 +8,8 @@
     are fitted on (2026-11-24: three-minute windows on each tape, AAPL's whole session, timed, an
     hour of SPY and of BRK.B; an hour of each on 2026-11-25), an hour of each on 2026-11-23 that only
     checks them, and whether trades take adjustment=split. A2b: SIP quotes of the same windows
-    (read by 'uv run python -m app.data.quote_rules'), each with the quote in force at its start,
-    and three minutes of 2016 for the depth. A window saved whole is not downloaded again.
+    (read by 'uv run python -m app.data.quote_rules'), each with the quotes before it, and three
+    minutes of 2016 for the depth. A window saved whole is not downloaded again.
 .EXAMPLE
     .\scripts\record-alpaca.ps1
 #>
@@ -71,7 +71,8 @@ foreach ($name in $saved.Keys) {
 Write-Host "Saved $($saved.Count) responses to $dir (not in git)."
 
 # One window of SIP trades or quotes ($What), every page saved as it comes: a window holds tens of
-# thousands of rows. Quotes also save the quote in force at the window's start (_prev.json).
+# thousands of rows. Quotes also save the 1,000 quotes before the window (_prev.json): the latest
+# quote of each exchange, to rebuild the best bid and ask at the window's start.
 function Save-Pages([string]$What, [string]$Symbol, [string]$Day, [string]$Label, [string]$From, [string]$To) {
     $name = "${What}_${Symbol}_${Day}_${Label}"
     $done = Join-Path $dir "$name.done"  # written once every page is saved; holds the window's bounds
@@ -81,10 +82,10 @@ function Save-Pages([string]$What, [string]$Symbol, [string]$Day, [string]$Label
     $clock = [Diagnostics.Stopwatch]::StartNew()
     if ($What -eq 'quotes') {
         $before = [DateTimeOffset]::Parse($start, $Inv).AddMilliseconds(-1).UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", $Inv)
-        $res = Invoke-AlpacaData "/v2/stocks/$Symbol/quotes?feed=sip&limit=1&sort=desc&start=${Day}T00:00:00Z&end=$before"
+        $res = Invoke-AlpacaData "/v2/stocks/$Symbol/quotes?feed=sip&limit=1000&sort=desc&start=${Day}T00:00:00Z&end=$before"
         Assert-NoAlpacaKeys $res.Content
         if ($res.Code -eq 200 -and $res.Json) { [IO.File]::WriteAllText((Join-Path $dir "${name}_prev.json"), [string]$res.Content) }
-        else { Write-Host "$name, the quote before the window: HTTP $($res.Code) $($res.Error)" }
+        else { Write-Host "$name, the quotes before the window: HTTP $($res.Code) $($res.Error)" }
     }
     $base = "/v2/stocks/$Symbol/${What}?feed=sip&limit=10000&start=$start&end=$end"
     $token = ''
@@ -126,8 +127,9 @@ foreach ($symbol in 'AAPL', 'SPY', 'BRK.B') { Save-Pages 'trades' $symbol '2026-
 foreach ($symbol in 'AAPL', 'SPY', 'BRK.B') { Save-Pages 'trades' $symbol '2026-11-23' 'confirm' '15:00:00' '15:59:59.999' }
 
 # ---- A2b: quotes, to measure what a SIP quote row is before the spread is built (quote_rules) ----
-# The windows whose trades are saved above, so each quote can be checked against the trades of its
-# time, smallest first; then three minutes of 2016 for the depth of the history.
+# The three-minute windows whose trades are saved above, so each quote can be checked against the
+# trades of its time; then three minutes of 2016 for the depth of the history. Longer windows come
+# once these show how many quotes a minute holds.
 foreach ($symbol in 'AAPL', 'SPY', 'BRK.B') {
     Save-Pages 'quotes' $symbol '2026-11-24' 'open' '14:30:00' '14:32:59.999'
     Save-Pages 'quotes' $symbol '2026-11-24' 'mid' '17:00:00' '17:02:59.999'
@@ -135,7 +137,6 @@ foreach ($symbol in 'AAPL', 'SPY', 'BRK.B') {
 }
 Save-Pages 'quotes' 'AAPL' '2026-11-27' 'halfclose' '17:58:00' '18:00:59.999'
 Save-Pages 'quotes' 'AAPL' '2016-01-05' 'old' '15:00:00' '15:02:59.999'
-foreach ($symbol in 'BRK.B', 'AAPL', 'SPY') { Save-Pages 'quotes' $symbol '2026-11-23' 'confirm' '15:00:00' '15:59:59.999' }
 
 # Alpaca's own lists of trade and quote conditions, if the data host serves them.
 foreach ($kind in 'trade', 'quote') {

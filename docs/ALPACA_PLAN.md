@@ -204,7 +204,7 @@ A2b (2026-11-29):** the spread in a separate pane under the chart (the time-weig
 bps), off by default and turned on by a button, so the first load stays as fast; A2b measures the spread and builds
 its table by time of day, and **A4b** connects it to the backtester (A2b leaves `app/backtest` alone: Day's costs
 change results, and Review 3 has open findings there); **measure first**, as in A2a: `record-alpaca.ps1` saves the
-quotes of the windows whose trades are recorded and `app.data.quote_rules` reports what a quote row is (the NBBO or one
+quotes of the three-minute windows whose trades are recorded (with the 1,000 quotes before each) and `app.data.quote_rules` reports what a quote row is (the NBBO or one
 exchange's quote, the `bx != ax` share and a rebuilt NBBO), its conditions, crossed time, the trades within a cent of
 the bid and ask, the spread by time of day and the download per half hour. The days, symbols, depth and intervals of
 the line wait for those numbers.

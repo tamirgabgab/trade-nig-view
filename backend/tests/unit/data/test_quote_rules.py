@@ -34,7 +34,7 @@ def _record(
     folder: Path,
     quotes: list[dict[str, Any]],
     trades: list[dict[str, Any]],
-    prev: dict[str, Any] | None = None,
+    prev: list[dict[str, Any]] | None = None,
     bounds: str = BOUNDS,
 ) -> None:
     half = len(quotes) // 2  # two pages: the report joins them
@@ -42,8 +42,9 @@ def _record(
         body = {"quotes": page, "symbol": "AAPL", "next_page_token": None}
         (folder / f"quotes_{NAME}_p{n}.json").write_text(json.dumps(body), "utf-8")
     (folder / f"quotes_{NAME}.done").write_text(bounds, "utf-8")
-    if prev:
-        (folder / f"quotes_{NAME}_prev.json").write_text(json.dumps({"quotes": [prev]}), "utf-8")
+    if prev:  # newest first, as the recorder asks them (sort=desc)
+        body = {"quotes": prev[::-1]}
+        (folder / f"quotes_{NAME}_prev.json").write_text(json.dumps(body), "utf-8")
     (folder / f"trades_{NAME}_p1.json").write_text(json.dumps({"trades": trades}), "utf-8")
     (folder / f"trades_{NAME}.done").write_text("", "utf-8")
 
@@ -65,7 +66,7 @@ def test_the_spread_is_weighted_by_the_time_each_quote_holds(tmp_path: Path) -> 
         tmp_path,
         [_quote(T0 + NS, "Q", 99.98, "Q", 100.02)],
         [],
-        prev=_quote(T0 - 5 * NS, "Q", 99.99, "Q", 100.01),
+        prev=[_quote(T0 - 5 * NS, "Q", 99.99, "Q", 100.01)],
         bounds="2026-11-24T15:00:00Z 2026-11-24T15:00:02.999Z",
     )
     [w] = windows(tmp_path)
@@ -81,7 +82,7 @@ def test_the_part_after_the_close_is_left_out(tmp_path: Path) -> None:
         tmp_path,
         [_quote(after, "Q", 99.50, "Q", 100.50)],
         [],
-        prev=_quote(after - 60 * NS, "Q", 99.99, "Q", 100.01),
+        prev=[_quote(after - 60 * NS, "Q", 99.99, "Q", 100.01)],
         bounds="2026-11-24T20:59:30Z 2026-11-24T21:00:29.999Z",
     )
     [w] = windows(tmp_path)
@@ -100,6 +101,18 @@ def test_a_rebuilt_nbbo_is_the_best_of_the_latest_quote_of_each_exchange() -> No
     bid, ask = rebuilt(Quotes.from_rows(rows))
     np.testing.assert_allclose(bid, [10.00, 10.01, 10.01, 9.99])
     np.testing.assert_allclose(ask, [10.04, 10.03, 10.02, 10.02])
+
+
+def test_the_rebuilt_book_starts_from_the_quotes_before_the_window(tmp_path: Path) -> None:
+    # P and Q quoted before the window, Z inside it: the best bid is P's, the best ask Q's.
+    prev = [_quote(T0 - 2 * NS, "P", 99.99, "P", 100.03), _quote(T0 - NS, "Q", 99.97, "Q", 100.01)]
+    _record(tmp_path, [_quote(T0 + NS, "Z", 99.98, "Z", 100.02)] * 2, [], prev=prev)
+    [w] = windows(tmp_path)
+    assert w.before == 2
+    bid, ask = rebuilt(w.quotes)
+    np.testing.assert_allclose(bid, [99.99, 99.99, 99.99, 99.99])
+    np.testing.assert_allclose(ask, [100.03, 100.01, 100.01, 100.01])
+    assert measure(w, bid, ask).spread == pytest.approx(2.0)  # from the window's start
 
 
 def test_rows_naming_two_exchanges_are_read_as_the_nbbo_itself(

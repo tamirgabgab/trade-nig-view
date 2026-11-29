@@ -3,7 +3,7 @@
 ``uv run python -m app.data.quote_rules`` reads what ``scripts/record-alpaca.ps1`` saved in
 ``data/alpaca-recordings/`` (the user's machine only): pages of quotes
 (``quotes_<SYMBOL>_<day>_<label>_p<n>.json``, rows ``t, bx, bp, bs, ax, ap, as, c, z``), the
-quote in force before each window (``..._prev.json``), the window's bounds (its ``.done``
+1,000 quotes before each window (``..._prev.json``), the window's bounds (its ``.done``
 marker), Alpaca's names of the quote conditions (``meta_conditions_quote_<tape>.json``) and A2a's
 trades of the same windows. Alpaca's documentation cannot be read from the cloud session, and its
 SDK only calls a row a "Level 1 ask/bid pair" with the exchange of each side.
@@ -13,7 +13,8 @@ is over the regular-hours part of a window. Two readings of the rows are measure
 
 * **as is:** each row is the national best bid and offer (NBBO);
 * **rebuilt:** each row is one exchange's quote, and the NBBO is the highest bid and the lowest
-  ask among the latest quote of every exchange (a zero price is no quote on that side).
+  ask among the latest quote of every exchange (a zero price is no quote on that side); the book
+  starts from the quotes before the window, so an exchange silent through them joins late.
 
 An exchange's own quote names that exchange on both sides, so the share of rows with
 ``bx != ax`` picks the reading: as is from ``NBBO_SHARE`` of the rows up, rebuilt below. The pass
@@ -124,9 +125,9 @@ class Window:
     name: str
     lo_ns: int  # the regular-hours part of the window: [lo, hi)
     hi_ns: int
-    quotes: Quotes  # the quote in force at the window's start first, when it was recorded
+    quotes: Quotes  # the quotes recorded before the window first
     pages: int
-    prev: bool
+    before: int  # how many of them
     trade_ns: IntArray  # A2a's trades of the window that set the price, in [lo, hi)
     trade_price: FloatArray
 
@@ -194,7 +195,9 @@ def windows(folder: Path = RECORDINGS) -> list[Window]:
             continue
         prev = folder / f"quotes_{name}_prev.json"
         recorded: list[dict[str, Any]] = _load(prev).get("quotes") or [] if prev.exists() else []
-        before = [r for r in recorded if _ns(str(r["t"])) < start]
+        before = sorted(
+            (r for r in recorded if _ns(str(r["t"])) < start), key=lambda r: _ns(r["t"])
+        )
         parts = [Quotes.from_rows(before)]
         for path in sorted(pages, key=_page):  # one page of rows at a time: an hour is many pages
             rows: list[dict[str, Any]] = _load(path).get("quotes") or []
@@ -203,7 +206,7 @@ def windows(folder: Path = RECORDINGS) -> list[Window]:
             parts.append(Quotes.from_rows(rows))
         trade_ns, trade_price = _trades(folder, name, lo, hi)
         quotes = Quotes.concat(parts)
-        out.append(Window(name, lo, hi, quotes, len(pages), bool(before), trade_ns, trade_price))
+        out.append(Window(name, lo, hi, quotes, len(pages), len(before), trade_ns, trade_price))
     print("quote fields seen:", dict(fields))
     return out
 
@@ -287,8 +290,8 @@ def _print_window(w: Window, readings: dict[str, Measure]) -> None:
     print(
         f"\n{w.name}: {len(q.time_ns):,} rows on {w.pages} pages, {per_minute:,.0f} a regular"
         f" minute (a half hour: ~{pages} pages, ~{pages / (CALLS_PER_MINUTE / 60):.0f} s at"
-        f" {CALLS_PER_MINUTE} calls a minute); quote before the window:"
-        f" {'yes' if w.prev else 'no'}; rows naming two exchanges: {_share(two, named):.1%}"
+        f" {CALLS_PER_MINUTE} calls a minute, at least); quotes before the window: {w.before:,};"
+        f" rows naming two exchanges: {_share(two, named):.1%}"
     )
     for reading, m in readings.items():
         print(
