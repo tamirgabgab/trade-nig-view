@@ -166,6 +166,13 @@ def by_year(
     ]
 
 
+def last_days(days: IntArray, daily: IntArray) -> IntArray:
+    """The last day of each longer bar from its first ``days``: the last of the ``daily`` days it
+    aggregates, the one before the next bar's first. A year or month row counts a week where it
+    closes: the week of Mon 2024-12-30 closes on Fri 2025-01-03, in 2025 (V1a-11)."""
+    return np.append(daily[np.searchsorted(daily, days[1:]) - 1], daily[-1])
+
+
 def by_month(
     days: IntArray, equity: FloatArray, hold: FloatArray, capital: float
 ) -> list[MonthRow]:

@@ -18,14 +18,21 @@ from pydantic import BaseModel, Field, model_validator
 
 from app.api import trials as tr
 from app.api.deps import get_bar_service, get_python_strategies, get_trials
-from app.api.strategies import Evaluated, SignalsRequest, Times, bar_index, bar_times, evaluate
+from app.api.strategies import (
+    Evaluated,
+    SignalsRequest,
+    Times,
+    bar_index,
+    bar_times,
+    evaluate,
+    row_days,
+)
 from app.backtest.engine import Settings, Trade
 from app.backtest.metrics import Metrics, TradeStats, trade_stats
 from app.backtest.profiles import TraderProfile
 from app.backtest.python_loader import PythonStrategies
 from app.backtest.research import MonthRow, by_month
 from app.backtest.runs import DEFAULT_COST_PCT, Traded, hold, start_of, trade
-from app.backtest.signals import bar_days
 from app.backtest.strategy import Strategy
 from app.data.bar_service import BarService
 from app.models.bars import FloatArray, Interval
@@ -285,7 +292,10 @@ def backtest(
             short=trade_stats([t for t in result.trades if t.side == -1]),
         ),
         months=by_month(
-            bar_days(frame, ev.interval)[start:], result.equity, hold_equity, settings.capital
+            row_days(ev, body.until, service)[start : len(frame)],
+            result.equity,
+            hold_equity,
+            settings.capital,
         ),
         trades=trades_out(result.trades, times),
         time=times[start:],

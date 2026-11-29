@@ -88,6 +88,23 @@ def test_years_from_the_previous_years_last_close() -> None:
     assert [r.strategy for r in ruined] == [-1.0, None, None]  # nothing left to return on
 
 
+def test_a_week_counts_in_the_year_it_closes() -> None:
+    """V1a-11: a weekly bar starts on its first trading day, a year or month row counts its last."""
+    daily = _days(
+        date(2020, 12, 28), date(2020, 12, 31),  # Fri 2021-01-01 a holiday: closes in 2020
+        date(2021, 1, 4),
+        date(2024, 12, 30), date(2025, 1, 3),  # Wed 2025-01-01 a holiday: closes in 2025
+        date(2025, 1, 6), date(2025, 1, 7),
+    )  # fmt: skip
+    weeks = _days(date(2020, 12, 28), date(2021, 1, 4), date(2024, 12, 30), date(2025, 1, 6))
+    last = rs.last_days(weeks, daily)
+    np.testing.assert_array_equal(
+        last, _days(date(2020, 12, 31), date(2021, 1, 4), date(2025, 1, 3), date(2025, 1, 7))
+    )
+    rows = rs.by_year(last, np.array([110.0, 121, 133.1, 146.41]), np.ones(4), [], capital=100)
+    assert [r.year for r in rows] == [2020, 2021, 2025]  # not 2024: that week closed in 2025
+
+
 def test_months_from_the_previous_months_last_close() -> None:
     days = _days(
         date(2020, 1, 30), date(2020, 1, 31), date(2020, 2, 3), date(2020, 3, 31), date(2020, 4, 1)

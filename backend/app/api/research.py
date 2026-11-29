@@ -33,6 +33,7 @@ from app.api.strategies import (
     HISTORY_LIMIT,
     Evaluated,
     evaluate,
+    row_days,
     signals_of,
 )
 from app.assistant.claude import ERRORS, ClaudeChoice, Tally, Turn, Usage, call, text_of
@@ -40,7 +41,7 @@ from app.backtest import research as rs
 from app.backtest.engine import Settings
 from app.backtest.python_loader import PythonStrategies
 from app.backtest.runs import DEFAULT_COST_PCT, Traded, fills_of, hold, start_of, trade
-from app.backtest.signals import IndicatorSource, bar_days
+from app.backtest.signals import IndicatorSource
 from app.backtest.sizing import har_volatility
 from app.backtest.strategy import Strategy
 from app.data.bar_service import BarService
@@ -235,7 +236,7 @@ def run_research(
         strategy=main.metrics,
         buy_and_hold=held,
         years=rs.by_year(
-            bar_days(frame, ev.interval)[start:],
+            row_days(ev, body.until, service)[start:],
             main.result.equity,
             held_equity,
             [t.entry_index - start for t in trades],

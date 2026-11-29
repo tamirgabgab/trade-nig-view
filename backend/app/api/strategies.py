@@ -19,12 +19,13 @@ from app.api.deps import get_bar_service, get_python_strategies, get_strategies
 from app.backtest.examples import EXAMPLES
 from app.backtest.profiles import PROFILES, TraderProfile
 from app.backtest.python_loader import MODULE, PythonStrategies, python_signals
-from app.backtest.signals import IndicatorSource, Signals, rule_signals
+from app.backtest.research import last_days
+from app.backtest.signals import IndicatorSource, Signals, bar_days, rule_signals
 from app.backtest.strategy import PythonStrategy, RulesStrategy, Strategy
 from app.data.bar_service import BarService, BarsResult
 from app.errors import ChartLabError
 from app.indicators.registry import ParamValue
-from app.models.bars import IntArray, Interval, ts_to_iso_dates
+from app.models.bars import SECONDS_PER_DAY, IntArray, Interval, ts_to_iso_dates
 from app.models.layouts import DocumentName
 from app.storage.documents import SCHEMA_VERSION, Document, DocumentStore
 
@@ -286,6 +287,16 @@ def source_of(
     return result, IndicatorSource(
         result.frame, interval, lambda iv: bars(iv).frame, context, result.symbol
     )
+
+
+def row_days(ev: Evaluated, until: date | None, service: BarService) -> IntArray:
+    """The day of each decision bar a year or month row counts it in: ``bar_days``, but a week's
+    last trading day (its daily bars, V1a-11); a month's first and last days share a month."""
+    days = bar_days(ev.bars.frame, ev.interval)
+    if ev.interval is not Interval.W1:
+        return days
+    daily = service.get_bars(ev.bars.symbol.symbol, Interval.D1, until=until, limit=HISTORY_LIMIT)
+    return last_days(days, daily.frame.time // SECONDS_PER_DAY)
 
 
 def evaluate(body: SignalsRequest, service: BarService, files: PythonStrategies) -> Evaluated:
