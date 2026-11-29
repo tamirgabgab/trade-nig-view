@@ -150,3 +150,19 @@ def test_the_rule_search_recovers_a_known_rule() -> None:
     }  # fmt: skip
     learned = fit([Window("AAPL_2026-11-24_open", tr, minutes)])
     assert learned == truth
+
+
+def test_an_updated_trade_carries_its_update_as_one_more_condition() -> None:
+    rows = [
+        {"t": f"{np.datetime64(T0, 'ns')}Z", "p": 100.0, "s": 10, "z": "C", "c": ["@"]},
+        {"t": f"{np.datetime64(T0 + 1, 'ns')}Z", "p": 150.0, "s": 99, "z": "C", "c": ["@"],
+         "u": "canceled"},
+    ]  # fmt: skip
+    tr = Trades.from_rows(rows)
+    assert tr.combos == (("C", ("@",)), ("C", ("@", "u=canceled")))
+    cancelled: dict[tuple[str, str], Rule] = {**RULES, ("C", "u=canceled"): (False, False)}
+    bars = bars_from_trades([tr], 1, cancelled)
+    assert (bars.high[0], bars.volume[0]) == (100.0, 10.0)
+    # Unknown to the rules, the update is UNSEEN: out of the price, in the volume.
+    bars = bars_from_trades([tr], 1, RULES)
+    assert (bars.high[0], bars.volume[0]) == (100.0, 109.0)
