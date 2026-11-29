@@ -75,6 +75,8 @@ export function PracticeControls() {
   };
   const last = result?.trades.at(-1);
   const total = result === undefined ? null : (result.equity.at(-1) ?? capital) / capital - 1;
+  // A buy while long (a sell while short) would change nothing: not even its stop.
+  const holding = result?.open_at_end === true ? last?.side : undefined;
 
   return (
     <>
@@ -83,6 +85,9 @@ export function PracticeControls() {
           key={action}
           type="button"
           className={styles.action}
+          disabled={
+            (action === 'buy' && holding === 'long') || (action === 'sell' && holding === 'short')
+          }
           onClick={() => {
             order(cursor, action);
           }}
@@ -109,7 +114,17 @@ export function PracticeControls() {
           ? ''
           : `You ${formatFraction(total)}${result?.open_at_end === true && last !== undefined ? `, ${last.side}` : ', flat'}`}
       </span>
-      <button type="button" className={styles.action} onClick={end}>
+      <button
+        type="button"
+        className={styles.action}
+        disabled={query === null}
+        title={
+          query === null
+            ? 'Step forward a bar first (and keep a strategy in the Strategy tab: the comparison)'
+            : 'Compare with the strategy and buy-and-hold, and keep the practice'
+        }
+        onClick={end}
+      >
         End practice
       </button>
       {error !== null && (

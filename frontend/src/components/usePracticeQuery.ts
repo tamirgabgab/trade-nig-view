@@ -14,7 +14,10 @@ export function usePracticeQuery(): PracticeQuery | null {
   );
   const strategy = useStrategyStore((s) => s.current?.strategy);
   const settings = useStrategyStore((s) => s.settings);
-  if (session === null || cursor === null || strategy === undefined) return null;
+  // A practice needs two bars: an order on its first one fills at the next.
+  if (session === null || cursor === null || cursor === session.start || strategy === undefined) {
+    return null;
+  }
   return {
     symbol: session.symbol,
     interval: session.interval,

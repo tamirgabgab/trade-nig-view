@@ -22,6 +22,8 @@ interface PracticeState {
   setStop: (pct: number | null) => void;
   /** The practice is over: show this one compared. */
   show: (query: PracticeQuery | null) => void;
+  /** Drop the practice running (its replay ended): the one shown stays. */
+  cancel: () => void;
 }
 
 /**
@@ -46,5 +48,8 @@ export const usePracticeStore = create<PracticeState>()((set) => ({
   },
   show: (shown) => {
     set({ session: null, orders: [], shown });
+  },
+  cancel: () => {
+    set({ session: null, orders: [] });
   },
 }));

@@ -2,6 +2,7 @@ import { ChevronLast, Pause, Play, Shuffle, StepForward, X } from 'lucide-react'
 import { useMemo } from 'react';
 
 import type { Bar } from '../api/bars.ts';
+import { usePracticeStore } from '../store/practiceStore.ts';
 import { REPLAY_SPEEDS, useReplayStore, type ReplaySpeed } from '../store/replayStore.ts';
 import { dayEnds } from './calendar.ts';
 import { DatePicker } from './DatePicker.tsx';
@@ -31,6 +32,8 @@ export function ReplayBar({
   onStep: () => void;
 }) {
   const replay = useReplayStore();
+  // A practice only moves forward: no jump to another bar while it runs (B6).
+  const practising = usePracticeStore((s) => s.session !== null);
   const zone = useDisplayTimeZone();
   // Each day with bars, as the chart shows it, and the index of its last bar (in date order).
   const ends = useMemo(() => dayEnds(bars, zone), [bars, zone]);
@@ -85,32 +88,36 @@ export function ReplayBar({
           <span className={styles.separator} aria-hidden="true" />
         </>
       )}
-      <DatePicker
-        label="Start date"
-        days={days}
-        value={cursor === undefined ? undefined : localDate(cursor.time, zone)}
-        onPick={(day) => {
-          const index = ends.get(day);
-          if (index !== undefined) startAt(index);
-        }}
-      />
-      <IconButton
-        label="Go to the last bar"
-        icon={<ChevronLast size={ICON} />}
-        tooltipSide="top"
-        onClick={() => {
-          startAt(bars.length - 1);
-        }}
-      />
-      <IconButton
-        label="Start at a random bar"
-        icon={<Shuffle size={ICON} />}
-        tooltipSide="top"
-        onClick={() => {
-          const span = Math.max(bars.length - 2 * RANDOM_MARGIN, 1);
-          startAt(Math.min(RANDOM_MARGIN, bars.length - 1) + Math.floor(Math.random() * span));
-        }}
-      />
+      {!practising && (
+        <>
+          <DatePicker
+            label="Start date"
+            days={days}
+            value={cursor === undefined ? undefined : localDate(cursor.time, zone)}
+            onPick={(day) => {
+              const index = ends.get(day);
+              if (index !== undefined) startAt(index);
+            }}
+          />
+          <IconButton
+            label="Go to the last bar"
+            icon={<ChevronLast size={ICON} />}
+            tooltipSide="top"
+            onClick={() => {
+              startAt(bars.length - 1);
+            }}
+          />
+          <IconButton
+            label="Start at a random bar"
+            icon={<Shuffle size={ICON} />}
+            tooltipSide="top"
+            onClick={() => {
+              const span = Math.max(bars.length - 2 * RANDOM_MARGIN, 1);
+              startAt(Math.min(RANDOM_MARGIN, bars.length - 1) + Math.floor(Math.random() * span));
+            }}
+          />
+        </>
+      )}
       <span className={styles.separator} aria-hidden="true" />
       <IconButton
         label="Exit replay"

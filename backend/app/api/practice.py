@@ -12,14 +12,15 @@ configuration of rules: it is not counted among the trials. Ended sessions are k
 
 from __future__ import annotations
 
+import itertools
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from http import HTTPStatus
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 
 import numpy as np
 from fastapi import APIRouter, Depends, Query, Response
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field, ValidationError, model_validator
 
 from app.api.backtest import BacktestSettings, TradeOut, engine_settings, trades_out
 from app.api.deps import get_bar_service, get_practice, get_python_strategies
@@ -38,7 +39,8 @@ from app.storage.documents import SCHEMA_VERSION, Document, DocumentStore
 
 router = APIRouter(tags=["practice"])
 
-Time = str | int
+Time = str | int  # as /api/bars gives times
+At = date | int  # a bar asked for: its day, or its epoch seconds
 
 
 class PracticeNotFoundError(ChartLabError):
@@ -47,7 +49,7 @@ class PracticeNotFoundError(ChartLabError):
 
 
 class Order(BaseModel):
-    time: Time = Field(description="The bar it was placed on (as /api/bars): it fills at the next")
+    time: At = Field(description="The bar it was placed on (as /api/bars): it fills at the next")
     action: Literal["buy", "sell", "close"]
     stop_pct: float | None = Field(default=None, gt=0, le=100, description="% from the fill")
 
@@ -57,10 +59,25 @@ class PracticeRequest(BaseModel):
     strategy: Strategy = Field(description="The tab's: its profile and size; compared at the end")
     interval: Interval | None = None
     settings: BacktestSettings = Field(default_factory=BacktestSettings)
-    start: Time = Field(description="The practice's first bar")
-    cursor: Time = Field(description="The last bar shown")
-    orders: list[Order] = Field(default_factory=list[Order], max_length=10_000)
+    start: At = Field(description="The practice's first bar")
+    cursor: At = Field(description="The last bar shown")
+    orders: list[Order] = Field(
+        default_factory=list[Order], max_length=10_000, description="In the order placed, forward"
+    )
     compare: bool = Field(default=False, description="The strategy and buy-and-hold too")
+
+    @model_validator(mode="after")
+    def _forward(self) -> Self:
+        """A replay moves forward: an order on a bar before an earlier order's was placed with
+        hindsight."""
+        keys = [_key(o.time) for o in self.orders]
+        if any(b < a for a, b in itertools.pairwise(keys)):
+            raise ValueError("orders: each on the bar of the one before it or later")
+        return self
+
+
+def _key(t: At) -> int:
+    return t if isinstance(t, int) else (t - date(1970, 1, 1)).days * 86_400
 
 
 class PracticeResult(BaseModel):
@@ -70,6 +87,10 @@ class PracticeResult(BaseModel):
     you: Metrics
     trades: list[TradeOut] = Field(description="Yours; one still open closes at the cursor")
     open_at_end: bool
+    unsized: int = Field(
+        description="Entries with no size: a fixed risk without a stop %, or a volatility target "
+        "or a VaR cap before its history"
+    )
     time: Times
     equity: list[float]
     buy_and_hold: Metrics = Field(description="Over the same bars: no strategy in it")
@@ -87,8 +108,10 @@ def run_practice(
     interval, info = source.interval, bars.symbol
     end = bar_index(bars.frame.time, body.cursor) + 1  # nothing after the cursor is known
     first = bar_index(bars.frame.time, body.start)
-    if not 0 <= first < end:
-        raise TooFewBarsError("The practice starts after the cursor, or before the first bar")
+    if not 0 <= first < end - 1:  # a return needs two bars
+        raise TooFewBarsError(
+            "Step forward: a practice needs two bars, from its first to the cursor"
+        )
     frame = bars.frame.take(slice(0, end))
     n = len(frame)
     flags = {name: np.zeros(n, dtype=np.bool_) for name in Signals.__dataclass_fields__}
@@ -126,6 +149,7 @@ def run_practice(
         you=you.metrics,
         trades=trades_out(you.result.trades, times),
         open_at_end=you.result.open_at_end,
+        unsized=you.result.decisions.unsized,
         time=times[first:],
         equity=you.result.equity.tolist(),
         buy_and_hold=held,

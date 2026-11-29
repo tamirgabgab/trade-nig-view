@@ -4714,7 +4714,8 @@
           "cursor": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "format": "date"
               },
               {
                 "type": "integer"
@@ -10983,7 +10984,8 @@
           "time": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "format": "date"
               },
               {
                 "type": "integer"
@@ -11769,7 +11771,8 @@
           "start": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "format": "date"
               },
               {
                 "type": "integer"
@@ -11781,7 +11784,8 @@
           "cursor": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "format": "date"
               },
               {
                 "type": "integer"
@@ -11796,7 +11800,8 @@
             },
             "type": "array",
             "maxItems": 10000,
-            "title": "Orders"
+            "title": "Orders",
+            "description": "In the order placed, forward"
           },
           "compare": {
             "type": "boolean",
@@ -11841,6 +11846,11 @@
           "open_at_end": {
             "type": "boolean",
             "title": "Open At End"
+          },
+          "unsized": {
+            "type": "integer",
+            "title": "Unsized",
+            "description": "Entries with no size: a fixed risk without a stop %, or a volatility target or a VaR cap before its history"
           },
           "time": {
             "anyOf": [
@@ -11911,6 +11921,7 @@
           "you",
           "trades",
           "open_at_end",
+          "unsized",
           "time",
           "equity",
           "buy_and_hold",
@@ -13401,7 +13412,8 @@
           "cursor": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "format": "date"
               },
               {
                 "type": "integer"
@@ -16683,7 +16695,8 @@
           "cursor": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "format": "date"
               },
               {
                 "type": "integer"
@@ -19088,7 +19101,8 @@
           "cursor": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "format": "date"
               },
               {
                 "type": "integer"

@@ -294,14 +294,10 @@ def evaluate(body: SignalsRequest, service: BarService, files: PythonStrategies)
     return Evaluated(bars, source.interval, profile, signals, source)
 
 
-def bar_index(times: IntArray, time: str | int) -> int:
+def bar_index(times: IntArray, time: date | int) -> int:
     """The last bar at or before ``time`` (as ``/api/bars`` gives times: a day or epoch seconds);
     -1: none."""
-    ts = (
-        time
-        if isinstance(time, int)
-        else (date.fromisoformat(time) - date(1970, 1, 1)).days * 86_400
-    )
+    ts = time if isinstance(time, int) else (time - date(1970, 1, 1)).days * 86_400
     return int(np.searchsorted(times, ts, side="right")) - 1
 
 

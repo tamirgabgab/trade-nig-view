@@ -4922,7 +4922,10 @@ export interface components {
              * @description The last bar shown
              */
             cursor: string | number;
-            /** Orders */
+            /**
+             * Orders
+             * @description In the order placed, forward
+             */
             orders?: components["schemas"]["Order"][];
             /**
              * Compare
@@ -4946,6 +4949,11 @@ export interface components {
             trades: components["schemas"]["TradeOut"][];
             /** Open At End */
             open_at_end: boolean;
+            /**
+             * Unsized
+             * @description Entries with no size: a fixed risk without a stop %, or a volatility target or a VaR cap before its history
+             */
+            unsized: number;
             /** Time */
             time: string[] | number[];
             /** Equity */

@@ -114,3 +114,39 @@ def test_a_practice_that_starts_after_its_cursor_is_refused(api: TestClient) -> 
         json={"symbol": "AAPL", "strategy": STRATEGY, "start": times[100], "cursor": times[50]},
     )
     assert r.status_code == 422
+
+
+def test_what_a_practice_refuses(api: TestClient) -> None:
+    times = _bars(api)
+
+    def status(**body: Any) -> int:
+        json = {"symbol": "AAPL", "strategy": STRATEGY} | body
+        return api.post("/api/practice/run", json=json).status_code
+
+    assert status(start=times[0], cursor=times[0]) == 422  # one bar: nothing to fill at yet
+    assert status(start="bad", cursor=times[10]) == 422  # a 422, never a 500
+    backwards = [
+        {"time": times[20], "action": "buy"},
+        {"time": times[15], "action": "close"},  # placed after a jump back: hindsight
+    ]
+    assert status(start=times[10], cursor=times[30], orders=backwards) == 422
+    bad = api.post(
+        "/api/backtest", json={"symbol": "AAPL", "strategy": SMA_CROSS, "cursor": "nope"}
+    )
+    assert bad.status_code == 422
+
+
+def test_an_entry_without_a_size_is_counted(api: TestClient) -> None:
+    times = _bars(api)
+    risky = SMA_CROSS | {
+        "sizing": {"kind": "risk", "value": 1},
+        "exits": {"stop": {"kind": "percent", "value": 5}},
+    }
+
+    def run(stop: float | None) -> Any:
+        order = {"time": times[5010], "action": "buy", "stop_pct": stop}
+        return _practice(api, strategy=risky, start=times[5000], cursor=times[5050], orders=[order])
+
+    bare, stopped = run(None), run(2)
+    assert (bare["unsized"], bare["trades"]) == (1, [])  # a fixed risk needs this order's stop
+    assert (stopped["unsized"], len(stopped["trades"])) == (0, 1)

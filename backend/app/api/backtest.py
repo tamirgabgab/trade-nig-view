@@ -74,7 +74,7 @@ class BacktestSettings(BaseModel):
 class BacktestRequest(SignalsRequest):
     start: date | None = Field(default=None, description="First bar traded (inclusive)")
     settings: BacktestSettings = Field(default_factory=BacktestSettings)
-    cursor: str | int | None = Field(
+    cursor: date | int | None = Field(
         default=None,
         description="Replay (B6): the last bar shown, as /api/bars gives times: the run as if the "
         "data ended there (not counted among the trials)",

@@ -11,6 +11,7 @@ import { useStrategyStore } from '../store/strategyStore.ts';
 import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import { BacktestPanel } from './BacktestPanel.tsx';
 import { PracticeControls } from './PracticeControls.tsx';
+import { ReplayBar } from './ReplayBar.tsx';
 
 const STRATEGY: Strategy = { kind: 'python', profile: 'position', module: 'm', description: '' };
 
@@ -54,6 +55,7 @@ const result = (compared: boolean) => ({
   you: metrics(0.03, 1),
   trades: [trade],
   open_at_end: true,
+  unsized: compared ? 0 : 1,
   time: ['2024-03-05', '2024-03-06', '2024-03-07'],
   equity: [100_000, 101_000, 103_000],
   buy_and_hold: metrics(0.01, 1),
@@ -135,6 +137,9 @@ describe('practice mode', () => {
         .getAllByRole('tab')
         .map((t) => t.textContent),
     ).toEqual(['Practice']);
+    // One bar so far: nothing to run, nothing to end.
+    expect(panel).toHaveTextContent('Step forward: an order fills at the next bar');
+    expect(within(bar).getByRole('button', { name: 'End practice' })).toBeDisabled();
 
     await user.type(within(bar).getByLabelText('Stop %'), '2');
     await user.click(within(bar).getByRole('button', { name: 'Buy' }));
@@ -144,7 +149,12 @@ describe('practice mode', () => {
       { time: '2024-03-04', action: 'buy', stop_pct: 2 },
       { time: '2024-03-07', action: 'close', stop_pct: null },
     ]);
-    expect(await within(bar).findByLabelText('Your practice')).toHaveTextContent('You 3.00%, long');
+    await waitFor(() => {
+      expect(within(bar).getByLabelText('Your practice')).toHaveTextContent('You 3.00%, long');
+    });
+    expect(within(bar).getByRole('button', { name: 'Buy' })).toBeDisabled(); // already long
+    expect(within(bar).getByRole('button', { name: 'Sell' })).toBeEnabled();
+    expect(within(panel).getByRole('alert')).toHaveTextContent('1 order opened nothing: no size');
     expect(panel).toHaveTextContent('The strategy stays hidden until End practice');
     const running = within(panel).getByRole('table', { name: 'Practice' });
     expect(within(running).getAllByRole('row')[0]).toHaveTextContent('Net of costsYouBuy & hold');
@@ -170,6 +180,24 @@ describe('practice mode', () => {
     expect(within(list).getAllByRole('row')[1]).toHaveTextContent(
       'AAPL2024-03-04 to 2024-03-073.00%-2.00%1.00%1',
     );
+    expect(usePracticeStore.getState().session).toBeNull();
+  });
+
+  it('ends with its replay, and hides the jumps while it runs', () => {
+    stubApi({});
+    usePracticeStore.getState().begin({ symbol: 'AAPL', interval: '1D', start: '2024-03-04' });
+    const bars = ['2024-03-01', '2024-03-04'].map((time) => ({
+      time,
+      open: 1,
+      high: 1,
+      low: 1,
+      close: 1,
+      volume: 0,
+    }));
+    renderWithQuery(<ReplayBar bars={bars} cursorIndex={1} onStep={() => undefined} />);
+    expect(screen.queryByRole('button', { name: 'Go to the last bar' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Start at a random bar' })).not.toBeInTheDocument();
+    useReplayStore.getState().exit();
     expect(usePracticeStore.getState().session).toBeNull();
   });
 

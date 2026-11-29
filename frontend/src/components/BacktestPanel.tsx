@@ -196,9 +196,14 @@ export function BacktestPanel({ className }: { className?: string | undefined })
             Running the backtest…
           </p>
         )}
-        {onRun && result.isError && (
+        {onRun && result.isError && cursor === null && (
           <p className={styles.error} role="alert">
             {errorText(result.error)}
+          </p>
+        )}
+        {onRun && result.isError && cursor !== null && (
+          <p className={f.note} role="status">
+            Nothing traded yet at the replay&apos;s bar: {errorText(result.error)}
           </p>
         )}
         {onRun &&

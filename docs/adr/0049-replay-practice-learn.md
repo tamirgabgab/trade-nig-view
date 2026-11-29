@@ -32,8 +32,12 @@ buy-and-hold: the bridge to Phase 5's paper agent. The user's answers before B6 
   - **Orders to signals:** each order, placed on a bar, becomes signals on it (`buy`: a long entry and a short exit;
     `sell` the mirror; `close`: both exits). The engine's own rules then act on them: a reversal is an exit and the
     opposite entry, a buy while long does nothing. The entry fills at the next open with the order's stop.
-  - **The run:** the tab's size and costs, no other exit, no trade cap, from the practice's first bar to the cursor.
-    An order on the cursor has no bar to fill at yet.
+  - **The run:** the tab's size and costs, no other exit, no trade cap, from the practice's first bar to the cursor
+    (two bars at least). An order on the cursor has no bar to fill at yet. Orders must come forward in time (one on
+    an earlier bar than the order before it was placed with hindsight: a 422), and the replay bar hides its jumps
+    while a practice runs; exiting or restarting the replay drops the practice. Entries that got no size (a fixed
+    risk without a stop %, a volatility target or a VaR cap before its history) are counted and shown. Times are
+    typed (`date | int`): a malformed one is a 422.
   - **The result:** buy-and-hold over the same bars comes always. The strategy of the tab comes with `compare`: its
     signals cut at the cursor, from the same first bar.
   - **Sessions:** `/api/practice/sessions` keeps an ended one (the request, compared, with its three metrics) in
@@ -42,7 +46,9 @@ buy-and-hold: the bridge to Phase 5's paper agent. The user's answers before B6 
   - **The replay bar:** Practice (it needs a strategy in the tab), then Buy, Sell, Close, Stop %, the running result
     and End practice. The bar wraps to a second line rather than leave the chart.
   - **While practising:** the strategy's signals and trades leave the chart, and the results panel shows only the
-    Practice tab. It shows your equity against buy-and-hold and your trades, refreshed as the cursor settles.
+    Practice tab. It shows your equity against buy-and-hold and your trades, refreshed as the cursor settles. Buy is
+    off while long and Sell while short (they would change nothing, not even the stop).
+  - **A replay before the run's first bar** shows "nothing traded yet", never the whole run.
   - **After End practice:** you, the strategy and buy-and-hold over the same bars (`MetricsTable` takes a `You` column
     and a column name; `EquityChart` a label), and the kept sessions to show again or delete. A replay ended
     mid-practice leaves it to discard.

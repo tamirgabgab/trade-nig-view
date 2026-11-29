@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 
 import type { Bar } from '../api/bars.ts';
+import { usePracticeStore } from './practiceStore.ts';
 
 /** Replay speeds in bars per second. */
 export const REPLAY_SPEEDS = [0.5, 1, 2, 5, 10] as const;
@@ -49,6 +50,7 @@ export const useReplayStore = create<ReplayState>()((set) => ({
     set((s) => ({ forecastFrom: s.cursor }));
   },
   start: (symbol, day) => {
+    usePracticeStore.getState().cancel(); // a practice ends with its replay
     set({ mode: 'picking', symbol, cursor: null, playing: false, startDay: day ?? null });
   },
   setCursor: (cursor, jump = false) => {
@@ -68,6 +70,7 @@ export const useReplayStore = create<ReplayState>()((set) => ({
     set({ speed });
   },
   exit: () => {
+    usePracticeStore.getState().cancel();
     set({
       mode: 'off',
       symbol: null,

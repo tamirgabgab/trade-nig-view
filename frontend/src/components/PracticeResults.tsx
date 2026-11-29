@@ -1,4 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 
 import { DEFAULT_COSTS } from '../api/backtest.ts';
 import { errorText } from '../api/client.ts';
@@ -10,7 +11,6 @@ import {
 } from '../api/practice.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
 import { usePracticeStore } from '../store/practiceStore.ts';
-import { useReplayStore } from '../store/replayStore.ts';
 import styles from './BacktestPanel.module.css';
 import { EquityChart } from './EquityChart.tsx';
 import f from './ForecastPanel.module.css';
@@ -32,29 +32,20 @@ export function PracticeResults({ height, zone }: { height: number; zone: string
   const session = usePracticeStore((s) => s.session);
   const shown = usePracticeStore((s) => s.shown);
   const { show } = usePracticeStore.getState();
-  const replaying = useReplayStore((s) => s.mode === 'on' && s.symbol === session?.symbol);
   const running = usePracticeQuery();
   const query: PracticeQuery | null = session !== null ? running : shown;
   const result = usePractice(query);
   const sessions = usePracticeSessions();
   const client = useQueryClient();
+  const [failed, setFailed] = useState<string | null>(null);
   const r = result.data;
   const capital = query?.settings.capital ?? 100_000;
 
   return (
     <>
-      {session !== null && !replaying && (
-        <p className={f.note}>
-          The replay ended before the practice did: it was not kept.{' '}
-          <button
-            type="button"
-            className={styles.pick}
-            onClick={() => {
-              show(null);
-            }}
-          >
-            Discard it
-          </button>
+      {session !== null && query === null && (
+        <p className={f.note} role="status">
+          Step forward: an order fills at the next bar&apos;s open, and the results start there.
         </p>
       )}
       {result.isFetching && r === undefined && (
@@ -79,6 +70,12 @@ export function PracticeResults({ height, zone }: { height: number; zone: string
             zone={zone}
             label="You"
           />
+          {r.unsized > 0 && (
+            <p className={styles.error} role="alert">
+              {r.unsized} {r.unsized === 1 ? 'order' : 'orders'} opened nothing: no size (a fixed
+              risk needs a Stop %; a volatility target or a VaR cap needs its history first).
+            </p>
+          )}
           <p className={f.note}>
             {r.symbol} · {r.interval} · {r.bars} bars from {when(query.start, zone)}
             {session !== null
@@ -105,6 +102,11 @@ export function PracticeResults({ height, zone }: { height: number; zone: string
             />
           </div>
         </>
+      )}
+      {failed !== null && (
+        <p className={styles.error} role="alert">
+          {failed}
+        </p>
       )}
       {session === null && (sessions.data ?? []).length > 0 && (
         <table className={`${f.table} ${styles.wide}`} aria-label="Practice sessions">
@@ -146,9 +148,14 @@ export function PracticeResults({ height, zone }: { height: number; zone: string
                     type="button"
                     className={styles.pick}
                     onClick={() => {
-                      void deletePracticeSession(id, revision).then(() =>
-                        client.invalidateQueries({ queryKey: ['practice-sessions'] }),
-                      );
+                      setFailed(null);
+                      deletePracticeSession(id, revision)
+                        .catch((e: unknown) => {
+                          setFailed(errorText(e));
+                        })
+                        .finally(() => {
+                          void client.invalidateQueries({ queryKey: ['practice-sessions'] });
+                        });
                     }}
                   >
                     Delete
