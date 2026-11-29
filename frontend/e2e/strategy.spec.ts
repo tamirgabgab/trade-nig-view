@@ -396,7 +396,8 @@ test('B3: a position size saved with the strategy, and every cost of a fill', as
   const borrow = tab.getByRole('spinbutton', { name: 'Short borrow % a year' });
   await borrow.fill('3');
   await borrow.press('Enter');
-  const slippage = tab.getByRole('spinbutton', { name: 'Slippage, bps' });
+  // The backtest's (the leaderboard below has its own).
+  const slippage = tab.getByRole('spinbutton', { name: 'Slippage, bps' }).first();
   await slippage.fill('5');
   await slippage.press('Enter');
   await tab.getByRole('button', { name: 'Run backtest' }).click();
