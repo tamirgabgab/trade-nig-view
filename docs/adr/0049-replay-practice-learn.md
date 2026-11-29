@@ -50,8 +50,7 @@ buy-and-hold: the bridge to Phase 5's paper agent. The user's answers before B6 
     off while long and Sell while short (they would change nothing, not even the stop).
   - **A replay before the run's first bar** shows "nothing traded yet", never the whole run.
   - **After End practice:** you, the strategy and buy-and-hold over the same bars (`MetricsTable` takes a `You` column
-    and a column name; `EquityChart` a label), and the kept sessions to show again or delete. A replay ended
-    mid-practice leaves it to discard.
+    and a column name; `EquityChart` a label), and the kept sessions to show again or delete.
 - **The learn pages** (concept pages, existing labs): *Backtesting honestly* (lookahead, survivorship, costs,
   overfitting with the expected best Sharpe of $N$ trials and the Deflated Sharpe, luck, a routine), *Position
   sizing* (the app's sizes, a fixed risk, a volatility target, the Kelly fraction and the drawdown odds at a fraction
