@@ -35,11 +35,11 @@ from pydantic import BaseModel, Field
 from app.api import trials as tr
 from app.api.backtest import BacktestRequest, engine_settings
 from app.api.deps import get_bar_service, get_ideas, get_python_strategies, get_trials
-from app.api.ideas import Idea, IdeaOut, Outcome, Split, day_of, save
+from app.api.ideas import Idea, IdeaOut, Outcome, Split, day_of, save, why
 from app.api.strategies import Evaluated, Times, bar_times, evaluate, signals_of
 from app.backtest import evaluation as stats
 from app.backtest.engine import Trade
-from app.backtest.holdout import MIN_TRADES, annual_return
+from app.backtest.holdout import MIN_TRADES, annual_return, pct
 from app.backtest.market import YEAR_SECONDS
 from app.backtest.metrics import Metrics, compute
 from app.backtest.profiles import PROFILES
@@ -83,14 +83,6 @@ def score(m: Metrics, metric: Metric) -> float:
         return annual_return(m)
     value: float | None = getattr(m, metric)
     return -math.inf if value is None else value
-
-
-def _why(e: Exception) -> str:
-    return e.detail if isinstance(e, ChartLabError) else str(e)[:300]
-
-
-def _pct(x: float) -> str:
-    return f"{x * 100:.1f}%"
 
 
 # --- The numbers and the grid ---------------------------------------------------------------------
@@ -199,7 +191,7 @@ def _points(
                 strategy = with_number(strategy, a.path, v, a.integer)
             out.append(_Point(list(values), strategy, signals_of(strategy, ev.source, files)))
         except (ChartLabError, ValueError) as e:
-            out.append(_Point(list(values), base, None, _why(e)))
+            out.append(_Point(list(values), base, None, why(e)))
     return out
 
 
@@ -263,12 +255,12 @@ def sweep_warnings(
     out = [f"All {points} points ran on the same bars, none held out: run a walk-forward."]
     if dsr is not None and dsr < CONFIDENT:
         out.append(
-            f"Its Deflated Sharpe is {_pct(dsr)} after {trials} trials of these rules on this "
+            f"Its Deflated Sharpe is {pct(dsr)} after {trials} trials of these rules on this "
             "symbol: the best of so many may be luck."
         )
     if pbo is not None and pbo > 0.5:  # noqa: PLR2004 - a coin
         out.append(
-            f"PBO {_pct(pbo)}: in that share of the splits of the bars in two, the best point of "
+            f"PBO {pct(pbo)}: in that share of the splits of the bars in two, the best point of "
             "one half did no better than the median in the other."
         )
     if near is not None and 0 < best < math.inf and near < best / 2:
@@ -299,7 +291,7 @@ def sweep(
             try:
                 t = trade(frame, interval, ev.profile, info, p.signals, p.strategy, settings, start)
             except (ChartLabError, ValueError) as e:
-                error = _why(e)
+                error = why(e)
         runs.append(t)
         cells.append(Cell(values=p.values, metrics=None if t is None else t.metrics, error=error))
     python = tr.params_of(body.strategy, files)
@@ -462,27 +454,18 @@ def walk_warnings(
         out.append(f"Only {stitched.trades} trades out of sample: too few to judge it.")
     o, h = annual_return(stitched), annual_return(held)
     if o < h:
-        out.append(f"Out of sample it trailed buy-and-hold ({_pct(o)} against {_pct(h)} a year).")
+        out.append(f"Out of sample it trailed buy-and-hold ({pct(o)} against {pct(h)} a year).")
     if efficiency is not None and efficiency < 0.5:  # noqa: PLR2004 - half
         out.append(
-            f"Out of sample it kept {_pct(efficiency)} of its in-sample annual return: the "
+            f"Out of sample it kept {pct(efficiency)} of its in-sample annual return: the "
             "choice of numbers did not carry over."
         )
     if dsr is not None and dsr < CONFIDENT:
         out.append(
-            f"Its Deflated Sharpe is {_pct(dsr)} after {trials} trials of these rules on this "
+            f"Its Deflated Sharpe is {pct(dsr)} after {trials} trials of these rules on this "
             "symbol: it may be luck."
         )
     return out
-
-
-@dataclass(slots=True)
-class _Stitch:
-    """The out-of-sample windows as one run."""
-
-    equity: list[float]
-    in_market: list[bool]
-    trades: list[Trade]
 
 
 @router.post("/evaluate/walk-forward", response_model=WalkResponse)
@@ -512,7 +495,9 @@ def walk_forward(  # noqa: PLR0915 - the windows in order: choose in sample, tra
     days = bar_days(frame, interval)
     sharpes: dict[str, float] = {}
     rows: list[Window] = []
-    stitch = _Stitch([], [], [])
+    stitched_equity: list[float] = []
+    in_market: list[bool] = []
+    traded: list[Trade] = []
     chosen, signals = points[0]
     equity = settings.capital
     for first, begin, end in spans:
@@ -528,8 +513,8 @@ def walk_forward(  # noqa: PLR0915 - the windows in order: choose in sample, tra
         assert best is not None  # noqa: S101 - one point at least
         _, chosen, signals, chosen_in = best
         if equity <= 0:  # ruined in an earlier window: nothing left to trade
-            stitch.equity += [equity] * (end - begin)
-            stitch.in_market += [False] * (end - begin)
+            stitched_equity += [equity] * (end - begin)
+            in_market += [False] * (end - begin)
             continue
         part = frame if end == len(frame) else frame.take(slice(0, end))
         o = trade(
@@ -542,9 +527,9 @@ def walk_forward(  # noqa: PLR0915 - the windows in order: choose in sample, tra
             replace(settings, capital=equity),
             begin,
         )
-        stitch.equity += o.result.equity.tolist()
-        stitch.in_market += o.result.in_market.tolist()
-        stitch.trades += o.result.trades
+        stitched_equity += o.result.equity.tolist()
+        in_market += o.result.in_market.tolist()
+        traded += o.result.trades
         equity = float(o.result.equity[-1])
         rows.append(
             Window(
@@ -561,11 +546,11 @@ def walk_forward(  # noqa: PLR0915 - the windows in order: choose in sample, tra
     begin0 = spans[0][1]
     years = float(frame.time[-1] - frame.time[begin0]) / YEAR_SECONDS
     per_year = (len(frame) - begin0 - 1) / years if years > 0 else math.nan
-    curve = np.asarray(stitch.equity)
+    curve = np.asarray(stitched_equity)
     stitched = compute(
         curve,
-        stitch.trades,
-        np.asarray(stitch.in_market, dtype=np.bool_),
+        traded,
+        np.asarray(in_market, dtype=np.bool_),
         years,
         per_year,
         settings.capital,
@@ -627,7 +612,7 @@ def walk_forward(  # noqa: PLR0915 - the windows in order: choose in sample, tra
         trials=tried.count,
         deflated_sharpe=dsr,
         time=bar_times(frame.time, interval)[begin0:],
-        equity=stitch.equity,
+        equity=stitched_equity,
         buy_and_hold_equity=held_equity.tolist(),
         idea=idea,
     )
@@ -640,7 +625,6 @@ class LuckResponse(BaseModel):
     symbol: str
     interval: Interval
     bars: int
-    strategy: Metrics
     by_trade: stats.Resampled | None = Field(
         description="The trades' returns on the equity, redrawn; null: no trades"
     )
@@ -683,7 +667,6 @@ def luck(
         symbol=info.symbol,
         interval=ev.interval,
         bars=len(frame) - start,
-        strategy=t.metrics,
         by_trade=stats.bootstrap_trades(rets, t.years),
         by_bar=stats.bootstrap_bars(r, t.years, block),
         block_bars=block,

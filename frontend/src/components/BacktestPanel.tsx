@@ -4,7 +4,7 @@ import { errorText } from '../api/client.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { usePanelWidthStore } from '../store/panelWidthStore.ts';
-import { useStrategyStore, type ResultsTab } from '../store/strategyStore.ts';
+import { useStrategyStore, type Evaluation, type ResultsTab } from '../store/strategyStore.ts';
 import styles from './BacktestPanel.module.css';
 import { EquityChart } from './EquityChart.tsx';
 import f from './ForecastPanel.module.css';
@@ -25,6 +25,11 @@ const RUN_TABS: [ResultsTab, string][] = [
   ['performance', 'Performance'],
   ['trades', 'Trades'],
   ['monthly', 'Monthly'],
+];
+const EVALUATION_TABS: [Evaluation, string][] = [
+  ['sweep', 'Sweep'],
+  ['walk', 'Walk-forward'],
+  ['luck', 'Luck'],
 ];
 /** The panel's header, the chart's readout and the padding: the equity chart gets the rest. */
 const CHROME = 76;
@@ -49,11 +54,10 @@ export function BacktestPanel({ className }: { className?: string | undefined })
   const height = Math.max(Math.min(saved, window.innerHeight - CHART_ROOM), CHROME + 120);
   const result = useBacktest(run?.query ?? null);
   const zone = useDisplayTimeZone();
-  const tabs: [ResultsTab, string][] = [
+  const asked = { sweep, walk, luck };
+  const tabs = [
     ...(run === null ? [] : RUN_TABS),
-    ...(sweep === null ? [] : [['sweep', 'Sweep'] as [ResultsTab, string]]),
-    ...(walk === null ? [] : [['walk', 'Walk-forward'] as [ResultsTab, string]]),
-    ...(luck === null ? [] : [['luck', 'Luck'] as [ResultsTab, string]]),
+    ...EVALUATION_TABS.filter(([id]) => asked[id] !== null),
   ];
   const tab = tabs.some(([id]) => id === chosen) ? chosen : tabs[0]?.[0];
   if (!open || tab === undefined) return null;

@@ -108,7 +108,7 @@ export function StrategyEvaluate({ strategy }: { strategy: Strategy }) {
               (['min', 'max', 'step'] as const).map((key) => (
                 <NumberField
                   key={key}
-                  label={{ min: 'From', max: 'To', step: 'Step' }[key]}
+                  label={{ min: 'Min', max: 'Max', step: 'Step' }[key]}
                   value={axis[key]}
                   min={key === 'step' ? 0 : -1e12}
                   max={1e12}

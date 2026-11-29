@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import copy
+import itertools
 import math
 import statistics
 from datetime import date, timedelta
@@ -44,11 +45,11 @@ def _length(n: float) -> dict[str, Any]:
 def _same(a: dict[str, Any], b: dict[str, Any]) -> None:
     """Two metrics alike (a defined number to 1e-9)."""
     assert a.keys() == b.keys()
-    for key in a:
-        if a[key] is None or b[key] is None:
-            assert a[key] == b[key], key
+    for key, x in a.items():
+        if x is None or b[key] is None:
+            assert x == b[key], key
         else:
-            assert a[key] == pytest.approx(b[key], rel=1e-9, abs=1e-12), key
+            assert x == pytest.approx(b[key], rel=1e-9, abs=1e-12), key
 
 
 def test_the_numbers_a_sweep_may_move(api: TestClient) -> None:
@@ -126,7 +127,7 @@ def test_each_walk_forward_window_is_its_backtests(api: TestClient) -> None:
         1097,
         1098,
     )  # three years, to the next bar
-    for a, b in zip(rows, rows[1:], strict=False):
+    for a, b in itertools.pairwise(rows):
         assert a["last"] < b["first"]  # one after the other
         assert b["in_sample_first"] > a["in_sample_first"]  # rolling
 
@@ -186,7 +187,8 @@ def test_walk_forward_windows_by_time() -> None:
     assert len(spans) == 2
     (f0, b0, e0), (f1, b1, e1) = spans
     assert (f0, e1) == (0, len(times))
-    assert b0 == math.ceil(3 * YEAR_SECONDS / day) and e0 == b1
+    assert b0 == math.ceil(3 * YEAR_SECONDS / day)
+    assert e0 == b1
     assert f1 == math.ceil(YEAR_SECONDS / day)  # rolling: three years before its split
     assert [s[0] for s in windows(times, 0, 3, 1, anchored=True)] == [0, 0]
     tail = times[: b1 + 1]  # one bar after the second split: it joins the first window
@@ -217,7 +219,6 @@ def test_the_warnings_from_the_numbers() -> None:
 def test_luck_and_skill(api: TestClient) -> None:
     body = _post(api, "luck")
     run = _backtest(api, SMA_CROSS)
-    _same(body["strategy"], run["strategy"])
     days = (date.fromisoformat(run["time"][-1]) - date.fromisoformat(run["time"][0])).days
     assert body["block_bars"] == round((run["bars"] - 1) / (days * 86_400 / YEAR_SECONDS) / 12)
     for name in ("by_trade", "by_bar"):

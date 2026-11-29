@@ -143,7 +143,8 @@ REPLACED = "Replaced when Claude corrected its answer"
 _DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 
-def _why(e: Exception) -> str:
+def why(e: Exception) -> str:
+    """Why a run failed, as the user reads it (B4's grid points too)."""
     return e.detail if isinstance(e, ChartLabError) else str(e)[:1_000]
 
 
@@ -285,7 +286,7 @@ def propose_ideas(  # noqa: PLR0915 - one request's steps in order: load, split,
                 raise ValueError(f"rules.profile is {strategy.profile}: give {body.profile}")
             return _Tested(draft, strategy, run_in(strategy))
         except Exception as e:  # whatever fails, the idea is saved with its error
-            return _Tested(draft, None, None, error=_why(e))
+            return _Tested(draft, None, None, error=why(e))
 
     replaced: list[DraftIdea] = []  # the first answer's ideas, when the repair round replaces them
 
@@ -338,7 +339,7 @@ def propose_ideas(  # noqa: PLR0915 - one request's steps in order: load, split,
                 signals = signals_of(t.strategy, full_source, files)
                 outer = trade(frame, interval, profile, info, signals, t.strategy, settings, cut)
             except Exception as e:  # whatever fails, the idea is saved with its error
-                t = t._replace(error=_why(e))  # noqa: PLW2901 - the idea, now with its error
+                t = t._replace(error=why(e))  # noqa: PLW2901 - the idea, now with its error
         idea = _idea(body, where, t, outer, held)
         name = f"{stamp}-{i}-{uuid.uuid4().hex[:6]}"
         saved.append((name, _save(store, name, idea), idea))

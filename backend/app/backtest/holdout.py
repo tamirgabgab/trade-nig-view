@@ -54,14 +54,15 @@ def warnings(inside: Metrics, outside: Metrics, held_outside: Metrics) -> list[s
     if 0 < i < math.inf and o < i / 2:
         out.append(
             f"Out of sample it earned less than half its in-sample annual return "
-            f"({_pct(o)} against {_pct(i)})."
+            f"({pct(o)} against {pct(i)})."
         )
     if o < h:
-        out.append(f"Out of sample it trailed buy-and-hold ({_pct(o)} against {_pct(h)} a year).")
+        out.append(f"Out of sample it trailed buy-and-hold ({pct(o)} against {pct(h)} a year).")
     return out
 
 
-def _pct(v: float) -> str:
+def pct(v: float) -> str:
+    """A fraction as a percent (B4's warnings too); an infinite annual return in words."""
     if math.isinf(v):
         return "a ruin" if v < 0 else "beyond any number"
     return f"{v:.1%}"

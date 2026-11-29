@@ -125,7 +125,6 @@ const LUCK = {
   symbol: 'AAPL',
   interval: '1D',
   bars: 2500,
-  strategy: metrics(0.6),
   by_trade: resampled,
   by_bar: null,
   block_bars: 21,

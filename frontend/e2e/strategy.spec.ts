@@ -284,6 +284,7 @@ test('C3: ideas toward a goal, shown on the chart and researched in sample', asy
       out_of_sample: { strategy: metrics(0.02), buy_and_hold: metrics(0.08) },
       warnings: ['Out of sample it trailed buy-and-hold (2.0% against 8.0% a year).'],
       model: 'claude-opus-5-5',
+      source: 'claude',
     },
   };
   let proposed = false;

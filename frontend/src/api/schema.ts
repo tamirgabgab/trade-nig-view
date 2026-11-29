@@ -3860,7 +3860,6 @@ export interface components {
             interval: components["schemas"]["Interval"];
             /** Bars */
             bars: number;
-            strategy: components["schemas"]["Metrics"];
             /** @description The trades' returns on the equity, redrawn; null: no trades */
             by_trade: components["schemas"]["Resampled"] | null;
             /** @description The bar returns in blocks of `block_bars` on average, redrawn */

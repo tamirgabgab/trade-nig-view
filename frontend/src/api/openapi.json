@@ -9343,9 +9343,6 @@
             "type": "integer",
             "title": "Bars"
           },
-          "strategy": {
-            "$ref": "#/components/schemas/Metrics"
-          },
           "by_trade": {
             "anyOf": [
               {
@@ -9406,7 +9403,6 @@
           "symbol",
           "interval",
           "bars",
-          "strategy",
           "by_trade",
           "by_bar",
           "block_bars",
