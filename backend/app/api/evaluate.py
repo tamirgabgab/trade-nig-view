@@ -308,9 +308,19 @@ def sweep(
     shape = (len(axes[0].values), len(axes[1].values) if len(axes) > 1 else 1)
     near = None if best is None else _neighbors(best, shape, scores)
     pbo = None
-    if len(ran) > 1 and len(frame) - start >= 4 * stats.BLOCKS:  # some bars a block
-        matrix = [stats.bar_returns(t.result.equity, settings.capital) for t in runs if t]
-        pbo = stats.pbo(np.column_stack(matrix))[0]
+    # Points that traded alike are one configuration to CSCV.
+    matrix = (
+        np.unique(
+            np.column_stack(
+                [stats.bar_returns(t.result.equity, settings.capital) for t in runs if t]
+            ),
+            axis=1,
+        )
+        if ran
+        else np.empty((0, 0))
+    )
+    if matrix.shape[1] > 1 and len(frame) - start >= 4 * stats.BLOCKS:  # some bars a block
+        pbo = stats.pbo(matrix)[0]
     _, held = hold(frame, start, settings, info)
     days = bar_days(frame, interval)
     first, last = day_of(int(days[start])), day_of(int(days[-1]))
@@ -386,7 +396,9 @@ class Window(BaseModel):
     last: date
     values: list[float] = Field(description="The point chosen in sample, one value an axis")
     in_sample: Metrics = Field(description="The chosen point's, from the capital")
-    out_of_sample: Metrics = Field(description="From the equity the windows before it left")
+    out_of_sample: Metrics | None = Field(
+        description="From the equity the windows before it left; null: nothing left after a ruin"
+    )
     buy_and_hold: Metrics = Field(description="Over its out-of-sample bars, from the capital")
 
 
@@ -437,7 +449,10 @@ def windows(
         (
             start
             if anchored
-            else max(int(np.searchsorted(times, at - inside * YEAR_SECONDS)), start),
+            # two bars at least, after a gap in the bars too
+            else min(
+                max(int(np.searchsorted(times, at - inside * YEAR_SECONDS)), start), begin - 2
+            ),
             begin,
             end,
         )
@@ -504,33 +519,44 @@ def walk_forward(  # noqa: PLR0915 - the windows in order: choose in sample, tra
         inside = frame.take(slice(0, begin))  # no later bar reaches the choice
         best: tuple[float, _Point, Signals, Traded] | None = None
         for p, s in points:
-            t = trade(inside, interval, profile, info, _cut(s, begin), p.strategy, settings, first)
+            try:
+                t = trade(
+                    inside, interval, profile, info, _cut(s, begin), p.strategy, settings, first
+                )
+            except (ChartLabError, ValueError):
+                continue  # this point cannot run on these bars: not tried here
             key = tr.config(p.strategy, interval, python)[1]
             sharpes[f"{key}:{int(days[first])}-{int(days[begin])}"] = t.metrics.sharpe or 0.0
             value = score(t.metrics, body.metric)
             if best is None or value > best[0]:
                 best = (value, p, s, t)
-        assert best is not None  # noqa: S101 - one point at least
+        if best is None:
+            raise EvaluationError(f"No point of the grid can run before {day_of(int(days[begin]))}")
         _, chosen, signals, chosen_in = best
-        if equity <= 0:  # ruined in an earlier window: nothing left to trade
+        part = frame if end == len(frame) else frame.take(slice(0, end))
+        o = None
+        if equity > 0:  # else ruined in an earlier window: nothing left to trade
+            try:
+                o = trade(
+                    part,
+                    interval,
+                    profile,
+                    info,
+                    _cut(signals, end),
+                    chosen.strategy,
+                    replace(settings, capital=equity),
+                    begin,
+                )
+            except (ChartLabError, ValueError) as e:
+                raise EvaluationError(f"From {day_of(int(days[begin]))}: {why(e)}") from e
+        if o is None:
             stitched_equity += [equity] * (end - begin)
             in_market += [False] * (end - begin)
-            continue
-        part = frame if end == len(frame) else frame.take(slice(0, end))
-        o = trade(
-            part,
-            interval,
-            profile,
-            info,
-            _cut(signals, end),
-            chosen.strategy,
-            replace(settings, capital=equity),
-            begin,
-        )
-        stitched_equity += o.result.equity.tolist()
-        in_market += o.result.in_market.tolist()
-        traded += o.result.trades
-        equity = float(o.result.equity[-1])
+        else:
+            stitched_equity += o.result.equity.tolist()
+            in_market += o.result.in_market.tolist()
+            traded += o.result.trades
+            equity = float(o.result.equity[-1])
         rows.append(
             Window(
                 in_sample_first=day_of(int(days[first])),
@@ -538,7 +564,7 @@ def walk_forward(  # noqa: PLR0915 - the windows in order: choose in sample, tra
                 last=day_of(int(days[end - 1])),
                 values=chosen.values,
                 in_sample=chosen_in.metrics,
-                out_of_sample=o.metrics,
+                out_of_sample=None if o is None else o.metrics,
                 buy_and_hold=hold(part, begin, settings, info)[1],
             )
         )

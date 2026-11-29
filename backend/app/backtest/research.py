@@ -42,6 +42,7 @@ from app.models.bars import FloatArray, IntArray
 
 from .engine import Trade
 from .metrics import Metrics
+from .profiles import PROFILES
 from .strategy import RulesStrategy, Strategy
 
 #: Each number of the strategy is moved by these fractions, one at a time (the user, 2026-11-28).
@@ -238,7 +239,8 @@ def moved(base: float, step: float, integer: bool, low: float | None, high: floa
 def _steps(
     base: float, integer: bool, low: float | None, high: float | None
 ) -> Iterator[tuple[float, float]]:
-    """(step, value) for each step that gives a value not tried yet, inside [low, high]."""
+    """(step, value) for each step that gives a value not tried yet, inside [low, high] (a zero,
+    MACD above 0, has no fraction to move by: none)."""
     seen = {base}
     for step in STEPS:
         value = moved(base, step, integer, low, high)
@@ -257,7 +259,7 @@ def _numeric(p: ParamSpec, params: Mapping[str, ParamValue]) -> float | None:
     return None if isinstance(value, bool | str) else float(value)
 
 
-def _rulenumbers(strategy: RulesStrategy) -> Iterator[Number]:
+def _rule_numbers(strategy: RulesStrategy) -> Iterator[Number]:
     """A rules strategy's indicator parameters and thresholds."""
     for i, ind in enumerate(strategy.indicators):
         spec = get_spec(ind.id)
@@ -281,7 +283,7 @@ def _rulenumbers(strategy: RulesStrategy) -> Iterator[Number]:
                 if cond.op not in THRESHOLD_OPS:
                     continue
                 for name, operand in (("left", cond.left), ("right", cond.right)):
-                    if operand.value:  # a zero (MACD above 0) has no fraction to move by
+                    if operand.value is not None:  # a zero is a number a sweep may set
                         where = (*prefix, g, c, name, "value")
                         yield f"{label}[{g}][{c}] {name}", operand.value, False, None, None, where
 
@@ -291,7 +293,7 @@ def numbers(
 ) -> Iterator[Number]:
     """Every number of ``strategy`` a variation may move."""
     if isinstance(strategy, RulesStrategy):
-        yield from _rulenumbers(strategy)
+        yield from _rule_numbers(strategy)
     else:
         params = resolve_values(strategy.module, python_params, strategy.params)
         for p in python_params:
@@ -339,8 +341,15 @@ def with_number(
 
 def structure_key(strategy: Strategy, python_params: Sequence[ParamSpec] = ()) -> tuple[str, str]:
     """(structure, config): hashes of the strategy without the numbers a variation moves (and its
-    size's), and with them; the first groups the trials of one set of rules (B4, ADR 0047)."""
+    size's), and with them; the first groups the trials of one set of rules (B4, ADR 0047). Both
+    on its defaults filled in: one configuration however it was written."""
     full: dict[str, Any] = strategy.model_dump(mode="json", exclude={"description"})
+    if isinstance(strategy, RulesStrategy):
+        for ind, out in zip(strategy.indicators, full["indicators"], strict=True):
+            out["params"] = resolve_params(get_spec(ind.id), ind.params)
+    else:
+        full["params"] = resolve_values(strategy.module, python_params, strategy.params)
+    full["max_trades"] = strategy.max_trades or PROFILES[strategy.profile].default_max_trades
     bare = copy.deepcopy(full)
     for *_, path in numbers(strategy, 1, python_params):
         node: Any = bare

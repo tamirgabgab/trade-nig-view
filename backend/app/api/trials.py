@@ -39,8 +39,7 @@ def record(
     """Add ``sharpes`` (configuration: annual Sharpe) to the trials of ``structure`` on
     ``symbol``; all the trials so far."""
     name = hashlib.sha1(f"{structure}|{symbol}".encode()).hexdigest()  # noqa: S324 - a key
-    trials: dict[str, Any] = {}
-    for _ in range(3):  # another request saved meanwhile: read again
+    while True:  # another request saved meanwhile (it got through): read again
         found = store.get(name)
         revision, document = (0, {}) if found is None else found[:2]
         trials = {**cast("dict[str, Any]", document.get("trials") or {}), **sharpes}

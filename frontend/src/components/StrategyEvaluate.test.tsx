@@ -81,6 +81,19 @@ describe('StrategyEvaluate', () => {
     });
   });
 
+  it('moves a negative number from one and a half times it to half of it', async () => {
+    const path = ['long', 'entry', 0, 0, 'right', 'value'];
+    const below = { path, what: 'roc below', base: -20, integer: false, min: null, max: null };
+    stubApi({ '/api/evaluate/numbers': { body: [below] } });
+    const user = userEvent.setup();
+    renderWithQuery(<StrategyEvaluate strategy={STRATEGY} />);
+    expect(await screen.findByText(/^11 points\./)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Sweep' }));
+    expect(useStrategyStore.getState().sweep?.axes).toEqual([
+      { path, min: -30, max: -10, step: 2 },
+    ]);
+  });
+
   it('takes a second number, a metric and the windows, and caps the points', async () => {
     const user = userEvent.setup();
     renderWithQuery(<StrategyEvaluate strategy={STRATEGY} />);

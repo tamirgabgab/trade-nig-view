@@ -7887,8 +7887,8 @@ export interface components {
             values: number[];
             /** @description The chosen point's, from the capital */
             in_sample: components["schemas"]["Metrics"];
-            /** @description From the equity the windows before it left */
-            out_of_sample: components["schemas"]["Metrics"];
+            /** @description From the equity the windows before it left; null: nothing left after a ruin */
+            out_of_sample: components["schemas"]["Metrics"] | null;
             /** @description Over its out-of-sample bars, from the capital */
             buy_and_hold: components["schemas"]["Metrics"];
         };

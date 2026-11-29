@@ -195,6 +195,13 @@ def test_walk_forward_windows_by_time() -> None:
     assert windows(tail, 0, 3, 1, anchored=False) == [(0, b0, b1 + 1)]
     with pytest.raises(Exception, match="in sample"):
         windows(times, 0, 6, 1, anchored=False)
+    # Two years of bars, three without, then two more: the second window's year in sample falls
+    # in the gap, so it keeps the two bars before its split.
+    two = times[: int(2 * YEAR_SECONDS) // day]
+    gap = np.concatenate((two, two + int(5 * YEAR_SECONDS)))
+    spans = windows(gap, 0, 1, 2, anchored=False)
+    assert spans[1][0] == spans[1][1] - 2
+    assert all(begin - first >= 2 and end - begin >= 2 for first, begin, end in spans)
 
 
 def _m(**kw: Any) -> Metrics:

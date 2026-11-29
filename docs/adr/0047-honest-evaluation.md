@@ -21,32 +21,36 @@ volatility-tercile table in C2's research; walk-forward capped at 100 points, ev
   Sharpe, skew and kurtosis; PSR(:math:`SR^*`) and the Deflated Sharpe (Bailey and López de Prado) with the expected
   best Sharpe of :math:`N` trials whose per-bar Sharpes vary by :math:`V` (`statistics.NormalDist`, no scipy);
   PBO by CSCV (the bars in 10 blocks in order, every half as in-sample, the in-sample best's out-of-sample rank
-  :math:`\omega`, :math:`\lambda = \ln(\omega/(1-\omega))`, PBO the share with :math:`\lambda \le 0`; ties share
-  their ranks; per-block sums make the 252 combinations cheap); the trade bootstrap (with replacement) and the
+  :math:`\omega`, :math:`\lambda = \ln(\omega/(1-\omega))`, PBO the share with :math:`\lambda < 0`; ties share
+  their ranks, and a rank at the median is no evidence either way; per-block sums make the 252 combinations cheap); the trade bootstrap (with replacement) and the
   stationary block bootstrap of the bar returns (Politis and Romano, blocks of a month on average, wrapping), 1,000
   draws in chunks of 100 from seed 0: the 5/50/95 % points of the net annual return, the total return and the
   deepest drawdown, and the share that lost money.
 - **The trials** (`app/api/trials.py`, `DocumentStore("trials")`): one document per (rules without their numbers,
-  symbol) — `research.structure_key` nulls every number a variation moves and reduces the size to its kind (and
-  whether it is capped); a Python file keeps its name. Each configuration (`structure_key`'s full hash and the
+  symbol) — `research.structure_key` nulls every number a variation moves (a zero threshold too) and reduces the
+  size to its kind (and whether it is capped), after filling in the defaults (the indicators' and the file's
+  parameters, the trade cap): one configuration however it was written; a Python file keeps its name. Each configuration (`structure_key`'s full hash and the
   interval) is stored with its annual Sharpe; a configuration counts once (a walk-forward's once in each window, as
   the user asked: every point of every window). Written by `/api/backtest`, C2's research (the run and each
   variation), C3's in-sample runs of each idea, every sweep point and every walk-forward window's points; read back
   as the count and the population variance of the Sharpes (per bar: divided by the bars a year) for the DSR.
-  A revision conflict is retried (three times).
+  A revision conflict is retried until the save goes through (each conflict is another request's save).
 - **`/api/evaluate/numbers`**: the numbers a sweep may move (C2's `numbers`, with their path in the strategy's JSON).
 - **`/api/evaluate/sweep`**: one or two axes (min, max, step; integers rounded and de-duplicated; inside the number's
   range; 400 points at most), every point on the same bars as the backtest; a point that cannot run is a cell with
   its error. The answer: each cell's metrics, the best by the chosen metric (an undefined one is :math:`-\infty`, a
   CAGR beyond any number :math:`+\infty`; the first of equal ones), its grid neighbours' mean, PBO on the cells'
-  bar returns (two points and 40 bars at least), and the best cell's DSR among the trials.
+  bar returns (the points that traded alike count once; two and 40 bars at least), and the best cell's DSR among
+  the trials.
 - **`/api/evaluate/walk-forward`**: windows by time from the first bar traded: the out-of-sample spans follow each
   other from `in_sample_years` after it, each two bars at least (a shorter one joins the one before), the last up to
   the last bar; 200 windows at most. Each point's signals are computed once on the whole history (a value at bar
   :math:`t` uses bars up to :math:`t`: B0's rule) and cut at the window. In each window every point trades the
   in-sample span on the bars before the split only (`frame.take`), the best by the metric trades the next span from
   the equity the windows before it left; a position still open at a window's end closes there (it pays its exit; the
-  next window starts flat). After a ruin the remaining windows hold the last equity. The stitched curve's metrics
+  next window starts flat). A point that cannot run on a window's in-sample bars is not tried there; a chosen
+  point that cannot trade out of sample is a 422 naming the window. After a ruin the remaining windows hold the last
+  equity (their rows have no out-of-sample metrics). A rolling window keeps two bars in sample after a gap. The stitched curve's metrics
   are computed over the out-of-sample bars from the capital, against buy-and-hold from the first out-of-sample bar;
   the efficiency is the stitched annual return over the chosen points' mean in-sample annual return (none when that
   is not positive). Without axes, the first two numbers that move (not the trade cap) at −50, −25, 0, +25 and +50 %

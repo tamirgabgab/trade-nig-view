@@ -26,7 +26,8 @@ function moved(n: NumberOut, step: number): number {
 
 /** An axis from half the number to one and a half times it, in about ten steps. */
 function defaultAxis(n: NumberOut): Axis {
-  const [min, max] = [moved(n, -0.5), moved(n, 0.5)];
+  // A negative number moves the other way: its -50 % is the larger value.
+  const [min, max] = [moved(n, -0.5), moved(n, 0.5)].sort((a, b) => a - b) as [number, number];
   const tenth = (max - min) / 10;
   const step = n.integer ? Math.max(1, Math.round(tenth)) : Number(tenth.toPrecision(2)) || 1;
   return { path: n.path, min, max, step };
@@ -141,7 +142,7 @@ export function StrategyEvaluate({ strategy }: { strategy: Strategy }) {
         <NumberField
           label="In sample, years"
           value={inside}
-          min={0.2}
+          min={0.25 - 1e-9} /* exclusive: 0.25 years at least, as the backend */
           max={50}
           step={0.5}
           onCommit={setInside}
@@ -149,7 +150,7 @@ export function StrategyEvaluate({ strategy }: { strategy: Strategy }) {
         <NumberField
           label="Out of sample, years"
           value={outside}
-          min={0.09}
+          min={0.1 - 1e-9}
           max={20}
           step={0.5}
           onCommit={setOutside}

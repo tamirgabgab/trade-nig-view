@@ -15,7 +15,8 @@ r"""Honest evaluation (B4, ADR 0047): pure statistics of luck against skill.
 * **Probability of backtest overfitting** (CSCV, Bailey et al. 2017): the bars split into
   ``blocks`` in order; for each half of them as in-sample, the configuration with the best
   in-sample Sharpe takes its out-of-sample rank :math:`\omega = k / (N + 1)` (1 the worst);
-  :math:`\lambda = \ln(\omega / (1 - \omega))`; PBO is the share with :math:`\lambda \le 0`.
+  :math:`\lambda = \ln(\omega / (1 - \omega))`; PBO is the share with :math:`\lambda < 0` (a rank
+  at the median, as when every configuration ties, is no evidence either way).
 * **Bootstrap**: the trades' returns on the equity drawn with replacement, and the bar returns by
   a stationary block bootstrap (Politis and Romano; blocks of a month on average), ``draws``
   times from a fixed seed: the 5, 50 and 95 % points of the net annual return, the total return
@@ -118,7 +119,7 @@ def pbo(returns: FloatArray, blocks: int = BLOCKS) -> tuple[float, list[float]]:
         rank = 1 + below + 0.5 * (ties - 1)  # ties share their ranks
         omega = rank / (configs + 1)
         lambdas.append(math.log(omega / (1 - omega)))
-    return float(np.mean(np.asarray(lambdas) <= 0)), lambdas
+    return float(np.mean(np.asarray(lambdas) < 0)), lambdas
 
 
 @dataclass(frozen=True, slots=True)

@@ -65,6 +65,13 @@ def test_cscv_finds_overfitting_when_the_best_in_sample_is_the_worst_out_of_samp
     assert prob == 1
 
 
+def test_cscv_finds_no_overfitting_when_every_configuration_ties() -> None:
+    r = np.random.default_rng(5).normal(0, 0.01, 1000)
+    prob, lambdas = pbo(np.column_stack([r, r, r]))  # a number that never changed the trades
+    assert prob == 0
+    assert set(lambdas) == {0.0}  # every best point at the median: no evidence either way
+
+
 def test_the_bootstraps_are_reproducible_and_bounded() -> None:
     trades = np.array([0.05, -0.02, 0.03, -0.01, 0.04])
     a, b = bootstrap_trades(trades, 2.0), bootstrap_trades(trades, 2.0)
@@ -106,6 +113,13 @@ def test_the_structure_key_ignores_the_numbers() -> None:
     assert c == a
     swapped = rules(14, 30, 5).model_copy(update={"exits": Exits()})
     assert structure_key(swapped)[0] != a[0]  # without the stop: other rules
+    assert structure_key(rules(14, 0, 5))[0] == a[0]  # a zero threshold is a number too
+    # One configuration however it is written: the defaults filled in.
+    default = rules(14, 30, 5).model_copy(update={"max_trades": 10})  # position's default cap
+    assert structure_key(default) == a
+    omitted = rules(14, 30, 5)
+    omitted.indicators[0].params.clear()  # RSI's default length is 14
+    assert structure_key(omitted) == a
 
 
 def _random_signal_runs(walks: int, per_walk: int, cost: float) -> list[list[Moments]]:

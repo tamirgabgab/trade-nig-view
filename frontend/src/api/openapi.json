@@ -18479,8 +18479,15 @@
             "description": "The chosen point's, from the capital"
           },
           "out_of_sample": {
-            "$ref": "#/components/schemas/Metrics",
-            "description": "From the equity the windows before it left"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Metrics"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "From the equity the windows before it left; null: nothing left after a ruin"
           },
           "buy_and_hold": {
             "$ref": "#/components/schemas/Metrics",

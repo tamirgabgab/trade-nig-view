@@ -97,9 +97,13 @@ export function WalkResults({
                 </th>
                 <td>{w.values.join(', ') || '—'}</td>
                 <td>{metricText(r.metric, w.in_sample[r.metric])}</td>
-                <td>{formatFraction(w.out_of_sample.total_return)}</td>
+                <td>
+                  {w.out_of_sample === null
+                    ? 'ruined before'
+                    : formatFraction(w.out_of_sample.total_return)}
+                </td>
                 <td>{formatFraction(w.buy_and_hold.total_return)}</td>
-                <td>{w.out_of_sample.trades}</td>
+                <td>{w.out_of_sample?.trades ?? 0}</td>
               </tr>
             ))}
           </tbody>
