@@ -11,6 +11,7 @@ from app.indicators import (
     donchian,
     ema,
     envelope,
+    forecast_signal,
     hma,
     hurst,
     hv,
@@ -23,6 +24,7 @@ from app.indicators import (
     mcginley,
     moving_average,
     obv,
+    opening_range,
     pivots,
     prev_hlc,
     regime,
@@ -81,8 +83,10 @@ CATALOG: dict[str, IndicatorSpec] = {
         vol_sma.SPEC,
         prev_hlc.SPEC,
         pivots.SPEC,
+        opening_range.SPEC,
         regime.SPEC,
         calendar.SPEC,
+        forecast_signal.SPEC,
     )
 }
 

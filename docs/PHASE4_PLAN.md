@@ -225,7 +225,7 @@ costs, and the history it needs.)
   Phase 5 paper agent.
 
 ### B7 — The final models: one validated set per profile (L)
-B7a ✅ done 2026-11-29 (ADR 0050). Split in two (the user, 2026-11-29): **B7a** the leaderboard, its UI, saving v1, the synthetic tests and the
+B7a ✅ done 2026-11-29 (ADR 0050); B7b ✅ done 2026-11-29 (ADR 0051). Split in two (the user, 2026-11-29): **B7a** the leaderboard, its UI, saving v1, the synthetic tests and the
 Position and Long-term families (full daily history); **B7b** Swing and Day on Alpaca's 1h and 5m bars, the
 forecast-driven rules and the families Claude proposes.
 - The leaderboard per profile lives in the Research area (C3); every final model is an Idea. Claude may propose

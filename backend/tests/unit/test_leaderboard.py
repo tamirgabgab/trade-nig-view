@@ -20,6 +20,7 @@ from app.backtest.market import YEAR_SECONDS
 from app.backtest.metrics import Metrics
 from app.backtest.profiles import PROFILES, ProfileId
 from app.backtest.signals import IndicatorSource
+from app.backtest.strategy import RulesStrategy
 from app.data.resample import resample
 from app.models.bars import BarFrame, Interval
 from app.models.symbols import SymbolInfo
@@ -340,3 +341,26 @@ def test_beats_needs_most_symbols_out_of_sample_and_on_the_holdout() -> None:
         )
     )
     assert not api.beats(row("b", [0.1, 0.1, 2.0], 60).model_copy(update={"holdout": held}))
+
+
+def test_a_proposed_familys_axes_skip_the_short_side() -> None:
+    """The long-only variant drops the short side: a number of it cannot be an axis."""
+    ema = {"indicator": 0, "output": "ma"}
+    close = {"price": "close"}
+    strategy = RulesStrategy.model_validate(
+        {
+            "profile": "long_term",
+            "indicators": [{"id": "ema", "params": {"length": 30}}],
+            "long": {"entry": [[{"left": close, "op": "gt", "right": ema}]]},
+            "short": {
+                "entry": [
+                    [
+                        {"left": close, "op": "lt", "right": ema},
+                        {"left": close, "op": "lt", "right": {"value": 50}},
+                    ]
+                ]
+            },
+        }
+    )
+    axes = api.axes_of(strategy)
+    assert [a.path for a in axes] == [("indicators", 0, "params", "length")]

@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pytest
 
 from app.analysis.gaps import Gap, find_gaps
@@ -14,7 +15,13 @@ from app.indicators.catalog import CATALOG
 from app.models.bars import BarFrame, ts_to_iso_dates
 from tests.golden.conftest import Row
 from tests.golden.harness import REPO_ROOT, compare, golden_frames, read_daily_csv
-from tests.golden.models import GoldenGap, golden_gaps, golden_pivots, golden_prev_hlc
+from tests.golden.models import (
+    GoldenGap,
+    golden_gaps,
+    golden_opening_range,
+    golden_pivots,
+    golden_prev_hlc,
+)
 from tests.golden.test_golden_bands_oscillators import HOURLY, hourly_frame
 
 FRAMES = golden_frames()
@@ -58,6 +65,28 @@ def test_prev_hlc_matches_golden_model(period: str, data: str, scoreboard: list[
     stats = [compare(out[name], w) for name, w in zip(("high", "low", "close"), want, strict=True)]
     assert all(s.max_abs == 0.0 for s in stats)  # selections, not arithmetic: exact
     _row(scoreboard, "prev_hlc", f"period={period}", data, stats[0].compared)
+
+
+@pytest.mark.parametrize("minutes", [1, 30, 60, 90, 390])
+@pytest.mark.parametrize("data", sorted(ALL))
+def test_opening_range_matches_golden_model(minutes: int, data: str, scoreboard: list[Row]) -> None:
+    frame = ALL[data]
+    out = CATALOG["opening_range"].run(frame, {"minutes": minutes})
+    if frame.session is None:  # daily bars: no session, no range
+        assert np.isnan(out["high"]).all()
+        assert np.isnan(out["low"]).all()
+        return
+    want_high, want_low = golden_opening_range(
+        frame.time.tolist(),
+        frame.session.tolist(),
+        frame.high.tolist(),
+        frame.low.tolist(),
+        minutes,
+    )
+    highs, lows = compare(out["high"], want_high), compare(out["low"], want_low)
+    assert highs.max_abs == lows.max_abs == 0.0  # selections: exact
+    assert highs.compared > 0 or minutes == 390
+    _row(scoreboard, "opening_range", f"minutes={minutes}", data, highs.compared + lows.compared)
 
 
 @pytest.mark.parametrize(("left", "right"), [(5, 5), (1, 1), (2, 10), (50, 3)])

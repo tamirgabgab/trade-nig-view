@@ -190,3 +190,22 @@ def test_donchian_contains_the_window_and_matches_golden(frame: BarFrame, length
         assert out["upper"][t] == frame.high[window].max() >= frame.close[t]
         assert out["lower"][t] == frame.low[window].min() <= frame.close[t]
         assert out["lower"][t] <= out["basis"][t] <= out["upper"][t]
+
+
+@settings(max_examples=25, deadline=None)
+@given(
+    data=st.data(),
+    frame=bars(min_size=120, max_size=250),
+    every=st.sampled_from(["day", "week", "month"]),
+)
+def test_forecast_no_lookahead_and_bounds(data: st.DataObject, frame: BarFrame, every: str) -> None:
+    spec = CATALOG["forecast"]
+    params = {"horizon": 3, "refit": every, "window": 80}
+    check_no_lookahead(spec, frame, params, _ks(data, frame))
+    out = spec.run(frame, params)
+    p, e = out["p_up"], out["expected"]
+    known = ~np.isnan(p)
+    assert (np.isnan(e) == ~known).all()
+    assert ((p[known] >= 0) & (p[known] <= 100)).all()
+    assert (e[known & (p == 100)] > 0).all()  # every scenario up: the mean is up
+    assert (e[known & (p == 0)] <= 0).all()

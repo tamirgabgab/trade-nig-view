@@ -27,7 +27,8 @@ export const useLeaderboard = (profile: ProfileId) =>
   useQuery({
     queryKey: ['leaderboard', profile],
     queryFn: () => apiGet(path(profile), board),
-    refetchInterval: (query) => (query.state.data?.run?.status === 'running' ? POLL_MS : false),
+    // While any profile's run goes on: this one's progress, or the moment the other one ends.
+    refetchInterval: (query) => (query.state.data?.running ? POLL_MS : false),
   });
 
 /** Start the profile's run, or resume the last one if it stopped with the same choices. */
@@ -46,3 +47,16 @@ export const saveLeaderboardModel = (profile: ProfileId, family: string, side: L
     if (!isRecord(body) || typeof body['name'] !== 'string') throw new Error('Unexpected save');
     return body as unknown as Schemas['SaveOut'];
   });
+
+export type ProposeFamilies = Schemas['ProposeRequest'];
+
+/** Claude's families for the profile: added to its leaderboard (Run then walks the new ones). */
+export const proposeFamilies = (profile: ProfileId, body: ProposeFamilies) =>
+  apiPost(`${path(profile)}/propose`, body, (b) => {
+    if (!isRecord(b) || !Array.isArray(b['families'])) throw new Error('Unexpected answer');
+    return b as unknown as Schemas['ProposeOut'];
+  });
+
+/** Remove a family Claude proposed (and its rows from the last run). */
+export const removeFamily = (profile: ProfileId, id: string) =>
+  apiGet(`${path(profile)}/families/${encodeURIComponent(id)}`, () => null, { method: 'DELETE' });

@@ -15,6 +15,7 @@ import { fetchStrategy } from '../api/strategies.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
 import f from './ForecastPanel.module.css';
 import t from './Leaderboard.module.css';
+import { LeaderboardClaude } from './LeaderboardClaude.tsx';
 import { LeaderboardDetail } from './LeaderboardDetail.tsx';
 import { LeaderboardStatus } from './LeaderboardStatus.tsx';
 import { nextVersion, ratio, same } from './leaderboardText.ts';
@@ -44,7 +45,8 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
   }
   const run = data.run;
   const config = draft ?? run?.config ?? data.defaults;
-  const running = run?.status === 'running';
+  // One leaderboard runs at a time: another profile's run holds this one's buttons too.
+  const running = run?.status === 'running' || (data.running ?? null) !== null;
   const resume = run !== null && run.status !== 'done' && !running && same(run.config, config);
   const refresh = () => client.invalidateQueries({ queryKey: ['leaderboard', profile] });
   const edit = (change: Partial<LeaderboardConfig>) => {
@@ -92,9 +94,16 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
   return (
     <>
       <p className={f.note}>
-        {data.families.map((fam) => `${fam.name} (${String(fam.points)} points)`).join(', ')}: each
-        long only, and long and short.
+        {data.families
+          .filter((fam) => !fam.claude)
+          .map((fam) => `${fam.name} (${String(fam.points)} points)`)
+          .join(', ')}
+        : each long only, and long and short.
+        {(profile === 'day' || profile === 'swing') &&
+          " Day and Swing read Alpaca's 5-minute and hourly bars: on your machine, first run " +
+            '.\\scripts\\collect-intraday.ps1 -Backfill 2016-01-01 and the symbols.'}
       </p>
+      <LeaderboardClaude profile={profile} families={data.families} running={running} />
       <label className={styles.stack}>
         Symbols
         <input
@@ -205,6 +214,11 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
         <LearnLink target="backtesting-honestly#overfitting">Why so strict</LearnLink>
       </p>
       {run !== null && <LeaderboardStatus run={run} />}
+      {data.running && data.running !== profile && (
+        <p className={f.note} role="status">
+          The {data.running.replace('_', '-')} leaderboard is running: one runs at a time.
+        </p>
+      )}
       {error !== null && (
         <p className={styles.error} role="alert">
           {error}

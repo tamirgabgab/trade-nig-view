@@ -4198,6 +4198,113 @@
         }
       }
     },
+    "/api/leaderboard/{profile}/propose": {
+      "post": {
+        "tags": [
+          "leaderboard"
+        ],
+        "summary": "Propose Families",
+        "description": "Claude's families for the profile (``app.assistant.families``: it sees no data and no\nresult), each with its first two numbers as axes; added to the profile's families, and the\nlast run left to resume (Run walks the new ones only).",
+        "operationId": "propose_families_api_leaderboard__profile__propose_post",
+        "parameters": [
+          {
+            "name": "profile",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ProfileId"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProposeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposeOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Claude declined, was cut off, or its answer failed the checks"
+          },
+          "429": {
+            "description": "Claude's rate limit (problem+json)"
+          },
+          "502": {
+            "description": "The key was refused, or Claude could not be reached (problem+json)"
+          },
+          "503": {
+            "description": "No ANTHROPIC_API_KEY in .env (problem+json)"
+          },
+          "409": {
+            "description": "A leaderboard is running"
+          }
+        }
+      }
+    },
+    "/api/leaderboard/{profile}/families/{family}": {
+      "delete": {
+        "tags": [
+          "leaderboard"
+        ],
+        "summary": "Remove Family",
+        "description": "Remove a family Claude proposed, and its rows from the last run (its trials stay counted:\nthey were tried).",
+        "operationId": "remove_family_api_leaderboard__profile__families__family__delete",
+        "parameters": [
+          {
+            "name": "profile",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ProfileId"
+            }
+          },
+          {
+            "name": "family",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Family"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "A leaderboard is running"
+          },
+          "404": {
+            "description": "No family of Claude's with this id"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/planner/simulate": {
       "post": {
         "tags": [
@@ -6875,6 +6982,12 @@
           "points": {
             "type": "integer",
             "title": "Points"
+          },
+          "claude": {
+            "type": "boolean",
+            "title": "Claude",
+            "description": "Proposed by Claude (it can be removed)",
+            "default": false
           }
         },
         "type": "object",
@@ -9720,6 +9833,17 @@
             "type": "array",
             "title": "Saved",
             "description": "The profile's saved models, newest first"
+          },
+          "running": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProfileId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The profile whose leaderboard is running (one at a time)"
           }
         },
         "type": "object",
@@ -12519,6 +12643,66 @@
           "long_term"
         ],
         "title": "ProfileId"
+      },
+      "ProposeOut": {
+        "properties": {
+          "families": {
+            "items": {
+              "$ref": "#/components/schemas/FamilyOut"
+            },
+            "type": "array",
+            "title": "Families"
+          },
+          "usage": {
+            "$ref": "#/components/schemas/Usage"
+          }
+        },
+        "type": "object",
+        "required": [
+          "families",
+          "usage"
+        ],
+        "title": "ProposeOut"
+      },
+      "ProposeRequest": {
+        "properties": {
+          "model": {
+            "type": "string",
+            "enum": [
+              "claude-opus-5-5",
+              "claude-sonnet-5-5",
+              "claude-haiku-5-5"
+            ],
+            "title": "Model",
+            "default": "claude-opus-5-5"
+          },
+          "effort": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "title": "Effort",
+            "default": "medium"
+          },
+          "count": {
+            "type": "integer",
+            "maximum": 3.0,
+            "minimum": 1.0,
+            "title": "Count",
+            "default": 2
+          },
+          "goal": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Goal",
+            "description": "Optional: what to look for",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "ProposeRequest"
       },
       "ProviderStatus": {
         "properties": {

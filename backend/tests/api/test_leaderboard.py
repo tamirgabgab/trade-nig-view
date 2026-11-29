@@ -3,9 +3,12 @@ confident on random walks, the holdout of the top, Save as vN, stop and resume, 
 
 from __future__ import annotations
 
+import json
 import time
 from typing import Any, cast
 
+import anthropic
+import httpx2
 import pytest
 from fastapi.testclient import TestClient
 
@@ -15,6 +18,7 @@ from app.backtest.families import Axis, Family
 from app.backtest.profiles import ProfileId
 from app.backtest.strategy import RulesStrategy
 from app.storage.documents import DocumentStore
+from tests.api.test_assistant import KEY, Claude, message
 
 URL = "/api/leaderboard"
 _SMA = {"indicator": 0, "output": "ma"}
@@ -57,8 +61,13 @@ def finish(client: TestClient, profile: str = "position", timeout: float = 240) 
 
 def test_families_defaults_and_no_run(client: TestClient) -> None:
     board = client.get(f"{URL}/position").json()
-    assert [f["id"] for f in board["families"]] == ["ma_trend", "channel_breakout", "rsi_pullback"]
-    assert [f["points"] for f in board["families"]] == [50, 66, 42]
+    assert [f["id"] for f in board["families"]] == [
+        "ma_trend",
+        "channel_breakout",
+        "rsi_pullback",
+        "forecast_position",
+    ]
+    assert [f["points"] for f in board["families"]] == [50, 66, 42, 20]
     assert board["defaults"]["symbols"][:4] == ["SPY", "QQQ", "IWM", "DIA"]
     assert board["defaults"]["settings"]["slippage_bps"] == 1
     assert board["defaults"]["settings"]["borrow_pct"] == 1
@@ -69,11 +78,16 @@ def test_families_defaults_and_no_run(client: TestClient) -> None:
     assert board["run"] is None
     assert board["saved"] == []
     board = client.get(f"{URL}/long_term").json()
-    assert len(board["families"]) == 4
+    assert len(board["families"]) == 5
     assert board["defaults"]["in_sample_years"] == 10
-    swing = client.get(f"{URL}/swing").json()
-    assert swing["families"] == []  # B7b
-    assert client.post(f"{URL}/swing/run", json=config(["SPY"])).status_code == 422
+    day = client.get(f"{URL}/day").json()
+    assert [f["id"] for f in day["families"]] == [
+        "opening_range_breakout",
+        "vwap_reversion",
+        "momentum_burst",
+        "forecast_day",
+    ]
+    assert day["defaults"]["settings"]["slippage_bps"] == 3
 
 
 #: A family with the opposite of the planted edge: long below the weekly SMA, short above.
@@ -117,11 +131,11 @@ def test_a_planted_edge_is_found_and_saves_as_v1_then_v2(client: TestClient) -> 
     assert started.json()["status"] == "running"
     run = finish(client, "long_term")["run"]
     assert run["status"] == "done", run["error"]
-    assert run["done"] == run["total"] == 6 * 8  # windows x (4 families x 2 sides)
+    assert run["done"] == run["total"] == 6 * 10  # windows x (5 families x 2 sides)
     assert run["holdout"] == "2006-10-30"
     assert run["skipped"] == {}
     rows = run["rows"]
-    assert len(rows) == 8
+    assert len(rows) == 10
     top = rows[0]
     assert top["rank"] == 1
     assert top["median_dsr"] >= CONFIDENT
@@ -232,7 +246,7 @@ def test_resume_walks_only_what_is_missing(
     walked.clear()
     client.post(f"{URL}/position/run", json={**body, "in_sample_years": 3})
     assert finish(client)["run"]["status"] == "done"
-    assert len(walked) == 6
+    assert len(walked) == 8  # 4 families x 2 sides
 
 
 def test_stop_then_busy_refusals(client: TestClient) -> None:
@@ -241,12 +255,13 @@ def test_stop_then_busy_refusals(client: TestClient) -> None:
     assert client.post(f"{URL}/position/run", json=body).status_code == 200
     assert client.post(f"{URL}/position/run", json=body).status_code == 409
     assert client.post(f"{URL}/long_term/run", json=body).status_code == 409  # one at a time
+    assert client.get(f"{URL}/long_term").json()["running"] == "position"  # so its buttons wait
     busy = client.post(f"{URL}/position/save", json={"family": "ma_trend", "side": "long"})
     assert busy.status_code == 409
     assert client.post(f"{URL}/position/stop").status_code == 204
     run = finish(client)["run"]
     assert run["status"] == "stopped"
-    assert len(run["rows"]) < 6
+    assert len(run["rows"]) < 8
     assert 0 < run["done"] < run["total"]  # its real progress
     # Ranked as it stands: every row deflated by the same, final count.
     assert len({s["trials"] for r in run["rows"] for s in r["symbols"]}) <= 1
@@ -296,3 +311,134 @@ def test_a_symbol_twice_runs_once(client: TestClient) -> None:
 )
 def test_bad_choices_are_422(client: TestClient, change: dict[str, Any]) -> None:
     assert client.post(f"{URL}/position/run", json={**config(["SPY"]), **change}).status_code == 422
+
+
+# --- Claude's families (B7b) ---------------------------------------------------------------------
+
+
+def family(name: str, profile: str = "long_term", length: int = 30) -> dict[str, Any]:
+    """Long while the close is above the EMA(length)."""
+    ema = {"indicator": 0, "output": "ma"}
+    close = {"price": "close"}
+    return {
+        "name": name,
+        "summary": f"Long while the close is above the EMA {length}.",
+        "rules": {
+            "profile": profile,
+            "indicators": [{"id": "ema", "params": [{"name": "length", "value": length}]}],
+            "long": {
+                "entry": [[{"left": close, "op": "gt", "right": ema}]],
+                "exit": [[{"left": close, "op": "lt", "right": ema}]],
+            },
+        },
+    }
+
+
+@pytest.fixture
+def claude(client: TestClient) -> Claude:
+    mock = Claude()
+    client.app.state.claude = anthropic.Anthropic(  # type: ignore[attr-defined]
+        api_key=KEY,
+        max_retries=0,
+        http_client=httpx2.Client(transport=httpx2.MockTransport(mock)),
+    )
+    return mock
+
+
+def test_claude_proposes_a_family_that_a_resumed_run_walks(
+    client: TestClient, claude: Claude, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    symbols = [synthetic(client, f"cl{k}", "reversal", k, bars=10_000) for k in (1, 2)]
+    client.post(f"{URL}/long_term/run", json=long_term(symbols))
+    assert finish(client, "long_term")["run"]["status"] == "done"
+
+    claude.answer(message({"families": [family("Above the EMA")]}))
+    r = client.post(f"{URL}/long_term/propose", json={"count": 1, "goal": "a calm trend"})
+    assert r.status_code == 200, r.text
+    [proposed] = r.json()["families"]
+    assert proposed["claude"] is True
+    assert proposed["name"] == "Above the EMA"
+    assert proposed["axes"][0]["values"] == [15, 22, 30, 38, 45]  # B4's steps: -50 % to +50 %
+    assert r.json()["usage"]["calls"] == 1
+    # Claude saw the profile and the families on it, no symbol and no result.
+    sent = json.dumps(claude.body())
+    assert "Weekly trend" in sent
+    assert "a calm trend" in sent
+    assert "SYN:" not in sent
+    assert "sharpe" not in sent.lower()
+    board = client.get(f"{URL}/long_term").json()
+    assert [f["claude"] for f in board["families"]].count(True) == 1
+    assert board["run"]["status"] == "stopped"  # Run resumes with the new family only
+
+    walked: list[int] = []
+    real = api.lb.walk
+
+    def spy(*args: Any, **kwargs: Any) -> Any:
+        walked.append(1)
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(api.lb, "walk", spy)
+    client.post(f"{URL}/long_term/run", json=long_term(symbols))
+    run = finish(client, "long_term")["run"]
+    assert run["status"] == "done"
+    assert len(walked) == 2  # the new family, long only and long and short
+    assert {r["family"] for r in run["rows"]} >= {proposed["id"]}
+
+    # Removed: off the families and the run, its trials still counted.
+    gone = client.delete(f"{URL}/long_term/families/{proposed['id']}")
+    assert gone.status_code == 204
+    board = client.get(f"{URL}/long_term").json()
+    assert all(not f["claude"] for f in board["families"])
+    assert all(r["family"] != proposed["id"] for r in board["run"]["rows"])
+    assert client.delete(f"{URL}/long_term/families/weekly_trend").status_code == 404
+
+
+def test_a_bad_answer_is_sent_back_once_then_refused(client: TestClient, claude: Claude) -> None:
+    wrong = family("Wrong profile", profile="position")
+    claude.answer(
+        message({"families": [wrong]}),  # the rules are on another profile
+        message({"families": [family("Above the EMA"), family("Twice", length=50)]}),  # 2, not 1
+    )
+    r = client.post(f"{URL}/long_term/propose", json={"count": 1})
+    assert r.status_code == 422
+    assert "failed the app's checks twice" in r.json()["detail"]
+    assert "long_term profile" in json.dumps(claude.body(1))  # the repair says what was wrong
+    assert client.get(f"{URL}/long_term").json()["families"][-1]["claude"] is False
+    repaired = Claude()
+    client.app.state.claude = anthropic.Anthropic(  # type: ignore[attr-defined]
+        api_key=KEY,
+        max_retries=0,
+        http_client=httpx2.Client(transport=httpx2.MockTransport(repaired)),
+    )
+    repaired.answer(
+        message({"families": [family("Weekly trend")]}),  # the name is taken
+        message({"families": [family("Above the EMA")]}),
+    )
+    fixed = client.post(f"{URL}/long_term/propose", json={"count": 1})
+    assert fixed.status_code == 200, fixed.text
+    assert fixed.json()["usage"]["calls"] == 2
+
+
+def test_a_family_added_while_it_ran_leaves_the_run_to_resume(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    symbols = [synthetic(client, f"add{k}", "reversal", k, bars=1800) for k in (1, 2)]
+    first = api.families_of(ProfileId.POSITION)[0]
+    late = Family("late_one", ProfileId.POSITION, "Added late", first.strategy, first.axes)
+    real_families, real_walk = api.families, api.lb.walk
+    walking: list[int] = []
+
+    def families(store: DocumentStore, profile: ProfileId) -> list[Family]:
+        # Claude's family arrives once the run is walking: its parts were fixed before.
+        return real_families(store, profile) + ([late] if walking else [])
+
+    def walk(*args: Any, **kwargs: Any) -> Any:
+        walking.append(1)
+        return real_walk(*args, **kwargs)
+
+    monkeypatch.setattr(api, "families", families)
+    monkeypatch.setattr(api.lb, "walk", walk)
+    client.post(f"{URL}/position/run", json=config(symbols))
+    run = finish(client)["run"]
+    assert run["status"] == "stopped"  # Run resumes: the late family only
+    assert all(r["family"] != "late_one" for r in run["rows"])

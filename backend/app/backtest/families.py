@@ -82,6 +82,43 @@ _POSITION: dict[str, Any] = {
     "sizing": {"kind": "volatility", "value": 15},
 }
 _LONG_TERM: dict[str, Any] = {"profile": "long_term"}
+_SWING: dict[str, Any] = {"profile": "swing", "exits": {"stop": {"kind": "atr", "value": 3}}}
+_DAY: dict[str, Any] = {"profile": "day"}
+
+
+def _forecast(profile: dict[str, Any], what: str, horizon: int, refit: str, window: int) -> Family:
+    """Long when the forecast's P(up) and expected return pass the axes' thresholds (the long
+    side's; the short side's are fixed: P(up) under 40 % and below -0.1 %), out when P(up)
+    crosses 50 % or after the horizon."""
+    p_up, expected = _ind(0, "p_up"), _ind(0, "expected")
+    return _family(
+        f"forecast_{profile['profile']}",
+        "Forecast",
+        (
+            Axis("P(up) above, %", ("long", "entry", 0, 0, "right", "value"), _steps(52, 64, 3)),
+            Axis(
+                "Expected return above, %",
+                ("long", "entry", 0, 1, "right", "value"),
+                (0.0, 0.05, 0.1, 0.2),
+                integer=False,
+            ),
+        ),
+        {**profile, "exits": {**profile.get("exits", {}), "time_stop_bars": horizon}},
+        description=f"Long when the forecast {what} gives a P(up) and an expected return above "
+        "the thresholds; short when P(up) is under 40 % and the expected return below -0.1 %; "
+        "out when P(up) crosses 50 % or after the horizon.",
+        indicators=[
+            {"id": "forecast", "params": {"horizon": horizon, "refit": refit, "window": window}}
+        ],
+        long={
+            "entry": [_c(p_up, "gt", {"value": 55}) + _c(expected, "gt", {"value": 0.05})],
+            "exit": [_c(p_up, "lt", {"value": 50})],
+        },
+        short={
+            "entry": [_c(p_up, "lt", {"value": 40}) + _c(expected, "lt", {"value": -0.1})],
+            "exit": [_c(p_up, "gt", {"value": 50})],
+        },
+    )
 
 
 def _family(
@@ -234,6 +271,155 @@ FAMILIES: tuple[Family, ...] = (
         indicators=[{"id": "sma", "params": {"length": 10}, "interval": "1M"}],
         **_trend(_CLOSE, _ind(0, "ma")),
     ),
+    _forecast(_POSITION, "5 days ahead (refitted monthly)", 5, "month", 500),
+    _forecast(_LONG_TERM, "4 weeks ahead (refitted monthly)", 4, "month", 250),
+    # --- Swing: hourly decisions, the daily trend as context ------------------------------------
+    _family(
+        "hourly_pullback",
+        "Pullback in a daily trend",
+        (
+            Axis("RSI length, hours", _length(0), (2.0, 3.0, 5.0, 7.0, 14.0)),
+            Axis("Time stop, hours", ("exits", "time_stop_bars"), (7.0, 14.0, 21.0, 35.0, 70.0)),
+        ),
+        {**_SWING, "exits": {**_SWING["exits"], "time_stop_bars": 21}},
+        description="Long when the hourly RSI falls under 30 while the close is above the daily "
+        "SMA 20, out over 70 or after the time stop; short in the mirror case. 3 ATR stop.",
+        indicators=[
+            {"id": "rsi", "params": {"length": 3}},
+            {"id": "sma", "params": {"length": 20}, "interval": "1D"},
+        ],
+        long={
+            "entry": [_c(_RSI, "lt", {"value": 30}) + _c(_CLOSE, "gt", _RSI_TREND)],
+            "exit": [_c(_RSI, "gt", {"value": 70})],
+        },
+        short={
+            "entry": [_c(_RSI, "gt", {"value": 70}) + _c(_CLOSE, "lt", _RSI_TREND)],
+            "exit": [_c(_RSI, "lt", {"value": 30})],
+        },
+    ),
+    _family(
+        "band_reversion",
+        "Band reversion outside trends",
+        (
+            Axis("Bands length, hours", _length(0), (10.0, 20.0, 35.0, 70.0)),
+            Axis(
+                "Bands width, sigma",
+                ("indicators", 0, "params", "mult"),
+                (1.5, 2.0, 2.5, 3.0),
+                integer=False,
+            ),
+        ),
+        _SWING,
+        description="Long when the close crosses under the lower Bollinger band, short over the "
+        "upper one, while the daily regime is not trending; out at the basis. 3 ATR stop.",
+        indicators=[
+            {"id": "bb", "params": {"length": 20, "mult": 2.0}},
+            {"id": "regime", "interval": "1D"},
+        ],
+        long={
+            "entry": [
+                _c(_CLOSE, "crosses_below", _ind(0, "lower"))
+                + _c(_ind(1, "regime"), "lt", {"value": 0.5})
+            ],
+            "exit": [_c(_CLOSE, "crosses_above", _ind(0, "basis"))],
+        },
+        short={
+            "entry": [
+                _c(_CLOSE, "crosses_above", _ind(0, "upper"))
+                + _c(_ind(1, "regime"), "lt", {"value": 0.5})
+            ],
+            "exit": [_c(_CLOSE, "crosses_below", _ind(0, "basis"))],
+        },
+    ),
+    _family(
+        "hourly_breakout",
+        "Hourly channel breakout",
+        (
+            Axis("Entry channel, hours", _length(0), (14.0, 21.0, 35.0, 70.0, 140.0)),
+            Axis("Exit channel, hours", _length(1), (7.0, 14.0, 21.0, 35.0)),
+        ),
+        _SWING,
+        description="Long on a close above the highest high of the last N hours, out on a close "
+        "below the lowest low of the last M; short in the mirror case. 3 ATR stop.",
+        indicators=[
+            {"id": "donchian", "params": {"length": 35}},
+            {"id": "donchian", "params": {"length": 14}},
+        ],
+        **_breakout(0, 1),
+    ),
+    _forecast(_SWING, "a session ahead (7 hours, refitted weekly)", 7, "week", 500),
+    # --- Day: 5-minute decisions, flat at the close ----------------------------------------------
+    _family(
+        "opening_range_breakout",
+        "Opening-range breakout",
+        (
+            Axis(
+                "Opening range, minutes",
+                ("indicators", 0, "params", "minutes"),
+                (5.0, 15.0, 30.0, 45.0, 60.0),
+            ),
+            Axis("Stop, ATR", ("exits", "stop", "value"), (1.0, 1.5, 2.0, 3.0), integer=False),
+        ),
+        {**_DAY, "exits": {"stop": {"kind": "atr", "value": 2}}},
+        description="Long on a close above the session's opening range, short below it; out on "
+        "a close back through the other side, the stop, or the session's close.",
+        indicators=[{"id": "opening_range", "params": {"minutes": 30}}],
+        long={
+            "entry": [_c(_CLOSE, "crosses_above", _ind(0, "high"))],
+            "exit": [_c(_CLOSE, "crosses_below", _ind(0, "low"))],
+        },
+        short={
+            "entry": [_c(_CLOSE, "crosses_below", _ind(0, "low"))],
+            "exit": [_c(_CLOSE, "crosses_above", _ind(0, "high"))],
+        },
+    ),
+    _family(
+        "vwap_reversion",
+        "Reversion to VWAP",
+        (
+            Axis("RSI length, bars", _length(1), (3.0, 5.0, 7.0, 14.0)),
+            Axis("Time stop, bars", ("exits", "time_stop_bars"), (6.0, 12.0, 24.0, 48.0)),
+        ),
+        {**_DAY, "exits": {"time_stop_bars": 12}},
+        description="Long when the RSI falls under 25 below VWAP, short over 75 above it; out when "
+        "the close crosses VWAP, after the time stop, or at the session's close.",
+        indicators=[{"id": "vwap"}, {"id": "rsi", "params": {"length": 5}}],
+        long={
+            "entry": [_c(_ind(1, "rsi"), "lt", {"value": 25}) + _c(_CLOSE, "lt", _ind(0, "vwap"))],
+            "exit": [_c(_CLOSE, "crosses_above", _ind(0, "vwap"))],
+        },
+        short={
+            "entry": [_c(_ind(1, "rsi"), "gt", {"value": 75}) + _c(_CLOSE, "gt", _ind(0, "vwap"))],
+            "exit": [_c(_CLOSE, "crosses_below", _ind(0, "vwap"))],
+        },
+    ),
+    _family(
+        "momentum_burst",
+        "Momentum burst with the daily trend",
+        (
+            Axis("Breakout bars", _length(0), (6.0, 12.0, 24.0, 48.0)),
+            Axis("Time stop, bars", ("exits", "time_stop_bars"), (6.0, 12.0, 24.0)),
+        ),
+        {**_DAY, "exits": {"time_stop_bars": 12, "stop": {"kind": "atr", "value": 2}}},
+        description="Long on a close above the highest high of the last N bars while the close is "
+        "above the daily SMA 20; short in the mirror case; out after the time stop, the 2 ATR "
+        "stop or at the session's close.",
+        indicators=[
+            {"id": "donchian", "params": {"length": 12}},
+            {"id": "sma", "params": {"length": 20}, "interval": "1D"},
+        ],
+        long={
+            "entry": [
+                _c(_CLOSE, "crosses_above", _ind(0, "upper", 1)) + _c(_CLOSE, "gt", _ind(1, "ma"))
+            ],
+        },
+        short={
+            "entry": [
+                _c(_CLOSE, "crosses_below", _ind(0, "lower", 1)) + _c(_CLOSE, "lt", _ind(1, "ma"))
+            ],
+        },
+    ),
+    _forecast(_DAY, "an hour ahead (12 bars, refitted each session)", 12, "day", 500),
 )
 
 

@@ -40,7 +40,7 @@ from .market import YEAR_SECONDS
 from .metrics import Metrics, compute
 from .profiles import TraderProfile
 from .runs import hold, trade
-from .signals import IndicatorSource, Signals, rule_signals
+from .signals import SIGNAL_NAMES, IndicatorSource, Signals, rule_signals
 from .strategy import RulesStrategy
 
 #: The share of the span kept for the final check (C3's 30 %).
@@ -48,6 +48,12 @@ HOLDOUT_SHARE = 0.3
 #: A symbol's first bar may come this long after a window's in-sample start.
 JOIN_SLACK = 31 * 86_400
 MAX_WINDOWS = 200
+#: Histories longer than ``LONG`` bars (years of minute bars) are traded from ``WARM`` bars before
+#: each span instead of their first bar: the market's ATR and session flags have long converged,
+#: and building them over the whole history at every run would take hours. Daily histories (12,000
+#: bars at most) are never cut.
+LONG = 20_000
+WARM = 5_000
 
 Point = tuple[list[float], RulesStrategy]
 
@@ -163,12 +169,14 @@ def walk(  # noqa: PLR0912, PLR0915 - one loop over the windows: choose, then tr
     chosen: list[Chosen] = []
     model: Point | None = None
     for t_in, t_begin, t_end in spans:
-        taking: list[tuple[int, int, int, int, BarFrame]] = []  # (symbol, a, b, e, in-sample bars)
+        # (symbol, a, b, e, the first bar of the in-sample run, its bars)
+        taking: list[tuple[int, int, int, int, int, BarFrame]] = []
         for s, x in enumerate(listings):
             times = x.frame.time
             a, b, e = (int(np.searchsorted(times, t)) for t in (t_in, t_begin, t_end))
             if int(times[0]) <= t_in + JOIN_SLACK and b - a >= 2 and e - b >= 2:  # noqa: PLR2004
-                taking.append((s, a, b, e, x.frame.take(slice(0, b))))
+                a0 = _cut(x.frame, a)
+                taking.append((s, a, b, e, a0, x.frame.take(slice(a0, b))))
             elif tracks[s].first is not None:  # joined, but a gap in its bars: flat here
                 tracks[s].curve += [tracks[s].equity] * (e - tracks[s].end)
                 tracks[s].in_market += [False] * (e - tracks[s].end)
@@ -180,14 +188,21 @@ def walk(  # noqa: PLR0912, PLR0915 - one loop over the windows: choose, then tr
         best: tuple[float, int] | None = None
         for p, (_, strategy) in enumerate(points):
             scores: list[float] = []
-            for s, a, b, _, inside_bars in taking:
+            for s, a, b, _, a0, inside_bars in taking:
                 sig = signals(p, s)
                 if sig is None:
                     continue
                 x = listings[s]
                 try:
                     t = trade(
-                        inside_bars, interval, profile, x.info, sig.head(b), strategy, settings, a
+                        inside_bars,
+                        interval,
+                        profile,
+                        x.info,
+                        _between(sig, a0, b),
+                        strategy,
+                        settings,
+                        a - a0,
                     )
                 except (ChartLabError, ValueError):
                     continue  # cannot run on these bars: not tried here
@@ -200,23 +215,24 @@ def walk(  # noqa: PLR0912, PLR0915 - one loop over the windows: choose, then tr
         if best is not None:
             model = points[best[1]]
             chosen.append(Chosen(day_of(t_begin), day_of(t_end - 1), model[0], len(taking)))
-        for s, _, b, e, _ in taking:
+        for s, _, b, e, _, _ in taking:
             track, x = tracks[s], listings[s]
             track.first = b if track.first is None else track.first
             track.end = e
             sig = None if best is None else signals(best[1], s)
             o = None
             if sig is not None and model is not None and track.equity > 0:
+                b0 = _cut(x.frame, b)
                 try:
                     o = trade(
-                        x.frame.take(slice(0, e)),
+                        x.frame.take(slice(b0, e)),
                         interval,
                         profile,
                         x.info,
-                        sig.head(e),
+                        _between(sig, b0, e),
                         model[1],
                         replace(settings, capital=track.equity),
-                        b,
+                        b - b0,
                     )
                 except (ChartLabError, ValueError):
                     o = None  # flat in this window
@@ -234,6 +250,15 @@ def walk(  # noqa: PLR0912, PLR0915 - one loop over the windows: choose, then tr
     return Walked(
         chosen, runs, None if model is None else model[1], None if model is None else model[0]
     )
+
+
+def _cut(frame: BarFrame, start: int) -> int:
+    """The first bar a run from ``start`` is built on (``LONG``)."""
+    return max(0, start - WARM) if len(frame) > LONG else 0
+
+
+def _between(signals: Signals, start: int, end: int) -> Signals:
+    return Signals(*(getattr(signals, name)[start:end] for name in SIGNAL_NAMES))
 
 
 def _finish(x: Listing, track: _Track, settings: Settings) -> SymbolRun:
