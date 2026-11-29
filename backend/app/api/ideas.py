@@ -4,7 +4,9 @@ Claude proposes 3 to 5 ideas toward a goal (``app.assistant.ideas``) from in-sam
 Each idea is backtested on the in-sample bars (the first 70 % of the run, ``app.backtest.holdout``)
 and on the out-of-sample bars (the last 30 %, never sent to Claude), against buy-and-hold on each,
 and saved at once, a failed idea too. The count of the ideas tried, by goal and symbol, includes
-the failed, the deleted and the replaced ones: deleting an idea hides it.
+the failed, the deleted and the replaced ones: deleting an idea hides it. The Evaluate section
+saves the point a sweep or a walk-forward chose as an idea too (B4, ADR 0047), with the trials of
+its rules.
 """
 
 from __future__ import annotations
@@ -17,14 +19,15 @@ from collections.abc import Sequence
 from dataclasses import asdict
 from datetime import UTC, date, datetime, timedelta
 from http import HTTPStatus
-from typing import TYPE_CHECKING, Annotated, Any, NamedTuple, Self, cast
+from typing import TYPE_CHECKING, Annotated, Any, Literal, NamedTuple, Self, cast
 
 import numpy as np
 from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, Field, ValidationError, model_validator
 
+from app.api import trials as tr
 from app.api.backtest import BacktestSettings, engine_settings
-from app.api.deps import get_bar_service, get_claude, get_ideas, get_python_strategies
+from app.api.deps import get_bar_service, get_claude, get_ideas, get_python_strategies, get_trials
 from app.api.strategies import signals_of, source_of
 from app.assistant.claude import ERRORS, ClaudeChoice, Turn, Usage, checked
 from app.assistant.ideas import DraftIdea, DraftIdeas, ideas_schema, system
@@ -93,17 +96,24 @@ class Idea(BaseModel):
     symbol: str
     interval: Interval
     settings: BacktestSettings
-    split: Split
+    split: Split | None = Field(description="Null: a sweep's (every point ran on the same bars)")
     name: str
     summary: str
     why: str
     risks: list[str]
-    strategy: RulesStrategy | None = Field(description="Null: the idea could not be tested")
+    strategy: Strategy | None = Field(description="Null: the idea could not be tested")
     error: str | None = Field(description="Why the idea could not be tested")
-    in_sample: Outcome | None
-    out_of_sample: Outcome | None
+    in_sample: Outcome | None = Field(description="A sweep's: the whole run")
+    out_of_sample: Outcome | None = Field(description="A walk-forward's: its windows stitched")
     warnings: list[str]
-    model: str = Field(description="The model that proposed it")
+    model: str = Field(description="The model that proposed it ('' for B4's)")
+    source: Literal["claude", "sweep", "walk_forward"] = "claude"
+    first: date | None = Field(default=None, description="A sweep's first bar traded")
+    last: date | None = Field(default=None, description="A sweep's last bar")
+    trials: int | None = Field(
+        default=None, description="Configurations of its rules tried on its symbol (B4's)"
+    )
+    deflated_sharpe: float | None = Field(default=None, description="Among those trials")
 
 
 class IdeaOut(BaseModel):
@@ -144,7 +154,8 @@ def _scrub(text: str, info: SymbolInfo) -> str:
     return _DATE.sub("<date>", text)
 
 
-def _day(number: int) -> date:
+def day_of(number: int) -> date:
+    """A day number's date (as ``bar_days`` gives them)."""
     return date(1970, 1, 1) + timedelta(days=number)
 
 
@@ -152,10 +163,10 @@ def _split(days: IntArray, start: int) -> tuple[int, Split]:
     """The first out-of-sample bar, and the split's days (``days``: each bar's day number)."""
     cut = holdout.split(days, start)
     return cut, Split(
-        first=_day(int(days[start])),
-        in_sample_until=_day(int(days[cut]) - 1),
-        split=_day(int(days[cut])),
-        last=_day(int(days[-1])),
+        first=day_of(int(days[start])),
+        in_sample_until=day_of(int(days[cut]) - 1),
+        split=day_of(int(days[cut])),
+        last=day_of(int(days[-1])),
         in_sample_bars=cut - start,
         out_of_sample_bars=len(days) - cut,
     )
@@ -220,6 +231,14 @@ def _tried(rows: Sequence[tuple[str, int, str, Document]]) -> Counter[tuple[str,
     return counts
 
 
+def save(store: DocumentStore, idea: Idea) -> IdeaOut:
+    """One idea saved now (a sweep's or a walk-forward's), with the count tried for its goal."""
+    name = f"{datetime.now(UTC).strftime('%Y%m%d%H%M%S')}-0-{uuid.uuid4().hex[:6]}"
+    revision = _save(store, name, idea)
+    tried = _tried(store.list())[_group(idea.goal, idea.symbol)]
+    return IdeaOut(id=name, revision=revision, tried=tried, idea=idea)
+
+
 def _order(name: str) -> tuple[int, int]:
     """Newest request first, then Claude's order (an idea is named ``stamp-index-random``)."""
     stamp, index, _ = name.split("-")
@@ -233,8 +252,10 @@ def propose_ideas(  # noqa: PLR0915 - one request's steps in order: load, split,
     service: Annotated[BarService, Depends(get_bar_service)],
     files: Annotated[PythonStrategies, Depends(get_python_strategies)],
     store: Annotated[DocumentStore, Depends(get_ideas)],
+    trials: Annotated[DocumentStore, Depends(get_trials)],
 ) -> IdeasResponse:
-    """Claude's ideas toward ``body.goal``, each tested in and out of sample, and saved."""
+    """Claude's ideas toward ``body.goal``, each tested in and out of sample, and saved; each
+    in-sample run is counted among the trials of its rules on the symbol (B4)."""
     profile = PROFILES[body.profile]
     full, full_source = source_of(body.symbol, profile, body.interval, body.until, service)
     frame, interval, info = full.frame, full_source.interval, full.symbol
@@ -251,7 +272,11 @@ def propose_ideas(  # noqa: PLR0915 - one request's steps in order: load, split,
 
     def run_in(strategy: Strategy) -> Traded:
         signals = signals_of(strategy, in_source, files)
-        return trade(inside.frame, interval, profile, info, signals, strategy, settings, in_start)
+        t = trade(inside.frame, interval, profile, info, signals, strategy, settings, in_start)
+        tr.record_run(
+            trials, strategy, info.symbol, interval, t.metrics, tr.params_of(strategy, files)
+        )
+        return t
 
     def test(draft: DraftIdea) -> _Tested:
         try:

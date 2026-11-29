@@ -178,6 +178,21 @@ def test_trades_by_the_regime_known_when_entering() -> None:
     assert at_close == {"trend": 2, "reversion": 2, "random": 0}  # filled at their own close
 
 
+def test_trades_by_the_volatility_tercile_known_when_entering() -> None:
+    vol = np.array([np.nan, 1, 2, 3, 4, 5, 6])  # terciles of 1..6: 2.67 and 4.33
+    trades = [_trade(2, 0.1, 10), _trade(5, -0.05, -5), _trade(1, 0.3, 30)]
+    decided = [1, 6, 0]
+    rows = {r.tercile: r for r in rs.by_volatility(vol, 0, trades, decided)}
+    assert {k: r.trades for k, r in rows.items()} == {"low": 1, "mid": 0, "high": 1, "unknown": 1}
+    assert [rows[k].share_of_bars for k in ("low", "mid", "high", "unknown")] == pytest.approx(
+        [2 / 7, 2 / 7, 2 / 7, 1 / 7]
+    )
+    assert rows["high"].avg_return == pytest.approx(-0.05)
+    # From bar 3 the terciles are those of 3..6 (4.0 and 5.0): bar 5's is mid.
+    later = {r.tercile: r.trades for r in rs.by_volatility(vol, 3, trades, [5, 6, 3])}
+    assert later == {"low": 1, "mid": 1, "high": 1}
+
+
 def test_luck_counts_ties_half() -> None:
     luck = rs.luck(0.1, [0.0, 0.1, 0.2, 0.05])
     assert luck.better_than == pytest.approx(2.5 / 4)
@@ -237,6 +252,11 @@ def test_the_summary_says_the_numbers_in_the_past_tense() -> None:
                 regime="trend", trades=1, win_rate=1, avg_return=0.02, pnl=1, share_of_bars=0.3
             )
         ],
+        volatility=[
+            rs.VolatilityRow(
+                tercile="high", trades=2, win_rate=0.5, avg_return=-0.01, pnl=-1, share_of_bars=0.3
+            )
+        ],
         luck=rs.luck(0.5, [0.1] * 9 + [0.9]),
         luck_note=None,
         summary="",
@@ -248,7 +268,9 @@ def test_the_summary_says_the_numbers_in_the_past_tense() -> None:
     assert "3 variations were tried" in text
     assert "2 did better than this one; their median total return was 60.0%" in text
     assert "beat buy-and-hold on 1 of 1 other symbols (1 skipped: see the table)" in text
-    assert "trend 1 trade, 2.0% a trade" in text
+    assert "By the regime when entering: trend 1 trade, 2.0% a trade." in text
+    assert "terciles of the bars traded) when entering: high 2 trades, -1.0% a trade." in text
+    assert "the Evaluate section tests the rules walk-forward" in text
     assert "beat 90% of 10 shuffled copies of AAPL" in text
     assert "will" not in text.split()  # no promise
     assert "net of 0.05% a fill and the run's other costs:" in rs.summary(result, 0.05, others=True)

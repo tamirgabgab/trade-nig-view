@@ -76,3 +76,7 @@ def get_research(request: Request) -> DocumentStore:
 
 def get_ideas(request: Request) -> DocumentStore:
     return cast("DocumentStore", request.app.state.ideas)
+
+
+def get_trials(request: Request) -> DocumentStore:
+    return cast("DocumentStore", request.app.state.trials)

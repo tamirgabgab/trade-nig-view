@@ -3057,6 +3057,7 @@
           "backtest"
         ],
         "summary": "Backtest",
+        "description": "The run, counted among the trials of its rules on the symbol (B4).",
         "operationId": "backtest_api_backtest_post",
         "requestBody": {
           "content": {
@@ -3471,7 +3472,7 @@
           "ideas"
         ],
         "summary": "Propose Ideas",
-        "description": "Claude's ideas toward ``body.goal``, each tested in and out of sample, and saved.",
+        "description": "Claude's ideas toward ``body.goal``, each tested in and out of sample, and saved; each\nin-sample run is counted among the trials of its rules on the symbol (B4).",
         "operationId": "propose_ideas_api_ideas_propose_post",
         "requestBody": {
           "content": {
@@ -3577,6 +3578,178 @@
           },
           "409": {
             "description": "Changed meanwhile elsewhere: reload (problem+json)"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/evaluate/numbers": {
+      "post": {
+        "tags": [
+          "evaluate"
+        ],
+        "summary": "Strategy Numbers",
+        "description": "The numbers of the strategy a sweep or a walk-forward may move.",
+        "operationId": "strategy_numbers_api_evaluate_numbers_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NumbersRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/NumberOut"
+                  },
+                  "type": "array",
+                  "title": "Response Strategy Numbers Api Evaluate Numbers Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/evaluate/sweep": {
+      "post": {
+        "tags": [
+          "evaluate"
+        ],
+        "summary": "Sweep",
+        "description": "Every point of the grid on the run's bars (module docstring); seconds.",
+        "operationId": "sweep_api_evaluate_sweep_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SweepRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SweepResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/evaluate/walk-forward": {
+      "post": {
+        "tags": [
+          "evaluate"
+        ],
+        "summary": "Walk Forward",
+        "description": "The windows (module docstring): each point of the grid in each in-sample span; seconds\nto a minute (``MAX_WALK`` points).",
+        "operationId": "walk_forward_api_evaluate_walk_forward_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WalkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalkResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/evaluate/luck": {
+      "post": {
+        "tags": [
+          "evaluate"
+        ],
+        "summary": "Luck",
+        "description": "The backtest, then its luck (module docstring); a second or two.",
+        "operationId": "luck_api_evaluate_luck_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BacktestRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LuckResponse"
+                }
+              }
+            }
           },
           "422": {
             "description": "Validation Error",
@@ -4139,6 +4312,94 @@
           "y_forced"
         ],
         "title": "AveragePoint"
+      },
+      "Axis": {
+        "properties": {
+          "path": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "maxItems": 8,
+            "minItems": 1,
+            "title": "Path",
+            "description": "/evaluate/numbers'"
+          },
+          "min": {
+            "type": "number",
+            "title": "Min"
+          },
+          "max": {
+            "type": "number",
+            "title": "Max"
+          },
+          "step": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Step"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path",
+          "min",
+          "max",
+          "step"
+        ],
+        "title": "Axis"
+      },
+      "AxisOut": {
+        "properties": {
+          "what": {
+            "type": "string",
+            "title": "What"
+          },
+          "path": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Path"
+          },
+          "base": {
+            "type": "number",
+            "title": "Base"
+          },
+          "integer": {
+            "type": "boolean",
+            "title": "Integer"
+          },
+          "values": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Values"
+          }
+        },
+        "type": "object",
+        "required": [
+          "what",
+          "path",
+          "base",
+          "integer",
+          "values"
+        ],
+        "title": "AxisOut"
       },
       "BacktestRequest": {
         "properties": {
@@ -4848,6 +5109,47 @@
         ],
         "title": "Cause",
         "description": "Why it was sold."
+      },
+      "Cell": {
+        "properties": {
+          "values": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Values",
+            "description": "One an axis"
+          },
+          "metrics": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Metrics"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null: this point cannot run (`error`)"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "values",
+          "metrics",
+          "error"
+        ],
+        "title": "Cell"
       },
       "Coefficient": {
         "properties": {
@@ -7448,7 +7750,15 @@
             "$ref": "#/components/schemas/BacktestSettings"
           },
           "split": {
-            "$ref": "#/components/schemas/Split"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Split"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null: a sweep's (every point ran on the same bars)"
           },
           "name": {
             "type": "string",
@@ -7472,12 +7782,27 @@
           "strategy": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/RulesStrategy"
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/RulesStrategy"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PythonStrategy"
+                  }
+                ],
+                "discriminator": {
+                  "propertyName": "kind",
+                  "mapping": {
+                    "python": "#/components/schemas/PythonStrategy",
+                    "rules": "#/components/schemas/RulesStrategy"
+                  }
+                }
               },
               {
                 "type": "null"
               }
             ],
+            "title": "Strategy",
             "description": "Null: the idea could not be tested"
           },
           "error": {
@@ -7500,7 +7825,8 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "description": "A sweep's: the whole run"
           },
           "out_of_sample": {
             "anyOf": [
@@ -7510,7 +7836,8 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "description": "A walk-forward's: its windows stitched"
           },
           "warnings": {
             "items": {
@@ -7522,7 +7849,67 @@
           "model": {
             "type": "string",
             "title": "Model",
-            "description": "The model that proposed it"
+            "description": "The model that proposed it ('' for B4's)"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "claude",
+              "sweep",
+              "walk_forward"
+            ],
+            "title": "Source",
+            "default": "claude"
+          },
+          "first": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First",
+            "description": "A sweep's first bar traded"
+          },
+          "last": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last",
+            "description": "A sweep's last bar"
+          },
+          "trials": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trials",
+            "description": "Configurations of its rules tried on its symbol (B4's)"
+          },
+          "deflated_sharpe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deflated Sharpe",
+            "description": "Among those trials"
           }
         },
         "type": "object",
@@ -8943,6 +9330,92 @@
         ],
         "title": "Luck"
       },
+      "LuckResponse": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "interval": {
+            "$ref": "#/components/schemas/Interval"
+          },
+          "bars": {
+            "type": "integer",
+            "title": "Bars"
+          },
+          "strategy": {
+            "$ref": "#/components/schemas/Metrics"
+          },
+          "by_trade": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Resampled"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The trades' returns on the equity, redrawn; null: no trades"
+          },
+          "by_bar": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Resampled"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The bar returns in blocks of `block_bars` on average, redrawn"
+          },
+          "block_bars": {
+            "type": "integer",
+            "title": "Block Bars"
+          },
+          "probabilistic_sharpe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Probabilistic Sharpe",
+            "description": "P(the true Sharpe is above 0)"
+          },
+          "deflated_sharpe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deflated Sharpe"
+          },
+          "trials": {
+            "type": "integer",
+            "title": "Trials",
+            "description": "Configurations of these rules tried on this symbol"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "interval",
+          "bars",
+          "strategy",
+          "by_trade",
+          "by_bar",
+          "block_bars",
+          "probabilistic_sharpe",
+          "deflated_sharpe",
+          "trials"
+        ],
+        "title": "LuckResponse"
+      },
       "MacroPoint": {
         "properties": {
           "date": {
@@ -9738,6 +10211,96 @@
         ],
         "title": "MoveOut",
         "description": "One input moved by ``step`` each way: the change of x's end value minus y's."
+      },
+      "NumberOut": {
+        "properties": {
+          "path": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Path",
+            "description": "Where it is in the strategy's JSON"
+          },
+          "what": {
+            "type": "string",
+            "title": "What"
+          },
+          "base": {
+            "type": "number",
+            "title": "Base"
+          },
+          "integer": {
+            "type": "boolean",
+            "title": "Integer"
+          },
+          "min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min"
+          },
+          "max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path",
+          "what",
+          "base",
+          "integer",
+          "min",
+          "max"
+        ],
+        "title": "NumberOut"
+      },
+      "NumbersRequest": {
+        "properties": {
+          "strategy": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/RulesStrategy"
+              },
+              {
+                "$ref": "#/components/schemas/PythonStrategy"
+              }
+            ],
+            "title": "Strategy",
+            "discriminator": {
+              "propertyName": "kind",
+              "mapping": {
+                "python": "#/components/schemas/PythonStrategy",
+                "rules": "#/components/schemas/RulesStrategy"
+              }
+            }
+          }
+        },
+        "type": "object",
+        "required": [
+          "strategy"
+        ],
+        "title": "NumbersRequest"
       },
       "Operand": {
         "properties": {
@@ -11883,23 +12446,6 @@
       },
       "RegimeRow": {
         "properties": {
-          "regime": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "trend",
-                  "random",
-                  "reversion"
-                ]
-              },
-              {
-                "type": "string",
-                "const": "unknown"
-              }
-            ],
-            "title": "Regime"
-          },
           "trades": {
             "type": "integer",
             "title": "Trades"
@@ -11934,17 +12480,34 @@
           "share_of_bars": {
             "type": "number",
             "title": "Share Of Bars",
-            "description": "Of the bars traded, the share in this regime"
+            "description": "Of the bars traded, the share in this group"
+          },
+          "regime": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "trend",
+                  "random",
+                  "reversion"
+                ]
+              },
+              {
+                "type": "string",
+                "const": "unknown"
+              }
+            ],
+            "title": "Regime"
           }
         },
         "type": "object",
         "required": [
-          "regime",
           "trades",
           "win_rate",
           "avg_return",
           "pnl",
-          "share_of_bars"
+          "share_of_bars",
+          "regime"
         ],
         "title": "RegimeRow"
       },
@@ -12128,6 +12691,36 @@
           "balloon"
         ],
         "title": "Repayment"
+      },
+      "Resampled": {
+        "properties": {
+          "draws": {
+            "type": "integer",
+            "title": "Draws"
+          },
+          "cagr": {
+            "$ref": "#/components/schemas/Spread"
+          },
+          "total_return": {
+            "$ref": "#/components/schemas/Spread"
+          },
+          "max_drawdown": {
+            "$ref": "#/components/schemas/Spread"
+          },
+          "loss_share": {
+            "type": "number",
+            "title": "Loss Share"
+          }
+        },
+        "type": "object",
+        "required": [
+          "draws",
+          "cagr",
+          "total_return",
+          "max_drawdown",
+          "loss_share"
+        ],
+        "title": "Resampled"
       },
       "ResearchDocument": {
         "properties": {
@@ -12316,6 +12909,13 @@
             },
             "type": "array",
             "title": "Regimes"
+          },
+          "volatility": {
+            "items": {
+              "$ref": "#/components/schemas/VolatilityRow"
+            },
+            "type": "array",
+            "title": "Volatility"
           },
           "luck": {
             "anyOf": [
@@ -14433,6 +15033,29 @@
         "title": "SplitOut",
         "description": "The real end value with the share ``weight`` of the money in x and the rest in y."
       },
+      "Spread": {
+        "properties": {
+          "p5": {
+            "type": "number",
+            "title": "P5"
+          },
+          "p50": {
+            "type": "number",
+            "title": "P50"
+          },
+          "p95": {
+            "type": "number",
+            "title": "P95"
+          }
+        },
+        "type": "object",
+        "required": [
+          "p5",
+          "p50",
+          "p95"
+        ],
+        "title": "Spread"
+      },
       "StatsBlock": {
         "properties": {
           "n": {
@@ -15133,6 +15756,245 @@
           "target_pct"
         ],
         "title": "SustainableOut"
+      },
+      "SweepRequest": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Symbol"
+          },
+          "strategy": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/RulesStrategy"
+              },
+              {
+                "$ref": "#/components/schemas/PythonStrategy"
+              }
+            ],
+            "title": "Strategy",
+            "discriminator": {
+              "propertyName": "kind",
+              "mapping": {
+                "python": "#/components/schemas/PythonStrategy",
+                "rules": "#/components/schemas/RulesStrategy"
+              }
+            }
+          },
+          "interval": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Interval"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A decision interval of the profile; null = its default"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Until",
+            "description": "Replay cursor (inclusive)"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start",
+            "description": "First bar traded (inclusive)"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/BacktestSettings"
+          },
+          "axes": {
+            "items": {
+              "$ref": "#/components/schemas/Axis"
+            },
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 1,
+            "title": "Axes"
+          },
+          "metric": {
+            "type": "string",
+            "enum": [
+              "sharpe",
+              "cagr",
+              "calmar",
+              "net_profit"
+            ],
+            "title": "Metric",
+            "default": "sharpe"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name",
+            "description": "For its idea",
+            "default": "Strategy"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "strategy",
+          "axes"
+        ],
+        "title": "SweepRequest"
+      },
+      "SweepResponse": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "interval": {
+            "$ref": "#/components/schemas/Interval"
+          },
+          "first": {
+            "type": "string",
+            "format": "date",
+            "title": "First"
+          },
+          "last": {
+            "type": "string",
+            "format": "date",
+            "title": "Last"
+          },
+          "bars": {
+            "type": "integer",
+            "title": "Bars"
+          },
+          "metric": {
+            "type": "string",
+            "enum": [
+              "sharpe",
+              "cagr",
+              "calmar",
+              "net_profit"
+            ],
+            "title": "Metric"
+          },
+          "axes": {
+            "items": {
+              "$ref": "#/components/schemas/AxisOut"
+            },
+            "type": "array",
+            "title": "Axes"
+          },
+          "cells": {
+            "items": {
+              "$ref": "#/components/schemas/Cell"
+            },
+            "type": "array",
+            "title": "Cells",
+            "description": "The first axis's values outer, the second's inner"
+          },
+          "best": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best",
+            "description": "The cell with the best metric; null: none ran"
+          },
+          "neighbors": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Neighbors",
+            "description": "The best cell's neighbours' mean metric"
+          },
+          "pbo": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pbo",
+            "description": "Probability of backtest overfitting (CSCV)"
+          },
+          "buy_and_hold": {
+            "$ref": "#/components/schemas/Metrics"
+          },
+          "trials": {
+            "type": "integer",
+            "title": "Trials",
+            "description": "Configurations of these rules tried on this symbol"
+          },
+          "deflated_sharpe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deflated Sharpe",
+            "description": "The best cell's, among the trials"
+          },
+          "idea": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IdeaOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The best cell, saved as an idea"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "interval",
+          "first",
+          "last",
+          "bars",
+          "metric",
+          "axes",
+          "cells",
+          "best",
+          "neighbors",
+          "pbo",
+          "buy_and_hold",
+          "trials",
+          "deflated_sharpe",
+          "idea"
+        ],
+        "title": "SweepResponse"
       },
       "SymbolInfo": {
         "properties": {
@@ -17142,6 +18004,323 @@
         ],
         "title": "VolatilityResponse"
       },
+      "VolatilityRow": {
+        "properties": {
+          "trades": {
+            "type": "integer",
+            "title": "Trades"
+          },
+          "win_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Win Rate"
+          },
+          "avg_return": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Return",
+            "description": "Mean net return a trade"
+          },
+          "pnl": {
+            "type": "number",
+            "title": "Pnl"
+          },
+          "share_of_bars": {
+            "type": "number",
+            "title": "Share Of Bars",
+            "description": "Of the bars traded, the share in this group"
+          },
+          "tercile": {
+            "type": "string",
+            "enum": [
+              "low",
+              "mid",
+              "high",
+              "unknown"
+            ],
+            "title": "Tercile"
+          }
+        },
+        "type": "object",
+        "required": [
+          "trades",
+          "win_rate",
+          "avg_return",
+          "pnl",
+          "share_of_bars",
+          "tercile"
+        ],
+        "title": "VolatilityRow"
+      },
+      "WalkRequest": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Symbol"
+          },
+          "strategy": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/RulesStrategy"
+              },
+              {
+                "$ref": "#/components/schemas/PythonStrategy"
+              }
+            ],
+            "title": "Strategy",
+            "discriminator": {
+              "propertyName": "kind",
+              "mapping": {
+                "python": "#/components/schemas/PythonStrategy",
+                "rules": "#/components/schemas/RulesStrategy"
+              }
+            }
+          },
+          "interval": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Interval"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A decision interval of the profile; null = its default"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Until",
+            "description": "Replay cursor (inclusive)"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start",
+            "description": "First bar traded (inclusive)"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/BacktestSettings"
+          },
+          "axes": {
+            "items": {
+              "$ref": "#/components/schemas/Axis"
+            },
+            "type": "array",
+            "maxItems": 2,
+            "title": "Axes",
+            "description": "Empty: the first two numbers (not the trade cap) moved by -50 % to +50 %"
+          },
+          "metric": {
+            "type": "string",
+            "enum": [
+              "sharpe",
+              "cagr",
+              "calmar",
+              "net_profit"
+            ],
+            "title": "Metric",
+            "default": "sharpe"
+          },
+          "in_sample_years": {
+            "type": "number",
+            "maximum": 50.0,
+            "minimum": 0.25,
+            "title": "In Sample Years",
+            "default": 3
+          },
+          "out_of_sample_years": {
+            "type": "number",
+            "maximum": 20.0,
+            "minimum": 0.1,
+            "title": "Out Of Sample Years",
+            "default": 1
+          },
+          "anchored": {
+            "type": "boolean",
+            "title": "Anchored",
+            "description": "Every in-sample span starts at the start",
+            "default": false
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name",
+            "description": "For its idea",
+            "default": "Strategy"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "strategy"
+        ],
+        "title": "WalkRequest"
+      },
+      "WalkResponse": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "interval": {
+            "$ref": "#/components/schemas/Interval"
+          },
+          "metric": {
+            "type": "string",
+            "enum": [
+              "sharpe",
+              "cagr",
+              "calmar",
+              "net_profit"
+            ],
+            "title": "Metric"
+          },
+          "anchored": {
+            "type": "boolean",
+            "title": "Anchored"
+          },
+          "axes": {
+            "items": {
+              "$ref": "#/components/schemas/AxisOut"
+            },
+            "type": "array",
+            "title": "Axes"
+          },
+          "points": {
+            "type": "integer",
+            "title": "Points",
+            "description": "Points tried in each window"
+          },
+          "windows": {
+            "items": {
+              "$ref": "#/components/schemas/Window"
+            },
+            "type": "array",
+            "title": "Windows"
+          },
+          "strategy": {
+            "$ref": "#/components/schemas/Metrics",
+            "description": "The out-of-sample windows stitched"
+          },
+          "buy_and_hold": {
+            "$ref": "#/components/schemas/Metrics",
+            "description": "From the first out-of-sample bar"
+          },
+          "efficiency": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Efficiency",
+            "description": "Out-of-sample annual return over the chosen points' mean in-sample one"
+          },
+          "trials": {
+            "type": "integer",
+            "title": "Trials",
+            "description": "Configurations of these rules tried on this symbol"
+          },
+          "deflated_sharpe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deflated Sharpe"
+          },
+          "time": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              }
+            ],
+            "title": "Time"
+          },
+          "equity": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Equity"
+          },
+          "buy_and_hold_equity": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Buy And Hold Equity"
+          },
+          "idea": {
+            "$ref": "#/components/schemas/IdeaOut",
+            "description": "The last window's point, saved as an idea"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "interval",
+          "metric",
+          "anchored",
+          "axes",
+          "points",
+          "windows",
+          "strategy",
+          "buy_and_hold",
+          "efficiency",
+          "trials",
+          "deflated_sharpe",
+          "time",
+          "equity",
+          "buy_and_hold_equity",
+          "idea"
+        ],
+        "title": "WalkResponse"
+      },
       "WatchlistDocument": {
         "properties": {
           "schema_version": {
@@ -17272,6 +18451,57 @@
           "rows"
         ],
         "title": "WinMap"
+      },
+      "Window": {
+        "properties": {
+          "in_sample_first": {
+            "type": "string",
+            "format": "date",
+            "title": "In Sample First"
+          },
+          "first": {
+            "type": "string",
+            "format": "date",
+            "title": "First",
+            "description": "Its first out-of-sample bar's day"
+          },
+          "last": {
+            "type": "string",
+            "format": "date",
+            "title": "Last"
+          },
+          "values": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Values",
+            "description": "The point chosen in sample, one value an axis"
+          },
+          "in_sample": {
+            "$ref": "#/components/schemas/Metrics",
+            "description": "The chosen point's, from the capital"
+          },
+          "out_of_sample": {
+            "$ref": "#/components/schemas/Metrics",
+            "description": "From the equity the windows before it left"
+          },
+          "buy_and_hold": {
+            "$ref": "#/components/schemas/Metrics",
+            "description": "Over its out-of-sample bars, from the capital"
+          }
+        },
+        "type": "object",
+        "required": [
+          "in_sample_first",
+          "first",
+          "last",
+          "values",
+          "in_sample",
+          "out_of_sample",
+          "buy_and_hold"
+        ],
+        "title": "Window"
       },
       "WindowOut": {
         "properties": {

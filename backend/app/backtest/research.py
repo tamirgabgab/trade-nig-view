@@ -13,6 +13,8 @@ The API (``app.api.research``) runs the engine many times; here are the pieces t
   parameter's range; a value equal to one already tried is not run again. Each one is counted.
 * **Regimes:** each trade under the market regime (``regime`` indicator: +1 trend, 0 random, -1
   mean reversion) at the bar its entry was decided on (the bar before the fill): what was known.
+* **Volatility:** each trade under the tercile of the volatility forecast (HAR, B3's sizing) at
+  the bar its entry was decided on; the terciles split the forecasts of the bars traded (B4).
 * **Luck:** the share of shuffled copies (ADR 0034) whose total return is below the real one (a
   tie counts half).
 * **Summary:** the template sentences, from the numbers only (the past tense, no promise).
@@ -53,6 +55,7 @@ COST_MULTIPLES = (0.0, 1.0, 2.0, 4.0)
 NO_COST_SWEEP = (0.0, 0.05, 0.1, 0.2)
 
 Regime = Label | Literal["unknown"]
+Tercile = Literal["low", "mid", "high", "unknown"]
 
 
 class YearRow(BaseModel):
@@ -97,13 +100,20 @@ class SymbolRow(BaseModel):
     note: str | None = Field(default=None, description="Why the symbol was skipped")
 
 
-class RegimeRow(BaseModel):
-    regime: Regime
+class GroupRow(BaseModel):
     trades: int
     win_rate: float | None
     avg_return: float | None = Field(description="Mean net return a trade")
     pnl: float
-    share_of_bars: float = Field(description="Of the bars traded, the share in this regime")
+    share_of_bars: float = Field(description="Of the bars traded, the share in this group")
+
+
+class RegimeRow(GroupRow):
+    regime: Regime
+
+
+class VolatilityRow(GroupRow):
+    tercile: Tercile
 
 
 class Luck(BaseModel):
@@ -131,6 +141,7 @@ class ResearchResult(BaseModel):
     variations: list[VariantRow]
     watchlist: list[SymbolRow]
     regimes: list[RegimeRow]
+    volatility: list[VolatilityRow] = Field(default_factory=list[VolatilityRow])  # B4
     luck: Luck | None
     luck_note: str | None = Field(description="Why there is no luck check")
     summary: str
@@ -212,19 +223,25 @@ class Variant:
     strategy: Strategy
 
 
+def moved(base: float, step: float, integer: bool, low: float | None, high: float | None) -> float:
+    """``base`` moved by ``step`` (a fraction of it), rounded for an integer, inside [low, high]."""
+    value = base * (1 + step)
+    if integer:
+        value = float(round(value))
+    if low is not None:
+        value = max(value, low)
+    if high is not None:
+        value = min(value, high)
+    return value
+
+
 def _steps(
     base: float, integer: bool, low: float | None, high: float | None
 ) -> Iterator[tuple[float, float]]:
     """(step, value) for each step that gives a value not tried yet, inside [low, high]."""
     seen = {base}
     for step in STEPS:
-        value = base * (1 + step)
-        if integer:
-            value = float(round(value))
-        if low is not None:
-            value = max(value, low)
-        if high is not None:
-            value = min(value, high)
+        value = moved(base, step, integer, low, high)
         if value not in seen:
             seen.add(value)
             yield step, value
@@ -240,7 +257,7 @@ def _numeric(p: ParamSpec, params: Mapping[str, ParamValue]) -> float | None:
     return None if isinstance(value, bool | str) else float(value)
 
 
-def _rule_numbers(strategy: RulesStrategy) -> Iterator[Number]:
+def _rulenumbers(strategy: RulesStrategy) -> Iterator[Number]:
     """A rules strategy's indicator parameters and thresholds."""
     for i, ind in enumerate(strategy.indicators):
         spec = get_spec(ind.id)
@@ -269,12 +286,12 @@ def _rule_numbers(strategy: RulesStrategy) -> Iterator[Number]:
                         yield f"{label}[{g}][{c}] {name}", operand.value, False, None, None, where
 
 
-def _numbers(
+def numbers(
     strategy: Strategy, default_max_trades: int, python_params: Sequence[ParamSpec]
 ) -> Iterator[Number]:
     """Every number of ``strategy`` a variation may move."""
     if isinstance(strategy, RulesStrategy):
-        yield from _rule_numbers(strategy)
+        yield from _rulenumbers(strategy)
     else:
         params = resolve_values(strategy.module, python_params, strategy.params)
         for p in python_params:
@@ -298,7 +315,7 @@ def variants(
 ) -> list[Variant]:
     """Every number of ``strategy`` moved by each step, one at a time (module docstring)."""
     out: list[Variant] = []
-    for what, base, integer, low, high, path in _numbers(
+    for what, base, integer, low, high, path in numbers(
         strategy, default_max_trades, python_params
     ):
         for step, value in _steps(base, integer, low, high):
@@ -325,7 +342,7 @@ def structure_key(strategy: Strategy, python_params: Sequence[ParamSpec] = ()) -
     size's), and with them; the first groups the trials of one set of rules (B4, ADR 0047)."""
     full: dict[str, Any] = strategy.model_dump(mode="json", exclude={"description"})
     bare = copy.deepcopy(full)
-    for *_, path in _numbers(strategy, 1, python_params):
+    for *_, path in numbers(strategy, 1, python_params):
         node: Any = bare
         for key in path[:-1]:
             node = node[key]
@@ -341,6 +358,28 @@ def structure_key(strategy: Strategy, python_params: Sequence[ParamSpec] = ()) -
 # --- Regimes and luck -----------------------------------------------------------------------------
 
 
+def _grouped(
+    traded: Sequence[str], labels: Sequence[str], trades: Sequence[Trade], names: Sequence[str]
+) -> dict[str, GroupRow]:
+    """The trades by their label (``labels``, one a trade), and the share of the bars traded
+    (``traded``, one a bar) under each; a label with neither is left out."""
+    rows: dict[str, GroupRow] = {}
+    for name in names:
+        mine = [t for t, lab in zip(trades, labels, strict=True) if lab == name]
+        share = traded.count(name) / len(traded) if traded else 0.0
+        if not mine and share == 0:
+            continue
+        rets = [t.ret for t in mine]
+        rows[name] = GroupRow(
+            trades=len(mine),
+            win_rate=sum(r > 0 for r in rets) / len(rets) if rets else None,
+            avg_return=statistics.fmean(rets) if rets else None,
+            pnl=sum(t.pnl for t in mine),
+            share_of_bars=share,
+        )
+    return rows
+
+
 def by_regime(
     regime: FloatArray, start: int, trades: Sequence[Trade], decided: Sequence[int]
 ) -> list[RegimeRow]:
@@ -352,24 +391,29 @@ def by_regime(
 
     traded = [label(float(x)) for x in regime[start:]]
     labels = [label(float(regime[d])) for d in decided]
-    rows: list[RegimeRow] = []
-    for name in (*LABELS.values(), "unknown"):
-        mine = [t for t, lab in zip(trades, labels, strict=True) if lab == name]
-        share = traded.count(name) / len(traded) if traded else 0.0
-        if not mine and share == 0:
-            continue
-        rets = [t.ret for t in mine]
-        rows.append(
-            RegimeRow(
-                regime=name,
-                trades=len(mine),
-                win_rate=sum(r > 0 for r in rets) / len(rets) if rets else None,
-                avg_return=statistics.fmean(rets) if rets else None,
-                pnl=sum(t.pnl for t in mine),
-                share_of_bars=share,
-            )
-        )
-    return rows
+    names: list[Regime] = [*LABELS.values(), "unknown"]
+    rows = _grouped(traded, labels, trades, names)
+    return [RegimeRow(regime=n, **rows[n].model_dump()) for n in names if n in rows]
+
+
+def by_volatility(
+    vol: FloatArray, start: int, trades: Sequence[Trade], decided: Sequence[int]
+) -> list[VolatilityRow]:
+    """Trades by the tercile of the volatility forecast at the bar their entry was decided on;
+    the terciles are those of the forecasts of the bars traded (``vol`` on all the bars)."""
+    known = vol[start:][np.isfinite(vol[start:])]
+    low, high = np.quantile(known, (1 / 3, 2 / 3)) if len(known) else (math.nan, math.nan)
+
+    def label(x: float) -> Tercile:
+        if not math.isfinite(x):
+            return "unknown"
+        return "low" if x <= low else "mid" if x <= high else "high"
+
+    traded = [label(float(x)) for x in vol[start:]]
+    labels = [label(float(vol[d])) for d in decided]
+    names: list[Tercile] = ["low", "mid", "high", "unknown"]
+    rows = _grouped(traded, labels, trades, names)
+    return [VolatilityRow(tercile=n, **rows[n].model_dump()) for n in names if n in rows]
 
 
 def luck(real: float, copies: Sequence[float]) -> Luck:
@@ -441,15 +485,21 @@ def summary(r: ResearchResult, cost_pct: float, others: bool = False) -> str:
             f"On the watchlist it beat buy-and-hold on {beat} of {len(ran)} other symbols"
             + (f" ({skipped} skipped: see the table)." if skipped else ".")
         )
-    if r.regimes:
+    groups: list[tuple[str, list[tuple[str, GroupRow]]]] = [
+        ("the regime", [(x.regime, x) for x in r.regimes]),
+        (
+            "the volatility forecast (terciles of the bars traded)",
+            [(x.tercile, x) for x in r.volatility],
+        ),
+    ]
+    for by, rows in groups:
         parts = [
-            f"{x.regime} {x.trades} trade{'' if x.trades == 1 else 's'}, "
-            f"{_pct(x.avg_return)} a trade"
-            for x in r.regimes
+            f"{name} {x.trades} trade{'' if x.trades == 1 else 's'}, {_pct(x.avg_return)} a trade"
+            for name, x in rows
             if x.trades
         ]
         if parts:
-            out.append("By the regime when entering: " + "; ".join(parts) + ".")
+            out.append(f"By {by} when entering: " + "; ".join(parts) + ".")
     if r.luck is not None:
         out.append(
             f"Its total return beat {r.luck.better_than * 100:.0f}% of {r.luck.copies} shuffled "
@@ -459,7 +509,7 @@ def summary(r: ResearchResult, cost_pct: float, others: bool = False) -> str:
     elif r.luck_note:
         out.append(r.luck_note)
     out.append(
-        "These are past results. Walk-forward testing and the corrections for the variations "
-        "tried come with B4."
+        "These are past results: the Evaluate section tests the rules walk-forward and corrects "
+        "for every variation tried."
     )
     return " ".join(out)

@@ -60,6 +60,12 @@ def test_the_research_around_a_backtest(api: TestClient) -> None:
 
     assert sum(r["trades"] for r in result["regimes"]) == s["trades"]
     assert sum(r["share_of_bars"] for r in result["regimes"]) == pytest.approx(1)
+    tercile = {r["tercile"]: r for r in result["volatility"]}
+    assert sum(r["trades"] for r in tercile.values()) == s["trades"]
+    assert sum(r["share_of_bars"] for r in tercile.values()) == pytest.approx(1)
+    assert tercile["low"]["share_of_bars"] == pytest.approx(
+        tercile["high"]["share_of_bars"], abs=0.01
+    )
 
     luck = result["luck"]
     assert (luck["copies"], luck["block_days"], len(luck["copy_returns"])) == (50, 21, 50)

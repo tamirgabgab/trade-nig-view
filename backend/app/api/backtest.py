@@ -15,7 +15,8 @@ from typing import Annotated
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
-from app.api.deps import get_bar_service, get_python_strategies
+from app.api import trials as tr
+from app.api.deps import get_bar_service, get_python_strategies, get_trials
 from app.api.strategies import SignalsRequest, Times, bar_times, evaluate
 from app.backtest.engine import Settings
 from app.backtest.metrics import Metrics, TradeStats, trade_stats
@@ -26,6 +27,7 @@ from app.backtest.runs import DEFAULT_COST_PCT, hold, start_of, trade
 from app.backtest.signals import bar_days
 from app.data.bar_service import BarService
 from app.models.bars import Interval
+from app.storage.documents import DocumentStore
 
 router = APIRouter(tags=["backtest"])
 
@@ -161,13 +163,17 @@ def backtest(
     body: BacktestRequest,
     service: Annotated[BarService, Depends(get_bar_service)],
     files: Annotated[PythonStrategies, Depends(get_python_strategies)],
+    trials: Annotated[DocumentStore, Depends(get_trials)],
 ) -> BacktestResponse:
+    """The run, counted among the trials of its rules on the symbol (B4)."""
     ev = evaluate(body, service, files)
     frame, strategy, profile = ev.bars.frame, body.strategy, ev.profile
     start = start_of(frame, ev.interval, body.start)
     settings = engine_settings(body.settings, profile)
     args = (frame, ev.interval, profile, ev.bars.symbol, ev.signals, strategy, settings, start)
     main = trade(*args)
+    python = tr.params_of(strategy, files)
+    tr.record_run(trials, strategy, ev.bars.symbol.symbol, ev.interval, main.metrics, python)
     top = trade(*args, hindsight=True).metrics
     result = main.result
     hold_equity, hold_metrics = hold(frame, start, settings, ev.bars.symbol)
