@@ -21,7 +21,8 @@ costs 0, the backtest's, twice and four times it; a research list of its own; th
   - **Years:** the run's equity at each year's last close against the previous year's (the capital for the first
     year), for the strategy and buy-and-hold; trades by the year they were entered; no return after a ruin.
   - **Costs:** the same signals at 0, 1, 2 and 4 times the cost (of 0.05 % for a run without costs); the break-even cost by linear interpolation where the
-    total return reaches zero (0: not profitable even without costs; none: profitable at the highest).
+    total return reaches zero (0: not profitable even without commission, the other costs kept since ADR 0054; none:
+    profitable at the highest).
   - **Variations** (`app/backtest/research.py`): every number of the strategy (an indicator's `int` or `float`
     parameter that applies, a threshold of `gt`, `lt` or a cross, an exit level, the time stop, the trade cap, a
     Python file's parameters) moved by each step, rounded for integers, clamped to its range; a value already tried is

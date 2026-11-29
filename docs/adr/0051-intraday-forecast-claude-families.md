@@ -14,8 +14,9 @@ B7b of `docs/PHASE4_PLAN.md` completes the leaderboard of ADR 0050. The user's a
 ## Decision
 - **`opening_range`**:
   - **Values:** the high and the low of each session's bars that start within its first `minutes` (30 by default),
-    given to the session's later bars only.
-  - **The range's own bars** are `NaN`: their range is not known until it has closed.
+    given to the session's later bars only (version 2, ADR 0054: from the range's own last bar, known at its close).
+  - **The range's own bars** are `NaN`: their range is not known until it has closed (its last bar's close, since
+    ADR 0054).
   - **Daily bars** have no session, so no value.
   - **Tests:** a scalar golden model on the hourly fixtures, hand vectors on 5-minute bars, and hypothesis properties
     (no lookahead, high over low).
