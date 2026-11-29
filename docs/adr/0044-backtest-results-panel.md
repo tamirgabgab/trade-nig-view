@@ -27,11 +27,15 @@ marked; All, Long and Short columns now; the panel opens after each run; results
   scrolls the chart to it, switching to the run's symbol and bars first and loading older pages until its bar is in)
   and Monthly (years by months and the year, green or red by size; the tooltip adds buy-and-hold's month). It opens
   after each run, closes with ×, reopens from the tab; its height is dragged at its top edge (the side panels'
-  `ResizeHandle`, now with a top edge) and remembered.
+  `ResizeHandle`, now with a top edge), remembered, and capped so the chart keeps 200 px. A trade click waits for the
+  bars of the symbol switched to (not the previous symbol's, kept while they load), loads older pages while the trade
+  is older than them, and drops a bar it cannot find (or a switch a replay holds back) instead of keeping it pending.
+  A win is a return above zero everywhere (the backend's rule): the stats, the table's colours and the boxes.
 - **On the chart** (`chart/tradeLayer.ts`, a primitive under the bars): a box from each trade's entry bar and price
   to its exit bar and price, green for a profit and red for a loss, with its net return; an arrow at each entry and a
-  dot at each exit through the series' markers. Shown only on the run's symbol and bars, toggled in the tab; in a
-  replay only the trades whose exit bar is shown.
+  dot at each exit through the series' markers. Shown only for the strategy in the tab (as the tab shows its result),
+  on the run's symbol and bars, toggled in the tab; in a replay only the trades whose exit bar is shown. The log scale
+  pads by a ratio, and the long arrays are scanned with loops (a spread of 100,000 bars overflows the call stack).
 - **Tests:** hand vectors of `trade_stats` (and the same win rate, profit factor and average as `compute`) and
   `by_month` (a ruin, a month after it); the API (the sides add up, the months chain to the final equity from the
   capital); Vitest for the drawdown, the decimation (no spike lost), the heat map's grid and shades, the markers, the

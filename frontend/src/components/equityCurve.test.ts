@@ -1,12 +1,22 @@
 import { describe, expect, it } from 'vitest';
 
 import type { MonthRow } from '../api/backtest.ts';
-import { decimate, drawdown, monthGrid, shade } from './equityCurve.ts';
+import { decimate, drawdown, highest, lowest, monthGrid, shade } from './equityCurve.ts';
 
 describe('drawdown', () => {
   it('is each equity against the highest so far', () => {
     const dd = drawdown([100, 110, 99, 121, 0]);
     expect(dd.map((d) => Number(d.toFixed(10)))).toEqual([0, 0, -0.1, 0, -1]);
+  });
+});
+
+describe('lowest and highest', () => {
+  it('read a minute history without spreading it into a call', () => {
+    const values = Array.from({ length: 300_000 }, (_, i) => Math.sin(i));
+    values[123_456] = -5;
+    values[234_567] = 7;
+    expect(lowest(values)).toBe(-5);
+    expect(highest(values)).toBe(7);
   });
 });
 

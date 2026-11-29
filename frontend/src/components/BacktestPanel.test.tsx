@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { Strategy } from '../api/strategies.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useChartStore } from '../store/chartStore.ts';
+import { usePanelWidthStore } from '../store/panelWidthStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
 import { renderWithQuery, stubApi } from '../test/render.tsx';
 import { BacktestPanel } from './BacktestPanel.tsx';
@@ -154,5 +155,34 @@ describe('BacktestPanel', () => {
     useStrategyStore.setState({ run: null, resultsOpen: true });
     renderWithQuery(<BacktestPanel />);
     expect(screen.queryByRole('region', { name: 'Results panel' })).not.toBeInTheDocument();
+  });
+
+  it('keeps room for the chart whatever height was saved', () => {
+    usePanelWidthStore.setState({ results: 5_000 });
+    renderWithQuery(<BacktestPanel />);
+    const panel = screen.getByRole('region', { name: 'Results panel' });
+    expect(panel.style.height).toBe(`${String(window.innerHeight - 200)}px`);
+    usePanelWidthStore.setState({ results: 300 });
+  });
+
+  it('draws a log scale of a 30-fold rise with finite coordinates', async () => {
+    const user = userEvent.setup();
+    const rise = Array.from({ length: 50 }, (_, i) => 100_000 * 30 ** (i / 49));
+    stubApi({
+      '/api/backtest': {
+        body: {
+          ...BODY,
+          time: rise.map((_, i) => `2020-01-${String(1 + (i % 28)).padStart(2, '0')}`),
+          equity: rise,
+          buy_and_hold_equity: rise.map((v) => v / 2),
+        },
+      },
+    });
+    renderWithQuery(<BacktestPanel />);
+    const chart = await screen.findByRole('img');
+    await user.click(screen.getByRole('checkbox', { name: 'Log scale' }));
+    expect(chart.innerHTML).not.toMatch(/NaN|Infinity/);
+    const ticks = [...chart.querySelectorAll('text')].map((t) => t.textContent);
+    expect(ticks.some((t) => t === '0')).toBe(false); // no zero tick on a log scale
   });
 });

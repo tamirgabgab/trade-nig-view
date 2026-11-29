@@ -28,6 +28,8 @@ const TABS: [Tab, string][] = [
 ];
 /** The panel's header, the chart's readout and the padding: the equity chart gets the rest. */
 const CHROME = 76;
+/** Room the chart above keeps, whatever height was saved (on a taller window). */
+const CHART_ROOM = 200;
 
 /**
  * The results of the last backtest under the chart (P4 B2), like a strategy tester: the equity
@@ -39,7 +41,8 @@ export function BacktestPanel({ className }: { className?: string | undefined })
   const run = useStrategyStore((s) => s.run);
   const open = useStrategyStore((s) => s.resultsOpen);
   const setOpen = useStrategyStore((s) => s.setResultsOpen);
-  const height = usePanelWidthStore((s) => s.results);
+  const saved = usePanelWidthStore((s) => s.results);
+  const height = Math.max(Math.min(saved, window.innerHeight - CHART_ROOM), CHROME + 120);
   const result = useBacktest(run?.query ?? null);
   const zone = useDisplayTimeZone();
   const [tab, setTab] = useState<Tab>('overview');
@@ -54,6 +57,8 @@ export function BacktestPanel({ className }: { className?: string | undefined })
     if (chart.interval !== data.interval && isInterval(data.interval)) {
       chart.setInterval(data.interval);
     }
+    const now = useChartStore.getState();
+    if (now.symbol !== data.symbol || now.interval !== data.interval) return; // a replay holds it
     useChartDataStore.getState().focusBar(trade.entry_time);
   };
 

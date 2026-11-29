@@ -55,7 +55,7 @@ export function TradesTable({
       </thead>
       <tbody>
         {trades.map((t, i) => (
-          <tr key={i} className={t.pnl >= 0 ? styles.win : styles.loss}>
+          <tr key={i} className={t.ret > 0 ? styles.win : styles.loss}>
             <td>
               <button
                 type="button"
