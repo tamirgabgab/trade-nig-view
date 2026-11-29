@@ -31,7 +31,7 @@
 | PJ | Withdrawals: a starting capital (an account, an apartment or both), a fixed or a percent withdrawal rule, what is left over time, the unknown-basis tax bounds, history and simulated worlds, rounds J0–J4 ([WITHDRAWAL_PLAN.md](WITHDRAWAL_PLAN.md)) | L | ✅ J0–J4 (2026-11-27): Phase J closed |
 | PK | Synthetic symbols (a dwelling-price symbol, a parametric one, a shuffled copy of a real one) and the open completions of Phases H and J, rounds K0–K4 (below); after PJ, before P4 | L | K0 ✅, K1 ✅, K2 ✅ (2026-11-27), K3 ✅, K4 ✅ (2026-11-28, approved; ADR 0031 to 0035): Phase K closed; open for the user: the run on real data, regulation 5 |
 | PA | Market data from Alpaca (data only): years of minute bars, bars to the second from trades, quotes and spreads, live prices; rounds A0–A4 ([ALPACA_PLAN.md](ALPACA_PLAN.md)); recommended before P4 | XL | planned (2026-11-28); A0 is a gate: the probe decides the feed, the user approves the §10 amendment |
-| P4 | Strategies and backtesting by trader profile (Day, Swing, Position, Long-term), rounds B0–B7 ([PHASE4_PLAN.md](PHASE4_PLAN.md)) | XL | B0 ✅, B1 ✅ (2026-11-28, ADR 0036, 0037); C0 ✅ (ADR 0038); C1 ✅ (ADR 0039); C2 ✅ (ADR 0041); C3 ✅ (ADR 0043); B2 ✅ (ADR 0044); B3 ✅ (ADR 0046); B4 ✅ (ADR 0047); next B5 |
+| P4 | Strategies and backtesting by trader profile (Day, Swing, Position, Long-term), rounds B0–B7 ([PHASE4_PLAN.md](PHASE4_PLAN.md)) | XL | B0 ✅, B1 ✅ (2026-11-28, ADR 0036, 0037); C0 ✅ (ADR 0038); C1 ✅ (ADR 0039); C2 ✅ (ADR 0041); C3 ✅ (ADR 0043); B2 ✅ (ADR 0044); B3 ✅ (ADR 0046); B4 ✅ (ADR 0047); B5 ✅ (ADR 0048); next B6 |
 
 ---
 
@@ -379,6 +379,11 @@ Phase-2 plan.
   walk-forward with rolling or anchored windows, the luck check by two bootstraps), the Deflated Sharpe against a
   persistent count of the trials of each set of rules on each symbol, the chosen points saved as ideas, a
   Walk-forward button on each idea and C2's trades by volatility tercile (ADR 0047, 2026-11-29).
+- [x] B5: the strategy over the watchlist open in the app (a sortable table of each symbol, each counted in its
+  trials), its portfolio on one capital (each entry takes 1/N or its risk-parity share of a target volatility of the
+  equity at the last close; no leverage) against buy-and-hold in equal weight, and the screener on each symbol's last
+  closed bar (signals, regime, volatility percentile, P(up) on request; a click opens the chart) (ADR 0048,
+  2026-11-29).
 - [x] C0: the `calendar` indicator (exchange calendars), `eq` and `in`, same-bar fills for calendar rules, the rule
   editor in the tab (ADR 0038, 2026-11-28).
 - [x] C1: a strategy in free text through Claude (structured output, confirm before running, the model and effort

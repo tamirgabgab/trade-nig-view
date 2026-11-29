@@ -201,6 +201,7 @@ own demo and approval:
   zero, and the Deflated Sharpe rejects about 5 % of them; a test checks both.
 
 ### B5 — Watchlist runs, portfolio and screener (M)
+✅ done 2026-11-29 (ADR 0048).
 - Builds on C2's watchlist runner. The portfolio comes in equal weight and in risk parity (inverse volatility), with
   a risk level the user chooses (the user, 2026-11-28).
 - Run a strategy over a watchlist: a table per symbol (the metrics), sortable; an equal-weight portfolio of the
