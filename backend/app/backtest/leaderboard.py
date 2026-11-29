@@ -82,18 +82,11 @@ def holdout_start(listings: Sequence[Listing]) -> int:
 def windows(first: int, end: int, inside: float, outside: float) -> list[tuple[int, int, int]]:
     """(in-sample start, out-of-sample start, out-of-sample end) of each window, epoch seconds."""
     out: list[tuple[int, int, int]] = []
-    k = 0
-    while (begin := first + round((inside + k * outside) * YEAR_SECONDS)) < end:
-        out.append(
-            (
-                begin - round(inside * YEAR_SECONDS),
-                begin,
-                min(begin + round(outside * YEAR_SECONDS), end),
-            )
-        )
-        k += 1
-        if k > MAX_WINDOWS:
+    while (begin := first + round((inside + len(out) * outside) * YEAR_SECONDS)) < end:
+        if len(out) == MAX_WINDOWS:
             raise ValueError(f"More than {MAX_WINDOWS} windows: lengthen the out-of-sample")
+        start = begin - round(inside * YEAR_SECONDS)
+        out.append((start, begin, min(begin + round(outside * YEAR_SECONDS), end)))
     return out
 
 
@@ -176,6 +169,10 @@ def walk(  # noqa: PLR0912, PLR0915 - one loop over the windows: choose, then tr
             a, b, e = (int(np.searchsorted(times, t)) for t in (t_in, t_begin, t_end))
             if int(times[0]) <= t_in + JOIN_SLACK and b - a >= 2 and e - b >= 2:  # noqa: PLR2004
                 taking.append((s, a, b, e, x.frame.take(slice(0, b))))
+            elif tracks[s].first is not None:  # joined, but a gap in its bars: flat here
+                tracks[s].curve += [tracks[s].equity] * (e - tracks[s].end)
+                tracks[s].in_market += [False] * (e - tracks[s].end)
+                tracks[s].end = e
         if not taking:
             if tick():
                 raise Stopped

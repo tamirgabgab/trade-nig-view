@@ -6,6 +6,7 @@ import type { Leaderboard as Board, LeaderboardRow } from '../api/leaderboard.ts
 import { useStrategyStore } from '../store/strategyStore.ts';
 import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import { Leaderboard } from './Leaderboard.tsx';
+import { nextVersion } from './leaderboardText.ts';
 
 const metrics = (sharpe: number, cagr: number, trades: number) => ({
   net_profit: 0,
@@ -221,5 +222,12 @@ describe('Leaderboard', () => {
     expect(screen.getByRole('button', { name: 'Run' })).toBeInTheDocument();
     await user.selectOptions(screen.getByLabelText('Profile'), 'swing');
     expect(await screen.findByText('No families for this profile yet.')).toBeInTheDocument();
+  });
+});
+
+describe('nextVersion', () => {
+  it('is one more than the highest saved version, gaps and marks included', () => {
+    expect(nextVersion([])).toBe(1);
+    expect(nextVersion(['Long-term — v3 (does not beat buy-and-hold)', 'Long-term — v1'])).toBe(4);
   });
 });

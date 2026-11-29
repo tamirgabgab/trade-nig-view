@@ -247,6 +247,9 @@ def test_stop_then_busy_refusals(client: TestClient) -> None:
     run = finish(client)["run"]
     assert run["status"] == "stopped"
     assert len(run["rows"]) < 6
+    assert 0 < run["done"] < run["total"]  # its real progress
+    # Ranked as it stands: every row deflated by the same, final count.
+    assert len({s["trials"] for r in run["rows"] for s in r["symbols"]}) <= 1
     missing = client.post(f"{URL}/position/save", json={"family": "nope", "side": "long"})
     assert missing.status_code == 404
 
@@ -257,11 +260,34 @@ def test_symbols_that_cannot_load_are_skipped(client: TestClient) -> None:
     run = finish(client)["run"]
     assert run["status"] == "done"
     assert list(run["skipped"]) == ["NOPE123"]
+    assert run["config"]["symbols"] == [good, "NOPE123"]
+    # Resumed, it walks the symbols that loaded when it started, and only them.
+    store = cast("DocumentStore", client.app.state.leaderboard)  # type: ignore[attr-defined]
+    found = store.get("position")
+    assert found is not None
+    revision, document, _ = found
+    assert document["loaded"] == [good]
+    rows = cast("dict[str, Any]", document["rows"])
+    del rows[next(iter(rows))]
+    store.put("position", revision, {**document, "rows": rows, "status": "stopped"})
+    assert client.delete(f"/api/synthetic/{good}", params={"revision": 1}).status_code == 204
+    client.post(f"{URL}/position/run", json=config([good, "NOPE123"]))
+    gone = finish(client)["run"]
+    assert gone["status"] == "failed"
+    assert "loaded when this run started but not now" in gone["error"]
     nothing = client.post(f"{URL}/position/run", json=config(["NOPE123"]))
     assert nothing.status_code == 200
     failed = finish(client)["run"]
     assert failed["status"] == "failed"
     assert "No symbol could be loaded" in failed["error"]
+
+
+def test_a_symbol_twice_runs_once(client: TestClient) -> None:
+    good = synthetic(client, "twice1", "reversal", 1, bars=1800)
+    started = client.post(f"{URL}/position/run", json=config([good, good.lower()]))
+    assert started.json()["config"]["symbols"] == [good]
+    run = finish(client)["run"]
+    assert all(len(r["symbols"]) == 1 for r in run["rows"])
 
 
 @pytest.mark.parametrize(

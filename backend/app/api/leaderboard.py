@@ -25,7 +25,7 @@ from http import HTTPStatus
 from typing import Annotated, Any, Literal, cast
 
 from fastapi import APIRouter, Depends, Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from app.api import trials as tr
 from app.api.backtest import BacktestSettings, engine_settings
@@ -81,6 +81,12 @@ class LeaderboardConfig(BaseModel):
     settings: BacktestSettings
     in_sample_years: float = Field(ge=0.25, le=50)
     out_of_sample_years: float = Field(ge=0.05, le=20)
+
+    @field_validator("symbols")
+    @classmethod
+    def _once_each(cls, symbols: list[str]) -> list[str]:
+        """Upper case, each once (a symbol twice would count twice in every median)."""
+        return list(dict.fromkeys(s.strip().upper() for s in symbols))
 
 
 def _costs(slippage_bps: float) -> BacktestSettings:
@@ -392,14 +398,15 @@ class Jobs:
                 job.thread.join(timeout)
 
 
-def _read(store: DocumentStore, profile: ProfileId) -> Document | None:
+def read_run(store: DocumentStore, profile: ProfileId) -> tuple[int, Document | None]:
+    """(revision, document): 0 and None when the profile has no run."""
     found = store.get(profile.value)
-    return None if found is None else found[1]
+    return (0, None) if found is None else (found[0], found[1])
 
 
-def _write(store: DocumentStore, profile: ProfileId, document: Document) -> None:
-    found = store.get(profile.value)
-    store.put(profile.value, 0 if found is None else found[0], document)
+def write_run(store: DocumentStore, profile: ProfileId, revision: int, document: Document) -> int:
+    """Save on top of ``revision`` (the one read; another writer meanwhile is a 409)."""
+    return store.put(profile.value, revision, document)[0]
 
 
 def _listings(
@@ -415,9 +422,28 @@ def _listings(
             continue
         if len(bars.frame) < 2:  # noqa: PLR2004
             skipped[symbol] = "Fewer than two bars"
-            continue
-        out.append(lb.Listing(bars.symbol, source))
+        elif any(x.info.symbol == bars.symbol.symbol for x in out):
+            skipped[symbol] = f"The same symbol as {bars.symbol.symbol}"
+        else:
+            out.append(lb.Listing(bars.symbol, source))
     return out, skipped
+
+
+def _run_listings(
+    profile: ProfileId, document: Document, service: BarService
+) -> tuple[list[lb.Listing], dict[str, str]]:
+    """The run's symbols: as the config says when it starts; after that, exactly the ones that
+    loaded then (a resumed run or a save on other symbols would compare unlike rows)."""
+    config = LeaderboardConfig.model_validate(document["config"])
+    until = date.fromisoformat(str(document["until"]))
+    loaded = cast("list[str] | None", document.get("loaded"))
+    listings, skipped = _listings(profile, loaded or config.symbols, until, service)
+    if loaded is not None and skipped:
+        raise LeaderboardError(
+            f"{', '.join(skipped)} loaded when this run started but not now: run again with "
+            "other choices to start afresh"
+        )
+    return listings, skipped
 
 
 def _rows(document: Document) -> dict[str, RowOut]:
@@ -425,22 +451,35 @@ def _rows(document: Document) -> dict[str, RowOut]:
     return {k: RowOut.model_validate(v) for k, v in rows.items()}
 
 
-def run_job(
+def run_job(  # noqa: PLR0915 - one run in order: load, walk each family, deflate, holdout
     job: _Job,
     profile: ProfileId,
     store: DocumentStore,
     trials: DocumentStore,
     service: BarService,
 ) -> None:
-    """Walk every family of ``profile`` not walked yet, saving each; then the top on the holdout."""
-    document = _read(store, profile) or {}
+    """Walk every family of ``profile`` not walked yet, saving each; then the top on the holdout.
+    However it ends, every row is deflated by the final count of the profile's trials."""
+    revision, found = read_run(store, profile)
+    document: Document = found or {}
+    rows = _rows(document)
+
+    def tried(symbol: str) -> tr.Trials:
+        return tr.counted(trials, f"leaderboard:{profile}", symbol)
+
+    def save() -> None:
+        nonlocal revision
+        document["rows"] = {k: r.model_dump(mode="json") for k, r in rows.items()}
+        document["done"], document["total"] = job.done, job.total
+        revision = write_run(store, profile, revision, document)
+
     try:
         config = LeaderboardConfig.model_validate(document["config"])
-        until = date.fromisoformat(str(document["until"]))
-        listings, skipped = _listings(profile, config.symbols, until, service)
-        document["skipped"] = skipped
+        listings, skipped = _run_listings(profile, document, service)
         if not listings:
             raise LeaderboardError("No symbol could be loaded")
+        if "loaded" not in document:
+            document["loaded"], document["skipped"] = [x.info.symbol for x in listings], skipped
         holdout = int(cast("int", document.get("holdout_ts") or lb.holdout_start(listings)))
         document["holdout_ts"] = holdout
         prof = PROFILES[profile]
@@ -450,12 +489,7 @@ def run_job(
         count = len(lb.windows(first, holdout, config.in_sample_years, config.out_of_sample_years))
         parts: list[tuple[Family, Side]] = [(f, d) for f in families_of(profile) for d in SIDES]
         job.total = count * len(parts)
-        rows = _rows(document)
-        _write(store, profile, document)
-
-        def tried(symbol: str) -> tr.Trials:
-            return tr.counted(trials, f"leaderboard:{profile}", symbol)
-
+        save()
         for family, side in parts:
             name = f"{family.id}:{side}"
             if name in rows:
@@ -484,21 +518,23 @@ def run_job(
                 tr.record(trials, structure, run.info.symbol, run.sharpes)  # B4's rules counter
                 tr.record(trials, f"leaderboard:{profile}", run.info.symbol, run.sharpes)
             rows[name] = deflate(row_of(family, side, walked, settings.capital), tried)
-            document["rows"] = {k: r.model_dump(mode="json") for k, r in rows.items()}
-            _write(store, profile, document)
-        # Every row deflated by the final count: the first family's by its successors' trials too.
+            save()
         rows = {k: deflate(r, tried) for k, r in rows.items()}
         top = next((r for r in ranked(list(rows.values())) if r.rank == 1), None)
         if top is not None and top.holdout is None:
             rows[f"{top.family}:{top.side}"] = with_holdout(top, listings, profile, config, holdout)
-            document["rows"] = {k: r.model_dump(mode="json") for k, r in rows.items()}
         document["status"] = "done"
     except lb.Stopped:
         document["status"] = "stopped"
     except Exception as e:
         logger.exception("Leaderboard %s failed", profile)
         document["status"], document["error"] = "failed", why(e)
-    _write(store, profile, document)
+    try:
+        # A stopped or failed run is ranked too: deflate the first families by the later trials.
+        rows = {k: deflate(r, tried) for k, r in rows.items()}
+        save()
+    except Exception:
+        logger.exception("Leaderboard %s: the run's end could not be saved", profile)
 
 
 def _model(row: RowOut, profile: ProfileId) -> RulesStrategy:
@@ -546,7 +582,11 @@ def _run_out(document: Document, alive: bool, progress: tuple[int, int] | None) 
     if status == "running" and not alive:
         status = "stopped"  # the app stopped meanwhile
     holdout = document.get("holdout_ts")
-    done, total = progress or (0, 0)
+    stored = (
+        int(cast("int", document.get("done") or 0)),
+        int(cast("int", document.get("total") or 0)),
+    )
+    done, total = progress if alive and progress is not None else stored
     return RunOut(
         config=LeaderboardConfig.model_validate(document["config"]),
         until=date.fromisoformat(str(document["until"])),
@@ -554,7 +594,7 @@ def _run_out(document: Document, alive: bool, progress: tuple[int, int] | None) 
         status=status,
         error=cast("str | None", document.get("error")),
         skipped=cast("dict[str, str]", document.get("skipped") or {}),
-        done=done if alive else total,
+        done=done,
         total=total,
         rows=ranked(list(_rows(document).values())),
     )
@@ -575,7 +615,7 @@ def get_board(
     strategies: Annotated[DocumentStore, Depends(get_strategies)],
 ) -> LeaderboardOut:
     """The profile's families, its defaults, its last run (ranked) and its saved models."""
-    document = _read(store, profile)
+    _, document = read_run(store, profile)
     alive = jobs.running() == profile
     return LeaderboardOut(
         profile=profile,
@@ -601,7 +641,7 @@ def start_run(
         raise LeaderboardError(f"No families for the {PROFILES[profile].label} profile yet")
     if jobs.running() is not None:
         raise LeaderboardBusyError("A leaderboard is running: stop it first")
-    last = _read(store, profile)
+    revision, last = read_run(store, profile)
     config = body.model_dump(mode="json")
     resume = last is not None and last.get("status") != "done" and last.get("config") == config
     document: Document = (
@@ -615,7 +655,7 @@ def start_run(
         }
     )
     document["status"], document["error"] = "running", None
-    _write(store, profile, document)
+    write_run(store, profile, revision, document)
     jobs.start(profile, lambda job: run_job(job, profile, store, trials, service))
     return _run_out(document, True, (0, 0))
 
@@ -644,7 +684,7 @@ def save_model(
     """Run the row's model on the holdout (if not yet), then save it as "<Profile> — vN"."""
     if jobs.running() is not None:
         raise LeaderboardBusyError("A leaderboard is running: save when it has finished")
-    document = _read(store, profile)
+    revision, document = read_run(store, profile)
     rows = {} if document is None else _rows(document)
     row = rows.get(f"{body.family}:{body.side}")
     if document is None or row is None:
@@ -652,14 +692,13 @@ def save_model(
     model = _model(row, profile)
     if row.holdout is None:
         config = LeaderboardConfig.model_validate(document["config"])
-        until = date.fromisoformat(str(document["until"]))
-        listings, _ = _listings(profile, config.symbols, until, service)
+        listings, _ = _run_listings(profile, document, service)
         if not listings:
             raise LeaderboardError("No symbol could be loaded for the holdout")
         row = with_holdout(row, listings, profile, config, int(cast("int", document["holdout_ts"])))
         rows[f"{row.family}:{row.side}"] = row
         document["rows"] = {k: r.model_dump(mode="json") for k, r in rows.items()}
-        _write(store, profile, document)
+        write_run(store, profile, revision, document)  # a Run meanwhile: 409, nothing saved
     label = PROFILES[profile].label
     version = max((v for v, _ in _saved(strategies, profile)), default=0) + 1
     good = beats(row)

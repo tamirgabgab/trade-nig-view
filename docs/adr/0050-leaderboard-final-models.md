@@ -23,7 +23,8 @@ numbers checked on the holdout.
 - **The walk** (`app/backtest/leaderboard.py`):
   - **Holdout:** one date for every symbol, at 70 % of the span from the set's earliest bar to its last. A per-symbol
     split would let one symbol's later bars choose numbers that are then checked on another symbol's holdout over the
-    same calendar time.
+    same calendar time. A symbol that has joined stays flat in a window it cannot take part in (a gap in its bars), so
+  its stitched curve covers every bar from its first out-of-sample one.
   - **Windows:** calendar spans of the profile's years (Long-term 10 in, 3 out; Position 4 and 1; Swing 1 and 0.25;
     Day 0.25 and 1/12, editable) from the earliest bar to the holdout. A symbol takes part once its history covers the
     in-sample span (a month of slack).
@@ -46,8 +47,12 @@ numbers checked on the holdout.
   same bars.
 - **The job:** `POST /leaderboard/{profile}/run` stores the choices and the run's last day (yesterday) and starts a
   thread (one leaderboard at a time). Each family and side is saved when it finishes. `stop` sets a flag checked after
-  each window. Run with the same choices on an unfinished run resumes with its last day and holdout; other choices or
-  a finished run start afresh. `GET` gives the families, the defaults, the run (ranked) with its progress, and the
+  each window. Run with the same choices on an unfinished run resumes with its last day, its holdout and exactly the
+  symbols that loaded when it started (a run whose symbol no longer loads fails, asking for a fresh run); other
+  choices or a finished run start afresh. However the job ends (done, stopped, failed), every row is deflated again
+  by the final count, so a stopped run ranks fairly too; its progress is kept. The symbols are upper-cased and each
+  taken once. The run's document is written on top of the revision each writer read: a Save that read before a new
+  Run wrote gets a 409 instead of overwriting it. `GET` gives the families, the defaults, the run (ranked) with its progress, and the
   saved models. The app stops the job before closing the stores.
 - **Save as vN:** the row's model is saved as the strategy "<Profile> — vN" (N one more than the highest saved), with
   a description of its numbers, its out-of-sample and holdout results and the data's last day. When it does not beat

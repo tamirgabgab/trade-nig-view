@@ -71,8 +71,10 @@ def test_windows_follow_each_other_up_to_the_holdout() -> None:
 
 
 def test_too_many_windows_are_refused() -> None:
+    year = YEAR_SECONDS
+    assert len(lb.windows(0, round(201 * year), inside=1, outside=1)) == lb.MAX_WINDOWS
     with pytest.raises(ValueError, match="More than"):
-        lb.windows(0, round(300 * YEAR_SECONDS), inside=1, outside=1)
+        lb.windows(0, round(201 * year) + 1, inside=1, outside=1)  # one more
 
 
 def _fake_trade(table: dict[tuple[str, int], float]) -> Any:
@@ -162,6 +164,29 @@ def test_a_young_symbol_joins_once_its_history_covers_the_in_sample(
     assert alone.runs[1].metrics is None  # it never takes part: too short
 
 
+def test_a_gap_in_a_joined_symbols_bars_stays_flat(monkeypatch: pytest.MonkeyPatch) -> None:
+    # A has no bar from day 730 to 1114: the window whose in-sample year is [730, 1096) leaves it
+    # out, though its out-of-sample year has bars of A, which stay flat there.
+    monkeypatch.setattr(lb, "trade", _fake_trade({}))
+    days = [d for d in range(round(6.2 * 365.25)) if not 730 <= d < 1115]
+    close = np.full(len(days), 100.0)
+    gap = BarFrame.from_columns(
+        time=[d * DAY for d in days], open=close, high=close + 1, low=close - 1, close=close
+    )
+    full = daily(round(6.2 * 365.25))
+    holdout = int(full.time[-1]) + DAY
+    walked = lb.walk(
+        _points([2]), [listing("A", gap), listing("B", full)], POSITION, Interval.D1, SETTINGS,
+        holdout, 1, 1, key=str,
+    )  # fmt: skip
+    a = walked.runs[0]
+    assert a.equity is not None
+    first = int(np.searchsorted(gap.time, int(gap.time[0]) + round(YEAR_SECONDS)))
+    assert len(a.equity) == len(gap) - first  # every bar from its first out-of-sample one
+    # A sat out two windows: one with no out-of-sample bar of it, one with no in-sample bar.
+    assert [c.symbols for c in walked.windows].count(1) == 2
+
+
 def test_stop_is_checked_after_each_window(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(lb, "trade", _fake_trade({}))
     days = round(5.2 * 365.25)
@@ -208,6 +233,25 @@ def test_every_family_point_is_a_valid_strategy_of_its_profile() -> None:
                 assert strategy.profile == family.profile
                 assert (side == "long") == (not strategy.short.entry)
                 assert len(values) == len(family.axes)
+
+
+def test_a_write_on_top_of_an_older_revision_is_refused(tmp_path: Any) -> None:
+    from app.errors import RevisionConflictError  # noqa: PLC0415
+    from app.storage.documents import DocumentStore  # noqa: PLC0415
+
+    store = DocumentStore(tmp_path / "app.db", "leaderboard", api.RowNotFoundError)
+    revision = api.write_run(store, ProfileId.POSITION, 0, {"status": "done"})
+    api.write_run(store, ProfileId.POSITION, revision, {"status": "running"})
+    with pytest.raises(RevisionConflictError):  # a Save that read before the Run wrote
+        api.write_run(store, ProfileId.POSITION, revision, {"status": "done"})
+    store.close()
+
+
+def test_symbols_are_upper_case_and_each_once() -> None:
+    config = api.LeaderboardConfig.model_validate(
+        {**api.DEFAULTS[ProfileId.POSITION].model_dump(), "symbols": ["spy", "SPY ", "qqq"]}
+    )
+    assert config.symbols == ["SPY", "QQQ"]
 
 
 # --- The API's rows ------------------------------------------------------------------------------
