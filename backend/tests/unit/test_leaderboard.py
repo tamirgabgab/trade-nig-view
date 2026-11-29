@@ -3,6 +3,7 @@ choice by the median, the stitching, the families' grids; the API's rows (deflat
 
 from __future__ import annotations
 
+import itertools
 from datetime import date
 from types import SimpleNamespace
 from typing import Any
@@ -60,24 +61,36 @@ def test_the_holdout_starts_at_70_percent_of_the_whole_span() -> None:
     a, b = listing("A", daily(100, first_day=0)), listing("B", daily(51, first_day=50))
     # From day 0 (A's first) to day 100 (B's last): 0.7 x 100 days.
     assert lb.holdout_start([a, b]) == 70 * DAY
+    # 0.7 x 99 days is day 69.3: down to its midnight (V1a-7).
+    assert lb.holdout_start([listing("A", daily(100))]) == 69 * DAY
 
 
 def test_windows_follow_each_other_up_to_the_holdout() -> None:
-    year = YEAR_SECONDS
-    spans = lb.windows(0, round(4.5 * year), inside=2, outside=1)
-    assert spans == [
-        (0, round(2 * year), round(3 * year)),
-        (round(1 * year), round(3 * year), round(4 * year)),
-        (round(2 * year), round(4 * year), round(4.5 * year)),  # the last stops at the holdout
+    # A year is 365.25 days: every boundary goes down to its midnight (V1a-7).
+    end = round(4.5 * YEAR_SECONDS)
+    assert lb.windows(0, end, inside=2, outside=1) == [
+        (0, 730 * DAY, 1095 * DAY),
+        (365 * DAY, 1095 * DAY, 1461 * DAY),
+        (730 * DAY, 1461 * DAY, end),  # the last stops at the holdout
     ]
-    assert lb.windows(0, round(2 * year), inside=2, outside=1) == []  # no room after the first span
+    assert lb.windows(0, 730 * DAY, inside=2, outside=1) == []  # no room after the first span
+
+
+def test_intraday_windows_begin_between_two_sessions() -> None:
+    """V1a-7: from a first 5m bar at 14:30 UTC, a raw calendar boundary falls inside a session."""
+    first = 52_200
+    end = lb.midnight(first + round(3.5 * YEAR_SECONDS))  # a holdout, as holdout_start gives it
+    spans = lb.windows(first, end, inside=1, outside=0.5)
+    assert len(spans) == 5
+    assert all(t % DAY == 0 for span in spans for t in span)
+    assert all(a[2] == b[1] for a, b in itertools.pairwise(spans))
 
 
 def test_too_many_windows_are_refused() -> None:
-    year = YEAR_SECONDS
-    assert len(lb.windows(0, round(201 * year), inside=1, outside=1)) == lb.MAX_WINDOWS
+    end = lb.midnight(round(201 * YEAR_SECONDS))
+    assert len(lb.windows(0, end, inside=1, outside=1)) == lb.MAX_WINDOWS
     with pytest.raises(ValueError, match="More than"):
-        lb.windows(0, round(201 * year) + 1, inside=1, outside=1)  # one more
+        lb.windows(0, end + 1, inside=1, outside=1)  # one more
 
 
 def _fake_trade(table: dict[tuple[str, int], float]) -> Any:
@@ -137,7 +150,7 @@ def test_the_point_with_the_best_median_is_chosen_for_every_symbol(
         assert run.equity is not None
         times = listings[0].frame.time
         oos = int(np.searchsorted(times, holdout)) - int(
-            np.searchsorted(times, int(times[0]) + round(2 * YEAR_SECONDS))
+            np.searchsorted(times, lb.midnight(int(times[0]) + round(2 * YEAR_SECONDS)))
         )
         assert len(run.equity) == oos
         assert run.equity[-1] == pytest.approx(SETTINGS.capital * 1.01**oos, rel=1e-9)
@@ -184,7 +197,7 @@ def test_a_gap_in_a_joined_symbols_bars_stays_flat(monkeypatch: pytest.MonkeyPat
     )  # fmt: skip
     a = walked.runs[0]
     assert a.equity is not None
-    first = int(np.searchsorted(gap.time, int(gap.time[0]) + round(YEAR_SECONDS)))
+    first = int(np.searchsorted(gap.time, lb.midnight(int(gap.time[0]) + round(YEAR_SECONDS))))
     assert len(a.equity) == len(gap) - first  # every bar from its first out-of-sample one
     # A sat out two windows: one with no out-of-sample bar of it, one with no in-sample bar.
     assert [c.symbols for c in walked.windows].count(1) == 2

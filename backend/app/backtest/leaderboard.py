@@ -79,21 +79,32 @@ def day_of(ts: float) -> date:
     return date.fromordinal(date(1970, 1, 1).toordinal() + int(ts // 86_400))
 
 
+def midnight(ts: int) -> int:
+    """``ts`` down to midnight UTC: between two sessions of intraday bars, so a window or the
+    holdout never starts inside one (V1a-7)."""
+    return ts // 86_400 * 86_400
+
+
 def holdout_start(listings: Sequence[Listing]) -> int:
     """:math:`T_h`, epoch seconds."""
     first = min(int(x.frame.time[0]) for x in listings)
     last = max(int(x.frame.time[-1]) for x in listings)
-    return first + round((1 - HOLDOUT_SHARE) * (last - first))
+    return midnight(first + round((1 - HOLDOUT_SHARE) * (last - first)))
 
 
 def windows(first: int, end: int, inside: float, outside: float) -> list[tuple[int, int, int]]:
-    """(in-sample start, out-of-sample start, out-of-sample end) of each window, epoch seconds."""
+    """(in-sample start, out-of-sample start, out-of-sample end) of each window, epoch seconds,
+    each at midnight UTC (the last ends at ``end``); a window ends where the next begins."""
+
+    def at(years: float) -> int:
+        return midnight(first + round(years * YEAR_SECONDS))
+
     out: list[tuple[int, int, int]] = []
-    while (begin := first + round((inside + len(out) * outside) * YEAR_SECONDS)) < end:
+    while (begin := at(inside + len(out) * outside)) < end:
         if len(out) == MAX_WINDOWS:
             raise ValueError(f"More than {MAX_WINDOWS} windows: lengthen the out-of-sample")
-        start = begin - round(inside * YEAR_SECONDS)
-        out.append((start, begin, min(begin + round(outside * YEAR_SECONDS), end)))
+        k = len(out)
+        out.append((at(k * outside), begin, min(at(inside + (k + 1) * outside), end)))
     return out
 
 
