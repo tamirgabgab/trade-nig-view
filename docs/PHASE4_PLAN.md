@@ -173,6 +173,7 @@ own demo and approval:
   chart and in the table, click one, save and reload.
 
 ### B3 — Costs, sizing and risk exits (M)
+✅ done 2026-11-29 (ADR 0046).
 - **Costs:** a commission (per share, % of value or fixed per trade) and slippage (bps, or a fraction of the bar's
   range), applied on both sides; a borrow cost for shorts (annual %).
 - **Position sizing:** fixed units, fixed money, % of equity, **fixed risk** (the % of equity lost at the stop, the
@@ -312,6 +313,20 @@ closes from the exchange calendar (B3), which removes B1's guess at the next ope
 6. A fixed 70/30 split of the bars of the chosen range (or of the whole history); its dates are shown.
 7. An idea's words (why, risks) are in the goal's language; metric names stay English.
 8. The count of ideas tried is grouped by goal and symbol, across sessions; deleted ideas stay counted.
+
+## The user's answers before B3 (2026-11-29)
+1. The position size belongs to the strategy (saved with it, Claude and ideas may set it); the costs to the backtest.
+2. A detailed cost model (commission a %, a unit or a fill; slippage in bps or a % of the bar's range; a short's
+   borrow), its defaults keeping today's results (0.05 % commission, no slippage, no borrow).
+3. Whole units for stocks and ETFs, fractions for the rest.
+4. No leverage: never more than the equity.
+5. Volatility targeting by the HAR forecast of V1 (15 % a year by default).
+6. A VaR cap as an option (off by default; a one-bar 99 % VaR at most 2 % of the equity when on).
+7. Fix B1's metrics now (from the capital, not the first equity).
+8. The Day profile's early closes from the exchange calendar.
+9. Extend the golden model to the new rules (approved).
+10. Fixed-risk sizing without a stop is refused when the strategy is saved.
+11. Cash not invested earns nothing.
 
 ## The user's answers before B2 (2026-11-28)
 1. The results in a panel under the chart, like a strategy tester (tabs Overview, Performance, Trades, Monthly).
