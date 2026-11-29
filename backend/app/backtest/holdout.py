@@ -12,15 +12,24 @@ walk-forward replaces this single split.
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
 
 from app.models.bars import IntArray
 
+from .engine import Trade
 from .metrics import Metrics
 from .runs import TooFewBarsError
 
 IN_SAMPLE_PCT = 70
 #: Fewer out-of-sample trades than this say little either way.
 MIN_TRADES = 5
+
+
+def decided(trades: Sequence[Trade]) -> int:
+    """The trades a minimum counts: those the strategy's own rules closed (an exit, a stop, a
+    target, a time stop, a session's end). A close at the end of a walk-forward window (``end``)
+    only cuts the stitched run there, so it does not count (V1a-4, ADR 0053)."""
+    return sum(t.reason != "end" for t in trades)
 
 
 def split(days: IntArray, start: int) -> int:

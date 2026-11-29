@@ -5,20 +5,23 @@ uniform)."""
 from __future__ import annotations
 
 import statistics
-from datetime import date
+from datetime import UTC, date, datetime
 from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
 
 import numpy as np
 import pytest
 
 from app.analysis.synthetic import Scenario, synthetic_bars
+from app.api import research as research_api
 from app.api.strategies import signals_of
 from app.backtest import research as rs
 from app.backtest.engine import Settings, Trade
 from app.backtest.metrics import Metrics
 from app.backtest.profiles import PROFILES, ProfileId
 from app.backtest.python_loader import PythonStrategies
-from app.backtest.runs import trade
+from app.backtest.runs import start_of, trade
 from app.backtest.signals import IndicatorSource
 from app.backtest.strategy import PythonStrategy, RulesStrategy
 from app.data.resample import resample
@@ -276,18 +279,12 @@ def test_the_summary_says_the_numbers_in_the_past_tense() -> None:
     assert "net of 0.05% a fill and the run's other costs:" in rs.summary(result, 0.05, others=True)
 
 
+RW = SymbolInfo(symbol="RW", display="RW", name="RW", type="stock", group="G", exchange="NYSE")
+
+
 def _rank_on_a_random_walk(seed: int, copies: int) -> float:
     """The real run's luck share on a random walk, against its own shuffled copies."""
-    info = SymbolInfo.model_validate(
-        {
-            "symbol": "RW",
-            "display": "RW",
-            "name": "RW",
-            "type": "stock",
-            "group": "G",
-            "exchange": "NYSE",
-        }
-    )
+    info = RW
     profile = PROFILES[ProfileId.POSITION]
     strategy = RulesStrategy.model_validate(
         {
@@ -338,3 +335,52 @@ def test_the_luck_check_is_uniform_on_random_walks() -> None:
     ranks = [_rank_on_a_random_walk(seed, 19) for seed in range(24)]
     assert 0.35 < statistics.fmean(ranks) < 0.65
     assert sum(r < 0.5 for r in ranks) in range(6, 19)  # a fair coin, 24 throws: 6..18 (p > 0.99)
+
+
+def test_the_luck_check_shuffles_only_the_days_traded() -> None:
+    """V1a-2: a run from the middle of a history meets copies of the days it traded, after the
+    real warm-up. A rule always in the market, on a walk that drifts up in those days only, ends
+    where its copies end (before: above every copy, which had blocks of the flat years)."""
+    info = RW
+    base = synthetic_bars(Scenario.RANDOM_WALK, 7, 3000)
+    drift = np.ones(3000)
+    drift[2000:] = np.exp(0.0015 * np.arange(1, 1001))
+    daily = BarFrame.from_columns(
+        time=base.time,
+        open=base.open * drift,
+        high=base.high * drift,
+        low=base.low * drift,
+        close=base.close * drift,
+        volume=base.volume,
+    )
+    strategy = RulesStrategy.model_validate(
+        {
+            "profile": "position",
+            "indicators": [{"id": "sma", "params": {"length": 5}}],
+            "long": {"entry": [[{"left": {"price": "close"}, "op": "gt", "right": {"value": 0}}]]},
+            "exits": {"on_opposite": False},
+        }
+    )
+    profile = PROFILES[ProfileId.POSITION]
+    files = PythonStrategies(REPO / "strategies")  # not read: a rules strategy
+    first_day = datetime.fromtimestamp(int(daily.time[2000]), UTC).date()
+    body = research_api.ResearchRequest.model_validate(
+        {"symbol": "RW", "strategy": strategy.model_dump(mode="json"), "start": str(first_day)}
+    )
+    source = IndicatorSource(
+        daily, Interval.D1, lambda iv: resample(daily, iv), profile.context_for(Interval.D1), info
+    )
+    settings = Settings()
+    start = start_of(daily, Interval.D1, first_day)
+    signals = signals_of(strategy, source, files)
+    real = trade(daily, Interval.D1, profile, info, signals, strategy, settings, start)
+    ev: Any = SimpleNamespace(
+        bars=SimpleNamespace(symbol=info, frame=daily), interval=Interval.D1, profile=profile
+    )
+    service: Any = SimpleNamespace(get_bars=lambda *_a, **_k: SimpleNamespace(frame=daily))  # pyright: ignore[reportUnknownLambdaType]
+    total = real.metrics.total_return
+    luck, note = research_api._luck(ev, body, settings, total, service, files)  # pyright: ignore[reportPrivateUsage]
+    assert note is None
+    assert luck is not None
+    assert total > 3  # the drift: over +300 % in the days traded
+    assert max(abs(c - total) for c in luck.copy_returns) / (1 + total) < 0.05

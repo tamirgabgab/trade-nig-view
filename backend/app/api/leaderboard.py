@@ -49,7 +49,7 @@ from app.backtest import leaderboard as lb
 from app.backtest.evaluation import Moments
 from app.backtest.families import SIDE_LABELS, SIDES, Axis, Family, Side, families_of, variant
 from app.backtest.holdout import annual_return
-from app.backtest.metrics import Metrics
+from app.backtest.metrics import Metrics, bar_returns
 from app.backtest.profiles import PROFILES, ProfileId
 from app.backtest.research import moved, numbers
 from app.backtest.strategy import RulesStrategy
@@ -159,6 +159,11 @@ class SymbolOut(BaseModel):
     bars_per_year: float | None = None
     deflated_sharpe: float | None = None
     trials: int = Field(default=0, description="Configurations of the profile's families on it")
+    trades: int | None = Field(
+        default=None,
+        description="Its out-of-sample trades the strategy closed (a close at a window's end does "
+        "not count; null in a row saved before ADR 0053)",
+    )
 
 
 class WindowOut(BaseModel):
@@ -197,7 +202,10 @@ class RowOut(BaseModel):
     median_sharpe: float | None
     beat: int
     scored: int = Field(description="Symbols with an out-of-sample result")
-    trades: int
+    trades: int = Field(
+        description="Out-of-sample trades the strategy closed, over the symbols (a close at a "
+        "window's end does not count)"
+    )
     worst_drawdown: float | None
     median_return: float | None
     median_hold_return: float | None
@@ -276,8 +284,9 @@ def row_of(family: Family, side: Side, walked: lb.Walked, capital: float) -> Row
                 strategy=run.metrics,
                 buy_and_hold=run.held,
                 beat=annual_return(run.metrics) > annual_return(run.held),
-                returns=stats.moments(stats.bar_returns(run.equity, capital)),
+                returns=stats.moments(bar_returns(run.equity, capital)),
                 bars_per_year=run.bars_per_year,
+                trades=run.decided,
             )
         )
     done = [s for s in symbols if s.strategy is not None]
@@ -295,7 +304,7 @@ def row_of(family: Family, side: Side, walked: lb.Walked, capital: float) -> Row
         symbols=symbols,
         beat=sum(1 for s in done if s.beat),
         scored=len(done),
-        trades=sum(s.strategy.trades for s in done if s.strategy is not None),
+        trades=sum(s.trades or 0 for s in done),
         worst_drawdown=min(
             (s.strategy.max_drawdown for s in done if s.strategy is not None), default=None
         ),

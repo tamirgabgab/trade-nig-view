@@ -11,7 +11,7 @@ import pytest
 
 from app.backtest.engine import Settings, Trade
 from app.backtest.market import cap_periods, first_bar, session_flags
-from app.backtest.metrics import buy_and_hold, compute, trade_stats
+from app.backtest.metrics import bar_returns, buy_and_hold, compute, trade_stats
 from app.models.bars import BarFrame, Interval, date_to_ts
 from app.models.symbols import SymbolInfo
 
@@ -41,6 +41,30 @@ def test_a_single_drawdown() -> None:
         None,
         None,
     )
+
+
+def test_a_ruin_keeps_its_debt_and_the_returns_the_deflated_sharpe_reads() -> None:
+    """V1a-3: an equity under 0 (a short gapped through its stop) is kept, a debt: -150 %, a
+    drawdown under -100 %, no CAGR; the returns are ``bar_returns`` (0 once ruined), the series
+    the PSR, the DSR and the bootstraps read."""
+    equity = np.array([100.0, 99.95, -50.175, -50.175, -50.175])
+    m = compute(equity, [], np.zeros(5, dtype=np.bool_), 1.0, 252.0, capital=100)
+    assert m.total_return == pytest.approx(-1.50175)
+    assert m.max_drawdown == pytest.approx(-1.50175)
+    assert m.cagr is None
+    r = bar_returns(equity, 100)
+    np.testing.assert_allclose(r, [0, -0.0005, -50.175 / 99.95 - 1, 0, 0])
+    assert m.sharpe == pytest.approx(r.mean() / r.std(ddof=1) * math.sqrt(252))
+
+
+def test_an_equity_ruined_at_exactly_zero_has_its_returns() -> None:
+    # Before V1a-3 the metrics divided by the 0 (a NaN return): no volatility, no Sharpe.
+    equity = np.array([100.0, 50.0, 0.0, 0.0])
+    m = compute(equity, [], np.zeros(4, dtype=np.bool_), 1.0, 252.0, capital=100)
+    r = bar_returns(equity, 100)
+    np.testing.assert_array_equal(r, [0, -0.5, -1, 0])
+    assert m.volatility == pytest.approx(r.std(ddof=1) * math.sqrt(252))
+    assert m.sharpe is not None
 
 
 def test_a_constant_return_has_no_sharpe_and_two_years_compound() -> None:

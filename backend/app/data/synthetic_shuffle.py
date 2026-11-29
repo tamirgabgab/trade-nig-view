@@ -83,11 +83,16 @@ def block_order(moves: int, block_days: int, seed: int) -> IntArray:
     return np.concatenate([blocks[int(i)] for i in order])
 
 
-def shuffled(source: BarFrame, block_days: int, seed: int) -> BarFrame:
-    """The copy's daily bars (module docstring), on the source's dates."""
+def shuffled(source: BarFrame, block_days: int, seed: int, first: int = 1) -> BarFrame:
+    """The copy's daily bars (module docstring), on the source's dates. Only bars ``first`` to
+    :math:`n-1` are cut in blocks and shuffled; the bars before ``first`` keep their place (a
+    backtest's warm-up, V1a-2), so the copy keeps the close before ``first`` and the total return
+    from it."""
     prev = source.close[:-1]
     ratios = [col[1:] / prev for col in (source.open, source.high, source.low, source.close)]
-    pick = block_order(len(source) - 1, block_days, seed) - 1
+    kept = np.arange(1, first)
+    moved = first - 1 + block_order(len(source) - first, block_days, seed)
+    pick = np.concatenate((kept, moved)) - 1
     o, h, low, c = (r[pick] for r in ratios)
     close = source.close[0] * np.concatenate(([1.0], np.cumprod(c)))
     before = close[:-1]

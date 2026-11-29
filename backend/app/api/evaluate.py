@@ -39,9 +39,9 @@ from app.api.ideas import Idea, IdeaOut, Outcome, Split, day_of, save, why
 from app.api.strategies import Evaluated, Times, bar_times, evaluate, signals_of
 from app.backtest import evaluation as stats
 from app.backtest.engine import Trade
-from app.backtest.holdout import MIN_TRADES, annual_return, pct
+from app.backtest.holdout import MIN_TRADES, annual_return, decided, pct
 from app.backtest.market import YEAR_SECONDS
-from app.backtest.metrics import Metrics, compute
+from app.backtest.metrics import Metrics, bar_returns, compute
 from app.backtest.profiles import PROFILES
 from app.backtest.python_loader import PythonStrategies
 from app.backtest.research import moved, numbers, with_number
@@ -306,9 +306,7 @@ def sweep(
     # Points that traded alike are one configuration to CSCV.
     matrix = (
         np.unique(
-            np.column_stack(
-                [stats.bar_returns(t.result.equity, settings.capital) for t in runs if t]
-            ),
+            np.column_stack([bar_returns(t.result.equity, settings.capital) for t in runs if t]),
             axis=1,
         )
         if ran
@@ -456,12 +454,18 @@ def windows(
 
 
 def walk_warnings(
-    stitched: Metrics, held: Metrics, efficiency: float | None, dsr: float | None, trials: int
+    stitched: Metrics,
+    held: Metrics,
+    efficiency: float | None,
+    dsr: float | None,
+    trials: int,
+    trades: int,
 ) -> list[str]:
-    """What to know before trusting a walk-forward (a fixed template)."""
+    """What to know before trusting a walk-forward (a fixed template); ``trades``: the ones the
+    strategy closed (``holdout.decided``)."""
     out: list[str] = []
-    if stitched.trades < MIN_TRADES:
-        out.append(f"Only {stitched.trades} trades out of sample: too few to judge it.")
+    if trades < MIN_TRADES:
+        out.append(f"Only {trades} trades out of sample: too few to judge it.")
     o, h = annual_return(stitched), annual_return(held)
     if o < h:
         out.append(f"Out of sample it trailed buy-and-hold ({pct(o)} against {pct(h)} a year).")
@@ -510,6 +514,7 @@ def walk_forward(  # noqa: PLR0915 - the windows in order: choose in sample, tra
     traded: list[Trade] = []
     chosen, signals = points[0]
     equity = settings.capital
+    o: Traded | None = None  # the last window's run
     for first, begin, end in spans:
         inside = frame.take(slice(0, begin))  # no later bar reaches the choice
         best: tuple[float, _Point, Signals, Traded] | None = None
@@ -577,6 +582,8 @@ def walk_forward(  # noqa: PLR0915 - the windows in order: choose in sample, tra
         settings.capital,
     )
     held_equity, held = hold(frame, begin0, settings, info)
+    # The last window ends at the last bar: a position open there counts, as in a backtest.
+    counted = decided(traded) + int(o is not None and o.result.open_at_end)
     inner = [annual_return(w.in_sample) for w in rows]
     mean_in = statistics.fmean(inner) if inner and all(map(math.isfinite, inner)) else math.nan
     outer = annual_return(stitched)
@@ -612,7 +619,7 @@ def walk_forward(  # noqa: PLR0915 - the windows in order: choose in sample, tra
             error=None,
             in_sample=None,
             out_of_sample=Outcome(strategy=stitched, buy_and_hold=held),
-            warnings=walk_warnings(stitched, held, efficiency, dsr, tried.count),
+            warnings=walk_warnings(stitched, held, efficiency, dsr, tried.count, counted),
             model="",
             source="walk_forward",
             trials=tried.count,
@@ -682,7 +689,7 @@ def luck(
     rets = np.array([x.pnl / b for x, b in zip(t.result.trades, before, strict=True) if b > 0])
     per_year = t.market.bars_per_year
     block = max(1, round(per_year / 12)) if math.isfinite(per_year) else 1  # a month of bars
-    r = stats.bar_returns(equity, capital)
+    r = bar_returns(equity, capital)
     psr = stats.psr(stats.moments(r), 0.0)
     return LuckResponse(
         symbol=info.symbol,

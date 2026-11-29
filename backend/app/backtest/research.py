@@ -16,7 +16,7 @@ The API (``app.api.research``) runs the engine many times; here are the pieces t
 * **Volatility:** each trade under the tercile of the volatility forecast (HAR, B3's sizing) at
   the bar its entry was decided on; the terciles split the forecasts of the bars traded (B4).
 * **Luck:** the share of shuffled copies (ADR 0034) whose total return is below the real one (a
-  tie counts half).
+  tie counts half); a copy shuffles the days traded only, after the real warm-up (ADR 0053).
 * **Summary:** the template sentences, from the numbers only (the past tense, no promise).
 """
 
@@ -512,7 +512,7 @@ def summary(r: ResearchResult, cost_pct: float, others: bool = False) -> str:
     if r.luck is not None:
         out.append(
             f"Its total return beat {r.luck.better_than * 100:.0f}% of {r.luck.copies} shuffled "
-            f"copies of {r.symbol} (the same daily bars in another order, {r.luck.block_days}-day "
+            f"copies of {r.symbol} (the days it traded in another order, {r.luck.block_days}-day "
             "blocks)."
         )
     elif r.luck_note:

@@ -30,9 +30,11 @@ from app.storage.documents import SCHEMA_VERSION, Document, DocumentStore
 
 router = APIRouter(tags=["strategies"])
 
-#: Bars loaded per interval: the whole history (80 years of days; Yahoo keeps ~2 years of hours), so
-#: a bar's signal does not depend on where a window would start (warm-up).
-HISTORY_LIMIT = 20_000
+#: Bars loaded per interval: the whole history, so a bar's signal does not depend on where a window
+#: would start (warm-up). 250,000 bars hold a century of days and Alpaca's 5m bars since 2016 (about
+#: 19,700 a year, so to mid-2028; then the newest 250,000); the cap bounds a leaderboard's memory
+#: (V1a-1, ADR 0053).
+HISTORY_LIMIT = 250_000
 _STRATEGY: TypeAdapter[RulesStrategy | PythonStrategy] = TypeAdapter(Strategy)
 _CONFLICT: dict[int | str, dict[str, Any]] = {
     409: {"description": "Saved meanwhile elsewhere: reload (problem+json)"}

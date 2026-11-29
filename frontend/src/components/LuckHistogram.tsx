@@ -30,8 +30,8 @@ export function LuckHistogram({ luck }: { luck: Luck }) {
         marker={{ at: real, label: 'this run' }}
       />
       <p className={f.note}>
-        This run beat {share}% of {luck.copies} shuffled copies ({luck.block_days}-day blocks of its
-        own daily bars, in another order).
+        This run beat {share}% of {luck.copies} shuffled copies ({luck.block_days}-day blocks of the
+        days it traded, in another order).
       </p>
       <details>
         <summary>Copies by total return</summary>

@@ -3,6 +3,7 @@ choice by the median, the stitching, the families' grids; the API's rows (deflat
 
 from __future__ import annotations
 
+from datetime import date
 from types import SimpleNamespace
 from typing import Any
 
@@ -13,7 +14,8 @@ from app.analysis.synthetic import Scenario, synthetic_bars
 from app.api import leaderboard as api
 from app.api import trials as tr
 from app.backtest import leaderboard as lb
-from app.backtest.engine import Settings
+from app.backtest import sizing
+from app.backtest.engine import Settings, Trade
 from app.backtest.evaluation import Moments
 from app.backtest.families import FAMILIES, families_of, variant
 from app.backtest.market import YEAR_SECONDS
@@ -211,6 +213,124 @@ def test_stop_is_checked_after_each_window(monkeypatch: pytest.MonkeyPatch) -> N
             tick=tick,
         )
     assert len(calls) == 2
+
+
+def five_minute(sessions: int) -> BarFrame:
+    """``sessions`` weekdays of regular-hours 5m bars (78 a session) from 2018-01-01."""
+    days = np.busday_offset(np.datetime64("2018-01-01"), np.arange(sessions), roll="forward")
+    day = days.astype(np.int64)
+    time = (day[:, None] * DAY + 52_200 + np.arange(78)[None, :] * 300).ravel()  # 14:30 UTC on
+    close = 100 * np.exp(np.cumsum(np.random.default_rng(0).normal(0, 0.001, time.size)))
+    frame = BarFrame.from_columns(
+        time=time, open=close, high=close * 1.001, low=close * 0.999, close=close
+    )
+    return frame.with_session(np.repeat(day, 78))
+
+
+def test_a_long_intraday_history_is_loaded_whole_and_cut_before_each_span(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """V1a-1: the leaderboard loads every cached bar (up to ``HISTORY_LIMIT``, not the newest
+    20,000), and a history longer than ``LONG`` trades from ``WARM`` bars before each span."""
+    from app.data.bar_service import _window  # noqa: PLC0415  # pyright: ignore[reportPrivateUsage] - the service's real cut
+
+    full = five_minute(400)  # 31,200 bars: over the old limit of 20,000
+    days = full.session
+    assert days is not None
+    x = SymbolInfo(symbol="X", display="X", name="X", type="stock", group="T", exchange="NYSE")
+
+    class Service:
+        def get_bars(self, symbol: str, interval: Interval, **kw: Any) -> Any:
+            frame, _ = _window(full, days, None, None, kw["limit"], None)
+            return SimpleNamespace(frame=frame, symbol=x)
+
+    service: Any = Service()
+    listings, skipped = api._listings(ProfileId.DAY, ["X"], date(2026, 1, 1), service)  # pyright: ignore[reportPrivateUsage]
+    assert skipped == {}
+    assert len(listings[0].frame) == len(full)
+
+    runs: list[tuple[int, int]] = []
+
+    def record(frame: BarFrame, interval: Any, profile: Any, info_: SymbolInfo, signals: Any,
+               strategy: Any, settings: Settings, start: int) -> Any:  # fmt: skip
+        runs.append((int(frame.time[0]), start))
+        bars = len(frame) - start
+        result = SimpleNamespace(
+            equity=np.full(bars, settings.capital), in_market=np.zeros(bars, bool), trades=[]
+        )
+        return SimpleNamespace(metrics=SimpleNamespace(sharpe=0.5), result=result)
+
+    monkeypatch.setattr(lb, "trade", record)
+    family = families_of(ProfileId.DAY)[0]
+    points = list(family.points("long"))[:1]
+    day = PROFILES[ProfileId.DAY]
+    holdout = lb.holdout_start(listings)
+    lb.walk(points, listings, day, Interval.MIN5, SETTINGS, holdout, 0.25, 1 / 12, key=str)
+    times = full.time
+    assert runs
+    for first, start in runs:
+        assert start == min(  # never built on more than WARM bars before its span
+            int(np.searchsorted(times, first)) + start, lb.WARM
+        )
+    assert any(first > times[0] for first, _ in runs)  # the cut applied
+
+
+def test_a_close_at_a_windows_end_is_not_counted_among_the_trades(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """V1a-4: each out-of-sample window closes one trade by a stop and the one still open at its
+    end; only the stops count toward ``MIN_TRADES`` (the row's ``trades``)."""
+
+    def fake(frame: BarFrame, interval: Any, profile: Any, x: SymbolInfo, signals: Any,
+             strategy: Any, settings: Settings, start: int) -> Any:  # fmt: skip
+        bars = len(frame) - start
+        last = len(frame) - 1
+        trades = [
+            Trade(1, start, 100.0, start + 1, 99.0, "stop", 1, -10.0, -0.01, None, 0.0, 0.0),
+            Trade(1, start + 2, 100.0, last, 101.0, "end", 1, 10.0, 0.01, None, 0.0, 0.0),
+        ]
+        result = SimpleNamespace(
+            equity=np.full(bars, settings.capital), in_market=np.ones(bars, bool), trades=trades
+        )
+        return SimpleNamespace(metrics=SimpleNamespace(sharpe=0.5), result=result)
+
+    monkeypatch.setattr(lb, "trade", fake)
+    days = round(4.2 * 365.25)
+    listings = [listing(s, daily(days)) for s in "AB"]
+    holdout = int(listings[0].frame.time[-1]) + DAY
+    walked = lb.walk(
+        _points([2]), listings, POSITION, Interval.D1, SETTINGS, holdout, 2, 1, key=str
+    )
+    windows = len(walked.windows)
+    assert windows == 3
+    assert [r.metrics.trades for r in walked.runs if r.metrics] == [2 * windows] * 2
+    row = api.row_of(families_of(ProfileId.POSITION)[0], "long", walked, SETTINGS.capital)
+    assert row.trades == 2 * windows  # the stops of both symbols, not the closes at the ends
+    assert [s.trades for s in row.symbols] == [windows] * 2  # the detail adds up to the row
+
+
+def test_each_windows_forecast_is_computed_once_over_many_symbols(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # 9 volatility-sized symbols, more than the cache once held (8): with the points outer and the
+    # symbols inner, every point recomputed every symbol's HAR forecast (V1a-5).
+    computed: list[BarFrame] = []  # the frames themselves, so no id is reused
+    features = sizing.har_features
+
+    def counted(frame: BarFrame, h: int) -> Any:
+        computed.append(frame)
+        return features(frame, h)
+
+    monkeypatch.setattr(sizing, "har_features", counted)
+    sizing.har_volatility.cache_clear()
+    family = next(f for f in FAMILIES if f.strategy.sizing.kind == "volatility")
+    points = list(family.points("long"))[:3]
+    listings = [listing(f"S{k}", synthetic_bars(Scenario.RANDOM_WALK, k, 800)) for k in range(9)]
+    holdout = int(listings[0].frame.time[-1]) + DAY
+    lb.walk(points, listings, POSITION, Interval.D1, SETTINGS, holdout, 1.0, 1.0, key=str)
+    sizing.har_volatility.cache_clear()
+    assert len(computed) > 9  # two windows at least
+    assert len({id(f) for f in computed}) == len(computed)
 
 
 def test_the_holdout_run_starts_at_the_holdout_and_trades_only_after_it() -> None:

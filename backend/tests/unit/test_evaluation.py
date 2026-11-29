@@ -13,7 +13,6 @@ from app.analysis.synthetic import Scenario, synthetic_bars
 from app.backtest.engine import Market, Settings, run
 from app.backtest.evaluation import (
     Moments,
-    bar_returns,
     bootstrap_bars,
     bootstrap_trades,
     deflated_sharpe,
@@ -22,6 +21,7 @@ from app.backtest.evaluation import (
     pbo,
     psr,
 )
+from app.backtest.metrics import bar_returns
 from app.backtest.research import structure_key
 from app.backtest.signals import Signals
 from app.backtest.strategy import Exits, RulesStrategy

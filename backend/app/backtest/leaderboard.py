@@ -36,6 +36,7 @@ from app.models.bars import BarFrame, FloatArray, Interval
 from app.models.symbols import SymbolInfo
 
 from .engine import Settings, Trade
+from .holdout import decided
 from .market import YEAR_SECONDS
 from .metrics import Metrics, compute
 from .profiles import TraderProfile
@@ -50,8 +51,8 @@ JOIN_SLACK = 31 * 86_400
 MAX_WINDOWS = 200
 #: Histories longer than ``LONG`` bars (years of minute bars) are traded from ``WARM`` bars before
 #: each span instead of their first bar: the market's ATR and session flags have long converged,
-#: and building them over the whole history at every run would take hours. Daily histories (12,000
-#: bars at most) are never cut.
+#: and building them over the whole history at every run would take hours. A daily history is cut
+#: only past 20,000 days (an index since the 1920s).
 LONG = 20_000
 WARM = 5_000
 
@@ -118,6 +119,7 @@ class SymbolRun:
     bars_per_year: float
     first: date | None
     last: date | None
+    decided: int = 0  # its trades a minimum counts (``holdout.decided``)
 
 
 @dataclass(slots=True, eq=False)
@@ -185,14 +187,16 @@ def walk(  # noqa: PLR0912, PLR0915 - one loop over the windows: choose, then tr
             if tick():
                 raise Stopped
             continue
-        best: tuple[float, int] | None = None
-        for p, (_, strategy) in enumerate(points):
-            scores: list[float] = []
-            for s, a, b, _, a0, inside_bars in taking:
+        # The symbols outer: the forecast a volatility sizing reads is built once per symbol and
+        # window, not once per point (its cache holds a few frames, V1a-5).
+        scores: list[list[float]] = [[] for _ in points]
+        for s, a, b, _, a0, inside_bars in taking:
+            x = listings[s]
+            window = f"{day_of(x.frame.time[a])}-{day_of(x.frame.time[b])}"
+            for p, (_, strategy) in enumerate(points):
                 sig = signals(p, s)
                 if sig is None:
                     continue
-                x = listings[s]
                 try:
                     t = trade(
                         inside_bars,
@@ -207,11 +211,12 @@ def walk(  # noqa: PLR0912, PLR0915 - one loop over the windows: choose, then tr
                 except (ChartLabError, ValueError):
                     continue  # cannot run on these bars: not tried here
                 sharpe = t.metrics.sharpe
-                window = f"{day_of(x.frame.time[a])}-{day_of(x.frame.time[b])}"
                 tracks[s].sharpes[f"{key(strategy)}:{window}"] = sharpe or 0.0
-                scores.append(-math.inf if sharpe is None else sharpe)
-            if scores and (best is None or statistics.median(scores) > best[0]):
-                best = (statistics.median(scores), p)
+                scores[p].append(-math.inf if sharpe is None else sharpe)
+        best: tuple[float, int] | None = None
+        for p, got in enumerate(scores):
+            if got and (best is None or statistics.median(got) > best[0]):
+                best = (statistics.median(got), p)
         if best is not None:
             model = points[best[1]]
             chosen.append(Chosen(day_of(t_begin), day_of(t_end - 1), model[0], len(taking)))
@@ -286,6 +291,7 @@ def _finish(x: Listing, track: _Track, settings: Settings) -> SymbolRun:
         per_year,
         day_of(frame.time[b]),
         day_of(frame.time[e - 1]),
+        decided(track.trades),
     )
 
 

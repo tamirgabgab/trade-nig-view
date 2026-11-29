@@ -17,6 +17,10 @@ capital, so the first bar's fills and move count), bar returns :math:`r_t = E_t 
   :math:`\bar\rho`, average R (over trades with a stop); exposure: the share of bars in a position.
 
 A value that is not defined (no trades, no losses, a flat curve) is ``None``.
+
+**Ruin.** A short that gaps through its stop can lose more than the capital: the equity then ends
+below 0 (a debt, kept as it is, ADR 0053), the drawdown under -100 % and the CAGR is not defined.
+The returns after a ruin are 0 (``bar_returns``).
 """
 
 from __future__ import annotations
@@ -66,6 +70,15 @@ def _longest_run(mask: BoolArray) -> int:
     return best
 
 
+def bar_returns(equity: FloatArray, capital: float) -> FloatArray:
+    """The returns of an equity curve from the capital (B3); after a ruin (an equity at 0 or
+    below: flat from there), 0. The metrics, the PSR, the DSR and the bootstraps all read these."""
+    curve = np.concatenate(([capital], equity))
+    with np.errstate(divide="ignore", invalid="ignore"):
+        r = curve[1:] / curve[:-1] - 1.0
+    return np.where(curve[:-1] > 0, r, 0.0)
+
+
 def compute(
     equity: FloatArray,
     trades: Sequence[Trade],
@@ -76,7 +89,7 @@ def compute(
 ) -> Metrics:
     e0, en = capital, float(equity[-1])
     curve = np.concatenate(([capital], equity))
-    r = curve[1:] / curve[:-1] - 1.0
+    r = bar_returns(equity, capital)
     sd = float(np.std(r, ddof=1)) if len(r) > 1 else math.nan
     mean = float(np.mean(r)) if len(r) else math.nan
     down = float(np.sqrt(np.mean(np.minimum(r, 0.0) ** 2))) if len(r) else math.nan

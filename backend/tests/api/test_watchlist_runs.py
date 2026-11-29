@@ -10,6 +10,7 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
+from app.api import watchlist_runs
 from app.api.watchlist_runs import last_closed
 from app.models.bars import Interval
 from app.models.symbols import SymbolInfo
@@ -61,6 +62,19 @@ def test_a_watchlist_shares_one_capital(api: TestClient) -> None:
     # A 10 % volatility target shared by two symbols trades smaller than half each: less exposure.
     assert parity["strategy"]["exposure"] <= equal["strategy"]["exposure"] + 1e-12
     assert abs(parity["strategy"]["max_drawdown"]) < abs(equal["strategy"]["max_drawdown"])
+
+
+def test_a_volatility_sized_risk_parity_reads_the_forecast_the_run_sized_by(
+    api: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # V1a-5: not computed again (a watchlist holds more symbols than the forecast's cache).
+    def again(*_: Any) -> None:
+        raise AssertionError("the forecast was computed again")
+
+    monkeypatch.setattr(watchlist_runs, "har_volatility", again)
+    strategy = SMA_CROSS | {"sizing": {"kind": "volatility", "value": 15}}
+    body = _post(api, "run", symbols=["AAPL", "SPY"], strategy=strategy)
+    assert body["portfolios"][1]["strategy"]["trades"] > 0
 
 
 def test_an_alias_of_a_symbol_already_run_is_skipped(api: TestClient) -> None:

@@ -18,7 +18,7 @@ from fastapi.testclient import TestClient
 from app.api.evaluate import sweep_warnings, walk_warnings, windows
 from app.backtest import evaluation as stats
 from app.backtest.market import YEAR_SECONDS
-from app.backtest.metrics import Metrics
+from app.backtest.metrics import Metrics, bar_returns
 from tests.api.test_strategies import SMA_CROSS
 
 LENGTH = ["indicators", 0, "params", "length"]
@@ -83,7 +83,7 @@ def test_each_cell_of_a_sweep_is_its_backtest(api: TestClient) -> None:
     best = runs[b]
     years = (date.fromisoformat(best["time"][-1]) - date.fromisoformat(best["time"][0])).days
     per_year = (best["bars"] - 1) / (years * 86_400 / YEAR_SECONDS)
-    m = stats.moments(stats.bar_returns(np.array(best["equity"]), 100_000))
+    m = stats.moments(bar_returns(np.array(best["equity"]), 100_000))
     dsr = stats.deflated_sharpe(m, 5, statistics.pvariance(sharpes) / per_year)
     assert body["deflated_sharpe"] == pytest.approx(dsr)
 
@@ -218,9 +218,10 @@ def test_the_warnings_from_the_numbers() -> None:
     assert "Deflated Sharpe is 40.0% after 30 trials" in worst[1]
     assert worst[2].startswith("PBO 80.0%")
     assert "a peak, not a plateau" in worst[3]
-    assert walk_warnings(_m(cagr=0.1), _m(cagr=0.05), 0.8, 0.97, 10) == []
-    text = walk_warnings(_m(cagr=0.01, trades=2), _m(cagr=0.05), 0.2, 0.5, 10)
+    assert walk_warnings(_m(cagr=0.1), _m(cagr=0.05), 0.8, 0.97, 10, 10) == []
+    text = walk_warnings(_m(cagr=0.01), _m(cagr=0.05), 0.2, 0.5, 10, 2)
     assert [t.split(" ")[0] for t in text] == ["Only", "Out", "Out", "Its"]
+    assert text[0] == "Only 2 trades out of sample: too few to judge it."  # the counted ones
 
 
 def test_luck_and_skill(api: TestClient) -> None:
@@ -235,7 +236,7 @@ def test_luck_and_skill(api: TestClient) -> None:
             assert r[what]["p5"] <= r[what]["p50"] <= r[what]["p95"]
         assert 0 <= r["loss_share"] <= 1
     assert 0 < body["probabilistic_sharpe"] < 1
-    m = stats.moments(stats.bar_returns(np.array(run["equity"]), 100_000))
+    m = stats.moments(bar_returns(np.array(run["equity"]), 100_000))
     assert body["probabilistic_sharpe"] == pytest.approx(stats.psr(m, 0.0))
     assert body["trials"] == 1
     assert body["deflated_sharpe"] == pytest.approx(body["probabilistic_sharpe"])  # one trial

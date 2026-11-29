@@ -6106,7 +6106,10 @@ export interface components {
              * @description Symbols with an out-of-sample result
              */
             scored: number;
-            /** Trades */
+            /**
+             * Trades
+             * @description Out-of-sample trades the strategy closed, over the symbols (a close at a window's end does not count)
+             */
             trades: number;
             /** Worst Drawdown */
             worst_drawdown: number | null;
@@ -7554,6 +7557,11 @@ export interface components {
              * @default 0
              */
             trials: number;
+            /**
+             * Trades
+             * @description Its out-of-sample trades the strategy closed (a close at a window's end does not count; null in a row saved before ADR 0053)
+             */
+            trades?: number | null;
         };
         /** SymbolRow */
         SymbolRow: {

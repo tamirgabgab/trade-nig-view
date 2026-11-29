@@ -209,8 +209,9 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
         Each family is walked forward on these symbols together: in each window, the numbers with
         the best median in-sample Sharpe trade every symbol through the next. Ranked by the median
         Deflated Sharpe, deflated by every configuration of every family tried on each symbol; 30
-        out-of-sample trades needed. The last 30% of the span is the holdout, run only for the top
-        row and for a row you save. Paper research only, not investment advice.{' '}
+        out-of-sample trades needed (a close at a window&apos;s end does not count). The last 30% of
+        the span is the holdout, run only for the top row and for a row you save. Paper research
+        only, not investment advice.{' '}
         <LearnLink target="backtesting-honestly#overfitting">Why so strict</LearnLink>
       </p>
       {run !== null && <LeaderboardStatus run={run} />}

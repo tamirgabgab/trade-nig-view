@@ -59,7 +59,7 @@ export function LeaderboardDetail({
               <td>{ratio(s.deflated_sharpe)}</td>
               <td>{formatFraction(s.strategy?.cagr)}</td>
               <td>{formatFraction(s.buy_and_hold?.cagr)}</td>
-              <td>{s.strategy?.trades ?? '—'}</td>
+              <td>{s.trades ?? s.strategy?.trades ?? '—'}</td>
             </tr>
           ))}
         </tbody>

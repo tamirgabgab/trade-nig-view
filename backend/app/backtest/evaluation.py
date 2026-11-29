@@ -43,14 +43,6 @@ CHUNK = 100  # resamples at a time (memory: CHUNK x bars)
 SEED = 0
 
 
-def bar_returns(equity: FloatArray, capital: float) -> FloatArray:
-    """The returns of an equity curve from the capital (as the metrics, B3); after a ruin, 0."""
-    curve = np.concatenate(([capital], equity))
-    with np.errstate(divide="ignore", invalid="ignore"):
-        r = curve[1:] / curve[:-1] - 1.0
-    return np.where(curve[:-1] > 0, r, 0.0)
-
-
 @dataclass(frozen=True, slots=True)
 class Moments:
     sharpe: float  # a bar, not annualised

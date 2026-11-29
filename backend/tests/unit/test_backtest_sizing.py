@@ -13,9 +13,11 @@ from hypothesis import strategies as st
 from pydantic import ValidationError
 
 from app.analysis.synthetic import Scenario, synthetic_bars
+from app.analysis.volatility import REFIT, har_features, har_fit, har_target
 from app.backtest.engine import Market, Settings, run
-from app.backtest.sizing import VAR_BARS, har_volatility, var99
+from app.backtest.sizing import VAR_BARS, H, har_volatility, var99
 from app.backtest.strategy import Exits, Level, RulesStrategy, Sizing
+from app.models.bars import BarFrame, FloatArray
 from tests.unit.test_backtest_engine import CAPITAL, flat, market, signals
 
 NO_COST = Settings(cost=0.0)
@@ -207,6 +209,40 @@ def test_the_forecast_and_the_var_are_causal() -> None:
     assert np.isnan(long_[:VAR_BARS]).all()
     assert np.isfinite(long_[VAR_BARS:]).all()
     assert 0.05 < np.nanmedian(vol) < 1.0  # a plausible volatility a year
+
+
+def golden_har(frame: BarFrame, bars_per_year: float) -> FloatArray:
+    """The forecast as first written: ``har_fit``'s least squares on all its rows at every refit,
+    then one bar at a time (the golden model of the running sums, V1a-5)."""
+    x, y = har_features(frame, H), har_target(frame, "yang_zhang", H)
+    out = np.full(len(frame), np.nan)
+    model: tuple[FloatArray, float] | None = None
+    for t in range(len(frame)):
+        if t % REFIT == 0 and (fit := har_fit(x, y, H, t)) is not None:
+            model = (fit[0], float(np.mean(np.exp(fit[1]))))
+        if model is not None and np.isfinite(x[t]).all():
+            out[t] = math.sqrt(math.exp(float(x[t] @ model[0])) * model[1] * bars_per_year)
+    return out
+
+
+@pytest.mark.parametrize("scenario", list(Scenario))
+@pytest.mark.parametrize(("n", "intraday"), [(150, False), (700, False), (2500, True)])
+def test_the_forecast_matches_its_golden_model(scenario: Scenario, n: int, intraday: bool) -> None:
+    frame = synthetic_bars(scenario, 3, n, intraday=intraday)
+    want = golden_har(frame, 252.0)
+    got = har_volatility(frame, 252.0)
+    np.testing.assert_array_equal(np.isnan(got), np.isnan(want))
+    np.testing.assert_allclose(got, want, rtol=1e-12)  # ADR 0053: the running sums move ~1e-13
+
+
+def test_a_flat_series_forecasts_its_floor() -> None:
+    # Constant features: X'X is singular once centred, and both fits give the same fitted value.
+    close = np.full(400, 100.0)
+    frame = BarFrame.from_columns(
+        time=[k * 86_400 for k in range(400)], open=close, high=close, low=close, close=close
+    )
+    np.testing.assert_allclose(har_volatility(frame, 252.0), golden_har(frame, 252.0), rtol=1e-12)
+    assert np.isfinite(har_volatility(frame, 252.0)[-1])
 
 
 def test_the_var_by_hand() -> None:

@@ -120,8 +120,8 @@ See also [Overfitting and multiple testing](learn:combinations#overfitting-and-m
 A single history is one draw. **Luck and skill** redraws it 1,000 times: the trades in a new order (with replacement),
 and the bar returns in blocks of about a month, and shows the 5 %, median and 95 % of the annual return and the deepest
 drawdown, and the share of draws that lost money. The **Probabilistic Sharpe** is the chance the true Sharpe is above
-zero. Research also runs the strategy on 50 shuffled copies of the symbol (the same days in another order): a rule that
-beats most of them found structure that the shuffle destroys.
+zero. Research also runs the strategy on 50 shuffled copies of the symbol (the days it traded, in another order): a
+rule that beats most of them found structure that the shuffle destroys.
 
 On a random walk, about 5 % of strategies with no skill pass a test at the 5 % level, which is what the test promises;
 ChartLab's tests check that this holds for its own numbers.
