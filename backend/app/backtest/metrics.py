@@ -120,17 +120,13 @@ def buy_and_hold(
     fill paying the engine's costs (``spreads``: the high - low of the bar before each fill, for a
     slippage by range; B3)."""
     s = settings
-
-    def fee(units: float, value: float) -> float:
-        return s.cost * value + s.per_unit * units + s.per_fill
-
-    buy = float(open_[0]) * (1 + s.slippage) + s.slippage_range * spreads[0]
+    buy = s.slipped(float(open_[0]), 1, spreads[0])
     units = s.capital / buy
     units = math.floor(units) if whole_units else units
-    cash = s.capital - units * buy - fee(units, units * buy)
+    cash = s.capital - units * buy - s.fee(units, units * buy)
     equity = cash + units * close
-    sell = float(close[-1]) * (1 - s.slippage) - s.slippage_range * spreads[1]
-    equity[-1] = cash + units * sell - fee(units, units * sell)
+    sell = s.slipped(float(close[-1]), -1, spreads[1])
+    equity[-1] = cash + units * sell - s.fee(units, units * sell)
     return equity
 
 

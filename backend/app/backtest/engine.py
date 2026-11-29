@@ -106,6 +106,15 @@ class Settings:
     slippage_range: float = 0.0  # a fraction of the previous bar's high - low, against each fill
     borrow: float = 0.0  # a short's borrow a year, a fraction of its value
 
+    def fee(self, units: float, value: float) -> float:
+        """The commission of a fill of ``units`` worth ``value``."""
+        return self.cost * value + self.per_unit * units + self.per_fill
+
+    def slipped(self, price: float, buy: int, spread: float) -> float:
+        """``price`` moved against a buy (1) or a sale (-1); ``spread``: the previous bar's
+        high - low."""
+        return price * (1 + buy * self.slippage) + buy * self.slippage_range * spread
+
 
 @dataclass(frozen=True, slots=True, eq=False)
 class Market:
@@ -258,12 +267,9 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
         return float(c[min(t + horizon, n - 1)] / o[t + 1])
 
     def fill(t: int, buy: int, price: float) -> float:
-        """``price`` moved against a buy (``buy`` 1) or a sale (-1) by the slippage."""
-        spread = float(h[t - 1] - lo[t - 1]) if t > 0 else 0.0
-        return price * (1 + buy * settings.slippage) + buy * settings.slippage_range * spread
+        return settings.slipped(price, buy, float(h[t - 1] - lo[t - 1]) if t > 0 else 0.0)
 
-    def fee(units: float, value: float) -> float:
-        return cost * value + settings.per_unit * units + settings.per_fill
+    fee = settings.fee
 
     def close_at(t: int, price: float, reason: str, include_bar: bool) -> None:
         nonlocal cash, pos
