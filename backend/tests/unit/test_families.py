@@ -117,6 +117,20 @@ def test_without_the_momentum_the_breakout_has_none() -> None:
     assert median_sharpe(family, listings) < 1  # costs, no edge
 
 
+def test_the_breakout_enters_on_the_first_bar_after_the_range() -> None:
+    """V1a-6: the range is known at the close of its last bar, so a close above it on the next bar
+    is a cross (before, the range reached that bar with ``NaN`` the bar before, and no cross)."""
+    listing = intraday(five_minute(4, 40, 0.0), Interval.MIN5, "S4")
+    family = next(f for f in families_of(ProfileId.DAY) if f.id == "opening_range_breakout")
+    _, strategy = next(iter(family.points("long")))  # a 5-minute range: the session's first bar
+    signals = rule_signals(strategy, listing.source)
+    f = listing.frame
+    firsts = np.arange(78, len(f), 78)  # the data's first bar has no bar length known yet
+    above = firsts[f.close[firsts + 1] > f.high[firsts]]
+    assert len(above) > 5
+    assert signals.long_entry[above + 1].all()
+
+
 @pytest.mark.parametrize("family", FAMILIES, ids=lambda f: f.id)
 def test_every_family_signals_on_its_profiles_bars(family: Family) -> None:
     if family.profile in (ProfileId.DAY, ProfileId.SWING):

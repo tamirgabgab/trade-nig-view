@@ -430,20 +430,26 @@ def golden_opening_range(
     t: Sequence[int], session: Sequence[int], h: Sequence[float], lo: Sequence[float], minutes: int
 ) -> tuple[list[float], list[float]]:
     """Opening range as a scalar loop: each session's high and low over its bars starting before
-    the first bar + ``minutes``, given to the later bars of the session (NaN on the range)."""
+    the first bar + ``minutes``, from the bar that closes the range (its start plus the shortest
+    step inside a session so far reaches the range's end) or the first bar after it; NaN before."""
     high: list[float] = []
     low: list[float] = []
-    start, hi, lw = 0, math.nan, math.nan
+    shortest = math.inf
+    start, hi, lw, known = 0, math.nan, math.nan, False
     for k in range(len(t)):
+        if k > 0 and session[k] == session[k - 1]:
+            shortest = min(shortest, t[k] - t[k - 1])
         if k == 0 or session[k] != session[k - 1]:
-            start, hi, lw = t[k], -math.inf, math.inf
-        if t[k] < start + minutes * 60:
-            hi, lw = max(hi, h[k]), min(lw, lo[k])
-            high.append(math.nan)
-            low.append(math.nan)
-        else:
-            high.append(hi)
-            low.append(lw)
+            start, hi, lw, known = t[k], -math.inf, math.inf, False
+        end = start + minutes * 60
+        if not known:
+            if t[k] < end:
+                hi, lw = max(hi, h[k]), min(lw, lo[k])
+                known = t[k] + (0 if math.isinf(shortest) else shortest) >= end
+            else:
+                known = True
+        high.append(hi if known else math.nan)
+        low.append(lw if known else math.nan)
     return high, low
 
 

@@ -6,8 +6,8 @@ bars there is no session open to measure from.
 
 ## What it measures
 Where the market settled in its first minutes, when the overnight news is priced and the volume is highest: "has
-price left the range it opened in?" The lines appear only once the range has closed (a value inside the range would
-use bars that have not finished yet), then stay flat until the session ends.
+price left the range it opened in?" The lines appear at the close of the range's last bar (a value earlier would use
+bars that have not finished yet), then stay flat until the session ends.
 
 ```lab
 {"kind": "param", "indicator": "opening_range", "vary": "minutes", "min": 60, "max": 240, "scenario": "reversal", "interval": "1h"}
@@ -16,19 +16,24 @@ use bars that have not finished yet), then stay flat until the session ends.
 ## Formula
 
 $$
-\textcolor{#089981}{H^{OR}_t} = \max_{T_0 \le \tau_k < T_0 + 60m} H_k, \qquad \textcolor{#F23645}{L^{OR}_t} = \min_{T_0 \le \tau_k < T_0 + 60m} L_k \qquad (\tau_t \ge T_0 + 60m)
+\textcolor{#089981}{H^{OR}_t} = \max_{\substack{T_0 \le \tau_k < T_0 + 60m \\ k \le c}} H_k, \qquad \textcolor{#F23645}{L^{OR}_t} = \min_{\substack{T_0 \le \tau_k < T_0 + 60m \\ k \le c}} L_k \qquad (t \ge c), \qquad c = \min\{k : \tau_k + \ell_k \ge T_0 + 60m\}
 $$
 
 | Symbol | Meaning | Units / typical range |
 |---|---|---|
-| $\textcolor{#089981}{H^{OR}_t}$, $\textcolor{#F23645}{L^{OR}_t}$ | the opening range's high and low, given to the session's bars after the range | price |
+| $\textcolor{#089981}{H^{OR}_t}$, $\textcolor{#F23645}{L^{OR}_t}$ | the opening range's high and low, given to the session's bars from $c$ on | price |
+| $c$ | the bar that closes the range: the first whose end reaches $T_0 + 60m$ | bar |
+| $\ell_k$ | the bar length known at bar $k$: the shortest step between two bars of one session so far (0 before any) | time |
 | $T_0$ | the start time of the session's first bar | time |
 | $\tau_k$ | the start time of bar $k$ | time |
 | $H_k$, $L_k$ | bar $k$'s high and low | price |
 | $m$ | the range's length | minutes, default 30 |
 
 The range bars are those that **start** before $T_0 + 60m$, so a bar longer than the range (a 1h bar for a 30-minute
-range) is the range on its own. The bars of the range get no value.
+range) is the range on its own. The range is known at the close of its last bar, so that bar gets it, and a close above
+it on the very next bar crosses it; the range's earlier bars get no value. The bar length comes only from bars already
+seen: on the data's first bar it is not known yet, and with a bar missing at the range's end, the first bar after the
+range closes it (its value then covers the range's bars only).
 
 ## Defaults
 | Param | Default | Why |
@@ -36,8 +41,8 @@ range) is the range on its own. The bars of the range get no value.
 | Minutes | 30 | The most common opening range in the literature (15, 30 and 60 are all in use) |
 
 ## Warm-up
-None across sessions: each session starts afresh. Within a session, the first value is on the first bar that starts at
-or after $T_0 + 60m$ (the seventh 5-minute bar at the default).
+None across sessions: each session starts afresh. Within a session, the first value is on the range's last bar (the
+sixth 5-minute bar at the default, 9:55 New York, known at its close at 10:00).
 
 ## How to read it
 - **A close above the high**: price has left the morning's range upward, the classic long breakout; below the low, the
@@ -68,13 +73,14 @@ interval, seed 1, 1000 hourly bars:
 
 | Scenario | Close above the range's high | Close below the range's low |
 |---|---|---|
-| Reversal | $+0.32$ % ($-0.67$ to $+1.31$, n = 41) | $+0.08$ % ($-0.91$ to $+1.08$, n = 47) |
-| Range | $-0.24$ % ($-1.21$ to $+0.73$, n = 42) | $+0.36$ % ($-0.61$ to $+1.34$, n = 47) |
-| Random walk | $+0.06$ % ($-1.21$ to $+1.33$, n = 40) | $+0.76$ % ($-0.24$ to $+1.76$, n = 47) |
+| Reversal | $+0.15$ % ($-0.71$ to $+1.01$, n = 60) | $-0.40$ % ($-1.35$ to $+0.56$, n = 62) |
+| Range | $-0.59$ % ($-1.43$ to $+0.25$, n = 63) | $+0.36$ % ($-0.40$ to $+1.11$, n = 63) |
+| Random walk | $-0.11$ % ($-1.11$ to $+0.90$, n = 60) | $+0.04$ % ($-0.89$ to $+0.98$, n = 60) |
 
-Every interval contains 0, and over seeds 1–5 the signs change from seed to seed (on the random walk, the breakout's
-edge runs from $-0.91$ to $+0.85$ %). That is the honest result: on bars without intraday momentum, the opening range is
-just another level. Whether real markets have it is a question for real 5-minute bars (the Day leaderboard, on
+Every interval contains 0. Over seeds 1–5 the random walk's signs change from seed to seed (the breakout's edge runs
+from $-0.29$ to $+0.22$ %); on the range scenario breakouts fail on every seed (above the high: $-0.68$ to $-0.14$ %,
+below the low: $+0.27$ to $+0.72$ %), as a market that reverts to its range should, each interval still containing 0.
+That is the honest result: on bars without intraday momentum, the opening range is just another level. Whether real markets have it is a question for real 5-minute bars (the Day leaderboard, on
 Alpaca's history). One rule on synthetic samples, no costs: not a [backtest](glossary:backtest), and not investment advice.
 
 ## Combine with
@@ -90,7 +96,8 @@ Alpaca's history). One rule on synthetic samples, no costs: not a [backtest](glo
   bars that start within its first minutes.
 
 ## Pitfalls
-- **A value on the range's own bars** would read the future: the high of a 30-minute range is not known at 9:45.
+- **A value on the range's own bars** would read the future: the high of a 30-minute range is not known at 9:45. It is
+  known at the close of the 9:55 bar, so that bar is the first to get it.
 - **Daily bars** have no opening range (every value is empty); use 1m to 30m bars.
 - **Extended hours**: with pre-market bars in the data, the "session open" moves to 4:00 New York. Use regular hours for
   the classic range.
