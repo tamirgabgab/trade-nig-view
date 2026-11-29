@@ -5,8 +5,12 @@ import { decimate, drawdown, highest, lowest, monthGrid, shade } from './equityC
 
 describe('drawdown', () => {
   it('is each equity against the highest so far', () => {
-    const dd = drawdown([100, 110, 99, 121, 0]);
+    const dd = drawdown([100, 110, 99, 121, 0], 100);
     expect(dd.map((d) => Number(d.toFixed(10)))).toEqual([0, 0, -0.1, 0, -1]);
+    // From the capital, as the metrics: a first bar below it is already a drawdown.
+    expect(drawdown([97, 100, 98], 100).map((d) => Number(d.toFixed(10)))).toEqual([
+      -0.03, 0, -0.02,
+    ]);
   });
 });
 

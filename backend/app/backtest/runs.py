@@ -112,23 +112,24 @@ def hold(
     sold at the last close, each fill at the engine's costs; its equity and metrics (one trade)."""
     spread = frame.high - frame.low
     spreads = (float(spread[start - 1]) if start > 0 else 0.0, float(spread[-2]))
-    equity = buy_and_hold(
+    equity, units, buy, sell = buy_and_hold(
         frame.open[start:],
         frame.close[start:],
         settings,
         whole_units=whole_units(info),
         spreads=spreads,
     )
+    pnl = float(equity[-1] - settings.capital)
     held = Trade(
         side=1,
         entry_index=start,
-        entry_price=float(frame.open[start]),
+        entry_price=buy,
         exit_index=len(frame) - 1,
-        exit_price=float(frame.close[-1]),
+        exit_price=sell,
         reason="end",
         bars=len(frame) - start,
-        pnl=float(equity[-1] - settings.capital),
-        ret=float(equity[-1] / settings.capital - 1),
+        pnl=pnl,
+        ret=pnl / (units * buy) if units > 0 else 0.0,  # as the engine's: over the traded value
         r_multiple=None,
         mae=float(frame.low[start:].min() / frame.open[start] - 1),
         mfe=float(frame.high[start:].max() / frame.open[start] - 1),

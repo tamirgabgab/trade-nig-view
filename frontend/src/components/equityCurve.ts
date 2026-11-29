@@ -3,9 +3,10 @@ import type { MonthRow } from '../api/backtest.ts';
 /** Pure parts of the backtest results panel (B2): the drawdown, the points worth drawing, and the
  * monthly heat map's grid. */
 
-/** Each bar's drawdown: its equity over the highest equity so far, minus one (0 at a new high). */
-export function drawdown(equity: readonly number[]): number[] {
-  let peak = -Infinity;
+/** Each bar's drawdown: its equity over the highest equity so far (the capital a peak too, as the
+ * metrics count it, B3), minus one (0 at a new high). */
+export function drawdown(equity: readonly number[], capital: number): number[] {
+  let peak = capital;
   return equity.map((e) => {
     peak = Math.max(peak, e);
     return peak > 0 ? e / peak - 1 : 0;

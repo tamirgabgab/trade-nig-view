@@ -367,11 +367,13 @@ def _pct(x: float | None) -> str:
     return "n/a" if x is None else f"{x * 100:.1f}%"
 
 
-def summary(r: ResearchResult, cost_pct: float) -> str:
-    """The template: the past tense, numbers only, never a promise (the user, 2026-11-28)."""
+def summary(r: ResearchResult, cost_pct: float, others: bool = False) -> str:
+    """The template: the past tense, numbers only, never a promise (the user, 2026-11-28);
+    ``others``: the run pays more than its commission (B3: slippage, a unit, a fill, borrow)."""
     s, h = r.strategy, r.buy_and_hold
+    costs = f"{cost_pct:g}% a fill" + (" and the run's other costs" if others else "")
     out = [
-        f"From {r.first} to {r.last} ({r.bars} {r.interval} bars), net of {cost_pct:g}% a fill: "
+        f"From {r.first} to {r.last} ({r.bars} {r.interval} bars), net of {costs}: "
         f"net annual return {_pct(s.cagr)} ({_pct(s.total_return)} in all) against "
         f"{_pct(h.cagr)} for buy-and-hold, over {s.trades} trades, with a deepest fall of "
         f"{_pct(s.max_drawdown)}."

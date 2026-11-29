@@ -12,6 +12,7 @@ Both are NaN until they can be computed: a size that reads one opens nothing the
 from __future__ import annotations
 
 import math
+from functools import lru_cache
 
 import numpy as np
 from numpy.lib.stride_tricks import sliding_window_view
@@ -24,8 +25,10 @@ H = 5
 VAR_BARS = 250
 
 
+@lru_cache(maxsize=8)
 def har_volatility(frame: BarFrame, bars_per_year: float) -> FloatArray:
-    """The volatility a year forecast at each bar's close (NaN before the first fit)."""
+    """The volatility a year forecast at each bar's close (NaN before the first fit). Cached by
+    the frame object (a research reruns one frame tens of times); callers only read it."""
     x = har_features(frame, H)
     y = har_target(frame, "yang_zhang", H)
     out = np.full(len(frame), np.nan)
@@ -42,6 +45,7 @@ def har_volatility(frame: BarFrame, bars_per_year: float) -> FloatArray:
     return out
 
 
+@lru_cache(maxsize=8)
 def var99(frame: BarFrame) -> tuple[FloatArray, FloatArray]:
     """(long, short) one-bar 99 % VaR at each close, fractions of the position (NaN before
     ``VAR_BARS`` returns)."""

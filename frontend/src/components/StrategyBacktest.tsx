@@ -8,7 +8,7 @@ import { MetricsTable } from './MetricsTable.tsx';
 import { NumberField } from './NumberField.tsx';
 import styles from './StrategyPanel.module.css';
 import { StrategyResearch } from './StrategyResearch.tsx';
-import { sizingText } from './strategyText.ts';
+import { costsText, sizingText } from './strategyText.ts';
 import { useChartSignals } from './useChartSignals.ts';
 
 const pct = formatFraction;
@@ -157,11 +157,11 @@ export function StrategyBacktest({ strategy }: { strategy: Strategy }) {
             </p>
           )}
           <p className={f.note}>
-            Over {data.bars} {data.interval} bars, {query?.settings.cost_pct}% a fill, each trade
-            with {sizingText(query?.strategy.sizing)}
+            Over {data.bars} {data.interval} bars, {query === null ? '' : costsText(query.settings)}
+            , each trade with {sizingText(query?.strategy.sizing)}
             {data.openAtEnd ? '; the trade still open is closed at the last close' : ''}
             {d.unsized > 0
-              ? `; ${String(d.unsized)} entries had no size (no stop level or forecast yet, or less than one share)`
+              ? `; ${String(d.unsized)} entries had no size (no stop level, forecast or VaR history yet, or less than one share)`
               : ''}
             .
           </p>

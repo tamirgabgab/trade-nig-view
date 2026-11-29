@@ -5,7 +5,8 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Strategy } from '../api/strategies.ts';
 import { emptySide, toStrategy } from './ruleDraft.ts';
 import { SizingEditor } from './SizingEditor.tsx';
-import { sizingText } from './strategyText.ts';
+import { DEFAULT_COSTS } from '../api/backtest.ts';
+import { costsText, sizingText } from './strategyText.ts';
 
 const BASE: Strategy = { kind: 'python', profile: 'position', module: 'm', description: '' };
 const STOP = { on_opposite: true, atr_length: 14, stop: { kind: 'percent' as const, value: 5 } };
@@ -52,6 +53,15 @@ describe('sizingText', () => {
     expect(sizingText({ kind: 'equity', value: 25, var_cap: null })).toBe('25% of the equity');
     expect(sizingText({ kind: 'risk', value: 1, var_cap: 2 })).toBe(
       'the size that loses 1% of the equity at the stop, its one-bar 99% VaR at most 2% of the equity',
+    );
+  });
+});
+
+describe('costsText', () => {
+  it('names the commission and every other cost that is set', () => {
+    expect(costsText(DEFAULT_COSTS)).toBe('0.05% a fill');
+    expect(costsText({ ...DEFAULT_COSTS, slippage_bps: 5, borrow_pct: 3 })).toBe(
+      '0.05% a fill, 5 bps slippage, 3% a year to borrow',
     );
   });
 });

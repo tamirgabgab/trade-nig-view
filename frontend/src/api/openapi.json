@@ -14357,7 +14357,7 @@
         "additionalProperties": false,
         "type": "object",
         "title": "Sizing",
-        "description": "How much an entry buys or sells (B3, ADR 0045); never more than the equity (no leverage).\n\n* ``equity``: ``value`` % of the equity (100: all of it, as in B1);\n* ``units``: ``value`` units; ``money``: ``value`` in the symbol's currency;\n* ``risk``: the units that lose ``value`` % of the equity at the stop (``exits.stop``);\n* ``volatility``: ``value`` % a year of target volatility over the HAR forecast's.\n\n``var_cap``: at most this % of the equity as the position's one-bar 99 % VaR (historical,\nthe 250 bars before); null: no cap."
+        "description": "How much an entry buys or sells (B3, ADR 0046); never more than the equity (no leverage).\n\n* ``equity``: ``value`` % of the equity (100: all of it, as in B1);\n* ``units``: ``value`` units; ``money``: ``value`` in the symbol's currency;\n* ``risk``: the units that lose ``value`` % of the equity at the stop (``exits.stop``);\n* ``volatility``: ``value`` % a year of target volatility over the HAR forecast's.\n\n``var_cap``: at most this % of the equity as the position's one-bar 99 % VaR (historical,\nthe 250 bars before); null: no cap."
       },
       "Split": {
         "properties": {

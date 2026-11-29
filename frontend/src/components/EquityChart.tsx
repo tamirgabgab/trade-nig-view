@@ -26,6 +26,7 @@ export function EquityChart({
   equity,
   held,
   split,
+  capital,
   height,
   zone,
 }: {
@@ -33,6 +34,7 @@ export function EquityChart({
   equity: readonly number[];
   held: readonly number[];
   split: string | null;
+  capital: number;
   height: number;
   zone: string;
 }) {
@@ -40,8 +42,8 @@ export function EquityChart({
   const [log, setLog] = useState(false);
   const [hover, setHover] = useState<number | null>(null);
   const n = equity.length;
-  const dd = useMemo(() => drawdown(equity), [equity]);
-  const ddHeld = useMemo(() => drawdown(held), [held]);
+  const dd = useMemo(() => drawdown(equity, capital), [equity, capital]);
+  const ddHeld = useMemo(() => drawdown(held, capital), [held, capital]);
   const H = Math.max(height, 120);
   const eqBottom = TOP + (H - TOP - BOTTOM - GAP) * EQUITY_SHARE;
   const ddTop = eqBottom + GAP;

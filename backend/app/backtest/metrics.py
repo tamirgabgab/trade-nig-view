@@ -115,19 +115,22 @@ def buy_and_hold(
     *,
     whole_units: bool = False,
     spreads: tuple[float, float] = (0.0, 0.0),
-) -> FloatArray:
+) -> tuple[FloatArray, float, float, float]:
     """Equity of buying with all the capital at the first open and selling at the last close, each
     fill paying the engine's costs (``spreads``: the high - low of the bar before each fill, for a
-    slippage by range; B3)."""
+    slippage by range; B3); and the units, the buy and the sell price. No unit bought (whole units
+    dearer than the capital): the capital stays cash."""
     s = settings
     buy = s.slipped(float(open_[0]), 1, spreads[0])
+    sell = s.slipped(float(close[-1]), -1, spreads[1])
     units = s.capital / buy
     units = math.floor(units) if whole_units else units
+    if units <= 0:
+        return np.full(len(close), s.capital), 0.0, buy, sell
     cash = s.capital - units * buy - s.fee(units, units * buy)
     equity = cash + units * close
-    sell = s.slipped(float(close[-1]), -1, spreads[1])
     equity[-1] = cash + units * sell - s.fee(units, units * sell)
-    return equity
+    return equity, units, buy, sell
 
 
 @dataclass(frozen=True, slots=True)

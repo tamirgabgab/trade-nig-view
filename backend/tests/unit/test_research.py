@@ -251,6 +251,7 @@ def test_the_summary_says_the_numbers_in_the_past_tense() -> None:
     assert "trend 1 trade, 2.0% a trade" in text
     assert "beat 90% of 10 shuffled copies of AAPL" in text
     assert "will" not in text.split()  # no promise
+    assert "net of 0.05% a fill and the run's other costs:" in rs.summary(result, 0.05, others=True)
 
 
 def _rank_on_a_random_walk(seed: int, copies: int) -> float:

@@ -8,6 +8,7 @@ import { useChartStore } from '../store/chartStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
 import { ClaudeOptions } from './ClaudeOptions.tsx';
 import { usageText } from './claudeUsage.ts';
+import { costsText } from './strategyText.ts';
 import f from './ForecastPanel.module.css';
 import { IdeaCard, type UseIdea } from './IdeaCard.tsx';
 import styles from './StrategyPanel.module.css';
@@ -139,9 +140,9 @@ export function ResearchArea({ onUse }: { onUse: UseIdea }) {
             </button>
           </div>
           <p className={f.note}>
-            On {symbol}, at {settings.cost_pct}% a fill as in the backtest. Claude sees the results
-            of the first 70% of the bars only, and neither the symbol nor the dates; each idea is
-            then tested on the last 30% too. Every idea is saved and counted.
+            On {symbol}, at {costsText(settings)} as in the backtest. Claude sees the results of the
+            first 70% of the bars only, and neither the symbol nor the dates; each idea is then
+            tested on the last 30% too. Every idea is saved and counted.
           </p>
         </>
       )}

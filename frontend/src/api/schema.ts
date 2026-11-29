@@ -6128,7 +6128,7 @@ export interface components {
         };
         /**
          * Sizing
-         * @description How much an entry buys or sells (B3, ADR 0045); never more than the equity (no leverage).
+         * @description How much an entry buys or sells (B3, ADR 0046); never more than the equity (no leverage).
          *
          *     * ``equity``: ``value`` % of the equity (100: all of it, as in B1);
          *     * ``units``: ``value`` units; ``money``: ``value`` in the symbol's currency;

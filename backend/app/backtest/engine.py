@@ -26,6 +26,8 @@ close it is held (:math:`b / B` a bar). The equity is :math:`\text{cash} + s\,u\
 :math:`s = \pm 1`; with the defaults (all the equity, :math:`c` alone) a long round trip from
 :math:`p` to :math:`q` returns :math:`(1-c)\,q/p - c - 1` and a short one
 :math:`1 - c - (1+c)\,q/p`. A trade's return is its net profit over its entry's traded value.
+The reversal and conflict decisions and the hindsight below take :math:`c` as the commission plus
+the slippage by the price.
 
 **Exits inside a bar** (stop, target, trailing stop; levels from the fill price, the ATR of the
 signal bar, the trailing level moved by each bar's extreme only after that bar): the open first,
@@ -113,7 +115,8 @@ class Settings:
     def slipped(self, price: float, buy: int, spread: float) -> float:
         """``price`` moved against a buy (1) or a sale (-1); ``spread``: the previous bar's
         high - low."""
-        return price * (1 + buy * self.slippage) + buy * self.slippage_range * spread
+        moved = price * (1 + buy * self.slippage) + buy * self.slippage_range * spread
+        return max(moved, 0.0)  # a sale's slippage takes at most its whole price
 
 
 @dataclass(frozen=True, slots=True, eq=False)
@@ -244,7 +247,9 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
     f = market.frame
     o, h, lo, c = f.open, f.high, f.low, f.close
     n = len(f)
-    cost, horizon = settings.cost, settings.reversal_window
+    # The decisions and the hindsight price a fill at its proportional costs (commission and
+    # slippage by the price); the fixed ones, the range slippage and the borrow need the trade.
+    cost, horizon = settings.cost + settings.slippage, settings.reversal_window
     bpy = market.bars_per_year
     cash = settings.capital
     pos: _Position | None = None
@@ -278,7 +283,7 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
             pos.low, pos.high = min(pos.low, float(lo[t])), max(pos.high, float(h[t]))
         price = fill(t, -pos.side, price)
         value = pos.units * price
-        cash += pos.side * value - fee(pos.units, value)
+        cash = cash + pos.side * value - fee(pos.units, value)  # in the golden model's order
         ret = (cash - pos.equity_before) / pos.notional
         bars = t - pos.entry_index + (1 if include_bar else 0)
         down, up = pos.low / pos.entry_price - 1.0, pos.high / pos.entry_price - 1.0
@@ -321,7 +326,10 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
         if size.var_cap is not None:
             var = market.var_long if side == 1 else market.var_short
             q = float(var[before]) if var is not None and before is not None else math.nan
-            money = min(money, cash * size.var_cap / 100 / q) if q > 0 else math.nan
+            if math.isnan(q):  # no VaR yet: no size
+                money = math.nan
+            elif q > 0:  # a VaR of zero (no losing bar in 250) cannot bind
+                money = min(money, cash * size.var_cap / 100 / q)
         if not money > 0:  # NaN too: a size that could not be computed
             return 0.0
         return math.floor(money / price) if market.whole_units else money / price
@@ -339,9 +347,7 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
             return
         notional = units * price
         before = cash
-        cash -= side * notional + fee(
-            units, notional
-        )  # a long pays for its units, a short receives
+        cash = cash - side * notional - fee(units, notional)  # a long pays, a short receives
         pos = _Position(
             side=side,
             units=units,

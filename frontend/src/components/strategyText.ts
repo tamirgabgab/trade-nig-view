@@ -1,3 +1,4 @@
+import type { CostSettings } from '../api/backtest.ts';
 import type { Condition, Operand, RulesStrategy, Strategy } from '../api/strategies.ts';
 import { MONTHS, WEEKDAYS } from './ruleDraft.ts';
 
@@ -89,4 +90,17 @@ export function sizingText(sizing: Sizing | undefined): string {
   return s.var_cap
     ? `${size}, its one-bar 99% VaR at most ${String(s.var_cap)}% of the equity`
     : size;
+}
+
+/** The costs of a run: the commission and every other one that is set (B3). */
+export function costsText(s: CostSettings): string {
+  const parts = [
+    `${String(s.cost_pct)}% a fill`,
+    ...(s.slippage_bps ? [`${String(s.slippage_bps)} bps slippage`] : []),
+    ...(s.slippage_range_pct ? [`${String(s.slippage_range_pct)}% of a bar's range slippage`] : []),
+    ...(s.per_unit ? [`${String(s.per_unit)} a unit`] : []),
+    ...(s.per_fill ? [`${String(s.per_fill)} a fill`] : []),
+    ...(s.borrow_pct ? [`${String(s.borrow_pct)}% a year to borrow`] : []),
+  ];
+  return parts.join(', ');
 }

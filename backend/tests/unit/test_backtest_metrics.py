@@ -66,19 +66,20 @@ def test_trade_statistics() -> None:
 
 def test_buy_and_hold_pays_both_fills() -> None:
     opens, closes = np.array([10.0, 11, 12]), np.array([10.5, 11.5, 12.0])
-    e = buy_and_hold(opens, closes, Settings(capital=1000, cost=0.001))
+    e, *_ = buy_and_hold(opens, closes, Settings(capital=1000, cost=0.001))
     assert e.tolist() == pytest.approx(
         [1000 - 1 + 50, 1000 - 1 + 150, 1000 - 1 + 200 - 0.001 * 1200]
     )
     # B3: whole units, slippage (1 % and 10 % of the bar before's range), so much a unit and a fill.
     costs = Settings(capital=1000, cost=0.001, per_unit=0.01, per_fill=1, slippage=0.01)
-    e = buy_and_hold(
+    e, units_held, buy_at, sell_at = buy_and_hold(
         opens, closes, replace(costs, slippage_range=0.1), whole_units=True, spreads=(2.0, 3.0)
     )
     buy = 10 * 1.01 + 0.1 * 2  # 10.3
     units = 97  # 1000 / 10.3 = 97.08, rounded down
     cash = 1000 - units * buy - (0.001 * units * buy + 0.01 * units + 1)
     sell = 12 * 0.99 - 0.1 * 3  # 11.58
+    assert (units_held, buy_at, sell_at) == (units, pytest.approx(buy), pytest.approx(sell))
     assert e.tolist() == pytest.approx(
         [
             cash + units * 10.5,
@@ -91,6 +92,15 @@ def test_buy_and_hold_pays_both_fills() -> None:
 def _days(*days: date) -> BarFrame:
     t = [date_to_ts(d) for d in days]
     return BarFrame.from_columns(t, *([np.ones(len(t))] * 4))
+
+
+def test_buy_and_hold_without_a_whole_unit_keeps_the_capital() -> None:
+    dear = Settings(capital=1000, cost=0.001, per_fill=5)
+    e, units, _, _ = buy_and_hold(
+        np.array([2000.0, 2100]), np.array([2050.0, 2200]), dear, whole_units=True
+    )
+    assert units == 0
+    assert e.tolist() == [1000, 1000]  # nothing bought, nothing paid
 
 
 def test_cap_periods() -> None:

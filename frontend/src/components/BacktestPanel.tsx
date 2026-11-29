@@ -16,6 +16,7 @@ import { ResizeHandle } from './ResizeHandle.tsx';
 import tabStyles from './SettingsDialog.module.css';
 import { TradeStatsTable } from './TradeStatsTable.tsx';
 import { TradesTable } from './TradesTable.tsx';
+import { costsText } from './strategyText.ts';
 import { useDisplayTimeZone } from './useDisplayTimeZone.ts';
 
 type Tab = 'overview' | 'performance' | 'trades' | 'monthly';
@@ -91,7 +92,7 @@ export function BacktestPanel({ className }: { className?: string | undefined })
         <span className={styles.title}>
           {data === undefined
             ? run.query.symbol
-            : `${data.symbol} · ${data.interval} · ${String(data.bars)} bars · ${String(run.query.settings.cost_pct)}% a fill${run.split === null ? '' : ` · out of sample from ${run.split}`}`}
+            : `${data.symbol} · ${data.interval} · ${String(data.bars)} bars · ${costsText(run.query.settings)}${run.split === null ? '' : ` · out of sample from ${run.split}`}`}
         </span>
         <button
           type="button"
@@ -128,6 +129,7 @@ export function BacktestPanel({ className }: { className?: string | undefined })
               equity={data.equity}
               held={data.buyAndHoldEquity}
               split={run.split}
+              capital={run.query.settings.capital}
               height={height - CHROME}
               zone={zone}
             />

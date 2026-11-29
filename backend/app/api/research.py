@@ -229,7 +229,11 @@ def run_research(
         luck_note=luck_note,
         summary="",
     )
-    return result.model_copy(update={"summary": rs.summary(result, body.settings.cost_pct)})
+    c = body.settings
+    others = bool(
+        c.per_unit or c.per_fill or c.slippage_bps or c.slippage_range_pct or c.borrow_pct
+    )
+    return result.model_copy(update={"summary": rs.summary(result, c.cost_pct, others)})
 
 
 # --- Claude's explanation -------------------------------------------------------------------------

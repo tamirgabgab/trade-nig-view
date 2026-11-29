@@ -73,6 +73,7 @@ def golden_run(  # noqa: PLR0912, PLR0915 - a model is one long, plain loop
     )
     n = len(opens)
     cost = settings.cost
+    decision_cost = settings.cost + settings.slippage  # a fill's proportional costs, for decisions
     big_h = settings.reversal_window
     st: dict[str, Any] = {"cash": settings.capital, "pos": None, "order": None}
     trades: list[dict[str, Any]] = []
@@ -89,7 +90,8 @@ def golden_run(  # noqa: PLR0912, PLR0915 - a model is one long, plain loop
     def slipped(t: int, buy: int, price: float) -> float:
         """The price a buy (1) or a sale (-1) fills at: worse by the slippage."""
         spread = highs[t - 1] - lows[t - 1] if t >= 1 else 0.0
-        return price * (1 + buy * settings.slippage) + buy * settings.slippage_range * spread
+        price = price * (1 + buy * settings.slippage) + buy * settings.slippage_range * spread
+        return price if price > 0 else 0.0  # a sale never fills below zero
 
     def commission(units: float, value: float) -> float:
         return cost * value + settings.per_unit * units + settings.per_fill
@@ -157,7 +159,10 @@ def golden_run(  # noqa: PLR0912, PLR0915 - a model is one long, plain loop
         if sz.var_cap is not None:
             var = market.var_long if side == 1 else market.var_short
             q = var[t - 1] if var is not None and t >= 1 else math.nan
-            money = min(money, before * sz.var_cap / 100 / q) if q > 0 else math.nan
+            if math.isnan(q):
+                money = math.nan  # no VaR yet
+            elif q > 0:
+                money = min(money, before * sz.var_cap / 100 / q)  # zero: the cap cannot bind
         units = money / price if money > 0 else 0.0
         if market.whole_units:
             units = float(math.floor(units))
@@ -324,11 +329,11 @@ def golden_run(  # noqa: PLR0912, PLR0915 - a model is one long, plain loop
                 counts["opp"] += 1
                 if hindsight:
                     g = closes[min(t + big_h, n - 1)] / opens[t + 1]
-                    choice = _pick(_scores(g, p["side"], cost))
+                    choice = _pick(_scores(g, p["side"], decision_cost))
                 else:
                     while done < len(events) and events[done][0] + big_h <= t:
                         s0, side0 = events[done]
-                        sc = _scores(closes[s0 + big_h] / opens[s0 + 1], side0, cost)
+                        sc = _scores(closes[s0 + big_h] / opens[s0 + 1], side0, decision_cost)
                         for i in range(3):
                             totals[i] += sc[i]
                         done += 1
@@ -350,7 +355,7 @@ def golden_run(  # noqa: PLR0912, PLR0915 - a model is one long, plain loop
                 counts["conflicts"] += 1
                 if hindsight:
                     g = closes[min(t + big_h, n - 1)] / opens[t + 1]
-                    fee = 2 * math.log(1.0 - cost)  # the side's entry and its exit
+                    fee = 2 * math.log(1.0 - decision_cost)  # the side's entry and its exit
                     gl, gs = fee + _side_log(g, 1), fee + _side_log(g, -1)
                     pick = 0 if max(gl, gs) <= 0 else (1 if gl >= gs else -1)
                 elif (

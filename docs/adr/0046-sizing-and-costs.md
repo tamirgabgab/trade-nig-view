@@ -21,15 +21,20 @@ default; fix the metrics now; early closes from the exchange calendar; extend th
   distance :math:`d`); `volatility` :math:`E\,v/100 / \sigma` (the HAR forecast a year at the bar before:
   `app/backtest/sizing.py`, refitted every 20 bars on the pairs whose outcome is known, a week ahead); with `var_cap`
   also at most :math:`E\,k/100 / \mathrm{VaR}` (the side's historical one-bar 99 % VaR over the 250 returns before).
-  Never more than :math:`E`. Units round down for stocks and ETFs. A size that cannot be computed (no stop level yet,
+  A VaR of zero (no losing bar in the window) cannot bind. Never more than :math:`E`. Units round down for stocks
+  and ETFs. The forecast and the VaR are computed once a frame (memoised: a research reruns it tens of times). A size that cannot be computed (no stop level yet,
   no forecast or VaR yet) or rounds to nothing opens nothing and is counted (`decisions.unsized`, shown in the tab).
 - **Costs** (the backtest's settings, `Settings` in the engine): each fill moves against the order by the slippage
   (bps of the price, plus a % of the **previous** bar's high - low: known at the fill) and pays the commission (a %
   of its value, so much a unit, so much a fill); a short pays its borrow a year at each close it is held (:math:`b/B`
-  of its value a bar). The levels (stop, target, trailing) are set from the slipped fill price.
+  of its value a bar). A sale's slippage never takes it below zero. The levels (stop, target, trailing) are set from
+  the slipped fill price. The reversal and conflict decisions and the hindsight price a fill at its proportional
+  costs (the commission and the slippage by the price); the fixed ones, the range slippage and the borrow need the
+  trade.
 - **A trade's return** is its net profit over its entry's traded value (the same as B1's with all of the equity);
   the R multiple divides it by the stop's distance over the fill price.
-- **Buy-and-hold** pays the same costs and buys whole units where the strategy would.
+- **Buy-and-hold** pays the same costs, buys whole units where the strategy would, reports its slipped fills and
+  its return over what it bought; when the capital buys no whole unit it stays cash.
 - **Metrics from the capital:** the total return, CAGR, Sharpe (the first bar's return included) and the drawdown
   (the capital a peak too) start from the capital, so the first bar's fills and move count.
 - **The Day profile's session end** on the NYSE calendar is each session's own close from `exchange_calendars`
@@ -38,7 +43,9 @@ default; fix the metrics now; early closes from the exchange calendar; extend th
   in commission % a fill, as saved research expects.
 - **Claude's guide** describes `sizing` (kept at the default unless the text speaks of position size).
 - **In the tab:** a Position size editor under the trade cap (a fixed risk is offered only with a stop), the size in
-  the rules' text, the commission and slippage beside the capital, the rest under "More costs".
+  the rules' text, the commission and slippage beside the capital, the rest under "More costs"; every cost set is
+  named in the run's note, the results panel and the ideas' note (and the research summary says when there are more
+  than the commission). The results panel's drawdowns start from the capital, as the metrics'.
 - **Tests:** the golden model extended to sizing, commission, slippage, borrow and whole units, against the engine on
   400 random cases (four mutations of the new rules caught); hand vectors of each size and cost; a property that a
   higher cost never raises the final equity (no levels, no learned decisions); a property that a fixed risk loses its

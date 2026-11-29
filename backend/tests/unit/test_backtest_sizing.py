@@ -52,6 +52,22 @@ def test_the_sizes_never_exceed_the_equity() -> None:
     assert r.trades[0].pnl == pytest.approx(5_000)  # 50,000 of 100,000: 4 % of it is 2,000
 
 
+def test_a_var_of_zero_cannot_bind_the_cap() -> None:
+    # No losing bar in the window: the 99 % VaR of a long is 0, and the cap leaves the size alone.
+    m = replace(market([flat(100), flat(100), flat(110), flat(110)]), var_long=np.zeros(4))
+    r = run(
+        m, signals(4, long_entry=[0], long_exit=[1]), Exits(), 10, NO_COST, sizing=Sizing(var_cap=2)
+    )
+    assert r.trades[0].pnl == pytest.approx(10_000)
+    assert r.decisions.unsized == 0
+
+
+def test_a_sale_never_fills_below_zero() -> None:
+    s = Settings(slippage_range=1.0)
+    assert s.slipped(10.0, -1, 15.0) == 0.0  # a crash bar's range of 15 against a price of 10
+    assert s.slipped(10.0, 1, 15.0) == 25.0
+
+
 def test_a_size_that_cannot_be_computed_opens_nothing_and_is_counted() -> None:
     m = market([flat(100)] * 4)
     sig = signals(4, long_entry=[0, 2])
