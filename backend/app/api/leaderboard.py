@@ -54,7 +54,7 @@ from app.backtest.profiles import PROFILES, ProfileId
 from app.backtest.research import moved, numbers
 from app.backtest.strategy import RulesStrategy
 from app.data.bar_service import BarService
-from app.errors import ChartLabError
+from app.errors import ChartLabError, RevisionConflictError
 from app.storage.documents import SCHEMA_VERSION, Document, DocumentStore
 
 if TYPE_CHECKING:
@@ -227,6 +227,9 @@ class LeaderboardOut(BaseModel):
     defaults: LeaderboardConfig
     run: RunOut | None
     saved: list[str] = Field(description="The profile's saved models, newest first")
+    running: ProfileId | None = Field(
+        default=None, description="The profile whose leaderboard is running (one at a time)"
+    )
 
 
 class SaveRequest(BaseModel):
@@ -475,11 +478,17 @@ def _claude_name(profile: ProfileId) -> str:
 def _claude_families(store: DocumentStore, profile: ProfileId) -> list[Family]:
     found = store.get(_claude_name(profile))
     stored = cast("list[dict[str, Any]]", (found[1].get("families") if found else None) or [])
-    out: list[Family] = []
-    for f in stored:  # the axes follow from the rules (``axes_of``): not stored
-        strategy = RulesStrategy.model_validate(f["strategy"])
-        out.append(Family(f["id"], profile, f["name"], strategy, axes_of(strategy)))
-    return out
+    # The axes as they were walked: a later change of an indicator's numbers must not move them.
+    return [
+        Family(
+            f["id"],
+            profile,
+            f["name"],
+            RulesStrategy.model_validate(f["strategy"]),
+            tuple(Axis(a[0], tuple(a[1]), tuple(a[2]), a[3]) for a in f["axes"]),
+        )
+        for f in stored
+    ]
 
 
 def families(store: DocumentStore, profile: ProfileId) -> list[Family]:
@@ -494,7 +503,9 @@ def axes_of(strategy: RulesStrategy) -> tuple[Axis, ...]:
     out: list[Axis] = []
     for what, base, integer, low, high, path in numbers(strategy, cap, ()):
         values = sorted({moved(base, step, integer, low, high) for step in WALK_STEPS})
-        if path != ("max_trades",) and len(values) > 1 and len(out) < 2:  # noqa: PLR2004
+        # The long-only variant has no short side: a number of it cannot move there.
+        movable = path[0] not in ("short", "max_trades")
+        if movable and len(values) > 1 and len(out) < 2:  # noqa: PLR2004
             out.append(Axis(what, tuple(path), tuple(values), integer))
     return tuple(out)
 
@@ -578,7 +589,9 @@ def run_job(  # noqa: PLR0915 - one run in order: load, walk each family, deflat
             rows[f"{top.family}:{top.side}"] = with_holdout(
                 top, listings, profile, config, holdout, store
             )
-        document["status"] = "done"
+        # A family added while it ran (Claude's) is not walked yet: Run resumes with it.
+        missing = any(f"{f.id}:{d}" not in rows for f in families(store, profile) for d in SIDES)
+        document["status"] = "stopped" if missing else "done"
     except lb.Stopped:
         document["status"] = "stopped"
     except Exception as e:
@@ -680,6 +693,7 @@ def get_board(
         defaults=DEFAULTS[profile],
         run=None if document is None else _run_out(document, alive, jobs.progress(profile)),
         saved=[name for _, name in _saved(strategies, profile)],
+        running=jobs.running(),
     )
 
 
@@ -815,7 +829,13 @@ def propose_families(
             if any(f.name == name for f in [*known, *out]):
                 raise ValueError(f"families[{i}]: {name!r} is already on the leaderboard")
             described = strategy.model_copy(update={"description": d.summary[:500]})
-            out.append(Family(f"claude_{uuid.uuid4().hex[:8]}", profile, name, described, axes))
+            fam = Family(f"claude_{uuid.uuid4().hex[:8]}", profile, name, described, axes)
+            try:  # every point of both sides must be a valid strategy
+                for side in SIDES:
+                    list(fam.points(side))
+            except (ValueError, IndexError, KeyError) as e:
+                raise ValueError(f"families[{i}] ({d.name}): {why(e)}") from None
+            out.append(fam)
         return out
 
     facts = {
@@ -834,13 +854,24 @@ def propose_families(
     new, _, usage = checked(
         claude, body, blocks, [Turn(role="user", text=json.dumps(facts))], families_schema(), accept
     )
-    found = store.get(_claude_name(profile))
-    stored = cast("list[Any]", (found[1].get("families") if found else None) or [])
-    stored += [
-        {"id": f.id, "name": f.name, "strategy": f.strategy.model_dump(mode="json")} for f in new
+    added = [
+        {
+            "id": f.id,
+            "name": f.name,
+            "strategy": f.strategy.model_dump(mode="json"),
+            "axes": [[a.what, list(a.path), list(a.values), a.integer] for a in f.axes],
+        }
+        for f in new
     ]
-    doc: Document = {"schema_version": SCHEMA_VERSION, "families": stored}
-    store.put(_claude_name(profile), 0 if found is None else found[0], doc)
+    while True:  # another proposal saved meanwhile (it got through): add to it
+        found = store.get(_claude_name(profile))
+        stored = cast("list[Any]", (found[1].get("families") if found else None) or [])
+        doc: Document = {"schema_version": SCHEMA_VERSION, "families": stored + added}
+        try:
+            store.put(_claude_name(profile), 0 if found is None else found[0], doc)
+            break
+        except RevisionConflictError:
+            continue
     revision, run = read_run(store, profile)
     if run is not None and run.get("status") == "done":
         run["status"] = "stopped"  # Run resumes: the new families only

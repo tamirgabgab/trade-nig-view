@@ -8,13 +8,14 @@ mathematics (the ridge, the HAR scale, the scenarios) has its golden tests in F1
 from __future__ import annotations
 
 import math
+from datetime import date, timedelta
 
 import numpy as np
 import pytest
 
 from app.analysis import forecast as fc
 from app.indicators.catalog import CATALOG
-from app.indicators.forecast_signal import LAGS, RIDGE, refit_spans
+from app.indicators.forecast_signal import LAGS, RIDGE
 from app.models.bars import BarFrame
 from tests.golden.conftest import Row
 from tests.golden.harness import compare, golden_frames
@@ -28,6 +29,22 @@ _ALL = {
 FRAMES = {k: v for k, v in _ALL.items() if len(v) >= 200}
 
 
+def golden_origins(frame: BarFrame, period: str) -> list[int]:
+    """The refit origins as a scalar loop: the bars whose session day, ISO week or calendar month
+    differs from the bar before."""
+    days = frame.session if frame.session is not None else frame.time // 86_400
+    origins: list[int] = []
+    last: object = None
+    for k, d in enumerate(days.tolist()):
+        day = date(1970, 1, 1) + timedelta(days=int(d))
+        key = d if period == "day" else day.isocalendar()[:2] if period == "week" else day.month
+        key = (key, day.year) if period == "month" else key
+        if key != last:
+            origins.append(k)
+            last = key
+    return origins
+
+
 def golden_forecast(
     frame: BarFrame, h: int, every: str, window: int
 ) -> tuple[list[float], list[float]]:
@@ -36,7 +53,7 @@ def golden_forecast(
     p_up: list[float] = []
     expected: list[float] = []
     fits: dict[int, fc.Fit | None] = {}
-    starts = [a for a, _ in refit_spans(frame, every)]
+    starts = golden_origins(frame, every)
     for t in range(len(frame)):
         origin = max(a for a in starts if a <= t)
         if origin not in fits:

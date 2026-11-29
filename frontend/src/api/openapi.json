@@ -9833,6 +9833,17 @@
             "type": "array",
             "title": "Saved",
             "description": "The profile's saved models, newest first"
+          },
+          "running": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProfileId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The profile whose leaderboard is running (one at a time)"
           }
         },
         "type": "object",

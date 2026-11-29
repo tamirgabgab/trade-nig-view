@@ -24,6 +24,7 @@ import numpy as np
 
 from app.analysis import forecast as fc
 from app.indicators import core
+from app.indicators.obv import WHOLE_HISTORY
 from app.indicators.prev_hlc import period_keys
 from app.indicators.registry import IndicatorSpec, OutputSpec, Params, ParamSpec
 from app.models.bars import BarFrame, FloatArray
@@ -91,7 +92,8 @@ SPEC = IndicatorSpec(
     learn_slug="forecast-probability",
     description="The forecast's probability that the close rises over the horizon, and its "
     "expected return, refitted on the past only.",
-    # The fits at the window's first origins need the training bars before them, and a period.
-    lookback=lambda p: 2 * int(p["window"]) + 2_000,
+    # A fit needs its period's first bar and the training bars before it: a month of minute bars
+    # is thousands of bars, so the whole history (as Previous HLC).
+    lookback=lambda _p: WHOLE_HISTORY,
     levels=(50.0,),
 )

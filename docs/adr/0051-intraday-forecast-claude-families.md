@@ -29,9 +29,12 @@ B7b of `docs/PHASE4_PLAN.md` completes the leaderboard of ADR 0050. The user's a
   - **Outputs:** `p_up` is the share of the residual scenarios that end higher, in %. `expected` is their mean return,
     in %.
   - **Calendar origins:** keep a value independent of where the computed bars start, which is the chart's lookback
-    contract (an index-based schedule broke it).
-  - **Golden:** Phase 3's own path, origin by origin, on the same schedule. The model's mathematics keeps its F1
-    golden tests.
+    contract (an index-based schedule broke it). Its lookback is the whole history: a month of minute bars is
+    thousands of bars, and a fit needs its period's first bar and the training bars before it.
+  - **Golden:** Phase 3's own path, origin by origin, with the refit origins found independently (a scalar loop over
+    session days, ISO weeks and months). The model's mathematics keeps its F1 golden tests.
+  - **Hand vector:** a constant growth $r$ (no gap, no wick) gives P(up) 100 and an expected return of exactly
+    $100\,h\,r$ %.
   - **Category:** "oscillators", so the frontend needs no change for a new category.
 - **Families** (`app/backtest/families.py`):
   - **Swing (hourly bars):** pullback in a daily trend; band reversion outside trends (the daily regime); hourly
@@ -51,13 +54,18 @@ B7b of `docs/PHASE4_PLAN.md` completes the leaderboard of ADR 0050. The user's a
   - **What Claude gets:** one structured-output call with one repair round. It sees the profile and its interval, the
     families already on the leaderboard (their names and descriptions) and the user's optional goal. It sees no
     symbol, no date, no bar and no result.
-  - **The answer:** rules only. Each family's axes are its first two numbers that move (not the trade cap), stepped by
-    B4's -50 % to +50 %.
+  - **The answer:** rules only. Each family's axes are its first two numbers that move, stepped by B4's -50 % to
+    +50 %. The trade cap and the short side's numbers are left out: the long-only variant has no short side.
+    Every point of both sides must build, or the answer goes back to Claude.
   - **Checks:** the count asked for, the profile, a name not yet taken, and at least one number to tune.
-  - **Storage:** a family is kept for the profile (`<profile>:claude` in the leaderboard store). A finished run is
-    marked to resume, so Run walks the new families only and deflates every row again by the new count.
+  - **Storage:** a family is kept for the profile (`<profile>:claude` in the leaderboard store), with its axes as
+    they were walked. Two proposals at once are merged. A finished run is marked to resume, so Run walks the new
+    families only and deflates every row again by the new count. A run that ends with a family added while it ran
+    is left to resume too.
   - **Removal:** `DELETE /leaderboard/{profile}/families/{id}` takes a family and its rows off. Its trials stay
     counted, since they were tried.
+- **One run at a time:** `GET` says which profile is running, and every profile's Run, Save, Ask Claude and Remove
+  wait for it, with a note.
 - **The UI:**
   - **Claude's part:** the count, the model and the effort, the cost, and Claude's families with Remove.
   - **A note on Day and Swing:** they read Alpaca's bars, so the backfill (`collect-intraday.ps1 -Backfill 2016-01-01`

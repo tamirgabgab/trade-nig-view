@@ -136,7 +136,10 @@ describe('Leaderboard', () => {
       },
       '/api/leaderboard/long_term/run': (_url, init) => {
         sent = JSON.parse(init?.body as string);
-        state = board({ ...done(), status: 'running', done: 12, rows: [] });
+        state = {
+          ...board({ ...done(), status: 'running', done: 12, rows: [] }),
+          running: 'long_term',
+        };
         return jsonResponse(state.run);
       },
     });
@@ -313,5 +316,21 @@ describe('LeaderboardClaude', () => {
     expect(
       await screen.findByText(/collect-intraday.ps1 -Backfill 2016-01-01/),
     ).toBeInTheDocument();
+  });
+});
+
+describe('Leaderboard while another profile runs', () => {
+  it('holds its buttons and says which one runs', async () => {
+    stubApi({
+      '/api/assistant': {
+        body: { enabled: true, models: [{ id: 'claude-opus-5-5', label: 'Opus 5.5' }] },
+      },
+      '/api/leaderboard/long_term': () => jsonResponse({ ...board(done()), running: 'day' }),
+    });
+    renderWithQuery(<Leaderboard />);
+    expect(await screen.findByText(/The day leaderboard is running/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Run' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Ask Claude for families' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /^Save as v/ })).toBeDisabled();
   });
 });

@@ -255,6 +255,7 @@ def test_stop_then_busy_refusals(client: TestClient) -> None:
     assert client.post(f"{URL}/position/run", json=body).status_code == 200
     assert client.post(f"{URL}/position/run", json=body).status_code == 409
     assert client.post(f"{URL}/long_term/run", json=body).status_code == 409  # one at a time
+    assert client.get(f"{URL}/long_term").json()["running"] == "position"  # so its buttons wait
     busy = client.post(f"{URL}/position/save", json={"family": "ma_trend", "side": "long"})
     assert busy.status_code == 409
     assert client.post(f"{URL}/position/stop").status_code == 204
@@ -416,3 +417,28 @@ def test_a_bad_answer_is_sent_back_once_then_refused(client: TestClient, claude:
     fixed = client.post(f"{URL}/long_term/propose", json={"count": 1})
     assert fixed.status_code == 200, fixed.text
     assert fixed.json()["usage"]["calls"] == 2
+
+
+def test_a_family_added_while_it_ran_leaves_the_run_to_resume(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    symbols = [synthetic(client, f"add{k}", "reversal", k, bars=1800) for k in (1, 2)]
+    first = api.families_of(ProfileId.POSITION)[0]
+    late = Family("late_one", ProfileId.POSITION, "Added late", first.strategy, first.axes)
+    real_families, real_walk = api.families, api.lb.walk
+    walking: list[int] = []
+
+    def families(store: DocumentStore, profile: ProfileId) -> list[Family]:
+        # Claude's family arrives once the run is walking: its parts were fixed before.
+        return real_families(store, profile) + ([late] if walking else [])
+
+    def walk(*args: Any, **kwargs: Any) -> Any:
+        walking.append(1)
+        return real_walk(*args, **kwargs)
+
+    monkeypatch.setattr(api, "families", families)
+    monkeypatch.setattr(api.lb, "walk", walk)
+    client.post(f"{URL}/position/run", json=config(symbols))
+    run = finish(client)["run"]
+    assert run["status"] == "stopped"  # Run resumes: the late family only
+    assert all(r["family"] != "late_one" for r in run["rows"])

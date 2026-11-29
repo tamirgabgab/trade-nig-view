@@ -27,7 +27,8 @@ export const useLeaderboard = (profile: ProfileId) =>
   useQuery({
     queryKey: ['leaderboard', profile],
     queryFn: () => apiGet(path(profile), board),
-    refetchInterval: (query) => (query.state.data?.run?.status === 'running' ? POLL_MS : false),
+    // While any profile's run goes on: this one's progress, or the moment the other one ends.
+    refetchInterval: (query) => (query.state.data?.running ? POLL_MS : false),
   });
 
 /** Start the profile's run, or resume the last one if it stopped with the same choices. */
@@ -57,9 +58,5 @@ export const proposeFamilies = (profile: ProfileId, body: ProposeFamilies) =>
   });
 
 /** Remove a family Claude proposed (and its rows from the last run). */
-export const removeFamily = async (profile: ProfileId, id: string) => {
-  const response = await fetch(`/api${path(profile)}/families/${encodeURIComponent(id)}`, {
-    method: 'DELETE',
-  });
-  if (!response.ok) throw new Error(`Could not remove the family (${String(response.status)})`);
-};
+export const removeFamily = (profile: ProfileId, id: string) =>
+  apiGet(`${path(profile)}/families/${encodeURIComponent(id)}`, () => null, { method: 'DELETE' });

@@ -7,6 +7,7 @@ import numpy as np
 from app.analysis.synthetic import Scenario, synthetic_bars
 from app.indicators.catalog import CATALOG
 from app.indicators.forecast_signal import refit_spans
+from app.models.bars import BarFrame
 
 FORECAST = CATALOG["forecast"]
 
@@ -27,6 +28,22 @@ def test_the_value_does_not_depend_on_where_the_bars_start() -> None:
     late = FORECAST.run(frame.take(slice(400, None)), params)["p_up"]
     # From the first week that starts in the later bars, plus the training bars before it.
     np.testing.assert_array_equal(late[400:], full[800:])
+
+
+def test_a_constant_growth_by_hand() -> None:
+    """Every bar grows by r with no gap or wick: every target is the same, the residuals are 0,
+    P(up) is 100 and the expected return over h bars is exactly 100 h r (in %)."""
+    n, r, h = 400, 0.002, 5
+    close = 100 * np.exp(r * np.arange(1, n + 1))
+    open_ = np.concatenate(([100.0], close[:-1]))
+    frame = BarFrame.from_columns(
+        time=(np.arange(n) + 10) * 86_400, open=open_, high=close, low=open_, close=close
+    )
+    out = FORECAST.run(frame, {"horizon": h, "refit": "month", "window": 500})
+    known = np.flatnonzero(~np.isnan(out["p_up"]))
+    assert known[0] == 110
+    np.testing.assert_array_equal(out["p_up"][known], 100.0)
+    np.testing.assert_allclose(out["expected"][known], 100 * h * r, rtol=1e-9)
 
 
 def test_a_drift_up_raises_the_probability() -> None:

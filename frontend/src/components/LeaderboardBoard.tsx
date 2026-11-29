@@ -45,7 +45,8 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
   }
   const run = data.run;
   const config = draft ?? run?.config ?? data.defaults;
-  const running = run?.status === 'running';
+  // One leaderboard runs at a time: another profile's run holds this one's buttons too.
+  const running = run?.status === 'running' || (data.running ?? null) !== null;
   const resume = run !== null && run.status !== 'done' && !running && same(run.config, config);
   const refresh = () => client.invalidateQueries({ queryKey: ['leaderboard', profile] });
   const edit = (change: Partial<LeaderboardConfig>) => {
@@ -213,6 +214,11 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
         <LearnLink target="backtesting-honestly#overfitting">Why so strict</LearnLink>
       </p>
       {run !== null && <LeaderboardStatus run={run} />}
+      {data.running && data.running !== profile && (
+        <p className={f.note} role="status">
+          The {data.running.replace('_', '-')} leaderboard is running: one runs at a time.
+        </p>
+      )}
       {error !== null && (
         <p className={styles.error} role="alert">
           {error}

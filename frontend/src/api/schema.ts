@@ -4052,6 +4052,8 @@ export interface components {
              * @description The profile's saved models, newest first
              */
             saved: string[];
+            /** @description The profile whose leaderboard is running (one at a time) */
+            running?: components["schemas"]["ProfileId"] | null;
         };
         /** LearnIndex */
         LearnIndex: {
