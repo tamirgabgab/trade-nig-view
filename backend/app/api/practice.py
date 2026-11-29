@@ -72,10 +72,10 @@ class PracticeResult(BaseModel):
     open_at_end: bool
     time: Times
     equity: list[float]
-    strategy: Metrics | None = None
+    buy_and_hold: Metrics = Field(description="Over the same bars: no strategy in it")
+    buy_and_hold_equity: list[float]
+    strategy: Metrics | None = Field(default=None, description="Only once compared")
     strategy_equity: list[float] | None = None
-    buy_and_hold: Metrics | None = None
-    buy_and_hold_equity: list[float] | None = None
 
 
 def run_practice(
@@ -118,6 +118,7 @@ def run_practice(
         frame, interval, profile, info, Signals(**flags), by_hand, settings, first, stops=stops
     )
     times = bar_times(frame.time, interval)
+    held_equity, held = hold(frame, first, settings, info)
     result = PracticeResult(
         symbol=info.symbol,
         interval=interval,
@@ -127,19 +128,15 @@ def run_practice(
         open_at_end=you.result.open_at_end,
         time=times[first:],
         equity=you.result.equity.tolist(),
+        buy_and_hold=held,
+        buy_and_hold_equity=held_equity.tolist(),
     )
     if not body.compare:
         return result
     signals = signals_of(body.strategy, source, files).head(n)
     rival = trade(frame, interval, profile, info, signals, body.strategy, settings, first)
-    held_equity, held = hold(frame, first, settings, info)
     return result.model_copy(
-        update={
-            "strategy": rival.metrics,
-            "strategy_equity": rival.result.equity.tolist(),
-            "buy_and_hold": held,
-            "buy_and_hold_equity": held_equity.tolist(),
-        }
+        update={"strategy": rival.metrics, "strategy_equity": rival.result.equity.tolist()}
     )
 
 
@@ -183,7 +180,6 @@ def save_session(
     request = body.model_copy(update={"compare": True})
     r = run_practice(request, service, files)
     assert r.strategy is not None  # noqa: S101 - compare
-    assert r.buy_and_hold is not None  # noqa: S101
     now = datetime.now(UTC)
     session = Session(
         request=request,

@@ -4,13 +4,17 @@ import { errorText } from '../api/client.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { usePanelWidthStore } from '../store/panelWidthStore.ts';
+import { usePracticeStore } from '../store/practiceStore.ts';
+import { useReplayStore } from '../store/replayStore.ts';
 import { useStrategyStore, type Evaluation, type ResultsTab } from '../store/strategyStore.ts';
 import styles from './BacktestPanel.module.css';
 import { EquityChart } from './EquityChart.tsx';
 import f from './ForecastPanel.module.css';
+import { useDebounced } from './lab/useDebounced.ts';
 import { LuckResults } from './LuckResults.tsx';
 import { MetricsTable } from './MetricsTable.tsx';
 import { MonthlyReturns } from './MonthlyReturns.tsx';
+import { PracticeResults } from './PracticeResults.tsx';
 import { ResizeHandle } from './ResizeHandle.tsx';
 import { ScreenerResults } from './ScreenerResults.tsx';
 import tabStyles from './SettingsDialog.module.css';
@@ -60,7 +64,23 @@ export function BacktestPanel({ className }: { className?: string | undefined })
   const { setResultsOpen: setOpen, setResultsTab: setTab } = useStrategyStore.getState();
   const saved = usePanelWidthStore((s) => s.results);
   const height = Math.max(Math.min(saved, window.innerHeight - CHART_ROOM), CHROME + 120);
-  const result = useBacktest(run?.query ?? null);
+  const full = useBacktest(run?.query ?? null);
+  // A replay of the run's symbol and bars (B6): only what is known at its bar.
+  const replay = useReplayStore();
+  const chartInterval = useChartStore((s) => s.interval);
+  const replaying =
+    replay.mode === 'on' &&
+    full.data !== undefined &&
+    replay.symbol === full.data.symbol &&
+    chartInterval === full.data.interval;
+  const cursor = useDebounced(replaying ? replay.cursor : null, 250);
+  const cut = useBacktest(cursor !== null && run !== null ? { ...run.query, cursor } : null, true);
+  const result = cursor !== null ? cut : full;
+  const practising = usePracticeStore((s) => s.session !== null);
+  const practiceShown = usePracticeStore((s) => s.shown !== null);
+  const practiceSymbol = usePracticeStore((s) => s.session?.symbol ?? s.shown?.symbol);
+  const tabSettings = useStrategyStore((s) => s.settings);
+  const practiceSettings = usePracticeStore((s) => s.shown?.settings) ?? tabSettings;
   const zone = useDisplayTimeZone();
   const asked = {
     sweep,
@@ -70,10 +90,16 @@ export function BacktestPanel({ className }: { className?: string | undefined })
     portfolio: watchlistRun,
     screener: screen,
   };
-  const tabs = [
-    ...(run === null ? [] : RUN_TABS),
-    ...EVALUATION_TABS.filter(([id]) => asked[id] !== null),
-  ];
+  // While practising, only the practice: the strategy's runs stay hidden until it ends.
+  const practice: [ResultsTab, string][] =
+    practising || practiceShown ? [['practice', 'Practice']] : [];
+  const tabs = practising
+    ? practice
+    : [
+        ...(run === null ? [] : RUN_TABS),
+        ...EVALUATION_TABS.filter(([id]) => asked[id] !== null),
+        ...practice,
+      ];
   const tab = tabs.some(([id]) => id === chosen) ? chosen : tabs[0]?.[0];
   if (!open || tab === undefined) return null;
   const data = result.data;
@@ -122,13 +148,15 @@ export function BacktestPanel({ className }: { className?: string | undefined })
           ))}
         </div>
         <span className={styles.title}>
-          {listed !== null
-            ? `${String(listed.symbols.length)} symbols${'settings' in listed ? ` · ${costsText(listed.settings)}` : ' · the last closed bar'}`
-            : evaluated !== null
-              ? `${evaluated.symbol} · ${costsText(evaluated.settings)}`
-              : run === null || data === undefined
-                ? (run?.query.symbol ?? '')
-                : `${data.symbol} · ${data.interval} · ${String(data.bars)} bars · ${costsText(run.query.settings)}${run.split === null ? '' : ` · out of sample from ${run.split}`}`}
+          {tab === 'practice'
+            ? `${practiceSymbol ?? ''} · ${costsText(practiceSettings)} · your orders fill at the next open`
+            : listed !== null
+              ? `${String(listed.symbols.length)} symbols${'settings' in listed ? ` · ${costsText(listed.settings)}` : ' · the last closed bar'}`
+              : evaluated !== null
+                ? `${evaluated.symbol} · ${costsText(evaluated.settings)}`
+                : run === null || data === undefined
+                  ? (run?.query.symbol ?? '')
+                  : `${data.symbol} · ${data.interval} · ${String(data.bars)} bars · ${costsText(run.query.settings)}${run.split === null ? '' : ` · out of sample from ${run.split}`}${cursor === null ? '' : ' · to the replay’s bar'}`}
         </span>
         <button
           type="button"
@@ -162,6 +190,7 @@ export function BacktestPanel({ className }: { className?: string | undefined })
           />
         )}
         {tab === 'screener' && screen !== null && <ScreenerResults query={screen} zone={zone} />}
+        {tab === 'practice' && <PracticeResults height={height - CHROME} zone={zone} />}
         {onRun && result.isFetching && data === undefined && (
           <p className={f.note} role="status">
             Running the backtest…

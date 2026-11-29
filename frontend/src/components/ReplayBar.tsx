@@ -7,6 +7,7 @@ import { dayEnds } from './calendar.ts';
 import { DatePicker } from './DatePicker.tsx';
 import { formatBarTime, localDate } from './formatClock.ts';
 import { IconButton } from './IconButton.tsx';
+import { PracticeControls } from './PracticeControls.tsx';
 import styles from './ReplayBar.module.css';
 import { useDisplayTimeZone } from './useDisplayTimeZone.ts';
 
@@ -17,7 +18,8 @@ const RANDOM_MARGIN = 50;
 /**
  * Replay controls (R7), floating at the bottom of the chart. Picking: choose the start bar by a
  * click on the chart, a day in the calendar (only days with bars), the last bar or at random.
- * Replaying: play/pause, step (Shift+→), speed, the cursor's date, exit (back to the present).
+ * Replaying: play/pause, step (Shift+→), speed, the cursor's date, practice by hand (B6), exit (back
+ * to the present).
  */
 export function ReplayBar({
   bars,
@@ -78,6 +80,9 @@ export function ReplayBar({
           <span className={styles.cursor} aria-live="off">
             {cursor === undefined ? '—' : formatBarTime(cursor.time, zone)}
           </span>
+          <span className={styles.separator} aria-hidden="true" />
+          <PracticeControls />
+          <span className={styles.separator} aria-hidden="true" />
         </>
       )}
       <DatePicker

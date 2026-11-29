@@ -483,3 +483,38 @@ test('B5: the strategy over the watchlist, its portfolio and the screener', asyn
   await expect(page.getByLabel('Price legend')).toContainText('Microsoft');
   await expect(tab.getByRole('button', { name: 'Hide signals' })).toBeVisible();
 });
+
+test('B6: practice by hand in a replay, then the strategy and buy-and-hold beside it', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.getByRole('button', { name: 'Show strategy' }).click();
+  const tab = page.getByRole('region', { name: 'Strategy' });
+  await tab
+    .getByRole('combobox', { name: 'Strategy' })
+    .selectOption({ label: 'Example: MA 20/50 cross with the weekly trend' });
+  await page.getByRole('button', { name: 'Bar replay' }).click();
+  const bar = page.getByRole('toolbar', { name: 'Bar replay' });
+  await bar.getByRole('button', { name: 'Start at a random bar' }).click();
+  await bar.getByRole('button', { name: 'Practice' }).click();
+  const panel = page.getByRole('region', { name: 'Results panel' });
+  await expect(panel.getByRole('tab')).toHaveText(['Practice']);
+
+  await bar.getByLabel('Stop %').fill('5');
+  await bar.getByRole('button', { name: 'Buy' }).click();
+  for (let i = 0; i < 6; i += 1) await bar.getByRole('button', { name: 'Next bar' }).click();
+  await expect(bar.getByLabel('Your practice')).toContainText(/You -?\d/, { timeout: 30_000 });
+  await expect(panel).toContainText('The strategy stays hidden', { timeout: 30_000 });
+  await bar.getByRole('button', { name: 'Close' }).click();
+  for (let i = 0; i < 2; i += 1) await bar.getByRole('button', { name: 'Next bar' }).click();
+  await page.screenshot({ path: 'test-results/strategy-practice.png' });
+
+  await bar.getByRole('button', { name: 'End practice' }).click();
+  const table = panel.getByRole('table', { name: 'Practice' });
+  await expect(table.getByRole('row').first()).toContainText('YouStrategyBuy & hold', {
+    timeout: 30_000,
+  });
+  await expect(panel.getByRole('table', { name: 'Practice sessions' })).toContainText('AAPL');
+  await expect(panel.getByRole('table', { name: 'Trades' })).toContainText('long');
+  await page.screenshot({ path: 'test-results/strategy-practice-ended.png' });
+});

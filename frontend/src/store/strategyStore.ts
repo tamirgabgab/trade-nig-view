@@ -34,7 +34,8 @@ export interface Run {
 export type RunSettings = CostSettings;
 
 /** The results panel's tabs: the backtest's (B2), then the Evaluate section's (B4). */
-export type ResultsTab = 'overview' | 'performance' | 'trades' | 'monthly' | Evaluation;
+export type ResultsTab =
+  'overview' | 'performance' | 'trades' | 'monthly' | Evaluation | 'practice';
 export type Evaluation = 'sweep' | 'walk' | 'luck' | 'symbols' | 'portfolio' | 'screener';
 
 interface StrategyState {

@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
 import { apiPost, fieldsOf, isRecord, type Schemas } from './client.ts';
 import { list, type Strategy } from './strategies.ts';
@@ -134,15 +134,19 @@ export interface BacktestQuery {
   /** The first and last bars traded ('YYYY-MM-DD', inclusive; null: the whole history). */
   start: string | null;
   until: string | null;
+  /** A replay's bar (B6): the run as if the data ended there. */
+  cursor?: string | number;
 }
 
-/** Runs once per distinct query (null: not asked yet). */
-export function useBacktest(query: BacktestQuery | null) {
+/** Runs once per distinct query (null: not asked yet); `keep`: the last result shows meanwhile
+ * (a replay's steps). */
+export function useBacktest(query: BacktestQuery | null, keep = false) {
   return useQuery({
     queryKey: ['backtest', query],
     enabled: query !== null,
     staleTime: Infinity,
     retry: false,
+    ...(keep ? { placeholderData: keepPreviousData } : {}),
     queryFn: () => apiPost('/backtest', query, parseBacktest),
   });
 }

@@ -11866,6 +11866,17 @@
             "type": "array",
             "title": "Equity"
           },
+          "buy_and_hold": {
+            "$ref": "#/components/schemas/Metrics",
+            "description": "Over the same bars: no strategy in it"
+          },
+          "buy_and_hold_equity": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Buy And Hold Equity"
+          },
           "strategy": {
             "anyOf": [
               {
@@ -11874,7 +11885,8 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "description": "Only once compared"
           },
           "strategy_equity": {
             "anyOf": [
@@ -11889,30 +11901,6 @@
               }
             ],
             "title": "Strategy Equity"
-          },
-          "buy_and_hold": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Metrics"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "buy_and_hold_equity": {
-            "anyOf": [
-              {
-                "items": {
-                  "type": "number"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Buy And Hold Equity"
           }
         },
         "type": "object",
@@ -11924,7 +11912,9 @@
           "trades",
           "open_at_end",
           "time",
-          "equity"
+          "equity",
+          "buy_and_hold",
+          "buy_and_hold_equity"
         ],
         "title": "PracticeResult"
       },

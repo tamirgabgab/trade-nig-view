@@ -18,24 +18,30 @@ const ROWS: { label: string; value: (m: Metrics) => string }[] = [
 ];
 
 /** A run's metrics against buy-and-hold's over the same bars, net of costs (B1; brief: the five
- * rows an idea's card shows, C3). */
+ * rows an idea's card shows, C3; `you`: a practice's first, B6). */
 export function MetricsTable({
   label,
   strategy,
   held,
   brief = false,
+  you,
+  name = 'Strategy',
 }: {
   label: string;
   strategy: Metrics;
   held: Metrics;
   brief?: boolean;
+  you?: Metrics | undefined;
+  /** The `strategy` column's heading (a practice's own: "You"). */
+  name?: string;
 }) {
   return (
     <table className={f.table} aria-label={label}>
       <thead>
         <tr>
           <th scope="col">Net of costs</th>
-          <th scope="col">Strategy</th>
+          {you !== undefined && <th scope="col">You</th>}
+          <th scope="col">{name}</th>
           <th scope="col">Buy &amp; hold</th>
         </tr>
       </thead>
@@ -43,6 +49,7 @@ export function MetricsTable({
         {(brief ? ROWS.slice(1, 6) : ROWS).map((row) => (
           <tr key={row.label}>
             <th scope="row">{row.label}</th>
+            {you !== undefined && <td>{row.value(you)}</td>}
             <td>{row.value(strategy)}</td>
             <td>{row.value(held)}</td>
           </tr>

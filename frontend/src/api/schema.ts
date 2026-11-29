@@ -4950,12 +4950,14 @@ export interface components {
             time: string[] | number[];
             /** Equity */
             equity: number[];
+            /** @description Over the same bars: no strategy in it */
+            buy_and_hold: components["schemas"]["Metrics"];
+            /** Buy And Hold Equity */
+            buy_and_hold_equity: number[];
+            /** @description Only once compared */
             strategy?: components["schemas"]["Metrics"] | null;
             /** Strategy Equity */
             strategy_equity?: number[] | null;
-            buy_and_hold?: components["schemas"]["Metrics"] | null;
-            /** Buy And Hold Equity */
-            buy_and_hold_equity?: number[] | null;
         };
         /**
          * PreviewOut

@@ -1,9 +1,14 @@
 .bar {
   position: absolute;
+  right: var(--space-4);
   bottom: var(--space-4);
-  left: 50%;
+  left: var(--space-4); /* centred by its margins: the whole chart's width before it wraps */
   z-index: 6;
   display: flex;
+  flex-wrap: wrap; /* practice mode's buttons too: a second line, never off the chart */
+  justify-content: center;
+  width: fit-content;
+  margin: 0 auto;
   align-items: center;
   gap: var(--space-1);
   padding: var(--space-1) var(--space-2);
@@ -11,14 +16,13 @@
   border-radius: var(--radius-md);
   background: var(--color-surface-raised);
   box-shadow: var(--shadow-overlay);
-  transform: translateX(-50%);
   animation: rise var(--duration-base) var(--ease-out);
 }
 
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translate(-50%, 8px);
+    transform: translateY(8px);
   }
 }
 
@@ -60,4 +64,56 @@
   height: 20px;
   margin: 0 var(--space-1);
   background: var(--color-border);
+}
+
+/* Practice mode (B6) */
+.action {
+  height: 28px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.action:hover:not(:disabled) {
+  border-color: var(--color-accent);
+}
+
+.action:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.action:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.stop {
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
+}
+
+.stop input {
+  width: 56px;
+  height: 28px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.error {
+  color: var(--color-down);
+  font-size: var(--font-size-sm);
 }
