@@ -433,9 +433,11 @@ class BarService:
         then only the trades since the last cached second (once a minute), never through
         ``_ensure``'s day-based refresh.
 
-        The series runs from its oldest second to the newest without a gap; if the cache is more
-        than one session behind, it starts again from the newest half hour (older ones load again
-        on scrolling back). The free plan's 15 minutes stay empty until A3.
+        The series runs from its oldest second to the newest without a gap. A cache of an older
+        session, or last refreshed more than a half hour ago, starts again from the newest half
+        hour (older ones load again on scrolling back) rather than download the whole gap; a quiet
+        newest half hour walks back to one with trades. The free plan's 15 minutes stay empty
+        until A3.
         """
         coverage = self._cache.coverage(info.symbol, Interval.SEC1)
         now = self._clock()
@@ -455,7 +457,9 @@ class BarService:
         day, open_, close = _newest_session(now)
         cached = self._cache.read(info.symbol, Interval.SEC1) if coverage else BarFrame.empty()
         behind = (
-            coverage is None or _sessions_after(int(coverage.end_ts) // SECONDS_PER_DAY, day) > 1
+            coverage is None
+            or int(coverage.end_ts) // SECONDS_PER_DAY != day
+            or now - coverage.fetched_at > SECONDS_WINDOW_S
         )
         newest = max(open_, min(close, int(now) - SIP_DELAY_S) - SECONDS_WINDOW_S)
         since = int(cached.time[-1]) + 1 if not behind and len(cached) else newest
@@ -480,9 +484,26 @@ class BarService:
             source=source.id,
             replace_all=behind,
         )
+        if behind and not len(frame):
+            self._seconds_back_to_trades(info)
         return CachedBars(
             self._cache.read(info.symbol, Interval.SEC1), source.id, stale=False, fetched_at=now
         )
+
+    def _seconds_back_to_trades(self, info: SymbolInfo) -> None:
+        """Older half hours, a session at most, until one holds trades (a quiet symbol's chart
+        would otherwise open empty, with no bar to scroll back from)."""
+        for _ in range(SECONDS_WINDOWS_PER_PAGE):
+            coverage = self._cache.coverage(info.symbol, Interval.SEC1)
+            if coverage is None or not self._extendable(coverage):
+                return
+            try:
+                if not self._extend_seconds_back(info, coverage):
+                    return
+            except DataUnavailableError:
+                return  # the chart opens empty; the next refresh tries again
+            if self._cache.stats(info.symbol, Interval.SEC1)[0]:
+                return
 
     def _stale_seconds(self, info: SymbolInfo, coverage: Coverage, reason: str) -> CachedBars:
         return CachedBars(
@@ -1083,14 +1104,6 @@ def _newest_session(now: float) -> tuple[int, int, int]:
     days, opens, closes = nyse_hours()
     i = max(0, int(np.searchsorted(opens, now - SIP_DELAY_S, side="right")) - 1)
     return int(days[i]), int(opens[i]), int(closes[i])
-
-
-def _sessions_after(first: int, last: int) -> int:
-    """NYSE sessions in ``(first, last]`` (day numbers)."""
-    days = nyse_hours()[0]
-    return int(
-        np.searchsorted(days, last, side="right") - np.searchsorted(days, first, side="right")
-    )
 
 
 def _sip_behind(last: int, step: int, now: float, extended: bool = False) -> bool:

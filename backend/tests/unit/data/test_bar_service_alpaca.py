@@ -384,6 +384,28 @@ def test_a_1s_cache_more_than_a_session_behind_starts_again(make: Factory) -> No
     assert ts_to_date(int(result.frame.time[0])) == TODAY  # DAY1's seconds were dropped
 
 
+def test_a_1s_chart_left_for_hours_starts_again_from_the_newest_half_hour(
+    make: Factory,
+) -> None:
+    open_, close = session_bounds(TODAY)
+    fake = FakeSeconds(seconds(TODAY, SESSION_S))
+    service, clock = make(fake, now=open_ + 30 * 60)
+    service.history(AAA, Interval.SEC1)  # 09:30-09:44
+    clock.now = close - 60  # five hours later, the same session
+    result = service.history(AAA, Interval.SEC1)
+    cut = close - 60 - 16 * 60
+    assert fake.calls[-1] == (cut - HALF_HOUR, close)  # not the five hours in between
+    assert int(result.frame.time[0]) == cut - HALF_HOUR  # the old seconds were dropped
+
+
+def test_a_quiet_newest_half_hour_opens_on_the_half_hour_with_trades(make: Factory) -> None:
+    service, _ = make(FakeSeconds(seconds(TODAY, 60)))  # one minute at the open, then nothing
+    open_, _ = session_bounds(TODAY)
+    result = service.history(AAA, Interval.SEC1)
+    assert int(result.frame.time[0]) == open_
+    assert len(result.frame) == 60
+
+
 def test_scrolling_a_1s_chart_back_loads_the_half_hour_before(make: Factory) -> None:
     fake = FakeSeconds(BarFrame.concat([last(DAY2, 300), seconds(TODAY, SESSION_S)]))
     service, _ = make(fake)
@@ -416,15 +438,16 @@ def test_scrolling_back_past_the_open_takes_the_last_half_hour_before(make: Fact
 
 
 def test_half_hours_without_trades_are_passed_within_one_page(make: Factory) -> None:
-    quiet = seconds(TODAY, 60)  # one minute of trades at the open, nothing after
-    service, _ = make(FakeSeconds(quiet))
-    _, close = session_bounds(TODAY)
-    first = service.get_bars("AAA", Interval.SEC1, seconds=True, limit=100)
-    assert len(first.frame) == 0  # the newest half hour is quiet
+    # Trades at 09:30 and in the last half hour; nothing in between.
+    fake = FakeSeconds(BarFrame.concat([seconds(TODAY, 60), last(TODAY, 60)]))
+    service, _ = make(fake)
+    open_, _ = session_bounds(TODAY)
+    first = service.get_bars("AAA", Interval.SEC1, seconds=True, limit=60)
     page = service.get_bars(
-        "AAA", Interval.SEC1, seconds=True, limit=100, before=close, load_older=True
-    )
-    assert len(page.frame) == 60  # the page walked back to the half hour that has trades
+        "AAA", Interval.SEC1, seconds=True, limit=60, before=int(first.frame.time[0]),
+        load_older=True,
+    )  # fmt: skip
+    assert int(page.frame.time[0]) == open_  # one page walked back over the quiet half hours
 
 
 def test_seconds_resample_and_are_kept_from_other_callers(make: Factory) -> None:

@@ -88,7 +88,7 @@ function Save-TradePages([string]$Symbol, [string]$Day, [string]$Label, [string]
             $res = Invoke-AlpacaData $path
         }
         Assert-NoAlpacaKeys $res.Content
-        if ($res.Code -ne 200) { Write-Host "trades ${Symbol} ${Day} ${Label}: HTTP $($res.Code) $($res.Error)"; return }
+        if ($res.Code -ne 200 -or $null -eq $res.Json) { Write-Host "trades ${Symbol} ${Day} ${Label}: HTTP $($res.Code) $($res.Error)"; return }
         $n++
         [IO.File]::WriteAllText((Join-Path $dir "trades_${Symbol}_${Day}_${Label}_p$n.json"), [string]$res.Content)
         $count += @($res.Json.trades).Count

@@ -87,6 +87,7 @@ def _record(
         for n, page in enumerate((rows[:half], rows[half:]), start=1):
             path = folder / f"trades_{symbol}_{day}_{label}_p{n}.json"
             path.write_text(json.dumps({"trades": page, "next_page_token": None}), "utf-8")
+        (folder / f"trades_{symbol}_{day}_{label}.done").write_text("", "utf-8")
         days.setdefault(day, []).extend(rows)
     for day, rows in days.items():
         rows.sort(key=lambda r: r["t"])
@@ -193,3 +194,14 @@ def test_undecided_flags_take_unseen_one_at_a_time_unless_needed_jointly() -> No
     settled = settle(ws, fitted, lost)
     assert total(ws, settled) == total(ws, fitted)
     assert [settled[("B", c)][0] for c in "OQ"].count(True) == 1
+
+
+def test_a_window_not_saved_whole_is_left_out(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _record(tmp_path, "SPY", "B", [("O", 5000)])
+    (tmp_path / f"trades_SPY_{FIT_DAY}_mid.done").unlink()
+    main([str(tmp_path)])
+    out = capsys.readouterr().out
+    assert f"trades_SPY_{FIT_DAY}_mid: not saved whole (no .done), left out" in out
+    assert "SPY_2026-11-24_mid " not in out

@@ -62,7 +62,9 @@ day to 2016, and the last trading day on the first open.
     passes half hours without trades (a quiet symbol), a session at most.
   - **The provider** asks five-minute slices four at once (`SLICE_S`, `PARALLEL`), within the token bucket: a busy
     half hour is a second or two instead of several seconds.
-  - **A stale cache:** one more than a session behind starts again from the newest half hour.
+  - **A stale cache:** one of an older session, or refreshed more than a half hour ago, starts again from the
+    newest half hour instead of downloading the gap; a quiet newest half hour walks back, a session at most, to the
+    half hour that has trades.
   - **The hours:** regular hours only, and only seconds that ended before the free plan's 16-minute cut. Trades are not split-adjusted by Alpaca (`adjustment=split`
   is a 400 on trades), so the factor per day is the split volume of Alpaca's daily bar over its raw volume.
 - **Where seconds appear:** `has_seconds` per symbol in `/api/symbols` (Alpaca's US stocks and ETFs); the seconds

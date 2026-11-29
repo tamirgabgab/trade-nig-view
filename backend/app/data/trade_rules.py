@@ -118,6 +118,9 @@ def windows(folder: Path = RECORDINGS) -> list[Window]:
             groups.setdefault((m["symbol"], m["day"], m["label"]), []).append((int(m["n"]), path))
     out: list[Window] = []
     for (symbol, day, label), pages in sorted(groups.items()):
+        if not (folder / f"trades_{symbol}_{day}_{label}.done").exists():
+            print(f"trades_{symbol}_{day}_{label}: not saved whole (no .done), left out")
+            continue
         loaded: list[Trades] = []
         ids: list[int] = []
         exchanges: list[str] = []
