@@ -444,10 +444,15 @@ export function ChartArea({ className }: ChartAreaProps) {
   // closed by the cursor have both their bars here.
   const run = useStrategyStore((s) => s.run);
   const showTrades = useStrategyStore((s) => s.showTrades);
+  const tabStrategy = useStrategyStore((s) => s.current?.strategy);
   const backtest = useBacktest(run?.query ?? null).data;
+  // The bars shown are the ones asked for (not the previous symbol's, kept while loading).
+  const ownBars = !history.isLoading && data?.symbol === symbol && data.interval === interval;
   useEffect(() => {
     const on =
       showTrades &&
+      ownBars &&
+      run?.query.strategy === tabStrategy && // the tab's strategy, as the tab shows its result
       backtest !== undefined &&
       backtest.symbol === symbol &&
       backtest.interval === interval;
@@ -463,7 +468,7 @@ export function ChartArea({ className }: ChartAreaProps) {
         })
       : [];
     engineRef.current?.setTrades(tradeBoxesRef.current);
-  }, [backtest, showTrades, symbol, interval, barIndex]);
+  }, [backtest, showTrades, run, tabStrategy, ownBars, symbol, interval, barIndex]);
 
   // The forecast (Structure menu), one query shared with the Forecast tab; drawn from its origin
   // bar (the last one, the frozen replay origin or a past bar), so a stale symbol's forecast is
@@ -532,23 +537,24 @@ export function ChartArea({ className }: ChartAreaProps) {
   useEffect(() => {
     setChartData({ bars, decimals, hasVolume, views: indicators.views, gaps });
   }, [setChartData, bars, decimals, hasVolume, indicators.views, gaps]);
-  // A gap picked in the Gaps panel, a trade in the results: scroll the chart to it, once its bar
-  // is here (a trade of another symbol switches the chart first; an older one loads older pages
-  // until it is in, or history ends). Each request scrolls once.
+  // A gap picked in the Gaps panel, a trade in the results: scroll the chart to it, once the bars
+  // of the chart's symbol are here (a trade of another symbol switches the chart first). One older
+  // than them loads older pages until it is in; a bar not found otherwise drops the request (each
+  // request scrolls once, or never).
   const focusBar = useChartDataStore((s) => s.focus);
   const focused = useRef(0);
   useEffect(() => {
-    if (focusBar === null || focusBar.seq === focused.current) return;
+    if (focusBar === null || focusBar.seq === focused.current || !ownBars) return;
     const index = barIndex.get(focusBar.time);
-    if (index !== undefined) {
-      focused.current = focusBar.seq;
-      engineRef.current?.showBar(index);
-      return;
-    }
     const h = latest.current;
     const older = barSeconds(focusBar.time) < (times[0] ?? -Infinity);
-    if (older && h.hasOlder && !h.isLoadingOlder) h.loadOlder();
-  }, [focusBar, barIndex, times, history.isLoadingOlder]);
+    if (index === undefined && older && h.hasOlder) {
+      if (!h.isLoadingOlder) h.loadOlder();
+      return;
+    }
+    focused.current = focusBar.seq;
+    if (index !== undefined) engineRef.current?.showBar(index);
+  }, [focusBar, barIndex, times, ownBars, history.isLoadingOlder]);
   const shownLines = useMemo(
     () => presentLines(indicators.lines, legendFocus, emphasis),
     [indicators.lines, legendFocus, emphasis],

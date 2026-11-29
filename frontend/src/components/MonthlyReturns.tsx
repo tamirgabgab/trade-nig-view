@@ -9,11 +9,12 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 
 const pct = (v: number | null) => (v === null ? '—' : `${(v * 100).toFixed(1)}%`);
 
-function Cell({ value, title }: { value: number | null; title: string }) {
+/** A cell's td (a function, not a component: one component per file). */
+function cell(key: number, value: number | null, title: string) {
   const { tone, strength } = shade(value);
   const style = { '--shade': `${String(Math.round(strength * 70))}%` } as CSSProperties;
   return (
-    <td className={styles[tone]} style={style} title={title}>
+    <td key={key} className={styles[tone]} style={style} title={title}>
       {pct(value)}
     </td>
   );
@@ -43,14 +44,14 @@ export function MonthlyReturns({ months }: { months: readonly MonthRow[] }) {
               m === null ? (
                 <td key={i} />
               ) : (
-                <Cell
-                  key={i}
-                  value={m.strategy}
-                  title={`${MONTHS[i] ?? ''} ${String(y.year)}: strategy ${pct(m.strategy)}, buy & hold ${pct(m.buy_and_hold)}`}
-                />
+                cell(
+                  i,
+                  m.strategy,
+                  `${MONTHS[i] ?? ''} ${String(y.year)}: strategy ${pct(m.strategy)}, buy & hold ${pct(m.buy_and_hold)}`,
+                )
               ),
             )}
-            <Cell value={y.total} title={`${String(y.year)}: strategy ${pct(y.total)}`} />
+            {cell(12, y.total, `${String(y.year)}: strategy ${pct(y.total)}`)}
           </tr>
         ))}
       </tbody>

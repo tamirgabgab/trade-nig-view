@@ -1,5 +1,6 @@
 .panel {
   position: relative;
+  max-height: calc(100vh - 200px); /* a window made smaller after the height was set */
   display: flex;
   flex-direction: column;
   min-width: 0;

@@ -20,6 +20,13 @@ describe('tradeSources', () => {
     expect(lost?.color).toBe('red');
   });
 
+  it('counts a flat trade as a loss, as the backend does', () => {
+    const flat = { entry: 0, exit: 1, entryPrice: 1, exitPrice: 1, side: 'long', ret: 0 } as const;
+    const [, , won, lost] = tradeSources([flat], 2, COLORS);
+    expect(won?.values).toEqual([null, null]);
+    expect(lost?.values).toEqual([null, 1]);
+  });
+
   it('draws nothing without trades, and skips bars outside the chart', () => {
     expect(tradeSources([], 5, COLORS)).toEqual([]);
     const out = { entry: -1, exit: 9, entryPrice: 1, exitPrice: 1, side: 'long', ret: 0 } as const;

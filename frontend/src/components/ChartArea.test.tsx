@@ -354,6 +354,7 @@ describe('ChartArea', () => {
     const strategy = { kind: 'python', profile: 'position', module: 'm', description: '' } as const;
     useStrategyStore.setState({
       showTrades: true,
+      current: { source: 'example', name: 'x', revision: 0, strategy },
       run: {
         query: {
           symbol: 'AAPL',
@@ -380,12 +381,72 @@ describe('ChartArea', () => {
     });
     act(() => {
       useStrategyStore.setState({ showTrades: true });
+    });
+    await waitFor(() => {
+      expect(liveEngine().trades).toHaveLength(1);
+    });
+    act(() => {
+      // Another strategy in the tab: the last run is not its own.
+      useStrategyStore.setState({
+        current: { source: 'example', name: 'y', revision: 0, strategy: { ...strategy } },
+      });
+    });
+    await waitFor(() => {
+      expect(liveEngine().trades).toEqual([]);
+    });
+    act(() => {
+      useStrategyStore.setState({
+        current: { source: 'example', name: 'x', revision: 0, strategy },
+      });
       useChartStore.getState().setInterval('1W');
     });
     await waitFor(() => {
       expect(liveEngine().trades).toEqual([]); // another interval than the run's
     });
     useStrategyStore.setState(useStrategyStore.getInitialState());
+  });
+
+  it('scrolls to a bar of the symbol switched to, not of the one shown before', async () => {
+    // The index's bars start two days later: a click's date sits elsewhere among them.
+    const index = AAPL_BARS.map((bar, i) => ({ ...bar, time: `2026-11-${String(20 + i)}` }));
+    let release: () => void = () => undefined;
+    const slow = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    stubApi({
+      '/api/symbols': { body: SYMBOLS },
+      '/api/quotes': { body: QUOTES },
+      '/api/bars': async (url) => {
+        const symbol = url.searchParams.get('symbol') ?? '';
+        const interval = url.searchParams.get('interval') ?? '';
+        if (symbol === 'AAPL') {
+          await slow; // still loading while the chart keeps the index's bars
+          return jsonResponse(barsBody('AAPL', interval, AAPL_BARS));
+        }
+        return jsonResponse(barsBody(symbol, interval, index));
+      },
+    });
+    useChartStore.setState({ symbol: '^GSPC', interval: '1D' });
+    renderWithQuery(<ChartArea />);
+    await waitFor(() => {
+      expect(liveEngine().calls.at(-1)?.bars).toHaveLength(3);
+    });
+    act(() => {
+      useChartStore.getState().setSymbol('AAPL');
+      useChartDataStore.getState().focusBar('2026-11-20'); // the index's first bar, AAPL's last
+    });
+    expect(liveEngine().shownBar).toBeNull(); // not on the index's bars
+    release();
+    await waitFor(() => {
+      expect(liveEngine().shownBar).toBe(2);
+    });
+    // A bar that is not there drops the request: a later page does not scroll to it.
+    act(() => {
+      liveEngine().shownBar = null;
+      useChartDataStore.getState().focusBar('2026-11-25');
+    });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(liveEngine().shownBar).toBeNull();
   });
 
   describe('history paging', () => {

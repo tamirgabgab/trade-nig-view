@@ -42,7 +42,7 @@ export class TradeLayer implements ISeriesPrimitive {
           const y1 = this.priceToY(box.entryPrice);
           const y2 = this.priceToY(box.exitPrice);
           if (x1 === null || x2 === null || y1 === null || y2 === null) continue;
-          const color = box.ret >= 0 ? up : down;
+          const color = box.ret > 0 ? up : down; // a win is a return above zero (the backend's rule)
           const top = Math.min(y1, y2);
           const width = Math.max(x2 - x1, 1);
           const height = Math.max(Math.abs(y2 - y1), 1);
@@ -52,7 +52,7 @@ export class TradeLayer implements ISeriesPrimitive {
           context.strokeRect(x1, top, width, height);
           context.fillStyle = color;
           context.fillText(
-            `${box.ret >= 0 ? '+' : ''}${(box.ret * 100).toFixed(1)}%`,
+            `${box.ret > 0 ? '+' : ''}${(box.ret * 100).toFixed(1)}%`,
             x2 + 3,
             top - 3,
           );
@@ -102,7 +102,7 @@ export function tradeSources(
   const [long, short, won, lost] = [row(), row(), row(), row()];
   for (const b of boxes) {
     if (b.entry >= 0 && b.entry < n) (b.side === 'long' ? long : short)[b.entry] = 1;
-    if (b.exit >= 0 && b.exit < n) (b.ret >= 0 ? won : lost)[b.exit] = 1;
+    if (b.exit >= 0 && b.exit < n) (b.ret > 0 ? won : lost)[b.exit] = 1;
   }
   return [
     { values: long, color: colors.up, shape: 'arrowUp', position: 'belowBar' },

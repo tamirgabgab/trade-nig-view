@@ -2,7 +2,7 @@ import { useMemo, useState, type PointerEvent } from 'react';
 
 import { useChartWidth } from '../planner/useChartWidth.ts';
 import f from './ForecastPanel.module.css';
-import { decimate, drawdown } from './equityCurve.ts';
+import { decimate, drawdown, highest, lowest } from './equityCurve.ts';
 import styles from './EquityChart.module.css';
 import { formatBarTime, localDate } from './formatClock.ts';
 import { formatFraction, formatPrice } from './formatNumber.ts';
@@ -46,10 +46,13 @@ export function EquityChart({
   const eqBottom = TOP + (H - TOP - BOTTOM - GAP) * EQUITY_SHARE;
   const ddTop = eqBottom + GAP;
   const ddBottom = H - BOTTOM;
-  const logOk = log && [...equity, ...held].every((v) => v > 0);
-  const [lo, hi] = extent([...equity, ...held], 0.04);
-  const y = scale(logOk ? [Math.max(lo, 1e-9), hi] : [lo, hi], [eqBottom, TOP], logOk);
-  const ddLow = Math.min(...dd, ...ddHeld, -0.01);
+  const low = Math.min(lowest(equity), lowest(held));
+  const high = Math.max(highest(equity), highest(held));
+  const logOk = log && low > 0;
+  // A log scale pads by a ratio (a linear pad below a 26x rise would cross zero).
+  const [lo, hi] = logOk ? [low / 1.05, high * 1.05] : extent([low, high], 0.04);
+  const y = scale([lo, hi], [eqBottom, TOP], logOk);
+  const ddLow = Math.min(lowest(dd), lowest(ddHeld), -0.01);
   const yDd = scale([ddLow, 0], [ddBottom, ddTop]);
   const x = (i: number) => LEFT + ((width - LEFT - RIGHT) * i) / Math.max(n - 1, 1);
   const columns = Math.max(width - LEFT - RIGHT, 1);
@@ -67,7 +70,7 @@ export function EquityChart({
       ? 'No bars'
       : `Equity from ${date(0)} to ${date(last)}: the strategy ended at ${formatPrice(equity[last] ?? 0, 0)}, ` +
         `buy-and-hold at ${formatPrice(held[last] ?? 0, 0)}; deepest drawdown ` +
-        `${formatFraction(Math.min(...dd))} against ${formatFraction(Math.min(...ddHeld))}`;
+        `${formatFraction(lowest(dd))} against ${formatFraction(lowest(ddHeld))}`;
   const read = hover ?? last;
 
   const onMove = (event: PointerEvent<SVGSVGElement>) => {

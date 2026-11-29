@@ -12,6 +12,19 @@ export function drawdown(equity: readonly number[]): number[] {
   });
 }
 
+/** The lowest of `values` (a loop: a spread of 100,000 bars would overflow the call stack). */
+export function lowest(values: readonly number[]): number {
+  let low = Infinity;
+  for (const v of values) low = Math.min(low, v);
+  return low;
+}
+
+export function highest(values: readonly number[]): number {
+  let high = -Infinity;
+  for (const v of values) high = Math.max(high, v);
+  return high;
+}
+
 /**
  * The indexes of `values` worth drawing `columns` pixels wide: all of them when they fit, else the
  * lowest and the highest of each column in their order (and the first and the last), so a line
