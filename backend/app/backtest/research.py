@@ -20,6 +20,9 @@ The API (``app.api.research``) runs the engine many times; here are the pieces t
 
 from __future__ import annotations
 
+import copy
+import hashlib
+import json
 import math
 import statistics
 from collections.abc import Iterator, Mapping, Sequence
@@ -299,13 +302,40 @@ def variants(
         strategy, default_max_trades, python_params
     ):
         for step, value in _steps(base, integer, low, high):
-            changed: dict[str, Any] = strategy.model_dump(mode="json")
-            node: Any = changed
-            for key in path[:-1]:
-                node = node[key]
-            node[path[-1]] = int(value) if integer else value
-            out.append(Variant(what, base, value, step, type(strategy).model_validate(changed)))
+            out.append(
+                Variant(what, base, value, step, with_number(strategy, path, value, integer))
+            )
     return out
+
+
+def with_number(
+    strategy: Strategy, path: Sequence[str | int], value: float, integer: bool
+) -> Strategy:
+    """``strategy`` with the number at ``path`` (in its JSON) set to ``value`` (validated)."""
+    changed: dict[str, Any] = strategy.model_dump(mode="json")
+    node: Any = changed
+    for key in path[:-1]:
+        node = node[key]
+    node[path[-1]] = int(value) if integer else value
+    return type(strategy).model_validate(changed)
+
+
+def structure_key(strategy: Strategy, python_params: Sequence[ParamSpec] = ()) -> tuple[str, str]:
+    """(structure, config): hashes of the strategy without the numbers a variation moves (and its
+    size's), and with them; the first groups the trials of one set of rules (B4, ADR 0047)."""
+    full: dict[str, Any] = strategy.model_dump(mode="json", exclude={"description"})
+    bare = copy.deepcopy(full)
+    for *_, path in _numbers(strategy, 1, python_params):
+        node: Any = bare
+        for key in path[:-1]:
+            node = node[key]
+        node[path[-1]] = None
+    bare["sizing"] = {"kind": strategy.sizing.kind, "capped": strategy.sizing.var_cap is not None}
+
+    def digest(d: dict[str, Any]) -> str:
+        return hashlib.sha1(json.dumps(d, sort_keys=True).encode()).hexdigest()  # noqa: S324 - a key
+
+    return digest(bare), digest(full)
 
 
 # --- Regimes and luck -----------------------------------------------------------------------------
