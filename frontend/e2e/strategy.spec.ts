@@ -547,3 +547,35 @@ test('B6: the learn pages on backtesting, sizing and the profiles open from the 
   await expect(sizing).toContainText('half Kelly');
   await page.screenshot({ path: 'test-results/learn-position-sizing.png' });
 });
+
+test('B7a: a leaderboard run in the background, ranked, its top saved and opened', async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  await page.getByRole('button', { name: 'Show strategy' }).click();
+  const tab = page.getByRole('region', { name: 'Strategy' });
+  const board = tab.getByRole('region', { name: 'Leaderboard' });
+  await board.getByLabel('Profile').selectOption('long_term');
+  await expect(board).toContainText('Weekly trend (11 points)');
+  const symbols = board.getByLabel('Symbols');
+  await symbols.fill('AAPL, NVDA');
+  await symbols.blur();
+  // The e2e data has one long history (AAPL): shorter windows give it enough trades.
+  await board.getByLabel('In sample, years').fill('5');
+  await board.getByLabel('Out of sample, years').fill('2');
+  await board.getByLabel('Out of sample, years').blur();
+  await board.getByRole('button', { name: 'Run' }).click();
+  await expect(board).toContainText('is seen only by the chosen model', { timeout: 150_000 });
+  const rows = board.getByRole('table', { name: 'Leaderboard rows' });
+  await expect(rows.getByRole('row')).toHaveCount(9); // the header and 4 families x 2 sides
+  await expect(board.getByText(/^Holdout from /)).toHaveCount(1); // the top row's, shown in full
+  await rows.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'test-results/leaderboard.png' });
+
+  await board.getByRole('button', { name: /^Save as v/ }).click();
+  await expect(board.getByRole('status')).toContainText('Saved as “Long-term — v1', {
+    timeout: 60_000,
+  });
+  await board.getByRole('button', { name: 'Open in the tab' }).click();
+  await expect(tab.getByRole('combobox', { name: 'Strategy' })).toHaveValue(/Long-term — v1/);
+});

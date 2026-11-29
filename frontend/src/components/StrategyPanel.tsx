@@ -26,6 +26,7 @@ import { StrategyBacktest } from './StrategyBacktest.tsx';
 import { StrategyEvaluate } from './StrategyEvaluate.tsx';
 import { StrategyWatchlist } from './StrategyWatchlist.tsx';
 import { emptySide, newRow, toStrategy } from './ruleDraft.ts';
+import { Leaderboard } from './Leaderboard.tsx';
 import { ResearchArea } from './ResearchArea.tsx';
 import { SavedResearch } from './SavedResearch.tsx';
 import { SizingEditor } from './SizingEditor.tsx';
@@ -498,6 +499,7 @@ export function StrategyPanel() {
           setShow(true); // an idea's signals on the chart
         }}
       />
+      <Leaderboard />
       <SavedResearch />
       <p className={`${f.note} ${f.section}`}>Paper research only, not investment advice.</p>
     </div>

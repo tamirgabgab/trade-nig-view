@@ -1,0 +1,225 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it } from 'vitest';
+
+import type { Leaderboard as Board, LeaderboardRow } from '../api/leaderboard.ts';
+import { useStrategyStore } from '../store/strategyStore.ts';
+import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
+import { Leaderboard } from './Leaderboard.tsx';
+
+const metrics = (sharpe: number, cagr: number, trades: number) => ({
+  net_profit: 0,
+  total_return: cagr,
+  cagr,
+  volatility: 0.1,
+  sharpe,
+  sortino: null,
+  max_drawdown: -0.2,
+  max_drawdown_bars: 5,
+  calmar: null,
+  trades,
+  win_rate: null,
+  profit_factor: null,
+  expectancy: null,
+  avg_r: null,
+  exposure: 0.5,
+});
+
+const DEFAULTS: Board['defaults'] = {
+  symbols: ['SPY', 'QQQ'],
+  settings: {
+    capital: 100_000,
+    cost_pct: 0.05,
+    per_unit: 0,
+    per_fill: 0,
+    slippage_bps: 1,
+    slippage_range_pct: 0,
+    borrow_pct: 1,
+    decide_after: 5,
+    reversal_window: null,
+  },
+  in_sample_years: 10,
+  out_of_sample_years: 3,
+};
+
+const row = (family: string, rank: number | null, extra: Partial<LeaderboardRow> = {}) =>
+  ({
+    family,
+    side: 'long',
+    name: `${family}, long only`,
+    description: `${family} rules`,
+    axes: ['SMA, weeks'],
+    values: [40],
+    windows: [{ first: '2010-01-04', last: '2012-12-31', values: [40], symbols: 2 }],
+    symbols: [
+      {
+        symbol: 'SPY',
+        note: null,
+        first: '2010-01-04',
+        last: '2016-12-30',
+        strategy: metrics(1.2, 0.09, 20),
+        buy_and_hold: metrics(0.8, 0.07, 1),
+        beat: true,
+        deflated_sharpe: 0.97,
+        trials: 120,
+      },
+    ],
+    median_dsr: rank === null ? 0.1 : 0.97,
+    median_sharpe: 1.2,
+    beat: 2,
+    scored: 2,
+    trades: rank === null ? 12 : 40,
+    worst_drawdown: -0.2,
+    median_return: 0.09,
+    median_hold_return: 0.07,
+    note: rank === null ? 'Not enough trades: 12 out of sample (30 needed)' : null,
+    holdout:
+      rank === 1
+        ? {
+            first: '2017-01-03',
+            symbols: [],
+            beat: 1,
+            trades: 8,
+            median_return: 0.11,
+            median_hold_return: 0.1,
+          }
+        : null,
+    rank,
+    ...extra,
+  }) as LeaderboardRow;
+
+const board = (run: Board['run'], saved: string[] = []): Board => ({
+  profile: 'long_term',
+  families: [{ id: 'weekly_trend', name: 'Weekly trend', description: '', axes: [], points: 11 }],
+  defaults: DEFAULTS,
+  run,
+  saved,
+});
+
+const done = (): NonNullable<Board['run']> => ({
+  config: DEFAULTS,
+  until: '2026-11-28',
+  holdout: '2017-01-03',
+  status: 'done',
+  error: null,
+  skipped: { NOPE: 'Unknown symbol' },
+  done: 48,
+  total: 48,
+  rows: [row('weekly_trend', 1), row('weekly_cross', null)],
+});
+
+beforeEach(() => {
+  useStrategyStore.setState({ profile: 'long_term', current: null });
+});
+
+describe('Leaderboard', () => {
+  it('runs a profile in the background, shows its progress, then the ranked rows', async () => {
+    const user = userEvent.setup();
+    let state: Board = board(null);
+    let sent: unknown = null;
+    let polls = 0;
+    stubApi({
+      '/api/leaderboard/long_term': () => {
+        polls += 1;
+        if (state.run?.status === 'running' && polls > 2) state = board(done());
+        return jsonResponse(state);
+      },
+      '/api/leaderboard/long_term/run': (_url, init) => {
+        sent = JSON.parse(init?.body as string);
+        state = board({ ...done(), status: 'running', done: 12, rows: [] });
+        return jsonResponse(state.run);
+      },
+    });
+    renderWithQuery(<Leaderboard />);
+    expect(await screen.findByText(/Weekly trend \(11 points\)/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Profile')).toHaveValue('long_term');
+    expect(screen.getByLabelText('Symbols')).toHaveValue('SPY, QQQ');
+    await user.click(screen.getByRole('button', { name: 'Run' }));
+    expect(sent).toEqual(DEFAULTS);
+    expect(await screen.findByText('12 of 48 windows walked')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Stop' })).toBeInTheDocument();
+    const table = await screen.findByRole('table', { name: 'Leaderboard rows' }, { timeout: 6000 });
+    const [, first, second] = within(table).getAllByRole('row');
+    expect(first).toHaveTextContent('weekly_trend, long only');
+    expect(first).toHaveTextContent('0.97');
+    expect(second).toHaveTextContent('Not enough trades');
+    // The top row is shown in full: its holdout and its symbols.
+    expect(screen.getByLabelText('Holdout of weekly_trend, long only')).toHaveTextContent(
+      'Holdout from 2017-01-03: beat buy-and-hold on 1 of 0',
+    );
+    const symbols = screen.getByRole('table', { name: 'Symbols of weekly_trend, long only' });
+    expect(within(symbols).getAllByRole('row')[1]).toHaveTextContent('SPY0.979.00%7.00%20');
+    expect(screen.getByText(/Not loaded: NOPE \(Unknown symbol\)/)).toBeInTheDocument();
+    expect(screen.getByText(/the holdout from 2017-01-03 is seen only/)).toBeInTheDocument();
+  }, 10_000);
+
+  it('saves a row as the next version and opens it in the tab', async () => {
+    const user = userEvent.setup();
+    let saved: string[] = [];
+    let body: unknown = null;
+    stubApi({
+      '/api/leaderboard/long_term': () => jsonResponse(board(done(), saved)),
+      '/api/leaderboard/long_term/save': (_url, init) => {
+        body = JSON.parse(init?.body as string);
+        saved = ['Long-term — v1'];
+        return jsonResponse({ name: 'Long-term — v1', row: row('weekly_trend', 1) });
+      },
+      [`/api/strategies/${encodeURIComponent('Long-term — v1')}`]: {
+        body: {
+          name: 'Long-term — v1',
+          revision: 1,
+          updated_at: '',
+          strategy: {
+            kind: 'rules',
+            profile: 'long_term',
+            description: 'saved',
+            indicators: [],
+            long: { entry: [], exit: [] },
+            short: { entry: [], exit: [] },
+            filters: [],
+          },
+        },
+      },
+    });
+    renderWithQuery(<Leaderboard />);
+    const [first] = await screen.findAllByRole('button', { name: 'Save as v1' });
+    if (first === undefined) throw new Error('no Save button');
+    await user.click(first);
+    expect(body).toEqual({ family: 'weekly_trend', side: 'long' });
+    expect(await screen.findByText(/Saved as “Long-term — v1”/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Open in the tab' }));
+    await waitFor(() => {
+      expect(useStrategyStore.getState().current?.name).toBe('Long-term — v1');
+    });
+    expect(useStrategyStore.getState().current?.source).toBe('saved');
+    expect(await screen.findByRole('button', { name: 'Save as v2' })).toBeInTheDocument();
+  });
+
+  it('shows a row’s symbols, resumes a stopped run and says when a profile has no families', async () => {
+    const user = userEvent.setup();
+    stubApi({
+      '/api/leaderboard/long_term': () => jsonResponse(board({ ...done(), status: 'stopped' })),
+      '/api/leaderboard/swing': () => jsonResponse({ ...board(null), families: [] }),
+    });
+    renderWithQuery(<Leaderboard />);
+    expect(await screen.findByRole('button', { name: 'Resume' })).toBeInTheDocument();
+    expect(screen.getByText(/Stopped: Resume with the same choices/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Details of weekly_trend, long only')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'weekly_cross, long only' }));
+    const detail = screen.getByLabelText('Details of weekly_cross, long only');
+    expect(detail).toHaveTextContent('The last window chose SMA, weeks 40.');
+    expect(detail).toHaveTextContent('worst drawdown -20.00%');
+    expect(within(detail).getByRole('row', { name: /SPY/ })).toHaveAttribute(
+      'title',
+      'Out of sample 2010-01-04 to 2016-12-30, 120 trials',
+    );
+    // Other choices: a new run, not a resume.
+    const field = screen.getByLabelText('In sample, years');
+    await user.clear(field);
+    await user.type(field, '8');
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Run' })).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText('Profile'), 'swing');
+    expect(await screen.findByText('No families for this profile yet.')).toBeInTheDocument();
+  });
+});
