@@ -10,9 +10,9 @@ import numpy as np
 import pytest
 
 from app.data.seconds import NS, Rule, Trades, bars_from_trades
-from app.data.trade_rules import Window, main, misses
+from app.data.trade_rules import Window, fit, main, misses, settle, support, total
 
-FIT_DAY, CHECK_DAY = "2026-11-24", "2026-11-25"
+FIT_DAY, CHECK_DAY = "2026-11-24", "2026-11-23"
 TRUTH: dict[tuple[str, str], Rule] = {
     (tape, code): rule
     for tape in "AB"
@@ -31,7 +31,7 @@ WINDOWS = {
     (FIT_DAY, "open"): [14 * 60 + 30 + i for i in range(3)],
     (FIT_DAY, "mid"): [17 * 60 + i for i in range(3)],
     (FIT_DAY, "close"): [20 * 60 + 58 + i for i in range(3)],  # the last is 16:00 NY: extended
-    (CHECK_DAY, "check"): [15 * 60 + i for i in range(10)],
+    (CHECK_DAY, "confirm"): [15 * 60 + i for i in range(10)],
 }
 
 
@@ -47,7 +47,9 @@ def _row(
     return row
 
 
-def _rows(tape: str, opening: list[tuple[str, int]]) -> dict[tuple[str, str], list[dict[str, Any]]]:
+def _rows(
+    tape: str, opening: list[tuple[str, int]], cancels: bool
+) -> dict[tuple[str, str], list[dict[str, Any]]]:
     rng = np.random.default_rng(7 if tape == "B" else 8)
     price = 600.0
     out: dict[tuple[str, str], list[dict[str, Any]]] = {}
@@ -67,18 +69,20 @@ def _rows(tape: str, opening: list[tuple[str, int]]) -> dict[tuple[str, str], li
                 )
             if label == "open" and n == 0:  # the opening prints, all at one price
                 rows += [_row(tape, start + 400_000_000, price, s, [c]) for c, s in opening]
-            if (label, n) in {("mid", 0), ("check", 1)}:  # a cancelled trade, far off the market
+            if cancels and (label, n) in {("mid", 0), ("confirm", 1)}:  # far off the market
                 rows.append(_row(tape, start + 500_000_001, price + 5, 7777, [" "], "canceled"))
-            if (label, n) == ("check", 2):  # a condition the fit never met (UNSEEN: volume only)
+            if (label, n) == ("confirm", 2):  # a condition the fit never met (UNSEEN: volume only)
                 rows.append(_row(tape, start + 500_000_002, price, 50, ["Z"]))
         rows.sort(key=lambda r: r["t"])
         out[(day, label)] = rows
     return out
 
 
-def _record(folder: Path, symbol: str, tape: str, opening: list[tuple[str, int]]) -> None:
+def _record(
+    folder: Path, symbol: str, tape: str, opening: list[tuple[str, int]], cancels: bool = True
+) -> None:
     days: dict[str, list[dict[str, Any]]] = {}
-    for (day, label), rows in _rows(tape, opening).items():
+    for (day, label), rows in _rows(tape, opening, cancels).items():
         half = len(rows) // 2  # two pages: the report joins them
         for n, page in enumerate((rows[:half], rows[half:]), start=1):
             path = folder / f"trades_{symbol}_{day}_{label}_p{n}.json"
@@ -131,7 +135,8 @@ def test_the_other_tape_of_the_plan_resolves_the_alias_as_an_exception(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     _record(tmp_path, "SPY", "B", [("O", 5000), ("Q", 5000)])
-    _record(tmp_path, "BRK.B", "A", [("O", 3000), ("Q", 1200)])  # tape A tells them apart
+    # Tape A tells the two prints apart, and never meets a cancelled trade.
+    _record(tmp_path, "BRK.B", "A", [("O", 3000), ("Q", 1200)], cancels=False)
     main([str(tmp_path)])
     out = capsys.readouterr().out
     assert "volume: B'O' and B'Q' (together in regular hours); resolved as on tape A" in out
@@ -140,6 +145,7 @@ def test_the_other_tape_of_the_plan_resolves_the_alias_as_an_exception(
     assert "'AQ': (False, False)" in rules
     assert "'BQ': (False, False)" in rules
     assert "'BO': (False, True)" in rules  # the volume as on tape A; the price undecided
+    assert "'Au=canceled': (False, False)" in rules  # Alpaca's flag, learned on tape B
 
 
 def test_a_volume_gap_lists_the_trades_of_exactly_that_size() -> None:
@@ -163,3 +169,27 @@ def test_an_empty_folder_says_what_to_run(
 ) -> None:
     assert main([str(tmp_path)]) == 1
     assert "record-alpaca.ps1" in capsys.readouterr().out
+
+
+def test_undecided_flags_take_unseen_one_at_a_time_unless_needed_jointly() -> None:
+    # Two prints at one price open the minute: either alone sets the open, so each flag alone is
+    # undecided, but one of them must keep the price.
+    t0 = 1_795_446_000 * NS
+    rows = [
+        _row("B", t0 + 1, 100.0, 300, ["O"]),
+        _row("B", t0 + 2, 100.0, 300, ["Q"]),
+        *(_row("B", t0 + k * NS, 100.5, 10, [" "]) for k in range(1, 50)),
+    ]
+    trades = Trades.from_rows(rows)
+    truth: dict[tuple[str, str], Rule] = {("B", " "): (True, True), ("B", "O"): (True, True),
+                                          ("B", "Q"): (False, False)}  # fmt: skip
+    ref = bars_from_trades([trades], 60, truth)
+    bar = {"o": ref.open[0], "h": ref.high[0], "l": ref.low[0], "c": ref.close[0],
+           "v": ref.volume[0]}  # fmt: skip
+    ws = [Window("SPY_2026-11-24_open", trades, {int(ref.time[0]): bar})]
+    fitted = fit(ws)
+    lost = support(ws, fitted)
+    assert lost[(("B", "O"), 0)] == lost[(("B", "Q"), 0)] == 0
+    settled = settle(ws, fitted, lost)
+    assert total(ws, settled) == total(ws, fitted)
+    assert [settled[("B", c)][0] for c in "OQ"].count(True) == 1

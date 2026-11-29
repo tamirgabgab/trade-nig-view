@@ -4,10 +4,11 @@
     on this machine. The folder is gitignored: the repository is public and holds only hand-made
     payloads of the same shape (ADR 0040). The backend's tests read these recordings when they are
     present and skip them otherwise. Refuses to save anything if a key appears in a response.
-    A2a: also SIP trades (read by 'uv run python -m app.data.trade_rules'): all of 2026-11-24 for
-    the rules to be fitted on (three-minute windows on each tape, AAPL's whole session, timed, and
-    an hour of SPY and of BRK.B), and an hour of each on 2026-11-25 that only checks them; and
-    whether trades take adjustment=split. A trades window saved whole is not downloaded again.
+    A2a: also SIP trades (read by 'uv run python -m app.data.trade_rules'): the windows the rules
+    are fitted on (2026-11-24: three-minute windows on each tape, AAPL's whole session, timed, an
+    hour of SPY and of BRK.B; an hour of each on 2026-11-25), an hour of each on 2026-11-23 that only
+    checks them, and whether trades take adjustment=split. A trades window saved whole is not
+    downloaded again.
 .EXAMPLE
     .\scripts\record-alpaca.ps1
 #>
@@ -26,7 +27,8 @@ function Bars-Path([string]$Symbol, [string]$Timeframe, [string]$Start, [string]
 $day = '2026-11-24T09:00:00Z', '2026-11-25T01:00:00Z'
 $half = '2026-11-27T09:00:00Z', '2026-11-28T01:00:00Z'
 $nvda = '2024-06-06T08:00:00Z', '2024-06-12T00:00:00Z'  # NVDA's 10:1 split, effective 2024-06-10
-$check = '2026-11-25T09:00:00Z', '2026-11-26T01:00:00Z'  # the day the trade rules are checked on
+$check = '2026-11-25T09:00:00Z', '2026-11-26T01:00:00Z'  # fitted too since the third run
+$confirm = '2026-11-23T09:00:00Z', '2026-11-24T01:00:00Z'  # the day the trade rules are checked on
 $requests = [ordered]@{
     'bars_AAPL_1Min_2026-11-24.json'           = (Bars-Path 'AAPL' '1Min' $day[0] $day[1] 10000)
     'bars_AAPL_1Min_2026-11-27_half_day.json'  = (Bars-Path 'AAPL' '1Min' $half[0] $half[1] 10000)
@@ -38,6 +40,9 @@ $requests = [ordered]@{
     'bars_AAPL_1Min_2026-11-25.json'           = (Bars-Path 'AAPL' '1Min' $check[0] $check[1] 10000)
     'bars_SPY_1Min_2026-11-25.json'            = (Bars-Path 'SPY' '1Min' $check[0] $check[1] 10000)
     'bars_BRK.B_1Min_2026-11-25.json'          = (Bars-Path 'BRK.B' '1Min' $check[0] $check[1] 10000)
+    'bars_AAPL_1Min_2026-11-23.json'           = (Bars-Path 'AAPL' '1Min' $confirm[0] $confirm[1] 10000)
+    'bars_SPY_1Min_2026-11-23.json'            = (Bars-Path 'SPY' '1Min' $confirm[0] $confirm[1] 10000)
+    'bars_BRK.B_1Min_2026-11-23.json'          = (Bars-Path 'BRK.B' '1Min' $confirm[0] $confirm[1] 10000)
     'bars_NVDA_30Min_2024-06-06_11_split.json' = (Bars-Path 'NVDA' '30Min' $nvda[0] $nvda[1] 10000)
     'bars_NVDA_30Min_2024-06-06_11_raw.json'   = (Bars-Path 'NVDA' '30Min' $nvda[0] $nvda[1] 10000 'raw')
     'bars_AAPL_1Min_2026-11-24_page1.json'     = (Bars-Path 'AAPL' '1Min' $day[0] $day[1] 400)
@@ -101,8 +106,10 @@ foreach ($symbol in 'AAPL', 'SPY', 'BRK.B') {
 Save-TradePages 'AAPL' '2026-11-27' 'halfclose' '17:58:00' '18:00:59.999'
 # Fitted too: an hour of the other two tapes (10:00-11:00 New York).
 foreach ($symbol in 'SPY', 'BRK.B') { Save-TradePages $symbol '2026-11-24' 'hour' '15:00:00' '15:59:59.999' }
-# Checked only, on a day the rules never see: 10:00-11:00 New York of 2026-11-25 on each tape.
+# 10:00-11:00 New York of 2026-11-25 on each tape: the first check day, fitted since the third run.
 foreach ($symbol in 'AAPL', 'SPY', 'BRK.B') { Save-TradePages $symbol '2026-11-25' 'check' '15:00:00' '15:59:59.999' }
+# Checked only, on a day the rules never see: 10:00-11:00 New York of 2026-11-23 on each tape.
+foreach ($symbol in 'AAPL', 'SPY', 'BRK.B') { Save-TradePages $symbol '2026-11-23' 'confirm' '15:00:00' '15:59:59.999' }
 
 # Alpaca's own list of conditions, if the data host serves it (not every plan does).
 foreach ($tape in 'A', 'B', 'C') {

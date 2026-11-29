@@ -10,17 +10,21 @@ ones that rebuild those bars exactly.
 
 The search is a coordinate ascent, tape by tape: every (tape, condition) starts as (price,
 volume) = (yes, yes); one flag, or a pair, is flipped and kept when more fields match exactly (O, H,
-L, C to the cent, V exactly, summed over the minutes), until no flip helps. It is fitted on all of
-2026-11-24 (three-minute windows at the open, midday and close of AAPL, tape C, SPY, tape B, and
-BRK.B, tape A; AAPL's whole session; an hour of SPY and of BRK.B) and checked on days it never
-sees: an hour of each symbol on 2026-11-25 and the half day's close.
+L, C to the cent, V exactly, summed over the minutes), until no flip helps. It is fitted on every
+recorded window but the ``confirm`` ones (2026-11-24: three-minute windows at the open, midday and
+close of AAPL, tape C, SPY, tape B, and BRK.B, tape A, AAPL's whole session, an hour of SPY and of
+BRK.B; an hour of each on 2026-11-25; the half day's close), and checked on a day it never sees:
+an hour of each symbol on 2026-11-23. Every decision below is taken on the fitted windows only.
 
-The report says how far the data supports each flag. A flag whose flip alone changes no field on
-any window is *undecided* and takes UNSEEN's value (a trade nobody has seen move the price does
-not). Two flags are an *alias* when each flip alone loses fields but flipping both fits every
-window as well: the data cannot tell the two conditions apart. An alias takes the values the other
-tape of its SIP plan decides for both codes (tapes A and B share the CTA's codes), shown as an
-exception in the verdict. Every mismatched minute is printed with its trades (and, for a volume
+The report says how far the data supports each flag. A flag whose flip alone changes no field is
+*undecided* and takes UNSEEN's value (a trade nobody has seen move the price does not), one flag at
+a time, unless that loses a field: two undecided flags can be needed jointly (an opening print and
+the official open at one price and time: one of them sets the open). Alpaca's update flag
+(``u=...``) means the same on every tape, so a flag decided on one tape holds on all three. Two
+flags are an *alias* when each flip alone loses fields but flipping both fits as well: the data
+cannot tell the two conditions apart. An alias takes the values the other tape of its SIP plan
+decides for both codes (tapes A and B share the CTA's codes), shown as an exception in the
+verdict. Every mismatched minute is printed with its trades (and, for a volume
 gap, the trades of exactly that size), as are the trades Alpaca marks as updated (``u``) and any
 trade id repeated in a window. The pass criterion is fixed before the run: every checked
 regular-hours minute matches on all five fields, and no unresolved alias involves conditions that
@@ -48,8 +52,8 @@ from app.models.bars import IntArray
 
 RECORDINGS = REPO_ROOT / "data" / "alpaca-recordings"
 CENT = 5e-5  # prices match to a fraction of a cent (they are quoted to 4 decimals at most)
-FIT = ("open", "mid", "close", "session", "hour")
-"""Labels of the windows the rules are fitted on (all of 2026-11-24); the others only check."""
+CHECK = ("confirm",)
+"""Labels of the windows that only check the rules (a day the fit never sees); the rest fit."""
 PLAN = {"A": "CTA", "B": "CTA", "C": "UTP"}
 """The SIP plan of each tape: its condition codes and their meaning."""
 FIELDS = "OHLCV"
@@ -268,13 +272,36 @@ def support(ws: list[Window], rules: dict[Key, Rule]) -> dict[Flag, int]:
 
 
 def settle(ws: list[Window], rules: dict[Key, Rule], lost: dict[Flag, int]) -> dict[Key, Rule]:
-    """Undecided flags take UNSEEN's value; the fitted rules stay if that loses a field."""
-    settled = dict(rules)
-    for (key, j), fields in lost.items():
-        if fields == 0:
-            price, volume = settled[key]
-            settled[key] = (UNSEEN[0], volume) if j == 0 else (price, UNSEEN[1])
-    return settled if total(ws, settled) == total(ws, rules) else rules
+    """Undecided flags take UNSEEN's value one at a time, each kept only if no field is lost."""
+    out = dict(rules)
+    for (key, j), fields in sorted(lost.items()):
+        if fields or out[key][j] == UNSEEN[j]:
+            continue
+        mine = [w for w in ws if key[0] in _tapes(w)]
+        trial = _flip(out, ((key, j),))
+        if total(mine, trial) == total(mine, out):
+            out = trial
+    return out
+
+
+def share_updates(rules: dict[Key, Rule], lost: dict[Flag, int]) -> dict[Key, Rule]:
+    """An update flag (``u=...``, Alpaca's, not the exchange's) decided on one tape holds on every
+    tape where it is undecided or never met; tapes that disagree keep their own."""
+    out = dict(rules)
+    for code in sorted({c for _, c in rules if c.startswith("u=")}):
+        for j in (0, 1):
+            decided = {
+                rules[(t, code)][j] for t in PLAN if (t, code) in rules and lost[((t, code), j)] > 0
+            }
+            if len(decided) != 1:
+                continue
+            value = decided.pop()
+            for tape in PLAN:
+                key = (tape, code)
+                if key not in rules or lost[(key, j)] == 0:
+                    price, volume = out.get(key, UNSEEN)
+                    out[key] = (value, volume) if j == 0 else (price, value)
+    return out
 
 
 def _keys_per_minute(w: Window) -> dict[int, set[Key]]:
@@ -457,7 +484,8 @@ def _print_rules(
             codes[(tape, c)] += n
     mark = {1: "", 0: "?", -1: "!"}
     print(
-        "\n? = undecided (no field changes when flipped: UNSEEN's value), ! = a check contradicts"
+        "\n? = undecided (no field changes when flipped: UNSEEN's value unless needed jointly),"
+        " ! = a check contradicts"
     )
     print("tape cond name                                 trades  price  volume")
     for key in sorted(codes):
@@ -562,16 +590,14 @@ def main(argv: list[str] | None = None) -> int:
     if not ws:
         print(f"No trades recordings in {folder}: run scripts/record-alpaca.ps1 first.")
         return 1
-    train = [w for w in ws if w.label in FIT]
+    train = [w for w in ws if w.label not in CHECK]
     fitted = fit(train)
-    rules = settle(ws, fitted, support(ws, fitted))
-    if rules is fitted:
-        print("Undecided flags kept as fitted: giving them UNSEEN's value loses a field.")
-    lost = support(ws, rules)
-    found = aliases(ws, rules, lost)
-    rules, resolved = resolve(ws, rules, lost, found)
-    if resolved:
-        lost = support(ws, rules)
+    rules = settle(train, fitted, support(train, fitted))
+    rules = share_updates(rules, support(train, rules))
+    decided = support(train, rules)
+    found = aliases(train, rules, decided)
+    rules, resolved = resolve(train, rules, decided, found)
+    lost = support(ws, rules)  # on every window: a check that contradicts a flag shows here
     seen, outside = evidence(ws)
     _print_rules(rules, lost, names(folder), seen)
     _print_aliases(ws, found, resolved)
