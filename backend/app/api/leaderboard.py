@@ -1,0 +1,687 @@
+"""``/api/leaderboard`` - the final models: one validated set per profile (B7, ADR 0050).
+
+A profile's leaderboard walks every family (``app.backtest.families``), long only and long and
+short, forward on the profile's symbols together (``app.backtest.leaderboard``), as a background
+job: each finished family is saved at once, so a run stopped midway resumes where it stopped. A
+family's rank is the median over the symbols of its out-of-sample Deflated Sharpe, deflated by
+every configuration of every family of the profile tried on the symbol (the conservative count);
+beside it, on how many symbols it beat buy-and-hold after costs. A family needs ``MIN_TRADES`` out
+of sample over all the symbols to be ranked. The top row, and any row saved, is then run once on the
+holdout no choice has seen; Save stores it as the strategy "<Profile> — vN", marked when it does not
+beat buy-and-hold after costs.
+"""
+
+from __future__ import annotations
+
+import logging
+import math
+import re
+import statistics
+import threading
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, field
+from datetime import date, timedelta
+from http import HTTPStatus
+from typing import Annotated, Any, Literal, cast
+
+from fastapi import APIRouter, Depends, Response
+from pydantic import BaseModel, Field
+
+from app.api import trials as tr
+from app.api.backtest import BacktestSettings, engine_settings
+from app.api.deps import (
+    get_bar_service,
+    get_leaderboard,
+    get_leaderboard_jobs,
+    get_strategies,
+    get_trials,
+)
+from app.api.ideas import why
+from app.api.strategies import source_of
+from app.backtest import evaluation as stats
+from app.backtest import leaderboard as lb
+from app.backtest.evaluation import Moments
+from app.backtest.families import SIDE_LABELS, SIDES, Family, Side, families_of, variant
+from app.backtest.holdout import annual_return
+from app.backtest.metrics import Metrics
+from app.backtest.profiles import PROFILES, ProfileId
+from app.backtest.strategy import RulesStrategy
+from app.data.bar_service import BarService
+from app.errors import ChartLabError
+from app.storage.documents import SCHEMA_VERSION, Document, DocumentStore
+
+router = APIRouter(tags=["leaderboard"])
+logger = logging.getLogger(__name__)
+
+#: Out-of-sample trades over all the symbols before a family is ranked (the plan's 30).
+MIN_TRADES = 30
+_LARGE = ["SPY", "QQQ", "IWM", "DIA", "AAPL", "MSFT", "NVDA", "AMZN", "GOOGL", "META"]
+_BUSY: dict[int | str, dict[str, Any]] = {409: {"description": "A leaderboard is running"}}
+
+
+class LeaderboardError(ChartLabError):
+    status = HTTPStatus.UNPROCESSABLE_ENTITY
+    code = "invalid_leaderboard"
+
+
+class LeaderboardBusyError(ChartLabError):
+    status = HTTPStatus.CONFLICT
+    code = "leaderboard_running"
+
+
+class RowNotFoundError(ChartLabError):
+    status = HTTPStatus.NOT_FOUND
+    code = "leaderboard_row_not_found"
+
+
+class LeaderboardConfig(BaseModel):
+    symbols: list[Annotated[str, Field(min_length=1, max_length=20)]] = Field(
+        min_length=1, max_length=20
+    )
+    settings: BacktestSettings
+    in_sample_years: float = Field(ge=0.25, le=50)
+    out_of_sample_years: float = Field(ge=0.05, le=20)
+
+
+def _costs(slippage_bps: float) -> BacktestSettings:
+    return BacktestSettings(slippage_bps=slippage_bps, borrow_pct=1)
+
+
+#: The user's choices before B7 (2026-11-29): each profile's symbols, costs and windows.
+DEFAULTS: dict[ProfileId, LeaderboardConfig] = {
+    ProfileId.DAY: LeaderboardConfig(
+        symbols=_LARGE, settings=_costs(3), in_sample_years=0.25, out_of_sample_years=1 / 12
+    ),
+    ProfileId.SWING: LeaderboardConfig(
+        symbols=_LARGE, settings=_costs(2), in_sample_years=1, out_of_sample_years=0.25
+    ),
+    ProfileId.POSITION: LeaderboardConfig(
+        symbols=_LARGE, settings=_costs(1), in_sample_years=4, out_of_sample_years=1
+    ),
+    ProfileId.LONG_TERM: LeaderboardConfig(
+        symbols=_LARGE, settings=_costs(1), in_sample_years=10, out_of_sample_years=3
+    ),
+}
+
+
+class AxisOut(BaseModel):
+    what: str
+    values: list[float]
+
+
+class FamilyOut(BaseModel):
+    id: str
+    name: str
+    description: str
+    axes: list[AxisOut]
+    points: int
+
+
+class SymbolOut(BaseModel):
+    symbol: str
+    note: str | None = Field(description="Why it has no result (too short)")
+    first: date | None = Field(description="Its first out-of-sample bar")
+    last: date | None
+    strategy: Metrics | None = Field(description="The out-of-sample windows stitched")
+    buy_and_hold: Metrics | None = Field(description="Over the same bars")
+    beat: bool | None = Field(description="Its net annual return above buy-and-hold's")
+    returns: Moments | None = Field(
+        default=None, description="Its out-of-sample bar returns' Sharpe and shape (for the DSR)"
+    )
+    bars_per_year: float | None = None
+    deflated_sharpe: float | None = None
+    trials: int = Field(default=0, description="Configurations of the profile's families on it")
+
+
+class WindowOut(BaseModel):
+    first: date
+    last: date
+    values: list[float] = Field(description="The point chosen, one value an axis")
+    symbols: int = Field(description="Symbols that took part in the choice")
+
+
+class HeldOut(BaseModel):
+    symbol: str
+    strategy: Metrics
+    buy_and_hold: Metrics
+    beat: bool
+
+
+class HoldoutOut(BaseModel):
+    first: date
+    symbols: list[HeldOut]
+    beat: int
+    trades: int
+    median_return: float | None
+    median_hold_return: float | None
+
+
+class RowOut(BaseModel):
+    family: str
+    side: Side
+    name: str
+    description: str
+    axes: list[str]
+    values: list[float] | None = Field(description="The last window's point: the model's numbers")
+    windows: list[WindowOut]
+    symbols: list[SymbolOut]
+    median_dsr: float | None = None
+    median_sharpe: float | None
+    beat: int
+    scored: int = Field(description="Symbols with an out-of-sample result")
+    trades: int
+    worst_drawdown: float | None
+    median_return: float | None
+    median_hold_return: float | None
+    note: str | None = None
+    holdout: HoldoutOut | None = None
+    rank: int | None = None
+
+
+Status = Literal["running", "stopped", "done", "failed"]
+
+
+class RunOut(BaseModel):
+    config: LeaderboardConfig
+    until: date = Field(description="The run's last day (fixed when it starts)")
+    holdout: date | None = Field(description="The holdout's first day, the same for every symbol")
+    status: Status
+    error: str | None
+    skipped: dict[str, str] = Field(description="Symbols that could not be loaded, and why")
+    done: int = Field(description="Windows walked, over every family")
+    total: int
+    rows: list[RowOut] = Field(description="Ranked first, by the median Deflated Sharpe")
+
+
+class LeaderboardOut(BaseModel):
+    profile: ProfileId
+    families: list[FamilyOut]
+    defaults: LeaderboardConfig
+    run: RunOut | None
+    saved: list[str] = Field(description="The profile's saved models, newest first")
+
+
+class SaveRequest(BaseModel):
+    family: str
+    side: Side
+
+
+class SaveOut(BaseModel):
+    name: str
+    row: RowOut
+
+
+# --- Rows -----------------------------------------------------------------------------------------
+
+
+def _median(values: Sequence[float | None]) -> float | None:
+    finite = [v for v in values if v is not None and abs(v) != float("inf")]
+    return statistics.median(finite) if finite else None
+
+
+def row_of(family: Family, side: Side, walked: lb.Walked, capital: float) -> RowOut:
+    """A family's row, before its Deflated Sharpes (``deflate``)."""
+    symbols: list[SymbolOut] = []
+    for run in walked.runs:
+        if run.metrics is None or run.held is None or run.equity is None:
+            symbols.append(
+                SymbolOut(
+                    symbol=run.info.symbol,
+                    note="Too short: its history covers no in-sample window",
+                    first=None,
+                    last=None,
+                    strategy=None,
+                    buy_and_hold=None,
+                    beat=None,
+                )
+            )
+            continue
+        symbols.append(
+            SymbolOut(
+                symbol=run.info.symbol,
+                note=None,
+                first=run.first,
+                last=run.last,
+                strategy=run.metrics,
+                buy_and_hold=run.held,
+                beat=annual_return(run.metrics) > annual_return(run.held),
+                returns=stats.moments(stats.bar_returns(run.equity, capital)),
+                bars_per_year=run.bars_per_year,
+            )
+        )
+    done = [s for s in symbols if s.strategy is not None]
+    return RowOut(
+        family=family.id,
+        side=side,
+        name=f"{family.name}, {SIDE_LABELS[side]}",
+        description=family.strategy.description,
+        axes=[a.what for a in family.axes],
+        values=walked.values,
+        windows=[
+            WindowOut(first=c.first, last=c.last, values=c.values, symbols=c.symbols)
+            for c in walked.windows
+        ],
+        symbols=symbols,
+        beat=sum(1 for s in done if s.beat),
+        scored=len(done),
+        trades=sum(s.strategy.trades for s in done if s.strategy is not None),
+        worst_drawdown=min(
+            (s.strategy.max_drawdown for s in done if s.strategy is not None), default=None
+        ),
+        median_sharpe=_median([s.strategy.sharpe for s in done if s.strategy is not None]),
+        median_return=_median([annual_return(s.strategy) for s in done if s.strategy is not None]),
+        median_hold_return=_median(
+            [annual_return(s.buy_and_hold) for s in done if s.buy_and_hold is not None]
+        ),
+    )
+
+
+def deflate(row: RowOut, trials: Callable[[str], tr.Trials]) -> RowOut:
+    """``row`` with each symbol's Deflated Sharpe among its ``trials`` (all the profile's so far),
+    their median and the note that keeps it out of the ranking."""
+    symbols: list[SymbolOut] = []
+    for s in row.symbols:
+        tried = trials(s.symbol)
+        dsr = None
+        if s.returns is not None and s.bars_per_year is not None and s.bars_per_year > 0:
+            value = stats.deflated_sharpe(s.returns, tried.count, tried.variance / s.bars_per_year)
+            dsr = value if math.isfinite(value) else None
+        symbols.append(s.model_copy(update={"deflated_sharpe": dsr, "trials": tried.count}))
+    median_dsr = _median([s.deflated_sharpe for s in symbols if s.strategy is not None])
+    note = None
+    if not row.scored:
+        note = "No symbol has the history of one window"
+    elif row.trades < MIN_TRADES:
+        note = f"Not enough trades: {row.trades} out of sample ({MIN_TRADES} needed)"
+    elif median_dsr is None:
+        note = "No Deflated Sharpe: no symbol's returns vary"
+    return row.model_copy(update={"symbols": symbols, "median_dsr": median_dsr, "note": note})
+
+
+def ranked(rows: Sequence[RowOut]) -> list[RowOut]:
+    """The rows without a note by the median Deflated Sharpe, ties by the median out-of-sample
+    Sharpe (best first), then the rest as they ran."""
+    good = sorted(
+        (r for r in rows if r.note is None and r.median_dsr is not None),
+        key=lambda r: (-(r.median_dsr or 0.0), -(r.median_sharpe or 0.0)),
+    )
+    rest = [r for r in rows if r.note is not None or r.median_dsr is None]
+    return [r.model_copy(update={"rank": k + 1}) for k, r in enumerate(good)] + [
+        r.model_copy(update={"rank": None}) for r in rest
+    ]
+
+
+def holdout_of(held: Sequence[lb.Held], first: date) -> HoldoutOut:
+    out = [
+        HeldOut(
+            symbol=h.info.symbol,
+            strategy=h.metrics,
+            buy_and_hold=h.held,
+            beat=annual_return(h.metrics) > annual_return(h.held),
+        )
+        for h in held
+    ]
+    return HoldoutOut(
+        first=first,
+        symbols=out,
+        beat=sum(1 for h in out if h.beat),
+        trades=sum(h.strategy.trades for h in out),
+        median_return=_median([annual_return(h.strategy) for h in out]),
+        median_hold_return=_median([annual_return(h.buy_and_hold) for h in out]),
+    )
+
+
+def beats(row: RowOut) -> bool:
+    """More than half its symbols beat buy-and-hold after costs, out of sample and on the
+    holdout."""
+    held = row.holdout
+    return row.beat * 2 > row.scored and held is not None and held.beat * 2 > len(held.symbols)
+
+
+# --- The job --------------------------------------------------------------------------------------
+
+
+@dataclass(slots=True)
+class _Job:
+    stop: threading.Event = field(default_factory=threading.Event)
+    thread: threading.Thread | None = None
+    done: int = 0
+    total: int = 0
+
+    @property
+    def alive(self) -> bool:
+        return self.thread is not None and self.thread.is_alive()
+
+
+@dataclass(slots=True)
+class Jobs:
+    """The background runs (one at a time: they share the machine)."""
+
+    _jobs: dict[ProfileId, _Job] = field(default_factory=dict[ProfileId, _Job])
+    _lock: threading.Lock = field(default_factory=threading.Lock)
+
+    def running(self) -> ProfileId | None:
+        with self._lock:
+            return next((p for p, j in self._jobs.items() if j.alive), None)
+
+    def progress(self, profile: ProfileId) -> tuple[int, int] | None:
+        job = self._jobs.get(profile)
+        return None if job is None else (job.done, job.total)
+
+    def start(self, profile: ProfileId, target: Callable[[_Job], None]) -> None:
+        with self._lock:
+            if any(j.alive for j in self._jobs.values()):
+                raise LeaderboardBusyError("A leaderboard is running: stop it first")
+            job = _Job()
+            job.thread = threading.Thread(
+                target=target, args=(job,), daemon=True, name=f"leaderboard-{profile}"
+            )
+            self._jobs[profile] = job
+            job.thread.start()
+
+    def stop(self, profile: ProfileId) -> None:
+        job = self._jobs.get(profile)
+        if job is not None:
+            job.stop.set()
+
+    def stop_all(self, timeout: float = 30) -> None:
+        for job in self._jobs.values():
+            job.stop.set()
+        for job in self._jobs.values():
+            if job.thread is not None:
+                job.thread.join(timeout)
+
+
+def _read(store: DocumentStore, profile: ProfileId) -> Document | None:
+    found = store.get(profile.value)
+    return None if found is None else found[1]
+
+
+def _write(store: DocumentStore, profile: ProfileId, document: Document) -> None:
+    found = store.get(profile.value)
+    store.put(profile.value, 0 if found is None else found[0], document)
+
+
+def _listings(
+    profile: ProfileId, symbols: Sequence[str], until: date, service: BarService
+) -> tuple[list[lb.Listing], dict[str, str]]:
+    out: list[lb.Listing] = []
+    skipped: dict[str, str] = {}
+    for symbol in symbols:
+        try:
+            bars, source = source_of(symbol, PROFILES[profile], None, until, service)
+        except (ChartLabError, ValueError) as e:
+            skipped[symbol] = why(e)
+            continue
+        if len(bars.frame) < 2:  # noqa: PLR2004
+            skipped[symbol] = "Fewer than two bars"
+            continue
+        out.append(lb.Listing(bars.symbol, source))
+    return out, skipped
+
+
+def _rows(document: Document) -> dict[str, RowOut]:
+    rows = cast("dict[str, Any]", document.get("rows") or {})
+    return {k: RowOut.model_validate(v) for k, v in rows.items()}
+
+
+def run_job(
+    job: _Job,
+    profile: ProfileId,
+    store: DocumentStore,
+    trials: DocumentStore,
+    service: BarService,
+) -> None:
+    """Walk every family of ``profile`` not walked yet, saving each; then the top on the holdout."""
+    document = _read(store, profile) or {}
+    try:
+        config = LeaderboardConfig.model_validate(document["config"])
+        until = date.fromisoformat(str(document["until"]))
+        listings, skipped = _listings(profile, config.symbols, until, service)
+        document["skipped"] = skipped
+        if not listings:
+            raise LeaderboardError("No symbol could be loaded")
+        holdout = int(cast("int", document.get("holdout_ts") or lb.holdout_start(listings)))
+        document["holdout_ts"] = holdout
+        prof = PROFILES[profile]
+        interval = listings[0].source.interval
+        settings = engine_settings(config.settings, prof)
+        first = min(int(x.frame.time[0]) for x in listings)
+        count = len(lb.windows(first, holdout, config.in_sample_years, config.out_of_sample_years))
+        parts: list[tuple[Family, Side]] = [(f, d) for f in families_of(profile) for d in SIDES]
+        job.total = count * len(parts)
+        rows = _rows(document)
+        _write(store, profile, document)
+
+        def tried(symbol: str) -> tr.Trials:
+            return tr.counted(trials, f"leaderboard:{profile}", symbol)
+
+        for family, side in parts:
+            name = f"{family.id}:{side}"
+            if name in rows:
+                job.done += count
+                continue
+
+            def tick() -> bool:
+                job.done += 1
+                return job.stop.is_set()
+
+            walked = lb.walk(
+                list(family.points(side)),
+                listings,
+                prof,
+                interval,
+                settings,
+                holdout,
+                config.in_sample_years,
+                config.out_of_sample_years,
+                key=lambda s: tr.config(s, interval)[1],
+                tick=tick,
+            )
+            structure = tr.config(walked.model or variant(family.strategy, side), interval)[0]
+
+            for run in walked.runs:
+                tr.record(trials, structure, run.info.symbol, run.sharpes)  # B4's rules counter
+                tr.record(trials, f"leaderboard:{profile}", run.info.symbol, run.sharpes)
+            rows[name] = deflate(row_of(family, side, walked, settings.capital), tried)
+            document["rows"] = {k: r.model_dump(mode="json") for k, r in rows.items()}
+            _write(store, profile, document)
+        # Every row deflated by the final count: the first family's by its successors' trials too.
+        rows = {k: deflate(r, tried) for k, r in rows.items()}
+        top = next((r for r in ranked(list(rows.values())) if r.rank == 1), None)
+        if top is not None and top.holdout is None:
+            rows[f"{top.family}:{top.side}"] = with_holdout(top, listings, profile, config, holdout)
+            document["rows"] = {k: r.model_dump(mode="json") for k, r in rows.items()}
+        document["status"] = "done"
+    except lb.Stopped:
+        document["status"] = "stopped"
+    except Exception as e:
+        logger.exception("Leaderboard %s failed", profile)
+        document["status"], document["error"] = "failed", why(e)
+    _write(store, profile, document)
+
+
+def _model(row: RowOut, profile: ProfileId) -> RulesStrategy:
+    family = next((f for f in families_of(profile) if f.id == row.family), None)
+    if family is None or row.values is None:
+        raise RowNotFoundError(f"{row.name} has no model to run")
+    for values, strategy in family.points(row.side):
+        if values == row.values:
+            return strategy
+    raise RowNotFoundError(f"{row.name}: its point is not in the family's grid any more")
+
+
+def with_holdout(
+    row: RowOut,
+    listings: Sequence[lb.Listing],
+    profile: ProfileId,
+    config: LeaderboardConfig,
+    holdout: int,
+) -> RowOut:
+    """``row`` with its model's run on the holdout."""
+    prof = PROFILES[profile]
+    held = lb.on_holdout(
+        _model(row, profile),
+        listings,
+        prof,
+        listings[0].source.interval,
+        engine_settings(config.settings, prof),
+        holdout,
+    )
+    return row.model_copy(update={"holdout": holdout_of(held, lb.day_of(holdout))})
+
+
+# --- Endpoints ------------------------------------------------------------------------------------
+
+
+def _family_out(f: Family) -> FamilyOut:
+    return FamilyOut(
+        id=f.id,
+        name=f.name,
+        description=f.strategy.description,
+        axes=[AxisOut(what=a.what, values=list(a.values)) for a in f.axes],
+        points=len(list(f.points("long"))),
+    )
+
+
+def _run_out(document: Document, alive: bool, progress: tuple[int, int] | None) -> RunOut:
+    status = cast("Status", document.get("status") or "stopped")
+    if status == "running" and not alive:
+        status = "stopped"  # the app stopped meanwhile
+    holdout = document.get("holdout_ts")
+    done, total = progress or (0, 0)
+    return RunOut(
+        config=LeaderboardConfig.model_validate(document["config"]),
+        until=date.fromisoformat(str(document["until"])),
+        holdout=None if holdout is None else lb.day_of(int(cast("int", holdout))),
+        status=status,
+        error=cast("str | None", document.get("error")),
+        skipped=cast("dict[str, str]", document.get("skipped") or {}),
+        done=done if alive else total,
+        total=total,
+        rows=ranked(list(_rows(document).values())),
+    )
+
+
+def _saved(strategies: DocumentStore, profile: ProfileId) -> list[tuple[int, str]]:
+    """(version, name) of the profile's saved models, the newest first."""
+    pattern = re.compile(rf"^{re.escape(PROFILES[profile].label)} — v(\d+)")
+    found = ((pattern.match(name), name) for name, *_ in strategies.list())
+    return sorted(((int(m.group(1)), name) for m, name in found if m), reverse=True)
+
+
+@router.get("/leaderboard/{profile}", response_model=LeaderboardOut)
+def get_board(
+    profile: ProfileId,
+    store: Annotated[DocumentStore, Depends(get_leaderboard)],
+    jobs: Annotated[Jobs, Depends(get_leaderboard_jobs)],
+    strategies: Annotated[DocumentStore, Depends(get_strategies)],
+) -> LeaderboardOut:
+    """The profile's families, its defaults, its last run (ranked) and its saved models."""
+    document = _read(store, profile)
+    alive = jobs.running() == profile
+    return LeaderboardOut(
+        profile=profile,
+        families=[_family_out(f) for f in families_of(profile)],
+        defaults=DEFAULTS[profile],
+        run=None if document is None else _run_out(document, alive, jobs.progress(profile)),
+        saved=[name for _, name in _saved(strategies, profile)],
+    )
+
+
+@router.post("/leaderboard/{profile}/run", response_model=RunOut, responses=_BUSY)
+def start_run(
+    profile: ProfileId,
+    body: LeaderboardConfig,
+    store: Annotated[DocumentStore, Depends(get_leaderboard)],
+    jobs: Annotated[Jobs, Depends(get_leaderboard_jobs)],
+    trials: Annotated[DocumentStore, Depends(get_trials)],
+    service: Annotated[BarService, Depends(get_bar_service)],
+) -> RunOut:
+    """Start the profile's run in the background, or resume the last one if it did not finish
+    with the same choices (its last day and holdout kept)."""
+    if not families_of(profile):
+        raise LeaderboardError(f"No families for the {PROFILES[profile].label} profile yet")
+    if jobs.running() is not None:
+        raise LeaderboardBusyError("A leaderboard is running: stop it first")
+    last = _read(store, profile)
+    config = body.model_dump(mode="json")
+    resume = last is not None and last.get("status") != "done" and last.get("config") == config
+    document: Document = (
+        last
+        if last is not None and resume
+        else {
+            "schema_version": SCHEMA_VERSION,
+            "config": config,
+            "until": (date.today() - timedelta(days=1)).isoformat(),
+            "rows": {},
+        }
+    )
+    document["status"], document["error"] = "running", None
+    _write(store, profile, document)
+    jobs.start(profile, lambda job: run_job(job, profile, store, trials, service))
+    return _run_out(document, True, (0, 0))
+
+
+@router.post(
+    "/leaderboard/{profile}/stop", status_code=HTTPStatus.NO_CONTENT, response_class=Response
+)
+def stop_run(profile: ProfileId, jobs: Annotated[Jobs, Depends(get_leaderboard_jobs)]) -> None:
+    """Stop after the window being walked; Run with the same choices resumes."""
+    jobs.stop(profile)
+
+
+@router.post(
+    "/leaderboard/{profile}/save",
+    response_model=SaveOut,
+    responses={**_BUSY, 404: {"description": "No such row (problem+json)"}},
+)
+def save_model(
+    profile: ProfileId,
+    body: SaveRequest,
+    store: Annotated[DocumentStore, Depends(get_leaderboard)],
+    jobs: Annotated[Jobs, Depends(get_leaderboard_jobs)],
+    strategies: Annotated[DocumentStore, Depends(get_strategies)],
+    service: Annotated[BarService, Depends(get_bar_service)],
+) -> SaveOut:
+    """Run the row's model on the holdout (if not yet), then save it as "<Profile> — vN"."""
+    if jobs.running() is not None:
+        raise LeaderboardBusyError("A leaderboard is running: save when it has finished")
+    document = _read(store, profile)
+    rows = {} if document is None else _rows(document)
+    row = rows.get(f"{body.family}:{body.side}")
+    if document is None or row is None:
+        raise RowNotFoundError(f"No {body.family} ({body.side}) row in the last run")
+    model = _model(row, profile)
+    if row.holdout is None:
+        config = LeaderboardConfig.model_validate(document["config"])
+        until = date.fromisoformat(str(document["until"]))
+        listings, _ = _listings(profile, config.symbols, until, service)
+        if not listings:
+            raise LeaderboardError("No symbol could be loaded for the holdout")
+        row = with_holdout(row, listings, profile, config, int(cast("int", document["holdout_ts"])))
+        rows[f"{row.family}:{row.side}"] = row
+        document["rows"] = {k: r.model_dump(mode="json") for k, r in rows.items()}
+        _write(store, profile, document)
+    label = PROFILES[profile].label
+    version = max((v for v, _ in _saved(strategies, profile)), default=0) + 1
+    good = beats(row)
+    name = f"{label} — v{version}" + ("" if good else " (does not beat buy-and-hold)")
+    held = row.holdout
+    assert held is not None  # noqa: S101 - set above
+    numbers = ", ".join(f"{a} {v:g}" for a, v in zip(row.axes, row.values or [], strict=False))
+    text = (
+        f"{row.name} ({numbers}). Out of sample: median Deflated Sharpe "
+        f"{'n/a' if row.median_dsr is None else f'{row.median_dsr:.2f}'}, beat buy-and-hold on "
+        f"{row.beat} of {row.scored} symbols; holdout from {held.first}: beat it on {held.beat} of "
+        f"{len(held.symbols)}. Data to {document['until']}."
+        + ("" if good else " It does not beat buy-and-hold after costs.")
+    )
+    strategy = model.model_copy(update={"description": text[:500]})
+    strategies.put(
+        name, 0, {"schema_version": SCHEMA_VERSION, "strategy": strategy.model_dump(mode="json")}
+    )
+    out = next(
+        r for r in ranked(list(rows.values())) if (r.family, r.side) == (row.family, row.side)
+    )
+    return SaveOut(name=name, row=out)

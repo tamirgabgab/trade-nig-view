@@ -4008,6 +4008,196 @@
         }
       }
     },
+    "/api/leaderboard/{profile}": {
+      "get": {
+        "tags": [
+          "leaderboard"
+        ],
+        "summary": "Get Board",
+        "description": "The profile's families, its defaults, its last run (ranked) and its saved models.",
+        "operationId": "get_board_api_leaderboard__profile__get",
+        "parameters": [
+          {
+            "name": "profile",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ProfileId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeaderboardOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/leaderboard/{profile}/run": {
+      "post": {
+        "tags": [
+          "leaderboard"
+        ],
+        "summary": "Start Run",
+        "description": "Start the profile's run in the background, or resume the last one if it did not finish\nwith the same choices (its last day and holdout kept).",
+        "operationId": "start_run_api_leaderboard__profile__run_post",
+        "parameters": [
+          {
+            "name": "profile",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ProfileId"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeaderboardConfig"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A leaderboard is running"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/leaderboard/{profile}/stop": {
+      "post": {
+        "tags": [
+          "leaderboard"
+        ],
+        "summary": "Stop Run",
+        "description": "Stop after the window being walked; Run with the same choices resumes.",
+        "operationId": "stop_run_api_leaderboard__profile__stop_post",
+        "parameters": [
+          {
+            "name": "profile",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ProfileId"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/leaderboard/{profile}/save": {
+      "post": {
+        "tags": [
+          "leaderboard"
+        ],
+        "summary": "Save Model",
+        "description": "Run the row's model on the holdout (if not yet), then save it as \"<Profile> — vN\".",
+        "operationId": "save_model_api_leaderboard__profile__save_post",
+        "parameters": [
+          {
+            "name": "profile",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ProfileId"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaveOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A leaderboard is running"
+          },
+          "404": {
+            "description": "No such row (problem+json)"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/planner/simulate": {
       "post": {
         "tags": [
@@ -4598,52 +4788,6 @@
           "step"
         ],
         "title": "Axis"
-      },
-      "AxisOut": {
-        "properties": {
-          "what": {
-            "type": "string",
-            "title": "What"
-          },
-          "path": {
-            "items": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "integer"
-                }
-              ]
-            },
-            "type": "array",
-            "title": "Path"
-          },
-          "base": {
-            "type": "number",
-            "title": "Base"
-          },
-          "integer": {
-            "type": "boolean",
-            "title": "Integer"
-          },
-          "values": {
-            "items": {
-              "type": "number"
-            },
-            "type": "array",
-            "title": "Values"
-          }
-        },
-        "type": "object",
-        "required": [
-          "what",
-          "path",
-          "base",
-          "integer",
-          "values"
-        ],
-        "title": "AxisOut"
       },
       "BacktestRequest": {
         "properties": {
@@ -6707,6 +6851,42 @@
         ],
         "title": "Explanation"
       },
+      "FamilyOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "axes": {
+            "items": {
+              "$ref": "#/components/schemas/app__api__leaderboard__AxisOut"
+            },
+            "type": "array",
+            "title": "Axes"
+          },
+          "points": {
+            "type": "integer",
+            "title": "Points"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "axes",
+          "points"
+        ],
+        "title": "FamilyOut"
+      },
       "FanYear": {
         "properties": {
           "year": {
@@ -7194,6 +7374,32 @@
         "title": "HealthResponse",
         "description": "Response body of ``GET /api/health``."
       },
+      "HeldOut": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "strategy": {
+            "$ref": "#/components/schemas/Metrics"
+          },
+          "buy_and_hold": {
+            "$ref": "#/components/schemas/Metrics"
+          },
+          "beat": {
+            "type": "boolean",
+            "title": "Beat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "strategy",
+          "buy_and_hold",
+          "beat"
+        ],
+        "title": "HeldOut"
+      },
       "Hindsight": {
         "properties": {
           "net_profit": {
@@ -7289,6 +7495,62 @@
           "effective"
         ],
         "title": "HistoryUsed"
+      },
+      "HoldoutOut": {
+        "properties": {
+          "first": {
+            "type": "string",
+            "format": "date",
+            "title": "First"
+          },
+          "symbols": {
+            "items": {
+              "$ref": "#/components/schemas/HeldOut"
+            },
+            "type": "array",
+            "title": "Symbols"
+          },
+          "beat": {
+            "type": "integer",
+            "title": "Beat"
+          },
+          "trades": {
+            "type": "integer",
+            "title": "Trades"
+          },
+          "median_return": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Return"
+          },
+          "median_hold_return": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Hold Return"
+          }
+        },
+        "type": "object",
+        "required": [
+          "first",
+          "symbols",
+          "beat",
+          "trades",
+          "median_return",
+          "median_hold_return"
+        ],
+        "title": "HoldoutOut"
       },
       "HomeIn": {
         "properties": {
@@ -9388,6 +9650,88 @@
         ],
         "title": "LeadOut"
       },
+      "LeaderboardConfig": {
+        "properties": {
+          "symbols": {
+            "items": {
+              "type": "string",
+              "maxLength": 20,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Symbols"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/BacktestSettings"
+          },
+          "in_sample_years": {
+            "type": "number",
+            "maximum": 50.0,
+            "minimum": 0.25,
+            "title": "In Sample Years"
+          },
+          "out_of_sample_years": {
+            "type": "number",
+            "maximum": 20.0,
+            "minimum": 0.05,
+            "title": "Out Of Sample Years"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbols",
+          "settings",
+          "in_sample_years",
+          "out_of_sample_years"
+        ],
+        "title": "LeaderboardConfig"
+      },
+      "LeaderboardOut": {
+        "properties": {
+          "profile": {
+            "$ref": "#/components/schemas/ProfileId"
+          },
+          "families": {
+            "items": {
+              "$ref": "#/components/schemas/FamilyOut"
+            },
+            "type": "array",
+            "title": "Families"
+          },
+          "defaults": {
+            "$ref": "#/components/schemas/LeaderboardConfig"
+          },
+          "run": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "saved": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Saved",
+            "description": "The profile's saved models, newest first"
+          }
+        },
+        "type": "object",
+        "required": [
+          "profile",
+          "families",
+          "defaults",
+          "run",
+          "saved"
+        ],
+        "title": "LeaderboardOut"
+      },
       "LearnIndex": {
         "properties": {
           "pages": {
@@ -10401,6 +10745,34 @@
           "label"
         ],
         "title": "ModelInfo"
+      },
+      "Moments": {
+        "properties": {
+          "sharpe": {
+            "type": "number",
+            "title": "Sharpe"
+          },
+          "skew": {
+            "type": "number",
+            "title": "Skew"
+          },
+          "kurtosis": {
+            "type": "number",
+            "title": "Kurtosis"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sharpe",
+          "skew",
+          "kurtosis",
+          "count"
+        ],
+        "title": "Moments"
       },
       "MonthRow": {
         "properties": {
@@ -13989,6 +14361,185 @@
         ],
         "title": "RiskTail"
       },
+      "RowOut": {
+        "properties": {
+          "family": {
+            "type": "string",
+            "title": "Family"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "long",
+              "both"
+            ],
+            "title": "Side"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "axes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Axes"
+          },
+          "values": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Values",
+            "description": "The last window's point: the model's numbers"
+          },
+          "windows": {
+            "items": {
+              "$ref": "#/components/schemas/app__api__leaderboard__WindowOut"
+            },
+            "type": "array",
+            "title": "Windows"
+          },
+          "symbols": {
+            "items": {
+              "$ref": "#/components/schemas/SymbolOut"
+            },
+            "type": "array",
+            "title": "Symbols"
+          },
+          "median_dsr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Dsr"
+          },
+          "median_sharpe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Sharpe"
+          },
+          "beat": {
+            "type": "integer",
+            "title": "Beat"
+          },
+          "scored": {
+            "type": "integer",
+            "title": "Scored",
+            "description": "Symbols with an out-of-sample result"
+          },
+          "trades": {
+            "type": "integer",
+            "title": "Trades"
+          },
+          "worst_drawdown": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Worst Drawdown"
+          },
+          "median_return": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Return"
+          },
+          "median_hold_return": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Hold Return"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "holdout": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HoldoutOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rank"
+          }
+        },
+        "type": "object",
+        "required": [
+          "family",
+          "side",
+          "name",
+          "description",
+          "axes",
+          "values",
+          "windows",
+          "symbols",
+          "median_sharpe",
+          "beat",
+          "scored",
+          "trades",
+          "worst_drawdown",
+          "median_return",
+          "median_hold_return"
+        ],
+        "title": "RowOut"
+      },
       "Rule": {
         "type": "string",
         "enum": [
@@ -14100,6 +14651,91 @@
           "profile"
         ],
         "title": "RulesStrategy"
+      },
+      "RunOut": {
+        "properties": {
+          "config": {
+            "$ref": "#/components/schemas/LeaderboardConfig"
+          },
+          "until": {
+            "type": "string",
+            "format": "date",
+            "title": "Until",
+            "description": "The run's last day (fixed when it starts)"
+          },
+          "holdout": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Holdout",
+            "description": "The holdout's first day, the same for every symbol"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "stopped",
+              "done",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "skipped": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Skipped",
+            "description": "Symbols that could not be loaded, and why"
+          },
+          "done": {
+            "type": "integer",
+            "title": "Done",
+            "description": "Windows walked, over every family"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/RowOut"
+            },
+            "type": "array",
+            "title": "Rows",
+            "description": "Ranked first, by the median Deflated Sharpe"
+          }
+        },
+        "type": "object",
+        "required": [
+          "config",
+          "until",
+          "holdout",
+          "status",
+          "error",
+          "skipped",
+          "done",
+          "total",
+          "rows"
+        ],
+        "title": "RunOut"
       },
       "RunResponse": {
         "properties": {
@@ -14325,6 +14961,45 @@
         ],
         "title": "Samples",
         "description": "The end values of every world, x and y world by world."
+      },
+      "SaveOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "row": {
+            "$ref": "#/components/schemas/RowOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "row"
+        ],
+        "title": "SaveOut"
+      },
+      "SaveRequest": {
+        "properties": {
+          "family": {
+            "type": "string",
+            "title": "Family"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "long",
+              "both"
+            ],
+            "title": "Side"
+          }
+        },
+        "type": "object",
+        "required": [
+          "family",
+          "side"
+        ],
+        "title": "SaveRequest"
       },
       "SavedResearch": {
         "properties": {
@@ -16368,7 +17043,7 @@
           },
           "windows": {
             "items": {
-              "$ref": "#/components/schemas/WindowOut"
+              "$ref": "#/components/schemas/app__api__scenario__WindowOut"
             },
             "type": "array",
             "title": "Windows"
@@ -16780,7 +17455,7 @@
           },
           "axes": {
             "items": {
-              "$ref": "#/components/schemas/AxisOut"
+              "$ref": "#/components/schemas/app__api__evaluate__AxisOut"
             },
             "type": "array",
             "title": "Axes"
@@ -17001,6 +17676,135 @@
         ],
         "title": "SymbolInfo",
         "description": "One tradable or reference instrument."
+      },
+      "SymbolOut": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note",
+            "description": "Why it has no result (too short)"
+          },
+          "first": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First",
+            "description": "Its first out-of-sample bar"
+          },
+          "last": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last"
+          },
+          "strategy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Metrics"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The out-of-sample windows stitched"
+          },
+          "buy_and_hold": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Metrics"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Over the same bars"
+          },
+          "beat": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Beat",
+            "description": "Its net annual return above buy-and-hold's"
+          },
+          "returns": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Moments"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its out-of-sample bar returns' Sharpe and shape (for the DSR)"
+          },
+          "bars_per_year": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bars Per Year"
+          },
+          "deflated_sharpe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deflated Sharpe"
+          },
+          "trials": {
+            "type": "integer",
+            "title": "Trials",
+            "description": "Configurations of the profile's families on it",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "note",
+          "first",
+          "last",
+          "strategy",
+          "buy_and_hold",
+          "beat"
+        ],
+        "title": "SymbolOut"
       },
       "SymbolRow": {
         "properties": {
@@ -19195,7 +19999,7 @@
           },
           "axes": {
             "items": {
-              "$ref": "#/components/schemas/AxisOut"
+              "$ref": "#/components/schemas/app__api__evaluate__AxisOut"
             },
             "type": "array",
             "title": "Axes"
@@ -19608,54 +20412,6 @@
           "buy_and_hold"
         ],
         "title": "Window"
-      },
-      "WindowOut": {
-        "properties": {
-          "start": {
-            "type": "string",
-            "format": "date",
-            "title": "Start"
-          },
-          "x_wealth": {
-            "type": "number",
-            "title": "X Wealth"
-          },
-          "y_wealth": {
-            "type": "number",
-            "title": "Y Wealth"
-          },
-          "x_xirr": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "X Xirr"
-          },
-          "y_xirr": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Y Xirr"
-          }
-        },
-        "type": "object",
-        "required": [
-          "start",
-          "x_wealth",
-          "y_wealth",
-          "x_xirr",
-          "y_xirr"
-        ],
-        "title": "WindowOut"
       },
       "WithdrawManyResponse": {
         "properties": {
@@ -20450,6 +21206,156 @@
           "trades"
         ],
         "title": "YearRow"
+      },
+      "app__api__evaluate__AxisOut": {
+        "properties": {
+          "what": {
+            "type": "string",
+            "title": "What"
+          },
+          "path": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Path"
+          },
+          "base": {
+            "type": "number",
+            "title": "Base"
+          },
+          "integer": {
+            "type": "boolean",
+            "title": "Integer"
+          },
+          "values": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Values"
+          }
+        },
+        "type": "object",
+        "required": [
+          "what",
+          "path",
+          "base",
+          "integer",
+          "values"
+        ],
+        "title": "AxisOut"
+      },
+      "app__api__leaderboard__AxisOut": {
+        "properties": {
+          "what": {
+            "type": "string",
+            "title": "What"
+          },
+          "values": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Values"
+          }
+        },
+        "type": "object",
+        "required": [
+          "what",
+          "values"
+        ],
+        "title": "AxisOut"
+      },
+      "app__api__leaderboard__WindowOut": {
+        "properties": {
+          "first": {
+            "type": "string",
+            "format": "date",
+            "title": "First"
+          },
+          "last": {
+            "type": "string",
+            "format": "date",
+            "title": "Last"
+          },
+          "values": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Values",
+            "description": "The point chosen, one value an axis"
+          },
+          "symbols": {
+            "type": "integer",
+            "title": "Symbols",
+            "description": "Symbols that took part in the choice"
+          }
+        },
+        "type": "object",
+        "required": [
+          "first",
+          "last",
+          "values",
+          "symbols"
+        ],
+        "title": "WindowOut"
+      },
+      "app__api__scenario__WindowOut": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "x_wealth": {
+            "type": "number",
+            "title": "X Wealth"
+          },
+          "y_wealth": {
+            "type": "number",
+            "title": "Y Wealth"
+          },
+          "x_xirr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X Xirr"
+          },
+          "y_xirr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Y Xirr"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "x_wealth",
+          "y_wealth",
+          "x_xirr",
+          "y_xirr"
+        ],
+        "title": "WindowOut"
       }
     }
   }

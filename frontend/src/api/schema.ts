@@ -1392,6 +1392,87 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/leaderboard/{profile}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Board
+         * @description The profile's families, its defaults, its last run (ranked) and its saved models.
+         */
+        get: operations["get_board_api_leaderboard__profile__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/leaderboard/{profile}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Run
+         * @description Start the profile's run in the background, or resume the last one if it did not finish
+         *     with the same choices (its last day and holdout kept).
+         */
+        post: operations["start_run_api_leaderboard__profile__run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/leaderboard/{profile}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop Run
+         * @description Stop after the window being walked; Run with the same choices resumes.
+         */
+        post: operations["stop_run_api_leaderboard__profile__stop_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/leaderboard/{profile}/save": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save Model
+         * @description Run the row's model on the holdout (if not yet), then save it as "<Profile> — vN".
+         */
+        post: operations["save_model_api_leaderboard__profile__save_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/planner/simulate": {
         parameters: {
             query?: never;
@@ -1673,19 +1754,6 @@ export interface components {
             max: number;
             /** Step */
             step: number;
-        };
-        /** AxisOut */
-        AxisOut: {
-            /** What */
-            what: string;
-            /** Path */
-            path: (string | number)[];
-            /** Base */
-            base: number;
-            /** Integer */
-            integer: boolean;
-            /** Values */
-            values: number[];
         };
         /** BacktestRequest */
         BacktestRequest: {
@@ -2601,6 +2669,19 @@ export interface components {
             text: string;
             usage: components["schemas"]["Usage"];
         };
+        /** FamilyOut */
+        FamilyOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Axes */
+            axes: components["schemas"]["app__api__leaderboard__AxisOut"][];
+            /** Points */
+            points: number;
+        };
         /** FanYear */
         FanYear: {
             /** Year */
@@ -2837,6 +2918,15 @@ export interface components {
             /** Providers */
             providers: components["schemas"]["ProviderStatus"][];
         };
+        /** HeldOut */
+        HeldOut: {
+            /** Symbol */
+            symbol: string;
+            strategy: components["schemas"]["Metrics"];
+            buy_and_hold: components["schemas"]["Metrics"];
+            /** Beat */
+            beat: boolean;
+        };
         /** Hindsight */
         Hindsight: {
             /** Net Profit */
@@ -2883,6 +2973,24 @@ export interface components {
              * @description About how many independent terms it holds
              */
             effective: number;
+        };
+        /** HoldoutOut */
+        HoldoutOut: {
+            /**
+             * First
+             * Format: date
+             */
+            first: string;
+            /** Symbols */
+            symbols: components["schemas"]["HeldOut"][];
+            /** Beat */
+            beat: number;
+            /** Trades */
+            trades: number;
+            /** Median Return */
+            median_return: number | null;
+            /** Median Hold Return */
+            median_hold_return: number | null;
         };
         /**
          * HomeIn
@@ -3873,6 +3981,29 @@ export interface components {
              */
             step_months: number;
         };
+        /** LeaderboardConfig */
+        LeaderboardConfig: {
+            /** Symbols */
+            symbols: string[];
+            settings: components["schemas"]["BacktestSettings"];
+            /** In Sample Years */
+            in_sample_years: number;
+            /** Out Of Sample Years */
+            out_of_sample_years: number;
+        };
+        /** LeaderboardOut */
+        LeaderboardOut: {
+            profile: components["schemas"]["ProfileId"];
+            /** Families */
+            families: components["schemas"]["FamilyOut"][];
+            defaults: components["schemas"]["LeaderboardConfig"];
+            run: components["schemas"]["RunOut"] | null;
+            /**
+             * Saved
+             * @description The profile's saved models, newest first
+             */
+            saved: string[];
+        };
         /** LearnIndex */
         LearnIndex: {
             /**
@@ -4320,6 +4451,17 @@ export interface components {
             id: "claude-opus-5-5" | "claude-sonnet-5-5" | "claude-haiku-5-5";
             /** Label */
             label: string;
+        };
+        /** Moments */
+        Moments: {
+            /** Sharpe */
+            sharpe: number;
+            /** Skew */
+            skew: number;
+            /** Kurtosis */
+            kurtosis: number;
+            /** Count */
+            count: number;
         };
         /** MonthRow */
         MonthRow: {
@@ -5846,6 +5988,55 @@ export interface components {
             /** Exceedances */
             exceedances: number;
         };
+        /** RowOut */
+        RowOut: {
+            /** Family */
+            family: string;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "long" | "both";
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Axes */
+            axes: string[];
+            /**
+             * Values
+             * @description The last window's point: the model's numbers
+             */
+            values: number[] | null;
+            /** Windows */
+            windows: components["schemas"]["app__api__leaderboard__WindowOut"][];
+            /** Symbols */
+            symbols: components["schemas"]["SymbolOut"][];
+            /** Median Dsr */
+            median_dsr?: number | null;
+            /** Median Sharpe */
+            median_sharpe: number | null;
+            /** Beat */
+            beat: number;
+            /**
+             * Scored
+             * @description Symbols with an out-of-sample result
+             */
+            scored: number;
+            /** Trades */
+            trades: number;
+            /** Worst Drawdown */
+            worst_drawdown: number | null;
+            /** Median Return */
+            median_return: number | null;
+            /** Median Hold Return */
+            median_hold_return: number | null;
+            /** Note */
+            note?: string | null;
+            holdout?: components["schemas"]["HoldoutOut"] | null;
+            /** Rank */
+            rank?: number | null;
+        };
         /**
          * Rule
          * @enum {string}
@@ -5903,6 +6094,47 @@ export interface components {
              * @description Gate both sides' entries
              */
             filters?: components["schemas"]["Condition"][][];
+        };
+        /** RunOut */
+        RunOut: {
+            config: components["schemas"]["LeaderboardConfig"];
+            /**
+             * Until
+             * Format: date
+             * @description The run's last day (fixed when it starts)
+             */
+            until: string;
+            /**
+             * Holdout
+             * @description The holdout's first day, the same for every symbol
+             */
+            holdout: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "stopped" | "done" | "failed";
+            /** Error */
+            error: string | null;
+            /**
+             * Skipped
+             * @description Symbols that could not be loaded, and why
+             */
+            skipped: {
+                [key: string]: string;
+            };
+            /**
+             * Done
+             * @description Windows walked, over every family
+             */
+            done: number;
+            /** Total */
+            total: number;
+            /**
+             * Rows
+             * @description Ranked first, by the median Deflated Sharpe
+             */
+            rows: components["schemas"]["RowOut"][];
         };
         /** RunResponse */
         RunResponse: {
@@ -6000,6 +6232,22 @@ export interface components {
             x_xirr_real: number[];
             /** Y Xirr Real */
             y_xirr_real: number[];
+        };
+        /** SaveOut */
+        SaveOut: {
+            /** Name */
+            name: string;
+            row: components["schemas"]["RowOut"];
+        };
+        /** SaveRequest */
+        SaveRequest: {
+            /** Family */
+            family: string;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "long" | "both";
         };
         /** SavedResearch */
         SavedResearch: {
@@ -6916,7 +7164,7 @@ export interface components {
             /** After */
             after: string | null;
             /** Windows */
-            windows: components["schemas"]["WindowOut"][];
+            windows: components["schemas"]["app__api__scenario__WindowOut"][];
             win_map: components["schemas"]["WinMap"];
             /** Warnings */
             warnings: string[];
@@ -7073,7 +7321,7 @@ export interface components {
              */
             metric: "sharpe" | "cagr" | "calmar" | "net_profit";
             /** Axes */
-            axes: components["schemas"]["AxisOut"][];
+            axes: components["schemas"]["app__api__evaluate__AxisOut"][];
             /**
              * Cells
              * @description The first axis's values outer, the second's inner
@@ -7185,6 +7433,44 @@ export interface components {
              * @default false
              */
             has_seconds: boolean;
+        };
+        /** SymbolOut */
+        SymbolOut: {
+            /** Symbol */
+            symbol: string;
+            /**
+             * Note
+             * @description Why it has no result (too short)
+             */
+            note: string | null;
+            /**
+             * First
+             * @description Its first out-of-sample bar
+             */
+            first: string | null;
+            /** Last */
+            last: string | null;
+            /** @description The out-of-sample windows stitched */
+            strategy: components["schemas"]["Metrics"] | null;
+            /** @description Over the same bars */
+            buy_and_hold: components["schemas"]["Metrics"] | null;
+            /**
+             * Beat
+             * @description Its net annual return above buy-and-hold's
+             */
+            beat: boolean | null;
+            /** @description Its out-of-sample bar returns' Sharpe and shape (for the DSR) */
+            returns?: components["schemas"]["Moments"] | null;
+            /** Bars Per Year */
+            bars_per_year?: number | null;
+            /** Deflated Sharpe */
+            deflated_sharpe?: number | null;
+            /**
+             * Trials
+             * @description Configurations of the profile's families on it
+             * @default 0
+             */
+            trials: number;
         };
         /** SymbolRow */
         SymbolRow: {
@@ -8123,7 +8409,7 @@ export interface components {
             /** Anchored */
             anchored: boolean;
             /** Axes */
-            axes: components["schemas"]["AxisOut"][];
+            axes: components["schemas"]["app__api__evaluate__AxisOut"][];
             /**
              * Points
              * @description Points tried in each window
@@ -8276,22 +8562,6 @@ export interface components {
             out_of_sample: components["schemas"]["Metrics"] | null;
             /** @description Over its out-of-sample bars, from the capital */
             buy_and_hold: components["schemas"]["Metrics"];
-        };
-        /** WindowOut */
-        WindowOut: {
-            /**
-             * Start
-             * Format: date
-             */
-            start: string;
-            /** X Wealth */
-            x_wealth: number;
-            /** Y Wealth */
-            y_wealth: number;
-            /** X Xirr */
-            x_xirr: number | null;
-            /** Y Xirr */
-            y_xirr: number | null;
         };
         /** WithdrawManyResponse */
         WithdrawManyResponse: {
@@ -8657,6 +8927,65 @@ export interface components {
              * @description Entered in the year
              */
             trades: number;
+        };
+        /** AxisOut */
+        app__api__evaluate__AxisOut: {
+            /** What */
+            what: string;
+            /** Path */
+            path: (string | number)[];
+            /** Base */
+            base: number;
+            /** Integer */
+            integer: boolean;
+            /** Values */
+            values: number[];
+        };
+        /** AxisOut */
+        app__api__leaderboard__AxisOut: {
+            /** What */
+            what: string;
+            /** Values */
+            values: number[];
+        };
+        /** WindowOut */
+        app__api__leaderboard__WindowOut: {
+            /**
+             * First
+             * Format: date
+             */
+            first: string;
+            /**
+             * Last
+             * Format: date
+             */
+            last: string;
+            /**
+             * Values
+             * @description The point chosen, one value an axis
+             */
+            values: number[];
+            /**
+             * Symbols
+             * @description Symbols that took part in the choice
+             */
+            symbols: number;
+        };
+        /** WindowOut */
+        app__api__scenario__WindowOut: {
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /** X Wealth */
+            x_wealth: number;
+            /** Y Wealth */
+            y_wealth: number;
+            /** X Xirr */
+            x_xirr: number | null;
+            /** Y Xirr */
+            y_xirr: number | null;
         };
     };
     responses: never;
@@ -11366,6 +11695,157 @@ export interface operations {
             };
             /** @description No session with this id (problem+json) */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_board_api_leaderboard__profile__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile: components["schemas"]["ProfileId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaderboardOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_run_api_leaderboard__profile__run_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile: components["schemas"]["ProfileId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeaderboardConfig"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunOut"];
+                };
+            };
+            /** @description A leaderboard is running */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stop_run_api_leaderboard__profile__stop_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile: components["schemas"]["ProfileId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_model_api_leaderboard__profile__save_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile: components["schemas"]["ProfileId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaveOut"];
+                };
+            };
+            /** @description No such row (problem+json) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A leaderboard is running */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

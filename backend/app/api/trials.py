@@ -52,6 +52,15 @@ def record(
     return Trials(len(values), statistics.pvariance(values) if len(values) > 1 else 0.0)
 
 
+def counted(store: DocumentStore, structure: str, symbol: str) -> Trials:
+    """The trials of ``structure`` on ``symbol`` so far (none: 0)."""
+    found = store.get(hashlib.sha1(f"{structure}|{symbol}".encode()).hexdigest())  # noqa: S324
+    values = [
+        float(v) for v in cast("dict[str, Any]", (found or (0, {}))[1].get("trials") or {}).values()
+    ]
+    return Trials(len(values), statistics.pvariance(values) if len(values) > 1 else 0.0)
+
+
 def params_of(strategy: Strategy, files: PythonStrategies) -> tuple[ParamSpec, ...]:
     """A Python file's parameters (a rules strategy has none)."""
     return files.load(strategy.module).params if isinstance(strategy, PythonStrategy) else ()
