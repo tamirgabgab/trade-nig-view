@@ -73,8 +73,10 @@ def trade(
     start: int,
     *,
     hindsight: bool = False,
+    stops: FloatArray | None = None,
 ) -> Traded:
-    """``strategy``'s ``signals`` traded on ``frame`` from bar ``start``."""
+    """``strategy``'s ``signals`` traded on ``frame`` from bar ``start`` (``stops``: an entry's own
+    stop %, by the bar it fills at: B6's practice)."""
     exits, sizing = strategy.exits, strategy.sizing
     market = build_market(frame, interval, profile, info, exits.atr_length, start, sizing)
     max_trades = strategy.max_trades or profile.default_max_trades
@@ -88,6 +90,7 @@ def trade(
         fills=fills_of(strategy),
         hindsight=hindsight,
         sizing=sizing,
+        stops=stops,
     )
     years = _years(frame, start)
     metrics = compute(

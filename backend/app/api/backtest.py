@@ -18,8 +18,8 @@ from pydantic import BaseModel, Field
 
 from app.api import trials as tr
 from app.api.deps import get_bar_service, get_python_strategies, get_trials
-from app.api.strategies import Evaluated, SignalsRequest, Times, bar_times, evaluate
-from app.backtest.engine import Settings
+from app.api.strategies import Evaluated, SignalsRequest, Times, bar_index, bar_times, evaluate
+from app.backtest.engine import Settings, Trade
 from app.backtest.metrics import Metrics, TradeStats, trade_stats
 from app.backtest.profiles import TraderProfile
 from app.backtest.python_loader import PythonStrategies
@@ -74,6 +74,11 @@ class BacktestSettings(BaseModel):
 class BacktestRequest(SignalsRequest):
     start: date | None = Field(default=None, description="First bar traded (inclusive)")
     settings: BacktestSettings = Field(default_factory=BacktestSettings)
+    cursor: str | int | None = Field(
+        default=None,
+        description="Replay (B6): the last bar shown, as /api/bars gives times: the run as if the "
+        "data ended there (not counted among the trials)",
+    )
 
 
 class TradeOut(BaseModel):
@@ -160,6 +165,27 @@ def engine_settings(s: BacktestSettings, profile: TraderProfile) -> Settings:
     )
 
 
+def trades_out(trades: list[Trade], times: Times) -> list[TradeOut]:
+    """The engine's trades as the API gives them (``times``: every bar's, as /api/bars)."""
+    return [
+        TradeOut(
+            side="long" if t.side == 1 else "short",
+            entry_time=times[t.entry_index],
+            entry_price=t.entry_price,
+            exit_time=times[t.exit_index],
+            exit_price=t.exit_price,
+            reason=t.reason,
+            bars=t.bars,
+            pnl=t.pnl,
+            ret=t.ret,
+            r_multiple=t.r_multiple,
+            mae=t.mae,
+            mfe=t.mfe,
+        )
+        for t in trades
+    ]
+
+
 @dataclass(frozen=True, slots=True, eq=False)
 class Ran:
     """A strategy run on one symbol, and buy-and-hold over the same bars."""
@@ -201,13 +227,17 @@ def backtest(
 ) -> BacktestResponse:
     """The run, counted among the trials of its rules on the symbol (B4)."""
     ev = evaluate(body, service, files)
-    frame, strategy, profile = ev.bars.frame, body.strategy, ev.profile
+    frame, strategy, profile, signals = ev.bars.frame, body.strategy, ev.profile, ev.signals
+    if body.cursor is not None:  # the bars after the cursor are not known yet
+        n = bar_index(frame.time, body.cursor) + 1
+        frame, signals = frame.take(slice(0, n)), signals.head(n)
     start = start_of(frame, ev.interval, body.start)
     settings = engine_settings(body.settings, profile)
-    args = (frame, ev.interval, profile, ev.bars.symbol, ev.signals, strategy, settings, start)
+    args = (frame, ev.interval, profile, ev.bars.symbol, signals, strategy, settings, start)
     main = trade(*args)
-    python = tr.params_of(strategy, files)
-    tr.record_run(trials, strategy, ev.bars.symbol.symbol, ev.interval, main.metrics, python)
+    if body.cursor is None:  # a replay's view is the same configuration, partly
+        python = tr.params_of(strategy, files)
+        tr.record_run(trials, strategy, ev.bars.symbol.symbol, ev.interval, main.metrics, python)
     top = trade(*args, hindsight=True).metrics
     result = main.result
     hold_equity, hold_metrics = hold(frame, start, settings, ev.bars.symbol)
@@ -246,23 +276,7 @@ def backtest(
         months=by_month(
             bar_days(frame, ev.interval)[start:], result.equity, hold_equity, settings.capital
         ),
-        trades=[
-            TradeOut(
-                side="long" if t.side == 1 else "short",
-                entry_time=times[t.entry_index],
-                entry_price=t.entry_price,
-                exit_time=times[t.exit_index],
-                exit_price=t.exit_price,
-                reason=t.reason,
-                bars=t.bars,
-                pnl=t.pnl,
-                ret=t.ret,
-                r_multiple=t.r_multiple,
-                mae=t.mae,
-                mfe=t.mfe,
-            )
-            for t in result.trades
-        ],
+        trades=trades_out(result.trades, times),
         time=times[start:],
         equity=result.equity.tolist(),
         buy_and_hold_equity=hold_equity.tolist(),

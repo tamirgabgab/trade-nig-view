@@ -80,3 +80,7 @@ def get_ideas(request: Request) -> DocumentStore:
 
 def get_trials(request: Request) -> DocumentStore:
     return cast("DocumentStore", request.app.state.trials)
+
+
+def get_practice(request: Request) -> DocumentStore:
+    return cast("DocumentStore", request.app.state.practice)

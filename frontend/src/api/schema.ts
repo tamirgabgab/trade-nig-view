@@ -1331,6 +1331,67 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/practice/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Practice Run
+         * @description The practice so far (``compare``: against the strategy and buy-and-hold).
+         */
+        post: operations["practice_run_api_practice_run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/practice/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Sessions
+         * @description The kept sessions, newest first.
+         */
+        get: operations["list_sessions_api_practice_sessions_get"];
+        put?: never;
+        /**
+         * Save Session
+         * @description End a practice: compare it, and keep it.
+         */
+        post: operations["save_session_api_practice_sessions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/practice/sessions/{session_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Session */
+        delete: operations["delete_session_api_practice_sessions__session_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/planner/simulate": {
         parameters: {
             query?: never;
@@ -1645,6 +1706,11 @@ export interface components {
              */
             start?: string | null;
             settings?: components["schemas"]["BacktestSettings"];
+            /**
+             * Cursor
+             * @description Replay (B6): the last bar shown, as /api/bars gives times: the run as if the data ended there (not counted among the trials)
+             */
+            cursor?: string | number | null;
         };
         /** BacktestResponse */
         BacktestResponse: {
@@ -4471,6 +4537,24 @@ export interface components {
             /** Sortino */
             sortino: number | null;
         };
+        /** Order */
+        Order: {
+            /**
+             * Time
+             * @description The bar it was placed on (as /api/bars): it fills at the next
+             */
+            time: string | number;
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "buy" | "sell" | "close";
+            /**
+             * Stop Pct
+             * @description % from the fill
+             */
+            stop_pct?: number | null;
+        };
         /** Outcome */
         Outcome: {
             strategy: components["schemas"]["Metrics"];
@@ -4816,6 +4900,62 @@ export interface components {
             equity: number[];
             /** Buy And Hold Equity */
             buy_and_hold_equity: number[];
+        };
+        /** PracticeRequest */
+        PracticeRequest: {
+            /** Symbol */
+            symbol: string;
+            /**
+             * Strategy
+             * @description The tab's: its profile and size; compared at the end
+             */
+            strategy: components["schemas"]["RulesStrategy"] | components["schemas"]["PythonStrategy"];
+            interval?: components["schemas"]["Interval"] | null;
+            settings?: components["schemas"]["BacktestSettings"];
+            /**
+             * Start
+             * @description The practice's first bar
+             */
+            start: string | number;
+            /**
+             * Cursor
+             * @description The last bar shown
+             */
+            cursor: string | number;
+            /** Orders */
+            orders?: components["schemas"]["Order"][];
+            /**
+             * Compare
+             * @description The strategy and buy-and-hold too
+             * @default false
+             */
+            compare: boolean;
+        };
+        /** PracticeResult */
+        PracticeResult: {
+            /** Symbol */
+            symbol: string;
+            interval: components["schemas"]["Interval"];
+            /** Bars */
+            bars: number;
+            you: components["schemas"]["Metrics"];
+            /**
+             * Trades
+             * @description Yours; one still open closes at the cursor
+             */
+            trades: components["schemas"]["TradeOut"][];
+            /** Open At End */
+            open_at_end: boolean;
+            /** Time */
+            time: string[] | number[];
+            /** Equity */
+            equity: number[];
+            strategy?: components["schemas"]["Metrics"] | null;
+            /** Strategy Equity */
+            strategy_equity?: number[] | null;
+            buy_and_hold?: components["schemas"]["Metrics"] | null;
+            /** Buy And Hold Equity */
+            buy_and_hold_equity?: number[] | null;
         };
         /**
          * PreviewOut
@@ -5447,6 +5587,11 @@ export interface components {
              */
             start?: string | null;
             settings?: components["schemas"]["BacktestSettings"];
+            /**
+             * Cursor
+             * @description Replay (B6): the last bar shown, as /api/bars gives times: the run as if the data ended there (not counted among the trials)
+             */
+            cursor?: string | number | null;
             /**
              * Symbols
              * @description The watchlist open in the app: run there too, from cached bars only
@@ -6171,6 +6316,27 @@ export interface components {
              */
             more_on_scroll: boolean;
         };
+        /** Session */
+        Session: {
+            request: components["schemas"]["PracticeRequest"];
+            /** Saved At */
+            saved_at: string;
+            you: components["schemas"]["Metrics"];
+            strategy: components["schemas"]["Metrics"];
+            buy_and_hold: components["schemas"]["Metrics"];
+            /** First */
+            first: string | number;
+            /** Last */
+            last: string | number;
+        };
+        /** SessionOut */
+        SessionOut: {
+            /** Id */
+            id: string;
+            /** Revision */
+            revision: number;
+            session: components["schemas"]["Session"];
+        };
         /**
          * ShuffleDefinition
          * @description A copy of a market symbol's daily bars in ``[start, end]`` with its blocks of
@@ -6854,6 +7020,11 @@ export interface components {
              */
             start?: string | null;
             settings?: components["schemas"]["BacktestSettings"];
+            /**
+             * Cursor
+             * @description Replay (B6): the last bar shown, as /api/bars gives times: the run as if the data ended there (not counted among the trials)
+             */
+            cursor?: string | number | null;
             /** Axes */
             axes: components["schemas"]["Axis"][];
             /**
@@ -7890,6 +8061,11 @@ export interface components {
              */
             start?: string | null;
             settings?: components["schemas"]["BacktestSettings"];
+            /**
+             * Cursor
+             * @description Replay (B6): the last bar shown, as /api/bars gives times: the run as if the data ended there (not counted among the trials)
+             */
+            cursor?: string | number | null;
             /**
              * Axes
              * @description Empty: the first two numbers (not the trade cap) moved by -50 % to +50 %
@@ -11059,6 +11235,131 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ScreenResponse"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    practice_run_api_practice_run_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PracticeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_sessions_api_practice_sessions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"][];
+                };
+            };
+        };
+    };
+    save_session_api_practice_sessions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PracticeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_session_api_practice_sessions__session_id__delete: {
+        parameters: {
+            query: {
+                /** @description Revision the client last read */
+                revision: number;
+            };
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No session with this id (problem+json) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

@@ -238,8 +238,12 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
     fills: Fills | None = None,
     hindsight: bool = False,
     sizing: Sizing | None = None,
+    stops: FloatArray | None = None,
 ) -> Run:
-    """Trade ``signals`` on ``market`` from bar ``start`` (the signals cover all bars)."""
+    """Trade ``signals`` on ``market`` from bar ``start`` (the signals cover all bars).
+
+    ``stops`` (B6's practice): the stop, % of the fill, of an entry filled at each bar; where NaN
+    (or without it), the exits' stop."""
     size = sizing or Sizing()
     when = fills or Fills()
     at_open, at_close = when.only(signals, "open"), when.only(signals, "close")
@@ -338,7 +342,8 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
         nonlocal cash, pos
         price = fill(t, side, price)
         atr = float(market.atr[t - 1]) if t > 0 else math.nan
-        stop = _distance(exits.stop, price, atr)
+        own = math.nan if stops is None else float(stops[t])
+        stop = price * own / 100 if own > 0 else _distance(exits.stop, price, atr)
         target = _distance(exits.target, price, atr)
         trail = _distance(exits.trailing, price, atr)
         units = units_for(t, side, price, stop)

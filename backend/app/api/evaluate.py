@@ -195,11 +195,6 @@ def _points(
     return out
 
 
-def _cut(s: Signals, n: int) -> Signals:
-    """The signals of the first ``n`` bars (each one uses those bars only)."""
-    return Signals(s.long_entry[:n], s.long_exit[:n], s.short_entry[:n], s.short_exit[:n])
-
-
 def _point_text(axes: Sequence[AxisOut], values: Sequence[float]) -> str:
     parts = [f"{a.what} {v:g} (was {a.base:g})" for a, v in zip(axes, values, strict=True)]
     return "; ".join(parts) or "the strategy as it is"
@@ -521,7 +516,7 @@ def walk_forward(  # noqa: PLR0915 - the windows in order: choose in sample, tra
         for p, s in points:
             try:
                 t = trade(
-                    inside, interval, profile, info, _cut(s, begin), p.strategy, settings, first
+                    inside, interval, profile, info, s.head(begin), p.strategy, settings, first
                 )
             except (ChartLabError, ValueError):
                 continue  # this point cannot run on these bars: not tried here
@@ -542,7 +537,7 @@ def walk_forward(  # noqa: PLR0915 - the windows in order: choose in sample, tra
                     interval,
                     profile,
                     info,
-                    _cut(signals, end),
+                    signals.head(end),
                     chosen.strategy,
                     replace(settings, capital=equity),
                     begin,

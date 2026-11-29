@@ -93,6 +93,7 @@ def cases(draw: st.DrawFn) -> dict[str, object]:
         "fills": Fills(draw(FILLS), draw(FILLS), draw(FILLS), draw(FILLS)),
         "hindsight": draw(st.booleans()),
         "sizing": sizing,
+        "stops": draw(st.one_of(st.none(), st.just(per_bar(0.5, 12)))),  # a stop for each entry
     }
 
 

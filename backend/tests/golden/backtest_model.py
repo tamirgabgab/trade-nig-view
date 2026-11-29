@@ -56,6 +56,7 @@ def golden_run(  # noqa: PLR0912, PLR0915 - a model is one long, plain loop
     fills: Fills | None = None,
     hindsight: bool = False,
     sizing: Sizing | None = None,
+    stops: Any = None,  # a stop % of the fill for an entry filled at each bar (NaN: the exits')
 ) -> dict[str, Any]:
     mode = fills or Fills()
     sz = sizing or Sizing()
@@ -136,11 +137,13 @@ def golden_run(  # noqa: PLR0912, PLR0915 - a model is one long, plain loop
         finished[p["side"]].append((math.log(max(1.0 + r, 1e-12)), nbars))
         st["pos"] = None
 
-    def enter(t: int, side: int, price: float, at_close: bool = False) -> None:
+    def enter(t: int, side: int, price: float, at_close: bool = False) -> None:  # noqa: PLR0912
         before = st["cash"]
         price = slipped(t, side, price)
         atr = market.atr[t - 1] if t >= 1 else math.nan
         ds = _level_distance(exits.stop, price, atr)
+        if stops is not None and stops[t] > 0:  # this entry's own stop
+            ds = price * stops[t] / 100
         dt = _level_distance(exits.target, price, atr)
         dtr = _level_distance(exits.trailing, price, atr)
         # The money the size puts in (NaN: it cannot be computed), never more than the equity.

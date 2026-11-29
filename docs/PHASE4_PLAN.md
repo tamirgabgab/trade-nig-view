@@ -330,6 +330,24 @@ closes from the exchange calendar (B3), which removes B1's guess at the next ope
 10. Fixed-risk sizing without a stop is refused when the strategy is saved.
 11. Cash not invested earns nothing.
 
+## The user's answers before B6 (2026-11-29)
+1. Learn pages: Backtesting honestly and Position sizing, and one page for each of the four profiles (Day, Swing,
+   Position, Long-term).
+2. The pages use the labs that exist (no new widget kinds).
+3. A backtest replays through the existing Bar Replay: an open trade shows from its entry and grows with the cursor,
+   and the results panel shows only what is known at the cursor (the equity, the drawdowns, the closed trades, the
+   months and the metrics so far).
+4. Practice mode: Buy, Sell and Close buttons and a stop in the replay bar; an order fills at the next bar's open, as
+   the backtester's, with the tab's capital, costs and sizing; a Practice tab compares the user with the strategy and
+   with buy-and-hold over the same bars.
+5. Practice sessions are saved, in a list of their own (the bridge to Phase 5's paper agent).
+6. Long and short, one position at a time, a stop optional.
+7. The size as in the tab.
+8. The strategy's signals and trades stay hidden until the practice ends.
+9. A stop for each order (the engine and the golden model learn a stop set at the entry).
+10. The comparison runs from the practice's first bar to the cursor; a position still open closes at the last close.
+11. A practice session is not counted among the trials (the user's own decisions, not a configuration of rules).
+
 ## The user's answers before B5 (2026-11-29)
 1. A Watchlist section in the Strategy tab (under Evaluate); its results as new tabs of the results panel.
 2. The symbols are the watchlist open in the app.
