@@ -26,7 +26,9 @@ from __future__ import annotations
 
 import time
 from collections.abc import Callable, Iterator
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
+from itertools import repeat
 from typing import Any
 from urllib.parse import quote
 
@@ -36,7 +38,7 @@ import numpy as np
 from app.data.providers.base import ProviderError, RateLimitedError
 from app.data.ratelimit import TokenBucket, retry_with_backoff
 from app.data.resample import aggregate
-from app.data.seconds import Trades, bars_from_trades
+from app.data.seconds import Partial, Trades, flags, merge, partial
 from app.data.sessions import local_wall_seconds
 from app.data.trading_calendar import calendar_for, nyse_hours
 from app.models.bars import SECONDS_PER_DAY, BarFrame, IntArray, Interval, date_to_ts
@@ -48,6 +50,11 @@ HISTORY_START = date(2016, 1, 1)
 SIP_DELAY_S = 16 * 60
 """The free plan's 15 minutes, plus a minute against clock skew."""
 PAGE_LIMIT = 10_000
+SLICE_S = 5 * 60
+"""Trades are asked in slices of this many seconds, each paged on its own, ``PARALLEL`` at once:
+a busy symbol's half hour is several pages, and the token bucket (the free plan's 200 calls a
+minute) lets a burst of ten through."""
+PARALLEL = 4
 EXTENDED_OPEN_S, EXTENDED_CLOSE_S = 4 * 3600, 20 * 3600
 """The extended hours, New York wall clock: 04:00 to 20:00."""
 TIMEFRAMES: dict[Interval, tuple[str, int]] = {
@@ -233,24 +240,36 @@ class AlpacaProvider:
         """1s bars built from the SIP trades of ``start..end`` (UTC epoch seconds, inclusive):
         regular sessions only, seconds that ended by the cut, split-adjusted.
 
-        Each page is reduced to bars before the next is read (``app.data.seconds``), so a day of
-        trades is never held at once.
+        The range is asked in slices of ``SLICE_S`` seconds, ``PARALLEL`` at once; each page is
+        reduced to bars as it comes (``app.data.seconds``), so the trades are never held at once,
+        and the slices merge in time order.
         """
         cut = self._clock() - SIP_DELAY_S
         first = max(start, date_to_ts(HISTORY_START))
         last = min(end, int(cut) - 1)  # the last whole second before the cut
         if last < first:
             return BarFrame.empty()
+        starts = range(first, last + 1, SLICE_S)
+        ends = [min(s + SLICE_S - 1, last) for s in starts]
+        with ThreadPoolExecutor(max_workers=min(PARALLEL, len(starts))) as pool:
+            slices = list(pool.map(self._slice_partials, repeat(symbol), starts, ends))
+        frame = merge([p for parts in slices for p in parts], 1)
+        frame, _ = regular_hours(frame, 1, cut)
+        return self._split_adjusted(symbol, frame)
+
+    def _slice_partials(self, symbol: SymbolInfo, first: int, last: int) -> list[Partial]:
+        """The pages of trades of ``first..last`` (whole seconds), each reduced to 1s bars."""
         params = {
             "start": _rfc3339(first),
             "end": f"{_rfc3339(last)[:-1]}.999Z",
             "limit": str(PAGE_LIMIT),
             "feed": "sip",
         }
-        pages = self._pages(_path(symbol, "trades"), params)
-        frame = bars_from_trades(Trades.from_rows(p.get("trades") or []) for p in pages)
-        frame, _ = regular_hours(frame, 1, cut)
-        return self._split_adjusted(symbol, frame)
+        out: list[Partial] = []
+        for page in self._pages(_path(symbol, "trades"), params):
+            trades = Trades.from_rows(page.get("trades") or [])
+            out.append(partial(trades, *flags(trades), 1))
+        return out
 
     def _split_adjusted(self, symbol: SymbolInfo, frame: BarFrame) -> BarFrame:
         """Trades come at the prices of their day: divide by the later splits' factor

@@ -567,7 +567,9 @@ approval of an amendment to CLAUDE.md §10 ("no broker APIs or credentials") bef
   paper account
 - [x] A1 (ADR 0042) — 1m/5m/1h bars from SIP since 2016, one source per series (no splice into Yahoo's bars), the newest 15
   minutes as a provisional tail, backfill, a scoreboard against Yahoo
-- [ ] A2 — SIP trades and quotes: bars to the second (1s–30s, on demand by day), the spread
+- [x] A2a (ADR 0052) — bars to the second (1s–30s) from SIP trades, by the trade rules learned from Alpaca's own 1m
+  bars (every regular-hours minute of a blind check day rebuilt exactly)
+- [ ] A2b — SIP quotes: the spread line and Phase 4's spread by time of day
 - [ ] A3 — live: the IEX stream (30 symbols), snapshots for the rest of the watchlist, the SIP catch-up that replaces
   the provisional minutes
 - [x] A4a (ADR 0045) — a data-quality tab (source, depth, freshness of each cached series; the scoreboard against

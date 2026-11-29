@@ -44,9 +44,66 @@ Rule = tuple[bool, bool]
 """(sets the price, counts in the volume) of one condition on one tape."""
 UNSEEN: Rule = (False, True)
 """A condition the rules do not know: kept out of the price, counted in the volume."""
-RULES: dict[tuple[str, str], Rule] = {}
-"""Learned per (tape, condition) by ``app.data.trade_rules`` from Alpaca's 1m bars (A2a).
-Empty until the user's recordings have been read: every condition is then UNSEEN."""
+RULES: dict[tuple[str, str], Rule] = {
+    ("A", " "): (True, True),  # Regular Sale
+    ("A", "4"): (False, True),  # Derivatively Priced
+    ("A", "6"): (False, True),  # Market Center Closing Trade
+    ("A", "7"): (False, True),  # Qualified Contingent Trade
+    ("A", "B"): (False, True),  # Average Price Trade
+    ("A", "C"): (False, True),  # Cash Trade (Same Day Clearing)
+    ("A", "F"): (True, True),  # Inter-market Sweep Order
+    ("A", "I"): (False, True),  # Odd Lot Trade
+    ("A", "M"): (False, False),  # Market Center Official Close
+    ("A", "O"): (False, True),  # Market Center Opening Trade
+    ("A", "Q"): (False, False),  # Market Center Official Open
+    ("A", "T"): (True, True),  # Extended Hours Trade
+    ("A", "V"): (False, True),  # Contingent Trade
+    ("A", "u=canceled"): (False, False),  # cancelled by Alpaca's update flag
+    ("A", "u=corrected"): (False, True),  # the corrected record of a trade
+    ("A", "u=incorrect"): (False, False),  # the record a correction replaced
+    ("B", " "): (True, True),  # Regular Sale
+    ("B", "4"): (False, True),  # Derivatively Priced
+    ("B", "6"): (False, True),  # Market Center Closing Trade
+    ("B", "7"): (False, True),  # Qualified Contingent Trade
+    ("B", "B"): (False, True),  # Average Price Trade
+    ("B", "C"): (False, True),  # Cash Trade (Same Day Clearing)
+    ("B", "F"): (True, True),  # Inter-market Sweep Order
+    ("B", "I"): (False, True),  # Odd Lot Trade
+    ("B", "M"): (False, False),  # Market Center Official Close
+    ("B", "O"): (False, True),  # Market Center Opening Trade
+    ("B", "Q"): (False, False),  # Market Center Official Open
+    ("B", "T"): (True, True),  # Extended Hours Trade
+    ("B", "V"): (False, True),  # Contingent Trade
+    ("B", "X"): (False, True),  # Cross Trade
+    ("B", "Z"): (False, True),  # Sold (Out Of Sequence)
+    ("B", "u=canceled"): (False, False),  # cancelled by Alpaca's update flag
+    ("B", "u=corrected"): (False, True),  # the corrected record of a trade
+    ("B", "u=incorrect"): (False, False),  # the record a correction replaced
+    ("C", "4"): (False, True),  # Derivatively Priced
+    ("C", "6"): (False, True),  # Closing Prints
+    ("C", "7"): (False, True),  # Qualified Contingent Trade
+    ("C", "@"): (True, True),  # Regular Sale
+    ("C", "C"): (False, True),  # Cash Sale
+    ("C", "F"): (True, True),  # Intermarket Sweep
+    ("C", "I"): (False, True),  # Odd Lot Trade
+    ("C", "M"): (False, False),  # Market Center Official Close
+    ("C", "O"): (False, True),  # Opening Prints
+    ("C", "P"): (False, True),  # Prior Reference Price
+    ("C", "Q"): (False, False),  # Market Center Official Open
+    ("C", "T"): (True, True),  # Form T
+    ("C", "U"): (False, True),  # Extended Trading Hours (Sold Out of Sequence)
+    ("C", "V"): (False, True),  # Contingent Trade
+    ("C", "W"): (False, True),  # Average Price Trade
+    ("C", "X"): (False, True),  # Cross Trade
+    ("C", "Z"): (False, True),  # Sold (Out of Sequence)
+    ("C", "u=canceled"): (False, False),  # cancelled by Alpaca's update flag
+    ("C", "u=corrected"): (False, True),  # the corrected record of a trade
+    ("C", "u=incorrect"): (False, False),  # the record a correction replaced
+}
+"""Learned per (tape, condition) by ``app.data.trade_rules`` from Alpaca's 1m bars (ADR 0052):
+fitted on 2026-11-24, 2026-11-25 and the half day's close; every regular-hours minute of 2026-11-23
+(a day the fit never saw) is rebuilt exactly. Tapes A and B follow the CTA's codes, tape C the UTP's
+(Alpaca's names in the comments). A flag the data left undecided has UNSEEN's value."""
 
 
 Combo = tuple[str, tuple[str, ...]]

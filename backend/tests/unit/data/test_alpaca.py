@@ -373,15 +373,23 @@ def trade(
 def seconds_server(
     pages: list[list[dict[str, object]]], raw_volume: float, split_volume: float
 ) -> tuple[Handler, list[httpx2.Request]]:
-    """Trades in ``pages``; the daily bars that give the split factor."""
+    """Trades in ``pages`` (each request gets the pages' trades inside its ``start..end``, page by
+    page); the daily bars that give the split factor."""
     seen: list[httpx2.Request] = []
 
     def handler(request: httpx2.Request) -> httpx2.Response:
         seen.append(request)
         if request.url.path.endswith("/trades"):
+            lo, hi = request.url.params["start"].rstrip("Z"), request.url.params["end"].rstrip("Z")
+            mine = [
+                kept
+                for page in pages
+                if (kept := [t for t in page if lo <= str(t["t"]).rstrip("Z") <= hi])
+            ]
             i = int(request.url.params.get("page_token", "0"))
-            token = str(i + 1) if i + 1 < len(pages) else None
-            return httpx2.Response(200, json={"trades": pages[i], "next_page_token": token})
+            body = mine[i] if mine else []
+            token = str(i + 1) if i + 1 < len(mine) else None
+            return httpx2.Response(200, json={"trades": body, "next_page_token": token})
         volume = raw_volume if request.url.params["adjustment"] == "raw" else split_volume
         day = [bar("2026-11-24T05:00:00", volume=volume)]
         return httpx2.Response(200, json={"bars": day, "next_page_token": None})
@@ -389,15 +397,6 @@ def seconds_server(
     return handler, seen
 
 
-@pytest.fixture
-def at_and_sign(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A regular trade sets the price (the learned table is not in the repository yet)."""
-    from app.data import seconds  # noqa: PLC0415
-
-    monkeypatch.setitem(seconds.RULES, ("C", "@"), (True, True))
-
-
-@pytest.mark.usefixtures("at_and_sign")
 def test_seconds_are_built_from_pages_of_trades() -> None:
     now = utc("2026-11-24T15:30:00")  # cut 15:14
     handler, seen = seconds_server(
@@ -411,12 +410,11 @@ def test_seconds_are_built_from_pages_of_trades() -> None:
     )  # fmt: skip
     p = provider(handler, now=now)
     frame = p.fetch_seconds(AAPL, utc("2026-11-24T14:00:00"), utc("2026-11-24T21:00:00"))
-    trades_request = seen[0]
-    assert trades_request.url.path == "/v2/stocks/AAPL/trades"
-    assert trades_request.url.params["feed"] == "sip"
-    assert (
-        trades_request.url.params["end"] == "2026-11-24T15:13:59.999Z"
-    )  # whole seconds by the cut
+    asked = [r for r in seen if r.url.path == "/v2/stocks/AAPL/trades"]
+    assert {r.url.params["feed"] for r in asked} == {"sip"}
+    # Five-minute slices, asked a few at once, up to the last whole second before the cut.
+    assert len({r.url.params["start"] for r in asked}) == 15  # 14:00 to 15:13:59
+    assert max(r.url.params["end"] for r in asked) == "2026-11-24T15:13:59.999Z"
     assert frame.time.tolist() == [utc("2026-11-24T14:30:00"), utc("2026-11-24T14:30:02")]
     assert frame.open.tolist() == [100.0, 100.2]
     assert frame.high.tolist() == [101.0, 100.2]
@@ -425,7 +423,17 @@ def test_seconds_are_built_from_pages_of_trades() -> None:
     assert frame.volume.tolist() == [250.0, 100.0]
 
 
-@pytest.mark.usefixtures("at_and_sign")
+def test_slices_asked_at_once_merge_in_time_order() -> None:
+    times = [f"2026-11-24T15:{m:02d}:{sec:02d}.5" for m in range(0, 20, 3) for sec in (0, 59)]
+    handler, _ = seconds_server(
+        [[trade(t, 100.0 + i) for i, t in enumerate(times)]], raw_volume=1, split_volume=1
+    )
+    p = provider(handler, now=utc("2026-11-24T16:00:00"))
+    frame = p.fetch_seconds(AAPL, utc("2026-11-24T15:00:00"), utc("2026-11-24T15:19:59"))
+    assert frame.time.tolist() == [utc(t[:-2]) for t in times]  # four slices, one series
+    assert frame.close.tolist() == [100.0 + i for i in range(len(times))]
+
+
 def test_seconds_are_split_adjusted_once_per_day() -> None:
     handler, seen = seconds_server(
         [[trade("2026-11-24T15:00:00.1", 1200.0, 10)]], raw_volume=1_000, split_volume=10_000

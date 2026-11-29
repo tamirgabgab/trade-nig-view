@@ -37,7 +37,7 @@ session shaded.
   - **The ETH button** (bottom bar): pressed only where it applies; the setting is remembered and comes back when the
     chart returns to a US stock on 1m to 30m. Compare lines stay on the regular bars.
 - **Seconds hidden until A2a closes:** `has_seconds` is false while `app.data.seconds.RULES` is empty (every trade
-  would be unseen), so no empty 1s chart is offered.
+  would be unseen), so no empty 1s chart is offered. (Lifted when the rules were learned: ADR 0052.)
 
 ## Consequences
 - The extended hours cost one extra download per symbol and base the first time, and their own cache rows.

@@ -54,3 +54,4 @@ rewritten after acceptance — supersede with a new ADR instead.
 | [0047](0047-honest-evaluation.md) | Honest evaluation: sweeps, walk-forward, the luck check and the trials of each set of rules (B4) | Accepted |
 | [0048](0048-watchlist-portfolio-screener.md) | A strategy over the watchlist: the symbols, a portfolio on one capital and a screener (B5) | Accepted |
 | [0049](0049-replay-practice-learn.md) | A backtest in replay, practice by hand, and the learn pages on backtesting (B6) | Accepted |
+| [0052](0052-bars-to-the-second.md) | Bars to the second from SIP trades, and the trade rules learned from Alpaca's bars (A2a) | Accepted |

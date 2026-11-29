@@ -17,7 +17,6 @@ from app.data.cache.bar_cache import BarCache
 from app.data.collect import backfill as collect_backfill
 from app.data.providers.alpaca import HISTORY_START as ALPACA_START
 from app.data.providers.base import ProviderError
-from app.data.seconds import RULES as TRADE_RULES
 from app.data.universe import Universe
 from app.errors import IntervalUnavailableError
 from app.models.bars import BASE_INTERVALS, BarFrame, Interval, date_to_ts, ts_to_date
@@ -289,11 +288,6 @@ def test_a_failing_yahoo_tail_only_drops_the_tail(make: Factory) -> None:
 # ---------------------------------------------------------------- bars to the second
 
 
-@pytest.fixture
-def learned(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setitem(TRADE_RULES, ("C", "@"), (True, True))
-
-
 class FakeSeconds:
     """Serves 1s bars from a fixed frame for ``start..end``; records the calls."""
 
@@ -343,21 +337,32 @@ def session_bounds(day: date) -> tuple[int, int]:
     return date_to_ts(day) + 14 * 3600 + 1800, date_to_ts(day) + 21 * 3600
 
 
-def test_the_first_1s_request_takes_the_newest_session(make: Factory) -> None:
-    fake = FakeSeconds(BarFrame.concat([seconds(DAY2, 600), seconds(TODAY, 600)]))
+SESSION_S = 390 * 60
+HALF_HOUR = 30 * 60
+
+
+def last(day: date, count: int) -> BarFrame:
+    """The session's last ``count`` one-second bars."""
+    return seconds(day, count, first=SESSION_S - count)
+
+
+def test_the_first_1s_request_takes_the_newest_half_hour(make: Factory) -> None:
+    fake = FakeSeconds(BarFrame.concat([last(DAY2, 600), last(TODAY, 2400)]))
     service, _ = make(fake)  # after today's close
     result = service.history(AAA, Interval.SEC1)
-    assert fake.calls == [session_bounds(TODAY)]
+    _, close = session_bounds(TODAY)
+    assert fake.calls == [(close - HALF_HOUR, close)]
     assert result.source == "alpaca"
-    assert len(result.frame) == 600
+    assert len(result.frame) == HALF_HOUR
 
 
 def test_1s_refreshes_only_the_trades_since_the_last_second(make: Factory) -> None:
-    open_, _ = session_bounds(TODAY)
+    open_, close = session_bounds(TODAY)
     fake = FakeSeconds(seconds(TODAY, 3600))
     service, clock = make(fake, now=open_ + 30 * 60)  # 10:00: SIP has 09:30-09:44
     fake.frame = seconds(TODAY, 14 * 60)
     service.history(AAA, Interval.SEC1)
+    assert fake.calls == [(open_, close)]  # less than half an hour of the session so far
     clock.now += 30  # inside the minute: the cache answers
     service.history(AAA, Interval.SEC1)
     assert len(fake.calls) == 1
@@ -369,37 +374,61 @@ def test_1s_refreshes_only_the_trades_since_the_last_second(make: Factory) -> No
 
 
 def test_a_1s_cache_more_than_a_session_behind_starts_again(make: Factory) -> None:
-    fake = FakeSeconds(BarFrame.concat([seconds(DAY1, 100), seconds(TODAY, 100)]))
+    fake = FakeSeconds(BarFrame.concat([last(DAY1, 100), last(TODAY, 100)]))
     old, _ = make(fake, now=date_to_ts(DAY1) + 23 * 3600)
     old.history(AAA, Interval.SEC1)
     service, _ = make(fake, now=date_to_ts(TODAY) + 23 * 3600)  # DAY2 was missed
     result = service.history(AAA, Interval.SEC1)
-    assert fake.calls[-1] == session_bounds(TODAY)
+    _, close = session_bounds(TODAY)
+    assert fake.calls[-1] == (close - HALF_HOUR, close)
     assert ts_to_date(int(result.frame.time[0])) == TODAY  # DAY1's seconds were dropped
 
 
-def test_scrolling_a_1s_chart_back_loads_the_session_before(make: Factory) -> None:
-    fake = FakeSeconds(BarFrame.concat([seconds(DAY2, 300), seconds(TODAY, 300)]))
+def test_scrolling_a_1s_chart_back_loads_the_half_hour_before(make: Factory) -> None:
+    fake = FakeSeconds(BarFrame.concat([last(DAY2, 300), seconds(TODAY, SESSION_S)]))
     service, _ = make(fake)
-    first = service.get_bars("AAA", Interval.SEC1, seconds=True, limit=200)
+    _, close = session_bounds(TODAY)
+    first = service.get_bars("AAA", Interval.SEC1, seconds=True, limit=HALF_HOUR)
     assert first.has_more_before
+    assert int(first.frame.time[0]) == close - HALF_HOUR
     page = service.get_bars(
-        "AAA", Interval.SEC1, seconds=True, limit=200, before=int(first.frame.time[0]),
+        "AAA", Interval.SEC1, seconds=True, limit=HALF_HOUR, before=int(first.frame.time[0]),
         load_older=True,
     )  # fmt: skip
-    assert fake.calls[-1] == session_bounds(DAY2)  # one session per page
-    # 100 of today's seconds were left before the cursor: DAY2's newest 100 fill the page.
+    assert fake.calls[-1] == (close - 2 * HALF_HOUR, close - HALF_HOUR - 1)  # one per page
+    assert int(page.frame.time[0]) == close - 2 * HALF_HOUR
+    assert len(fake.calls) == 2
+
+
+def test_scrolling_back_past_the_open_takes_the_last_half_hour_before(make: Factory) -> None:
+    fake = FakeSeconds(BarFrame.concat([last(DAY2, 300), seconds(TODAY, 600)]))
+    service, clock = make(fake)
+    open_, _ = session_bounds(TODAY)
+    clock.now = open_ + 26 * 60  # SIP has 09:30-09:39: all of it is the first load
+    first = service.get_bars("AAA", Interval.SEC1, seconds=True, limit=1000)
+    assert int(first.frame.time[0]) == open_
+    page = service.get_bars(
+        "AAA", Interval.SEC1, seconds=True, limit=1000, before=open_, load_older=True
+    )
+    _, day2_close = session_bounds(DAY2)
+    assert fake.calls[-1] == (day2_close - HALF_HOUR, day2_close - 1)
     assert ts_to_date(int(page.frame.time[0])) == DAY2
-    assert ts_to_date(int(page.frame.time[-1])) == TODAY
-    service.get_bars(
-        "AAA", Interval.SEC1, seconds=True, limit=200, before=int(page.frame.time[0]),
-        load_older=True,
-    )  # fmt: skip
-    assert len(fake.calls) == 2  # DAY2's other 200 seconds were already cached
+
+
+def test_half_hours_without_trades_are_passed_within_one_page(make: Factory) -> None:
+    quiet = seconds(TODAY, 60)  # one minute of trades at the open, nothing after
+    service, _ = make(FakeSeconds(quiet))
+    _, close = session_bounds(TODAY)
+    first = service.get_bars("AAA", Interval.SEC1, seconds=True, limit=100)
+    assert len(first.frame) == 0  # the newest half hour is quiet
+    page = service.get_bars(
+        "AAA", Interval.SEC1, seconds=True, limit=100, before=close, load_older=True
+    )
+    assert len(page.frame) == 60  # the page walked back to the half hour that has trades
 
 
 def test_seconds_resample_and_are_kept_from_other_callers(make: Factory) -> None:
-    fake = FakeSeconds(seconds(TODAY, 600))
+    fake = FakeSeconds(last(TODAY, 600))
     service, _ = make(fake)
     fives = service.get_bars("AAA", Interval.SEC5, seconds=True)
     assert len(fives.frame) == 120
@@ -408,13 +437,6 @@ def test_seconds_resample_and_are_kept_from_other_callers(make: Factory) -> None
         service.get_bars("AAA", Interval.SEC5)
 
 
-def test_seconds_are_hidden_until_the_rules_are_learned(make: Factory) -> None:
-    service, _ = make(FakeSeconds(BarFrame.empty()))
-    assert not TRADE_RULES  # the learned table is not in the repository yet
-    assert not service.has_seconds(AAA)
-
-
-@pytest.mark.usefixtures("learned")
 def test_seconds_need_alpaca(make: Factory) -> None:
     service, _ = make(yahoo(series(DAY1)))
     assert not service.has_seconds(AAA)
@@ -426,7 +448,7 @@ def test_seconds_need_alpaca(make: Factory) -> None:
 
 
 def test_a_failing_1s_refresh_serves_the_cache(make: Factory) -> None:
-    fake = FakeSeconds(seconds(TODAY, 100))
+    fake = FakeSeconds(last(TODAY, 100))
     service, clock = make(fake)
     service.history(AAA, Interval.SEC1)
     fake.fail = ProviderError("down")
