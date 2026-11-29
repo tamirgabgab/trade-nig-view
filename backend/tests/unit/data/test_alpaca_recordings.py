@@ -28,6 +28,8 @@ import pytest
 
 from app.config import REPO_ROOT
 from app.data.providers.alpaca import error_text, frame_from_bars, hours_from_halves, regular_hours
+from app.data.quote_rules import as_is, measure, windows
+from app.data.quotes import Quotes, spread_sums
 from app.data.resample import aggregate
 from app.models.bars import BarFrame, date_to_ts
 
@@ -120,3 +122,18 @@ def test_the_15_minute_refusal_is_not_a_bad_key() -> None:
     text = error_text(httpx2.Response(403, text=body))
     assert "15 minutes" in text
     assert "rejected the keys" not in text
+
+
+def test_the_spread_module_matches_the_first_stage_on_the_recorded_quotes() -> None:
+    """``app.data.quotes`` (the pane's and the table's code) against ``quote_rules.measure`` (A2b's
+    first stage, written apart): the time-weighted spread of every recorded window, as is."""
+    recorded = windows(RECORDINGS)
+    if not recorded:
+        pytest.skip("no quotes recorded")
+    for w in recorded:
+        m = measure(w, *as_is(w.quotes))
+        sums = spread_sums(Quotes(w.quotes.time_ns, w.quotes.bid, w.quotes.ask), w.lo_ns, w.hi_ns)
+        held = float(sums.held.sum())
+        assert held == pytest.approx(m.seconds - m.crossed - m.one_sided, rel=1e-9), w.name
+        assert 100 * float(sums.quoted.sum()) / held == pytest.approx(m.spread, rel=1e-9), w.name
+        assert 1e4 * float(sums.rel.sum()) / held == pytest.approx(m.bps, rel=1e-9), w.name

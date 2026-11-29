@@ -35,6 +35,8 @@ export interface ChartState {
   adjusted: boolean;
   /** Extended trading hours (ETH) where they exist: US stocks and ETFs, 1m to 30m. */
   extended: boolean;
+  /** The bid-ask spread pane (SPR): bars to the second of US stocks and ETFs. */
+  spread: boolean;
   /** Symbols drawn as % lines over the chart (Compare), at most MAX_COMPARE. */
   compare: string[];
   addCompare: (symbol: string) => void;
@@ -50,6 +52,7 @@ export interface ChartState {
   setAutoScale: (autoScale: boolean) => void;
   setAdjusted: (adjusted: boolean) => void;
   setExtended: (extended: boolean) => void;
+  setSpread: (spread: boolean) => void;
   /** Range button: switch to the range's interval and show that span. */
   selectRange: (id: RangeId) => void;
 }
@@ -63,6 +66,7 @@ type Persisted = Pick<
   | 'autoScale'
   | 'adjusted'
   | 'extended'
+  | 'spread'
   | 'compare'
 >;
 
@@ -99,6 +103,7 @@ export function sanitizePersisted(persisted: unknown): Persisted {
     autoScale: record['autoScale'] !== false,
     adjusted: record['adjusted'] !== false,
     extended: record['extended'] === true,
+    spread: record['spread'] === true,
     compare: sanitizeCompare(record['compare']),
   };
 }
@@ -117,6 +122,7 @@ export const useChartStore = create<ChartState>()(
       autoScale: true,
       adjusted: true,
       extended: false,
+      spread: false,
       compare: [],
       range: null,
       rangeRequest: null,
@@ -164,6 +170,9 @@ export const useChartStore = create<ChartState>()(
       setExtended: (extended) => {
         set({ extended });
       },
+      setSpread: (spread) => {
+        set({ spread });
+      },
       selectRange: (id) => {
         if (useReplayStore.getState().mode !== 'off') return;
         set((s) => ({
@@ -185,6 +194,7 @@ export const useChartStore = create<ChartState>()(
         autoScale: state.autoScale,
         adjusted: state.adjusted,
         extended: state.extended,
+        spread: state.spread,
         compare: state.compare,
       }),
       // Version 1 stored only symbol + interval; sanitizing fills the new fields with defaults.

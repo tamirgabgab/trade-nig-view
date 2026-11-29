@@ -213,9 +213,14 @@ exchanges; a book rebuilt from them is crossed almost all the time); PASS (cross
 price-setting trades within a cent of the quote). Time-weighted spread in cents (bps), open / mid / close: AAPL 13.66
 (3.94) / 5.34 (1.52) / 1.74 (0.49); SPY 5.23 (0.73) / 3.10 (0.43) / 1.64 (0.23); BRK.B 124.08 (21.66) / 19.84 (3.44) /
 14.09 (2.44); AAPL on 2016-01-05 1.09 (1.05). Quotes per minute: SPY 18–43 thousand, AAPL 2–17 thousand, BRK.B 100–1,400,
-so a half hour of SPY is 54–129 pages (at least 17–41 s at 190 calls a minute). Quotes reach 2016. Open question: whether
-SPY's and AAPL's mid-day mean is the market's width or a few odd rows; `quote_rules` now prints the time-weighted
-median and percentiles, the rows behind the mean and where the trades fall inside the quote.
+so a half hour of SPY is 54–129 pages (at least 17–41 s at 190 calls a minute). Quotes reach 2016. **The width is real**
+(the rerun, 2026-11-29): the time-weighted median is next to the mean in every window, no zero sizes or rows out of
+order, and the rows behind the mean are ordinary `R` quotes, so no row is filtered. In bps AAPL's midday is 1.05 in 2016
+against 1.52 in 2026 (the price went from $104 to $351), so the table stores bps. What the price-setting trades paid,
+the median of `2|p - mid|`, is below the quoted median (cents, open / mid / close: SPY 5/3, 3/2, 1/1; AAPL 13/5, 5/2,
+2/1; BRK.B 105/32, 19/11, 12/5): most AAPL and BRK.B trades print between the bid and the ask. A per-trade median of
+mixed prints from three-minute windows of one day, so it does not decide what A4b charges; the pane shows the quoted
+spread. Before the table: when BRK.B's opening print lands against its widest quotes (184–262 c, 09:30:08–09:30:41).
 - `/v2/stocks/trades` on `sip` → base `1s` bars built by ChartLab from the trades that update OHLC by the SIP condition
   rules (the table in the ADR); intervals `1s`, `5s`, `10s`, `15s`, `30s`. A busy symbol has several hundred thousand
   trades a day, so seconds are **on demand, by day, for a limited number of recent days**, cached by day.

@@ -205,3 +205,24 @@ def test_a_window_not_saved_whole_is_left_out(
     out = capsys.readouterr().out
     assert f"quotes_{NAME}: not saved whole (no .done with its bounds), left out" in out
     assert "record-alpaca.ps1" in out
+
+
+def test_the_sample_and_the_official_open_print_are_shown(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # The open of 2026-11-24 (14:30 UTC): 10 c for 5 s, then 2 c; the official open print at 5 s.
+    t0 = int(np.datetime64("2026-11-24T14:30:00", "ns").astype(np.int64))
+    quotes = [_quote(t0, "P", 99.95, "Q", 100.05), _quote(t0 + 5 * NS, "P", 99.99, "Q", 100.01)]
+    _record(
+        tmp_path,
+        quotes,
+        [_trade(t0 + 5 * NS, 100.0, "Q")],
+        bounds=f"{_iso(t0)} {_iso(t0 + 60 * NS - 1)}",
+    )
+    main([str(tmp_path)])
+    out = capsys.readouterr().out
+    assert f"  {NAME}: 10 s 6.00 c, a minute 2.67 c" in out
+    assert (
+        f"  {NAME}: the official open print at 09:30:05.000; spread before it 10.00 c, the 10 s"
+        " after it 2.00 c" in out
+    )

@@ -9,6 +9,7 @@ from fastapi import Request
 from app.assistant.claude import ClaudeNotConfiguredError
 from app.backtest.python_loader import PythonStrategies
 from app.data.bar_service import BarService
+from app.data.spread_service import SpreadService
 from app.data.universe import Universe
 from app.macro.service import MacroService
 from app.storage.documents import DocumentStore
@@ -27,6 +28,10 @@ def get_universe(request: Request) -> Universe:
 
 def get_bar_service(request: Request) -> BarService:
     return cast("BarService", request.app.state.bar_service)
+
+
+def get_spread_service(request: Request) -> SpreadService:
+    return cast("SpreadService", request.app.state.spread_service)
 
 
 def get_drawings(request: Request) -> DrawingsRepository:

@@ -1,0 +1,122 @@
+import { useQueries, useQuery } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+
+import { apiGet, fieldsOf, isRecord, type Schemas } from './client.ts';
+import type { Interval } from './bars.ts';
+
+/**
+ * The spread pane (A2b, ADR 0054): the time-weighted quoted spread of each bar to the second, from
+ * the SIP quotes. The backend downloads a five-minute chunk the first time it is asked, so the
+ * chart asks one chunk at a time, the newest first, and the bars' own requests never wait behind
+ * a queue of them.
+ */
+
+export interface SpreadBar {
+  /** UTC seconds of the bar start, as the chart's bars. */
+  time: number;
+  cents: number;
+  bps: number;
+}
+
+export const SPREAD_COLOR = '#26A69A';
+/** Seconds of a chunk: the backend's CHUNK_S. */
+export const CHUNK_S = 300;
+/** The free SIP data is 15 minutes behind: a chunk this recent is asked again each minute. */
+const RECENT_S = 20 * 60;
+const REFRESH_MS = 60_000;
+
+export function parseSpread(body: unknown): SpreadBar[] {
+  if (!isRecord(body) || !Array.isArray(body['bars'])) {
+    throw new Error('Unexpected /api/spread response');
+  }
+  return (body['bars'] as unknown[]).filter(isRecord).map((item) => {
+    const field = fieldsOf<Schemas['SpreadBar']>(item);
+    return {
+      time: Number(field('time')),
+      cents: Number(field('cents')),
+      bps: Number(field('bps')),
+    };
+  });
+}
+
+/** The chunks (start seconds) holding `times`, newest first. */
+export function chunksOf(times: readonly number[]): number[] {
+  const starts = new Set(times.map((t) => Math.floor(t / CHUNK_S) * CHUNK_S));
+  return [...starts].sort((a, b) => b - a);
+}
+
+const key = (symbol: string, interval: Interval, chunk: number) =>
+  ['spread', symbol, interval, chunk] as const;
+
+/** Spread by bar start, and when each chunk was loaded (0: not yet). Keeps its identity while
+ *  the data does. */
+function combine(results: readonly { data?: SpreadBar[] | undefined; dataUpdatedAt: number }[]) {
+  const byTime = new Map<number, SpreadBar>();
+  for (const r of results) for (const bar of r.data ?? []) byTime.set(bar.time, bar);
+  return { byTime, loadedAt: results.map((r) => (r.data === undefined ? 0 : r.dataUpdatedAt)) };
+}
+
+export interface Spread {
+  byTime: ReadonlyMap<number, SpreadBar>;
+  loaded: number;
+  total: number;
+  error: Error | null;
+}
+
+/** The spread of `chunks` (newest first), loaded one at a time while `enabled`. */
+export function useSpread(
+  symbol: string,
+  interval: Interval,
+  chunks: readonly number[],
+  enabled: boolean,
+): Spread {
+  const { byTime, loadedAt } = useQueries({
+    combine,
+    // Readers only: they hold the chunks the loader below brings.
+    queries: chunks.map((chunk) => ({
+      queryKey: key(symbol, interval, chunk),
+      queryFn: () => [] as SpreadBar[],
+      enabled: false,
+    })),
+  });
+  // The clock of the last tick (a minute at most behind while a chunk is recent): a chunk that is
+  // recent by it may be asked again.
+  const [now, setNow] = useState(Date.now);
+  const recent = enabled && (chunks[0] ?? 0) * 1000 > now - RECENT_S * 1000;
+  useEffect(() => {
+    if (!recent) return;
+    const timer = window.setInterval(() => {
+      setNow(Date.now());
+    }, REFRESH_MS);
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, [recent]);
+  const due = (i: number) => {
+    const at = loadedAt[i] ?? 0;
+    const stale = (chunks[i] ?? 0) * 1000 > now - RECENT_S * 1000 && at < now - REFRESH_MS;
+    return at === 0 || stale;
+  };
+  const next = enabled ? chunks.find((_, i) => due(i)) : undefined;
+  const loader = useQuery({
+    queryKey: key(symbol, interval, next ?? -1),
+    queryFn: ({ signal }) => {
+      const start = next ?? 0;
+      const params = new URLSearchParams({
+        symbol,
+        interval,
+        start: String(start),
+        end: String(start + CHUNK_S - 1),
+      });
+      return apiGet(`/spread?${params.toString()}`, parseSpread, { signal });
+    },
+    enabled: next !== undefined,
+    retry: false, // the backend already retries Alpaca with a backoff
+  });
+  return {
+    byTime,
+    loaded: loadedAt.filter((at) => at > 0).length,
+    total: chunks.length,
+    error: loader.error,
+  };
+}

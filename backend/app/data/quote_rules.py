@@ -31,8 +31,9 @@ Whether that mean is the market's width or a few odd rows is checked per window,
 time-weighted median, p90, p99 and largest spread, the share of the time at a cent or less, the
 rows adding the most to the mean, and where the trades that set the price fall between the bid and
 the ask in force (:math:`2|p - m| / s`: 0 at the mid, 1 at the bid or the ask). A median near the
-mean with trades at the bid and the ask says the width is real; a median far below it, or trades
-well inside the quote, says some rows should not count, and the listing names them.
+mean, with ordinary rows behind it, says the width is real; a median far below it says a few rows
+drive the mean, and the listing names them. Trades between the bid and the ask do not make a row
+wrong: they say what the trades paid, :math:`2|p - m|`, can be less than the quoted spread.
 """
 
 from __future__ import annotations
@@ -50,6 +51,7 @@ from typing import Any
 import numpy as np
 import numpy.typing as npt
 
+from app.data import quotes as spread
 from app.data.seconds import NS, Combo, Trades, flags
 from app.data.trade_rules import NEW_YORK, RECORDINGS, names
 from app.data.trading_calendar import nyse_hours
@@ -63,6 +65,7 @@ CENT = 0.01 + 1e-9
 TICK = 1e-9  # two prices are equal within this (quoted to 4 decimals at most)
 PAGE_ROWS = 10_000
 WIDEST = 5  # rows listed per window: those adding the most to its mean spread
+SAMPLE = 10 * NS  # the span the time-of-day table samples after each of its marks (ADR 0054)
 PROFILE_SHORT = 5 * 60 * NS  # a window up to five minutes long is profiled by the minute
 CALLS_PER_MINUTE = 190  # AlpacaProvider's token bucket (the free plan allows 200)
 PAGE = re.compile(
@@ -422,6 +425,42 @@ def _print_profile(ws: list[Window], reading: str) -> None:
         print(f"  {w.name}: " + ", ".join(parts))
 
 
+def _cents(w: Window, lo: int, hi: int) -> str:
+    """The time-weighted spread of ``[lo, hi)`` by ``app.data.quotes`` (the table's code)."""
+    q = spread.Quotes(w.quotes.time_ns, w.quotes.bid, w.quotes.ask)
+    sums = spread.spread_sums(q, lo, hi)
+    held = float(sums.held.sum())
+    return f"{100 * float(sums.quoted.sum()) / held:.2f} c" if held else "-"
+
+
+def _print_samples(folder: Path, ws: list[Window]) -> None:
+    """Does the table's sample (``SAMPLE`` after a mark) stand for the minute after it, and when
+    does the official open print (condition ``Q``) land against the quotes after 09:30?"""
+    print("\nthe table's sample: the first 10 s of a window against its first minute (as is):")
+    for w in ws:
+        print(
+            f"  {w.name}: 10 s {_cents(w, w.lo_ns, w.lo_ns + SAMPLE)}, a minute"
+            f" {_cents(w, w.lo_ns, min(w.lo_ns + 60 * NS, w.hi_ns))}"
+        )
+    _, opens, _ = nyse_hours()
+    for w in ws:
+        if w.lo_ns // NS not in opens:
+            continue
+        stamps: list[int] = []
+        for path in folder.glob(f"trades_{w.name}_p*.json"):
+            t = Trades.from_rows(_load(path).get("trades") or [])
+            hit = [k for k, (_, codes) in enumerate(t.combos) if "Q" in codes]
+            stamps += t.time_ns[np.isin(t.combo, hit)].tolist()
+        if not stamps:
+            print(f"  {w.name}: no official open print (Q) recorded")
+            continue
+        at = min(stamps)
+        print(
+            f"  {w.name}: the official open print at {_clock(at)}; spread before it"
+            f" {_cents(w, w.lo_ns, at)}, the 10 s after it {_cents(w, at, at + SAMPLE)}"
+        )
+
+
 def main(argv: list[str] | None = None) -> int:
     folder = Path(argv[0]) if argv else RECORDINGS
     ws = windows(folder)
@@ -444,6 +483,7 @@ def main(argv: list[str] | None = None) -> int:
     share = _share(sum(c[0] for c in counts), sum(c[1] for c in counts))
     reading = "as is" if share >= NBBO_SHARE else "rebuilt"
     _print_profile(ws, reading)
+    _print_samples(folder, ws)
     ms = totals[reading]
     crossed = _share(sum(m.crossed for m in ms), sum(m.seconds for m in ms))
     trades = sum(m.trades for m in ms)

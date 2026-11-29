@@ -39,6 +39,7 @@ from app.api import (
     scenario,
     scenarios,
     simulate,
+    spread,
     strategies,
     symbols,
     synthetic,
@@ -53,12 +54,14 @@ from app.backtest.python_loader import PythonStrategies
 from app.config import Settings, get_settings
 from app.data.bar_service import BarService
 from app.data.cache.bar_cache import BarCache
+from app.data.cache.spread_cache import SpreadCache
 from app.data.providers.alpaca import AlpacaProvider
 from app.data.providers.base import DataProvider, ProviderError
 from app.data.providers.fixtures import FixtureProvider
 from app.data.providers.synthetic import SyntheticProvider
 from app.data.providers.tiingo import TiingoProvider
 from app.data.providers.yahoo import YahooProvider
+from app.data.spread_service import SpreadService
 from app.data.universe import Universe
 from app.errors import ChartLabError, register_error_handlers
 from app.macro.boi import BoiSource
@@ -161,13 +164,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         cached = cast("BarService", app.state.bar_service).daily(info)
         return cached.frame, cached.stale, cached.warnings
 
+    providers = build_providers(settings)  # one rate limit and one priority gate for both
     app.state.bar_service = BarService(
         universe,
         BarCache(settings.chartlab_data_dir / "bars.db"),
-        build_providers(settings),
+        providers,
         refresh_ttl_s=settings.refresh_ttl_s,
         provider_limits=not settings.offline,
         synthetic=SyntheticProvider(synthetic_symbols.definition, macro_service.get, source_daily),
+    )
+    app.state.spread_service = SpreadService(
+        providers, SpreadCache(settings.chartlab_data_dir / "bars.db")
     )
     app.state.drawings = DrawingsRepository(app_db)
     app.state.layouts = DocumentStore(app_db, "layouts", layouts.LayoutNotFoundError)
@@ -195,6 +202,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         synthetic.router,
         bars.router,
         quotes.router,
+        spread.router,
         indicators.router,
         learn.router,
         drawings.router,

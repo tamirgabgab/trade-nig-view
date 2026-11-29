@@ -12,11 +12,18 @@ import {
 import { useBacktest } from '../api/backtest.ts';
 import { usePractice } from '../api/practice.ts';
 import { useSymbols } from '../api/market.ts';
+import { CHUNK_S, chunksOf, SPREAD_COLOR, useSpread } from '../api/spread.ts';
 import { isSynthetic, PLACEHOLDER_PREFIX } from '../api/synthetic.ts';
 import { SIGNAL_KINDS } from '../api/strategies.ts';
 import { transformFor } from '../chart/chartTypes.ts';
 import { useGaps } from '../api/analysis.ts';
-import type { ChartEngine, ChartPointer, CompareBars, PaneLayout } from '../chart/ChartEngine.ts';
+import type {
+  ChartEngine,
+  ChartPointer,
+  CompareBars,
+  IndicatorLine,
+  PaneLayout,
+} from '../chart/ChartEngine.ts';
 import type { ForecastView } from '../chart/forecastLayer.ts';
 import type { GapZone } from '../chart/gapLayer.ts';
 import type { LogicalRange } from '../chart/seriesData.ts';
@@ -58,6 +65,7 @@ import { usePracticeQuery } from './usePracticeQuery.ts';
 import { RemoveConfirm } from './RemoveConfirm.tsx';
 import { LegendOHLC } from './LegendOHLC.tsx';
 import { MarketStatus } from './MarketStatus.tsx';
+import { SpreadLegend } from './SpreadLegend.tsx';
 import { SyntheticBadge } from './SyntheticBadge.tsx';
 import { legendValues } from './legendValues.ts';
 import { presentLines } from './presentLines.ts';
@@ -116,6 +124,9 @@ export function ChartArea({ className }: ChartAreaProps) {
   const hoverIndex = useChartDataStore((s) => s.hoverIndex);
   const setHoverIndex = useChartDataStore((s) => s.setHoverIndex);
   const [paneLayout, setPaneLayout] = useState<PaneLayout>({});
+  // The chunks (CHUNK_S) of the first and last visible bar of a chart to the second: the spread
+  // pane loads those (set only when the view crosses a chunk, not on every scroll frame).
+  const [spreadSpan, setSpreadSpan] = useState<readonly [number, number] | null>(null);
   const setAutoScale = useChartStore((s) => s.setAutoScale);
   const learn = usePresence(useUiStore((s) => s.learnFor));
   // The chart engine, for one-shot actions (jump to latest, reset view, snapshot).
@@ -311,6 +322,15 @@ export function ChartArea({ className }: ChartAreaProps) {
       h.loadOlder();
     }
     setOffLatest(range !== null && range.to < shownCount.current - 1);
+    const shown = h.bars;
+    if (range !== null && h.data !== undefined && isSecondInterval(h.data.interval)) {
+      const chunk = (i: number) => {
+        const bar = shown[Math.min(Math.max(Math.round(i), 0), shown.length - 1)];
+        return bar === undefined ? 0 : Math.floor(barSeconds(bar.time) / CHUNK_S) * CHUNK_S;
+      };
+      const [from, to] = [chunk(range.from), chunk(range.to)];
+      setSpreadSpan((span) => (span?.[0] === from && span[1] === to ? span : [from, to]));
+    }
     scheduleSave();
   }, []);
 
@@ -611,6 +631,49 @@ export function ChartArea({ className }: ChartAreaProps) {
     () => presentLines(indicators.lines, legendFocus, emphasis),
     [indicators.lines, legendFocus, emphasis],
   );
+
+  // The spread pane (SPR, A2b): bars to the second of a symbol with SIP quotes, in a pane of its
+  // own, the visible chunks loaded newest first.
+  const spreadOn =
+    useChartStore((s) => s.spread) && isSecondInterval(shownInterval) && info?.hasSeconds === true;
+  const spreadChunks = useMemo(() => {
+    if (!spreadOn || spreadSpan === null) return [];
+    const [from, to] = spreadSpan;
+    return chunksOf(
+      bars.map((bar) => barSeconds(bar.time)).filter((t) => t >= from && t < to + CHUNK_S),
+    );
+  }, [spreadOn, spreadSpan, bars]);
+  const spread = useSpread(shownSymbol, shownInterval, spreadChunks, spreadOn);
+  // The spread of each bar: a 5s to 30s bar starts its block of the session's grid, floor(t / Δ) Δ.
+  const spreadBars = useMemo(() => {
+    if (!spreadOn) return [];
+    const step = Number.parseInt(shownInterval, 10);
+    return bars.map((bar) => spread.byTime.get(Math.floor(barSeconds(bar.time) / step) * step));
+  }, [spreadOn, shownInterval, bars, spread.byTime]);
+  const lines = useMemo(
+    (): readonly IndicatorLine[] =>
+      spreadOn
+        ? [
+            ...shownLines,
+            {
+              key: 'spread:cents',
+              group: 'spread',
+              output: 'cents',
+              ownPane: true,
+              plot: 'line',
+              values: spreadBars.map((bar) => bar?.cents ?? null),
+              color: SPREAD_COLOR,
+              lineWidth: 1,
+              visible: true,
+              style: {},
+              displayShift: 0,
+              levels: [],
+              levelFill: null,
+            },
+          ]
+        : shownLines,
+    [spreadOn, shownLines, spreadBars],
+  );
   // Oscillators get their own pane and a legend at its top; the rest are listed over the price.
   const priceViews = indicators.views.filter((view) => view.spec?.overlay !== false);
   const paneViews = indicators.views.filter((view) => view.spec?.overlay === false);
@@ -820,6 +883,16 @@ export function ChartArea({ className }: ChartAreaProps) {
           </div>
         );
       })}
+      {spreadOn && paneLayout['spread'] !== undefined && (
+        <div className={styles.paneLegend} style={{ top: paneLayout['spread'] }}>
+          <SpreadLegend
+            bar={spreadBars[hoverIndex ?? bars.length - 1]}
+            loaded={spread.loaded}
+            total={spread.total}
+            error={spread.error}
+          />
+        </div>
+      )}
       <ChartView
         bars={bars}
         decimals={decimals}
@@ -833,7 +906,7 @@ export function ChartArea({ className }: ChartAreaProps) {
         scaleMode={scaleMode}
         autoScale={autoScale}
         focus={focus}
-        lines={shownLines}
+        lines={lines}
         onHover={setHoverIndex}
         onVisibleRangeChange={onVisibleRangeChange}
         onPaneLayout={setPaneLayout}

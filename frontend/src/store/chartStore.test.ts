@@ -13,6 +13,7 @@ const DEFAULTS = {
   autoScale: true,
   adjusted: true,
   extended: false,
+  spread: false,
   compare: [],
 };
 
@@ -26,6 +27,7 @@ describe('sanitizePersisted', () => {
       autoScale: false,
       adjusted: false,
       extended: true,
+      spread: true,
       compare: ['SPY'],
     };
     expect(sanitizePersisted(saved)).toEqual(saved);

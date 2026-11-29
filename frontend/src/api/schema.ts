@@ -204,6 +204,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/spread": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Spread
+         * @description The spread of each ``interval`` bar (1s to 30s) from ``start`` to ``end``, from the SIP
+         *     quotes (Alpaca); the parts not cached yet are downloaded first.
+         */
+        get: operations["get_spread_api_spread_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/indicators": {
         parameters: {
             query?: never;
@@ -7074,6 +7095,35 @@ export interface components {
             /** P95 */
             p95: number;
         };
+        /** SpreadBar */
+        SpreadBar: {
+            /**
+             * Time
+             * @description UTC epoch seconds of the bar start, as in /api/bars
+             */
+            time: number;
+            /**
+             * Cents
+             * @description Time-weighted quoted spread, in cents at the chart's prices
+             */
+            cents: number;
+            /**
+             * Bps
+             * @description Time-weighted quoted spread over the mid, in basis points
+             */
+            bps: number;
+        };
+        /** SpreadResponse */
+        SpreadResponse: {
+            /** Symbol */
+            symbol: string;
+            interval: components["schemas"]["Interval"];
+            /**
+             * Bars
+             * @description The bars inside regular sessions that had a two-sided quote
+             */
+            bars: components["schemas"]["SpreadBar"][];
+        };
         /** StatsBlock */
         StatsBlock: {
             /** N */
@@ -9484,6 +9534,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["QuoteOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_spread_api_spread_get: {
+        parameters: {
+            query: {
+                symbol: string;
+                interval: components["schemas"]["Interval"];
+                /** @description UTC epoch seconds, inclusive */
+                start: number;
+                /** @description UTC epoch seconds, inclusive */
+                end: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpreadResponse"];
                 };
             };
             /** @description Validation Error */
