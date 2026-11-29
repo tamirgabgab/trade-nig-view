@@ -279,18 +279,12 @@ def test_the_summary_says_the_numbers_in_the_past_tense() -> None:
     assert "net of 0.05% a fill and the run's other costs:" in rs.summary(result, 0.05, others=True)
 
 
+RW = SymbolInfo(symbol="RW", display="RW", name="RW", type="stock", group="G", exchange="NYSE")
+
+
 def _rank_on_a_random_walk(seed: int, copies: int) -> float:
     """The real run's luck share on a random walk, against its own shuffled copies."""
-    info = SymbolInfo.model_validate(
-        {
-            "symbol": "RW",
-            "display": "RW",
-            "name": "RW",
-            "type": "stock",
-            "group": "G",
-            "exchange": "NYSE",
-        }
-    )
+    info = RW
     profile = PROFILES[ProfileId.POSITION]
     strategy = RulesStrategy.model_validate(
         {
@@ -347,16 +341,7 @@ def test_the_luck_check_shuffles_only_the_days_traded() -> None:
     """V1a-2: a run from the middle of a history meets copies of the days it traded, after the
     real warm-up. A rule always in the market, on a walk that drifts up in those days only, ends
     where its copies end (before: above every copy, which had blocks of the flat years)."""
-    info = SymbolInfo.model_validate(
-        {
-            "symbol": "RW",
-            "display": "RW",
-            "name": "RW",
-            "type": "stock",
-            "group": "G",
-            "exchange": "NYSE",
-        }
-    )
+    info = RW
     base = synthetic_bars(Scenario.RANDOM_WALK, 7, 3000)
     drift = np.ones(3000)
     drift[2000:] = np.exp(0.0015 * np.arange(1, 1001))

@@ -269,8 +269,9 @@ def test_a_long_intraday_history_is_loaded_whole_and_cut_before_each_span(
     times = full.time
     assert runs
     for first, start in runs:
-        assert start <= lb.WARM  # never built on more than WARM bars before its span
-        assert start == min(int(np.searchsorted(times, first)) + start, lb.WARM)
+        assert start == min(  # never built on more than WARM bars before its span
+            int(np.searchsorted(times, first)) + start, lb.WARM
+        )
     assert any(first > times[0] for first, _ in runs)  # the cut applied
 
 
