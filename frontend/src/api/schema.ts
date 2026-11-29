@@ -1473,6 +1473,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/leaderboard/{profile}/propose": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Propose Families
+         * @description Claude's families for the profile (``app.assistant.families``: it sees no data and no
+         *     result), each with its first two numbers as axes; added to the profile's families, and the
+         *     last run left to resume (Run walks the new ones only).
+         */
+        post: operations["propose_families_api_leaderboard__profile__propose_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/leaderboard/{profile}/families/{family}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove Family
+         * @description Remove a family Claude proposed, and its rows from the last run (its trials stay counted:
+         *     they were tried).
+         */
+        delete: operations["remove_family_api_leaderboard__profile__families__family__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/planner/simulate": {
         parameters: {
             query?: never;
@@ -2681,6 +2724,12 @@ export interface components {
             axes: components["schemas"]["app__api__leaderboard__AxisOut"][];
             /** Points */
             points: number;
+            /**
+             * Claude
+             * @description Proposed by Claude (it can be removed)
+             * @default false
+             */
+            claude: boolean;
         };
         /** FanYear */
         FanYear: {
@@ -5228,6 +5277,38 @@ export interface components {
          * @enum {string}
          */
         ProfileId: "day" | "swing" | "position" | "long_term";
+        /** ProposeOut */
+        ProposeOut: {
+            /** Families */
+            families: components["schemas"]["FamilyOut"][];
+            usage: components["schemas"]["Usage"];
+        };
+        /** ProposeRequest */
+        ProposeRequest: {
+            /**
+             * Model
+             * @default claude-opus-5-5
+             * @enum {string}
+             */
+            model: "claude-opus-5-5" | "claude-sonnet-5-5" | "claude-haiku-5-5";
+            /**
+             * Effort
+             * @default medium
+             * @enum {string}
+             */
+            effort: "low" | "medium" | "high";
+            /**
+             * Count
+             * @default 2
+             */
+            count: number;
+            /**
+             * Goal
+             * @description Optional: what to look for
+             * @default
+             */
+            goal: string;
+        };
         /**
          * ProviderStatus
          * @description One market-data provider in the active chain (in priority order).
@@ -11838,6 +11919,111 @@ export interface operations {
                 };
             };
             /** @description No such row (problem+json) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A leaderboard is running */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    propose_families_api_leaderboard__profile__propose_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile: components["schemas"]["ProfileId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProposeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposeOut"];
+                };
+            };
+            /** @description A leaderboard is running */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Claude declined, was cut off, or its answer failed the checks */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Claude's rate limit (problem+json) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The key was refused, or Claude could not be reached (problem+json) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No ANTHROPIC_API_KEY in .env (problem+json) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    remove_family_api_leaderboard__profile__families__family__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile: components["schemas"]["ProfileId"];
+                family: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No family of Claude's with this id */
             404: {
                 headers: {
                     [name: string]: unknown;

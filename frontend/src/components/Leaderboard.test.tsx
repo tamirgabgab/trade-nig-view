@@ -91,7 +91,16 @@ const row = (family: string, rank: number | null, extra: Partial<LeaderboardRow>
 
 const board = (run: Board['run'], saved: string[] = []): Board => ({
   profile: 'long_term',
-  families: [{ id: 'weekly_trend', name: 'Weekly trend', description: '', axes: [], points: 11 }],
+  families: [
+    {
+      id: 'weekly_trend',
+      name: 'Weekly trend',
+      description: '',
+      axes: [],
+      points: 11,
+      claude: false,
+    },
+  ],
   defaults: DEFAULTS,
   run,
   saved,
@@ -229,5 +238,80 @@ describe('nextVersion', () => {
   it('is one more than the highest saved version, gaps and marks included', () => {
     expect(nextVersion([])).toBe(1);
     expect(nextVersion(['Long-term — v3 (does not beat buy-and-hold)', 'Long-term — v1'])).toBe(4);
+  });
+});
+
+describe('LeaderboardClaude', () => {
+  it("asks Claude for families, shows the cost, and removes one of Claude's", async () => {
+    const user = userEvent.setup();
+    let families: Board['families'] = board(done()).families;
+    let asked: unknown = null;
+    let removed = '';
+    stubApi({
+      '/api/assistant': {
+        body: { enabled: true, models: [{ id: 'claude-opus-5-5', label: 'Opus 5.5' }] },
+      },
+      '/api/leaderboard/long_term': () => jsonResponse({ ...board(done()), families }),
+      '/api/leaderboard/long_term/propose': (_url, init) => {
+        asked = JSON.parse(init?.body as string);
+        families = [
+          ...families,
+          {
+            id: 'claude_ab12',
+            name: 'Above the EMA',
+            description: 'Long while the close is above the EMA 30.',
+            axes: [],
+            points: 5,
+            claude: true,
+          },
+        ];
+        return jsonResponse({
+          families: families.slice(-1),
+          usage: {
+            model: 'claude-opus-5-5',
+            calls: 1,
+            input_tokens: 100,
+            output_tokens: 50,
+            cache_read_tokens: 0,
+            cache_write_tokens: 0,
+            cost_usd: 0.01,
+          },
+        });
+      },
+      '/api/leaderboard/long_term/families/claude_ab12': (_url, init) => {
+        removed = init?.method ?? '';
+        families = families.filter((fam) => !fam.claude);
+        return Promise.resolve(new Response(null, { status: 204 }));
+      },
+    });
+    renderWithQuery(<Leaderboard />);
+    const ask = await screen.findByRole('button', { name: 'Ask Claude for families' });
+    await user.type(screen.getByLabelText('Looking for (optional)'), 'a calm trend');
+    await user.click(ask);
+    expect(asked).toMatchObject({ count: 2, goal: 'a calm trend', model: 'claude-opus-5-5' });
+    const mine = await screen.findByText(/Above the EMA \(Claude, 5 points\)/);
+    expect(
+      screen.getByText(/100 in · 50 out · 0 from cache · about \$0.01 · Opus 5.5/),
+    ).toBeInTheDocument();
+    await user.click(within(mine).getByRole('button', { name: 'Remove' }));
+    expect(removed).toBe('DELETE');
+    await waitFor(() => {
+      expect(screen.queryByText(/Above the EMA/)).not.toBeInTheDocument();
+    });
+  });
+
+  it('says Claude is off without a key, and notes the backfill on Day', async () => {
+    const user = userEvent.setup();
+    stubApi({
+      '/api/leaderboard/long_term': () => jsonResponse(board(null)),
+      '/api/leaderboard/day': () => jsonResponse({ ...board(null), profile: 'day' }),
+    });
+    renderWithQuery(<Leaderboard />);
+    expect(await screen.findByText(/Claude is off/)).toBeInTheDocument();
+    expect(screen.queryByText(/collect-intraday/)).not.toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText('Profile'), 'day');
+    expect(
+      await screen.findByText(/collect-intraday.ps1 -Backfill 2016-01-01/),
+    ).toBeInTheDocument();
   });
 });

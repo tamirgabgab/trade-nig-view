@@ -13,16 +13,18 @@ beat buy-and-hold after costs.
 
 from __future__ import annotations
 
+import json
 import logging
 import math
 import re
 import statistics
 import threading
+import uuid
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from http import HTTPStatus
-from typing import Annotated, Any, Literal, cast
+from typing import TYPE_CHECKING, Annotated, Any, Literal, cast
 
 from fastapi import APIRouter, Depends, Response
 from pydantic import BaseModel, Field, field_validator
@@ -31,24 +33,33 @@ from app.api import trials as tr
 from app.api.backtest import BacktestSettings, engine_settings
 from app.api.deps import (
     get_bar_service,
+    get_claude,
     get_leaderboard,
     get_leaderboard_jobs,
     get_strategies,
     get_trials,
 )
+from app.api.evaluate import WALK_STEPS
 from app.api.ideas import why
 from app.api.strategies import source_of
+from app.assistant.claude import ERRORS, ClaudeChoice, Turn, Usage, checked
+from app.assistant.families import DraftFamilies, families_schema, system
 from app.backtest import evaluation as stats
 from app.backtest import leaderboard as lb
 from app.backtest.evaluation import Moments
-from app.backtest.families import SIDE_LABELS, SIDES, Family, Side, families_of, variant
+from app.backtest.families import SIDE_LABELS, SIDES, Axis, Family, Side, families_of, variant
 from app.backtest.holdout import annual_return
 from app.backtest.metrics import Metrics
 from app.backtest.profiles import PROFILES, ProfileId
+from app.backtest.research import moved, numbers
 from app.backtest.strategy import RulesStrategy
 from app.data.bar_service import BarService
 from app.errors import ChartLabError
 from app.storage.documents import SCHEMA_VERSION, Document, DocumentStore
+
+if TYPE_CHECKING:
+    import anthropic
+    from anthropic.types.beta import BetaTextBlockParam
 
 router = APIRouter(tags=["leaderboard"])
 logger = logging.getLogger(__name__)
@@ -121,6 +132,17 @@ class FamilyOut(BaseModel):
     description: str
     axes: list[AxisOut]
     points: int
+    claude: bool = Field(default=False, description="Proposed by Claude (it can be removed)")
+
+
+class ProposeRequest(ClaudeChoice):
+    count: int = Field(default=2, ge=1, le=3)
+    goal: str = Field(default="", max_length=500, description="Optional: what to look for")
+
+
+class ProposeOut(BaseModel):
+    families: list[FamilyOut]
+    usage: Usage
 
 
 class SymbolOut(BaseModel):
@@ -446,6 +468,45 @@ def _run_listings(
     return listings, skipped
 
 
+def _claude_name(profile: ProfileId) -> str:
+    return f"{profile.value}:claude"
+
+
+def _claude_families(store: DocumentStore, profile: ProfileId) -> list[Family]:
+    found = store.get(_claude_name(profile))
+    stored = cast("list[dict[str, Any]]", (found[1].get("families") if found else None) or [])
+    return [
+        Family(
+            f["id"],
+            profile,
+            f["name"],
+            RulesStrategy.model_validate(f["strategy"]),
+            tuple(
+                Axis(a["what"], tuple(a["path"]), tuple(a["values"]), a["integer"])
+                for a in f["axes"]
+            ),
+        )
+        for f in stored
+    ]
+
+
+def families(store: DocumentStore, profile: ProfileId) -> list[Family]:
+    """The profile's built-in families and the ones Claude proposed."""
+    return families_of(profile) + _claude_families(store, profile)
+
+
+def axes_of(strategy: RulesStrategy) -> tuple[Axis, ...]:
+    """A proposed family's axes: its first two numbers that move (not the trade cap), each moved
+    by B4's walk-forward steps (-50 % to +50 %)."""
+    cap = PROFILES[strategy.profile].default_max_trades
+    out: list[Axis] = []
+    for what, base, integer, low, high, path in numbers(strategy, cap, ()):
+        values = sorted({moved(base, step, integer, low, high) for step in WALK_STEPS})
+        if path != ("max_trades",) and len(values) > 1 and len(out) < 2:  # noqa: PLR2004
+            out.append(Axis(what, tuple(path), tuple(values), integer))
+    return tuple(out)
+
+
 def _rows(document: Document) -> dict[str, RowOut]:
     rows = cast("dict[str, Any]", document.get("rows") or {})
     return {k: RowOut.model_validate(v) for k, v in rows.items()}
@@ -487,7 +548,7 @@ def run_job(  # noqa: PLR0915 - one run in order: load, walk each family, deflat
         settings = engine_settings(config.settings, prof)
         first = min(int(x.frame.time[0]) for x in listings)
         count = len(lb.windows(first, holdout, config.in_sample_years, config.out_of_sample_years))
-        parts: list[tuple[Family, Side]] = [(f, d) for f in families_of(profile) for d in SIDES]
+        parts: list[tuple[Family, Side]] = [(f, d) for f in families(store, profile) for d in SIDES]
         job.total = count * len(parts)
         save()
         for family, side in parts:
@@ -522,7 +583,9 @@ def run_job(  # noqa: PLR0915 - one run in order: load, walk each family, deflat
         rows = {k: deflate(r, tried) for k, r in rows.items()}
         top = next((r for r in ranked(list(rows.values())) if r.rank == 1), None)
         if top is not None and top.holdout is None:
-            rows[f"{top.family}:{top.side}"] = with_holdout(top, listings, profile, config, holdout)
+            rows[f"{top.family}:{top.side}"] = with_holdout(
+                top, listings, profile, config, holdout, store
+            )
         document["status"] = "done"
     except lb.Stopped:
         document["status"] = "stopped"
@@ -537,8 +600,8 @@ def run_job(  # noqa: PLR0915 - one run in order: load, walk each family, deflat
         logger.exception("Leaderboard %s: the run's end could not be saved", profile)
 
 
-def _model(row: RowOut, profile: ProfileId) -> RulesStrategy:
-    family = next((f for f in families_of(profile) if f.id == row.family), None)
+def _model(row: RowOut, profile: ProfileId, store: DocumentStore) -> RulesStrategy:
+    family = next((f for f in families(store, profile) if f.id == row.family), None)
     if family is None or row.values is None:
         raise RowNotFoundError(f"{row.name} has no model to run")
     return family.at(row.side, row.values)
@@ -550,11 +613,12 @@ def with_holdout(
     profile: ProfileId,
     config: LeaderboardConfig,
     holdout: int,
+    store: DocumentStore,
 ) -> RowOut:
     """``row`` with its model's run on the holdout."""
     prof = PROFILES[profile]
     held = lb.on_holdout(
-        _model(row, profile),
+        _model(row, profile, store),
         listings,
         prof,
         listings[0].source.interval,
@@ -574,6 +638,7 @@ def _family_out(f: Family) -> FamilyOut:
         description=f.strategy.description,
         axes=[AxisOut(what=a.what, values=list(a.values)) for a in f.axes],
         points=math.prod(len(a.values) for a in f.axes),
+        claude=f.id.startswith("claude_"),
     )
 
 
@@ -619,7 +684,7 @@ def get_board(
     alive = jobs.running() == profile
     return LeaderboardOut(
         profile=profile,
-        families=[_family_out(f) for f in families_of(profile)],
+        families=[_family_out(f) for f in families(store, profile)],
         defaults=DEFAULTS[profile],
         run=None if document is None else _run_out(document, alive, jobs.progress(profile)),
         saved=[name for _, name in _saved(strategies, profile)],
@@ -637,7 +702,7 @@ def start_run(
 ) -> RunOut:
     """Start the profile's run in the background, or resume the last one if it did not finish
     with the same choices (its last day and holdout kept)."""
-    if not families_of(profile):
+    if not families(store, profile):
         raise LeaderboardError(f"No families for the {PROFILES[profile].label} profile yet")
     if jobs.running() is not None:
         raise LeaderboardBusyError("A leaderboard is running: stop it first")
@@ -689,13 +754,14 @@ def save_model(
     row = rows.get(f"{body.family}:{body.side}")
     if document is None or row is None:
         raise RowNotFoundError(f"No {body.family} ({body.side}) row in the last run")
-    model = _model(row, profile)
+    model = _model(row, profile, store)
     if row.holdout is None:
         config = LeaderboardConfig.model_validate(document["config"])
         listings, _ = _run_listings(profile, document, service)
         if not listings:
             raise LeaderboardError("No symbol could be loaded for the holdout")
-        row = with_holdout(row, listings, profile, config, int(cast("int", document["holdout_ts"])))
+        holdout = int(cast("int", document["holdout_ts"]))
+        row = with_holdout(row, listings, profile, config, holdout, store)
         rows[f"{row.family}:{row.side}"] = row
         document["rows"] = {k: r.model_dump(mode="json") for k, r in rows.items()}
         write_run(store, profile, revision, document)  # a Run meanwhile: 409, nothing saved
@@ -721,3 +787,116 @@ def save_model(
         r for r in ranked(list(rows.values())) if (r.family, r.side) == (row.family, row.side)
     )
     return SaveOut(name=name, row=out)
+
+
+@router.post(
+    "/leaderboard/{profile}/propose", response_model=ProposeOut, responses={**ERRORS, **_BUSY}
+)
+def propose_families(
+    profile: ProfileId,
+    body: ProposeRequest,
+    client: Annotated[object, Depends(get_claude)],
+    store: Annotated[DocumentStore, Depends(get_leaderboard)],
+    jobs: Annotated[Jobs, Depends(get_leaderboard_jobs)],
+) -> ProposeOut:
+    """Claude's families for the profile (``app.assistant.families``: it sees no data and no
+    result), each with its first two numbers as axes; added to the profile's families, and the
+    last run left to resume (Run walks the new ones only)."""
+    if jobs.running() is not None:
+        raise LeaderboardBusyError("A leaderboard is running: stop it first")
+    known = families(store, profile)
+
+    def accept(text: str, last: bool) -> list[Family]:
+        del last  # a failing family fails the answer both times
+        drafts = DraftFamilies.model_validate_json(text).families
+        if len(drafts) != body.count:
+            raise ValueError(f"families: give exactly {body.count} (there were {len(drafts)})")
+        out: list[Family] = []
+        for i, d in enumerate(drafts):
+            strategy = d.rules.strategy()
+            if strategy.profile != profile:
+                raise ValueError(f"families[{i}]: rules on the {profile.value} profile")
+            axes = axes_of(strategy)
+            if not axes:
+                raise ValueError(f"families[{i}] ({d.name}): no number to tune")
+            name = d.name.strip()[:40]
+            if any(f.name == name for f in [*known, *out]):
+                raise ValueError(f"families[{i}]: {name!r} is already on the leaderboard")
+            described = strategy.model_copy(update={"description": d.summary[:500]})
+            out.append(Family(f"claude_{uuid.uuid4().hex[:8]}", profile, name, described, axes))
+        return out
+
+    facts = {
+        "profile": profile.value,
+        "interval": PROFILES[profile].decision_intervals[0],
+        "families": body.count,
+        "goal": body.goal,
+        "on_the_leaderboard": [
+            {"name": f.name, "description": f.strategy.description} for f in known
+        ],
+    }
+    blocks: list[BetaTextBlockParam] = [
+        {"type": "text", "text": system(), "cache_control": {"type": "ephemeral"}}
+    ]
+    claude = cast("anthropic.Anthropic", client)
+    new, _, usage = checked(
+        claude, body, blocks, [Turn(role="user", text=json.dumps(facts))], families_schema(), accept
+    )
+    found = store.get(_claude_name(profile))
+    stored = cast("list[Any]", (found[1].get("families") if found else None) or [])
+    stored += [
+        {
+            "id": f.id,
+            "name": f.name,
+            "strategy": f.strategy.model_dump(mode="json"),
+            "axes": [
+                {
+                    "what": a.what,
+                    "path": list(a.path),
+                    "values": list(a.values),
+                    "integer": a.integer,
+                }
+                for a in f.axes
+            ],
+        }
+        for f in new
+    ]
+    doc: Document = {"schema_version": SCHEMA_VERSION, "families": stored}
+    store.put(_claude_name(profile), 0 if found is None else found[0], doc)
+    revision, run = read_run(store, profile)
+    if run is not None and run.get("status") == "done":
+        run["status"] = "stopped"  # Run resumes: the new families only
+        write_run(store, profile, revision, run)
+    return ProposeOut(families=[_family_out(f) for f in new], usage=usage)
+
+
+@router.delete(
+    "/leaderboard/{profile}/families/{family}",
+    status_code=HTTPStatus.NO_CONTENT,
+    response_class=Response,
+    responses={**_BUSY, 404: {"description": "No family of Claude's with this id"}},
+)
+def remove_family(
+    profile: ProfileId,
+    family: str,
+    store: Annotated[DocumentStore, Depends(get_leaderboard)],
+    jobs: Annotated[Jobs, Depends(get_leaderboard_jobs)],
+) -> None:
+    """Remove a family Claude proposed, and its rows from the last run (its trials stay counted:
+    they were tried)."""
+    if jobs.running() is not None:
+        raise LeaderboardBusyError("A leaderboard is running: stop it first")
+    found = store.get(_claude_name(profile))
+    stored = cast("list[dict[str, Any]]", (found[1].get("families") if found else None) or [])
+    if found is None or all(f["id"] != family for f in stored):
+        raise RowNotFoundError(f"No family of Claude's named {family!r}")
+    doc: Document = {
+        "schema_version": SCHEMA_VERSION,
+        "families": [f for f in stored if f["id"] != family],
+    }
+    store.put(_claude_name(profile), found[0], doc)
+    revision, run = read_run(store, profile)
+    if run is not None:
+        rows = cast("dict[str, Any]", run.get("rows") or {})
+        run["rows"] = {k: v for k, v in rows.items() if not k.startswith(f"{family}:")}
+        write_run(store, profile, revision, run)

@@ -46,3 +46,20 @@ export const saveLeaderboardModel = (profile: ProfileId, family: string, side: L
     if (!isRecord(body) || typeof body['name'] !== 'string') throw new Error('Unexpected save');
     return body as unknown as Schemas['SaveOut'];
   });
+
+export type ProposeFamilies = Schemas['ProposeRequest'];
+
+/** Claude's families for the profile: added to its leaderboard (Run then walks the new ones). */
+export const proposeFamilies = (profile: ProfileId, body: ProposeFamilies) =>
+  apiPost(`${path(profile)}/propose`, body, (b) => {
+    if (!isRecord(b) || !Array.isArray(b['families'])) throw new Error('Unexpected answer');
+    return b as unknown as Schemas['ProposeOut'];
+  });
+
+/** Remove a family Claude proposed (and its rows from the last run). */
+export const removeFamily = async (profile: ProfileId, id: string) => {
+  const response = await fetch(`/api${path(profile)}/families/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
+  if (!response.ok) throw new Error(`Could not remove the family (${String(response.status)})`);
+};
