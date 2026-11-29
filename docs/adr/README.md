@@ -55,3 +55,4 @@ rewritten after acceptance — supersede with a new ADR instead.
 | [0048](0048-watchlist-portfolio-screener.md) | A strategy over the watchlist: the symbols, a portfolio on one capital and a screener (B5) | Accepted |
 | [0049](0049-replay-practice-learn.md) | A backtest in replay, practice by hand, and the learn pages on backtesting (B6) | Accepted |
 | [0052](0052-bars-to-the-second.md) | Bars to the second from SIP trades, and the trade rules learned from Alpaca's bars (A2a) | Accepted |
+| [0053](0053-review3-v1a-fixes.md) | Review 3, V1a fixes: the whole history, the luck window, a ruin's returns, the trades counted, a faster forecast | Accepted |

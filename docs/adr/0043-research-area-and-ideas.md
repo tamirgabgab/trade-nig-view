@@ -17,9 +17,9 @@ count grouped by goal and symbol, across sessions.
   first bar) to the last (`until`, else the last), the first 70 % are in-sample and the rest out-of-sample, the split
   moved on to the first bar of a new day so each side holds whole days (minute bars); each side needs two bars.
   - The **in-sample run** loads the bars up to the day before the split (`until`), so no later bar reaches it, and
-    finds its first bar by time (each load keeps its newest 20,000 bars). It equals a backtest of those days.
-    Adjusted prices still carry the dividends paid later, as any adjusted history does: a constant factor per
-    dividend, so returns are unchanged and absolute price levels shift.
+    finds its first bar by time (each load keeps its newest 20,000 bars; 250,000 since ADR 0053). It equals a
+    backtest of those days. Adjusted prices still carry the dividends paid later, as any adjusted history does: a
+    constant factor per dividend, so returns are unchanged and absolute price levels shift.
   - The **out-of-sample run** trades from the split on the whole history, its indicators warmed up on the bars before
     it (a value at bar t uses bars up to t only). It equals a backtest from that `start`.
   - Buy-and-hold over each side, at the same cost.
