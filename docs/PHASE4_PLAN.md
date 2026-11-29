@@ -211,6 +211,7 @@ own demo and approval:
 - Cache-first and rate-limit aware: a watchlist run reads cached bars and refreshes at most the stale ones.
 
 ### B6 — Learn pages and the replay link (M)
+✅ done 2026-11-29 (ADR 0049).
 - The calendar learn page comes with C0; "Backtesting honestly" links to the research of C2.
 (Also per profile: a learn page for each of the four trading styles: what the numbers mean for it, its typical
 costs, and the history it needs.)

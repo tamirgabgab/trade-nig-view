@@ -53,3 +53,4 @@ rewritten after acceptance — supersede with a new ADR instead.
 | [0046](0046-sizing-and-costs.md) | Position sizing, the full cost model and the Day profile's early closes (B3) | Accepted |
 | [0047](0047-honest-evaluation.md) | Honest evaluation: sweeps, walk-forward, the luck check and the trials of each set of rules (B4) | Accepted |
 | [0048](0048-watchlist-portfolio-screener.md) | A strategy over the watchlist: the symbols, a portfolio on one capital and a screener (B5) | Accepted |
+| [0049](0049-replay-practice-learn.md) | A backtest in replay, practice by hand, and the learn pages on backtesting (B6) | Accepted |
