@@ -9,6 +9,7 @@ and the equity curves.
 from __future__ import annotations
 
 import math
+from dataclasses import dataclass
 from datetime import date
 from typing import Annotated
 
@@ -17,16 +18,17 @@ from pydantic import BaseModel, Field
 
 from app.api import trials as tr
 from app.api.deps import get_bar_service, get_python_strategies, get_trials
-from app.api.strategies import SignalsRequest, Times, bar_times, evaluate
+from app.api.strategies import Evaluated, SignalsRequest, Times, bar_times, evaluate
 from app.backtest.engine import Settings
 from app.backtest.metrics import Metrics, TradeStats, trade_stats
 from app.backtest.profiles import TraderProfile
 from app.backtest.python_loader import PythonStrategies
 from app.backtest.research import MonthRow, by_month
-from app.backtest.runs import DEFAULT_COST_PCT, hold, start_of, trade
+from app.backtest.runs import DEFAULT_COST_PCT, Traded, hold, start_of, trade
 from app.backtest.signals import bar_days
+from app.backtest.strategy import Strategy
 from app.data.bar_service import BarService
-from app.models.bars import Interval
+from app.models.bars import FloatArray, Interval
 from app.storage.documents import DocumentStore
 
 router = APIRouter(tags=["backtest"])
@@ -156,6 +158,38 @@ def engine_settings(s: BacktestSettings, profile: TraderProfile) -> Settings:
         slippage_range=s.slippage_range_pct / 100,
         borrow=s.borrow_pct / 100,
     )
+
+
+@dataclass(frozen=True, slots=True, eq=False)
+class Ran:
+    """A strategy run on one symbol, and buy-and-hold over the same bars."""
+
+    ev: Evaluated
+    start: int
+    traded: Traded
+    held_equity: FloatArray
+    held: Metrics
+
+
+def run_on(
+    symbol: str,
+    strategy: Strategy,
+    interval: Interval | None,
+    dates: tuple[date | None, date | None],
+    settings: Settings,
+    service: BarService,
+    files: PythonStrategies,
+) -> Ran:
+    """``strategy`` on ``symbol`` from ``dates`` (start, until), as ``/backtest`` runs it (a
+    research's watchlist, C2, and a watchlist run, B5)."""
+    start_day, until = dates
+    request = SignalsRequest(symbol=symbol, strategy=strategy, interval=interval, until=until)
+    ev = evaluate(request, service, files)
+    frame = ev.bars.frame
+    start = start_of(frame, ev.interval, start_day)
+    t = trade(frame, ev.interval, ev.profile, ev.bars.symbol, ev.signals, strategy, settings, start)
+    held_equity, held = hold(frame, start, settings, ev.bars.symbol)
+    return Ran(ev, start, t, held_equity, held)
 
 
 @router.post("/backtest", response_model=BacktestResponse)

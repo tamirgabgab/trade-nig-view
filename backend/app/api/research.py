@@ -20,7 +20,7 @@ from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, Field
 
 from app.api import trials as tr
-from app.api.backtest import BacktestRequest, engine_settings
+from app.api.backtest import BacktestRequest, engine_settings, run_on
 from app.api.deps import (
     get_bar_service,
     get_claude,
@@ -31,7 +31,6 @@ from app.api.deps import (
 from app.api.strategies import (
     HISTORY_LIMIT,
     Evaluated,
-    SignalsRequest,
     evaluate,
     signals_of,
 )
@@ -138,14 +137,9 @@ def _watchlist(
     for symbol in dict.fromkeys(body.symbols):  # in order, once each
         if symbol in (ev.bars.symbol.symbol, ev.bars.symbol.display):
             continue  # the run itself
-        request = SignalsRequest(
-            symbol=symbol, strategy=body.strategy, interval=ev.interval, until=body.until
-        )
+        dates = (body.start, body.until)
         try:
-            w = evaluate(request, cached, files)
-            start = start_of(w.bars.frame, ev.interval, body.start)
-            t = _runner(w, start)(w.signals, body.strategy, settings)
-            _, held = hold(w.bars.frame, start, settings, w.bars.symbol)
+            w = run_on(symbol, body.strategy, ev.interval, dates, settings, cached, files)
         except DataUnavailableError:
             rows.append(rs.SymbolRow(symbol=symbol, note=f"No cached bars for {symbol}"))
             continue
@@ -153,7 +147,9 @@ def _watchlist(
             rows.append(rs.SymbolRow(symbol=symbol, note=str(e)))
             continue
         rows.append(
-            rs.SymbolRow(symbol=w.bars.symbol.symbol, buy_and_hold_cagr=held.cagr, **_scores(t))
+            rs.SymbolRow(
+                symbol=w.ev.bars.symbol.symbol, buy_and_hold_cagr=w.held.cagr, **_scores(w.traded)
+            )
         )
     return rows
 

@@ -78,7 +78,7 @@ def test_the_research_around_a_backtest(api: TestClient) -> None:
 def test_without_costs_some_are_tried_and_a_failing_symbol_is_a_row(
     api: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import app.api.research as module  # noqa: PLC0415
+    import app.api.backtest as module  # noqa: PLC0415 - run_on evaluates each symbol (B5)
 
     real = module.evaluate
 

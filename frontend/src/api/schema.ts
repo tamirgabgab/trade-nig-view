@@ -1291,6 +1291,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/watchlist/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Watchlist
+         * @description The strategy on every symbol, then its portfolio (module docstring); seconds.
+         */
+        post: operations["run_watchlist_api_watchlist_run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/watchlist/screen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Screen Watchlist
+         * @description Each symbol on its last closed bar (module docstring).
+         */
+        post: operations["screen_watchlist_api_watchlist_screen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/planner/simulate": {
         parameters: {
             query?: never;
@@ -3577,6 +3617,19 @@ export interface components {
              */
             estimator: "yang_zhang" | "close" | "parkinson" | "garman_klass" | "rogers_satchell";
         };
+        /** LastEntry */
+        LastEntry: {
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "long" | "short";
+            /**
+             * Bars Ago
+             * @description 0: on the last closed bar
+             */
+            bars_ago: number;
+        };
         /** LayoutDocument */
         LayoutDocument: {
             /** Symbol */
@@ -4740,6 +4793,29 @@ export interface components {
              * @description E[R] / E[R^2]: Kelly's fraction of capital at risk
              */
             kelly: number | null;
+        };
+        /** PortfolioOut */
+        PortfolioOut: {
+            /**
+             * Weighting
+             * @enum {string}
+             */
+            weighting: "equal" | "risk_parity";
+            /** @description Its allocations count as its trades */
+            strategy: components["schemas"]["Metrics"];
+            /** @description The symbols in equal weight, from the start */
+            buy_and_hold: components["schemas"]["Metrics"];
+            /**
+             * Skipped
+             * @description Entries not taken: no cash left, or no forecast yet
+             */
+            skipped: number;
+            /** Time */
+            time: string[] | number[];
+            /** Equity */
+            equity: number[];
+            /** Buy And Hold Equity */
+            buy_and_hold_equity: number[];
         };
         /**
          * PreviewOut
@@ -5957,6 +6033,71 @@ export interface components {
              */
             volume_ratio_median: number | null;
         };
+        /** ScreenRequest */
+        ScreenRequest: {
+            /** Symbols */
+            symbols: string[];
+            /** Strategy */
+            strategy: components["schemas"]["RulesStrategy"] | components["schemas"]["PythonStrategy"];
+            interval?: components["schemas"]["Interval"] | null;
+            /**
+             * Forecast
+             * @description Add P(up) for the next bar (slow)
+             * @default false
+             */
+            forecast: boolean;
+        };
+        /** ScreenResponse */
+        ScreenResponse: {
+            interval: components["schemas"]["Interval"];
+            /** Rows */
+            rows: components["schemas"]["ScreenRow"][];
+        };
+        /** ScreenRow */
+        ScreenRow: {
+            /** Symbol */
+            symbol: string;
+            /**
+             * Time
+             * @description The last closed bar, as /api/bars
+             */
+            time?: string | number | null;
+            /**
+             * Long Entry
+             * @default false
+             */
+            long_entry: boolean;
+            /**
+             * Long Exit
+             * @default false
+             */
+            long_exit: boolean;
+            /**
+             * Short Entry
+             * @default false
+             */
+            short_entry: boolean;
+            /**
+             * Short Exit
+             * @default false
+             */
+            short_exit: boolean;
+            last_entry?: components["schemas"]["LastEntry"] | null;
+            /** Regime */
+            regime?: ("trend" | "random" | "reversion") | null;
+            /**
+             * Volatility Percentile
+             * @description hv_percentile: % of the past year's volatility below today's
+             */
+            volatility_percentile?: number | null;
+            /**
+             * P Up
+             * @description P(the next close is higher)
+             */
+            p_up?: number | null;
+            /** Note */
+            note?: string | null;
+        };
         /**
          * SequenceOut
          * @description A path's sequence measures (``app.data.synthetic_shuffle.Measures``), in %.
@@ -6876,6 +7017,30 @@ export interface components {
             buy_and_hold_cagr?: number | null;
             /** Trades */
             trades?: number | null;
+            /**
+             * Note
+             * @description Why the symbol was skipped
+             */
+            note?: string | null;
+        };
+        /** SymbolRun */
+        SymbolRun: {
+            /** Symbol */
+            symbol: string;
+            /**
+             * First
+             * @description The first bar traded
+             */
+            first?: string | null;
+            strategy?: components["schemas"]["Metrics"] | null;
+            buy_and_hold?: components["schemas"]["Metrics"] | null;
+            /**
+             * Trials
+             * @description Of these rules on this symbol
+             */
+            trials?: number | null;
+            /** Deflated Sharpe */
+            deflated_sharpe?: number | null;
             /**
              * Note
              * @description Why the symbol was skipped
@@ -7834,6 +7999,40 @@ export interface components {
              * @description Newest first; one unsaved 'Default' list when none is saved
              */
             watchlists: components["schemas"]["WatchlistDocument"][];
+        };
+        /** WatchlistRequest */
+        WatchlistRequest: {
+            /**
+             * Symbols
+             * @description The watchlist open in the app, in its order
+             */
+            symbols: string[];
+            /** Strategy */
+            strategy: components["schemas"]["RulesStrategy"] | components["schemas"]["PythonStrategy"];
+            /** @description null = the profile's default */
+            interval?: components["schemas"]["Interval"] | null;
+            /** Start */
+            start?: string | null;
+            /** Until */
+            until?: string | null;
+            settings?: components["schemas"]["BacktestSettings"];
+            /**
+             * Target Volatility Pct
+             * @description Risk parity: the portfolio's volatility a year
+             * @default 10
+             */
+            target_volatility_pct: number;
+        };
+        /** WatchlistRunResponse */
+        WatchlistRunResponse: {
+            interval: components["schemas"]["Interval"];
+            /** Symbols */
+            symbols: components["schemas"]["SymbolRun"][];
+            /**
+             * Portfolios
+             * @description Equal weight, then risk parity
+             */
+            portfolios: components["schemas"]["PortfolioOut"][];
         };
         /** WatchlistSection */
         WatchlistSection: {
@@ -10793,6 +10992,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LuckResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_watchlist_api_watchlist_run_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WatchlistRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchlistRunResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    screen_watchlist_api_watchlist_screen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScreenRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScreenResponse"];
                 };
             };
             /** @description Validation Error */

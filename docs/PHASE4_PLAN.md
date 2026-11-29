@@ -329,6 +329,23 @@ closes from the exchange calendar (B3), which removes B1's guess at the next ope
 10. Fixed-risk sizing without a stop is refused when the strategy is saved.
 11. Cash not invested earns nothing.
 
+## The user's answers before B5 (2026-11-29)
+1. A Watchlist section in the Strategy tab (under Evaluate); its results as new tabs of the results panel.
+2. The symbols are the watchlist open in the app.
+3. The bars come from the cache; only the stale ones are refreshed (the rate limiter as always).
+4. The portfolio shares one capital: each symbol's entry takes its weight of the portfolio's equity at that moment
+   (equal weight 1/N, or risk parity); idle cash waits; no trades between entries.
+5. The risk level is an annual target volatility: in risk parity each position gets an equal share of it (assuming
+   full correlation, conservative); never more than the equity in all.
+6. Risk parity weighs by the HAR volatility forecast (B3's) at the entry.
+7. The portfolio is compared with buy-and-hold of the same symbols in equal weight, at the same costs.
+8. Watchlist and portfolio runs are not kept: run again (as B2).
+9. The screener shows the entries and exits on the last bar, long and short, and how many bars since the last
+   entry.
+10. Regime and volatility percentile always; the forecast's P(up) on request (it tunes a model per symbol).
+11. The last bar is the last closed one: a bar still forming is left out.
+12. A watchlist run counts in B4's trials, on each symbol (as a backtest on it), with each symbol's Deflated Sharpe.
+
 ## The user's answers before B4 (2026-11-29)
 1. An Evaluate section under the backtest; its results as new tabs of the results panel (Sweep, Walk-forward, Luck).
    The point a sweep or a walk-forward chose is saved as an Idea, with its trial count.

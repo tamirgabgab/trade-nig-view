@@ -1,0 +1,313 @@
+"""``/api/watchlist`` - one strategy over the watchlist open in the app (P4 B5, ADR 0048).
+
+* ``/watchlist/run``: the strategy on each symbol (bars from the cache, the stale ones refreshed
+  through the rate limiter), each run counted among its rules' trials on that symbol, with its
+  Deflated Sharpe; then the portfolio of the runs on one capital (``app.backtest.portfolio``),
+  in equal weight and in risk parity, against buy-and-hold of the symbols in equal weight.
+* ``/watchlist/screen``: on each symbol's last closed bar, which of the strategy's signals fire and
+  how many bars since its last entry, with the market regime and the volatility percentile there;
+  the forecast's P(up) for the next bar on request (it tunes a model per symbol: seconds each).
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import replace
+from datetime import UTC, date, datetime, timedelta
+from http import HTTPStatus
+from typing import Annotated, Literal
+from zoneinfo import ZoneInfo
+
+import numpy as np
+from fastapi import APIRouter, Depends, Request
+from pydantic import BaseModel, Field
+
+from app.analysis.regime import LABELS, Label
+from app.api import trials as tr
+from app.api.backtest import BacktestSettings, Ran, engine_settings, run_on
+from app.api.deps import get_bar_service, get_python_strategies, get_trials
+from app.api.forecast import forecast_cache, forecast_frame
+from app.api.ideas import why
+from app.api.strategies import SignalsRequest, Times, bar_times, evaluate
+from app.backtest.market import US_CASH_HOURS, YEAR_SECONDS
+from app.backtest.metrics import Metrics, compute
+from app.backtest.portfolio import Sleeve, combine, held_equally
+from app.backtest.profiles import PROFILES
+from app.backtest.python_loader import PythonStrategies
+from app.backtest.sizing import har_volatility
+from app.backtest.strategy import Strategy
+from app.data.bar_service import BarService
+from app.errors import ChartLabError
+from app.models.bars import IntArray, Interval
+from app.models.symbols import SymbolInfo, parse_session_start
+from app.storage.documents import DocumentStore
+
+router = APIRouter(tags=["watchlist"])
+
+Symbols = Annotated[
+    list[Annotated[str, Field(min_length=1, max_length=20)]], Field(min_length=1, max_length=200)
+]
+
+
+class NoSymbolRanError(ChartLabError):
+    status = HTTPStatus.UNPROCESSABLE_ENTITY
+    code = "no_symbol_ran"
+
+
+# --- Run and portfolio ----------------------------------------------------------------------------
+
+
+class WatchlistRequest(BaseModel):
+    symbols: Symbols = Field(description="The watchlist open in the app, in its order")
+    strategy: Strategy
+    interval: Interval | None = Field(default=None, description="null = the profile's default")
+    start: date | None = None
+    until: date | None = None
+    settings: BacktestSettings = Field(default_factory=BacktestSettings)
+    target_volatility_pct: float = Field(
+        default=10, gt=0, le=100, description="Risk parity: the portfolio's volatility a year"
+    )
+
+
+class SymbolRun(BaseModel):
+    symbol: str
+    first: str | None = Field(default=None, description="The first bar traded")
+    strategy: Metrics | None = None
+    buy_and_hold: Metrics | None = None
+    trials: int | None = Field(default=None, description="Of these rules on this symbol")
+    deflated_sharpe: float | None = None
+    note: str | None = Field(default=None, description="Why the symbol was skipped")
+
+
+class PortfolioOut(BaseModel):
+    weighting: Literal["equal", "risk_parity"]
+    strategy: Metrics = Field(description="Its allocations count as its trades")
+    buy_and_hold: Metrics = Field(description="The symbols in equal weight, from the start")
+    skipped: int = Field(description="Entries not taken: no cash left, or no forecast yet")
+    time: Times
+    equity: list[float]
+    buy_and_hold_equity: list[float]
+
+
+class WatchlistRunResponse(BaseModel):
+    interval: Interval
+    symbols: list[SymbolRun]
+    portfolios: list[PortfolioOut] = Field(description="Equal weight, then risk parity")
+
+
+def _portfolio(
+    ran: list[Ran], weighting: Literal["equal", "risk_parity"], target: float, capital: float
+) -> PortfolioOut:
+    n = len(ran)
+    sleeves = [
+        Sleeve(
+            r.ev.bars.frame.time[r.start :],
+            r.traded.result.equity,
+            [
+                replace(t, entry_index=t.entry_index - r.start, exit_index=t.exit_index - r.start)
+                for t in r.traded.result.trades
+            ],
+        )
+        for r in ran
+    ]
+    vols = (
+        [har_volatility(r.ev.bars.frame, r.traded.market.bars_per_year) for r in ran]
+        if weighting == "risk_parity"
+        else None
+    )
+
+    def weight(i: int, k: int) -> float | None:
+        if vols is None:
+            return 1 / n
+        at = ran[i].start + k - 1  # the close before the entry
+        sigma = float(vols[i][at]) if at >= 0 else math.nan
+        return target / (n * sigma) if sigma > 0 else None
+
+    c = combine(sleeves, capital, weight)
+    held = held_equally(
+        [(s.times, r.held_equity) for s, r in zip(sleeves, ran, strict=True)], capital
+    )
+    years = float(c.times[-1] - c.times[0]) / YEAR_SECONDS
+    per_year = (len(c.times) - 1) / years if years > 0 else math.nan
+    interval = ran[0].ev.interval
+    return PortfolioOut(
+        weighting=weighting,
+        strategy=compute(c.equity, c.trades, c.in_market, years, per_year, capital),
+        buy_and_hold=compute(
+            held, [], np.ones(len(held), dtype=np.bool_), years, per_year, capital
+        ),
+        skipped=c.skipped,
+        time=bar_times(c.times, interval),
+        equity=c.equity.tolist(),
+        buy_and_hold_equity=held.tolist(),
+    )
+
+
+@router.post("/watchlist/run", response_model=WatchlistRunResponse)
+def run_watchlist(
+    body: WatchlistRequest,
+    service: Annotated[BarService, Depends(get_bar_service)],
+    files: Annotated[PythonStrategies, Depends(get_python_strategies)],
+    trials: Annotated[DocumentStore, Depends(get_trials)],
+) -> WatchlistRunResponse:
+    """The strategy on every symbol, then its portfolio (module docstring); seconds."""
+    ran: list[Ran] = []
+    rows: list[SymbolRun] = []
+    python = tr.params_of(body.strategy, files)
+    settings = engine_settings(body.settings, PROFILES[body.strategy.profile])
+    interval, dates = body.interval, (body.start, body.until)
+    for symbol in dict.fromkeys(body.symbols):  # in order, once each
+        try:
+            r = run_on(symbol, body.strategy, interval, dates, settings, service, files)
+        except (ChartLabError, ValueError) as e:
+            rows.append(SymbolRun(symbol=symbol, note=why(e)))
+            continue
+        interval = r.ev.interval  # one interval for all: the first symbol's (the profile's)
+        info, t = r.ev.bars.symbol, r.traded
+        tried = tr.record_run(trials, body.strategy, info.symbol, interval, t.metrics, python)
+        dsr = tr.deflated(t.result.equity, body.settings.capital, tried, t.market.bars_per_year)
+        rows.append(
+            SymbolRun(
+                symbol=info.symbol,
+                first=str(bar_times(r.ev.bars.frame.time[r.start : r.start + 1], interval)[0]),
+                strategy=t.metrics,
+                buy_and_hold=r.held,
+                trials=tried.count,
+                deflated_sharpe=dsr,
+            )
+        )
+        ran.append(r)
+    if not ran:
+        raise NoSymbolRanError(f"No symbol of the watchlist could run: {rows[0].note}")
+    target, capital = body.target_volatility_pct / 100, body.settings.capital
+    return WatchlistRunResponse(
+        interval=ran[0].ev.interval,
+        symbols=rows,
+        portfolios=[_portfolio(ran, w, target, capital) for w in ("equal", "risk_parity")],
+    )
+
+
+# --- Screener -------------------------------------------------------------------------------------
+
+
+class ScreenRequest(BaseModel):
+    symbols: Symbols
+    strategy: Strategy
+    interval: Interval | None = None
+    forecast: bool = Field(default=False, description="Add P(up) for the next bar (slow)")
+
+
+class LastEntry(BaseModel):
+    side: Literal["long", "short"]
+    bars_ago: int = Field(ge=0, description="0: on the last closed bar")
+
+
+class ScreenRow(BaseModel):
+    symbol: str
+    time: str | int | None = Field(default=None, description="The last closed bar, as /api/bars")
+    long_entry: bool = False
+    long_exit: bool = False
+    short_entry: bool = False
+    short_exit: bool = False
+    last_entry: LastEntry | None = None
+    regime: Label | None = None
+    volatility_percentile: float | None = Field(
+        default=None, description="hv_percentile: % of the past year's volatility below today's"
+    )
+    p_up: float | None = Field(default=None, description="P(the next close is higher)")
+    note: str | None = None
+
+
+class ScreenResponse(BaseModel):
+    interval: Interval
+    rows: list[ScreenRow]
+
+
+def last_closed(times: IntArray, interval: Interval, info: SymbolInfo, now: datetime) -> int:
+    """The index of the last bar that has closed (-1: none). An intraday bar closes at its end; a
+    daily bar dated today (the exchange's day) at the session's close; a weekly or monthly bar that
+    holds today is still forming (shortcut: until the period ends, not its last session's close)."""
+    last = len(times) - 1
+    if last < 0:
+        return last
+    if interval.is_intraday:
+        return last if int(times[last]) + interval.seconds <= now.timestamp() else last - 1
+    local = now.astimezone(ZoneInfo(info.timezone))
+    day = date(1970, 1, 1) + timedelta(days=int(times[last]) // 86_400)
+    today = local.date()
+    if interval is Interval.D1:
+        close = parse_session_start((info.cash_hours or US_CASH_HOURS).partition("-")[2])
+        forming = day == today and local.hour * 60 + local.minute < close
+    elif interval is Interval.W1:
+        forming = day.isocalendar()[:2] == today.isocalendar()[:2]
+    else:
+        forming = (day.year, day.month) == (today.year, today.month)
+    return last - 1 if forming else last
+
+
+@router.post("/watchlist/screen", response_model=ScreenResponse)
+def screen_watchlist(
+    request: Request,
+    body: ScreenRequest,
+    service: Annotated[BarService, Depends(get_bar_service)],
+    files: Annotated[PythonStrategies, Depends(get_python_strategies)],
+) -> ScreenResponse:
+    """Each symbol on its last closed bar (module docstring)."""
+    now = datetime.now(UTC)
+    rows: list[ScreenRow] = []
+    interval = body.interval
+    for symbol in dict.fromkeys(body.symbols):
+        try:
+            ev = evaluate(
+                SignalsRequest(symbol=symbol, strategy=body.strategy, interval=interval),
+                service,
+                files,
+            )
+            interval = ev.interval
+            frame, info, s = ev.bars.frame, ev.bars.symbol, ev.signals
+            at = last_closed(frame.time, interval, info, now)
+            if at < 0:
+                raise ValueError("no closed bar yet")
+            entries = np.flatnonzero((s.long_entry | s.short_entry)[: at + 1])
+            last_entry = None
+            if len(entries):
+                k = int(entries[-1])
+                side: Literal["long", "short"] = "long" if s.long_entry[k] else "short"
+                last_entry = LastEntry(side=side, bars_ago=at - k)
+            regime = float(ev.source("regime", None, {})["regime"][at])
+            rank = float(ev.source("hv_percentile", None, {})["rank"][at])
+            p_up = None
+            if body.forecast:
+                closed = frame.take(slice(0, at + 1))
+                try:
+                    fc = forecast_frame(
+                        forecast_cache(request),
+                        ("screen",),
+                        closed,
+                        interval,
+                        info.symbol,
+                        1,
+                        "c",
+                        None,
+                    )
+                    p_up = fc.horizons[0].p_up
+                except (ChartLabError, ValueError):
+                    p_up = None  # too few bars for a forecast
+            rows.append(
+                ScreenRow(
+                    symbol=info.symbol,
+                    time=bar_times(frame.time[at : at + 1], interval)[0],
+                    long_entry=bool(s.long_entry[at]),
+                    long_exit=bool(s.long_exit[at]),
+                    short_entry=bool(s.short_entry[at]),
+                    short_exit=bool(s.short_exit[at]),
+                    last_entry=last_entry,
+                    regime=None if math.isnan(regime) else LABELS.get(float(np.sign(regime))),
+                    volatility_percentile=None if math.isnan(rank) else rank,
+                    p_up=p_up,
+                )
+            )
+        except (ChartLabError, ValueError) as e:
+            rows.append(ScreenRow(symbol=symbol, note=why(e)))
+    resolved = interval or PROFILES[body.strategy.profile].decision_intervals[0]
+    return ScreenResponse(interval=resolved, rows=rows)

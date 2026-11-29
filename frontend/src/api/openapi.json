@@ -3764,6 +3764,90 @@
         }
       }
     },
+    "/api/watchlist/run": {
+      "post": {
+        "tags": [
+          "watchlist"
+        ],
+        "summary": "Run Watchlist",
+        "description": "The strategy on every symbol, then its portfolio (module docstring); seconds.",
+        "operationId": "run_watchlist_api_watchlist_run_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WatchlistRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchlistRunResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/watchlist/screen": {
+      "post": {
+        "tags": [
+          "watchlist"
+        ],
+        "summary": "Screen Watchlist",
+        "description": "Each symbol on its last closed bar (module docstring).",
+        "operationId": "screen_watchlist_api_watchlist_screen_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScreenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScreenResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/planner/simulate": {
       "post": {
         "tags": [
@@ -8726,6 +8810,30 @@
         ],
         "title": "LabVolatilityRequest"
       },
+      "LastEntry": {
+        "properties": {
+          "side": {
+            "type": "string",
+            "enum": [
+              "long",
+              "short"
+            ],
+            "title": "Side"
+          },
+          "bars_ago": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Bars Ago",
+            "description": "0: on the last closed bar"
+          }
+        },
+        "type": "object",
+        "required": [
+          "side",
+          "bars_ago"
+        ],
+        "title": "LastEntry"
+      },
       "LayoutDocument": {
         "properties": {
           "symbol": {
@@ -11330,6 +11438,73 @@
           "kelly"
         ],
         "title": "PlanSummary"
+      },
+      "PortfolioOut": {
+        "properties": {
+          "weighting": {
+            "type": "string",
+            "enum": [
+              "equal",
+              "risk_parity"
+            ],
+            "title": "Weighting"
+          },
+          "strategy": {
+            "$ref": "#/components/schemas/Metrics",
+            "description": "Its allocations count as its trades"
+          },
+          "buy_and_hold": {
+            "$ref": "#/components/schemas/Metrics",
+            "description": "The symbols in equal weight, from the start"
+          },
+          "skipped": {
+            "type": "integer",
+            "title": "Skipped",
+            "description": "Entries not taken: no cash left, or no forecast yet"
+          },
+          "time": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              }
+            ],
+            "title": "Time"
+          },
+          "equity": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Equity"
+          },
+          "buy_and_hold_equity": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Buy And Hold Equity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "weighting",
+          "strategy",
+          "buy_and_hold",
+          "skipped",
+          "time",
+          "equity",
+          "buy_and_hold_equity"
+        ],
+        "title": "PortfolioOut"
       },
       "PreviewOut": {
         "properties": {
@@ -14085,6 +14260,190 @@
         ],
         "title": "ScoreboardResponse"
       },
+      "ScreenRequest": {
+        "properties": {
+          "symbols": {
+            "items": {
+              "type": "string",
+              "maxLength": 20,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Symbols"
+          },
+          "strategy": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/RulesStrategy"
+              },
+              {
+                "$ref": "#/components/schemas/PythonStrategy"
+              }
+            ],
+            "title": "Strategy",
+            "discriminator": {
+              "propertyName": "kind",
+              "mapping": {
+                "python": "#/components/schemas/PythonStrategy",
+                "rules": "#/components/schemas/RulesStrategy"
+              }
+            }
+          },
+          "interval": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Interval"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "forecast": {
+            "type": "boolean",
+            "title": "Forecast",
+            "description": "Add P(up) for the next bar (slow)",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbols",
+          "strategy"
+        ],
+        "title": "ScreenRequest"
+      },
+      "ScreenResponse": {
+        "properties": {
+          "interval": {
+            "$ref": "#/components/schemas/Interval"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ScreenRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "interval",
+          "rows"
+        ],
+        "title": "ScreenResponse"
+      },
+      "ScreenRow": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time",
+            "description": "The last closed bar, as /api/bars"
+          },
+          "long_entry": {
+            "type": "boolean",
+            "title": "Long Entry",
+            "default": false
+          },
+          "long_exit": {
+            "type": "boolean",
+            "title": "Long Exit",
+            "default": false
+          },
+          "short_entry": {
+            "type": "boolean",
+            "title": "Short Entry",
+            "default": false
+          },
+          "short_exit": {
+            "type": "boolean",
+            "title": "Short Exit",
+            "default": false
+          },
+          "last_entry": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LastEntry"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "regime": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "trend",
+                  "random",
+                  "reversion"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Regime"
+          },
+          "volatility_percentile": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volatility Percentile",
+            "description": "hv_percentile: % of the past year's volatility below today's"
+          },
+          "p_up": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P Up",
+            "description": "P(the next close is higher)"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol"
+        ],
+        "title": "ScreenRow"
+      },
       "SequenceOut": {
         "properties": {
           "total_return_pct": {
@@ -16181,6 +16540,86 @@
           "symbol"
         ],
         "title": "SymbolRow"
+      },
+      "SymbolRun": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "first": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First",
+            "description": "The first bar traded"
+          },
+          "strategy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Metrics"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "buy_and_hold": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Metrics"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "trials": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trials",
+            "description": "Of these rules on this symbol"
+          },
+          "deflated_sharpe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deflated Sharpe"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note",
+            "description": "Why the symbol was skipped"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol"
+        ],
+        "title": "SymbolRun"
       },
       "SymbolSource": {
         "properties": {
@@ -18372,6 +18811,121 @@
           "watchlists"
         ],
         "title": "WatchlistList"
+      },
+      "WatchlistRequest": {
+        "properties": {
+          "symbols": {
+            "items": {
+              "type": "string",
+              "maxLength": 20,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Symbols",
+            "description": "The watchlist open in the app, in its order"
+          },
+          "strategy": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/RulesStrategy"
+              },
+              {
+                "$ref": "#/components/schemas/PythonStrategy"
+              }
+            ],
+            "title": "Strategy",
+            "discriminator": {
+              "propertyName": "kind",
+              "mapping": {
+                "python": "#/components/schemas/PythonStrategy",
+                "rules": "#/components/schemas/RulesStrategy"
+              }
+            }
+          },
+          "interval": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Interval"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null = the profile's default"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Until"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/BacktestSettings"
+          },
+          "target_volatility_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Target Volatility Pct",
+            "description": "Risk parity: the portfolio's volatility a year",
+            "default": 10
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbols",
+          "strategy"
+        ],
+        "title": "WatchlistRequest"
+      },
+      "WatchlistRunResponse": {
+        "properties": {
+          "interval": {
+            "$ref": "#/components/schemas/Interval"
+          },
+          "symbols": {
+            "items": {
+              "$ref": "#/components/schemas/SymbolRun"
+            },
+            "type": "array",
+            "title": "Symbols"
+          },
+          "portfolios": {
+            "items": {
+              "$ref": "#/components/schemas/PortfolioOut"
+            },
+            "type": "array",
+            "title": "Portfolios",
+            "description": "Equal weight, then risk parity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "interval",
+          "symbols",
+          "portfolios"
+        ],
+        "title": "WatchlistRunResponse"
       },
       "WatchlistSection": {
         "properties": {
