@@ -672,12 +672,11 @@ export function ChartArea({ className }: ChartAreaProps) {
   const spread = useSpread(shownSymbol, shownInterval, spreadChunks, spreadOn);
   // The pane on samples the symbol's spread by time of day in the background (Data quality).
   useRequestSpreadProfile(shownSymbol, spreadOn);
-  // The spread of each bar: a 5s to 30s bar starts its block of the session's grid, floor(t / Δ) Δ.
-  const spreadBars = useMemo(() => {
-    if (!spreadOn) return [];
-    const step = Number.parseInt(shownInterval, 10);
-    return bars.map((bar) => spread.byTime.get(Math.floor(barSeconds(bar.time) / step) * step));
-  }, [spreadOn, shownInterval, bars, spread.byTime]);
+  // The spread of each bar, by its time (a 5s to 30s bar already starts its block of the grid).
+  const spreadBars = useMemo(
+    () => (spreadOn ? bars.map((bar) => spread.byTime.get(barSeconds(bar.time))) : []),
+    [spreadOn, bars, spread.byTime],
+  );
   const lines = useMemo(
     (): readonly IndicatorLine[] =>
       spreadOn
