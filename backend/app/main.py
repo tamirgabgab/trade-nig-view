@@ -160,10 +160,23 @@ async def _local_only(request: Request, call_next: Next) -> Response:
         return problem(request, HTTPStatus.BAD_REQUEST, "Invalid host header", "invalid_host")
     origin = request.headers.get("origin")
     unsafe = request.method not in ("GET", "HEAD", "OPTIONS")
-    if unsafe and origin is not None and urlsplit(origin).hostname not in hosts:
+    if unsafe and origin is not None and not _own_page(request, origin):
         detail = f"A change from {origin} is refused: open the app from this machine"
         return problem(request, HTTPStatus.FORBIDDEN, detail, "foreign_origin")
     return await call_next(request)
+
+
+def _own_page(request: Request, origin: str) -> bool:
+    """A page of the app's own frontend (an allowed host on a port of ``CHARTLAB_CORS_ORIGINS``)
+    or of this backend (``/api/docs``); another local server's page is not."""
+    try:
+        page = urlsplit(origin)
+        port = page.port
+    except ValueError:  # an unclosed "[" or a port past 65535
+        return False
+    if page.netloc == request.headers.get("host"):
+        return True
+    return page.hostname in request.app.state.allowed_hosts and port in request.app.state.ports
 
 
 def close_stores(app: FastAPI) -> None:
@@ -219,6 +232,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
 
     app.state.allowed_hosts = settings.chartlab_allowed_hosts
+    app.state.ports = {urlsplit(o).port for o in settings.chartlab_cors_origins}
     app.middleware("http")(_numbers_in_range)
     app.middleware("http")(_local_only)  # added last: runs first
     register_error_handlers(app)

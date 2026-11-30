@@ -33,7 +33,17 @@ def test_a_rebound_page_cannot_save_a_python_strategy(api: TestClient, tmp_path:
     assert not (tmp_path / "strategies" / "planted.py").exists()
 
 
-@pytest.mark.parametrize("origin", ["http://evil.example", "http://evil.example:5173", "null"])
+@pytest.mark.parametrize(
+    "origin",
+    [
+        "http://evil.example",
+        "http://evil.example:5173",
+        "null",
+        "http://[::1",  # unparseable: was a 500
+        "http://localhost:99999",
+        "http://localhost:8888",  # another local server's page: was let through (port unchecked)
+    ],
+)
 def test_a_change_from_another_sites_page_is_refused(client: TestClient, origin: str) -> None:
     # A body-less POST needs no CORS preflight: only the Origin tells it apart.
     r = client.post("/api/leaderboard/day/stop", headers={"origin": origin})
@@ -47,6 +57,7 @@ def test_a_change_from_another_sites_page_is_refused(client: TestClient, origin:
         {"origin": "http://localhost:5173"},
         {"origin": "http://127.0.0.1:5173"},
         {"origin": "http://[::1]:5173"},
+        {"origin": "http://testserver"},  # the backend's own page (/api/docs)
         {},
     ],
 )
@@ -63,3 +74,12 @@ def test_the_apps_own_page_and_local_tools_get_through(
 def test_only_this_machines_names_are_allowed_by_default(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("CHARTLAB_ALLOWED_HOSTS", raising=False)
     assert Settings(_env_file=None).chartlab_allowed_hosts == ["localhost", "127.0.0.1", "::1"]  # pyright: ignore[reportCallIssue]
+
+
+def test_the_test_settings_read_the_hosts_as_env_writes_them(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from tests.conftest import IsolatedSettings  # noqa: PLC0415 - the class under test
+
+    monkeypatch.setenv("CHARTLAB_ALLOWED_HOSTS", "localhost,127.0.0.1")
+    assert IsolatedSettings().chartlab_allowed_hosts == ["localhost", "127.0.0.1"]
