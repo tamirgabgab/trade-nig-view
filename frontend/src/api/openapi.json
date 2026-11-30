@@ -18693,6 +18693,17 @@
             ],
             "title": "Note",
             "description": "Why the symbol was skipped"
+          },
+          "spread": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SpreadApplied"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The measured spread its fills paid, as in /backtest"
           }
         },
         "type": "object",

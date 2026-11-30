@@ -7837,6 +7837,8 @@ export interface components {
              * @description Why the symbol was skipped
              */
             note?: string | null;
+            /** @description The measured spread its fills paid, as in /backtest */
+            spread?: components["schemas"]["SpreadApplied"] | null;
         };
         /** SymbolSource */
         SymbolSource: {
