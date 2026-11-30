@@ -220,12 +220,13 @@ against 1.52 in 2026 (the price went from $104 to $351), so the table stores bps
 the median of `2|p - mid|`, is below the quoted median (cents, open / mid / close: SPY 5/3, 3/2, 1/1; AAPL 13/5, 5/2,
 2/1; BRK.B 105/32, 19/11, 12/5): most AAPL and BRK.B trades print between the bid and the ask. A per-trade median of
 mixed prints from three-minute windows of one day, so it does not decide what A4b charges; the pane shows the quoted
-spread. Before the table: when BRK.B's opening print lands against its widest quotes (184–262 c, 09:30:08–09:30:41).
+spread. The official open prints within half a second of 09:30:00, before BRK.B's widest quotes (184–262 c,
+09:30:08–09:30:41): the 09:30 slot is the market right after the auction (ADR 0055).
 **Done (2026-11-30, ADR 0055).** The user's choices for stage 2: the pane on bars to the second only (on 1m and longer
 the button is off and points to the Data quality tab); the table's days are the last 20 sessions and one a quarter
 since 2016, 23 marks a full day (every 5 minutes in the first and last half hour, every 30 minutes between), a 10 s
-sample at each (provisional: `quote_rules` checks it against the minute); symbols on demand, the first time the pane is
-turned on (A4b: when backtested), kept forever; both the quoted and the paid spread stored. The pane loads five-minute
+sample at each (checked against the minute on the user's recordings and kept); symbols on demand, the first time
+the pane is turned on (A4b: when backtested), kept forever; both the quoted and the paid spread stored. The pane loads five-minute
 chunks of the visible span, newest first, and caches them in `bars.db` at the day's prices (split-adjusted on read).
 - `/v2/stocks/trades` on `sip` → base `1s` bars built by ChartLab from the trades that update OHLC by the SIP condition
   rules (the table in the ADR); intervals `1s`, `5s`, `10s`, `15s`, `30s`. A busy symbol has several hundred thousand

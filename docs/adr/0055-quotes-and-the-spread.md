@@ -76,12 +76,18 @@ A2b measures, shows and builds the table by time of day, and **A4b** connects it
 ## Consequences
 - 1s to 30s charts get a spread pane from the consolidated quotes, and the backtester (A4b) gets a measured spread by
   time of day per symbol in place of a guess.
-- **The 10 s span is provisional.** It stands for the minute after its mark only if the spread does not move much in
-  that minute; `quote_rules` prints a window's first 10 s against its first minute, on the user's recordings. If it
-  does not stand, `SPAN_S` changes and every sample of the old span is taken again on the next request.
-- **The 09:30 mark** may show the quotes before the opening auction is printed (BRK.B's widest quotes, 184 to 262 c,
-  fall between 09:30:08 and 09:30:41). `quote_rules` prints when the official open lands; until it is checked, A4b
-  should not charge the 09:30 slot as a first fill's cost without that check.
+- **The 10 s span stands** (measured on the user's recordings of one day, kept by the user 2026-11-30). `quote_rules`
+  puts a window's first 10 s against its first minute: within 12% in 7 of 11 windows, the median ratio about 1.05, and
+  8 of 11 above 1. The outliers are AAPL's open (+49%: the spread narrows fast in the first minute, 15.9, 13.2 and
+  11.9 c a minute) and thin BRK.B (±23%: about 100 quotes a minute at midday, one quote held 23 s). The 10 s after a
+  mark are what an order at a bar's boundary meets, each slot is a median over 20 sessions, and a whole minute would
+  cost 1.2 to 1.5 times the calls. A thin symbol's sample is noisier. If `SPAN_S` ever changes, every sample of the old
+  span is taken again on the next request.
+- **The 09:30 slot is the market right after the opening auction.** The official open prints within half a second of
+  09:30:00 (AAPL at .160, SPY at .427, BRK.B at .441), and BRK.B's widest quotes (184 to 262 c, 09:30:08 to 09:30:41)
+  come after it. Before the print the spread is narrower (SPY 1.43 c before and 5.44 after, AAPL 14.13 and 23.84). So
+  the slot is what a market order pays in the open's first seconds; a fill at the official open (the auction) pays no
+  spread. A4b decides which of the two the Day profile assumes.
 - **A split while the app runs:** the provider reads each day's factor once per process, so a split announced while
   the app runs reaches the pane's cents from the next restart. The bps and the table (cents at the day's prices) are unaffected.
 - **The table's cents are at each day's own prices,** not the chart's split-adjusted ones: they are what was quoted.
