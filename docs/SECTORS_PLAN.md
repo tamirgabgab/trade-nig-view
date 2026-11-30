@@ -1,6 +1,6 @@
 # Phase E — Equities by sector, and more of Alpaca's market data (plan)
 
-- Status: **in progress**: E0 done (ADR 0064). Asked for by the user on 2026-11-30, after Phase A.
+- Status: **in progress**: E0 done and approved by the user on 2026-11-30 (ADR 0064); next is E1. Asked for by the user on 2026-11-30, after Phase A.
 - Rounds: E0 → E1 → E2 → E3 → E4. Sizes: E0 S, E1 M, E2 M, E3 M, E4 M. One round per session.
 
 ## Goal
