@@ -25,5 +25,6 @@ it('lets the keyboard reach a formula wider than the page, and only that one (V6
   const [wide, fits] = document.querySelectorAll<HTMLElement>('.katex-display');
   expect(wide).toHaveAttribute('tabindex', '0');
   expect(wide).toHaveAttribute('aria-label', 'Formula, scrolls sideways');
+  expect(wide).toHaveAttribute('role', 'group');
   expect(fits).not.toHaveAttribute('tabindex');
 });

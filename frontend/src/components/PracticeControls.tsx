@@ -116,7 +116,7 @@ export function PracticeControls() {
           }}
         />
       </label>
-      <span className={styles.cursor} aria-label="Your practice">
+      <span className={styles.cursor} role="status" aria-label="Your practice">
         {total === null
           ? ''
           : `You ${formatFraction(total)}${result?.open_at_end === true && last !== undefined ? `, ${last.side}` : ', flat'}`}

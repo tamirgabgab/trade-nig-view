@@ -27,7 +27,7 @@ export function LayoutMenu() {
       <button
         type="button"
         className={styles.button}
-        aria-label={`Layout: ${name} (${STATUS[status] ?? status})`}
+        aria-label={`Layout: ${name}, ${STATUS[status] ?? status}`}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
@@ -35,7 +35,8 @@ export function LayoutMenu() {
           setOpen(!open);
         }}
       >
-        <span className={styles.name}>{name}</span>
+        {/* The space and the comma (not brackets) keep the shown "Unnamed Saved" in the name (2.5.3). */}
+        <span className={styles.name}>{name}</span>{' '}
         <span className={styles.status} data-status={status}>
           {STATUS[status]}
         </span>

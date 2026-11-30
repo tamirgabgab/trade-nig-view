@@ -45,7 +45,7 @@ test('a configured workspace survives a reload; undo and redo; layouts and watch
     await page.mouse.click(box.x + 300, box.y + y);
   }
   await expect.poll(async () => (await drawings(page, 'NVDA')).length).toBe(3);
-  await expect(layoutButton(page)).toHaveAttribute('aria-label', 'Layout: Unnamed (Saved)');
+  await expect(layoutButton(page)).toHaveAttribute('aria-label', 'Layout: Unnamed, Saved');
 
   await page.reload();
   await expect(legend(page)).toContainText('NVIDIA Corporation · 1W');
@@ -67,7 +67,7 @@ test('a configured workspace survives a reload; undo and redo; layouts and watch
   await page.getByRole('menuitem', { name: 'Rename…' }).click();
   await page.getByLabel('Layout name').fill('Swing');
   await page.getByRole('button', { name: 'Rename layout' }).click();
-  await expect(layoutButton(page)).toHaveAttribute('aria-label', /^Layout: Swing \(/);
+  await expect(layoutButton(page)).toHaveAttribute('aria-label', /^Layout: Swing, /);
   await layoutButton(page).click();
   await page.getByRole('menuitem', { name: 'Make a copy…' }).click();
   await page.getByRole('button', { name: 'Save copy' }).click();
@@ -77,7 +77,7 @@ test('a configured workspace survives a reload; undo and redo; layouts and watch
     .getByRole('button', { name: '1 day' })
     .click();
   await expect(legend(page)).toContainText('· 1D ·');
-  await expect(layoutButton(page)).toHaveAttribute('aria-label', 'Layout: Swing copy (Saved)');
+  await expect(layoutButton(page)).toHaveAttribute('aria-label', 'Layout: Swing copy, Saved');
   await layoutButton(page).click();
   await page.getByRole('menuitem', { name: 'Open layout…' }).click();
   await page.getByRole('button', { name: /^Swing NVDA · 1W/ }).click();
