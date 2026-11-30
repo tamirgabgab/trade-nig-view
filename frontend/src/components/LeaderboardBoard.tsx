@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { errorText } from '../api/client.ts';
 import {
@@ -31,6 +31,9 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
   const [error, setError] = useState<string | null>(null);
   const [savedName, setSavedName] = useState<string | null>(null);
   const [shown, setShown] = useState<string | null>(null);
+  /** Rows opened: a strategy that arrives after a later one, or after the strategy changed some
+   *  other way, is dropped. */
+  const opens = useRef(0);
   const data = board.data;
   if (board.isError) {
     return (
@@ -76,8 +79,12 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
   };
   const open = (name: string) => {
     const { setProfile, choose } = useStrategyStore.getState();
+    opens.current += 1;
+    const asked = opens.current;
+    const before = useStrategyStore.getState().current;
     fetchStrategy(name).then(
       ({ revision, strategy }) => {
+        if (asked !== opens.current || useStrategyStore.getState().current !== before) return;
         setProfile(profile);
         choose({ source: 'saved', name, revision, strategy });
       },

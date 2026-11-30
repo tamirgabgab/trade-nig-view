@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { errorText } from '../api/client.ts';
 import {
@@ -24,6 +24,8 @@ export function SavedResearch() {
   );
   const [deleting, setDeleting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  /** The research chosen last: an earlier one that arrives after it is dropped. */
+  const chosen = useRef('');
   if (list.length === 0 && open === null && message === null) return null;
 
   const fail = (e: unknown) => {
@@ -32,12 +34,13 @@ export function SavedResearch() {
 
   const choose = (name: string) => {
     setMessage(null);
+    chosen.current = name;
     if (name === '') {
       setOpen(null);
       return;
     }
     fetchResearch(name).then(({ revision, research }) => {
-      setOpen({ name, revision, research });
+      if (chosen.current === name) setOpen({ name, revision, research });
     }, fail);
   };
 

@@ -208,6 +208,45 @@ describe('Leaderboard', () => {
     expect(await screen.findByRole('button', { name: 'Save as v2' })).toBeInTheDocument();
   });
 
+  it('drops a saved model that arrives after a later one (V5b-3)', async () => {
+    const user = userEvent.setup();
+    let release: (() => void) | undefined;
+    const model = (name: string) =>
+      jsonResponse({
+        name,
+        revision: 1,
+        updated_at: '',
+        strategy: {
+          kind: 'rules',
+          profile: 'long_term',
+          description: '',
+          indicators: [],
+          long: { entry: [], exit: [] },
+          short: { entry: [], exit: [] },
+          filters: [],
+        },
+      });
+    stubApi({
+      '/api/leaderboard/long_term': () => jsonResponse(board(done(), ['A', 'B'])),
+      '/api/strategies/A': () =>
+        new Promise<Response>((resolve) => {
+          release = () => {
+            void model('A').then(resolve);
+          };
+        }),
+      '/api/strategies/B': () => model('B'),
+    });
+    renderWithQuery(<Leaderboard />);
+    await user.click(await screen.findByRole('button', { name: 'A' }));
+    await user.click(screen.getByRole('button', { name: 'B' }));
+    await waitFor(() => {
+      expect(useStrategyStore.getState().current?.name).toBe('B');
+    });
+    release?.();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(useStrategyStore.getState().current?.name).toBe('B');
+  });
+
   it('shows a row’s symbols, resumes a stopped run and says when a profile has no families', async () => {
     const user = userEvent.setup();
     stubApi({

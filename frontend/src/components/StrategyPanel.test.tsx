@@ -201,6 +201,34 @@ describe('StrategyPanel', () => {
     expect(useStrategyStore.getState().current?.source).toBe('saved');
   });
 
+  it('drops a saved strategy that arrives after a later choice (V5b-3)', async () => {
+    let release: (() => void) | undefined;
+    stubApi({
+      '/api/strategy-profiles': { body: PROFILES },
+      '/api/strategies': { body: CATALOG },
+      '/api/strategies/Mine': () =>
+        new Promise<Response>((resolve) => {
+          release = () => {
+            const strategy = { ...CROSS, profile: 'swing' };
+            void jsonResponse({ name: 'Mine', revision: 2, updated_at: '', strategy }).then(
+              resolve,
+            );
+          };
+        }),
+    });
+    useStrategyStore.setState({ profile: 'swing' });
+    const user = userEvent.setup();
+    renderWithQuery(<StrategyPanel />);
+    const select = await screen.findByRole('combobox', { name: 'Strategy' });
+    await within(select).findByRole('option', { name: 'Mine' });
+    await user.selectOptions(select, 'saved:Mine');
+    await user.selectOptions(select, 'python:breakout');
+    expect(useStrategyStore.getState().current?.name).toBe('breakout');
+    release?.();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(useStrategyStore.getState().current?.name).toBe('breakout');
+  });
+
   it('runs a Python file with its parameters, and reports a broken one', async () => {
     const user = userEvent.setup();
     renderWithQuery(<StrategyPanel />);

@@ -338,6 +338,49 @@ describe('SavedResearch', () => {
     return { saved, explain: () => explain?.() };
   }
 
+  it('drops a research that arrives after a later choice (V5b-3)', async () => {
+    let release: (() => void) | undefined;
+    const item = { revision: 1, updated_at: '', symbol: 'AAPL', profile: 'position' };
+    const research = (name: string) =>
+      jsonResponse({
+        ...item,
+        name,
+        research: {
+          request: { ...QUERY, symbols: [] },
+          result: { ...RESULT, summary: `Research ${name}.` },
+          explanation: null,
+        },
+      });
+    stubApi({
+      '/api/assistant': { body: INFO },
+      '/api/research': {
+        body: [
+          { ...item, name: 'A' },
+          { ...item, name: 'B' },
+        ],
+      },
+      '/api/research/A': () =>
+        new Promise<Response>((resolve) => {
+          release = () => {
+            void research('A').then(resolve);
+          };
+        }),
+      '/api/research/B': () => research('B'),
+    });
+    const user = userEvent.setup();
+    renderWithQuery(<SavedResearch />);
+    const select = await screen.findByRole('combobox', { name: 'Saved research' });
+    await within(select).findByRole('option', { name: 'B (AAPL, position)' });
+    await user.selectOptions(select, 'A');
+    await user.selectOptions(select, 'B');
+    expect(await screen.findByText('Research B.')).toBeInTheDocument();
+    release?.();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(screen.getByRole('region', { name: 'Research results' })).toHaveTextContent(
+      'Research B.',
+    );
+  });
+
   it('keeps the research opened since when an explanation is saved (V5b-2)', async () => {
     const api = stubTwo();
     const user = userEvent.setup();

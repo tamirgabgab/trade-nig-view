@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import {
   deleteStrategy,
@@ -98,7 +98,13 @@ export function StrategyPanel() {
     setMessage(null);
   };
 
+  /** Choices made: a saved strategy that arrives after a later one, or after the strategy changed
+   *  some other way (a profile, Claude's), is dropped. */
+  const choices = useRef(0);
   const onChoose = (value: string) => {
+    choices.current += 1;
+    const choice = choices.current;
+    const before = useStrategyStore.getState().current;
     const [source, ...rest] = value.split(':');
     const key = rest.join(':');
     setEditing(source === 'new');
@@ -107,6 +113,7 @@ export function StrategyPanel() {
     } else if (source === 'saved') {
       fetchStrategy(key).then(
         ({ revision, strategy }) => {
+          if (choice !== choices.current || useStrategyStore.getState().current !== before) return;
           pick({ source: 'saved', name: key, revision, strategy }, key);
         },
         (e: unknown) => {
