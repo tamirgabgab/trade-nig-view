@@ -14,7 +14,7 @@ from app.indicators import hv
 from app.indicators.catalog import CATALOG
 from app.indicators.hv_percentile import percent_rank
 from app.indicators.registry import InvalidParamsError
-from app.models.bars import BarFrame, date_to_ts
+from app.models.bars import BarFrame, FloatArray, date_to_ts
 from tests.unit.indicators.test_composites import arr
 
 NAN = np.nan
@@ -140,8 +140,10 @@ def test_percent_rank_of_a_long_window_works_in_blocks() -> None:
         tracemalloc.stop()
     assert peak < 50e6
     for t in (m, 17_000, 17_001, 23_999):
-        window = x[t - m : t + 1]
-        want = NAN if np.isnan(window).any() else 100 * np.mean(window[:-1] <= window[-1])
+        window: FloatArray = x[t - m : t + 1]
+        want = (
+            NAN if np.isnan(window).any() else 100 * np.count_nonzero(window[:-1] <= window[-1]) / m
+        )
         np.testing.assert_allclose(out[t], want, rtol=1e-15, equal_nan=True)
 
 

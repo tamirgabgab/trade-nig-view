@@ -239,9 +239,9 @@ class Design:
 
 
 def design(frame: BarFrame, lags: int, horizons: Sequence[int]) -> Design:
-    """The model's matrices. A price of 0 or below has no log ratio: its rows are NaN or infinite,
-    and no fit or forecast uses a row that is not finite."""
-    with np.errstate(divide="ignore", invalid="ignore"):
+    """The model's matrices. A price of 0 or below (or near it) has no finite log ratio: its rows
+    are NaN or infinite, and no fit uses a row that is not finite."""
+    with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
         return Design(
             x=features(frame, lags),
             har=har_terms(frame),
@@ -287,11 +287,13 @@ def fit(d: Design, h: int, origin: int, model: Model, params: Params) -> Fit | N
 
 
 def location_and_scale(f: Fit, d: Design, at: npt.NDArray[np.intp]) -> tuple[Matrix, FloatArray]:
-    """Forecast location (rows x 4) and scale (rows) at origins ``at``."""
-    loc = _predict(f.beta, d.x[at], f.mean, f.std)
-    if f.scale is None:
-        return loc, np.ones(len(at))
-    return loc, np.exp(f.scale[0] + d.har[at] @ f.scale[1:])
+    """Forecast location (rows x 4) and scale (rows) at origins ``at``; NaN at an origin whose
+    features are not finite (``design``)."""
+    with np.errstate(invalid="ignore", over="ignore"):
+        loc = _predict(f.beta, d.x[at], f.mean, f.std)
+        if f.scale is None:
+            return loc, np.ones(len(at))
+        return loc, np.exp(f.scale[0] + d.har[at] @ f.scale[1:])
 
 
 def samples(f: Fit, loc: FloatArray, scale: float) -> Matrix:
