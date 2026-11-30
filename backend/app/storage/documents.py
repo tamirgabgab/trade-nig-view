@@ -38,6 +38,15 @@ def migrate(document: Document) -> Document:
     return {**document, "schema_version": SCHEMA_VERSION}
 
 
+def connect(path: Path) -> sqlite3.Connection:
+    """A connection to ``app.db``, which every store opens its own of: WAL (a reader never waits
+    for a writer) and 30 s for another connection's write to end, not 5 (V4), as the bar cache."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(path, check_same_thread=False, timeout=30.0)
+    conn.execute("PRAGMA journal_mode=WAL")
+    return conn
+
+
 class DocumentStore:
     """Thread-safe (one lock) access to the named documents of one table.
 
@@ -47,10 +56,9 @@ class DocumentStore:
     def __init__(self, path: Path, table: str, not_found: type[ChartLabError]) -> None:
         if not table.isidentifier():
             raise ValueError(f"invalid table name {table!r}")
-        path.parent.mkdir(parents=True, exist_ok=True)
         self._table = table
         self._not_found = not_found
-        self._conn = sqlite3.connect(path, check_same_thread=False)
+        self._conn = connect(path)
         self._lock = threading.Lock()
         with self._lock, self._conn:
             self._conn.execute(_SCHEMA.format(table=table))

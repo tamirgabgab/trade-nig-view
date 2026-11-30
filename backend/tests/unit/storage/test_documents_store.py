@@ -7,6 +7,7 @@ import pytest
 
 from app.errors import ChartLabError, RevisionConflictError
 from app.storage.documents import DocumentStore, migrate
+from app.storage.drawings import DrawingsRepository
 
 
 class MissingError(ChartLabError):
@@ -107,3 +108,12 @@ def test_a_new_kind_opens_beside_the_tables_an_older_database_has(tmp_path: Path
     kept = store(tmp_path).get("Main")
     assert kept is not None
     assert kept[1]["symbol"] == "AAA"
+
+
+def test_every_connection_to_app_db_shares_it_safely(tmp_path: Path) -> None:
+    # Each store holds its own connection to app.db (and a leaderboard run writes from a thread):
+    # a reader never waits for a writer (WAL), and a writer waits 30 s, not 5, for another (V4).
+    path = tmp_path / "app.db"
+    for conn in (store(tmp_path)._conn, DrawingsRepository(path)._conn):  # pyright: ignore[reportPrivateUsage]
+        assert conn.execute("PRAGMA journal_mode").fetchone() == ("wal",)
+        assert conn.execute("PRAGMA busy_timeout").fetchone() == (30_000,)

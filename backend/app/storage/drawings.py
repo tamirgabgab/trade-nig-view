@@ -7,12 +7,12 @@ document to the current schema when it is read.
 from __future__ import annotations
 
 import json
-import sqlite3
 import threading
 from pathlib import Path
 
 from app.errors import RevisionConflictError
 from app.models.drawings import SCHEMA_VERSION, Drawing, DrawingsDocument
+from app.storage.documents import connect
 
 __all__ = ["DrawingsRepository", "RevisionConflictError", "migrate"]
 
@@ -41,8 +41,7 @@ class DrawingsRepository:
     """Thread-safe (one lock) access to the ``drawings`` table."""
 
     def __init__(self, path: Path) -> None:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        self._conn = sqlite3.connect(path, check_same_thread=False)
+        self._conn = connect(path)
         self._lock = threading.Lock()
         with self._lock, self._conn:
             self._conn.execute(_SCHEMA)
