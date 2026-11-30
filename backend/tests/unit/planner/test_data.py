@@ -6,15 +6,18 @@ import math
 from datetime import UTC, date, datetime
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import pytest
 
-from app.data.bar_service import BarService
+from app.api.planner import AssetIn, MarketOptionIn, load_mix
+from app.data.bar_service import BarService, CachedBars
 from app.data.cache.bar_cache import BarCache
 from app.data.providers import yahoo
 from app.data.providers.base import ProviderError, RateLimitedError
 from app.data.universe import Universe
 from app.errors import DataUnavailableError
+from app.macro.service import CachedSeries
 from app.models.bars import BarFrame, Interval
 from app.models.symbols import SymbolInfo
 from app.planner.data import AssetRequest, asset_info, session_fraction
@@ -117,3 +120,29 @@ def test_mistyped_tickers_do_not_pause_the_provider(tmp_path: Path) -> None:
         with pytest.raises(DataUnavailableError, match="returned no data"):
             service.daily(asset_info(EMPTY, AssetRequest(typo)))
     assert len(service.daily(asset_info(EMPTY, AssetRequest("GOOD"))).frame) == 1
+
+
+class NoRates:
+    """Daily bars for any ticker but ``ILS=X``, and no macro series at all."""
+
+    def daily(self, info: SymbolInfo) -> CachedBars:
+        if info.symbol == "ILS=X":
+            raise DataUnavailableError("No 1D data for ILS=X")
+        days = np.arange(20_000, 20_010, dtype=np.int64)
+        price = np.linspace(100.0, 110.0, len(days))
+        frame = BarFrame(days * 86_400, price, price, price, price, price, np.ones(len(days)))
+        return CachedBars(frame, "test", stale=False, fetched_at=0.0)
+
+    def get(self, series: str) -> CachedSeries:
+        raise DataUnavailableError(f"No {series}")
+
+
+def test_a_shekel_mix_needs_no_dollar_rate() -> None:
+    source = NoRates()
+    body = MarketOptionIn(assets=[AssetIn(symbol="TEVA.TA")], use_fx=True)
+    assets, fx, _ = load_mix(body, source, source, EMPTY, 20_000)  # type: ignore[arg-type]
+    assert fx is None
+    np.testing.assert_array_equal(assets[0].data.fx, 1.0)
+    dollars = MarketOptionIn(assets=[AssetIn(symbol="COST")], use_fx=True)
+    with pytest.raises(DataUnavailableError, match="No USD/ILS rate"):
+        load_mix(dollars, source, source, EMPTY, 20_000)  # type: ignore[arg-type]

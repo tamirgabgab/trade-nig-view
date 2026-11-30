@@ -24,6 +24,7 @@ from app.planner.data import (
     InflationSpec,
     LoadedAsset,
     Macro,
+    asset_info,
     cpi_path,
     first_day,
     last_day,
@@ -314,10 +315,10 @@ def load_mix(
     """The assets of a request with their shekel rates, the rate series when a dollar asset
     uses it, and warnings (``first`` is the plan's first day)."""
     warnings: list[str] = []
-    fx: FxSeries | None = usd_ils(service, macro, universe) if body.use_fx else None
-    assets = [load_asset(service, universe, _request(a), fx) for a in body.assets]
-    if fx is not None and not any(a.info.currency == "USD" for a in assets):
-        fx = None
+    requests = [_request(a) for a in body.assets]
+    dollars = any(asset_info(universe, r).currency == "USD" for r in requests)
+    fx = usd_ils(service, macro, universe) if body.use_fx and dollars else None
+    assets = [load_asset(service, universe, r, fx) for r in requests]
     if fx is not None:
         warnings.extend(fx.warnings)
         warnings.extend(official_rate_note(fx, first))
