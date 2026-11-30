@@ -374,12 +374,8 @@ def accumulate(
     deposits = [d for d in every if d.day < body.end]
 
     assets, fx, warnings = load_mix(body, service, macro, universe, first)
-    if dropped := len(every) - len(deposits):
-        many = dropped > 1
-        warnings.append(
-            f"{dropped} deposit{'s' if many else ''} on or after the end date "
-            f"{'are' if many else 'is'} left out"
-        )
+    if len(deposits) < len(every):
+        warnings.append("Deposits on or after the end date are left out")
     rng = None if body.fill.seed is None else np.random.default_rng(body.fill.seed)
     fill = FillSpec(body.fill.mode, body.fill.granularity, rng)
     session_t, override, buy_days = timed_fills(service, assets, deposits, body.timezone, fill)
