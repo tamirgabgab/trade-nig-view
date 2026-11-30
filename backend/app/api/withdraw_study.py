@@ -21,7 +21,7 @@ import numpy as np
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
-from app.api.deps import get_bar_service, get_macro_service, get_universe
+from app.api.deps import MEMORY, get_bar_service, get_macro_service, get_universe
 from app.api.planner import InvalidPlanError, inflation_spec, official_rate_note
 from app.api.scenario import EARLIEST_START, month_shifts
 from app.api.withdraw import (
@@ -398,6 +398,14 @@ def _simulate(
         )
     account = account_of(body, service, macro, universe, mix=not assumed)
     mix = account.mix or []
+    # The worlds' arrays: about 400 bytes a world-month and 50 more an asset (tracemalloc, V4-2).
+    need = body.runs * (body.months + 1) * (400 + 50 * max(len(mix), 1))
+    if need > MEMORY:
+        raise PlanError(
+            f"{body.runs:,} worlds of {body.months} months on {max(len(mix), 1)} asset(s) need "
+            f"about {need / 1e9:.2g} GB of memory, {MEMORY / 1e9:g} GB at most: fewer worlds, "
+            "years or assets"
+        )
     model = _model(body, account)
     spec = inflation_spec(body.inflation)
     indexed_home = body.home is not None and body.home.growth == "index"

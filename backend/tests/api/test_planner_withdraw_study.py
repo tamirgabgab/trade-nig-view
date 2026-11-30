@@ -10,6 +10,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from app.api import withdraw_study
 from tests.api.test_planner_withdraw import FLAT
 
 
@@ -241,6 +242,17 @@ def test_worlds_that_cannot_run(client: TestClient) -> None:
     assert "assumed return" in refused(client, "/simulate", **assumed)
     assert "volatility" in refused(client, "/simulate", **assumed, method="monte_carlo")
     assert post(client, "/simulate", runs=5).status_code == 422
+
+
+def test_worlds_beyond_the_memory_limit_are_refused_before_any_is_drawn(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # 5,000 worlds of 100 years took about 2.7 GB on one asset, 19 GB on 60 (V4-2).
+    with monkeypatch.context() as m:
+        m.setattr(withdraw_study, "MEMORY", 1e6)  # 40 worlds of 10 years: 2.2 MB
+        assert "fewer worlds" in refused(client, "/simulate")
+    detail = refused(client, "/simulate", runs=5000, months=1200)
+    assert "about 2.7 GB of memory, 2 GB at most: fewer worlds, years or assets" in detail
 
 
 # ---------------------------------------------------------------- the months in reverse

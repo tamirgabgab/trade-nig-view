@@ -34,7 +34,7 @@ from pydantic import BaseModel, Field
 
 from app.api import trials as tr
 from app.api.backtest import WholeHistoryRequest, engine_settings
-from app.api.deps import get_bar_service, get_ideas, get_python_strategies, get_trials
+from app.api.deps import MEMORY, get_bar_service, get_ideas, get_python_strategies, get_trials
 from app.api.ideas import Idea, IdeaOut, Outcome, Split, day_of, save, why
 from app.api.strategies import Evaluated, Times, bar_times, evaluate, signals_of
 from app.backtest import evaluation as stats
@@ -280,6 +280,13 @@ def sweep(
     start = start_of(frame, interval, body.start)
     settings = engine_settings(body.settings, ev.profile)
     axes = _axes(body.axes, _numbers(body.strategy, files), MAX_SWEEP)
+    count = math.prod(len(a.values) for a in axes)
+    need = count * len(frame) * 70  # the points' runs and returns (tracemalloc, V4-7)
+    if need > MEMORY:
+        raise EvaluationError(
+            f"{count} points on {len(frame):,} bars need about {need / 1e9:.2g} GB of memory, "
+            f"{MEMORY / 1e9:g} GB at most: fewer points or a shorter history"
+        )
     points = _points(body.strategy, axes, ev, files)
     runs: list[Traded | None] = []
     cells: list[Cell] = []
