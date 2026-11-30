@@ -60,8 +60,9 @@ class SyntheticSymbols:
         return None if found is None else found.info()
 
     def all(self) -> list[tuple[int, SyntheticDefinition]]:
-        """Every definition, by symbol."""
-        return [self._saved[s] for s in sorted(self._saved)]
+        """Every definition, by symbol (under the lock: a delete cannot remove one mid-list)."""
+        with self._lock:
+            return [self._saved[s] for s in sorted(self._saved)]
 
     def infos(self) -> list[SymbolInfo]:
         return [definition.info() for _, definition in self.all()]
