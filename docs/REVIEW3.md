@@ -352,3 +352,33 @@ The user's two questions:
   a 409 saves this window's chart on top of the newer revision; `pagehide` with `keepalive`.
 - **Drawings:** blocked until the symbol's drawings load; one save at a time on the revision returned; a 409 reloads.
 - **Errors:** a failed first page shows the overlay with Try again; a failed older page only stops paging.
+
+## V5b — the Phase 4 screens (2026-11-30)
+
+Read: the Strategy tab (`StrategyPanel`, `StrategyEditor`, `StrategyBacktest`, `StrategyEvaluate`,
+`StrategyWatchlist`), the results panel (`BacktestPanel`), Research and Ideas (`StrategyResearch`, `ResearchView`,
+`ResearchArea`, `IdeaCard`), practice (`PracticeControls`, `PracticeResults`, `usePracticeQuery`), the leaderboard
+(`LeaderboardBoard`), `strategyStore`, `practiceStore` and their APIs (`backtest`, `evaluate`, `research`, `ideas`,
+`leaderboard`, `practice`, `watchlistRuns`). The code review at `high` ran on these paths. Checked with a throwaway
+test: TanStack does not run a failed query again when the same key is asked again.
+
+### Findings
+| Id | Sev | Where | Finding | Proposed fix | Status |
+|---|---|---|---|---|---|
+| V5b-1 | low | `src/api/backtest.ts` (`useBacktest`), `src/api/evaluate.ts` (`usePosted`) | A backtest, sweep, walk-forward or luck check that failed cannot be run again: its button sends nothing (the same query is the same key, `staleTime: Infinity`, the observer already mounted; verified) and the error stays until a cost, a date or the page changes. A transient failure (a rate limit, the backend restarting) needs a reload. | Drop an errored query of that key before showing it again (the Watchlist section already resets its runs). | open |
+| V5b-2 | low | `src/components/StrategyResearch.tsx` | Claude's explanation can bring the previous research back: `onExplained` writes `{ ...research, explanation }` from the render that asked, and Research stays clickable while Claude reads, so a new research that lands first is replaced by the old one. `ResearchView` keeps the old explanation's cost line and error under a new research too. | Add the explanation only to the research it explains; key `ResearchView` by the result. | open |
+| V5b-3 | low | `src/components/StrategyPanel.tsx` (`onChoose`), `src/components/LeaderboardBoard.tsx` (`open`) | Choosing a saved strategy fetches it with no guard: a slower earlier fetch lands last and puts the earlier strategy in the tab while the select shows the later one. | Ignore an answer for a choice that is no longer the last. | open |
+| V5b-4 | nit | `src/components/PracticeControls.tsx` (`end`), `src/components/PracticeResults.tsx` (Delete) | End practice stays clickable while its save runs: a double click keeps the practice twice. Delete likewise sends a second delete on the old revision (a 409 message). | Disable the button while the request runs. | open |
+
+### Checked and clean
+- **Stale results:** the Backtest section shows a result only for the strategy and symbol on screen; the results
+  panel says which symbol and interval a run is of, and a trade picked there moves the chart to them first (a replay
+  holds it). A new backtest remounts its Research (keyed by the query).
+- **Replay and practice:** the results panel cuts the run at the replay's bar only for the run's symbol and interval
+  (debounced); a practice only moves forward, ends with its replay (another symbol, a layout, a new start) and asks
+  the backend once a pause (debounced cursor).
+- **Leaderboard:** each profile's board is keyed by the profile (no draft or row carried over); it polls only while
+  a run goes on, any profile's.
+- **Watchlist runs:** each click runs again (`resetQueries`), the Evaluate runs once per query (an idea saved once).
+- **Empty and error states:** every result view has its loading, error and empty text; Claude off says how to turn
+  it on.
