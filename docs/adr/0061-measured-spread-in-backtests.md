@@ -27,7 +27,7 @@ stays the user's to download).
   two sessions). A year without samples takes the nearest year's ratio.
 - **A fill pays half of it**, against the order, a fraction of its price, on top of the other costs. It is evaluated
   at the fill's instant, not the bar's start: the bar's open for a fill at the open, the bar's end for a fill at the
-  close, and for a stop or a target hit inside the bar the wider of the two ends (when it was hit is not known). A gap
+  close (a regular bar ends at its session's close at the latest: a day's last 1h bar is half an hour), and for a stop or a target hit inside the bar the wider of the two ends (when it was hit is not known). A gap
   through a level fills at the open and pays the open's.
 - **Only intraday bars, only with a ready table.** Daily and longer bars pay none: their fills are the auctions.
   A symbol's table is ready when every mark of a full day has a value of the chosen column on 5 of the recent
@@ -49,7 +49,8 @@ stays the user's to download).
 **Indicators over the provisional bars**
 - A compute request names the chart's last bar as its end (`before`), and the provisional tail was attached only to
   a request without `before`: on an Alpaca minute chart the lines stopped at SIP's last bar, about 15 minutes back,
-  since A1. Now a request that reaches past the stored bars gets the tail too; a page of older bars does not. The
+  since A1. Now a request whose `before` is within one interval of the last stored bar gets the tail too (a 15m bar
+  can hold SIP's 5m bars and Yahoo's); a page of older bars does not. The
   values on provisional bars are recomputed as SIP replaces them (each new bar is a new request).
 
 **Corporate actions** (`app/data/corporate_actions.py`, `GET /api/data-quality/actions`)

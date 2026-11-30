@@ -578,7 +578,9 @@ approval of an amendment to CLAUDE.md §10 ("no broker APIs or credentials") bef
   closed minutes of the newest 15 stay Yahoo's, and nothing live is stored (SIP replaces it 15 minutes later)
 - [x] A4a (ADR 0045) — a data-quality tab (source, depth, freshness of each cached series; the scoreboard against
   Yahoo on request) and extended trading hours (ETH, 1m to 30m, shaded)
-- [ ] A4b — corporate actions against Yahoo, Phase 4's Day data and spread
+- [x] A4b (ADR 0061) — the measured spread charged on intraday backtest fills (quoted or paid, by time of day,
+  scaled to the fill's year), indicators over the provisional bars, Alpaca's dividends and splits checked against
+  Yahoo's (Data quality section, legend warning) and the bars' span and source in a run's note
 
 ### Review 3 — a broad review of the whole app (in progress)
 Asked for by the user on 2026-11-29, after Phase 4 and before Phase 5. The plan, the recommended and the economical

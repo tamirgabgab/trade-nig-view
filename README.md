@@ -43,7 +43,7 @@ user's machine.
 - Four trader profiles (Day, Swing, Position, Long-term); strategies as rules, calendar rules, Python files checked
   for lookahead on every run, or described in words to Claude.
 - An engine with next-open fills, stops, targets and trailing stops inside the bar, a full cost model (commission,
-  slippage, borrow) and position sizing (fixed risk, volatility target, VaR cap); a strategy-tester results panel.
+  slippage, borrow, and on intraday bars the bid-ask spread measured by time of day) and position sizing (fixed risk, volatility target, VaR cap); a strategy-tester results panel.
 - Honest evaluation: sweeps with PBO (CSCV), walk-forward, bootstrap luck checks and a Deflated Sharpe over every
   configuration ever tried on the same rules and symbol; Claude's ideas tested on a held-out 30 %.
 - Research in depth (by year, cost sweep, every number moved, by regime, against shuffled copies), watchlist runs
@@ -60,7 +60,8 @@ user's machine.
 **Data**
 - Yahoo (default), Tiingo fallback, Alpaca SIP bars back to 2016, bars to the second from SIP trades, the
   bid-ask spread from SIP quotes and live prices from the IEX stream (market data only), a SQLite cache, a Data
-  quality tab with the spread by time of day, a daily intraday collector and an offline mode on fixtures.
+  quality tab with the spread by time of day and Alpaca's dividends and splits checked against Yahoo's (a legend
+  warning when they disagree), a daily intraday collector and an offline mode on fixtures.
 
 The full feature list, round by round, is in [docs/ROADMAP.md](docs/ROADMAP.md) and the
 [decision records](docs/adr/README.md).
