@@ -1,7 +1,7 @@
 # Phase A — Market data from Alpaca (plan)
 
 - Status: **in progress.** A0 (ADR 0040) and A1 (ADR 0042) done 2026-11-28; A2a (ADR 0052) and A4a (ADR 0045) done
-  2026-11-29; A2b (ADR 0055) done and approved 2026-11-30; A3 (ADR 0060) done 2026-11-30. Next: A4b.
+  2026-11-29; A2b (ADR 0055) done and approved 2026-11-30; A3 (ADR 0060) done and approved 2026-11-30. A4b in progress.
 - Rounds: A0 (gate) → A1 → A2 → A3 → A4. Sizes: A0 S, A1 M, A2 L, A3 L, A4 M.
 
 ## Goal

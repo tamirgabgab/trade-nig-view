@@ -42,6 +42,7 @@ Treat every indicator like a DUT (golden model, directed + property tests, score
 | Refresh the Bank of Israel macro snapshots (`backend/fixtures/macro`) | `cd backend; uv run python ..\scripts\make_macro_fixtures.py` | same with `../scripts/` |
 | Paste the Alpaca market-data keys into `.env` (opens Notepad; run again to check they are set) | `.\scripts\alpaca-keys.ps1` | — |
 | Record real Alpaca responses for the local tests (`data/alpaca-recordings/`, never committed) | `.\scripts\record-alpaca.ps1` | — |
+| Record Alpaca's corporate actions and print their shape (`data/alpaca-recordings/`, never committed) | `.\scripts\record-corporate-actions.ps1` | — |
 | Check what the Alpaca keys can read (prints and saves `data/alpaca-probe.txt`) | `.\scripts\alpaca-probe.ps1` | — |
 | Check and record Alpaca's stream (prints and saves `data/alpaca-stream-probe.txt`; best in market hours) | `cd backend; uv run python ..\scripts\alpaca_stream_probe.py` | — |
 | Collect 1m/5m/1h bars of the watchlists now / schedule it on weekdays | `.\scripts\collect-intraday.ps1` / `.\scripts\install-collector.ps1` | `./scripts/collect-intraday.sh` |
