@@ -311,7 +311,7 @@
           "synthetic"
         ],
         "summary": "Delete Synthetic",
-        "description": "Delete a synthetic symbol: out of every watchlist, its drawings, then the definition.\n\nThe clean-up runs under the store's lock after the revision check, so no edit can slip in\nbetween; a watchlist saved meanwhile elsewhere is a 409 that leaves the symbol in place.",
+        "description": "Delete a synthetic symbol: out of every watchlist, its drawings, then the definition.\n\nThe clean-up runs under the store's lock after the revision check, so no edit of the symbol\ncan slip in between; a watchlist saved meanwhile elsewhere is read again and cleaned too.",
         "operationId": "delete_synthetic_api_synthetic__symbol__delete",
         "parameters": [
           {
@@ -665,6 +665,7 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "maximum": 7289568000,
               "minimum": 0,
               "description": "UTC epoch seconds, inclusive",
               "title": "Start"
@@ -677,6 +678,7 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "maximum": 7289568000,
               "minimum": 0,
               "description": "UTC epoch seconds, inclusive",
               "title": "End"
@@ -2084,6 +2086,7 @@
             "required": true,
             "schema": {
               "type": "number",
+              "maximum": 1000000000000000.0,
               "exclusiveMinimum": 0,
               "title": "Entry"
             }
@@ -2094,6 +2097,7 @@
             "required": true,
             "schema": {
               "type": "number",
+              "maximum": 1000000000000000.0,
               "exclusiveMinimum": 0,
               "title": "Target"
             }
@@ -2104,6 +2108,7 @@
             "required": true,
             "schema": {
               "type": "number",
+              "maximum": 1000000000000000.0,
               "exclusiveMinimum": 0,
               "title": "Stop"
             }
@@ -4426,7 +4431,7 @@
           "leaderboard"
         ],
         "summary": "Remove Family",
-        "description": "Remove a family Claude proposed, and its rows from the last run (its trials stay counted:\nthey were tried).",
+        "description": "Remove a family Claude proposed, and its rows from the last run (its trials stay counted:\nthey were tried). Refused while a run is alive: it may be walking the family.",
         "operationId": "remove_family_api_leaderboard__profile__families__family__delete",
         "parameters": [
           {
@@ -7286,7 +7291,8 @@
           "seed": {
             "anyOf": [
               {
-                "type": "integer"
+                "type": "integer",
+                "minimum": 0.0
               },
               {
                 "type": "null"
@@ -9056,7 +9062,8 @@
           "seed": {
             "anyOf": [
               {
-                "type": "integer"
+                "type": "integer",
+                "minimum": 0.0
               },
               {
                 "type": "null"
@@ -19841,7 +19848,8 @@
           "seed": {
             "anyOf": [
               {
-                "type": "integer"
+                "type": "integer",
+                "minimum": 0.0
               },
               {
                 "type": "null"

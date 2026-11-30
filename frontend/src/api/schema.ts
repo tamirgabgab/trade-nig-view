@@ -132,8 +132,8 @@ export interface paths {
          * Delete Synthetic
          * @description Delete a synthetic symbol: out of every watchlist, its drawings, then the definition.
          *
-         *     The clean-up runs under the store's lock after the revision check, so no edit can slip in
-         *     between; a watchlist saved meanwhile elsewhere is a 409 that leaves the symbol in place.
+         *     The clean-up runs under the store's lock after the revision check, so no edit of the symbol
+         *     can slip in between; a watchlist saved meanwhile elsewhere is read again and cleaned too.
          */
         delete: operations["delete_synthetic_api_synthetic__symbol__delete"];
         options?: never;
@@ -1553,7 +1553,7 @@ export interface paths {
         /**
          * Remove Family
          * @description Remove a family Claude proposed, and its rows from the last run (its trials stay counted:
-         *     they were tried).
+         *     they were tried). Refused while a run is alive: it may be walking the family.
          */
         delete: operations["remove_family_api_leaderboard__profile__families__family__delete"];
         options?: never;
