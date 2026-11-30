@@ -57,6 +57,7 @@ import { IconButton } from './IconButton.tsx';
 import { MINUTE_INTERVALS } from './intervals.ts';
 import { IndicatorLegend } from './IndicatorLegend.tsx';
 import { IndicatorSettingsPanel } from './IndicatorSettingsPanel.tsx';
+import { CorporateActionsBadge } from './CorporateActionsBadge.tsx';
 import { ChartBackdrop } from './ChartBackdrop.tsx';
 import { ChartContextMenu } from './ChartContextMenu.tsx';
 import { CompareLegend } from './CompareLegend.tsx';
@@ -851,7 +852,10 @@ export function ChartArea({ className }: ChartAreaProps) {
               />
             </>
           ) : (
-            <MarketStatus info={info} compact />
+            <>
+              <MarketStatus info={info} compact />
+              <CorporateActionsBadge symbol={info.symbol} className={styles.legendAction} />
+            </>
           ))
         }
         flashKey={

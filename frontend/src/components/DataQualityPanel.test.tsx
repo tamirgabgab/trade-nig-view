@@ -194,3 +194,51 @@ describe('DataQualityPanel', () => {
     ).not.toBeInTheDocument();
   });
 });
+
+describe('Corporate actions in the Data quality tab', () => {
+  it('lists the disagreements first, then the rest, and the other actions', async () => {
+    stubApi({
+      '/api/data-quality': { body: { symbol: 'AAPL', series: [] } },
+      '/api/data-quality/actions': {
+        body: {
+          symbol: 'AAPL',
+          start: '2016-01-01',
+          end: '2026-11-27',
+          rows: [
+            { kind: 'dividend', alpaca_date: '2026-11-12', alpaca: 0.27, yahoo_date: '2026-11-12',
+              yahoo: 0.27, status: 'match' },
+            { kind: 'dividend', alpaca_date: '2026-08-11', alpaca: 0.26, yahoo_date: '2026-08-14',
+              yahoo: 0.26, status: 'date' },
+            { kind: 'split', alpaca_date: null, alpaca: null, yahoo_date: '2020-08-31', yahoo: 4,
+              status: 'only_yahoo' },
+          ], // prettier-ignore
+          other: [{ type: 'name_changes', date: '2019-01-02', detail: 'old_symbol AAPL' }],
+          disagreements: 2,
+        },
+      },
+    });
+    render(<DataQualityPanel />);
+    expect(
+      await screen.findByText(
+        /disagree on 2 of 3 dividends and splits from 2016-01-01 to 2026-11-27/,
+      ),
+    ).toBeInTheDocument();
+    const rows = within(screen.getByRole('table', { name: 'Dividends and splits' })).getAllByRole(
+      'row',
+    );
+    expect(rows.slice(1).map((r) => r.textContent)).toEqual([
+      '2026-08-11 / 2026-08-14dividend0.260.26Dates differ',
+      '2020-08-31split—×4Only Yahoo',
+      '2026-11-12dividend0.270.27Agree',
+    ]);
+    expect(screen.getByText('name changes')).toBeInTheDocument();
+    expect(screen.getByText('old_symbol AAPL')).toBeInTheDocument();
+  });
+
+  it('shows nothing for a symbol without the check', async () => {
+    stubApi({ '/api/data-quality': { body: { symbol: 'AAPL', series: [SERIES('alpaca')] } } });
+    render(<DataQualityPanel />);
+    await screen.findByText('Alpaca SIP');
+    expect(screen.queryByRole('region', { name: 'Corporate actions' })).not.toBeInTheDocument();
+  });
+});
