@@ -11,7 +11,7 @@
 
 .range {
   min-width: 28px;
-  height: 24px;
+  height: 28px;
   padding: 0 6px;
   border: 0;
   border-radius: var(--radius-sm);
