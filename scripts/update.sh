@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Bring this checkout up to date: fast-forward pull, then reinstall dependencies only if the lock
-# files changed (or were never installed). Mirrors scripts/update.ps1.
+# files changed since the last install that succeeded. Mirrors scripts/update.ps1.
 # A failed pull (offline, local changes in the way) only warns; exit 1 only if installing fails.
-set -uo pipefail
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+. "$(dirname "${BASH_SOURCE[0]}")/_common.sh"
+set +e
+ROOT="$REPO_ROOT"
 
 # Older installs were cloned from a work branch (claude/...). New versions are published on 'main':
 # move there once, only when nothing can be lost (clean tracked files, every commit on origin/main).
@@ -33,7 +34,6 @@ switch_to_main() {
   return 0
 }
 
-changed=""
 if ! command -v git >/dev/null; then
   echo "WARNING: git is not installed: skipping the update."
 elif ! before="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null)"; then
@@ -49,29 +49,20 @@ else
     if [ "$after" = "$before" ]; then
       echo "==> Already up to date"
     else
-      changed="$(git -C "$ROOT" diff --name-only "$before" "$after")"
       echo "==> Updated: $(git -C "$ROOT" rev-list --count "$before..$after") new commit(s)"
       git -C "$ROOT" log --oneline --no-decorate "$before..$after"
     fi
   fi
 fi
 
-# True if any of the given repo paths is in the list of changed files.
-has_change() {
-  [ -n "$changed" ] || return 1
-  local path
-  for path in "$@"; do
-    grep -qxF -- "$path" <<<"$changed" && return 0
-  done
-  return 1
-}
-
-if [ ! -d "$ROOT/backend/.venv" ] || has_change backend/uv.lock backend/pyproject.toml backend/.python-version; then
+if ! installed "$BACKEND_DIR" .venv "${BACKEND_LOCKS[@]}"; then
   echo "==> Backend libraries changed: uv sync"
-  (cd "$ROOT/backend" && uv sync) || { echo "ERROR: uv sync failed"; exit 1; }
+  (cd "$BACKEND_DIR" && uv sync) || { echo "ERROR: uv sync failed"; exit 1; }
+  save_installed "$BACKEND_DIR" .venv "${BACKEND_LOCKS[@]}"
 fi
-if [ ! -d "$ROOT/frontend/node_modules" ] || has_change frontend/package-lock.json frontend/package.json; then
+if ! installed "$FRONTEND_DIR" node_modules "${FRONTEND_LOCKS[@]}"; then
   echo "==> Frontend libraries changed: npm ci"
-  (cd "$ROOT/frontend" && npm ci) || { echo "ERROR: npm ci failed"; exit 1; }
+  (cd "$FRONTEND_DIR" && npm ci) || { echo "ERROR: npm ci failed"; exit 1; }
+  save_installed "$FRONTEND_DIR" node_modules "${FRONTEND_LOCKS[@]}"
 fi
 exit 0

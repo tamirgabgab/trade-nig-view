@@ -24,3 +24,28 @@ function Invoke-Step([string]$Title, [string]$Directory, [scriptblock]$Command) 
     }
     return ($code -eq 0 -or $null -eq $code)
 }
+
+# An install leaves a stamp of its lock files' hashes in the folder it fills (.venv, node_modules),
+# written only once it succeeds: update.ps1 installs again whenever the stamp is missing or stale,
+# so a failed or interrupted install is tried again on the next start.
+$script:BackendLocks = @('uv.lock', 'pyproject.toml', '.python-version')
+$script:FrontendLocks = @('package-lock.json', 'package.json')
+
+function Get-LockStamp([string]$Dir, [string[]]$Files) {
+    $hashes = foreach ($file in $Files) {
+        $path = Join-Path $Dir $file
+        if (Test-Path $path) { (Get-FileHash $path -Algorithm SHA256).Hash } else { '-' }
+    }
+    return ($hashes -join ' ')
+}
+
+function Test-Installed([string]$Dir, [string]$Into, [string[]]$Files) {
+    $stamp = Join-Path (Join-Path $Dir $Into) '.chartlab-lock'
+    if (-not (Test-Path $stamp)) { return $false }
+    return "$(Get-Content $stamp -Raw)".Trim() -eq (Get-LockStamp $Dir $Files)
+}
+
+function Save-Installed([string]$Dir, [string]$Into, [string[]]$Files) {
+    $stamp = Join-Path (Join-Path $Dir $Into) '.chartlab-lock'
+    Set-Content -Path $stamp -Value (Get-LockStamp $Dir $Files) -Encoding ascii
+}
