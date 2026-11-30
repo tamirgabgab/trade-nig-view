@@ -2,13 +2,13 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 
-import { useLabs, type LabRequest } from './lab.ts';
+import { useLab, useLabs, type LabRequest } from './lab.ts';
 
-const request = (seed: number): LabRequest => ({
+const request = (seed: number, horizon = 10): LabRequest => ({
   source: { kind: 'synthetic', scenario: 'reversal', seed, bars: 1000, interval: '1D' },
   indicators: [],
   conditions: [],
-  horizon: 10,
+  horizon,
 });
 
 let client = new QueryClient();
@@ -36,7 +36,7 @@ describe('useLabs (V5c-1)', () => {
       }),
     );
     const { result, rerender } = renderHook(
-      ({ seed }) => useLabs([request(seed), request(-seed)]),
+      ({ seed }) => useLabs([request(seed), request(seed, 20)]),
       {
         wrapper,
         initialProps: { seed: 1 },
@@ -50,5 +50,24 @@ describe('useLabs (V5c-1)', () => {
     rerender({ seed: 2 });
     expect(result.current.map((r) => r.isFetching)).toEqual([true, true]);
     expect(result.current.map((r) => r.data?.time)).toEqual(before);
+  });
+
+  it('shares a run with the same lab elsewhere on the page', async () => {
+    const fetch = vi.fn(() =>
+      Promise.resolve(
+        new Response(
+          JSON.stringify({ time: [1], open: [], high: [], low: [], close: [], indicators: [] }),
+          { headers: { 'Content-Type': 'application/json' } },
+        ),
+      ),
+    );
+    vi.stubGlobal('fetch', fetch);
+    const { result } = renderHook(() => [useLab(request(1)), ...useLabs([request(1)])], {
+      wrapper,
+    });
+    await waitFor(() => {
+      expect(result.current.every((r) => r.data !== undefined)).toBe(true);
+    });
+    expect(fetch).toHaveBeenCalledTimes(1);
   });
 });

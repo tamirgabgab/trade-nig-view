@@ -95,6 +95,20 @@ describe('useIndicatorComputes (V5a-1, V5a-2)', () => {
     expect(result.current[0]?.data).toBeUndefined();
   });
 
+  it('looks for a placeholder only while an instance has no values', async () => {
+    stubCompute();
+    const { result, rerender } = renderHook(
+      () => useIndicatorComputes([{ uid: 'a', body: body() }]),
+      { wrapper },
+    );
+    await waitFor(() => {
+      expect(result.current[0]?.data).toBeDefined();
+    });
+    const findAll = vi.spyOn(client.getQueryCache(), 'findAll');
+    rerender();
+    expect(findAll).not.toHaveBeenCalled();
+  });
+
   it('gives every instance a key of its own (no duplicate-query warning)', () => {
     // The registry still loading: every instance has no request yet.
     vi.stubGlobal(

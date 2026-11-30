@@ -377,7 +377,8 @@ export function useIndicatorComputes(requests: readonly InstanceRequest[]): Comp
       queryFn: ({ signal }: { signal: AbortSignal }) =>
         apiPost('/indicators/compute', body, parseCompute, { signal }),
       enabled: body !== null,
-      placeholderData:
+      // A function: looked up only while the instance has no data, not on every render.
+      placeholderData: () =>
         body === null
           ? undefined
           : (newestData(client, ['indicator', uid], (key) => {

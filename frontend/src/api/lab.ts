@@ -1,5 +1,4 @@
 import { keepPreviousData, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useId } from 'react';
 
 import { apiGet, apiPost, fieldsOf, isRecord, type Schemas } from './client.ts';
 import type { Params } from './indicators.ts';
@@ -190,17 +189,24 @@ export function useLab(request: LabRequest | null) {
   });
 }
 
+/** The same lab but for its source (a combination's rule, on another series). */
+const sameRule = (a: LabRequest, b: LabRequest) =>
+  JSON.stringify({ ...a, source: null }) === JSON.stringify({ ...b, source: null });
+
 /** Several labs at once (a combination's rules, each alone); each one's last result stays while
- *  its next one loads. */
+ *  its next one loads. They share `useLab`'s cache. */
 export function useLabs(requests: readonly LabRequest[]) {
   const client = useQueryClient();
-  const id = useId();
   return useQueries({
-    queries: requests.map((request, i) => ({
-      queryKey: ['labs', id, i, request],
+    queries: requests.map((request) => ({
+      queryKey: ['lab', request],
       queryFn: ({ signal }: { signal: AbortSignal }) =>
         apiPost('/learn/lab', request, parseLab, { signal }),
-      placeholderData: newestData(client, ['labs', id, i]) as LabResult | undefined,
+      placeholderData: () =>
+        newestData(client, ['lab'], (key) => {
+          const asked = key[1] as LabRequest | null;
+          return asked !== null && sameRule(asked, request);
+        }) as LabResult | undefined,
       staleTime: 5 * 60_000,
     })),
   });
