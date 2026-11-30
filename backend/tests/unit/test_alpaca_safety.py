@@ -70,7 +70,7 @@ def test_code_and_scripts_reach_alpaca_market_data_only() -> None:
     names = {f.name for f in files}
     # The scan reaches the scripts, the strategies the backend runs and the e2e servers.
     assert {"alpaca-probe.ps1", "serve-backend.mjs", "vite.config.ts", "eslint.config.js"} <= names
-    assert any(f.parent.name == "strategies" for f in files)
+    assert all((REPO_ROOT / root).exists() for root in SCANNED)  # no root renamed away
     bad = {
         str(f.relative_to(REPO_ROOT)): found
         for f in files

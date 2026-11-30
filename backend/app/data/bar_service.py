@@ -465,7 +465,8 @@ class BarService:
             or int(coverage.end_ts) // SECONDS_PER_DAY != day
             or now - coverage.fetched_at > SECONDS_WINDOW_S
         )
-        newest = max(open_, min(close, int(now) - SIP_DELAY_S) - SECONDS_WINDOW_S)
+        newest = min(close, int(now) - SIP_DELAY_S) - SECONDS_WINDOW_S
+        newest = max(open_, newest - newest % 30)  # on the 30 s grid: the first 5s-30s bar is whole
         since = int(cached.time[-1]) + 1 if not behind and len(cached) else newest
         breaker = self._breakers[source.id]
         paused = not breaker.allow()

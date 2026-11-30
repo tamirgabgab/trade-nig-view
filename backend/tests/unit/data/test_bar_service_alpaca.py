@@ -474,6 +474,16 @@ def test_seconds_bars_sit_on_the_clock_whatever_the_first_cached_second(make: Fa
     assert fives.volume[:2].tolist() == [200.0, 500.0]  # 20:50:10 holds :13 and :14 only
 
 
+def test_the_first_seconds_bar_is_whole_whatever_the_time_of_the_request(make: Factory) -> None:
+    # Asked at 12:30:13 the newest half hour would start at 11:44:13: it starts on the 30 s grid,
+    # so the first 5s-30s bar holds all its seconds (and stays whole when older ones load).
+    fake = FakeSeconds(seconds(TODAY, SESSION_S))
+    service, _ = make(fake, now=OPEN + 3 * 3600 + 13)
+    for interval in (Interval.SEC5, Interval.SEC30):
+        bars = service.get_bars("AAA", interval, seconds=True).frame
+        assert bars.volume[0] == 100.0 * interval.seconds, interval
+
+
 def test_seconds_need_alpaca(make: Factory) -> None:
     service, _ = make(yahoo(series(DAY1)))
     assert not service.has_seconds(AAA)
