@@ -162,3 +162,17 @@ def test_hurst_is_undefined_on_equal_returns() -> None:
     assert np.isnan(h).all()
     noisy = frame_of(np.random.default_rng(1).normal(0.0005, 0.01, 120))
     assert np.isfinite(CATALOG["hurst_dfa"].run(noisy, {"length": 64})["hurst"][64:]).all()
+
+
+def test_dfa_does_not_depend_on_the_bars_after_it() -> None:
+    """H is the same bits on a prefix: a matrix product rounds by its number of rows or columns,
+    which made H differ by up to 2e-12 when later bars arrived (the no-lookahead tolerance)."""
+    close = 100 * np.exp(np.cumsum(ar1(0.0, 2000, 4)))
+    bars = BarFrame.from_columns(
+        time=np.arange(2000) * 86_400, open=close, high=close, low=close, close=close
+    )
+    spec = CATALOG["hurst_dfa"]
+    full = spec.run(bars, {"length": 64})["hurst"]
+    for k in range(64, 2000, 13):
+        prefix = spec.run(bars.take(slice(0, k + 1)), {"length": 64})["hurst"]
+        np.testing.assert_array_equal(prefix[k], full[k])

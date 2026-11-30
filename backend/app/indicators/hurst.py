@@ -42,7 +42,7 @@ def box_rss(profile: FloatArray, s: int) -> FloatArray:
     boxes = sliding_window_view(profile, s)
     y = boxes - boxes.mean(axis=1, keepdims=True)
     x = np.arange(s) - (s - 1) / 2
-    sxy = y @ x
+    sxy = (y * x).sum(axis=1)  # row by row: a matrix product rounds by the number of rows
     out[s - 1 :] = (y * y).sum(axis=1) - sxy * sxy / (x @ x)
     return out
 
@@ -66,7 +66,7 @@ def slope(scales: tuple[int, ...], f: FloatArray) -> FloatArray:
     x = x - x.mean()
     with np.errstate(divide="ignore", invalid="ignore"):
         y = np.log(np.where(f > 0, f, np.nan))
-    return (x @ (y - y.mean(axis=0))) / (x @ x)
+    return (x[:, None] * (y - y.mean(axis=0))).sum(axis=0) / (x @ x)  # column by column
 
 
 def rolling_hurst(frame: BarFrame, w: int) -> FloatArray:
