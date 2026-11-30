@@ -417,9 +417,9 @@ class BarService:
         """Yahoo's dividends and splits of ``info`` (the corporate-actions check, ADR 0061),
         through Yahoo's breaker and backoff, never cached here. Raises DataUnavailableError."""
         yahoo = next((p for p in self._providers if isinstance(p, YahooProvider)), None)
-        breaker = self._breakers.get(YahooProvider.id)
-        if yahoo is None or breaker is None:
+        if yahoo is None:
             raise DataUnavailableError("Yahoo is not in DATA_PROVIDERS")
+        breaker = self._breakers[yahoo.id]
         if not breaker.allow():
             raise DataUnavailableError("Yahoo is paused after repeated failures")
         try:
