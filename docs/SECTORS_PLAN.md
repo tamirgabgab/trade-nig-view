@@ -41,6 +41,22 @@ shown (the planner already converts them, `app/planner/data.py`).
 
 ## Rounds
 
+### Models
+The model is chosen at the start of each round's session (`/model`); switching mid-session pays for the whole
+context again. Prices and the effort notes are as in [REVIEW3_PLAN.md](REVIEW3_PLAN.md#the-rounds).
+
+| Round | Size | Recommended | Economical | What the economical option gives up |
+|---|---|---|---|---|
+| E0 | S | Sonnet 5.5, high | Sonnet 5.5, medium | Almost nothing: mostly the symbol list, one model field and a script |
+| E1 | M | Opus 5.5, xhigh | Opus 5.5, high | Some depth on resume, rate limits and concurrency; not lower than Opus here |
+| E2 | M | Opus 5.5, high | Sonnet 5.5, high | Little: the golden harness checks the math; aligning NYSE and TASE calendars needs care |
+| E3 | M | Opus 5.5, xhigh | Opus 5.5, high | Some care in the design (the rotation formula, survivorship in breadth) |
+| E4 | M | Opus 5.5, xhigh | Opus 5.5, high | Little: the split is checked against the whole run; backtest numbers stay on Opus |
+
+- **The mixed choice** (recommended to save tokens): the economical column in every round; `code-review` at high in
+  every round's cleanup pipeline whatever the model.
+- **Not used:** Haiku 5.5: too much of each round is design, not typing.
+
 ### E0 — The sector universe (S)
 - `sector` (one of the 11 GICS sectors, or none) and `industry` on `SymbolInfo`; the symbols above in
   `config/universe.toml`; the existing ten stocks get their sectors.
