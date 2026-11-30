@@ -214,6 +214,8 @@ def run_market(  # noqa: PLR0912, PLR0915 - one account, one pass; the docstring
     if end_day <= dep_days.max():
         raise PlanError("The end date must be after the last deposit")
     n = len(deposits)
+    # A timed deposit may reach its exchange on the day before its own (Tokyo's morning).
+    start = int(dep_days.min() if buy_days is None else min(dep_days.min(), buy_days.min()))
     fee_days = month_ends(int(dep_days.min()), end_day)
     events = len(fee_days)
     monthly_rate = 1.0 - (1.0 - fees.management) ** (1.0 / 12.0)
@@ -234,11 +236,11 @@ def run_market(  # noqa: PLR0912, PLR0915 - one account, one pass; the docstring
     used: list[AssetData] = []
     for a, whole in enumerate(assets):
         first = date(1970, 1, 1) + timedelta(days=int(whole.days[0]))
-        if dep_days.min() < whole.days[0]:
+        if start < whole.days[0]:
             raise PlanError(f"{whole.symbol} has no data before {first}: start the plan later")
         # Only the bars from the first purchase on: earlier ones (and a rate missing there)
         # must not reach the running sums.
-        cut = slice(int(np.searchsorted(whole.days, dep_days.min(), side="left")), None)
+        cut = slice(int(np.searchsorted(whole.days, start, side="left")), None)
         asset = replace(
             whole,
             days=whole.days[cut],

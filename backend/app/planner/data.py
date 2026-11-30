@@ -9,11 +9,12 @@ CPI, and fills from intraday bars when a deposit has a time of day.
   cannot be loaded, the Bank of Israel's official rate. A bar's rate is the last one on or before
   its day.
 * **A deposit with a time** is bought on the exchange's date of that instant (23:00 in
-  Honolulu is the next day in New York), and filled from the finest intraday bar that contains
-  it (1m, then 5m, then 1h; the fill model runs inside that bar). Without such a bar, the time
-  becomes a position inside the daily bar: the fraction of the exchange's cash session that has
-  passed (0 before the open, 1 after the close). A deposit on a day without trading buys at the
-  next bar's open.
+  Honolulu is the next day in New York), or on the next one when it is after that day's close,
+  and filled from the finest intraday bar that contains it (1m, then 5m, then 1h; the fill model
+  runs inside that bar). Without such a bar, the time becomes a position inside the daily bar:
+  the fraction of the exchange's cash session that has passed (0 before the open). A deposit
+  after the close, or on a day without trading, buys at the next bar's open: never at a price
+  from before it.
 """
 
 from __future__ import annotations
@@ -261,7 +262,9 @@ def timed_fills(
             instant = datetime.combine(deposit.day, deposit.at, zone)
             if asset.info.session_start is None:  # a cash session: the exchange's own date
                 local = instant.astimezone(ZoneInfo(asset.info.timezone)).date()
-                buy_days[j, a] = day_number(local)
+                # After that day's close it waits for the next session's open.
+                after = session_fraction(asset.info, local, instant) >= 1.0
+                buy_days[j, a] = day_number(local) + after
             days = asset.data.days
             bar = int(np.searchsorted(days, int(buy_days[j, a]), side="left"))
             if bar >= len(days):

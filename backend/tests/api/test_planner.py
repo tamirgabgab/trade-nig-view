@@ -133,6 +133,18 @@ def test_a_timed_deposit_buys_on_the_exchanges_date_of_that_moment(client: TestC
     opened = run(client, deposits=[{"date": "2026-01-28", "amount": 1000}], fill={"mode": "open"})
     got, want = lot["deposits"][0]["lots"][0], opened["deposits"][0]["lots"][0]
     assert (got["date"], got["price"]) == ("2026-01-28", want["price"])
+    # After the close it waits for the next open, whatever the zone says of that moment: 01:00
+    # on the 28th in Jerusalem and 23:30 on the 27th are both after the 27th's close.
+    for day, time in (("2026-01-28", "01:00"), ("2026-01-27", "23:30")):
+        night = [{"date": day, "amount": 1000, "time": time}]
+        lot = run(client, deposits=night, fill={"mode": "linear"})["deposits"][0]["lots"][0]
+        assert (lot["date"], lot["price"]) == ("2026-01-28", want["price"]), time
+    # A first deposit bought before its own date (Tokyo's morning is New York's afternoon) keeps
+    # the bar it lands on.
+    tokyo = [{"date": "2026-01-28", "amount": 1000, "time": "05:00"}]
+    lot = run(client, deposits=tokyo, timezone="Asia/Tokyo", fill={"mode": "linear"})
+    early = lot["deposits"][0]["lots"][0]
+    assert early["date"] == "2026-01-27"
 
 
 @pytest.mark.parametrize(
