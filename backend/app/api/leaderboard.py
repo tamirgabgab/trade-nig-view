@@ -20,7 +20,8 @@ import re
 import statistics
 import threading
 import uuid
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Generator, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from http import HTTPStatus
@@ -408,16 +409,23 @@ class Jobs:
         job = self._jobs.get(profile)
         return None if job is None else (job.done, job.total)
 
-    def start(self, profile: ProfileId, target: Callable[[_Job], None]) -> None:
+    @contextmanager
+    def idle(self, busy: str = "A leaderboard is running: stop it first") -> Generator[None]:
+        """No run alive (409 ``busy`` otherwise), and none starts until the block ends: a check
+        and the writes after it are one step (V4)."""
         with self._lock:
             if any(j.alive for j in self._jobs.values()):
-                raise LeaderboardBusyError("A leaderboard is running: stop it first")
-            job = _Job()
-            job.thread = threading.Thread(
-                target=target, args=(job,), daemon=True, name=f"leaderboard-{profile}"
-            )
-            self._jobs[profile] = job
-            job.thread.start()
+                raise LeaderboardBusyError(busy)
+            yield
+
+    def start(self, profile: ProfileId, target: Callable[[_Job], None]) -> None:
+        """Start ``profile``'s run: called inside ``idle()``, after its document is written."""
+        job = _Job()
+        job.thread = threading.Thread(
+            target=target, args=(job,), daemon=True, name=f"leaderboard-{profile}"
+        )
+        self._jobs[profile] = job
+        job.thread.start()
 
     def stop(self, profile: ProfileId) -> None:
         job = self._jobs.get(profile)
@@ -719,24 +727,23 @@ def start_run(
     with the same choices (its last day and holdout kept)."""
     if not families(store, profile):
         raise LeaderboardError(f"No families for the {PROFILES[profile].label} profile yet")
-    if jobs.running() is not None:
-        raise LeaderboardBusyError("A leaderboard is running: stop it first")
-    revision, last = read_run(store, profile)
     config = body.model_dump(mode="json")
-    resume = last is not None and last.get("status") != "done" and last.get("config") == config
-    document: Document = (
-        last
-        if last is not None and resume
-        else {
-            "schema_version": SCHEMA_VERSION,
-            "config": config,
-            "until": (date.today() - timedelta(days=1)).isoformat(),
-            "rows": {},
-        }
-    )
-    document["status"], document["error"] = "running", None
-    write_run(store, profile, revision, document)
-    jobs.start(profile, lambda job: run_job(job, profile, store, trials, service))
+    with jobs.idle():  # no other run starts between the check and the writes
+        revision, last = read_run(store, profile)
+        resume = last is not None and last.get("status") != "done" and last.get("config") == config
+        document: Document = (
+            last
+            if last is not None and resume
+            else {
+                "schema_version": SCHEMA_VERSION,
+                "config": config,
+                "until": (date.today() - timedelta(days=1)).isoformat(),
+                "rows": {},
+            }
+        )
+        document["status"], document["error"] = "running", None
+        write_run(store, profile, revision, document)
+        jobs.start(profile, lambda job: run_job(job, profile, store, trials, service))
     return _run_out(document, True, (0, 0))
 
 
@@ -901,20 +908,19 @@ def remove_family(
     jobs: Annotated[Jobs, Depends(get_leaderboard_jobs)],
 ) -> None:
     """Remove a family Claude proposed, and its rows from the last run (its trials stay counted:
-    they were tried)."""
-    if jobs.running() is not None:
-        raise LeaderboardBusyError("A leaderboard is running: stop it first")
-    found = store.get(_claude_name(profile))
-    stored = cast("list[dict[str, Any]]", (found[1].get("families") if found else None) or [])
-    if found is None or all(f["id"] != family for f in stored):
-        raise RowNotFoundError(f"No family of Claude's named {family!r}")
-    doc: Document = {
-        "schema_version": SCHEMA_VERSION,
-        "families": [f for f in stored if f["id"] != family],
-    }
-    store.put(_claude_name(profile), found[0], doc)
-    revision, run = read_run(store, profile)
-    if run is not None:
-        rows = cast("dict[str, Any]", run.get("rows") or {})
-        run["rows"] = {k: v for k, v in rows.items() if not k.startswith(f"{family}:")}
-        write_run(store, profile, revision, run)
+    they were tried). Refused while a run is alive: it may be walking the family."""
+    with jobs.idle("A leaderboard run is using this family; stop it first"):
+        found = store.get(_claude_name(profile))
+        stored = cast("list[dict[str, Any]]", (found[1].get("families") if found else None) or [])
+        if found is None or all(f["id"] != family for f in stored):
+            raise RowNotFoundError(f"No family of Claude's named {family!r}")
+        doc: Document = {
+            "schema_version": SCHEMA_VERSION,
+            "families": [f for f in stored if f["id"] != family],
+        }
+        store.put(_claude_name(profile), found[0], doc)
+        revision, run = read_run(store, profile)
+        if run is not None:
+            rows = cast("dict[str, Any]", run.get("rows") or {})
+            run["rows"] = {k: v for k, v in rows.items() if not k.startswith(f"{family}:")}
+            write_run(store, profile, revision, run)

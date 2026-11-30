@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import time
+from collections.abc import Iterator
 from typing import Any, cast
 
 import anthropic
@@ -17,7 +18,7 @@ from app.api.evaluate import CONFIDENT
 from app.backtest.families import Axis, Family
 from app.backtest.profiles import ProfileId
 from app.backtest.strategy import RulesStrategy
-from app.storage.documents import DocumentStore
+from app.storage.documents import Document, DocumentStore
 from tests.api.test_assistant import KEY, Claude, message
 
 URL = "/api/leaderboard"
@@ -442,3 +443,53 @@ def test_a_family_added_while_it_ran_leaves_the_run_to_resume(
     run = finish(client)["run"]
     assert run["status"] == "stopped"  # Run resumes: the late family only
     assert all(r["family"] != "late_one" for r in run["rows"])
+
+
+# --- A Run, a removal and another Run at the same moment (V4) ----------------------------------
+
+
+@pytest.fixture
+def day_running(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> Iterator[api.Jobs]:
+    """A day run is alive, but a request checked before it started (the race window)."""
+    jobs = cast("api.Jobs", client.app.state.leaderboard_jobs)  # type: ignore[attr-defined]
+
+    def wait(job: api._Job) -> None:  # pyright: ignore[reportPrivateUsage]
+        job.stop.wait(10)
+
+    def checked_before(_: api.Jobs) -> None:
+        return None
+
+    with jobs.idle():
+        jobs.start(ProfileId.DAY, wait)
+    monkeypatch.setattr(api.Jobs, "running", checked_before)
+    yield jobs
+    jobs.stop(ProfileId.DAY)
+
+
+def test_a_run_refused_as_busy_leaves_the_last_run_as_it_was(
+    client: TestClient, day_running: api.Jobs
+) -> None:
+    store = cast("DocumentStore", client.app.state.leaderboard)  # type: ignore[attr-defined]
+    done: Document = {
+        "schema_version": 1,
+        "status": "done",
+        "config": {},
+        "until": "2026-01-02",
+        "rows": {},
+    }
+    api.write_run(store, ProfileId.POSITION, 0, done)
+    r = client.post(f"{URL}/position/run", json=config(["SYN:X"]))
+    assert r.status_code == 409
+    assert api.read_run(store, ProfileId.POSITION)[1] == done  # before: overwritten, then 409
+
+
+def test_a_family_is_not_removed_while_a_run_may_use_it(
+    client: TestClient, day_running: api.Jobs
+) -> None:
+    store = cast("DocumentStore", client.app.state.leaderboard)  # type: ignore[attr-defined]
+    kept: Document = {"schema_version": 1, "families": [{"id": "claude_1"}]}
+    store.put("day:claude", 0, kept)
+    r = client.delete(f"{URL}/day/families/claude_1")
+    assert r.status_code == 409
+    assert r.json()["detail"] == "A leaderboard run is using this family; stop it first"
+    assert store.get("day:claude")[:2] == (1, kept)  # pyright: ignore[reportOptionalSubscript]
