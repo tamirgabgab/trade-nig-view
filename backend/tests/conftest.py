@@ -69,7 +69,7 @@ class IsolatedSettings(Settings):
     model_config = SettingsConfigDict(env_file=None)
     # TestClient's own host name, besides this machine's.
     chartlab_allowed_hosts: list[str] = Field(
-        default_factory=lambda: ["localhost", "127.0.0.1", "testserver"]
+        default_factory=lambda: ["localhost", "127.0.0.1", "::1", "testserver"]
     )
 
 

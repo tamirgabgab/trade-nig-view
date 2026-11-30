@@ -35,7 +35,13 @@ def test_a_change_from_another_sites_page_is_refused(client: TestClient, origin:
 
 
 @pytest.mark.parametrize(
-    "headers", [{"origin": "http://localhost:5173"}, {"origin": "http://127.0.0.1:5173"}, {}]
+    "headers",
+    [
+        {"origin": "http://localhost:5173"},
+        {"origin": "http://127.0.0.1:5173"},
+        {"origin": "http://[::1]:5173"},
+        {},
+    ],
 )
 def test_the_apps_own_page_and_local_tools_get_through(
     client: TestClient, headers: dict[str, str]
@@ -44,8 +50,9 @@ def test_the_apps_own_page_and_local_tools_get_through(
     assert r.status_code not in (400, 403)
     assert client.get("/api/health", headers={"host": "127.0.0.1:8000"}).status_code == 200
     assert client.get("/api/health", headers={"host": "localhost:8000"}).status_code == 200
+    assert client.get("/api/health", headers={"host": "[::1]:8000"}).status_code == 200
 
 
 def test_only_this_machines_names_are_allowed_by_default(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("CHARTLAB_ALLOWED_HOSTS", raising=False)
-    assert Settings(_env_file=None).chartlab_allowed_hosts == ["localhost", "127.0.0.1"]  # pyright: ignore[reportCallIssue]
+    assert Settings(_env_file=None).chartlab_allowed_hosts == ["localhost", "127.0.0.1", "::1"]  # pyright: ignore[reportCallIssue]

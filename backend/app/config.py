@@ -30,7 +30,7 @@ class Settings(BaseSettings):
     # The names this machine answers to: any other Host (DNS rebinding) or a change from a page of
     # another origin (CSRF) is refused (ADR 0056). Both servers listen on 127.0.0.1 only.
     chartlab_allowed_hosts: Annotated[list[str], NoDecode] = Field(
-        default_factory=lambda: ["localhost", "127.0.0.1"]
+        default_factory=lambda: ["localhost", "127.0.0.1", "::1"]
     )
     log_level: str = "INFO"
 
