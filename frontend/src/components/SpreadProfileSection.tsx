@@ -16,7 +16,9 @@ interface Row {
   cell: SpreadCell;
 }
 
-function ProfileTable({ label, first, rows }: { label: string; first: string; rows: Row[] }) {
+/** One table of the section (a plain function: the file's one component is the section). */
+function profileTable(label: string, first: string, rows: Row[]) {
+  if (rows.length === 0) return null;
   return (
     <table className={styles.table} aria-label={label}>
       <thead>
@@ -62,23 +64,21 @@ export function SpreadProfileSection({ symbol }: { symbol: string }) {
         {p.error !== null && `; stopped: ${p.error}`}
         {p.done === 0 && state === null && '. Turn on SPR on a chart to the second to sample it.'}
       </p>
-      {p.bySlot.length > 0 && (
-        <>
-          <ProfileTable
-            label="Spread by time of day, recent sessions"
-            first="New York"
-            rows={p.bySlot.map((row) => ({ name: slotTime(row.slot), cell: row }))}
-          />
-          <ProfileTable
-            label="Spread by year"
-            first="Year"
-            rows={p.byYear.map((row) => ({ name: String(row.year), cell: row }))}
-          />
-          <p className={styles.note}>
-            Medians: quoted is the time-weighted spread, paid is 2|price − mid| of the trades; cents
-            at each day&apos;s own prices (before later splits), bps of the mid.
-          </p>
-        </>
+      {profileTable(
+        'Spread by time of day, recent sessions',
+        'New York',
+        p.bySlot.map((row) => ({ name: slotTime(row.slot), cell: row })),
+      )}
+      {profileTable(
+        'Spread by year',
+        'Year',
+        p.byYear.map((row) => ({ name: String(row.year), cell: row })),
+      )}
+      {(p.bySlot.length > 0 || p.byYear.length > 0) && (
+        <p className={styles.note}>
+          Medians: quoted is the time-weighted spread, paid is 2|price − mid| of the trades; cents
+          at each day&apos;s own prices (before later splits), bps of the mid.
+        </p>
       )}
     </section>
   );

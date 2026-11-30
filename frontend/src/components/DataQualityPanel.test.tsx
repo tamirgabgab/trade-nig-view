@@ -1,7 +1,9 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 
 import { useChartStore } from '../store/chartStore.ts';
+import { useRequestSpreadProfile } from '../api/spread.ts';
 import { jsonResponse, renderWithQuery as render, stubApi } from '../test/render.tsx';
 import { DataQualityPanel } from './DataQualityPanel.tsx';
 
@@ -122,7 +124,52 @@ describe('DataQualityPanel', () => {
     expect(within(byYear).getAllByRole('row')[1]).toHaveTextContent('20162.501.10——20');
   });
 
-  it('says how to sample the spread of a symbol not sampled yet', async () => {
+  it('says how to sample the spread of a symbol not sampled yet, and follows a run once asked', async () => {
+    const profile = (running: boolean, byYear: unknown[] = []) => ({
+      symbol: 'AAPL',
+      span_s: 10,
+      recent_days: 20,
+      done: byYear.length,
+      planned: 1449,
+      running,
+      queued: false,
+      error: null,
+      by_slot: [],
+      by_year: byYear,
+    });
+    stubApi({
+      '/api/data-quality': { body: { symbol: 'AAPL', series: [] } },
+      '/api/spread/profile': (_url, init) =>
+        jsonResponse(init?.method === 'POST' ? profile(true) : profile(false)),
+    });
+    function Chart() {
+      const [on, setOn] = useState(false);
+      useRequestSpreadProfile('AAPL', on);
+      return (
+        <button
+          type="button"
+          onClick={() => {
+            setOn(true);
+          }}
+        >
+          SPR
+        </button>
+      );
+    }
+    render(
+      <>
+        <DataQualityPanel />
+        <Chart />
+      </>,
+    );
+    expect(await screen.findByText(/Turn on SPR on a chart to the second/)).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'SPR' }));
+    expect(await screen.findByText(/0 of 1449 samples of 10 s .*, sampling$/)).toBeInTheDocument();
+  });
+
+  it('shows the years when none of the recent sessions is sampled yet', async () => {
+    const cell = { n: 4, quoted_cents: 1.2, quoted_bps: 1.0, paid_cents: 0.5, paid_bps: 0.4 };
     stubApi({
       '/api/data-quality': { body: { symbol: 'AAPL', series: [] } },
       '/api/spread/profile': {
@@ -130,18 +177,20 @@ describe('DataQualityPanel', () => {
           symbol: 'AAPL',
           span_s: 10,
           recent_days: 20,
-          done: 0,
+          done: 4,
           planned: 1449,
           running: false,
           queued: false,
           error: null,
           by_slot: [],
-          by_year: [],
+          by_year: [{ ...cell, year: 2016 }],
         },
       },
     });
     render(<DataQualityPanel />);
-    expect(await screen.findByText(/Turn on SPR on a chart to the second/)).toBeInTheDocument();
-    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(await screen.findByRole('table', { name: 'Spread by year' })).toBeInTheDocument();
+    expect(
+      screen.queryByRole('table', { name: 'Spread by time of day, recent sessions' }),
+    ).not.toBeInTheDocument();
   });
 });

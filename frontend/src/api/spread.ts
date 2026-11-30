@@ -1,4 +1,4 @@
-import { useQueries, useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 
 import { apiGet, apiPost, fieldsOf, isRecord, type Schemas } from './client.ts';
@@ -21,9 +21,13 @@ export interface SpreadBar {
 export const SPREAD_COLOR = '#26A69A';
 /** Seconds of a chunk: the backend's CHUNK_S. */
 export const CHUNK_S = 300;
-/** The free SIP data is 15 minutes behind: a chunk this recent is asked again each minute. */
-const RECENT_S = 20 * 60;
 const REFRESH_MS = 60_000;
+/** The backend stores a chunk whole once it ends 16 minutes (the SIP cut) before now: until then
+ *  (and a refresh after) it is asked again every REFRESH_MS. */
+const RECENT_S = CHUNK_S + 16 * 60 + REFRESH_MS / 1000;
+/** The clock's tick while a chunk is recent: a refresh is due REFRESH_MS to REFRESH_MS + TICK_MS
+ *  after a load. */
+const TICK_MS = 15_000;
 
 export function parseSpread(body: unknown): SpreadBar[] {
   if (!isRecord(body) || !Array.isArray(body['bars'])) {
@@ -79,7 +83,7 @@ export function useSpread(
       enabled: false,
     })),
   });
-  // The clock of the last tick (a minute at most behind while a chunk is recent): a chunk that is
+  // The clock of the last tick (TICK_MS at most behind while a chunk is recent): a chunk that is
   // recent by it may be asked again.
   const [now, setNow] = useState(Date.now);
   const isRecent = (chunk: number) => chunk * 1000 > now - RECENT_S * 1000;
@@ -88,7 +92,7 @@ export function useSpread(
     if (!recent) return;
     const timer = window.setInterval(() => {
       setNow(Date.now());
-    }, REFRESH_MS);
+    }, TICK_MS);
     return () => {
       window.clearInterval(timer);
     };
@@ -183,10 +187,12 @@ export function parseSpreadProfile(body: unknown): SpreadProfile {
 const profilePath = (symbol: string) =>
   `/spread/profile?${new URLSearchParams({ symbol }).toString()}`;
 
+const profileKey = (symbol: string) => ['spread-profile', symbol] as const;
+
 /** The table of `symbol`, read again every few seconds while it fills. */
 export function useSpreadProfile(symbol: string) {
   return useQuery({
-    queryKey: ['spread-profile', symbol],
+    queryKey: profileKey(symbol),
     queryFn: ({ signal }) => apiGet(profilePath(symbol), parseSpreadProfile, { signal }),
     enabled: symbol !== '',
     retry: false,
@@ -195,7 +201,16 @@ export function useSpreadProfile(symbol: string) {
   });
 }
 
-/** Start (or go on with) the table of `symbol`, before any symbol asked earlier. */
-export function requestSpreadProfile(symbol: string): Promise<SpreadProfile> {
-  return apiPost(profilePath(symbol), null, parseSpreadProfile);
+/** While `enabled`, start (or go on with) the table of `symbol`, before any symbol asked earlier;
+ *  the answer feeds `useSpreadProfile`, so an open Data quality tab starts following the run. */
+export function useRequestSpreadProfile(symbol: string, enabled: boolean): void {
+  const client = useQueryClient();
+  useEffect(() => {
+    if (!enabled) return;
+    apiPost(profilePath(symbol), null, parseSpreadProfile)
+      .then((profile) => {
+        client.setQueryData(profileKey(symbol), profile);
+      })
+      .catch(() => undefined);
+  }, [client, symbol, enabled]);
 }

@@ -399,7 +399,8 @@ class AlpacaProvider:
         )
 
     def day_factors(self, symbol: SymbolInfo, days: IntArray) -> FloatArray:
-        """:math:`F_d` of each UTC session day (1 on a day without bars), read once a day."""
+        """:math:`F_d` of each UTC session day (1 on a day without bars), read once per process:
+        a split announced later needs a restart."""
         if not len(days):
             return np.ones(0)
         first, last = int(days.min()), int(days.max())
