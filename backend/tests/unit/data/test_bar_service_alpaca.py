@@ -253,6 +253,23 @@ def test_the_newest_minutes_come_from_yahoo_faded_and_unstored(make: Factory) ->
     assert len(y.minute_calls) == 1  # fetched at most once a minute
 
 
+def test_a_request_up_to_the_charts_last_bar_gets_the_tail_and_an_older_page_does_not(
+    make: Factory,
+) -> None:
+    # An indicator is computed over the bars up to the chart's last one (``before`` = its start
+    # + 1): on a live chart that bar is Yahoo's, and the values must reach it.
+    now = OPEN + 50 * 60
+    service, _ = make(alpaca(minutes(OPEN, 30)), yahoo(minutes(OPEN, 50)), now=now)
+    last = int(service.get_bars("AAA", Interval.MIN1).frame.time[-1])
+    assert last == OPEN + 49 * 60
+    upto = service.get_bars("AAA", Interval.MIN1, limit=10**9, before=last + 1)
+    assert upto.frame.time[-1] == last
+    assert upto.provisional_from == OPEN + 30 * 60
+    older = service.get_bars("AAA", Interval.MIN1, before=OPEN + 20 * 60)  # scrolling back
+    assert older.frame.time[-1] == OPEN + 19 * 60
+    assert older.provisional_from is None
+
+
 def test_a_resampled_bar_that_mixes_sip_and_yahoo_is_provisional(make: Factory) -> None:
     now = OPEN + 50 * 60
     a = alpaca(minutes(OPEN, 31))  # 14:30-15:00
