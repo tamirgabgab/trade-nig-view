@@ -2,12 +2,13 @@
  * Indicator registry (GET /api/indicators) and values (POST /api/indicators/compute).
  * The whole indicator UI is generated from the registry, so adding an indicator needs no change here.
  */
-import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type { Bar, Interval } from './bars.ts';
 import type { BarTransform } from '../chart/chartTypes.ts';
 import { barSeconds } from '../chart/visibleRange.ts';
 import { apiGet, apiPost, fieldsOf, isRecord, type Schemas } from './client.ts';
+import { newestData } from './newestData.ts';
 
 export type ParamValue = boolean | number | string;
 export type Params = Record<string, ParamValue>;
@@ -350,20 +351,39 @@ function toComputeResults(
   return results.map((r) => ({ data: r.data, error: r.error, isFetching: r.isFetching }));
 }
 
+/** A request of one chart instance (`uid`); null = nothing to compute yet. */
+export interface InstanceRequest {
+  uid: string;
+  body: ComputeRequestBody | null;
+}
+
+const sameData = (a: ComputeRequestBody, b: ComputeRequestBody) =>
+  a.symbol === b.symbol &&
+  a.interval === b.interval &&
+  a.adjusted === b.adjusted &&
+  a.transform === b.transform &&
+  (a.extended ?? false) === (b.extended ?? false);
+
 /**
- * One compute query per request (null = nothing to compute yet). The previous values stay
- * while new ones load (`keepPreviousData`), so editing a length does not blink the line.
+ * One compute query per chart instance, keyed by its uid. While a new request loads (the minute
+ * refresh, an older page, a length edit), the instance's last values on the same data set stay, so
+ * the line does not blink; on another symbol, interval or hours they would sit on the wrong bars.
  */
-export function useIndicatorComputes(
-  requests: readonly (ComputeRequestBody | null)[],
-): ComputeResult[] {
+export function useIndicatorComputes(requests: readonly InstanceRequest[]): ComputeResult[] {
+  const client = useQueryClient();
   return useQueries({
-    queries: requests.map((body) => ({
-      queryKey: ['indicator', body],
+    queries: requests.map(({ uid, body }) => ({
+      queryKey: ['indicator', uid, body],
       queryFn: ({ signal }: { signal: AbortSignal }) =>
         apiPost('/indicators/compute', body, parseCompute, { signal }),
       enabled: body !== null,
-      placeholderData: keepPreviousData,
+      placeholderData:
+        body === null
+          ? undefined
+          : (newestData(client, ['indicator', uid], (key) => {
+              const asked = key[2] as ComputeRequestBody | null;
+              return asked !== null && sameData(asked, body);
+            }) as ComputeData | undefined),
       staleTime: 60_000,
       retry: 1,
     })),

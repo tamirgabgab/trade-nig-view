@@ -10,8 +10,8 @@ import {
   useIndicatorComputes,
   useIndicatorList,
   type ComputeData,
-  type ComputeRequestBody,
   type IndicatorInfo,
+  type InstanceRequest,
   type OutputInfo,
   type Params,
   type SeriesQuery,
@@ -69,7 +69,7 @@ function aligned(bars: readonly Bar[], data: ComputeData): Aligned {
 
 /**
  * Indicator instances of the chart with their values on `bars`. `series` is the data set the
- * bars come from; null while a new data set loads (the previous values stay meanwhile).
+ * bars come from; null before the first bars.
  */
 export function useChartIndicators(
   series: SeriesQuery | null,
@@ -81,10 +81,15 @@ export function useChartIndicators(
 
   const requests = useMemo(
     () =>
-      instances.map((instance): ComputeRequestBody | null => {
+      instances.map((instance): InstanceRequest => {
         const spec = specs?.find((s) => s.id === instance.id);
-        if (spec === undefined || series === null) return null;
-        return computeBody(series, bars, spec.id, effectiveParams(spec, instance.params));
+        return {
+          uid: instance.uid,
+          body:
+            spec === undefined || series === null
+              ? null
+              : computeBody(series, bars, spec.id, effectiveParams(spec, instance.params)),
+        };
       }),
     [instances, specs, series, bars],
   );
