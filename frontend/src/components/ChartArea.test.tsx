@@ -513,6 +513,112 @@ describe('ChartArea', () => {
     useStructureStore.setState(useStructureStore.getInitialState());
   });
 
+  it('keeps the signals while the same symbol loads with another transform', async () => {
+    let release: () => void = () => undefined;
+    const slow = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    stubApi({
+      '/api/symbols': { body: SYMBOLS },
+      '/api/quotes': { body: QUOTES },
+      '/api/bars': async (url) => {
+        if (url.searchParams.get('transform') === 'heikin_ashi') await slow;
+        return jsonResponse(barsBody('AAPL', '1D', AAPL_BARS));
+      },
+      '/api/strategy-profiles': {
+        body: [
+          {
+            id: 'position',
+            label: 'Position',
+            description: '',
+            decision_intervals: ['1D'],
+            context_intervals: ['1W'],
+            cap_period: 'month',
+            default_max_trades: 10,
+            overnight: true,
+          },
+        ],
+      },
+      '/api/strategies/signals': () =>
+        jsonResponse({
+          symbol: 'AAPL',
+          interval: '1D',
+          bars: 3,
+          long_entry: ['2026-11-19'],
+          long_exit: [],
+          short_entry: [],
+          short_exit: [],
+          conflict: [],
+        }),
+    });
+    useStrategyStore.setState({
+      profile: 'position',
+      show: true,
+      current: {
+        source: 'example',
+        name: 'x',
+        revision: 0,
+        strategy: { kind: 'python', profile: 'position', module: 'm', description: '' },
+      },
+    });
+    useChartStore.setState({ symbol: 'AAPL', interval: '1D' });
+    renderWithQuery(<ChartArea />);
+    await waitFor(() => {
+      expect(liveEngine().signals).toHaveLength(1);
+    });
+    act(() => {
+      useChartStore.getState().setChartType('heikin_ashi');
+    });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    // The same symbol's bars on the same dates: its signals stay.
+    expect(liveEngine().signals).toEqual([{ index: 1, kind: 'long_entry' }]);
+    release();
+    useStrategyStore.setState(useStrategyStore.getInitialState());
+    useChartStore.setState({ chartType: useChartStore.getInitialState().chartType });
+  });
+
+  it('counts 1D on the exchange clock once the symbol list is in', async () => {
+    let release: () => void = () => undefined;
+    const symbols = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    // New York (EST): the 13th's close, then the 14th's after-hours on both sides of 00:00 UTC.
+    const minutes = [1_768_334_400, 1_768_433_400, 1_768_437_000].map((time) => ({
+      time,
+      open: 1,
+      high: 1,
+      low: 1,
+      close: 1,
+      volume: 1,
+    }));
+    stubApi({
+      '/api/symbols': async () => {
+        await symbols;
+        return jsonResponse(SYMBOLS);
+      },
+      '/api/quotes': { body: QUOTES },
+      '/api/bars': (url) => {
+        const interval = url.searchParams.get('interval') ?? '';
+        return jsonResponse(barsBody('AAPL', interval, interval === '1m' ? minutes : AAPL_BARS));
+      },
+    });
+    useChartStore.setState({ symbol: 'AAPL', interval: '1D' });
+    renderWithQuery(<ChartArea />);
+    act(() => {
+      useChartStore.getState().selectRange('1D');
+    });
+    await waitFor(() => {
+      expect(liveEngine().calls.at(-1)?.bars).toHaveLength(3);
+    });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    release();
+    await waitFor(() => {
+      expect(liveEngine().ranges.length).toBeGreaterThan(0);
+    });
+    // The 14th in New York: both after-hours bars, not only the one past 00:00 UTC.
+    expect(liveEngine().ranges.at(-1)).toEqual({ from: 0.5, to: 2 + 5 });
+  });
+
   it('scrolls to a bar of the symbol switched to, not of the one shown before', async () => {
     // The index's bars start two days later: a click's date sits elsewhere among them.
     const index = AAPL_BARS.map((bar, i) => ({ ...bar, time: `2026-11-${String(20 + i)}` }));

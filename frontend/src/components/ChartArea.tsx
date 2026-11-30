@@ -118,7 +118,9 @@ export function ChartArea({ className }: ChartAreaProps) {
   const adjusted = useChartStore((s) => s.adjusted);
   const rangeRequest = useChartStore((s) => s.rangeRequest);
   const setSymbol = useChartStore((s) => s.setSymbol);
-  const symbols = useSymbols().data;
+  const symbolList = useSymbols();
+  const symbols = symbolList.data;
+  const symbolsLoading = symbolList.isLoading;
   const transform = transformFor(chartType);
   // Minute charts follow the market; a replay shows a fixed past.
   const live = useReplayStore((s) => s.mode === 'off');
@@ -383,10 +385,20 @@ export function ChartArea({ className }: ChartAreaProps) {
   const rangeTarget = useMemo(() => {
     if (rangeRequest === null || history.isLoading || data === undefined) return null;
     if (data.symbol !== symbol || data.interval !== RANGE_INTERVAL[rangeRequest.id]) return null;
-    // 1D and 5D count sessions on the exchange's clock.
+    // 1D and 5D count sessions on the exchange's clock: wait for it (a view is applied once).
+    if (symbolsLoading) return null;
     const start = rangeStart(rangeRequest.id, times, info);
     return { start, covered: (times[0] ?? 0) <= start || !history.hasOlder };
-  }, [rangeRequest, history.isLoading, history.hasOlder, data, symbol, times, info]);
+  }, [
+    rangeRequest,
+    history.isLoading,
+    history.hasOlder,
+    data,
+    symbol,
+    times,
+    info,
+    symbolsLoading,
+  ]);
   useEffect(() => {
     const h = latest.current;
     if (rangeTarget !== null && !rangeTarget.covered && !h.isLoadingOlder) h.loadOlder();
@@ -485,7 +497,8 @@ export function ChartArea({ className }: ChartAreaProps) {
   }, [gaps, barIndex]);
 
   // The bars shown are the ones asked for (not the previous symbol's, kept while loading).
-  const ownBars = !history.isLoading && data?.symbol === symbol && data.interval === interval;
+  const sameSeries = data?.symbol === symbol && data.interval === interval;
+  const ownBars = !history.isLoading && sameSeries;
 
   // The Strategy tab's signals (P4 B0): computed over the whole history, so in a replay only those
   // up to the cursor have a bar here (a signal never depends on later bars). Hidden while the user
@@ -496,7 +509,7 @@ export function ChartArea({ className }: ChartAreaProps) {
   const practice = usePractice(usePracticeQuery()).data; // null query: no practice
   useEffect(() => {
     signalMarksRef.current =
-      signals === undefined || practising || !ownBars
+      signals === undefined || practising || !sameSeries
         ? []
         : SIGNAL_KINDS.flatMap((kind) =>
             signals.times[kind].flatMap((time) => {
@@ -505,7 +518,7 @@ export function ChartArea({ className }: ChartAreaProps) {
             }),
           );
     engineRef.current?.setSignals(signalMarksRef.current);
-  }, [signals, barIndex, practising, ownBars]);
+  }, [signals, barIndex, practising, sameSeries]);
 
   // The last backtest's trades (B2), on its own symbol and bars only; in a replay a trade still
   // open at the cursor shows up to it (B6). While practising, the user's own trades instead.
