@@ -102,6 +102,7 @@ def test_recurring_deposits_and_the_real_result(client: TestClient) -> None:
     )
     # Only the deposits before the end date count: the February one falls after it.
     assert [d["date"] for d in body["deposits"]] == ["2026-01-26"]
+    assert body["warnings"] == ["11 deposits on or after the end date are left out"]
     # Monthly steps over 25 days: about the yearly rate (months differ in length).
     assert body["summary"]["inflation_yearly"] == pytest.approx(0.10, abs=0.01)
     assert body["summary"]["net_value_real"] < body["summary"]["net_value"]
