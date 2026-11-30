@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
 
 STATE: dict[str, Any] = {
@@ -65,4 +66,17 @@ def test_what_is_not_a_scenario_is_refused(client: TestClient) -> None:
     huge = put(client, "A", 0, {"blob": "x" * 300_000})
     assert huge.status_code == 422
     assert "too large" in huge.text
+    assert client.get(URL).json() == {"scenarios": []}
+
+
+@pytest.mark.parametrize("depth", [255, 5_000])
+def test_a_state_nested_too_deep_to_read_back_is_refused(client: TestClient, depth: int) -> None:
+    # 255 levels were saved, then neither the answer nor a GET could serialize them: a 500 (V4).
+    state = "{}"
+    for _ in range(depth):
+        state = '{"x": ' + state + "}"
+    body = '{"revision": 0, "state": ' + state + "}"
+    r = client.put(f"{URL}/Deep", content=body, headers={"content-type": "application/json"})
+    assert r.status_code == 422
+    assert "levels deep" in r.text
     assert client.get(URL).json() == {"scenarios": []}

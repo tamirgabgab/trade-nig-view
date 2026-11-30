@@ -23,6 +23,8 @@ router = APIRouter(tags=["planner"])
 
 #: The largest state kept, as JSON text (a scenario with every table filled is about 10 kB).
 MAX_STATE_BYTES = 256_000
+#: Its deepest nesting (the page's is a few levels; past about 250 no answer can serialize it).
+MAX_STATE_DEPTH = 64
 _CONFLICT: dict[int | str, dict[str, Any]] = {
     409: {"description": "Saved meanwhile elsewhere: reload (problem+json)"}
 }
@@ -45,6 +47,17 @@ class ScenarioUpdate(BaseModel):
     @field_validator("state")
     @classmethod
     def _small(cls, value: dict[str, Any]) -> dict[str, Any]:
+        # The objects and lists a level deeper each round (no recursion to overflow).
+        inner: list[dict[str, Any] | list[Any]] = [value]
+        for _ in range(MAX_STATE_DEPTH):
+            inner = [
+                c
+                for v in inner
+                for c in (v.values() if isinstance(v, dict) else v)
+                if isinstance(c, (dict, list))
+            ]
+        if inner:
+            raise ValueError(f"the scenario is nested over {MAX_STATE_DEPTH} levels deep")
         if len(json.dumps(value)) > MAX_STATE_BYTES:
             raise ValueError(f"the scenario is too large (over {MAX_STATE_BYTES} bytes)")
         return value

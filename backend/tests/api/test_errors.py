@@ -98,6 +98,13 @@ def test_a_number_beyond_any_range_is_a_validation_error(client: TestClient, num
     assert (r.status_code, r.json()["code"]) == (422, "validation_error")
 
 
+def test_a_body_nested_past_the_parsers_limit_is_a_bad_request(client: TestClient) -> None:
+    # The number check's json.loads raised RecursionError past it: a 500, not FastAPI's 400 (V4).
+    body = "[" * 100_000 + "]" * 100_000
+    headers = {"content-type": "application/json"}
+    assert client.post("/api/indicators/compute", content=body, headers=headers).status_code == 400
+
+
 def test_large_numbers_the_screens_send_still_pass(client: TestClient) -> None:
     body = {**PLAN, "deposits": [{"date": "2026-01-26", "amount": 1e12}]}
     assert client.post("/api/planner/market", json=body).status_code == 200

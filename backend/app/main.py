@@ -137,8 +137,8 @@ async def _numbers_in_range(request: Request, call_next: Next) -> Response:
             detail = f"{exc}: every number must be finite and within ±1e15"
             status = HTTPStatus.UNPROCESSABLE_ENTITY
             return problem(request, status, detail, "validation_error", errors=[])
-        except ValueError:
-            pass  # not JSON: the route's validation says so
+        except (ValueError, RecursionError):
+            pass  # not JSON, or nested past the parser: the route's parsing says so
     return await call_next(request)
 
 
