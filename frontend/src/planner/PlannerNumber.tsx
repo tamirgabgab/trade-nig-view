@@ -2,6 +2,9 @@ import { useRef, useState } from 'react';
 
 import panel from '../components/IndicatorSettingsPanel.module.css';
 
+/** The largest number the backend takes in a body (ADR 0056): a field never goes past it. */
+export const LARGEST = 1e15;
+
 export interface PlannerNumberProps {
   /** The accessible name (the column header or the label next to it is the visible one). */
   label: string;
@@ -22,7 +25,7 @@ export function PlannerNumber({
   label,
   value,
   min = 0,
-  max = Number.MAX_SAFE_INTEGER,
+  max = LARGEST,
   step = 1,
   disabled = false,
   onChange,

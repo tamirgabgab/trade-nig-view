@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 
-import { PlannerNumber } from './PlannerNumber.tsx';
+import { LARGEST, PlannerNumber } from './PlannerNumber.tsx';
 
 function Field({ onValue }: { onValue: (value: number) => void }) {
   const [value, setValue] = useState(5);
@@ -46,5 +46,18 @@ describe('PlannerNumber', () => {
     await user.clear(input);
     await user.tab();
     expect(input).toHaveValue(5);
+  });
+
+  it('keeps every number within what the backend takes (±1e15) when no max is given', async () => {
+    // A scenario holding 2e15 was refused on every planner call and autosave (V4 review).
+    const user = userEvent.setup();
+    const seen: number[] = [];
+    render(<PlannerNumber label="Commission" value={5} onChange={(v) => seen.push(v)} />);
+    const input = screen.getByRole('spinbutton', { name: 'Commission' });
+    await user.clear(input);
+    await user.type(input, '2000000000000000');
+    await user.tab();
+    expect(seen.at(-1)).toBe(5);
+    expect(input).toHaveAttribute('max', String(LARGEST));
   });
 });

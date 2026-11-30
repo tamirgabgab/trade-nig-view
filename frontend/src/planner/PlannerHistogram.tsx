@@ -3,6 +3,7 @@ import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from
 import { niceTicks, scale } from '../components/plotScale.ts';
 import styles from './Planner.module.css';
 import { PlannerField } from './PlannerField.tsx';
+import { LARGEST } from './PlannerNumber.tsx';
 import { percent } from './plannerFormat.ts';
 import { bins, intervalProbability, quantile } from './sampleStats.ts';
 import { useChartWidth } from './useChartWidth.ts';
@@ -188,7 +189,7 @@ export function PlannerHistogram({ x, y, names, measure, format, step }: Planner
         <PlannerField
           label="Lower bound a"
           value={typed(a)}
-          min={-Number.MAX_SAFE_INTEGER}
+          min={-LARGEST}
           max={b}
           step={step}
           onChange={(value) => {
