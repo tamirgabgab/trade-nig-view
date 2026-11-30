@@ -368,7 +368,7 @@ class AlpacaProvider:
         """The pages of trades of ``first..last`` (whole seconds), each reduced to 1s bars."""
         params = {
             "start": _rfc3339(first),
-            "end": f"{_rfc3339(last)[:-1]}.999Z",
+            "end": _last_ns(last),  # the whole last second, to its last nanosecond
             "limit": str(PAGE_LIMIT),
             "feed": "sip",
         }

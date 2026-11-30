@@ -417,7 +417,7 @@ def test_seconds_are_built_from_pages_of_trades() -> None:
     assert {r.url.params["feed"] for r in asked} == {"sip"}
     # Five-minute slices, asked a few at once, up to the last whole second before the cut.
     assert len({r.url.params["start"] for r in asked}) == 15  # 14:00 to 15:13:59
-    assert max(r.url.params["end"] for r in asked) == "2026-11-24T15:13:59.999Z"
+    assert max(r.url.params["end"] for r in asked) == "2026-11-24T15:13:59.999999999Z"
     assert frame.time.tolist() == [utc("2026-11-24T14:30:00"), utc("2026-11-24T14:30:02")]
     assert frame.open.tolist() == [100.0, 100.2]
     assert frame.high.tolist() == [101.0, 100.2]
