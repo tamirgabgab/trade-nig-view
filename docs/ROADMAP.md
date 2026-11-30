@@ -32,7 +32,7 @@
 | PK | Synthetic symbols (a dwelling-price symbol, a parametric one, a shuffled copy of a real one) and the open completions of Phases H and J, rounds K0–K4 (below); after PJ, before P4 | L | K0 ✅, K1 ✅, K2 ✅ (2026-11-27), K3 ✅, K4 ✅ (2026-11-28, approved; ADR 0031 to 0035): Phase K closed; open for the user: the run on real data, regulation 5 |
 | PA | Market data from Alpaca (data only): years of minute bars, bars to the second from trades, quotes and spreads, live prices; rounds A0–A4 ([ALPACA_PLAN.md](ALPACA_PLAN.md)); recommended before P4 | XL | planned (2026-11-28); A0 is a gate: the probe decides the feed, the user approves the §10 amendment |
 | P4 | Strategies and backtesting by trader profile (Day, Swing, Position, Long-term), rounds B0–B7 ([PHASE4_PLAN.md](PHASE4_PLAN.md)) | XL | B0 ✅, B1 ✅ (2026-11-28, ADR 0036, 0037); C0 ✅ (ADR 0038); C1 ✅ (ADR 0039); C2 ✅ (ADR 0041); C3 ✅ (ADR 0043); B2 ✅ (ADR 0044); B3 ✅ (ADR 0046); B4 ✅ (ADR 0047); B5 ✅ (ADR 0048); B6 ✅ (ADR 0049); B7a ✅ (ADR 0050); B7b ✅ (ADR 0051): Phase 4 complete |
-| R3V | Review 3: a broad review of the whole app that finds problems and fixes them, rounds V0–V8 ([REVIEW3_PLAN.md](REVIEW3_PLAN.md)); before P5 | XL | in progress: V0 and V1a reviewed (2026-11-29, [REVIEW3.md](REVIEW3.md)); V1a's 15 findings closed (ADRs 0053, 0054) and approved (2026-11-30); V4's 17 findings and V0-1 closed (ADR 0056) and approved (2026-11-30); V1b reviewed, fixed (ADR 0057) and approved (2026-11-30); in progress: V2 |
+| R3V | Review 3: a broad review of the whole app that finds problems and fixes them, rounds V0–V8 ([REVIEW3_PLAN.md](REVIEW3_PLAN.md)); before P5 | XL | in progress: V0 and V1a reviewed (2026-11-29, [REVIEW3.md](REVIEW3.md)); V1a's 15 findings closed (ADRs 0053, 0054) and approved (2026-11-30); V4's 17 findings and V0-1 closed (ADR 0056) and approved (2026-11-30); V1b reviewed, fixed (ADR 0057) and approved (2026-11-30); V2 reviewed and fixed (ADR 0058, 2026-11-30), waiting for approval |
 
 ---
 
@@ -600,7 +600,12 @@ model and effort of each round, and what each round checks are in [REVIEW3_PLAN.
   dollar rate, a horizon of whole months, a bracket table that moves with the tax, a warning for deposits left out,
   stronger golden and property tests; XIRR's 365.25-day year and the Bank of Israel rate held a month kept and
   documented; the cleanup pipeline's review closed three more; approved by the user 2026-11-30)
-- [ ] V2 — indicators and analysis
+- [x] V2 — indicators and analysis (reviewed and fixed 2026-11-30: 12 findings in `docs/REVIEW3.md`, closed in ADR 0058:
+  a year's bars counted as intervals (annualised HV was up to 4 % high on monthly bars), the regime map's month in
+  the chart's bars, an EMA that restarts after a gap as Pine's, the opening range from the regular open on extended
+  hours, VWAP's lookback back to the session open, the volatility rank and the regime bootstrap in blocks, a fast
+  filter view, no RuntimeWarning (V0-2) and Hurst DFA the same bits on a prefix; the learn pages quote a rule's
+  edge as the lab shows it; the cleanup pipeline's review closed five more; waiting for the user's approval)
 - [ ] V3 — the data layer
 - [ ] V5a — the frontend core
 - [ ] V5b — the Phase 4 screens
