@@ -1,0 +1,29 @@
+import { screen } from '@testing-library/react';
+
+import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
+import { LearnPage } from './LearnPage.tsx';
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+it('lets the keyboard reach a formula wider than the page, and only that one (V6-13)', async () => {
+  stubApi({
+    '/api/learn/wide': () =>
+      jsonResponse({ slug: 'wide', markdown: '# Wide\n\n$$\na = b\n$$\n\n$$\nc = d\n$$\n' }),
+  });
+  // jsdom lays nothing out: the first formula is made wider than its box.
+  vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (
+    this: HTMLElement,
+  ) {
+    return this.textContent.includes('a') ? 900 : 0;
+  });
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(300);
+  renderWithQuery(<LearnPage slug="wide" />);
+  await screen.findByRole('article');
+  const [wide, fits] = document.querySelectorAll<HTMLElement>('.katex-display');
+  expect(wide).toHaveAttribute('tabindex', '0');
+  expect(wide).toHaveAttribute('aria-label', 'Formula, scrolls sideways');
+  expect(fits).not.toHaveAttribute('tabindex');
+});

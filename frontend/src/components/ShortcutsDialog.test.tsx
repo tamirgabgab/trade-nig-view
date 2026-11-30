@@ -54,4 +54,12 @@ describe('ShortcutsDialog', () => {
     expect(key({}, input)).toBe(false);
     expect(key({ ctrlKey: true })).toBe(false);
   });
+
+  it('lets the keyboard scroll its list (V6-13)', async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<Harness />);
+    await user.keyboard('?');
+    const list = await screen.findByRole('region', { name: 'Shortcut list' });
+    expect(list).toHaveAttribute('tabindex', '0');
+  });
 });

@@ -60,7 +60,8 @@ export function ShortcutsDialog() {
         closeModal('shortcuts');
       }}
     >
-      <div className={styles.body}>
+      {/* Focusable: the keyboard can scroll the list (V6-13). */}
+      <div className={styles.body} role="region" aria-label="Shortcut list" tabIndex={0}>
         {SECTIONS.map((section) => (
           <section key={section.title} aria-label={section.title}>
             <h3 className={styles.section}>{section.title}</h3>

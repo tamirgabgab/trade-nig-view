@@ -103,6 +103,29 @@ export function LearnPage({
       body?.removeEventListener('keydown', stop);
     };
   }, [loaded, slug, anchor, nav]);
+  // A display formula wider than the page scrolls sideways: the keyboard reaches it (V6-13).
+  useEffect(() => {
+    const root = article.current;
+    if (!loaded || root === null) return;
+    const mark = () => {
+      for (const formula of root.querySelectorAll<HTMLElement>('.katex-display')) {
+        if (formula.scrollWidth > formula.clientWidth) {
+          formula.tabIndex = 0;
+          formula.setAttribute('aria-label', 'Formula, scrolls sideways');
+        } else {
+          formula.removeAttribute('tabindex');
+          formula.removeAttribute('aria-label');
+        }
+      }
+    };
+    mark();
+    if (typeof ResizeObserver === 'undefined') return;
+    const resize = new ResizeObserver(mark);
+    resize.observe(root);
+    return () => {
+      resize.disconnect();
+    };
+  }, [loaded, slug]);
   if (page.isError) {
     return (
       <p className={styles.status} role="alert">
