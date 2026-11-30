@@ -15,6 +15,7 @@ import numpy as np
 
 from app.indicators import core
 from app.indicators.ma import source_param
+from app.indicators.obv import WHOLE_HISTORY
 from app.indicators.registry import IndicatorSpec, OutputSpec, Params
 from app.models.bars import BarFrame, FloatArray, IntArray
 
@@ -57,4 +58,6 @@ SPEC = IndicatorSpec(
     learn_slug="vwap",
     intraday_only=True,
     description="Average price weighted by volume since the session open (intraday only).",
+    # Back to the session's open: a session of minute bars is 390 bars, 960 with extended hours.
+    lookback=lambda _p: WHOLE_HISTORY,
 )
