@@ -65,3 +65,4 @@ rewritten after acceptance — supersede with a new ADR instead.
 | [0060](0060-live-prices.md) | Live prices: the IEX stream moves the forming bar and the watchlist (A3) | Accepted |
 | [0061](0061-measured-spread-in-backtests.md) | The measured spread in backtests, indicators over the provisional bars, and corporate actions (A4b) | Accepted |
 | [0062](0062-review3-v5-fixes.md) | Review 3, V5 fixes: indicator lines that stay, 1D/5D on the exchange's date, the Planner and the Strategy tab on demand | Accepted |
+| [0063](0063-review3-v6-accessibility.md) | Review 3, V6: text colour tokens, worded buttons named by their word, an axe scan in E2E | Accepted |

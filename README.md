@@ -28,6 +28,8 @@ user's machine.
 - 20+ drawing tools (trend lines, Fibonacci, channels, ranges, XABCD and head-and-shoulders patterns, a trade plan),
   market structure (gap zones, pivots, previous-period levels) and a Data window.
 - Bar replay with a tested no-lookahead guarantee for every indicator; six themes and animated chart backgrounds.
+- Accessible: text keeps WCAG AA contrast in every theme and accent (a unit test checks each one), every control
+  is reachable from the keyboard with a visible focus ring, and an axe-core scan of every screen runs in the E2E tests.
 
 **Learning**
 - A learn page for every indicator: derived formulas (KaTeX), live widgets on random or real symbols, event studies
