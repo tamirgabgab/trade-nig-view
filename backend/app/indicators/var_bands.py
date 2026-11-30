@@ -67,8 +67,11 @@ def compute(frame: BarFrame, params: Params) -> dict[str, FloatArray]:
     sigma, z = standardised_returns(frame, int(params["length"]))
     w = int(params["window"])
     q_lo, q_hi = rolling_quantiles(z, w, (1 - level, level))
-    lower = core.shift(frame.close * np.exp(sigma * q_lo), 1)
-    upper = core.shift(frame.close * np.exp(sigma * q_hi), 1)
+    # A flat stretch has a rounding-noise sigma, so huge z quantiles: a band that overflows is
+    # infinite, no value on the chart.
+    with np.errstate(over="ignore"):
+        lower = core.shift(frame.close * np.exp(sigma * q_lo), 1)
+        upper = core.shift(frame.close * np.exp(sigma * q_hi), 1)
     breach = np.full(len(z), np.nan)
     breach[frame.close > upper] = 1.0
     breach[frame.close < lower] = -1.0

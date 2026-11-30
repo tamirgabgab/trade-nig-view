@@ -36,6 +36,21 @@ def test_a_crash_after_calm_bars_breaks_the_lower_band() -> None:
     assert out["lower"][-1] / close[-2] > math.exp(-0.06)
 
 
+def test_a_swing_after_a_steady_trend_overflows_without_a_warning() -> None:
+    # A steady trend has a rounding-noise sigma (z ~ 1e15); the swing's sigma times that quantile
+    # overflows: the band is infinite, and pytest fails on the RuntimeWarning if it is not silenced.
+    n = 60
+    close = 100 * np.exp(-0.1 * np.arange(n))
+    close[-8:] = close[-9] * np.exp(np.cumsum([0.05, -0.05] * 4))
+    frame = BarFrame.from_columns(
+        time=(np.arange(n) + 1) * 3600, open=close, high=close, low=close, close=close
+    )
+    out = BANDS.run(frame, {"level": "99", "window": 50, "length": 3})
+    assert np.isposinf(out["upper"]).any()
+    ok = np.isfinite(out["upper"])
+    assert (out["lower"][ok] <= out["upper"][ok]).all()
+
+
 def test_defaults() -> None:
     assert BANDS.defaults() == {"level": "95", "window": 500, "length": 21}
     assert BANDS.total_lookback(BANDS.defaults()) == 500 + 21 + 2 + 1
