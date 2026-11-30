@@ -50,7 +50,9 @@ function Start-ChartLab {
     Write-Host '==> Backend on http://127.0.0.1:8000 (API docs: /api/docs)' -ForegroundColor Cyan
     # 'python -m uvicorn' instead of the uvicorn.exe launcher: Windows Smart App Control /
     # Application Control blocks the unsigned launcher .exe files that uv generates in .venv.
-    $uvicornArgs = @('run', 'python', '-m', 'uvicorn', '--factory', 'app.main:create_app', '--host', '127.0.0.1', '--port', '8000')
+    # --timeout-graceful-shutdown: an open page holds the live-price stream (/api/live) forever,
+    # and without a limit the server would wait for it on every stop and reload.
+    $uvicornArgs = @('run', 'python', '-m', 'uvicorn', '--factory', 'app.main:create_app', '--host', '127.0.0.1', '--port', '8000', '--timeout-graceful-shutdown', '3')
     if (-not $Open) {
         # Auto-reload only for development from a terminal. On Windows the uvicorn reloader restarts
         # the server with a console Ctrl+C event, which also reaches this PowerShell window and

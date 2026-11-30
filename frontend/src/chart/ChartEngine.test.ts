@@ -6,6 +6,7 @@ interface FakeSeries {
   kind: string;
   options: Record<string, unknown>;
   setData: ReturnType<typeof vi.fn>;
+  update: ReturnType<typeof vi.fn>;
   applyOptions: ReturnType<typeof vi.fn>;
   coordinateToPrice: (y: number) => number;
   pane: FakePane;
@@ -80,6 +81,7 @@ const lwc = vi.hoisted(() => {
         kind: definition.kind,
         options,
         setData: vi.fn(),
+        update: vi.fn(),
         applyOptions: vi.fn(),
         coordinateToPrice: (y: number) => 1000 - y,
         pane: target,
@@ -339,6 +341,34 @@ describe('ChartEngine', () => {
     const bars = volume.setData.mock.calls[0]?.[0] as { color: string }[];
     expect(bars[0]?.color).toMatch(/, 0\.2\)$/);
     expect(bars[1]?.color).toMatch(/, 0\.08\d*\)$/); // 0.2 * 0.4
+  });
+
+  it('moves only the last bar with a live price, faded while it is provisional', () => {
+    const { engine: chart, candles } = engine();
+    const intraday = BARS.slice(0, 3).map((bar, i) => ({ ...bar, time: 1_770_301_800 + 60 * i }));
+    chart.setBars(intraday, {
+      decimals: 2,
+      hasVolume: true,
+      resetView: true,
+      provisionalFrom: 1_770_301_920,
+    });
+    const last = intraday[2];
+    expect(chart.setLastPrice(150)).toEqual({ ...last, close: 150, high: 150 });
+    expect(chart.setLastPrice(90)).toEqual({ ...last, close: 90, high: 150, low: 90 });
+    expect(candles.setData).toHaveBeenCalledTimes(1); // no reload
+    expect(candles.update).toHaveBeenCalledTimes(2);
+    expect(candles.update.mock.calls[1]?.[0]).toMatchObject({
+      open: last?.open,
+      high: 150,
+      low: 90,
+      close: 90,
+      color: expect.stringMatching(/, 0\.4\)$/) as string,
+    });
+    expect(chart.barAt(1)).toEqual(intraday[1]); // the bars before it are untouched
+  });
+
+  it('has no last bar to move before any bars', () => {
+    expect(engine().engine.setLastPrice(150)).toBeNull();
   });
 
   it('shows the seconds on the axis for bars to the second', () => {

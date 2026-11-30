@@ -19,6 +19,15 @@ describe('legendValues', () => {
     expect(legendValues(AAPL_BARS, 0)).toMatchObject({ change: null, changePct: null });
   });
 
+  it('shows the last bar as a live price has moved it, not a hovered older bar', () => {
+    const last = AAPL_BARS.at(-1);
+    if (last === undefined) throw new Error('no bars');
+    const live = { ...last, close: 350, high: 351 };
+    expect(legendValues(AAPL_BARS, null, live)).toMatchObject({ close: 350, high: 351 });
+    expect(legendValues(AAPL_BARS, null, live)?.change).toBeCloseTo(350 - 349.21, 10);
+    expect(legendValues(AAPL_BARS, 1, live)?.close).toBe(349.21);
+  });
+
   it('falls back to the last bar for an out-of-range index and handles no bars', () => {
     expect(legendValues(AAPL_BARS, 99)?.time).toBe('2026-11-20');
     expect(legendValues([], null)).toBeNull();

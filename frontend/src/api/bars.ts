@@ -6,7 +6,7 @@ import {
   useQueryClient,
   type InfiniteData,
 } from '@tanstack/react-query';
-import { useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 
 import type { BarTransform } from '../chart/chartTypes.ts';
 import { barSeconds } from '../chart/visibleRange.ts';
@@ -229,6 +229,8 @@ export interface BarHistory {
   isError: boolean;
   error: Error | null;
   refetch: () => void;
+  /** Reload only the newest page (a live trade past the last bar: a new bar has begun). */
+  refreshNewest: () => void;
 }
 
 /**
@@ -266,27 +268,28 @@ export function useBarHistory(query: BarsQuery, live = false): BarHistory {
   // A minute chart refreshes only its newest page (a refetch would reload every older page).
   const client = useQueryClient();
   const { symbol, interval, adjusted, transform } = query;
+  const refreshNewest = useCallback(() => {
+    const key = ['bars', symbol, interval, adjusted, transform, extended];
+    const newest = client.getQueryData<BarPages>(key)?.pages[0];
+    if (newest === undefined) return;
+    const path = barsPath(
+      { symbol, interval, adjusted, transform, extended },
+      { limit: newest.bars.length + REFRESH_EXTRA },
+    );
+    apiGet(path, parseBars).then(
+      (latest) => {
+        client.setQueryData<BarPages>(key, (old) => old && withLatest(old, latest));
+      },
+      () => undefined, // the next refresh tries again; the chart keeps its bars
+    );
+  }, [client, symbol, interval, adjusted, transform, extended]);
   useEffect(() => {
     if (!live || !(isMinuteInterval(interval) || isSecondInterval(interval))) return;
-    const key = ['bars', symbol, interval, adjusted, transform, extended];
-    const timer = setInterval(() => {
-      const newest = client.getQueryData<BarPages>(key)?.pages[0];
-      if (newest === undefined) return;
-      const path = barsPath(
-        { symbol, interval, adjusted, transform, extended },
-        { limit: newest.bars.length + REFRESH_EXTRA },
-      );
-      apiGet(path, parseBars).then(
-        (latest) => {
-          client.setQueryData<BarPages>(key, (old) => old && withLatest(old, latest));
-        },
-        () => undefined, // the next tick tries again; the chart keeps its bars
-      );
-    }, MINUTE_REFRESH_MS);
+    const timer = setInterval(refreshNewest, MINUTE_REFRESH_MS);
     return () => {
       clearInterval(timer);
     };
-  }, [client, live, symbol, interval, adjusted, transform, extended]);
+  }, [live, interval, refreshNewest]);
   const pages = (result.data as BarPages | undefined)?.pages;
   const bars = useMemo(() => (pages === undefined ? [] : mergePages(pages)), [pages]);
   const regularHours = useMemo(() => mergeSessions(pages), [pages]);
@@ -310,6 +313,7 @@ export function useBarHistory(query: BarsQuery, live = false): BarHistory {
     refetch: () => {
       void refetch();
     },
+    refreshNewest,
   };
 }
 

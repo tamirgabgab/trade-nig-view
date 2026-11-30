@@ -16,12 +16,17 @@ export interface LegendValues {
 
 /**
  * Legend values for the bar at `index` (the crosshair position), or for the last bar when the
- * crosshair is off the data. Returns null when there are no bars.
+ * crosshair is off the data; `liveLast` stands in for the last bar while a live price moves it.
+ * Returns null when there are no bars.
  */
-export function legendValues(bars: readonly Bar[], index: number | null): LegendValues | null {
+export function legendValues(
+  bars: readonly Bar[],
+  index: number | null,
+  liveLast: Bar | null = null,
+): LegendValues | null {
   if (bars.length === 0) return null;
   const i = index !== null && index >= 0 && index < bars.length ? index : bars.length - 1;
-  const bar = bars[i];
+  const bar = i === bars.length - 1 && liveLast !== null ? liveLast : bars[i];
   if (bar === undefined) return null;
   const previous = i > 0 ? bars[i - 1] : undefined;
   const change = previous === undefined ? null : bar.close - previous.close;
