@@ -1,7 +1,8 @@
 # Architecture Decision Records
 
 Format: Context → Decision → Consequences → Alternatives considered. One decision per file, numbered, never
-rewritten after acceptance — supersede with a new ADR instead.
+rewritten after acceptance — supersede with a new ADR instead. A later ADR that changes part of an
+earlier one is listed in the earlier one's status ("amended by"); none has been superseded whole so far.
 
 | # | Title | Status |
 |---|---|---|
@@ -15,15 +16,15 @@ rewritten after acceptance — supersede with a new ADR instead.
 | [0008](0008-openapi-typescript.md) | TypeScript API types generated with openapi-typescript | Accepted |
 | [0009](0009-learn-markdown-katex.md) | Learn pages: Markdown + KaTeX via react-markdown | Accepted |
 | [0010](0010-ohlc-forecast.md) | OHLC forecast: direct multi-horizon regressions, empirical joint distribution | Accepted |
-| [0011](0011-volatility-engine.md) | Volatility engine: OHLC estimators, counted bars per year and the volatility cone | Accepted |
+| [0011](0011-volatility-engine.md) | Volatility engine: OHLC estimators, counted bars per year and the volatility cone | Accepted; amended by ADR [0058](0058-review3-v2-fixes.md) |
 | [0012](0012-trade-plan.md) | Trade plan: chances from normalised historical paths, with the exact Brownian bridge | Accepted |
 | [0013](0013-value-at-risk.md) | VaR and ES: standardised real h-bar returns, four methods, backtests with simulated p-values | Accepted |
 | [0014](0014-market-regime.md) | Market regime: Chow–Denning variance ratios with a wild bootstrap, DFA, and a background tint | Accepted |
-| [0015](0015-appearance.md) | Appearance: theme presets, a transparent chart over a static backdrop | Accepted |
+| [0015](0015-appearance.md) | Appearance: theme presets, a transparent chart over a static backdrop | Accepted; amended by ADR [0063](0063-review3-v6-accessibility.md) |
 | [0016](0016-chart-tools.md) | Chart tools: compare, patterns, icons, eraser, zoom box, forecast pointer | Accepted |
 | [0017](0017-minute-intervals.md) | Minute intervals: base intervals, resampled ones, accumulated history | Accepted |
 | [0018](0018-macro-series.md) | Macro series from the Bank of Israel | Accepted |
-| [0019](0019-planner-market-account.md) | The planner's market account and fill model | Accepted |
+| [0019](0019-planner-market-account.md) | The planner's market account and fill model | Accepted; amended by ADR [0057](0057-review3-v1b-fixes.md) |
 | [0020](0020-planner-mortgage-apartment.md) | The planner's mortgage and apartment | Accepted |
 | [0021](0021-planner-scenarios.md) | The planner's scenarios: two options on the same money | Accepted |
 | [0022](0022-planner-simulation.md) | The planner's simulation: worlds, block bootstrap and the risk metrics | Accepted |
@@ -40,24 +41,26 @@ rewritten after acceptance — supersede with a new ADR instead.
 | [0033](0033-synthetic-parametric-symbols.md) | A parametric synthetic symbol: the user's statistics and distribution | Accepted |
 | [0034](0034-synthetic-shuffled-copies.md) | A shuffled copy of a market symbol | Accepted |
 | [0035](0035-open-completions.md) | The open completions of Phases H and J (K4) | Accepted |
-| [0036](0036-strategy-model-and-signals.md) | Trader profiles, the strategy model and causal signals (B0) | Accepted |
-| [0037](0037-backtest-engine.md) | The backtest engine: fills, exits, decisions and metrics (B1) | Accepted |
+| [0036](0036-strategy-model-and-signals.md) | Trader profiles, the strategy model and causal signals (B0) | Accepted; amended by ADR [0053](0053-review3-v1a-fixes.md) |
+| [0037](0037-backtest-engine.md) | The backtest engine: fills, exits, decisions and metrics (B1) | Accepted; amended by ADR [0053](0053-review3-v1a-fixes.md), [0054](0054-review3-v1a-fixes-part-two.md) |
 | [0038](0038-calendar-and-same-bar-fills.md) | The calendar indicator, `eq` and `in`, same-bar fills and the rule editor (C0) | Accepted |
 | [0039](0039-claude-strategy-assistant.md) | Claude turns a described strategy into rules (C1) | Accepted |
 | [0040](0040-alpaca-market-data.md) | Alpaca's market data, data only: the section 10 amendment, keys, probe and recordings (A0) | Accepted |
-| [0041](0041-research-in-depth.md) | Research in depth on a backtest (C2) | Accepted |
+| [0041](0041-research-in-depth.md) | Research in depth on a backtest (C2) | Accepted; amended by ADR [0053](0053-review3-v1a-fixes.md), [0054](0054-review3-v1a-fixes-part-two.md) |
 | [0042](0042-alpaca-sip-bars.md) | Minute and hour bars from Alpaca's SIP: one source per series, scroll-back to 2016, the provisional tail (A1) | Accepted |
-| [0043](0043-research-area-and-ideas.md) | The Research area and Ideas: Claude's ideas on a 70/30 hold-out (C3) | Accepted |
-| [0044](0044-backtest-results-panel.md) | The backtest results under the chart, and the trades on it (B2) | Accepted |
+| [0043](0043-research-area-and-ideas.md) | The Research area and Ideas: Claude's ideas on a 70/30 hold-out (C3) | Accepted; amended by ADR [0053](0053-review3-v1a-fixes.md) |
+| [0044](0044-backtest-results-panel.md) | The backtest results under the chart, and the trades on it (B2) | Accepted; amended by ADR [0054](0054-review3-v1a-fixes-part-two.md) |
 | [0045](0045-data-quality-and-extended-hours.md) | The data-quality tab and extended trading hours (A4a) | Accepted |
 | [0046](0046-sizing-and-costs.md) | Position sizing, the full cost model and the Day profile's early closes (B3) | Accepted |
-| [0047](0047-honest-evaluation.md) | Honest evaluation: sweeps, walk-forward, the luck check and the trials of each set of rules (B4) | Accepted |
+| [0047](0047-honest-evaluation.md) | Honest evaluation: sweeps, walk-forward, the luck check and the trials of each set of rules (B4) | Accepted; amended by ADR [0053](0053-review3-v1a-fixes.md) |
 | [0048](0048-watchlist-portfolio-screener.md) | A strategy over the watchlist: the symbols, a portfolio on one capital and a screener (B5) | Accepted |
 | [0049](0049-replay-practice-learn.md) | A backtest in replay, practice by hand, and the learn pages on backtesting (B6) | Accepted |
-| [0052](0052-bars-to-the-second.md) | Bars to the second from SIP trades, and the trade rules learned from Alpaca's bars (A2a) | Accepted |
+| [0050](0050-leaderboard-final-models.md) | The leaderboard of each profile and its final models (B7a) | Accepted; amended by ADR [0053](0053-review3-v1a-fixes.md), [0054](0054-review3-v1a-fixes-part-two.md) |
+| [0051](0051-intraday-forecast-claude-families.md) | Swing and Day families, the opening range and forecast indicators, Claude's families (B7b) | Accepted; amended by ADR [0054](0054-review3-v1a-fixes-part-two.md), [0058](0058-review3-v2-fixes.md) |
+| [0052](0052-bars-to-the-second.md) | Bars to the second from SIP trades, and the trade rules learned from Alpaca's bars (A2a) | Accepted; amended by ADR [0059](0059-review3-v3-fixes.md) |
 | [0053](0053-review3-v1a-fixes.md) | Review 3, V1a fixes: the whole history, the luck window, a ruin's returns, the trades counted, a faster forecast | Accepted |
 | [0054](0054-review3-v1a-fixes-part-two.md) | Review 3, V1a fixes (part two): the opening range's last bar, windows at midnight, the CAGR's last bar, a week's year | Accepted |
-| [0055](0055-quotes-and-the-spread.md) | The bid-ask spread from SIP quotes: the spread pane and the spread by time of day (A2b) | Accepted |
+| [0055](0055-quotes-and-the-spread.md) | The bid-ask spread from SIP quotes: the spread pane and the spread by time of day (A2b) | Accepted; amended by ADR [0059](0059-review3-v3-fixes.md) |
 | [0056](0056-review3-v4-fixes.md) | Review 3, V4 fixes: this machine only, numbers within ±1e15, 2 GB of memory at most, one step for a check and its write | Accepted |
 | [0057](0057-review3-v1b-fixes.md) | Review 3, V1b fixes: a timed deposit on the exchange's date, whole months for a horizon | Accepted |
 | [0058](0058-review3-v2-fixes.md) | Review 3, V2 fixes: a year's intervals, a month of the chart's bars, an EMA after a gap, the regular open | Accepted |

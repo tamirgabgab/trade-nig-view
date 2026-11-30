@@ -4,8 +4,9 @@ A personal, local, TradingView-style platform for charting, research and honest 
 financial planner. Built so that one Python implementation of each indicator serves the chart, the learn pages, the
 backtester and a future **paper-only** agent.
 
-> **Status (2026-11-29):** Phases 1–4 (charting, learning, research tools, backtesting) and the planner phases H, J
-> and K are complete; Phase A (Alpaca market data) is in progress; next is Phase 5, the paper-only agent.
+> **Status (2026-11-30):** Phases 1–4 (charting, learning, research tools, backtesting), the planner phases H, J
+> and K and Phase A (Alpaca market data) are complete; Review 3 (a review of the whole app, rounds V0–V8) is
+> closing, and Phase E (equities by sector) is in progress; next is Phase 5, the paper-only agent.
 > Live status: [HANDOFF.md](HANDOFF.md) (Hebrew) · sequencing: [PLAN.md](PLAN.md) · rounds:
 > [docs/ROADMAP.md](docs/ROADMAP.md) · Phase 4: [docs/PHASE4_PLAN.md](docs/PHASE4_PLAN.md).
 
@@ -91,7 +92,7 @@ Copy-Item .env.example .env        # optional API keys
 .\scripts\install-shortcut.ps1     # optional: a "ChartLab" icon that updates and opens the app
 ```
 
-The **ChartLab** icon pulls the latest version (`git pull --ff-only`, libraries reinstalled only when they changed),
+The **ChartLab** icon pulls the latest version (`git pull --ff-only`, libraries reinstalled only when they changed, or when the last install failed),
 starts both servers and opens the browser; offline, it starts the version on disk. Other scripts:
 `update.ps1`, `gen-api.ps1` (after a backend model change), `make-fixtures.ps1`, `collect-intraday.ps1` and
 `install-collector.ps1` (see [CLAUDE.md](CLAUDE.md) §3 for the full list).
@@ -103,7 +104,7 @@ starts both servers and opens the browser; offline, it starts the version on dis
 
 ```bash
 curl -LsSf https://astral.sh/uv/install.sh | sh
-git clone <repo-url> chartlab && cd chartlab
+git clone https://github.com/tamirgabgab/trade-nig-view.git chartlab && cd chartlab
 cp .env.example .env
 ./scripts/setup.sh && ./scripts/dev.sh
 ```
@@ -114,7 +115,7 @@ site's page, is refused (`CHARTLAB_ALLOWED_HOSTS`, [ADR 0056](docs/adr/0056-revi
 
 On the chart: type any letter to search symbols, `/` to add an indicator, `?` for every shortcut. Indicator
 verification writes a scoreboard to `backend/.reports/indicator_scoreboard.csv`
-(`uv run python -m pytest tests/golden`); `backend/tests/golden/tv_crosscheck.json` takes values from TradingView.
+(`cd backend; uv run python -m pytest tests/golden`); `backend/tests/golden/tv_crosscheck.json` takes values from TradingView.
 
 ## Project layout
 
