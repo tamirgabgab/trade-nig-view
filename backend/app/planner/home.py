@@ -231,6 +231,12 @@ def rate_stress(plan: HomePlan, series: HomeSeries) -> list[Stress]:
     ]
 
 
+def basis(plan: HomePlan, purchase_costs: float) -> tuple[float, date]:
+    """What the betterment tax indexes (in shekels of the first day) and the day it was bought."""
+    cost = plan.price + purchase_costs if plan.cost is None else plan.cost
+    return cost, plan.start if plan.bought is None else plan.bought
+
+
 def run_home(plan: HomePlan, series: HomeSeries) -> HomeResult:
     """Run the apartment (see the module docstring)."""
     t = plan.months
@@ -265,8 +271,7 @@ def run_home(plan: HomePlan, series: HomeSeries) -> HomeResult:
             rent *= (1.0 - plan.vacancy) * (1.0 - plan.rent_tax)
 
     net_sale = value * (1.0 - plan.selling)
-    cost = plan.price + purchase_costs if plan.cost is None else plan.cost
-    bought = plan.start if plan.bought is None else plan.bought
+    cost, bought = basis(plan, purchase_costs)
     betterment = np.array(
         [
             betterment_tax(

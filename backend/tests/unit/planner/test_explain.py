@@ -205,6 +205,17 @@ def test_a_forced_sale_without_a_discount_is_the_sale() -> None:
     assert forced_sale(plan, series, result, 0.0) == pytest.approx(result.net_worth[-1], rel=1e-12)
 
 
+def test_a_forced_sale_of_an_apartment_owned_before_taxes_its_own_cost() -> None:
+    # Owned since 2010 at a cost of 800,000: the linear rule and that cost, as at the sale.
+    plan, series = mortgaged()
+    plan = replace(
+        plan, betterment=Betterment(rate=0.25), cost=800_000.0, bought=date(2010, 3, 1)
+    )
+    result = run_home(plan, series)
+    assert result.betterment[-1] > 0
+    assert forced_sale(plan, series, result, 0.0) == pytest.approx(result.net_worth[-1], rel=1e-12)
+
+
 def test_a_forced_sale_loses_the_discount_less_the_tax_it_saves() -> None:
     # Bought for a million in cash, sold when worth two: a real gain of a million, taxed 25 %.
     plan, _ = outright()

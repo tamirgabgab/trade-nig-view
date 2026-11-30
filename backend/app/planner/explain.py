@@ -52,7 +52,15 @@ from typing import Literal
 import numpy as np
 
 from app.models.bars import FloatArray
-from app.planner.home import HomePlan, HomeResult, HomeSeries, RentMode, betterment_tax, run_home
+from app.planner.home import (
+    HomePlan,
+    HomeResult,
+    HomeSeries,
+    RentMode,
+    basis,
+    betterment_tax,
+    run_home,
+)
 
 COMPONENTS = ("appreciation", "rent", "leverage", "costs")
 #: Fisher's interval needs n - 3 > 0.
@@ -151,13 +159,13 @@ def forced_sale(plan: HomePlan, series: HomeSeries, result: HomeResult, discount
     months = plan.months
     value = float(result.value[-1]) * (1.0 - discount)
     net_sale = value * (1.0 - plan.selling)
+    cost, bought = basis(plan, result.purchase_costs)
     tax = betterment_tax(
         plan.betterment,
         value=value,
         net_sale=net_sale,
-        indexed_cost=(plan.price + result.purchase_costs)
-        * float(series.cpi[months] / series.cpi[0]),
-        bought=plan.start,
+        indexed_cost=cost * float(series.cpi[months] / series.cpi[0]),
+        bought=bought,
         sold=result.dates[-1],
     )
     return net_sale - float(result.balance[-1]) * (1.0 + plan.early_repayment) - tax
