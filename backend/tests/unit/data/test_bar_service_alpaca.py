@@ -460,6 +460,18 @@ def test_seconds_resample_and_are_kept_from_other_callers(make: Factory) -> None
         service.get_bars("AAA", Interval.SEC5)
 
 
+def test_seconds_bars_sit_on_the_clock_whatever_the_first_cached_second(make: Factory) -> None:
+    # The first trade of the cached half hour at 20:50:13: the 5s/30s bars still start on the
+    # clock (ADR 0059), where the spread pane looks their spread up.
+    fake = FakeSeconds(seconds(TODAY, 587, first=SESSION_S - 600 + 13))
+    service, _ = make(fake)
+    for interval in (Interval.SEC5, Interval.SEC10, Interval.SEC15, Interval.SEC30):
+        times = service.get_bars("AAA", interval, seconds=True).frame.time
+        assert (times % interval.seconds == 0).all(), interval
+    fives = service.get_bars("AAA", Interval.SEC5, seconds=True).frame
+    assert fives.volume[:2].tolist() == [200.0, 500.0]  # 20:50:10 holds :13 and :14 only
+
+
 def test_seconds_need_alpaca(make: Factory) -> None:
     service, _ = make(yahoo(series(DAY1)))
     assert not service.has_seconds(AAA)

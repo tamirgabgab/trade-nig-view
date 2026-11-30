@@ -938,8 +938,11 @@ class BarService:
         if interval is not interval.base:
             offsets = session_offsets(frame.time, info.timezone, info.session_start_minutes)
             # Extended hours: blocks on the 09:30 open's grid, not the first pre-market bar's.
-            grid = REGULAR_OPEN_S if extended else None
+            # Seconds: on the clock (the 09:30 grid), not the first cached second's (ADR 0059).
+            grid = REGULAR_OPEN_S if extended or interval.is_seconds else None
             frame = resample_intraday(frame, sessions, interval, offsets, grid)
+            if interval.is_seconds:  # a block's first trade may come after its start
+                frame = replace(frame, time=frame.time - frame.time % interval.seconds)
             frame_sessions = session_days(frame.time, info.timezone, info.session_start_minutes)
         frame = apply_transform(frame, transform).with_session(frame_sessions)
         history_start = int(frame.time[0]) if len(frame) else None
