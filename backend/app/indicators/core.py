@@ -118,25 +118,30 @@ def ema_recursive(x: FloatArray, alpha: float, length: int) -> FloatArray:
 
     Seed: :math:`y_{f+n-1} = \frac1n\sum_{i=f}^{f+n-1} x_i` where :math:`f` is the first finite
     input (so a nested EMA of an EMA warms up after both). Earlier outputs are ``NaN``. A ``NaN``
-    input is ``NaN`` out, and the recursion starts again from the same seed on the values after
-    it (Pine: an EMA whose last value is ``na`` restarts from an SMA), so an MACD line with a gap
-    (a VWMA over bars without volume) gets its signal back.
+    or infinite input is ``NaN`` out, and the recursion starts again from the same seed on the
+    values after it (Pine: an EMA whose last value is ``na`` restarts from an SMA), so an MACD line
+    with a gap (a VWMA over bars without volume) gets its signal back.
     """
     x = as_float(x)
     if not 0.0 < alpha <= 1.0:
         raise ValueError(f"alpha must be in (0, 1], got {alpha}")
     if length < 1:
         raise ValueError(f"length must be >= 1, got {length}")
-    out = nan_like(x)
-    gaps = np.flatnonzero(np.isnan(x))
-    for lo, hi in zip([0, *(gaps + 1).tolist()], [*gaps.tolist(), len(x)], strict=True):
-        seed_at = lo + length - 1
-        if seed_at >= hi:
+    out = [math.nan] * len(x)
+    run, level = 0, math.nan  # finite values in a row so far, the last output
+    for t, value in enumerate(x.tolist()):
+        if not math.isfinite(value):
+            run = 0
             continue
-        seed = float(np.mean(x[lo : seed_at + 1]))
-        out[lo:hi] = adaptive_recursion(x[lo:hi], np.full(hi - lo, alpha), length, seed)
-        out[seed_at] = seed
-    return out
+        run += 1
+        if run == length:
+            level = float(np.mean(x[t - length + 1 : t + 1]))
+        elif run > length:
+            level += alpha * (value - level)
+        else:
+            continue
+        out[t] = level
+    return np.array(out)
 
 
 def sma(x: FloatArray, length: int) -> FloatArray:

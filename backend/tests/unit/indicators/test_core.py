@@ -359,3 +359,6 @@ def test_ema_reseeds_after_a_gap() -> None:
     """Pine: an EMA whose previous value is na starts again from the SMA of its next n values."""
     out = core.ema_recursive(arr(1, 2, 3, NAN, 10, 20, 30), 0.5, 2)
     np.testing.assert_allclose(out, arr(NAN, 1.5, 2.25, NAN, NAN, 15, 22.5), equal_nan=True)
+    # An infinite value (a log of 0) is a gap too: the seed starts after it, as before.
+    out = core.ema_recursive(arr(-np.inf, 2, 4, 6), 0.5, 2)
+    np.testing.assert_allclose(out, arr(NAN, NAN, 3, 4.5), equal_nan=True)

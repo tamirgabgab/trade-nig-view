@@ -56,7 +56,7 @@ def compute(frame: BarFrame, params: Params) -> dict[str, FloatArray]:
 
 SPEC = IndicatorSpec(
     id="opening_range",
-    version=2,
+    version=3,  # 3: on extended hours, from the regular open (ADR 0058)
     name="Opening Range",
     short_name="OR",
     category="structure",
