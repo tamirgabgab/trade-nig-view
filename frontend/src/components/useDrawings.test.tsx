@@ -150,6 +150,51 @@ describe('useDrawingsSync', () => {
     expect(revisions).toEqual([1, 2]);
   });
 
+  it('saves an edit made during a save when the symbol switches before its debounce (V5a-3)', async () => {
+    const saved: { path: string; revision: number; drawings: unknown[] }[] = [];
+    let release: (() => void) | undefined;
+    const route = (symbol: string) => (url: URL, init: RequestInit | undefined) => {
+      if (init?.method !== 'PUT') return jsonResponse({ symbol, revision: 1, drawings: [] });
+      const body = JSON.parse(init.body as string) as { revision: number; drawings: unknown[] };
+      saved.push({ path: url.pathname, ...body });
+      const next = { symbol, revision: body.revision + 1, drawings: body.drawings };
+      if (saved.length > 1) return jsonResponse(next);
+      return new Promise<Response>((resolve) => {
+        release = () => {
+          void jsonResponse(next).then(resolve);
+        };
+      });
+    };
+    stubApi({ '/api/drawings/AAPL': route('AAPL'), '/api/drawings/MSFT': route('MSFT') });
+    const { rerender } = render(<Sync symbol="AAPL" />);
+    await waitFor(() => {
+      expect(useDrawingStore.getState().symbol).toBe('AAPL');
+    });
+    act(() => {
+      useDrawingStore.getState().add(line);
+    });
+    await waitFor(() => {
+      expect(saved).toHaveLength(1);
+    });
+    // An edit while that save is out, then another symbol before the edit's debounce.
+    act(() => {
+      useDrawingStore.getState().update('a', (d) => ({ ...d, locked: true }));
+    });
+    rerender(<Sync symbol="MSFT" />);
+    await waitFor(() => {
+      expect(useDrawingStore.getState().symbol).toBe('MSFT');
+    });
+    act(() => {
+      release?.();
+    });
+    await waitFor(() => {
+      expect(saved).toHaveLength(2);
+    });
+    // AAPL's edit, on the revision the first save returned.
+    expect(saved[1]).toMatchObject({ path: '/api/drawings/AAPL', revision: 2 });
+    expect(saved[1]?.drawings).toMatchObject([{ id: 'a', locked: true }]);
+  });
+
   it("clears the previous symbol's drawings while the next one loads", async () => {
     backend({});
     const { rerender } = render(<Sync symbol="AAPL" />);

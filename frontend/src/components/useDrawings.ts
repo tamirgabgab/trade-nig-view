@@ -4,6 +4,7 @@ import { ApiError } from '../api/client.ts';
 import { fetchDrawings, saveDrawings } from '../api/drawings.ts';
 import type { ChartEngine } from '../chart/ChartEngine.ts';
 import { DrawingManager } from '../drawings/manager.ts';
+import type { Drawing } from '../drawings/types.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
 import { useReplayStore } from '../store/replayStore.ts';
 import { selectModalOpen, useUiStore } from '../store/uiStore.ts';
@@ -42,36 +43,40 @@ export function useDrawingsSync(symbol: string): void {
   }, [symbol]);
 
   // One save at a time: each builds on the revision the previous one returned. A change made
-  // while a save is in flight is saved right after it.
+  // while a save is in flight is saved right after it; so are the drawings a symbol switch left.
   const inFlight = useRef(false);
-  const again = useRef(false);
-  const save = useCallback(() => {
-    if (inFlight.current) {
-      again.current = true;
-      return;
-    }
+  const queue = useRef<(Snapshot | 'latest')[]>([]);
+  const save = useCallback((left?: Snapshot) => {
+    const waiting = queue.current;
+    if (left !== undefined || waiting.at(-1) !== 'latest') waiting.push(left ?? 'latest');
+    if (inFlight.current) return;
     inFlight.current = true;
     void (async () => {
-      // A function, so the type checker does not keep `false` from the reset across the await.
-      const changedMeanwhile = () => again.current;
-      let more = true;
-      while (more) {
-        again.current = false;
-        more = (await saveOnce()) && changedMeanwhile();
+      // The revision each symbol's last save returned (null: it failed, and a 409 reloaded it).
+      const revisions = new Map<string, number | null>();
+      for (let item = waiting.shift(); item !== undefined; item = waiting.shift()) {
+        const snapshot = item === 'latest' ? loadedDrawings() : item;
+        if (snapshot === null) continue;
+        const known = revisions.get(snapshot.owner);
+        if (known === null) continue;
+        const revision = await saveOnce(
+          known === undefined ? snapshot : { ...snapshot, revision: known },
+        );
+        revisions.set(snapshot.owner, revision);
       }
       inFlight.current = false;
     })();
   }, []);
 
-  // A symbol switch (or unmount) with a save still pending: save it now, before the new
-  // symbol's drawings are loaded. Declared before the debounce so its cleanup runs first.
+  // A symbol switch (or unmount) with a save still pending: save the drawings as they are now,
+  // before the new symbol's are loaded. Declared before the debounce so its cleanup runs first.
   const pending = useRef<number | undefined>(undefined);
   useEffect(
     () => () => {
       if (pending.current === undefined) return;
       window.clearTimeout(pending.current);
       pending.current = undefined;
-      save();
+      save(loadedDrawings() ?? undefined);
     },
     [symbol, save],
   );
@@ -90,16 +95,27 @@ export function useDrawingsSync(symbol: string): void {
   }, [edits, loaded, save]);
 }
 
-/** Save the loaded drawings once. False when it failed (a toast says why). */
-async function saveOnce(): Promise<boolean> {
-  const { symbol: owner, revision, drawings } = useDrawingStore.getState();
-  if (owner === null) return true;
+/** A symbol's drawings to save, on the revision they were read at. */
+interface Snapshot {
+  owner: string;
+  revision: number;
+  drawings: readonly Drawing[];
+}
+
+/** The loaded drawings (null: none loaded). */
+function loadedDrawings(): Snapshot | null {
+  const { symbol, revision, drawings } = useDrawingStore.getState();
+  return symbol === null ? null : { owner: symbol, revision, drawings };
+}
+
+/** Save drawings once: the new revision, or null when it failed (a toast says why). */
+async function saveOnce({ owner, revision, drawings }: Snapshot): Promise<number | null> {
   try {
     const doc = await saveDrawings(owner, revision, drawings);
     if (useDrawingStore.getState().symbol === doc.symbol) {
       useDrawingStore.getState().saved(doc.revision);
     }
-    return true;
+    return doc.revision;
   } catch (error: unknown) {
     const ui = useUiStore.getState();
     if (error instanceof ApiError && error.status === 409) {
@@ -112,7 +128,7 @@ async function saveOnce(): Promise<boolean> {
       const reason = error instanceof Error ? error.message : String(error);
       ui.showToast(`Could not save the drawings (${reason})`);
     }
-    return false;
+    return null;
   }
 }
 
