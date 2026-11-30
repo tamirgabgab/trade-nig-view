@@ -1,7 +1,9 @@
-import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useId } from 'react';
 
 import { apiGet, apiPost, fieldsOf, isRecord, type Schemas } from './client.ts';
 import type { Params } from './indicators.ts';
+import { newestData } from './newestData.ts';
 
 /**
  * The learn lab (P2a): indicators and event studies on a synthetic or a real series, all
@@ -188,14 +190,17 @@ export function useLab(request: LabRequest | null) {
   });
 }
 
-/** Several labs at once (a combination's rules, each alone). */
+/** Several labs at once (a combination's rules, each alone); each one's last result stays while
+ *  its next one loads. */
 export function useLabs(requests: readonly LabRequest[]) {
+  const client = useQueryClient();
+  const id = useId();
   return useQueries({
-    queries: requests.map((request) => ({
-      queryKey: ['lab', request],
+    queries: requests.map((request, i) => ({
+      queryKey: ['labs', id, i, request],
       queryFn: ({ signal }: { signal: AbortSignal }) =>
         apiPost('/learn/lab', request, parseLab, { signal }),
-      placeholderData: keepPreviousData,
+      placeholderData: newestData(client, ['labs', id, i]) as LabResult | undefined,
       staleTime: 5 * 60_000,
     })),
   });
