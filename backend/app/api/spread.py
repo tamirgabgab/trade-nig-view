@@ -3,8 +3,9 @@ second (A2b, ADR 0054)."""
 
 from __future__ import annotations
 
+from dataclasses import asdict
 from http import HTTPStatus
-from typing import Annotated, Any
+from typing import Annotated
 
 import numpy as np
 from fastapi import APIRouter, Depends, Query
@@ -12,7 +13,7 @@ from pydantic import BaseModel, Field
 
 from app.api.deps import get_bar_service, get_spread_profiles, get_spread_service
 from app.data.bar_service import BarService
-from app.data.spread_profile import RECENT, SPAN_S, Cell, SpreadProfiles
+from app.data.spread_profile import RECENT, SPAN_S, SpreadProfiles
 from app.data.spread_service import SpreadService
 from app.errors import ChartLabError
 from app.models.bars import Interval
@@ -98,16 +99,6 @@ class SpreadProfileResponse(BaseModel):
     by_year: list[SpreadYear] = Field(description="Medians over every sample of each year")
 
 
-def _cell(c: Cell) -> dict[str, Any]:
-    return SpreadCell(
-        n=c.n,
-        quoted_cents=c.quoted,
-        quoted_bps=c.quoted_bps,
-        paid_cents=c.paid,
-        paid_bps=c.paid_bps,
-    ).model_dump()
-
-
 def _profile(profiles: SpreadProfiles, symbol: str) -> SpreadProfileResponse:
     running, queued, error = profiles.state(symbol)
     done, planned = profiles.progress(symbol)
@@ -121,8 +112,8 @@ def _profile(profiles: SpreadProfiles, symbol: str) -> SpreadProfileResponse:
         running=running,
         queued=queued,
         error=error,
-        by_slot=[SpreadSlot(slot=slot, **_cell(c)) for slot, c in by_slot],
-        by_year=[SpreadYear(year=year, **_cell(c)) for year, c in by_year],
+        by_slot=[SpreadSlot(slot=slot, **asdict(c)) for slot, c in by_slot],
+        by_year=[SpreadYear(year=year, **asdict(c)) for year, c in by_year],
     )
 
 

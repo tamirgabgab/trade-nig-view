@@ -152,9 +152,9 @@ class Cell:
     """Medians of the samples with a value; ``n`` samples had a quote."""
 
     n: int
-    quoted: float | None
+    quoted_cents: float | None
     quoted_bps: float | None
-    paid: float | None
+    paid_cents: float | None
     paid_bps: float | None
 
 
@@ -166,9 +166,9 @@ def _median(values: Iterable[float | None]) -> float | None:
 def cell(marks: list[SpreadMark]) -> Cell:
     return Cell(
         n=sum(m.quoted is not None for m in marks),
-        quoted=_median(m.quoted for m in marks),
+        quoted_cents=_median(m.quoted for m in marks),
         quoted_bps=_median(m.quoted_bps for m in marks),
-        paid=_median(m.paid for m in marks),
+        paid_cents=_median(m.paid for m in marks),
         paid_bps=_median(m.paid_bps for m in marks),
     )
 

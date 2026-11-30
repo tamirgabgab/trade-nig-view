@@ -83,12 +83,27 @@ def test_nothing_counts_before_the_first_quote_or_on_a_one_sided_one() -> None:
     assert np.isnan(spread_bars(empty, 1)[1]).all()
 
 
+def joined_sums(parts: list[SpreadSums]) -> SpreadSums:
+    """Sums of adjacent ranges in time order as one; a second split between two parts adds up."""
+    parts = [p for p in parts if len(p.second)]
+    if not parts:
+        return SpreadSums.empty()
+    second = np.concatenate([p.second for p in parts])
+    starts = np.flatnonzero(np.concatenate(([True], second[1:] != second[:-1])))
+    return SpreadSums(
+        second=second[starts],
+        quoted=np.add.reduceat(np.concatenate([p.quoted for p in parts]), starts),
+        rel=np.add.reduceat(np.concatenate([p.rel for p in parts]), starts),
+        held=np.add.reduceat(np.concatenate([p.held for p in parts]), starts),
+    )
+
+
 def test_a_second_split_between_two_parts_adds_up() -> None:
     rows = [(-NS, 99.99, 100.01), (NS // 3, 99.98, 100.02)]
     q = quotes(rows)
     cut = T0 + NS // 2
     whole = spread_sums(q, T0, T0 + NS)
-    parts = SpreadSums.concat([spread_sums(q, T0, cut), spread_sums(q, cut, T0 + NS)])
+    parts = joined_sums([spread_sums(q, T0, cut), spread_sums(q, cut, T0 + NS)])
     np.testing.assert_array_equal(parts.second, whole.second)
     np.testing.assert_allclose(parts.quoted, whole.quoted, rtol=1e-12)
 
@@ -136,7 +151,7 @@ def test_any_split_of_the_range_gives_the_same_bars(rows: list[Row], cuts: list[
         part = Quotes(q.time_ns[keep], q.bid[keep], q.ask[keep])
         parts.append(spread_sums(part, T0 + lo, T0 + hi))
     whole = spread_sums(q, T0, T0 + 5 * NS)
-    joined = SpreadSums.concat(parts)
+    joined = joined_sums(parts)
     np.testing.assert_array_equal(joined.second, whole.second)
     for name in ("quoted", "rel", "held"):
         np.testing.assert_allclose(getattr(joined, name), getattr(whole, name), atol=1e-12)

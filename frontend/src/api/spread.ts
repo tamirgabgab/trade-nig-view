@@ -82,7 +82,8 @@ export function useSpread(
   // The clock of the last tick (a minute at most behind while a chunk is recent): a chunk that is
   // recent by it may be asked again.
   const [now, setNow] = useState(Date.now);
-  const recent = enabled && (chunks[0] ?? 0) * 1000 > now - RECENT_S * 1000;
+  const isRecent = (chunk: number) => chunk * 1000 > now - RECENT_S * 1000;
+  const recent = enabled && isRecent(chunks[0] ?? 0);
   useEffect(() => {
     if (!recent) return;
     const timer = window.setInterval(() => {
@@ -92,12 +93,11 @@ export function useSpread(
       window.clearInterval(timer);
     };
   }, [recent]);
-  const due = (i: number) => {
+  const due = (chunk: number, i: number) => {
     const at = loadedAt[i] ?? 0;
-    const stale = (chunks[i] ?? 0) * 1000 > now - RECENT_S * 1000 && at < now - REFRESH_MS;
-    return at === 0 || stale;
+    return at === 0 || (isRecent(chunk) && at < now - REFRESH_MS);
   };
-  const next = enabled ? chunks.find((_, i) => due(i)) : undefined;
+  const next = enabled ? chunks.find(due) : undefined;
   const loader = useQuery({
     queryKey: key(symbol, interval, next ?? -1),
     queryFn: ({ signal }) => {

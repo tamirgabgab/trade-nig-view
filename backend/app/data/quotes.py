@@ -88,22 +88,6 @@ class SpreadSums:
     def empty(cls) -> SpreadSums:
         return cls(np.empty(0, np.int64), np.empty(0), np.empty(0), np.empty(0))
 
-    @classmethod
-    def concat(cls, parts: Sequence[SpreadSums]) -> SpreadSums:
-        """Parts of adjacent ranges in time order as one; a second split between two parts is
-        added up."""
-        parts = [p for p in parts if len(p.second)]
-        if not parts:
-            return cls.empty()
-        second = np.concatenate([p.second for p in parts])
-        starts = np.flatnonzero(np.concatenate(([True], second[1:] != second[:-1])))
-        return cls(
-            second=second[starts],
-            quoted=np.add.reduceat(np.concatenate([p.quoted for p in parts]), starts),
-            rel=np.add.reduceat(np.concatenate([p.rel for p in parts]), starts),
-            held=np.add.reduceat(np.concatenate([p.held for p in parts]), starts),
-        )
-
 
 @dataclass(frozen=True, slots=True)
 class SpreadSample:

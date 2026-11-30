@@ -44,8 +44,10 @@ class Sampler:
         self.asked: list[int] = []
         self.who: list[str] = []
         self.gate: threading.Event | None = None
+        self.entered = threading.Event()
 
     def spread_sample(self, symbol: SymbolInfo, at: int, span: int) -> SpreadSample:
+        self.entered.set()
         if self.gate is not None:
             self.gate.wait(5)
         self.asked.append(at)
@@ -162,11 +164,11 @@ def test_the_table_is_by_slot_over_the_recent_days_and_by_year_over_all() -> Non
         mark(old, 1800, None, None),
     ]
     by_slot, by_year = sp.table(marks, {FULL[0], HALF[0]})
-    assert [(s, c.n, c.quoted, c.paid) for s, c in by_slot] == [
+    assert [(s, c.n, c.quoted_cents, c.paid_cents) for s, c in by_slot] == [
         (0, 2, 5.0, 2.0),
         (1800, 1, 1.0, 1.0),
     ]
-    assert [(y, c.n, c.quoted) for y, c in by_year] == [(2016, 1, 1.0), (2026, 3, 4.0)]
+    assert [(y, c.n, c.quoted_cents) for y, c in by_year] == [(2016, 1, 1.0), (2026, 3, 4.0)]
 
 
 def wait_until(done: Callable[[], bool]) -> None:
@@ -184,7 +186,7 @@ def test_the_worker_serves_the_latest_request_first(tmp_path: Path) -> None:
     profiles = sp.SpreadProfiles(lambda info: sampler, SpreadCache(tmp_path / "bars.db"))
     try:
         profiles.request(AAPL)
-        wait_until(lambda: profiles.state("AAPL")[0])  # waiting on its first call
+        wait_until(sampler.entered.is_set)  # AAPL waits inside its first call
         profiles.request(NVDA)
         assert profiles.state("NVDA") == (False, True, None)
         sampler.gate.set()
