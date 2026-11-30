@@ -27,6 +27,8 @@ export function StrategyResearch({ query }: { query: BacktestQuery }) {
   const client = useQueryClient();
   /** The research shown: the request it was run with, its result and Claude's reading. */
   const [research, setResearch] = useState<SavedResearch | null>(null);
+  /** Researches run: each result gets a view of its own (its explanation, usage, pending). */
+  const [runs, setRuns] = useState(0);
   /** Where it was saved last: saving again under that name replaces it. */
   const [saved, setSaved] = useState<{ name: string; revision: number } | null>(null);
   const [pending, setPending] = useState(false);
@@ -44,6 +46,7 @@ export function StrategyResearch({ query }: { query: BacktestQuery }) {
       .then(
         (result) => {
           setResearch({ request, result, explanation: null });
+          setRuns((n) => n + 1);
           setSaved(null);
           setName(`${from} on ${result.symbol}`.slice(0, 60));
         },
@@ -102,11 +105,13 @@ export function StrategyResearch({ query }: { query: BacktestQuery }) {
       {research !== null && (
         <>
           <ResearchView
+            key={runs}
             result={research.result}
             strategy={research.request.strategy}
             explanation={research.explanation ?? null}
             onExplained={(explanation) => {
-              setResearch({ ...research, explanation });
+              // Only for the research it explained: another one may have been run since.
+              setResearch((r) => (r?.result === research.result ? { ...r, explanation } : r));
             }}
           />
           <div className={styles.actions}>

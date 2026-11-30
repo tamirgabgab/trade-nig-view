@@ -210,6 +210,40 @@ describe('StrategyResearch', () => {
     expect(saved[1]).toMatchObject({ revision: 1 }); // saved again under its name: replaced
   });
 
+  it('drops an explanation that lands after the research was run again (V5b-2)', async () => {
+    let runs = 0;
+    let explain: (() => void) | undefined;
+    stubApi({
+      '/api/assistant': { body: INFO },
+      '/api/research/run': () => {
+        runs += 1;
+        return jsonResponse(runs === 1 ? RESULT : { ...RESULT, summary: 'The second run.' });
+      },
+      '/api/research/explain': () =>
+        new Promise<Response>((resolve) => {
+          explain = () => {
+            void jsonResponse({ text: 'About the first run.', usage: null }).then(resolve);
+          };
+        }),
+    });
+    const user = userEvent.setup();
+    renderWithQuery(<StrategyResearch query={QUERY} />);
+    await screen.findByText(/Default \(\d+ symbols, cached bars\)/);
+    await user.click(screen.getByRole('button', { name: 'Research' }));
+    const view = await screen.findByRole('region', { name: 'Research results' });
+    await user.click(within(view).getByRole('button', { name: 'Explain in words' }));
+    await user.click(screen.getByRole('button', { name: 'Research' }));
+    expect(await screen.findByText('The second run.')).toBeInTheDocument();
+    explain?.();
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Explain in words' })).toBeEnabled();
+    });
+    expect(screen.getByRole('region', { name: 'Research results' })).toHaveTextContent(
+      'The second run.',
+    );
+    expect(screen.queryByText('About the first run.')).not.toBeInTheDocument();
+  });
+
   it('saves a research with the request it was run with', async () => {
     const saved: unknown[] = [];
     stubApi({
@@ -264,6 +298,67 @@ describe('StrategyResearch', () => {
 });
 
 describe('SavedResearch', () => {
+  /** Two saved researches, A and B; Claude's reading held until released. */
+  function stubTwo() {
+    const saved: string[] = [];
+    let explain: (() => void) | undefined;
+    const item = (name: string) => ({
+      name,
+      revision: 1,
+      updated_at: '',
+      symbol: 'AAPL',
+      profile: 'position',
+    });
+    const route = (name: string) => (_url: URL, init?: RequestInit) => {
+      if (init?.method === 'PUT') {
+        saved.push(name);
+        return jsonResponse({ name, revision: 2, updated_at: '' });
+      }
+      return jsonResponse({
+        ...item(name),
+        research: {
+          request: { ...QUERY, symbols: [] },
+          result: { ...RESULT, summary: `Research ${name}.` },
+          explanation: null,
+        },
+      });
+    };
+    stubApi({
+      '/api/assistant': { body: INFO },
+      '/api/research': { body: [item('A'), item('B')] },
+      '/api/research/A': route('A'),
+      '/api/research/B': route('B'),
+      '/api/research/explain': () =>
+        new Promise<Response>((resolve) => {
+          explain = () => {
+            void jsonResponse({ text: 'About A.', usage: null }).then(resolve);
+          };
+        }),
+    });
+    return { saved, explain: () => explain?.() };
+  }
+
+  it('keeps the research opened since when an explanation is saved (V5b-2)', async () => {
+    const api = stubTwo();
+    const user = userEvent.setup();
+    renderWithQuery(<SavedResearch />);
+    const select = await screen.findByRole('combobox', { name: 'Saved research' });
+    await within(select).findByRole('option', { name: 'B (AAPL, position)' });
+    await user.selectOptions(select, 'A');
+    expect(await screen.findByText('Research A.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Explain in words' }));
+    await user.selectOptions(select, 'B');
+    expect(await screen.findByText('Research B.')).toBeInTheDocument();
+    api.explain();
+    await waitFor(() => {
+      expect(api.saved).toEqual(['A']); // kept with the research it explained
+    });
+    expect(screen.getByRole('region', { name: 'Research results' })).toHaveTextContent(
+      'Research B.',
+    );
+    expect(select).toHaveValue('B');
+  });
+
   it('reopens a research as it was saved and deletes it', async () => {
     const deleted: string[] = [];
     const mine = { name: 'Mine', revision: 2, updated_at: '', symbol: 'AAPL', profile: 'position' };

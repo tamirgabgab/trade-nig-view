@@ -56,7 +56,8 @@ export function SavedResearch() {
     if (open === null) return;
     const research = { ...open.research, explanation: text };
     saveResearch(open.name, open.revision, research).then((revision) => {
-      setOpen({ ...open, revision, research });
+      // Another research may have been opened since: it stays.
+      setOpen((o) => (o?.name === open.name ? { ...o, revision, research } : o));
     }, fail);
   };
 
