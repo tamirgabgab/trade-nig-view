@@ -23,7 +23,8 @@ export default defineConfig({
     include: ['src/**/*.test.{ts,tsx}'],
     globals: true,
     setupFiles: ['./src/test/setup.ts'],
-    css: { modules: { classNameStrategy: 'non-scoped' } },
+    // tokens.css is read as text by styles/tokens.test.ts; other CSS stays empty in tests.
+    css: { include: [/tokens\.css/], modules: { classNameStrategy: 'non-scoped' } },
     restoreMocks: true,
     // Room for the waits above (src/test/setup.ts): the default of 5 s is one long wait.
     testTimeout: 15_000,

@@ -13,7 +13,7 @@ li.option {
 }
 
 li.option[aria-current='true'] .ticker {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 .ticker {

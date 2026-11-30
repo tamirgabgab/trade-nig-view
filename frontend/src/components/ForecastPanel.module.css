@@ -41,7 +41,7 @@
   border: 1px solid var(--color-accent);
   border-radius: var(--radius-sm);
   background: var(--color-accent-soft);
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   font: inherit;
   cursor: pointer;
 }
@@ -64,7 +64,7 @@
 }
 
 .how a {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 .summary,
@@ -107,7 +107,7 @@
 
 .table tr[aria-current='true'] th,
 .table tr[aria-current='true'] td {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 /* Forecast vs actual. */

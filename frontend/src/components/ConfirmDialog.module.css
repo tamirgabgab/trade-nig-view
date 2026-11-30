@@ -35,11 +35,11 @@
 
 .danger {
   border: 0;
-  background: var(--color-down);
+  background: var(--color-danger);
   color: var(--color-on-danger);
   font-weight: 500;
 }
 
 .danger:hover {
-  filter: brightness(1.1);
+  background: var(--color-danger-hover);
 }

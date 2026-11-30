@@ -25,7 +25,7 @@
 }
 
 .row[aria-current='true'] .name {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 .open {
@@ -98,7 +98,7 @@
 
 .danger {
   border: 0;
-  background: var(--color-down);
+  background: var(--color-danger);
   color: var(--color-on-danger);
 }
 

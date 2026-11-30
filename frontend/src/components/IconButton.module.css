@@ -22,7 +22,7 @@
 
 .button[aria-pressed='true'] {
   background: var(--color-accent-soft);
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 .button[aria-disabled='true'] {

@@ -28,7 +28,7 @@
 }
 
 .range[aria-pressed='true'] {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 .spacer {
@@ -77,7 +77,7 @@
 }
 
 .down {
-  color: var(--color-down);
+  color: var(--color-down-text);
 }
 
 .ranges {

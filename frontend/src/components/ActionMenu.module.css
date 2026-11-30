@@ -50,7 +50,7 @@
 }
 
 .item[aria-checked='true'] {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 .itemLabel {

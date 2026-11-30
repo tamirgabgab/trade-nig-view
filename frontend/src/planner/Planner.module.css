@@ -321,7 +321,7 @@
 
 .bad,
 .error {
-  color: var(--color-down);
+  color: var(--color-down-text);
 }
 
 .error {
@@ -566,7 +566,7 @@
 
 .keyUp::before,
 .keyDown::before {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 .keyDown::before {

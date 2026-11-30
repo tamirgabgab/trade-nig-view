@@ -37,7 +37,7 @@
 }
 
 .status[data-status='error'] {
-  color: var(--color-down);
+  color: var(--color-down-text);
 }
 
 /* Half a screen: the save state stays in the button's accessible name. */
