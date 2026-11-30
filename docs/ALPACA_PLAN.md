@@ -1,7 +1,7 @@
 # Phase A — Market data from Alpaca (plan)
 
 - Status: **in progress.** A0 (ADR 0040) and A1 (ADR 0042) done 2026-11-28; A2a (ADR 0052) and A4a (ADR 0045) done
-  2026-11-29; A2b (ADR 0055) done 2026-11-30. Next: A3 and A4b.
+  2026-11-29; A2b (ADR 0055) done and approved 2026-11-30. A3 in progress; A4b after it.
 - Rounds: A0 (gate) → A1 → A2 → A3 → A4. Sizes: A0 S, A1 M, A2 L, A3 L, A4 M.
 
 ## Goal
@@ -220,12 +220,13 @@ against 1.52 in 2026 (the price went from $104 to $351), so the table stores bps
 the median of `2|p - mid|`, is below the quoted median (cents, open / mid / close: SPY 5/3, 3/2, 1/1; AAPL 13/5, 5/2,
 2/1; BRK.B 105/32, 19/11, 12/5): most AAPL and BRK.B trades print between the bid and the ask. A per-trade median of
 mixed prints from three-minute windows of one day, so it does not decide what A4b charges; the pane shows the quoted
-spread. Before the table: when BRK.B's opening print lands against its widest quotes (184–262 c, 09:30:08–09:30:41).
+spread. The official open prints within half a second of 09:30:00, before BRK.B's widest quotes (184–262 c,
+09:30:08–09:30:41): the 09:30 slot is the market right after the auction (ADR 0055).
 **Done (2026-11-30, ADR 0055).** The user's choices for stage 2: the pane on bars to the second only (on 1m and longer
 the button is off and points to the Data quality tab); the table's days are the last 20 sessions and one a quarter
 since 2016, 23 marks a full day (every 5 minutes in the first and last half hour, every 30 minutes between), a 10 s
-sample at each (provisional: `quote_rules` checks it against the minute); symbols on demand, the first time the pane is
-turned on (A4b: when backtested), kept forever; both the quoted and the paid spread stored. The pane loads five-minute
+sample at each (checked against the minute on the user's recordings and kept); symbols on demand, the first time
+the pane is turned on (A4b: when backtested), kept forever; both the quoted and the paid spread stored. The pane loads five-minute
 chunks of the visible span, newest first, and caches them in `bars.db` at the day's prices (split-adjusted on read).
 - `/v2/stocks/trades` on `sip` → base `1s` bars built by ChartLab from the trades that update OHLC by the SIP condition
   rules (the table in the ADR); intervals `1s`, `5s`, `10s`, `15s`, `30s`. A busy symbol has several hundred thousand
@@ -248,6 +249,14 @@ chunks of the visible span, newest first, and caches them in `bars.db` at the da
 - **The SIP catch-up:** each minute that turns 15 minutes old is fetched from SIP (or taken from the `delayed_sip`
   stream if A0 shows it works on Basic) and replaces the provisional minute, so what is stored stays consolidated.
 - Tests: recorded stream messages, a fake clock, the catch-up's replacement; `v2/test` for a manual check after hours.
+
+**The user's choices (2026-11-30), one round:** the closed minutes of the newest 15 stay Yahoo's (their volume is
+consolidated; IEX carries about 5% of it, which would break VWAP, OBV and Volume SMA in the tail) and IEX moves only
+the forming bar's price; charts to the second stay 15 minutes behind, all SIP; the watchlist streams up to 30 symbols
+(the open chart first, then the top of the list) and takes a snapshot every 5 s for the rest. A live spread is out of
+scope: IEX's quotes are one venue's, not the NBBO. **Stage 1 (the gate):** `scripts/alpaca_stream_probe.py` on the
+user's machine checks the websocket library under Smart App Control, the frames of a session, the 30-symbol cap, a
+second connection, `delayed_sip` on Basic, the multi-symbol snapshot and IEX bars ending now, and records them.
 
 ### A4 — Corporate actions, data quality and Phase 4 (M)
 **Split 2026-11-28.** A4a (done, ADR 0045): the data-quality tab and the extended hours, which need no new check of
