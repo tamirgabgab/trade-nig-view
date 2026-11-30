@@ -146,7 +146,7 @@ usual path was wrong. The user's choices (2026-11-30): all four recommendations.
 ### Findings
 | Id | Sev | Where | Finding | Fix | Status |
 |---|---|---|---|---|---|
-| V1b-1 | low | `app/planner/data.py` (`timed_fills`), `market.run_market` | A timed deposit chose its daily bar by its date in the request's time zone: 23:00 on Monday in Honolulu is 04:00 on Tuesday in New York, and it bought at Monday's close, a price from before the deposit. Only a zone west of the exchange (the default, Asia/Jerusalem, is not). | `buy_days`: the exchange's date of the moment, for an asset with a cash session. | fixed in `567d146`, `37c9c03`; test `test_a_timed_deposit_buys_on_the_exchanges_date_of_that_moment` (bought on the 27th before) |
+| V1b-1 | low | `app/planner/data.py` (`timed_fills`), `market.run_market` | A timed deposit chose its daily bar by its date in the request's time zone: 23:00 on Monday in Honolulu is 04:00 on Tuesday in New York, and it bought at Monday's close, a price from before the deposit. Only a zone west of the exchange (the default, Asia/Jerusalem, is not). | `buy_days`: the exchange's date of the moment, for an asset with a cash session (after the close, the next one: V1b-R1). | fixed in `567d146`, `37c9c03`; test `test_a_timed_deposit_buys_on_the_exchanges_date_of_that_moment` (bought on the 27th before) |
 | V1b-2 | low | `app/api/planner.py` (`load_mix`) | A mix of shekel assets loaded the USD/ILS rate whenever `use_fx` was on: with neither the Bank of Israel nor Yahoo available it failed, for a rate it never uses. | The rate only when some asset is in dollars. | fixed in `a9a8634`; test `test_a_shekel_mix_needs_no_dollar_rate` |
 | V1b-3 | low | `app/planner/explain.py` (`forced_sale`) | The forced sale taxed the price plus the purchase costs from the plan's start, ignoring an apartment owned before (`cost`, `bought`), unlike `run_home`. Latent: only scenarios call it, and they never set them. | One `home.basis()` for both. | fixed in `954a982`; test `test_a_forced_sale_of_an_apartment_owned_before_taxes_its_own_cost` (142,000 apart before) |
 | V1b-4 | low | `app/planner/scenario_data.py` (`term_months`, `build`) | Without an apartment the term counted calendar months, ignoring the day: a horizon moved the end by N minus the term, so a 12-month cell from the 20th to the 10th covered 11.7 months. | The term is whole months; a horizon of N months ends N months after the first day, the whole term on the plan's end (the user's choice). | fixed in `b9f703a`; test `test_another_horizon_moves_the_sale_and_drops_the_deposits_after_it` |
@@ -156,6 +156,18 @@ usual path was wrong. The user's choices (2026-11-30): all four recommendations.
 | V1b-8 | info | `app/planner/xirr.py` | XIRR's year is 365.25 days; Excel's is 365. Microsoft's example reads 37.366 % here, 37.336 % in Excel. | Kept, as everywhere in the planner; the example as a hand vector on both years. | kept and documented in `d389647` (the user's choice); test `test_xirr_reproduces_excels_published_example` |
 | V1b-9 | low | `tests/unit/planner/test_market.py` (`golden`) | The market golden model took the fill prices from the engine's own lots: a wrong fill price passed it. | It prices each purchase at its bar's mid or close itself. | fixed in `d35cfe3`, `37c9c03`; a mid moved to 0.51 fails 9 cases (passed before) |
 | V1b-10 | low | `tests/unit/planner/test_mortgage.py` | The mortgage property drew a grace of 0 or 1 month only. | Any grace shorter than the term. | fixed in `d35cfe3`; a grace cut to one month fails the property (passed before) |
+
+### The cleanup pipeline's review (2026-11-30)
+The ponytail pass made V1b-6's warning one fixed text, as the scenario's (`ba5e5a3`). The code review at `high` on
+`09af5b4..HEAD` found five:
+
+| Id | Sev | Where | Finding | Fix | Status |
+|---|---|---|---|---|---|
+| V1b-R1 | important | `app/planner/data.py` (`timed_fills`) | V1b-1's fix moved a night deposit in Jerusalem (after New York's close on the exchange's date) to that close, a price from before it; the old code had reached the next open only through the dates' mismatch. | After the exchange's close, the next session's open (the user's choice). | fixed in `0b5525a`; test `test_a_timed_deposit_buys_on_the_exchanges_date_of_that_moment` (01:00 in Jerusalem: 103, the close, before) |
+| V1b-R2 | important | `app/planner/market.py` (`run_market`) | A first deposit that reaches its exchange the day before its own lost that bar to the cut at the earliest deposit day: the fill was computed on one bar and applied to the next. | The cut from the earliest purchase day. | fixed in `0b5525a`; the same test (Tokyo at 05:00) |
+| V1b-R3 | pre-existing | `app/planner/data.py` (`session_fraction`) | A deposit after the close on the exchange's own date bought at that close. | As V1b-R1. | fixed in `0b5525a`; the same test (23:30 in Jerusalem) |
+| V1b-R4 | nit | `app/planner/scenario_data.py` (`build`) | A horizon equal to the term ends on the plan's end, the others N months after the first day: that cell may be up to a month longer. | Kept: the time average's last exit is the plan itself. | won't fix (ADR 0057) |
+| V1b-R5 | nit | `app/planner/scenario_data.py` (`_moved_home`) | The tax move shifts a 0 % bracket too. | Kept: the user chose "every bracket". | won't fix (ADR 0057) |
 
 ### Checked and clean
 - **Golden independence:** the mortgage and withdrawal golden models are plain loops of their own; the market one

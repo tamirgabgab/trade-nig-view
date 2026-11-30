@@ -14,16 +14,24 @@ The user decided (2026-11-30):
 - **The Bank of Israel rate (V1b-7):** keep holding it for up to a month in a window of history.
 - **A bracket table (V1b-5):** the sensitivity's tax move shifts every bracket.
 - **A horizon (V1b-4):** N months after the first day.
+- **After the close (the code review's V1b-R1):** a timed deposit after the exchange's close buys at the next open.
 
 ## Decision
 - **A timed deposit is bought on the exchange's date of its moment (V1b-1).**
   - **Before:** the bar was chosen by the deposit's date in the request's time zone. 23:00 on Monday in Honolulu
     is 04:00 on Tuesday in New York, and it bought at Monday's close, a price from before the deposit.
-  - **Now:** `timed_fills` returns `buy_days`, the exchange's date of each timed deposit, and `run_market` buys on
-    the first bar on or after it.
+  - **Now:** `timed_fills` returns `buy_days`, the exchange's date of each timed deposit, or the next date when the
+    moment is after that day's close. `run_market` buys on the first bar on or after it.
+  - **After the close (the user's choice):** the next open, never a price from before the deposit. The rule was
+    "1 after the close" (the day's close). The old code reached the next open for a night in Jerusalem only through
+    the dates' mismatch, so one moment had two prices by the zone it was typed in.
   - **Where it applies:** an asset with a cash session. Futures and forex have none, and keep the deposit's date.
-  - **Who it affects:** only a time zone west of the exchange. The default, `Asia/Jerusalem`, is not west of New
-    York or Tel Aviv.
+  - **Who it affects:**
+    - a time zone west of the exchange (a night in Honolulu);
+    - a deposit after the close on the exchange's own date (23:30 in Jerusalem on a US asset).
+    - A night in Jerusalem (00:00 to 07:00) on a US asset still buys at the next open, as before.
+  - **A first deposit on the day before its own:** Tokyo's morning is New York's afternoon. `run_market` now cuts
+    the data from the earliest purchase day, not the earliest deposit day, so that bar is kept.
 - **The USD/ILS rate only for a dollar asset (V1b-2).** A mix of shekel assets no longer fails when neither rate
   source can be loaded.
 - **One basis for a sale (V1b-3).** `home.basis()` gives the indexed cost and the purchase day to both `run_home`
@@ -51,6 +59,12 @@ The user decided (2026-11-30):
   - **The market golden model:** prices each purchase at its bar's mid or close itself. It took the prices from the
     engine's lots, so a wrong fill price passed it.
   - **The mortgage property:** draws any grace shorter than the term. It drew 0 or 1 month only.
+
+- **Kept from the code review (nits):**
+  - **The whole term:** a horizon equal to the term is the plan itself and ends on its end. Any other horizon ends N
+    months after the first day, so that one cell may be up to a month longer than N. The time average needs its
+    last exit to be the plan.
+  - **A bracket of 0 %:** the tax move shifts it too, as the user chose: "every bracket".
 
 ## Consequences
 - **Mutations:** each fixed finding has a test that fails before its fix.
