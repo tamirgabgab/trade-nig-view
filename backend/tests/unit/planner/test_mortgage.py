@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import numpy as np
 import pytest
 from hypothesis import given, settings
@@ -192,8 +194,11 @@ tracks = st.builds(
     linked=st.booleans(),
     reset_months=st.sampled_from([12, 24, 60]),
     repayment=st.sampled_from(list(Repayment)),
-    grace_months=st.integers(0, 1),
+    grace_months=st.just(0),
     grace_full=st.booleans(),
+).flatmap(
+    # Any grace shorter than the term (a full one compounds for years before the repayments).
+    lambda t: st.builds(replace, st.just(t), grace_months=st.integers(0, t.months - 1))
 )
 
 

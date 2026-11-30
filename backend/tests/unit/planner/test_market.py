@@ -281,10 +281,9 @@ def golden(  # noqa: PLR0912, PLR0915 - a deliberately plain day-by-day loop
     fees: Fees,
     taxes: Taxes,
     cpi: CpiPath,
-    prices: list[list[float]],
 ) -> dict[str, float]:
     """The same account as a calendar-day loop over per-lot state, independent of
-    ``run_market``."""
+    ``run_market``; a purchase fills at its bar's mid, (high + low) / 2."""
     total_weight = sum(a.weight for a in assets)
     lots: list[dict[str, float]] = []
     pending = [(j, a) for j in range(len(deposits)) for a in range(len(assets))]
@@ -323,7 +322,8 @@ def golden(  # noqa: PLR0912, PLR0915 - a deliberately plain day-by-day loop
                 if b == a and day_number(deposits[j].day) <= d:
                     pending.remove((j, b))
                     money = deposits[j].amount * (1 - fees.deposit) * asset_.weight / total_weight
-                    units = money / (1 + fees.buy) / prices[j][a] / asset_.fx[s]
+                    mid = (asset_.high[s] + asset_.low[s]) / 2
+                    units = money / (1 + fees.buy) / mid / asset_.fx[s]
                     lots.append(
                         {"asset": a, "deposit": j, "bar": s, "units": units, "cost": money,
                          "reinvested": 0.0, "indexed": money / level(a, s), "fees": 0.0}
@@ -385,10 +385,7 @@ def test_the_engine_equals_the_golden_model(base: TaxBase, seed: int) -> None:
     result = run_market(
         assets, deposits, END, fees=fees, taxes=taxes, fill=FillSpec(FillMode.MID), cpi=cpi
     )
-    prices = [[0.0] * len(assets) for _ in deposits]
-    for lot in result.lots:
-        prices[lot.deposit][[a.symbol for a in assets].index(lot.symbol)] = lot.price
-    want = golden(assets, deposits, END, fees, taxes, cpi, prices)
+    want = golden(assets, deposits, END, fees, taxes, cpi)
     for name in ("value", "taxable_gain", "tax", "net_value", "account_fees"):
         assert getattr(result, name) == pytest.approx(want[name], rel=1e-9, abs=1e-6), name
     assert sum(lot.reinvested for lot in result.lots) == pytest.approx(want["reinvested"], rel=1e-9)
