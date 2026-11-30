@@ -6,7 +6,7 @@ import {
   useQueryClient,
   type InfiniteData,
 } from '@tanstack/react-query';
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 
 import type { BarTransform } from '../chart/chartTypes.ts';
 import { barSeconds } from '../chart/visibleRange.ts';
@@ -268,6 +268,9 @@ export function useBarHistory(query: BarsQuery, live = false): BarHistory {
   // A minute chart refreshes only its newest page (a refetch would reload every older page).
   const client = useQueryClient();
   const { symbol, interval, adjusted, transform } = query;
+  // An older page is added to the pages from before it loaded: a refresh that landed meanwhile is
+  // lost, and runs again once the page is in.
+  const refreshes = useRef(0);
   const refreshNewest = useCallback(() => {
     const key = ['bars', symbol, interval, adjusted, transform, extended];
     const newest = client.getQueryData<BarPages>(key)?.pages[0];
@@ -278,6 +281,7 @@ export function useBarHistory(query: BarsQuery, live = false): BarHistory {
     );
     apiGet(path, parseBars).then(
       (latest) => {
+        refreshes.current += 1;
         client.setQueryData<BarPages>(key, (old) => old && withLatest(old, latest));
       },
       () => undefined, // the next refresh tries again; the chart keeps its bars
@@ -300,7 +304,10 @@ export function useBarHistory(query: BarsQuery, live = false): BarHistory {
     regularHours,
     hasOlder: result.hasNextPage,
     loadOlder: () => {
-      void fetchNextPage({ cancelRefetch: false });
+      const before = refreshes.current;
+      void fetchNextPage({ cancelRefetch: false }).then(() => {
+        if (refreshes.current !== before) refreshNewest();
+      });
     },
     isLoadingOlder: result.isFetchingNextPage,
     isLoading:
