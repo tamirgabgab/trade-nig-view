@@ -236,20 +236,20 @@ With seed 1 (1000 bars, 10-bar [look-ahead](glossary:horizon), default bands):
 
 | Scenario | Close crosses below the lower band | Close crosses above the upper band |
 |---|---|---|
-| `range` | +1.87 % ([95 % interval](glossary:confidence-interval) +0.20 % to +3.54 %, n = 16) | −3.18 % (−4.63 % to −1.74 %, n = 21) |
-| `random_walk` | −0.22 % (−1.90 % to +1.46 %, n = 26) | +0.71 % (−1.30 % to +2.71 %, n = 21) |
-| `uptrend` | −0.18 % (−2.15 % to +1.78 %, n = 16) | −0.42 % (−1.76 % to +0.93 %, n = 30) |
-| `reversal` | −1.43 % (−3.69 % to +0.83 %, n = 20) | +1.52 % (−0.03 % to +3.06 %, n = 22) |
+| `range` | +1.89 % ([95 % interval](glossary:confidence-interval) +0.20 % to +3.61 %, n = 16) | −3.13 % (−4.52 % to −1.72 %, n = 21) |
+| `random_walk` | −0.22 % (−1.88 % to +1.47 %, n = 26) | +0.71 % (−1.29 % to +2.75 %, n = 21) |
+| `uptrend` | −0.18 % (−2.12 % to +1.80 %, n = 16) | −0.42 % (−1.75 % to +0.93 %, n = 30) |
+| `reversal` | −1.42 % (−3.62 % to +0.83 %, n = 20) | +1.53 % (−0.03 % to +3.11 %, n = 22) |
 
-On `range` the lower-band cross is positive for seeds 1–5 (+1.59 % to +3.36 %, [hit rate](glossary:hit-rate) 0.56–0.76 against about
+On `range` the lower-band cross is positive for seeds 1–5 (+1.60 % to +3.42 %, [hit rate](glossary:hit-rate) 0.56–0.76 against about
 0.50 for any bar; the interval clears zero for four of them and touches it for the fifth) and the upper-band cross
-negative for all five (−1.33 % to −3.28 %, below zero for two). On `reversal` the same upper-band cross is positive
-for seeds 1–5 (+1.01 % to +3.29 %, above zero for three): the same line, the opposite trade. On `random_walk` the
-intervals contain zero except for two of the ten seed-and-rule pairs, one on each side (+2.22 % and −2.51 % for the
+negative for all five (−1.32 % to −3.23 %, below zero for two). On `reversal` the same upper-band cross is positive
+for seeds 1–5 (+1.01 % to +3.35 %, above zero for three): the same line, the opposite trade. On `random_walk` the
+intervals contain zero except for two of the ten seed-and-rule pairs, one on each side (+2.25 % and −2.47 % for the
 lower band at seeds 2 and 5), which is what chance allows.
 
-*Walking the band.* On `uptrend` the state "close above the upper band" has an edge between −0.45 % and +0.72 %
-(seeds 1–5, every interval containing zero), yet the mean 10-bar return after it is still +0.43 % to +2.17 %: the
+*Walking the band.* On `uptrend` the state "close above the upper band" has an edge between −0.44 % and +0.73 %
+(seeds 1–5, every interval containing zero), yet the mean 10-bar return after it is still +0.43 % to +2.19 %: the
 drift goes on. Selling the upper band in a steady uptrend gives up that drift; buying it gains nothing extra.
 
 **The squeeze.** Narrow bands mean the last $n$ closes were quiet. They forecast the *size* of what follows only
@@ -280,7 +280,7 @@ lab can express a squeeze as "both bands moved inwards over 20 bars" (the width 
  ]}
 ```
 
-With seed 1 both rules together give −3.18 % (−8.38 % to +2.03 %, n = 13); the intervals contain zero for seeds 1–5
+With seed 1 both rules together give −3.13 % (−8.04 % to +2.05 %, n = 13); the intervals contain zero for seeds 1–5
 on `volatility_regime` and on `random_walk`. The histograms show the size question: the standard deviation of the
 10-bar returns after the signal is 5.3 %–10.4 % against 6.3 %–7.6 % after any bar (seeds 1–5), sometimes wider and
 sometimes narrower. A contraction tells you volatility was falling, not which way price will go.
@@ -309,14 +309,14 @@ regime filter rather than a second stretch detector:
  ]}
 ```
 
-With seed 1, on `range`: the band cross alone +1.87 % (+0.20 % to +3.54 %, n = 16), RSI 14 below 35 alone +1.51 %
-(−1.54 % to +4.57 %, n = 7), both +1.98 % (−1.35 % to +5.32 %, n = 4); band cross and rising basis +1.96 % (−0.60 %
-to +4.53 %, n = 9). On `reversal`: the band cross alone −1.43 % (−3.69 % to +0.83 %, n = 20), with the RSI −2.64 %
-(−5.70 % to +0.43 %, n = 13), with the rising basis −0.47 % (−5.50 % to +4.56 %, n = 5). The RSI adds nothing (in the
+With seed 1, on `range`: the band cross alone +1.89 % (+0.20 % to +3.61 %, n = 16), RSI 14 below 35 alone +1.52 %
+(−1.53 % to +4.68 %, n = 7), both +2.00 % (−1.34 % to +5.46 %, n = 4); band cross and rising basis +1.98 % (−0.60 %
+to +4.63 %, n = 9). On `reversal`: the band cross alone −1.42 % (−3.62 % to +0.83 %, n = 20), with the RSI −2.60 %
+(−5.54 % to +0.43 %, n = 13), with the rising basis −0.47 % (−5.35 % to +4.67 %, n = 5). The RSI adds nothing (in the
 falling half both say "stretched"); the rising basis removes most of the losing crosses, but for seeds 1–5 only 3 to
-8 episodes remain and their edges range from −2.48 % to +1.51 %. The rising basis alone is the strongest rule on
-`reversal` (+2.30 %, +1.18 % to +3.42 %, n = 44; above zero for seeds 1–5) and slightly negative on `range` (−0.01 %
-to −1.17 %): a trend filter, with the trend filter's cost in a range. Not a backtest, not advice.
+8 episodes remain and their edges range from −2.45 % to +1.52 %. The rising basis alone is the strongest rule on
+`reversal` (+2.33 %, +1.18 % to +3.48 %, n = 44; above zero for seeds 1–5) and slightly negative on `range` (−0.01 %
+to −1.16 %): a trend filter, with the trend filter's cost in a range. Not a backtest, not advice.
 
 For volatility, the [ATR](learn:atr) measures bar size including [gaps](glossary:gap) and reacts more slowly than the band width; it
 is the unit for stops and position sizes, while the bands mark where price is.

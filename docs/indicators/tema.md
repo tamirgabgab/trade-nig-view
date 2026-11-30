@@ -175,12 +175,12 @@ Measured with seed 1 (1000 bars, 10-bar [look-ahead](glossary:horizon)):
 
 | Scenario | TEMA 20 above EMA 20 (slope) | TEMA 20 above DEMA 20 (curvature) |
 |---|---|---|
-| `reversal` | +1.86 % ([95 % interval](glossary:confidence-interval) +0.62 % to +3.10 %, n = 43) | −0.21 % (−1.40 % to +0.98 %, n = 57) |
-| `random_walk` | +0.45 % (−0.95 % to +1.86 %, n = 43) | −0.33 % (−1.40 % to +0.74 %, n = 58) |
-| `range` | −1.11 % (−1.95 % to −0.27 %, n = 57) | −0.37 % (−1.13 % to +0.40 %, n = 58) |
+| `reversal` | +1.88 % ([95 % interval](glossary:confidence-interval) +0.62 % to +3.14 %, n = 43) | −0.21 % (−1.39 % to +0.98 %, n = 57) |
+| `random_walk` | +0.45 % (−0.95 % to +1.88 %, n = 43) | −0.33 % (−1.39 % to +0.74 %, n = 58) |
+| `range` | −1.10 % (−1.93 % to −0.26 %, n = 57) | −0.37 % (−1.12 % to +0.40 %, n = 58) |
 
-Across seeds 1–5 the slope rule is positive on `reversal` every time (+0.80 % to +2.14 %, interval above zero for
-three) and negative on `range` every time (−1.11 % to −1.73 %, interval below zero for all five). The curvature rule
+Across seeds 1–5 the slope rule is positive on `reversal` every time (+0.80 % to +2.16 %, interval above zero for
+three) and negative on `range` every time (−1.10 % to −1.71 %, interval below zero for all five). The curvature rule
 changes sign with the seed on `reversal`; on `range` it is negative for all five seeds, but its interval clears zero
 only once. One rule on one sample: not a backtest, not investment advice.
 
@@ -201,11 +201,11 @@ for "the short-term slope agrees", and optionally RSI to avoid entering when the
  ]}
 ```
 
-With seed 1, on `reversal`: Close above EMA 100 alone +2.05 % (+0.99 % to +3.10 %, n = 44), TEMA 20 above EMA 20 alone
-+1.86 % (n = 43), both together +2.77 % (+1.54 % to +4.01 %, n = 34); the pair is positive with the interval above
-zero for seeds 1–5 (+1.48 % to +3.11 %). RSI 14 below 60 alone is −0.37 % (−1.44 % to +0.71 %, n = 76); all three
-together +2.30 % (+0.73 % to +3.87 %, n = 24), so the RSI condition costs episodes without adding edge here. On
-`range` the pair gives −1.35 % (−2.35 % to −0.35 %, n = 52), on `random_walk` −0.12 % (−2.12 % to +1.87 %, n = 30).
+With seed 1, on `reversal`: Close above EMA 100 alone +2.07 % (+0.99 % to +3.15 %, n = 44), TEMA 20 above EMA 20 alone
++1.88 % (n = 43), both together +2.81 % (+1.55 % to +4.09 %, n = 34); the pair is positive with the interval above
+zero for seeds 1–5 (+1.49 % to +3.15 %). RSI 14 below 60 alone is −0.37 % (−1.43 % to +0.71 %, n = 76); all three
+together +2.32 % (+0.73 % to +3.94 %, n = 24), so the RSI condition costs episodes without adding edge here. On
+`range` the pair gives −1.34 % (−2.32 % to −0.35 %, n = 52), on `random_walk` −0.12 % (−2.10 % to +1.89 %, n = 30).
 More rules, fewer episodes and more room for chance ([multiple testing](glossary:multiple-testing)). Not a backtest, not advice.
 
 ## Differences vs TradingView

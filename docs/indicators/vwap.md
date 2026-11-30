@@ -211,18 +211,18 @@ Measured with seed 1 (1000 hourly bars, 7-bar look-ahead):
 
 | Scenario | Close above VWAP | Close below VWAP |
 |---|---|---|
-| `random_walk` | +0.11 % ([95 % interval](glossary:confidence-interval) −0.59 % to +0.81 %, n = 98) | +0.09 % (−0.63 % to +0.80 %, n = 104) |
-| `uptrend` | +0.08 % (−0.45 % to +0.60 %, n = 105) | +0.16 % (−0.43 % to +0.75 %, n = 99) |
+| `random_walk` | +0.11 % ([95 % interval](glossary:confidence-interval) −0.59 % to +0.81 %, n = 98) | +0.09 % (−0.62 % to +0.80 %, n = 104) |
+| `uptrend` | +0.08 % (−0.45 % to +0.60 %, n = 105) | +0.16 % (−0.43 % to +0.76 %, n = 99) |
 | `reversal` | +0.20 % (−0.50 % to +0.91 %, n = 100) | +0.08 % (−0.58 % to +0.75 %, n = 104) |
-| `range` | −0.32 % (−1.00 % to +0.36 %, n = 105) | +0.60 % (−0.05 % to +1.25 %, n = 107) |
-| `accumulation` | +0.25 % (−0.41 % to +0.90 %, n = 95) | −0.04 % (−0.64 % to +0.56 %, n = 104) |
+| `range` | −0.32 % (−0.99 % to +0.36 %, n = 105) | +0.60 % (−0.05 % to +1.25 %, n = 107) |
+| `accumulation` | +0.25 % (−0.41 % to +0.90 %, n = 95) | −0.04 % (−0.64 % to +0.57 %, n = 104) |
 
 Over seeds 1–5 the honest null holds: on `random_walk` and `uptrend` both rules change sign from seed to seed. The
 signs theory predicts do show up, but weakly: "above" is negative on `range` for all five seeds (−0.19 % to −0.53 %)
 and positive on `reversal` for all five (+0.06 % to +0.20 %), and positive on `accumulation` for four of five; yet
 every single interval covers zero. The cross ("crosses above") changes sign with the seed in every scenario. The
 information is in the slow context, not in today's side of the VWAP: on the same `reversal` bars "close above SMA 50"
-gives +1.23 % (see Combine with). This is one rule on one sample, not a backtest (no costs, no exits), and not
+gives +1.24 % (see Combine with). This is one rule on one sample, not a backtest (no costs, no exits), and not
 investment advice.
 
 ## Combine with
@@ -242,11 +242,11 @@ hourly bars) or a volume-flow rule (`obv`). Buying the dips below VWAP within th
  ]}
 ```
 
-With seed 1, on `reversal` (hourly): Close above SMA 50 alone +1.23 % (+0.53 % to +1.92 %, n = 62), positive for
-seeds 1–5 (+0.84 % to +1.77 %). Adding "below VWAP" gives +1.85 % (+0.95 % to +2.75 %, n = 39), adding "above VWAP"
-+1.05 % (+0.24 % to +1.87 %, n = 58); but which of the two is higher changes with the seed (below wins on seeds 1, 2
+With seed 1, on `reversal` (hourly): Close above SMA 50 alone +1.24 % (+0.54 % to +1.94 %, n = 62), positive for
+seeds 1–5 (+0.85 % to +1.78 %). Adding "below VWAP" gives +1.87 % (+0.96 % to +2.79 %, n = 39), adding "above VWAP"
++1.06 % (+0.24 % to +1.89 %, n = 58); but which of the two is higher changes with the seed (below wins on seeds 1, 2
 and 4, above on 3 and 5), and each AND keeps only part of the episodes. On `random_walk` the SMA filter alone has no
-stable sign (−0.38 % to +0.52 % over seeds 1–5).
+stable sign (−0.38 % to +0.53 % over seeds 1–5).
 
 The same with volume flow, on the one scenario where volume carries direction:
 
@@ -262,10 +262,10 @@ The same with volume flow, on the one scenario where volume carries direction:
  ]}
 ```
 
-With seed 1, on `accumulation` (hourly): OBV above its value 20 bars ago alone +1.46 % (+0.78 % to +2.15 %, n = 59),
-positive for seeds 1–5 (+0.68 % to +1.46 %); with "below VWAP" +1.45 % (+0.57 % to +2.33 %, n = 40), with "above
-VWAP" +1.68 % (+0.89 % to +2.46 %, n = 51). Again the edge comes from the OBV rule; the VWAP side mostly decides the
-price you pay. On `random_walk` the OBV rule has no edge (+0.38 %, −0.57 % to +1.32 %, n = 71), because volume there
+With seed 1, on `accumulation` (hourly): OBV above its value 20 bars ago alone +1.48 % (+0.78 % to +2.18 %, n = 59),
+positive for seeds 1–5 (+0.68 % to +1.48 %); with "below VWAP" +1.46 % (+0.57 % to +2.35 %, n = 40), with "above
+VWAP" +1.69 % (+0.90 % to +2.49 %, n = 51). Again the edge comes from the OBV rule; the VWAP side mostly decides the
+price you pay. On `random_walk` the OBV rule has no edge (+0.38 %, −0.57 % to +1.33 %, n = 71), because volume there
 depends only on the size of a move, not its direction. Same caveat: one sample, not a backtest, not advice.
 
 ## Differences vs TradingView

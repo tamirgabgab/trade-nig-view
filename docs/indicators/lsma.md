@@ -218,10 +218,10 @@ random walk without a turn none of this helps: the increments after bar $t$ are 
 it, so every rule built from past prices has an expected [edge](glossary:edge) of zero.
 
 The lab checks it. With seed 1, 1000 bars and a 10-bar [horizon](glossary:horizon) on `reversal`: "LSMA 50 slope up" has an edge of
-+1.97 % ([95 % interval](glossary:confidence-interval) +0.81 % to +3.14 %, n = 44), "close above LSMA 50" −0.08 % (−1.22 % to +1.06 %, n = 65), and
-"close above SMA 50" +1.73 % (+0.50 % to +2.95 %, n = 47). The pattern holds for seeds 1 to 5 (slope rule +1.41 % to
-+2.34 %, every interval above 0; close above LSMA always inside the noise). On `random_walk` the slope rule shows
-nothing (seed 1: −0.31 %, −1.87 % to +1.25 %, n = 36). The slope is tested as "LSMA above the same LSMA with offset
++1.99 % ([95 % interval](glossary:confidence-interval) +0.81 % to +3.19 %, n = 44), "close above LSMA 50" −0.08 % (−1.21 % to +1.07 %, n = 65), and
+"close above SMA 50" +1.74 % (+0.50 % to +2.99 %, n = 47). The pattern holds for seeds 1 to 5 (slope rule +1.42 % to
++2.36 %, every interval above 0; close above LSMA always inside the noise). On `random_walk` the slope rule shows
+nothing (seed 1: −0.31 %, −1.85 % to +1.26 %, n = 36). The slope is tested as "LSMA above the same LSMA with offset
 1". One rule on one sample: not a backtest (no costs), and not investment advice.
 
 ```lab
@@ -246,10 +246,10 @@ nothing (seed 1: −0.31 %, −1.87 % to +1.25 %, n = 36). The slope is tested a
 - **RSI as a confirmation.** RSI above 50 says the recent gains outweigh the losses; it measures almost the same thing
   as the slope, so expect it to add little.
 
-With seed 1 on `reversal` (horizon 10): close above SMA 200 alone +1.48 % (−0.05 % to +3.01 %, n = 36), LSMA 25
-slope up alone +1.69 % (+0.58 % to +2.80 %, n = 46), both together +2.47 % (+0.92 % to +4.02 %, n = 26); adding RSI 14
-above 50 gives +2.13 % (n = 25), no improvement. The AND of the first two stays positive with its interval above 0
-for seeds 1 to 5. On `random_walk` the same pair has no edge (seed 1: +0.38 %, −1.89 % to +2.65 %, n = 25). The
+With seed 1 on `reversal` (horizon 10): close above SMA 200 alone +1.49 % (−0.05 % to +3.06 %, n = 36), LSMA 25
+slope up alone +1.70 % (+0.58 % to +2.84 %, n = 46), both together +2.50 % (+0.93 % to +4.10 %, n = 26); adding RSI 14
+above 50 gives +2.15 % (n = 25), no improvement. The AND of the first two stays positive with its interval above 0
+for seeds 1 to 5. On `random_walk` the same pair has no edge (seed 1: +0.38 %, −1.87 % to +2.68 %, n = 25). The
 filter and trigger agree only when the trend is old enough for both to see it, which is when it is most likely to
 persist. One sample, no costs; not investment advice.
 

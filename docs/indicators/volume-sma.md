@@ -153,7 +153,7 @@ construction; real stocks show the same shape, more weakly. Relative volume (SMA
 | 90th–99th percentile | 1.17 | 8.9 % | 1.21 | 9.8 % |
 | largest 1 % | 1.35 | 18.0 % | 1.47 | 28.0 % |
 
-The correlation of $\ln \mathrm{RV}$ with $\lvert r\rvert$ is 0.32 for SPY, 0.42 for AAPL and 0.52 in the model.
+The correlation of $\ln \mathrm{RV}$ with $\lvert r\rvert$ is 0.32 for SPY, 0.42 for AAPL and 0.50 in the model.
 Unusual volume mostly means an unusual move, which is why the Volume SMA rises in volatile periods and why
 "unusual volume" days cluster with large candles.
 
@@ -180,10 +180,10 @@ written as the Volume SMA of length 1 (the volume itself) above the Volume SMA 2
  ]}
 ```
 
-With seed 1 on `random_walk`: volume above its average −0.15 % (−1.27 % to +0.96 %, n = 79); with an up bar −0.67 %
-(−1.87 % to +0.53 %, n = 66); with a down bar −0.26 % (−1.52 % to +0.99 %, n = 68). Over all seven scenarios and
-seeds 1–5, all 35 intervals of the volume rule alone contain zero. On `accumulation`, where up bars do trade more in
-the accumulation phases, "heavy and up" gives +0.07 % to +0.85 % and "heavy and down" −0.87 % to +0.06 % (seeds 1–5):
+With seed 1 on `random_walk`: volume above its average −0.15 % (−1.26 % to +0.97 %, n = 79); with an up bar −0.67 %
+(−1.86 % to +0.53 %, n = 66); with a down bar −0.26 % (−1.51 % to +0.99 %, n = 68). Over all eight scenarios and
+seeds 1–5, all 40 intervals of the volume rule alone contain zero. On `accumulation`, where up bars do trade more in
+the accumulation phases, "heavy and up" gives +0.07 % to +0.86 % and "heavy and down" −0.87 % to +0.06 % (seeds 1–5):
 a tilt in the expected direction, but no interval excludes zero. One bar's vote is weak; OBV adds up twenty of them,
 and there the same effect becomes visible (see the [OBV page](learn:obv#why-it-works)).
 
@@ -216,9 +216,9 @@ $$
 | $f$ | the daily cycle is $f = 1/7$ | cycles per bar |
 
 So SMA 20 swings by about 5 % within each day for no reason but the clock: measured, its mean change from bar to
-bar is +3.2 %, +1.3 %, +0.5 %, −0.5 %, −0.9 %, −2.7 %, −0.9 % through the seven hours (140 000 synthetic bars),
+bar is +3.3 %, +1.4 %, +0.5 %, −0.5 %, −0.9 %, −2.6 %, −0.8 % through the seven hours (140 000 synthetic bars),
 +3.2 %, +1.0 %, +0.2 %, −0.5 %, −0.8 %, −2.3 %, −0.7 % on SPY. The SMA's response has nulls at $f = m/n$, so a length
-that is a multiple of 7 (7, 14, 21) cancels the daily cycle exactly: SMA 21 measures 0.0 % in every hour (SPY within
+that is a multiple of 7 (7, 14, 21) cancels the daily cycle exactly: SMA 21 measures 0.1 % or less in every hour (SPY within
 ±0.2 %). Try it: the widget starts on hourly bars; compare lengths 20 and 21.
 
 ```lab
@@ -234,7 +234,7 @@ and midday almost never. Share of bars above twice the average, by hour of the s
 | Baseline | 09:30 | 10:30 | 11:30 | 12:30 | 13:30 | 14:30 | 15:30 | All |
 |---|---|---|---|---|---|---|---|---|
 | SMA 20, synthetic | 20.0 % | 1.3 % | 0.1 % | 0.1 % | 0.2 % | 0.9 % | 14.1 % | 5.2 % |
-| Same hour, previous 10 sessions, synthetic | 2.4 % | 2.5 % | 2.3 % | 2.4 % | 2.5 % | 2.5 % | 2.6 % | 2.5 % |
+| Same hour, previous 10 sessions, synthetic | 2.4 % | 2.5 % | 2.3 % | 2.4 % | 2.5 % | 2.5 % | 2.6 % | 2.4 % |
 | SMA 20, SPY | 16.2 % | 2.4 % | 0.6 % | 0.0 % | 1.0 % | 2.4 % | 11.4 % | 4.9 % |
 | Same hour, previous 10 sessions, SPY | 3.5 % | 4.4 % | 4.2 % | 4.1 % | 3.8 % | 5.3 % | 3.6 % | 4.1 % |
 
@@ -271,9 +271,9 @@ carries no direction, the [confirmation](glossary:confirmation) can only tell bi
  ]}
 ```
 
-With seed 1 on `random_walk`: the cross alone +0.01 % (−1.81 % to +1.82 %, n = 20); "on volume" −1.90 % (−3.23 % to
-−0.57 %, n = 11); on light volume +1.71 % (−0.57 % to +4.00 %, n = 17). The "confirmed" cross even loses with an
-interval below zero, which on a random walk can only be chance: seeds 2–5 give −0.96 %, +2.07 %, +1.81 % and −1.12 %,
+With seed 1 on `random_walk`: the cross alone +0.01 % (−1.80 % to +1.84 %, n = 20); "on volume" −1.88 % (−3.18 % to
+−0.56 %, n = 11); on light volume +1.73 % (−0.57 % to +4.08 %, n = 17). The "confirmed" cross even loses with an
+interval below zero, which on a random walk can only be chance: seeds 2–5 give −0.95 %, +2.09 %, +1.83 % and −1.12 %,
 every interval containing zero. Over `random_walk`, `uptrend`, `range`, `reversal` and `accumulation` with seeds 1–5,
 the volume-confirmed cross clears zero 3 times in 25, always downwards, never upwards. Volume confirmation adds no
 [edge](glossary:edge) in these markets; it only cuts the number of signals.

@@ -153,9 +153,9 @@ expected 10-bar return is about $10\,b\,(2P - 1)$: 0.7 % for ALMA 9, 1.5 % for A
 random walk every one of these is zero, because the increments after bar $t$ are independent of the past.
 
 The lab agrees in order of size. With seed 1 (1000 bars, [horizon](glossary:horizon) 10, `reversal`): close above ALMA 9 +0.16 % ([95 %
-interval](glossary:confidence-interval) −0.84 % to +1.16 %, n = 75), close above ALMA 50 +1.25 % (+0.12 % to +2.37 %, n = 53), close above SMA 50
-+1.73 % (+0.50 % to +2.95 %, n = 47). Over seeds 1 to 5 the SMA 50 rule always has its interval above 0, ALMA 9 never,
-and ALMA 50 varies (+0.08 % to +1.25 %). On `random_walk` all three are inside the noise. One rule on one sample: not
+interval](glossary:confidence-interval) −0.84 % to +1.17 %, n = 75), close above ALMA 50 +1.26 % (+0.12 % to +2.40 %, n = 53), close above SMA 50
++1.74 % (+0.50 % to +2.99 %, n = 47). Over seeds 1 to 5 the SMA 50 rule always has its interval above 0, ALMA 9 never,
+and ALMA 50 varies (+0.08 % to +1.26 %). On `random_walk` all three are inside the noise. One rule on one sample: not
 a backtest and not investment advice.
 
 ```lab
@@ -181,11 +181,11 @@ of price. For a trend signal compare it with something slower.
 - **RSI 14 above 50 as a [confirmation](glossary:confirmation)**: it measures the balance of recent gains and losses, which on a trending
   random walk is nearly the same information, so expect it to add little.
 
-With seed 1 on `reversal` (horizon 10): close above SMA 200 +1.48 % (−0.05 % to +3.01 %, n = 36), ALMA 9 above
-ALMA 50 +1.93 % (+0.90 % to +2.95 %, n = 48), RSI 14 above 50 +1.57 % (+0.48 % to +2.66 %, n = 51). Filter and
-trigger together: +2.11 % (+0.59 % to +3.62 %, n = 29); with RSI as well +1.89 % (n = 28), no gain. The pair is
-positive for seeds 1 to 5 (+1.10 % to +2.54 %), with the interval above 0 in four of them. On `random_walk` it has
-no [edge](glossary:edge) (seed 1: +0.96 %, −0.87 % to +2.79 %, n = 24). One sample, no costs; not investment advice.
+With seed 1 on `reversal` (horizon 10): close above SMA 200 +1.49 % (−0.05 % to +3.06 %, n = 36), ALMA 9 above
+ALMA 50 +1.95 % (+0.91 % to +3.00 %, n = 48), RSI 14 above 50 +1.59 % (+0.48 % to +2.70 %, n = 51). Filter and
+trigger together: +2.13 % (+0.59 % to +3.69 %, n = 29); with RSI as well +1.90 % (n = 28), no gain. The pair is
+positive for seeds 1 to 5 (+1.10 % to +2.57 %), with the interval above 0 in four of them. On `random_walk` it has
+no [edge](glossary:edge) (seed 1: +0.96 %, −0.87 % to +2.83 %, n = 24). One sample, no costs; not investment advice.
 
 ```lab
 {"kind": "combo", "scenario": "reversal", "horizon": 10, "on": [0, 1],

@@ -157,13 +157,13 @@ Measured with seed 1 (1000 bars, 10-bar look-ahead):
 
 | Scenario | Close above HMA 20 | HMA 20 above WMA 20 |
 |---|---|---|
-| `reversal` | −0.10 % (95 % interval −1.14 % to +0.95 %, n = 73) | +1.68 % (+0.61 % to +2.76 %, n = 49) |
-| `random_walk` | −0.25 % (−1.35 % to +0.84 %, n = 75) | +0.39 % (−0.90 % to +1.68 %, n = 48) |
-| `range` | −0.58 % (−1.51 % to +0.35 %, n = 77) | −0.99 % (−1.98 % to +0.01 %, n = 59) |
+| `reversal` | −0.10 % (95 % interval −1.14 % to +0.95 %, n = 73) | +1.69 % (+0.61 % to +2.79 %, n = 49) |
+| `random_walk` | −0.25 % (−1.34 % to +0.84 %, n = 75) | +0.39 % (−0.90 % to +1.69 %, n = 48) |
+| `range` | −0.58 % (−1.50 % to +0.35 %, n = 77) | −0.98 % (−1.96 % to +0.01 %, n = 59) |
 
 On `reversal`, where every slow-average rule on these pages has a positive edge, "Close above HMA 20" has none for
 seeds 1–5 (−0.12 % to +0.54 %, every interval contains zero). "HMA 20 above WMA 20" is positive for all five
-(+0.37 % to +1.68 %), but with a 5.67-bar lever its interval clears zero for only two; on `range` it is negative for
+(+0.37 % to +1.69 %), but with a 5.67-bar lever its interval clears zero for only two; on `range` it is negative for
 all five. One rule on one sample: not a backtest, not investment advice.
 
 ## Combine with
@@ -182,10 +182,10 @@ short HMA as the entry bar:
 ```
 
 The first rule is $b\,(24.5 - \frac53) \approx 22.8\,b > 0$ on a trend (HMA 50 lags $\frac53$ bars, SMA 50 lags
-24.5). With seed 1, on `reversal`: HMA 50 above SMA 50 alone +2.02 % (+0.87 % to +3.17 %, n = 43), positive with the
-interval above zero for seeds 1–5 (+1.19 % to +2.45 %); Close below HMA 20 alone −0.18 % (−1.19 % to +0.82 %,
-n = 72); both +2.10 % (+0.93 % to +3.27 %, n = 35). As expected from the gap algebra, the dip rule carries no
-information of its own and the pair keeps the filter's edge. On `range` the pair gives −0.72 % (−1.72 % to +0.29 %,
+24.5). With seed 1, on `reversal`: HMA 50 above SMA 50 alone +2.04 % (+0.88 % to +3.22 %, n = 43), positive with the
+interval above zero for seeds 1–5 (+1.20 % to +2.48 %); Close below HMA 20 alone −0.18 % (−1.19 % to +0.83 %,
+n = 72); both +2.12 % (+0.93 % to +3.32 %, n = 35). As expected from the gap algebra, the dip rule carries no
+information of its own and the pair keeps the filter's edge. On `range` the pair gives −0.71 % (−1.70 % to +0.29 %,
 n = 40). Not a backtest, not advice.
 
 ## Differences vs TradingView

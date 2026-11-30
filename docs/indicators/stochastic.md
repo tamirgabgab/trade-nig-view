@@ -184,18 +184,18 @@ Measured with seed 1 (1000 bars, 10-bar [look-ahead](glossary:horizon), %K below
 
 | Scenario | %K length 14 | %K length 50 |
 |---|---|---|
-| `range` | +0.96 % ([95 % interval](glossary:confidence-interval) −0.13 % to +2.06 %, n = 42) | +1.32 % (+0.16 % to +2.48 %, n = 26) |
-| `random_walk` | −0.08 % (−1.38 % to +1.22 %, n = 47) | −0.21 % (−1.53 % to +1.11 %, n = 44) |
-| `uptrend` | −0.19 % (−1.62 % to +1.23 %, n = 34) | −0.96 % (−2.65 % to +0.74 %, n = 20) |
-| `reversal` | −1.06 % (−2.34 % to +0.21 %, n = 49) | −2.57 % (−3.81 % to −1.32 %, n = 38) |
+| `range` | +0.97 % ([95 % interval](glossary:confidence-interval) −0.13 % to +2.08 %, n = 42) | +1.33 % (+0.16 % to +2.51 %, n = 26) |
+| `random_walk` | −0.08 % (−1.37 % to +1.23 %, n = 47) | −0.21 % (−1.52 % to +1.11 %, n = 44) |
+| `uptrend` | −0.19 % (−1.61 % to +1.24 %, n = 34) | −0.95 % (−2.62 % to +0.74 %, n = 20) |
+| `reversal` | −1.06 % (−2.31 % to +0.22 %, n = 49) | −2.54 % (−3.74 % to −1.31 %, n = 38) |
 
-On `range` the edge is positive for seeds 1–5 at both lengths, but at length 14 (+0.69 % to +1.78 %) the interval
-clears zero only for seed 2, while at length 50 (+1.32 % to +3.33 %) it clears zero for all five. Moving the
-threshold to 10 at length 14 raises the mean (+1.17 % to +1.88 %) but cuts n to 31–38, and the interval clears zero
+On `range` the edge is positive for seeds 1–5 at both lengths, but at length 14 (+0.69 % to +1.80 %) the interval
+clears zero only for seed 2, while at length 50 (+1.33 % to +3.39 %) it clears zero for all five. Moving the
+threshold to 10 at length 14 raises the mean (+1.18 % to +1.90 %) but cuts n to 31–38, and the interval clears zero
 for two seeds out of five. On `random_walk` the sign changes with the seed, as the identity above says. On
 `reversal` the same rule loses: below 20 the price is falling, and in a trend falling prices keep falling
-(−1.06 % to −1.68 % at length 14, negative for all five seeds). "Overbought" mirrors it: %K 14 above 80 is −1.48 %
-(−2.45 % to −0.50 %, n = 46) on `range` but +1.95 % (+0.70 % to +3.21 %, n = 37) on `reversal`. The levels are a
+(−1.06 % to −1.67 % at length 14, negative for all five seeds). "Overbought" mirrors it: %K 14 above 80 is −1.47 %
+(−2.42 % to −0.50 %, n = 46) on `range` but +1.97 % (+0.70 % to +3.26 %, n = 37) on `reversal`. The levels are a
 mean-reversion rule, and it only works where the market mean-reverts.
 
 **The cross alone is noise; the cross at a low level is the oversold rule, timed.** "%K crosses above %D" gives
@@ -216,11 +216,11 @@ condition and adds a "turning up" trigger:
  ]}
 ```
 
-With seed 1, on `range`: the cross alone −0.32 % (−1.19 % to +0.55 %, n = 72); %K below 20 alone +0.96 % (n = 42);
-both (a cross above %D while %K is still below 20) +1.94 % (+0.39 % to +3.50 %, n = 19), positive for seeds 1–5
-(+1.19 % to +2.26 %) with the interval above zero for four of them. %D below 20 alone, the smoother version of the
-same idea, gives +1.69 % (+0.42 % to +2.96 %, n = 35), above zero for four seeds out of five. On `reversal` the
-cross below 20 is −1.38 % (−3.02 % to +0.27 %, n = 28), negative for four seeds; on `random_walk` its sign varies.
+With seed 1, on `range`: the cross alone −0.32 % (−1.18 % to +0.55 %, n = 72); %K below 20 alone +0.97 % (n = 42);
+both (a cross above %D while %K is still below 20) +1.96 % (+0.40 % to +3.56 %, n = 19), positive for seeds 1–5
+(+1.20 % to +2.29 %) with the interval above zero for four of them. %D below 20 alone, the smoother version of the
+same idea, gives +1.71 % (+0.42 % to +3.01 %, n = 35), above zero for four seeds out of five. On `reversal` the
+cross below 20 is −1.37 % (−2.97 % to +0.27 %, n = 28), negative for four seeds; on `random_walk` its sign varies.
 One rule on one sample: not a backtest (no costs, no position sizing), not investment advice.
 
 ## Combine with
@@ -241,11 +241,11 @@ in the direction of the trend instead of fighting it.
  ]}
 ```
 
-With seed 1, on `reversal`: close above SMA 200 alone +1.48 % (−0.05 % to +3.01 %, n = 36); %D below 20 alone
-−1.55 % (−3.03 % to −0.07 %, n = 41); both together +1.14 % (−0.81 % to +3.09 %, n = 10). The filter does flip the
+With seed 1, on `reversal`: close above SMA 200 alone +1.49 % (−0.05 % to +3.06 %, n = 36); %D below 20 alone
+−1.54 % (−2.98 % to −0.07 %, n = 41); both together +1.14 % (−0.81 % to +3.14 %, n = 10). The filter does flip the
 sign of the dip rule, but it leaves 10 episodes and an interval that spans zero; over seeds 1–5 the AND ranges from
-−1.38 % to +1.41 % (n = 7 to 12), so the data cannot tell. Adding the cross leaves n = 9. On `range` the SMA 200
-filter alone is negative for all five seeds (−1.04 % to −1.67 %, every interval below zero), and with it the dip
+−1.37 % to +1.42 % (n = 7 to 12), so the data cannot tell. Adding the cross leaves n = 9. On `range` the SMA 200
+filter alone is negative for all five seeds (−1.04 % to −1.66 %, every interval below zero), and with it the dip
 rule keeps only 6–11 episodes. This is the usual price of stacking rules: each filter is right about the regime but
 removes most of the signals, and with ten episodes almost any number is noise. Not a backtest, not advice.
 

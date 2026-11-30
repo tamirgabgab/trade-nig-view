@@ -140,7 +140,7 @@ Removing the 2- and 3-bar components raises $\rho_1$ from 0.923 to 0.974 and cut
 980 bars from 61.6 to 35.6, about 40 % fewer. The lab, with seed 1 on `random_walk` and a 1-bar [horizon](glossary:horizon) (so that
 nearly every crossing counts): close crosses above SMA 20 n = 60, SWMA crosses above SMA 20 n = 37; over seeds 1 to 5
 the counts are 58–76 and 30–43. The edges are noise (seed 1: +0.34 %, [95 % interval](glossary:confidence-interval) −0.02 % to +0.71 %, and −0.43 %,
-−0.95 % to +0.09 %). The SWMA does not predict; it removes [whipsaws](glossary:whipsaw). One sample; not a backtest, not investment
+−0.94 % to +0.09 %). The SWMA does not predict; it removes [whipsaws](glossary:whipsaw). One sample; not a backtest, not investment
 advice.
 
 ```lab
@@ -160,11 +160,11 @@ advice.
 - **The raw close crossing as the comparison**: switch it on instead of the SWMA rule to see what the pre-filter
   changes.
 
-With seed 1 on `reversal` (horizon 10): close above SMA 200 +1.48 % (−0.05 % to +3.01 %, n = 36), SWMA crosses above
-SMA 20 +1.19 % (−0.01 % to +2.39 %, n = 23), close crosses above SMA 20 +0.57 % (−0.84 % to +1.99 %, n = 29). Filter
-plus SWMA trigger: +0.91 % (−1.20 % to +3.02 %, n = 11); filter plus close trigger: +0.69 % (n = 12). With about ten
+With seed 1 on `reversal` (horizon 10): close above SMA 200 +1.49 % (−0.05 % to +3.06 %, n = 36), SWMA crosses above
+SMA 20 +1.20 % (−0.01 % to +2.42 %, n = 23), close crosses above SMA 20 +0.58 % (−0.84 % to +2.01 %, n = 29). Filter
+plus SWMA trigger: +0.91 % (−1.20 % to +3.07 %, n = 11); filter plus close trigger: +0.69 % (n = 12). With about ten
 episodes the intervals are wide and the edge changes from seed to seed. On `random_walk` seed 2 the filter plus close
-trigger even shows an interval above 0 (+2.67 %, n = 16) by pure chance: try enough rules and some will look
+trigger even shows an interval above 0 (+2.70 %, n = 16) by pure chance: try enough rules and some will look
 significant. One sample, no costs; not investment advice.
 
 ```lab

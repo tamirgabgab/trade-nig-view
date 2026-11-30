@@ -119,16 +119,16 @@ Measured with seed 1 (1000 daily bars, 10-bar [look-ahead](glossary:horizon)), c
 
 | Scenario | Month | Week | Day |
 |---|---|---|---|
-| `reversal` | +1.90 % (95 % interval +0.20 % to +3.60 %, n = 18) | +0.74 % (−0.69 % to +2.17 %, n = 37) | −0.13 % (−1.22 % to +0.96 %, n = 68) |
-| `range` | −2.69 % (−3.98 % to −1.41 %, n = 23) | −1.31 % (−2.47 % to −0.16 %, n = 44) | −0.32 % (−1.29 % to +0.65 %, n = 68) |
-| `random_walk` | −0.10 % (−2.60 % to +2.41 %, n = 16) | −0.17 % (−1.77 % to +1.43 %, n = 38) | −0.32 % (−1.49 % to +0.84 %, n = 67) |
-| `uptrend` | −0.54 % (−1.88 % to +0.79 %, n = 31) | −0.31 % (−1.40 % to +0.77 %, n = 48) | −0.16 % (−1.00 % to +0.69 %, n = 69) |
+| `reversal` | +1.92 % (95 % interval +0.20 % to +3.67 %, n = 18) | +0.75 % (−0.68 % to +2.20 %, n = 37) | −0.13 % (−1.22 % to +0.97 %, n = 68) |
+| `range` | −2.66 % (−3.90 % to −1.40 %, n = 23) | −1.30 % (−2.44 % to −0.16 %, n = 44) | −0.32 % (−1.28 % to +0.65 %, n = 68) |
+| `random_walk` | −0.10 % (−2.57 % to +2.44 %, n = 16) | −0.17 % (−1.75 % to +1.44 %, n = 38) | −0.32 % (−1.48 % to +0.84 %, n = 67) |
+| `uptrend` | −0.54 % (−1.86 % to +0.79 %, n = 31) | −0.31 % (−1.39 % to +0.78 %, n = 48) | −0.16 % (−1.00 % to +0.69 %, n = 69) |
 
-Over seeds 1–5 the monthly breakout is positive on `reversal` every time (+1.90 % to +3.12 %, every interval above
-zero) and negative on `range` every time (−1.41 % to −4.20 %, four intervals below zero). The same rule, opposite
+Over seeds 1–5 the monthly breakout is positive on `reversal` every time (+1.92 % to +3.17 %, every interval above
+zero) and negative on `range` every time (−1.40 % to −4.11 %, four intervals below zero). The same rule, opposite
 signs: the level does not "work", the market type decides. The longer the period, the rarer and more extreme the
 break, so the effect grows from day to month while $n$ shrinks. On `random_walk` the intervals contain zero for
-seeds 1–4; seed 5 gives +1.74 % (+0.16 % to +3.33 %) by chance, which a [95 % interval](glossary:confidence-interval) allows once in twenty tries.
+seeds 1–4; seed 5 gives +1.76 % (+0.16 % to +3.38 %) by chance, which a [95 % interval](glossary:confidence-interval) allows once in twenty tries.
 On `uptrend` (a constant drift) every interval contains zero: with nothing to switch on, a breakout says nothing that
 the drift did not already say.
 
@@ -145,7 +145,7 @@ the period being the session):
  ]}
 ```
 
-With seed 1 on `range`: crossing above yesterday's high −1.97 % (−3.10 % to −0.84 %, n = 38; −0.80 % to −1.97 % for
+With seed 1 on `range`: crossing above yesterday's high −1.95 % (−3.05 % to −0.83 %, n = 38; −0.79 % to −1.95 % for
 seeds 1–5, four intervals below zero); on `random_walk` −0.23 % to +0.36 % (seeds 1–5), every interval containing
 zero. The synthetic hourly bars move as much per bar as the daily ones, so read this as "a break of the
 last session's range, in bar units", not as a model of a real trading day.
@@ -167,10 +167,10 @@ above SMA 200" with a break of last week's high:
  ]}
 ```
 
-With seed 1 on `reversal`: the weekly breakout alone +0.74 % (−0.69 % to +2.17 %, n = 37), the filter alone +1.48 %
-(−0.05 % to +3.01 %, n = 36), both +2.22 % (+0.42 % to +4.03 %, n = 17). Over seeds 1–5 the AND gives +1.54 % to
-+2.40 %, the interval above zero for two seeds. On `range` the filter does not rescue the breakout: the AND gives
-−0.57 % to −2.25 % (seeds 1–5), because the SMA 200 filter there selects prices above the centre, the same bias as the
+With seed 1 on `reversal`: the weekly breakout alone +0.75 % (−0.68 % to +2.20 %, n = 37), the filter alone +1.49 %
+(−0.05 % to +3.06 %, n = 36), both +2.25 % (+0.42 % to +4.11 %, n = 17). Over seeds 1–5 the AND gives +1.55 % to
++2.43 %, the interval above zero for two seeds. On `range` the filter does not rescue the breakout: the AND gives
+−0.57 % to −2.23 % (seeds 1–5), because the SMA 200 filter there selects prices above the centre, the same bias as the
 breakout. A filter helps only if it measures something the trigger does not. [Swing points](glossary:pivot-point) are the other family of
 levels: see [Pivot Points High/Low](learn:pivots); and the
 [ATR](learn:atr) gives the distance scale for "how far above the old high is far".

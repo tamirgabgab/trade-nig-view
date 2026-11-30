@@ -184,30 +184,30 @@ markup (when the close is still below its level of 20 bars before), none in dist
  ]}
 ```
 
-With seed 1 on `accumulation` (25-bar look-ahead): both rules together +3.34 % (+1.37 % to +5.31 %, n = 12, [hit rate](glossary:hit-rate)
-0.83 vs 0.44 for any bar); the close rule alone −1.60 % (−4.63 % to +1.42 %, n = 27). For seeds 1–5 the divergence
-gives +2.58 % to +4.64 %, the interval above zero for four of them: a markup follows. The same pair on the other
+With seed 1 on `accumulation` (25-bar look-ahead): both rules together +3.40 % (+1.38 % to +5.45 %, n = 12, [hit rate](glossary:hit-rate)
+0.83 vs 0.44 for any bar); the close rule alone −1.59 % (−4.52 % to +1.43 %, n = 27). For seeds 1–5 the divergence
+gives +2.61 % to +4.75 %, the interval above zero for four of them: a markup follows. The same pair on the other
 scenarios, seed 1:
 
 | Scenario | Bullish divergence (OBV up, close down over 20 bars), 25 bars ahead |
 |---|---|
-| `random_walk` | +1.75 % (−1.68 % to +5.18 %, n = 18) |
-| `uptrend` | −1.24 % (−3.62 % to +1.14 %, n = 15) |
-| `range` | −0.10 % (−1.55 % to +1.35 %, n = 20) |
-| `reversal` | −1.15 % (−5.81 % to +3.51 %, n = 15) |
-| `shock` | +2.52 % (−1.03 % to +6.07 %, n = 18) |
-| `volatility_regime` | +2.24 % (−2.47 % to +6.96 %, n = 18) |
+| `random_walk` | +1.77 % (−1.67 % to +5.32 %, n = 18) |
+| `uptrend` | −1.23 % (−3.56 % to +1.15 %, n = 15) |
+| `range` | −0.10 % (−1.54 % to +1.36 %, n = 20) |
+| `reversal` | −1.14 % (−5.64 % to +3.57 %, n = 15) |
+| `shock` | +2.55 % (−1.02 % to +6.25 %, n = 18) |
+| `volatility_regime` | +2.27 % (−2.44 % to +7.21 %, n = 18) |
 
 This is the honest null: over these six scenarios and seeds 1–5 (30 samples), three intervals exclude zero, with
-opposite signs (`uptrend` +3.34 % and −3.70 %, `reversal` −5.63 %), about the 1.5 that a 95 % interval lets through
+opposite signs (`uptrend` +3.39 % and −3.63 %, `reversal` −5.48 %), about the 1.5 that a 95 % interval lets through
 by chance. Where volume carries no direction, the divergence is noise. The same holds on hourly bars: with
 `"interval": "1h"` the U-shaped intraday volume multiplies every bar's volume by its hour's factor, but the sign
-information survives (seed 1: +3.06 %, +1.10 % to +5.03 %, n = 13 on `accumulation`; +0.66 %, n = 20 on
+information survives (seed 1: +3.11 %, +1.10 % to +5.16 %, n = 13 on `accumulation`; +0.66 %, n = 20 on
 `random_walk`).
 
 The bearish mirror is rules 3 and 4 of the lab (switch 1 and 2 off): OBV below its value 20 bars ago while the
 close is above its own. It fires mostly in distribution phases (124 of 165 signal bars with seed 1). Its edge on
-`accumulation` is negative for seeds 1–5 (−0.54 % to −6.81 %, n = 12 to 16), but the interval excludes zero only for
+`accumulation` is negative for seeds 1–5 (−0.54 % to −6.58 %, n = 12 to 16), but the interval excludes zero only for
 seeds 4 and 5: a weaker result on this sample size.
 
 Do real markets have a $k_t$? The model assumes informed buyers who trade more on up bars before a rise; whether a
@@ -234,14 +234,14 @@ above its average is confirmation. Switch between rules 1 and 2:
  ]}
 ```
 
-With seed 1 on `accumulation` (25 bars ahead): Close below SMA 50 alone −1.71 % (−5.06 % to +1.65 %, n = 25); with
-OBV rising +4.08 % (+1.30 % to +6.87 %, n = 14; seeds 1–5 +2.82 % to +4.72 %, the interval above zero for three).
+With seed 1 on `accumulation` (25 bars ahead): Close below SMA 50 alone −1.69 % (−4.94 % to +1.67 %, n = 25); with
+OBV rising +4.17 % (+1.31 % to +7.11 %, n = 14; seeds 1–5 +2.86 % to +4.83 %, the interval above zero for three).
 OBV flips the sign of the weak-price rule. Now switch the scenario to `reversal` (a trend up, then down, volume
-without direction): Close below SMA 50 alone −4.28 % (−7.70 % to −0.85 %, n = 23) and with OBV rising −4.05 %
-(−10.23 % to +2.14 %, n = 13; negative for seeds 1–4, three intervals below zero). The same pair, the opposite
+without direction): Close below SMA 50 alone −4.19 % (−7.41 % to −0.85 %, n = 23) and with OBV rising −3.96 %
+(−9.72 % to +2.16 %, n = 13; negative for seeds 1–4, three intervals below zero). The same pair, the opposite
 result: rising OBV in a downtrend is just a bounce, and the trend wins. With rule 3 instead, OBV and price agree; on
-`reversal` that pair gains +4.03 % (+0.53 % to +7.54 %, n = 20) with seed 1 and clears zero for seeds 1–5, but Close
-above SMA 50 alone already gives +3.08 % there: the price trend does the work, OBV only repeats it.
+`reversal` that pair gains +4.11 % (+0.53 % to +7.83 %, n = 20) with seed 1 and clears zero for seeds 1–5, but Close
+above SMA 50 alone already gives +3.13 % there: the price trend does the work, OBV only repeats it.
 
 So combine OBV with a price trend filter, and expect OBV to add something only where volume leads price. The
 [Volume SMA](learn:volume-sma) answers the other volume question, "how much?", and the

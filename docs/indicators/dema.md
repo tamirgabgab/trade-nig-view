@@ -184,12 +184,12 @@ Measured with seed 1 (1000 bars, 10-bar [look-ahead](glossary:horizon)):
 
 | Scenario | DEMA 20 above EMA 20 | Close crosses above DEMA 20 |
 |---|---|---|
-| `reversal` | +2.19 % ([95 % interval](glossary:confidence-interval) +1.17 % to +3.21 %, n = 43) | +0.70 % (−0.46 % to +1.87 %, n = 48) |
-| `random_walk` | +0.67 % (−1.00 % to +2.34 %, n = 35) | +0.75 % (−0.42 % to +1.92 %, n = 50) |
-| `range` | −1.33 % (−2.20 % to −0.46 %, n = 55) | −0.51 % (−1.46 % to +0.44 %, n = 57) |
+| `reversal` | +2.21 % ([95 % interval](glossary:confidence-interval) +1.17 % to +3.26 %, n = 43) | +0.71 % (−0.46 % to +1.89 %, n = 48) |
+| `random_walk` | +0.67 % (−1.00 % to +2.37 %, n = 35) | +0.75 % (−0.41 % to +1.94 %, n = 50) |
+| `range` | −1.32 % (−2.17 % to −0.46 %, n = 55) | −0.51 % (−1.45 % to +0.44 %, n = 57) |
 
-"DEMA above EMA" is positive with the interval above zero for seeds 1–5 on `reversal` (+1.51 % to +2.61 %) and
-negative on `range` for all five (−0.73 % to −1.91 %). The crossing's interval contains zero for every seed on every
+"DEMA above EMA" is positive with the interval above zero for seeds 1–5 on `reversal` (+1.52 % to +2.65 %) and
+negative on `range` for all five (−0.73 % to −1.89 %). The crossing's interval contains zero for every seed on every
 one of these scenarios. On a [random walk](glossary:random-walk) no rule has an edge: future increments are independent of anything known
 now (the SMA page writes this out). One rule on one sample: not a backtest, not investment advice.
 
@@ -208,10 +208,10 @@ faster confirmation ("the short-term slope is up as well"):
  ]}
 ```
 
-With seed 1, on `reversal`: Close above SMA 200 alone +1.48 % (−0.05 % to +3.01 %, n = 36), DEMA 20 above EMA 20
-alone +2.19 % (n = 43), both +2.78 % (+1.23 % to +4.32 %, n = 25). The AND is positive for seeds 1–5 (+1.47 % to
-+2.78 %), but not always above either rule alone, and its $n$ is smaller. On `range` the pair gives −1.34 % (−2.43 %
-to −0.25 %, n = 40), on `random_walk` +0.15 % (−2.21 % to +2.51 %, n = 24). Not a backtest, not advice.
+With seed 1, on `reversal`: Close above SMA 200 alone +1.49 % (−0.05 % to +3.06 %, n = 36), DEMA 20 above EMA 20
+alone +2.21 % (n = 43), both +2.81 % (+1.23 % to +4.42 %, n = 25). The AND is positive for seeds 1–5 (+1.48 % to
++2.81 %), but not always above either rule alone, and its $n$ is smaller. On `range` the pair gives −1.33 % (−2.40 %
+to −0.25 %, n = 40), on `random_walk` +0.15 % (−2.18 % to +2.55 %, n = 24). Not a backtest, not advice.
 
 ## Differences vs TradingView
 Both EMAs are SMA-seeded (TA-Lib convention). The output is identical to TA-Lib `DEMA` on every bar. Whether Pine's

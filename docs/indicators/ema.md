@@ -105,7 +105,7 @@ $\frac{p}{1-p} = \bar k$ at DC, crosses zero where $\cos\omega = p$, and ends at
 |---|---|
 | Lag $\bar k$ | 4.000 bars (measured ramp lag 4.000) |
 | NRF | 0.1111 |
-| Half-power (−3 dB) period | 28.0 bars (SMA(9): 20.2) |
+| Half-power (−3 dB) period | 28.04 bars (exactly −3 dB at 28.11; SMA(9): 20.2) |
 | Gain at $P = 9$ / $P = 2$ | −10.2 dB / −19.08 dB |
 | Group delay zero crossing | $P = 2\pi/\arccos(0.8) = 9.76$ bars |
 | Group delay at $P = 2$ | −0.444 bars |
@@ -127,7 +127,7 @@ starts with `NaN` (an EMA of another indicator), the seed is the SMA of its firs
   $10^{-4}$ of the first one: 43 stems at $n = 9$. The tail never ends exactly.
 - **Step:** $1 - p^{k+1}$: 0.2, 0.36, 0.488, ... It passes 90% only on the 11th bar (the SMA(9) reaches 100% on the
   9th) and approaches 1 asymptotically. No overshoot: all taps are positive.
-- **Magnitude:** a smooth, monotone roll-off with no notches: −0.33 dB at 100 bars, −1.75 dB at 40, −4.71 dB at
+- **Magnitude:** a smooth, monotone roll-off with no notches: −0.33 dB at 100 bars, −1.74 dB at 40, −4.71 dB at
   20, −10.2 dB at 9, down to −19.08 dB at 2. Compared with SMA(9) it attenuates more in the transition band (−4.71
   vs −3.08 dB at 20 bars) but never reaches a null: where the SMA deletes a 9-bar cycle, the EMA still passes 31% of
   its amplitude.
@@ -193,13 +193,13 @@ Measured with seed 1 (1000 bars, 10-bar look-ahead):
 
 | Scenario | EMA 20 above EMA 50 | Close above EMA 50 |
 |---|---|---|
-| `reversal` | +2.25 % (95 % interval +1.28 % to +3.22 %, n = 42) | +2.18 % (+1.17 % to +3.19 %, n = 47) |
-| `random_walk` | +0.65 % (−1.12 % to +2.41 %, n = 32) | +0.51 % (−0.85 % to +1.86 %, n = 42) |
-| `uptrend` | +0.13 % (−0.86 % to +1.13 %, n = 59) | −0.05 % (−1.02 % to +0.91 %, n = 69) |
-| `range` | −0.97 % (−2.11 % to +0.17 %, n = 52) | −0.74 % (−1.56 % to +0.08 %, n = 64) |
+| `reversal` | +2.27 % (95 % interval +1.29 % to +3.27 %, n = 42) | +2.20 % (+1.18 % to +3.24 %, n = 47) |
+| `random_walk` | +0.65 % (−1.11 % to +2.44 %, n = 32) | +0.51 % (−0.84 % to +1.88 %, n = 42) |
+| `uptrend` | +0.13 % (−0.86 % to +1.13 %, n = 59) | −0.05 % (−1.02 % to +0.92 %, n = 69) |
+| `range` | −0.97 % (−2.09 % to +0.17 %, n = 52) | −0.74 % (−1.54 % to +0.08 %, n = 64) |
 
-On `reversal` "EMA 20 above EMA 50" is positive with the interval above zero for seeds 1–5 (+1.47 % to +2.72 %); on
-`range` it is negative for all five (−0.69 % to −1.69 %). On `random_walk` and `uptrend` the intervals contain zero
+On `reversal` "EMA 20 above EMA 50" is positive with the interval above zero for seeds 1–5 (+1.48 % to +2.76 %); on
+`range` it is negative for all five (−0.69 % to −1.68 %). On `random_walk` and `uptrend` the intervals contain zero
 and the sign changes with the seed. One rule on one sample: not a backtest, not investment advice.
 
 ## Combine with
@@ -219,12 +219,12 @@ lab tests whether each layer adds information:
  ]}
 ```
 
-With seed 1, on `reversal`: the EMA pair alone +2.25 % (n = 42); the MACD histogram above 0 alone −0.15 % (−1.17 %
-to +0.88 %, n = 63); both together +1.98 % (+0.69 % to +3.27 %, n = 30). The histogram is MACD minus its signal line,
+With seed 1, on `reversal`: the EMA pair alone +2.27 % (n = 42); the MACD histogram above 0 alone −0.15 % (−1.16 %
+to +0.88 %, n = 63); both together +2.00 % (+0.69 % to +3.32 %, n = 30). The histogram is MACD minus its signal line,
 roughly the change of a smoothed slope (an acceleration), and `reversal` has no persistent acceleration, so it adds
-nothing here; the filter carries the edge. RSI 14 below 50 alone is −1.26 % (−2.35 % to −0.18 %, n = 58), and all
+nothing here; the filter carries the edge. RSI 14 below 50 alone is −1.25 % (−2.32 % to −0.18 %, n = 58), and all
 three together leave n = 2: a dip below 50 while the histogram is positive is rare in a clean trend. On `range` the
-EMA pair and the histogram together give −1.63 % (−2.70 % to −0.57 %, n = 37), negative for seeds 1–5. More rules
+EMA pair and the histogram together give −1.62 % (−2.67 % to −0.57 %, n = 37), negative for seeds 1–5. More rules
 mean fewer episodes and more chances to fit noise ([multiple testing](glossary:multiple-testing)). Not a backtest, not advice.
 
 ## Differences vs TradingView

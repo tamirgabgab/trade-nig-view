@@ -25,7 +25,7 @@ $$
 | $A_t$ | the rule is true at bar $t$ | true / false |
 | $\mathbb{E}[r_t \mid A_t]$ | mean forward return after the bars where the rule is true | log return |
 | $\mathbb{E}[r_t]$ | mean forward return after any bar (the baseline) | log return |
-| $\mathrm{edge}(A)$ | what the rule adds over an average bar | log return, 0 = no information |
+| $\mathrm{edge}(A)$ | what the rule adds over an average bar | log return, 0 = no information; the labs (and this page) show it, its interval and the means as a percent change, $(e^{x} - 1) \cdot 100$ of the log value $x$ |
 
 A rule has an [edge](glossary:edge) only if the past says something about the future. On a [random walk](glossary:random-walk) the increments are independent
 of the past, so $\mathbb{E}[r_t \mid \text{anything known at } t] = h\mu$ for every rule and every combination of
@@ -46,15 +46,15 @@ With seed 1 on `range` (1000 bars, 10-bar look-ahead):
 
 | RSI 14 below | n | Edge | 95 % interval |
 |---|---|---|---|
-| 50 | 70 | +1.02 % | +0.16 % to +1.87 % |
-| 45 | 46 | +1.37 % | +0.26 % to +2.47 % |
-| 40 | 25 | +2.27 % | +0.73 % to +3.80 % |
-| 35 | 7 | +1.51 % | −1.54 % to +4.57 % |
-| 30 | 3 | +5.21 % | −0.34 % to +10.77 % |
+| 50 | 70 | +1.02 % | +0.16 % to +1.89 % |
+| 45 | 46 | +1.38 % | +0.26 % to +2.51 % |
+| 40 | 25 | +2.30 % | +0.74 % to +3.88 % |
+| 35 | 7 | +1.52 % | −1.53 % to +4.68 % |
+| 30 | 3 | +5.35 % | −0.34 % to +11.37 % |
 
 The edge grows as the dip gets deeper (with noise: 35 is below 40 here), the count collapses, and the interval
 widens until it says nothing. At 30, the textbook level, this sample has only three cases. On `random_walk` the same
-rule at 40 gives −0.55 % (−2.01 % to +0.90 %, n = 39): no edge, as it must be. Every combination on this page faces
+rule at 40 gives −0.55 % (−1.99 % to +0.91 %, n = 39): no edge, as it must be. Every combination on this page faces
 the same trade-off.
 
 ## Three roles: filter, trigger, confirmation
@@ -101,16 +101,16 @@ With seed 1 on `reversal` (up for 500 bars, then down):
 
 | Rules on | n | Edge | 95 % interval |
 |---|---|---|---|
-| Filter alone | 36 | +1.48 % | −0.05 % to +3.01 % |
-| Trigger alone | 34 | −0.28 % | −1.79 % to +1.23 % |
-| Confirmation alone | 45 | +2.02 % | +0.94 % to +3.10 % |
-| Filter AND trigger | 14 | +2.16 % | +0.26 % to +4.06 % |
-| All three | 9 | +3.43 % | +1.68 % to +5.19 % |
+| Filter alone | 36 | +1.49 % | −0.05 % to +3.06 % |
+| Trigger alone | 34 | −0.28 % | −1.78 % to +1.24 % |
+| Confirmation alone | 45 | +2.04 % | +0.94 % to +3.15 % |
+| Filter AND trigger | 14 | +2.18 % | +0.26 % to +4.14 % |
+| All three | 9 | +3.49 % | +1.69 % to +5.33 % |
 
 The trigger alone has no edge: a MACD turn happens as often after the top as before it. Behind the filter it picks
-the turns of the up half. For seeds 1–5 the filter AND trigger stays positive (+1.13 % to +3.52 %, n = 8 to 14, two
-of the five intervals include zero) and all three rules give +2.43 % to +4.14 % (n = 5 to 10). On `range` the same
-pair is negative (−1.74 %, −3.37 % to −0.11 %, n = 21, seed 1): a trend rule in a mean-reverting market buys near
+the turns of the up half. For seeds 1–5 the filter AND trigger stays positive (+1.13 % to +3.58 %, n = 8 to 14, two
+of the five intervals include zero) and all three rules give +2.46 % to +4.23 % (n = 5 to 10). On `range` the same
+pair is negative (−1.73 %, −3.32 % to −0.11 %, n = 21, seed 1): a trend rule in a mean-reverting market buys near
 the top of the range. The next section shows how much of the all-three figure is real.
 
 ## The mathematics of AND
@@ -155,17 +155,17 @@ better $A$ cases from the worse ones. Three cases follow:
   independently (seed 1: $P(B \mid A) = 0.205$, lift 0.97). `range` is an AR(1) process, so the expected future
   depends only on the distance from the centre: $\mathbb{E}[x_{t+h} - x_t \mid \text{past}] = -\bigl(1 - (1-\theta)^h\bigr)(x_t - \ln 100)$
   with $\theta = 0.08$. A timing trigger can add something only by picking deeper dips, and it does not: pooled over
-  200 samples, the mean 10-bar return after RSI 14 below 40 is +2.68 %, after both +2.75 %. The number of signal
+  200 samples, the mean 10-bar return after RSI 14 below 40 is +2.72 %, after both +2.79 %. The number of signal
   bars fell by a factor of five for 0.07 percentage points.
 - **$B$ is redundant** ($A \Rightarrow B$, or the two are the same rule written twice): $P(B \mid A) = 1$ and
   $A \wedge B = A$. Nothing changes, not even $n$. "RSI 14 above 50" is "close above SMMA 14" (see the next section
   and the SMMA page); "close above an EMA" is "EMA rising" (EMA page), and the same holds for McGinley.
 - **$B$ is complementary**: it splits $A$ into a good and a bad part. On `reversal` the expected return is bounded:
   the drift is $\pm\mu$ with $\mu = 0.0025$ per bar, so for any rule
-  $\mathbb{E}[r_t \mid \text{past}] \le h\mu = 2.50\,\%$ (in log terms), reached only by a rule that is certain to be
+  $\mathbb{E}[r_t \mid \text{past}] \le h\mu = 2.50\,\%$ in log terms (2.53 % as a percent change), reached only by a rule that is certain to be
   in the up half. The slow SMA 200 filter stays true for many bars after the top; MACD above 0 turns off much sooner.
-  Pooled over 200 samples, the mean 10-bar return after the signal is +1.61 % for the filter alone, +1.83 % with the
-  trigger, +2.05 % with the confirmation instead of the trigger and +2.27 % with all three (the trigger alone −0.07 %). The AND climbs
+  Pooled over 200 samples, the mean 10-bar return after the signal is +1.62 % for the filter alone, +1.84 % with the
+  trigger, +2.07 % with the confirmation instead of the trigger and +2.30 % with all three (the trigger alone −0.07 %). The AND climbs
   towards the ceiling.
 
 **What the AND costs.** The lab's interval is the edge $\pm 1.96$ [standard errors](glossary:standard-error):
@@ -191,25 +191,25 @@ $t$. With seed 1:
 
 | Scenario | Rules | n | Edge | $s$ | 95 % interval | $t$ |
 |---|---|---|---|---|---|---|
-| `reversal` | Close above SMA 200 | 36 | +1.48 % | 4.68 % | −0.05 % to +3.01 % | 1.90 |
-| `reversal` | + MACD histogram crosses above 0 | 14 | +2.16 % | 3.62 % | +0.26 % to +4.06 % | 2.23 |
-| `reversal` | + MACD above 0 | 9 | +3.43 % | 2.69 % | +1.68 % to +5.19 % | 3.83 |
-| `range` | RSI 14 below 40 | 25 | +2.27 % | 3.92 % | +0.73 % to +3.80 % | 2.90 |
-| `range` | + Stoch %K crosses above %D | 13 | +2.96 % | 4.18 % | +0.69 % to +5.23 % | 2.56 |
-| `random_walk` | Close above SMA 200 | 32 | +0.94 % | 5.30 % | −0.90 % to +2.78 % | 1.00 |
-| `random_walk` | + MACD histogram crosses above 0 | 11 | −0.12 % | 4.77 % | −2.94 % to +2.70 % | −0.08 |
-| `random_walk` | + MACD above 0 | 7 | +0.86 % | 5.73 % | −3.39 % to +5.10 % | 0.40 |
+| `reversal` | Close above SMA 200 | 36 | +1.49 % | 4.68 % | −0.05 % to +3.06 % | 1.90 |
+| `reversal` | + MACD histogram crosses above 0 | 14 | +2.18 % | 3.62 % | +0.26 % to +4.14 % | 2.23 |
+| `reversal` | + MACD above 0 | 9 | +3.49 % | 2.69 % | +1.69 % to +5.33 % | 3.83 |
+| `range` | RSI 14 below 40 | 25 | +2.30 % | 3.92 % | +0.74 % to +3.88 % | 2.90 |
+| `range` | + Stoch %K crosses above %D | 13 | +3.00 % | 4.18 % | +0.69 % to +5.37 % | 2.56 |
+| `random_walk` | Close above SMA 200 | 32 | +0.94 % | 5.30 % | −0.90 % to +2.82 % | 1.00 |
+| `random_walk` | + MACD histogram crosses above 0 | 11 | −0.12 % | 4.77 % | −2.90 % to +2.73 % | −0.08 |
+| `random_walk` | + MACD above 0 | 7 | +0.86 % | 5.73 % | −3.33 % to +5.23 % | 0.40 |
 
 Read the table with the pooled truths above:
 
 - On `reversal`, from the filter alone to all three rules, $n$ falls to a quarter ($q = n_{A \wedge B}/n_A = 0.25$,
-  so $1/\sqrt q = 2$) while the edge grows by 2.32 and $s$ falls: $t$ rises from 1.90 to 3.83. For the pair the edge
+  so $1/\sqrt q = 2$) while the edge grows by 2.34 and $s$ falls: $t$ rises from 1.90 to 3.83. For the pair the edge
   grows less than needed (1.46 against 1.60) and $t$ rises only because $s$ falls. The pooled means say the
-  combination is real. But the single sample overshoots. The all-three edge of +3.43 % is a mean return of +2.78 %
-  after the signal (the average bar here returned −0.65 %), above the 2.50 % that any rule can earn on this
+  combination is real. But the single sample overshoots. The all-three edge of +3.49 % is a mean return of +2.82 %
+  after the signal (the average bar here returned −0.65 %), above the 2.53 % that any rule can earn on this
   scenario. With $n = 9$ an estimate can land far from the truth, and the extreme ones are the ones people remember.
-- On `range` the edge rises by a factor of 1.30 while $n$ halves ($1/\sqrt{q} = 1.39$ needed): $t$ falls, the
-  interval widens from 3.1 to 4.5 percentage points. Over 200 samples the gain is 0.07 points: the seed-1 rise is
+- On `range` the edge rises by a factor of 1.31 while $n$ halves ($1/\sqrt{q} = 1.39$ needed): $t$ falls, the
+  interval widens from 3.1 to 4.7 percentage points. Over 200 samples the gain is 0.07 points: the seed-1 rise is
   mostly noise.
 - On `random_walk` nothing survives: every interval contains zero, and for seeds 1–5 none of the 14 rule sets of the
   Three roles and Try it labs (each subset of their three rules) excludes zero.
@@ -232,15 +232,15 @@ trigger are on; switch on the third rule, change the scenario, press the new-sam
  ]}
 ```
 
-With seed 1 on `range`: RSI 14 below 40 alone +2.27 % (+0.73 % to +3.80 %, n = 25), the Stochastic cross alone
-−0.32 % (−1.19 % to +0.55 %, n = 72), close below SMA 50 alone +1.06 % (+0.21 % to +1.92 %, n = 63), the first two
-together +2.96 % (+0.69 % to +5.23 %, n = 13), all three +2.67 % (+0.28 % to +5.06 %, n = 12).
+With seed 1 on `range`: RSI 14 below 40 alone +2.30 % (+0.74 % to +3.88 %, n = 25), the Stochastic cross alone
+−0.32 % (−1.18 % to +0.55 %, n = 72), close below SMA 50 alone +1.07 % (+0.21 % to +1.94 %, n = 63), the first two
+together +3.00 % (+0.69 % to +5.37 %, n = 13), all three +2.71 % (+0.28 % to +5.19 %, n = 12).
 
-- For seeds 1–5 the pair beats RSI alone in four samples of five (+1.28 % to +3.69 %, n = 11 to 18), which looks
+- For seeds 1–5 the pair beats RSI alone in four samples of five (+1.29 % to +3.75 %, n = 11 to 18), which looks
   convincing until you remember the pooled +0.07 points above.
 - The third rule removes one case and moves the edge by a few tenths: it is implied by the first (next section).
-- On `reversal` the pair is −2.08 % (−3.84 % to −0.32 %, n = 29): buying dips in a falling market. On
-  `random_walk` it is +0.08 % (−1.60 % to +1.77 %, n = 29).
+- On `reversal` the pair is −2.06 % (−3.77 % to −0.32 %, n = 29): buying dips in a falling market. On
+  `random_walk` it is +0.08 % (−1.59 % to +1.79 %, n = 29).
 
 ## Redundant vs complementary indicators
 Two rules are redundant when they mark the same bars: exactly (an identity), by implication ($A \Rightarrow B$,
@@ -270,7 +270,7 @@ $$
 
 The third step is the slope rule of every one-pole average ($R_t - R_{t-1} = \frac1n(x_t - R_{t-1})$ and
 $x_t - R_t = (1 - \frac1n)(x_t - R_{t-1})$ have the same sign); the last is "SMMA $n$ = EMA $2n-1$" (SMMA page). For
-$n = 14$ the three rules below are one rule. Measured with seed 1: they agree on every bar from bar 62 on, in all six
+$n = 14$ the three rules below are one rule. Measured with seed 1: they agree on every bar from bar 62 on, in all eight
 scenarios; before that the different seeds of the averages make a few bars differ.
 
 ```lab
@@ -285,9 +285,9 @@ scenarios; before that the different seeds of the averages make a few bars diffe
  ]}
 ```
 
-With seed 1 on `reversal`: RSI 14 above 50 +1.57 % (+0.48 % to +2.66 %, n = 51), close above SMMA 14 +1.55 %
-(n = 51), close above EMA 27 +1.85 % (+0.69 % to +3.01 %, n = 49); the first two together +1.73 % (n = 50), all
-three +1.73 % (n = 49). The small differences are not information: a state is sampled every $h + 1 = 11$ bars from
+With seed 1 on `reversal`: RSI 14 above 50 +1.59 % (+0.48 % to +2.70 %, n = 51), close above SMMA 14 +1.56 %
+(n = 51), close above EMA 27 +1.87 % (+0.69 % to +3.05 %, n = 49); the first two together +1.74 % (n = 50), all
+three +1.75 % (n = 49). The small differences are not information: a state is sampled every $h + 1 = 11$ bars from
 its first true bar, and the three rules start on slightly different bars during the warm-up, so the counted bars
 shift. Bar by bar the shares are identical: $P = 0.404$ for each and for their AND (bars 150 to 989). The "second
 opinion" is the first opinion again.
@@ -295,8 +295,9 @@ opinion" is the first opinion again.
 Other redundant pairs measured on `reversal`, seed 1:
 
 - **Implication.** Every bar with close above SMA 200 also had EMA 50 above EMA 200 ($P(B \mid A) = 1.000$, lift
-  1.97). Across 18 samples (six scenarios, seeds 1–3), every bar with RSI 14 below 40 after the SMA 50 warm-up had
-  close below SMA 50: a close far enough below its short average to push RSI under 40 is below the 50-bar mean too.
+  1.97). Across 24 samples (eight scenarios, seeds 1–3), all but 3 of the 4597 bars with RSI 14 below 40 after the SMA 50
+  warm-up had close below SMA 50 (the three closed at most 0.56 % above it): a close far enough below its short
+  average to push RSI under 40 is almost always below the 50-bar mean too.
   That is why the third rule in Try it changes almost nothing. This is an empirical regularity, not a theorem.
 - **A confirmation that always agrees.** On 94 % of the bars where close crosses above EMA 20, Stochastic %K is
   already above %D (lift 1.86): both measure the same up-move of the last few bars, so the "confirmation" filters
@@ -347,10 +348,10 @@ share the sample's own drift, which the interval does not account for (over 100 
 
 | Rules on (seed 20, `random_walk`) | n | Edge | 95 % interval | $t$ |
 |---|---|---|---|---|
-| MACD histogram crosses above 0 | 29 | +0.12 % | −1.68 % to +1.92 % | 0.13 |
-| MACD above 0 | 35 | +1.59 % | −0.06 % to +3.25 % | 1.89 |
-| Both | 6 | +4.59 % | +2.39 % to +6.79 % | 4.08 |
-| Both, and close above SMA 200 | 5 | +3.95 % | +1.73 % to +6.18 % | 3.48 |
+| MACD histogram crosses above 0 | 29 | +0.12 % | −1.67 % to +1.94 % | 0.13 |
+| MACD above 0 | 35 | +1.61 % | −0.06 % to +3.30 % | 1.89 |
+| Both | 6 | +4.70 % | +2.41 % to +7.03 % | 4.08 |
+| Both, and close above SMA 200 | 5 | +4.03 % | +1.74 % to +6.37 % | 3.48 |
 
 Five of the six cases went up. A trader who found this would call it a strategy; on a random walk it is noise. Two
 checks expose it:
@@ -361,8 +362,8 @@ checks expose it:
   above 30" on `uptrend`, seed 2, has $n = 2$, interval +0.37 % to +0.49 %, $t = 14.1$. An interval from two numbers
   means nothing.
 - **A new sample.** Over 100 `random_walk` samples this pair's interval is above zero in 2 and below zero in 1, and
-  pooled over 200 samples the mean return after it is +0.31 % against +0.29 % after any bar ($h\mu = 0.30$ %). Seed
-  21 happens to look good too (+2.49 %, +0.46 % to +4.53 %, n = 17), seeds 22 to 24 do not: two in a row is still
+  pooled over 200 samples the mean return after it is +0.31 % against +0.30 % after any bar ($h\mu = 0.30$ %). Seed
+  21 happens to look good too (+2.53 %, +0.46 % to +4.64 %, n = 17), seeds 22 to 24 do not: two in a row is still
   chance.
 
 Press the new-sample button 19 times to reach seed 20, then keep going:
@@ -393,9 +394,9 @@ investment advice.
 
 | Recipe | Filter | Trigger | Confirmation | Assumes | What the labs show |
 |---|---|---|---|---|---|
-| Trend momentum | close above SMA 200 | MACD histogram crosses above 0 | MACD above 0 | a trend that persists (`reversal`) | pooled +2.27 % vs +1.61 % for the filter alone (ceiling 2.50 %); negative on `range` |
-| Trend pullback | EMA 50 above EMA 200 | Stoch %K crosses above %D | — | a trend with dips | on `reversal`, seeds 1–5, slightly above the filter alone (+1.05 % to +2.05 % vs +0.79 % to +1.52 %, n = 25 to 33) |
-| Range reversion | RSI 14 below 40 (the level) | Stoch %K crosses above %D | — | prices pulled back to a mean (`range`) | RSI alone carries it (pooled +2.68 %); the cross adds 0.07 points and halves $n$ |
+| Trend momentum | close above SMA 200 | MACD histogram crosses above 0 | MACD above 0 | a trend that persists (`reversal`) | pooled +2.30 % vs +1.62 % for the filter alone (ceiling 2.53 %); negative on `range` |
+| Trend pullback | EMA 50 above EMA 200 | Stoch %K crosses above %D | — | a trend with dips | on `reversal`, seeds 1–5, slightly above the filter alone (+1.06 % to +2.07 % vs +0.80 % to +1.53 %, n = 25 to 33) |
+| Range reversion | RSI 14 below 40 (the level) | Stoch %K crosses above %D | — | prices pulled back to a mean (`range`) | RSI alone carries it (pooled +2.72 %); the cross adds 0.07 points and halves $n$ |
 
 Rules of thumb:
 

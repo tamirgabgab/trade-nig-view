@@ -249,13 +249,13 @@ Measured with seed 1 (1000 bars, 10-bar look-ahead):
 
 | Scenario | MACD above 0 | Histogram crosses above 0 |
 |---|---|---|
-| `reversal` | +2.02 % ([95 % interval](glossary:confidence-interval) +0.94 % to +3.10 %, n = 45) | −0.28 % (−1.79 % to +1.23 %, n = 34) |
-| `random_walk` | +0.35 % (−1.32 % to +2.02 %, n = 36) | −0.45 % (−1.77 % to +0.86 %, n = 34) |
-| `uptrend` | +0.11 % (−0.93 % to +1.15 %, n = 64) | −0.33 % (−1.34 % to +0.68 %, n = 35) |
-| `range` | −1.55 % (−2.38 % to −0.71 %, n = 57) | −0.62 % (−1.81 % to +0.56 %, n = 38) |
+| `reversal` | +2.04 % ([95 % interval](glossary:confidence-interval) +0.94 % to +3.15 %, n = 45) | −0.28 % (−1.78 % to +1.24 %, n = 34) |
+| `random_walk` | +0.35 % (−1.31 % to +2.04 %, n = 36) | −0.45 % (−1.75 % to +0.87 %, n = 34) |
+| `uptrend` | +0.11 % (−0.93 % to +1.16 %, n = 64) | −0.33 % (−1.33 % to +0.69 %, n = 35) |
+| `range` | −1.54 % (−2.36 % to −0.71 %, n = 57) | −0.62 % (−1.79 % to +0.56 %, n = 38) |
 
-MACD above 0 on `reversal` is positive for seeds 1–5 (+1.48 % to +2.54 %) with every interval above zero; on
-`range` it is negative for all five (−0.83 % to −1.83 %), with the interval below zero for four. On `random_walk`
+MACD above 0 on `reversal` is positive for seeds 1–5 (+1.49 % to +2.57 %) with every interval above zero; on
+`range` it is negative for all five (−0.82 % to −1.82 %), with the interval below zero for four. On `random_walk`
 and `uptrend` the sign changes with the seed: in `uptrend` the drift is constant, so the baseline already has it and
 being above 0 adds nothing. The histogram cross has an interval containing zero in all 20 runs (four scenarios,
 seeds 1–5), and its sign changes with the seed on each scenario. The zero-line cross ("MACD crosses above 0") is
@@ -280,11 +280,11 @@ only on the side of zero that agrees with the trend, optionally with a slow aver
  ]}
 ```
 
-With seed 1, on `reversal`: MACD above 0 alone +2.02 % (n = 45); the histogram cross alone −0.28 % (n = 34); both
-together +2.85 % (+1.71 % to +3.98 %, n = 16), positive with the interval above zero for seeds 1–5 (+2.18 % to
-+3.74 %). The edge is the filter's: the trigger alone has none, it only picks the bars inside the uptrend where
-momentum turns up again, and it cuts n from 45 to 16. With the SMA 200 filter as well, +3.43 % (+1.68 % to +5.19 %,
-n = 9): a higher mean on nine episodes, which is not evidence of anything. On `range` the pair is −2.04 % (−4.08 %
+With seed 1, on `reversal`: MACD above 0 alone +2.04 % (n = 45); the histogram cross alone −0.28 % (n = 34); both
+together +2.89 % (+1.73 % to +4.06 %, n = 16), positive with the interval above zero for seeds 1–5 (+2.20 % to
++3.81 %). The edge is the filter's: the trigger alone has none, it only picks the bars inside the uptrend where
+momentum turns up again, and it cuts n from 45 to 16. With the SMA 200 filter as well, +3.49 % (+1.69 % to +5.33 %,
+n = 9): a higher mean on nine episodes, which is not evidence of anything. On `range` the pair is −2.02 % (−4.00 %
 to +0.00 %, n = 14), negative for four seeds out of five: a trend rule in a market without a trend. More rules
 mean fewer episodes and more chances to fit noise ([multiple testing](glossary:multiple-testing)). Not a backtest, not advice.
 

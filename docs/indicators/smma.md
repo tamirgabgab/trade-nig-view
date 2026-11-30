@@ -102,7 +102,7 @@ First valid bar index: $n - 1$ (6 at the default), the bar of the SMA seed; plus
 - **Impulse:** geometric stems $0.1429, 0.1224, 0.1050, \dots$ (ratio $6/7$). The drawer shows 61 stems before they
   fall below $10^{-4}$ of the first; the tail is much longer than the EMA(7)'s.
 - **Step:** $1 - (6/7)^{k+1}$: 0.143, 0.265, 0.370, ... It passes 90% only on the 15th bar; no overshoot.
-- **Magnitude:** monotone roll-off: −0.66 dB at 100 bars, −3.09 dB at 40, −7.09 dB at 20, −12.3 dB at 10,
+- **Magnitude:** monotone roll-off: −0.67 dB at 100 bars, −3.08 dB at 40, −7.09 dB at 20, −12.3 dB at 10,
   −22.28 dB at 2. Identical in shape to the EMA(13) curve.
 - **[Group delay](glossary:group-delay):** 5.74 bars at 200 (tending to 6), 0.77 at 20, zero at 11.6 bars and −0.462 at 2. As for every
   EMA, slow trends are delayed by about $n - 1$ bars and faster swings by less.
@@ -141,7 +141,7 @@ $$
 
 So $\mathrm{RSI}_{14} > 50$ exactly when the SMMA 14 of the close is rising, which by How to read it is exactly when
 the close is above the SMMA 14. Measured on 1000 bars (seed 1): the sign of RSI 14 − 50 equals the sign of close −
-SMMA 14 on every bar from bar 62 on, in all six scenarios; the few mismatches before that come from the two different
+SMMA 14 on every bar from bar 62 on, in all eight scenarios; the few mismatches before that come from the two different
 seeds. The 50 line of RSI is a trend filter with lag 13 bars, not a separate piece of information. As for any
 average, the [edge](glossary:edge) is zero on a [random walk](glossary:random-walk) and appears only when the drift persists (`reversal`); on `range` it flips.
 
@@ -159,13 +159,13 @@ Measured with seed 1 (1000 bars, 10-bar look-ahead):
 
 | Scenario | Close above SMMA 14 | RSI 14 above 50 |
 |---|---|---|
-| `reversal` | +1.55 % ([95 % interval](glossary:confidence-interval) +0.47 % to +2.63 %, n = 51) | +1.57 % (+0.48 % to +2.66 %, n = 51) |
-| `random_walk` | +0.24 % (−1.05 % to +1.53 %, n = 54) | +0.18 % (−1.11 % to +1.47 %, n = 54) |
-| `uptrend` | +0.03 % (−0.88 % to +0.95 %, n = 71) | −0.04 % (−0.96 % to +0.87 %, n = 71) |
-| `range` | −0.51 % (−1.25 % to +0.23 %, n = 66) | −0.49 % (−1.21 % to +0.24 %, n = 66) |
+| `reversal` | +1.56 % ([95 % interval](glossary:confidence-interval) +0.48 % to +2.66 %, n = 51) | +1.59 % (+0.48 % to +2.70 %, n = 51) |
+| `random_walk` | +0.24 % (−1.04 % to +1.55 %, n = 54) | +0.18 % (−1.10 % to +1.48 %, n = 54) |
+| `uptrend` | +0.03 % (−0.88 % to +0.95 %, n = 71) | −0.04 % (−0.95 % to +0.88 %, n = 71) |
+| `range` | −0.51 % (−1.24 % to +0.23 %, n = 66) | −0.49 % (−1.21 % to +0.24 %, n = 66) |
 
 The two columns are almost the same numbers, as the identity says. On `reversal` the RSI rule is positive for seeds
-1–5 (+0.16 % to +1.68 %), but its interval clears zero for only three of them. One rule on one sample: not a
+1–5 (+0.16 % to +1.69 %), but its interval clears zero for only three of them. One rule on one sample: not a
 backtest, not investment advice.
 
 ## Combine with
@@ -185,11 +185,11 @@ idea, and the lab shows which one fits which regime:
  ]}
 ```
 
-With seed 1, on `reversal`: Close above SMMA 50 alone +1.92 % (+1.01 % to +2.84 %, n = 48), RSI 14 above 50 alone
-+1.57 % (n = 51), both together +2.13 % (+0.99 % to +3.28 %, n = 42): the two filters agree most of the time, so the
-AND changes little. RSI 14 below 40 alone is −2.34 % (−3.66 % to −1.01 %, n = 40); with the SMMA 50 filter only
-n = 3 episodes remain. On `range` the signs flip: SMMA 50 alone −0.91 % (−1.76 % to −0.06 %, n = 66), RSI below 40
-alone +2.27 % (+0.73 % to +3.80 %, n = 25), and the two trend filters together −0.99 % (−1.86 % to −0.11 %, n = 59),
+With seed 1, on `reversal`: Close above SMMA 50 alone +1.94 % (+1.01 % to +2.88 %, n = 48), RSI 14 above 50 alone
++1.59 % (n = 51), both together +2.15 % (+0.99 % to +3.33 %, n = 42): the two filters agree most of the time, so the
+AND changes little. RSI 14 below 40 alone is −2.31 % (−3.59 % to −1.01 %, n = 40); with the SMMA 50 filter only
+n = 3 episodes remain. On `range` the signs flip: SMMA 50 alone −0.90 % (−1.74 % to −0.06 %, n = 66), RSI below 40
+alone +2.30 % (+0.74 % to +3.88 %, n = 25), and the two trend filters together −0.98 % (−1.85 % to −0.11 %, n = 59),
 negative for seeds 1–5. Not a backtest, not advice.
 
 ## Differences vs TradingView

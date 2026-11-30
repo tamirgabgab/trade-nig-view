@@ -148,10 +148,10 @@ rises further. On `reversal` ($b/\sigma = 0.21$) that predicts $P = 0.86$ for EM
 [edges](glossary:edge) of about $10\,b\,(2P - 1)$ = 1.8 % and 1.4 %. On a random walk without a turn there is no edge at all: the
 future increments are independent of everything the line has seen.
 
-The lab, seed 1, 1000 bars, [horizon](glossary:horizon) 10, `reversal`: close above McGinley 14 +1.65 % ([95 % interval](glossary:confidence-interval) +0.61 % to
-+2.69 %, n = 55), close above EMA 27 +1.85 % (+0.69 % to +3.01 %, n = 49), close above EMA 14 +0.60 % (−0.49 % to
-+1.68 %, n = 64). McGinley 14 behaves like the EMA 27, not like the EMA 14. Over seeds 1 to 5 the McGinley rule is
-positive in four (+0.86 % to +1.65 %, interval above 0 in three) and near 0 in seed 2, where none of the three rules
+The lab, seed 1, 1000 bars, [horizon](glossary:horizon) 10, `reversal`: close above McGinley 14 +1.66 % ([95 % interval](glossary:confidence-interval) +0.61 % to
++2.73 %, n = 55), close above EMA 27 +1.87 % (+0.69 % to +3.05 %, n = 49), close above EMA 14 +0.60 % (−0.48 % to
++1.69 %, n = 64). McGinley 14 behaves like the EMA 27, not like the EMA 14. Over seeds 1 to 5 the McGinley rule is
+positive in four (+0.86 % to +1.66 %, interval above 0 in three) and near 0 in seed 2, where none of the three rules
 shows anything. On `random_walk` all three are inside the noise. One rule on one sample: not a backtest and not
 investment advice.
 
@@ -173,10 +173,10 @@ investment advice.
 - **RSI 14 above 50 as a confirmation**: the balance of recent gains and losses; on a trending random walk it repeats
   the trigger's information, so expect little.
 
-With seed 1 on `reversal` (horizon 10): close above SMA 200 +1.48 % (−0.05 % to +3.01 %, n = 36); filter and
-trigger together +2.08 % (+0.60 % to +3.57 %, n = 31); adding RSI 14 above 50 gives +1.96 % (n = 29), no gain. The
-pair is positive for seeds 1 to 5 (+1.20 % to +2.43 %, interval above 0 in three). On `random_walk` it has no edge
-(seed 1: +0.73 %, −0.97 % to +2.43 %, n = 28). One sample, no costs; not investment advice.
+With seed 1 on `reversal` (horizon 10): close above SMA 200 +1.49 % (−0.05 % to +3.06 %, n = 36); filter and
+trigger together +2.11 % (+0.60 % to +3.63 %, n = 31); adding RSI 14 above 50 gives +1.98 % (n = 29), no gain. The
+pair is positive for seeds 1 to 5 (+1.20 % to +2.46 %, interval above 0 in three). On `random_walk` it has no edge
+(seed 1: +0.73 %, −0.97 % to +2.46 %, n = 28). One sample, no costs; not investment advice.
 
 ```lab
 {"kind": "combo", "scenario": "reversal", "horizon": 10, "on": [0, 1],

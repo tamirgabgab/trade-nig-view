@@ -214,7 +214,7 @@ no reason for it to differ from any bar's. What changes is the spread of what fo
  "horizon": 10, "scenario": "volatility_regime"}
 ```
 
-With seed 1, ATR 14 above 2: −1.24 % ([95 % interval](glossary:confidence-interval) −6.03 % to +3.55 %, n = 23). For seeds 1–5 every counted signal
+With seed 1, ATR 14 above 2: −1.23 % ([95 % interval](glossary:confidence-interval) −5.85 % to +3.62 %, n = 23). For seeds 1–5 every counted signal
 falls in the wild half, every interval contains zero, and the standard deviation of the 10-bar returns after the
 signal is 7.1 %–11.7 % against 6.3 %–7.6 % after any bar: the histogram is wider, the mean is not shifted.
 
@@ -245,9 +245,9 @@ rising or falling over 20 bars (switch rule 2 off and rule 3 on to compare):
  ]}
 ```
 
-With seed 1: the band cross alone +1.87 % (+0.20 % to +3.54 %, n = 16); with a rising ATR +1.49 % (−0.79 % to
-+3.78 %, n = 10); with a falling ATR +2.73 % (+0.11 % to +5.35 %, n = 6). For seeds 1–5 both halves stay positive
-(rising +1.29 % to +3.15 %, falling +2.03 % to +3.43 %); the falling half is higher on four of the five, but with
+With seed 1: the band cross alone +1.89 % (+0.20 % to +3.61 %, n = 16); with a rising ATR +1.50 % (−0.79 % to
++3.85 %, n = 10); with a falling ATR +2.77 % (+0.11 % to +5.49 %, n = 6). For seeds 1–5 both halves stay positive
+(rising +1.30 % to +3.20 %, falling +2.05 % to +3.49 %); the falling half is higher on four of the five, but with
 6 to 16 episodes and overlapping intervals that is not evidence. "ATR rising" alone has no edge on `range`,
 `random_walk` or `volatility_regime` (seeds 1–5, every interval containing zero; on `reversal` one seed of five
 clears zero). That is the expected null: in these scenarios volatility and direction are independent, so a volatility

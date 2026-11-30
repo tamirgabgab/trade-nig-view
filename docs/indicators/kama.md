@@ -132,12 +132,12 @@ into a short EMA, and "close above" becomes a weak trend test (trend-detection r
 page). On a random walk neither reading has an edge: there is no mean to return to, and the increments after bar $t$
 are independent of the past.
 
-The lab, seed 1, 1000 bars, [horizon](glossary:horizon) 10, `range`: close above KAMA −0.61 % ([95 % interval](glossary:confidence-interval) −1.49 % to +0.26 %,
-n = 71), close above EMA 10 −0.31 % (−1.19 % to +0.57 %, n = 74), close above SMA 200 −1.30 % (−2.35 % to −0.25 %,
-n = 51). Over seeds 1 to 5 the KAMA rule is negative every time (−0.47 % to −1.05 %, interval below 0 in two seeds),
+The lab, seed 1, 1000 bars, [horizon](glossary:horizon) 10, `range`: close above KAMA −0.61 % ([95 % interval](glossary:confidence-interval) −1.48 % to +0.26 %,
+n = 71), close above EMA 10 −0.31 % (−1.18 % to +0.58 %, n = 74), close above SMA 200 −1.29 % (−2.33 % to −0.25 %,
+n = 51). Over seeds 1 to 5 the KAMA rule is negative every time (−0.47 % to −1.04 %, interval below 0 in two seeds),
 the EMA 10 rule is always smaller in size (−0.31 % to −0.41 %) and never outside the noise, and the SMA 200 rule is below 0
 with its interval in all five. Switch the scenario to `reversal` and the KAMA rule turns positive (+0.86 %, −0.25 %
-to +1.96 %, n = 62 with seed 1). One rule on one sample: not a backtest and not investment advice.
+to +1.98 %, n = 62 with seed 1). One rule on one sample: not a backtest and not investment advice.
 
 ```lab
 {"kind": "combo", "scenario": "range", "horizon": 10, "on": [0],
@@ -157,12 +157,12 @@ to +1.96 %, n = 62 with seed 1). One rule on one sample: not a backtest and not 
 - **RSI 14 above 50 as a confirmation**: recent gains outweigh losses; on a trending random walk it repeats the
   trigger's information.
 
-With seed 1 on `reversal` (horizon 10): close above SMA 200 +1.48 % (−0.05 % to +3.01 %, n = 36), close above KAMA
-+0.86 % (−0.25 % to +1.96 %, n = 62); filter and trigger together +2.11 % (+0.52 % to +3.70 %, n = 28); adding RSI
-gives +2.00 % (n = 28). The pair is positive for seeds 1 to 5 (+1.36 % to +2.11 %, interval above 0 in three). Now
-switch the scenario to `range`: the same pair has −1.27 % (−2.37 % to −0.17 %, n = 45), negative for all five
+With seed 1 on `reversal` (horizon 10): close above SMA 200 +1.49 % (−0.05 % to +3.06 %, n = 36), close above KAMA
++0.86 % (−0.25 % to +1.98 %, n = 62); filter and trigger together +2.13 % (+0.52 % to +3.77 %, n = 28); adding RSI
+gives +2.02 % (n = 28). The pair is positive for seeds 1 to 5 (+1.37 % to +2.13 %, interval above 0 in three). Now
+switch the scenario to `range`: the same pair has −1.27 % (−2.35 % to −0.17 %, n = 45), negative for all five
 seeds. A trend system is only as good as the regime it runs in; KAMA's flatness is the warning sign. On `random_walk`
-the pair shows nothing (seed 1: +0.88 %, −0.90 % to +2.66 %, n = 25). One sample, no costs; not investment advice.
+the pair shows nothing (seed 1: +0.89 %, −0.89 % to +2.70 %, n = 25). One sample, no costs; not investment advice.
 
 ```lab
 {"kind": "combo", "scenario": "reversal", "horizon": 10, "on": [0, 1],
