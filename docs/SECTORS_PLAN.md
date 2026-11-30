@@ -1,13 +1,17 @@
 # Phase E — Equities by sector, and more of Alpaca's market data (plan)
 
 - Status: **in progress**: E0 done and approved by the user on 2026-11-30 (ADR 0064); next is E1. Asked for by the user on 2026-11-30, after Phase A.
-- Rounds: E0 → E1 → E2 → E3 → E4. Sizes: E0 S, E1 M, E2 M, E3 M, E4 M. One round per session.
+- Rounds: E0 to E4 (sectors), then E5 to E11 (more of Alpaca's market data); sizes and models in the table under
+  [Rounds](#rounds). One round per session. E1 to E4 run in order; E5 to E11 in any order the user picks, except
+  E6, which needs E1's backfill.
 
 ## Goal
 
 More symbols to learn from and research: the eleven S&P sectors, their leading stocks and the leading Tel Aviv
-shares, with the data and the research views to compare them. Today the universe holds ten large technology stocks
-and four broad ETFs.
+shares, with the data and the research views to compare them. Before E0 the universe held ten large technology
+stocks and four broad ETFs; since E0 it holds 97 symbols. Rounds E5 to E11 add more kinds of market data from
+Alpaca (crypto, realized volatility, auctions, halts, news, order flow, implied volatility), so forecasts and
+backtests rest on more than daily bars.
 
 ## The user's answers (2026-11-30)
 
@@ -64,7 +68,7 @@ context again. Prices and the effort notes are as in [REVIEW3_PLAN.md](REVIEW3_P
   every round's cleanup pipeline whatever the model.
 - **Not used:** Haiku 5.5: too much of each round is design, not typing.
 
-### E0 — The sector universe (S)
+### E0 — The sector universe (S) — done, approved 2026-11-30 (ADR 0064)
 - `sector` (one of the 11 GICS sectors, or none) and `industry` on `SymbolInfo`; the symbols above in
   `config/universe.toml`; the existing ten stocks get their sectors.
 - A "Sectors" watchlist with one section per sector (the user's own watchlists are left alone); the search and the
