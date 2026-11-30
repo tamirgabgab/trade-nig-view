@@ -71,9 +71,7 @@ def test_what_is_not_a_scenario_is_refused(client: TestClient) -> None:
 
 
 def put_nested(client: TestClient, depth: int) -> httpx2.Response:
-    state = "{}"
-    for _ in range(depth):
-        state = '{"x": ' + state + "}"
+    state = '{"x": ' * depth + "{}" + "}" * depth
     body = '{"revision": 0, "state": ' + state + "}"
     return client.put(f"{URL}/Deep", content=body, headers={"content-type": "application/json"})
 

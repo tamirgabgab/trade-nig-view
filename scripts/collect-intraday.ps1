@@ -31,6 +31,7 @@ try {
     # With 'Stop', PowerShell 5.1 makes a native command's redirected stderr a terminating error:
     # 'Continue' keeps those lines in the log, where a scheduled run's errors can be read.
     $ErrorActionPreference = 'Continue'
+    $env:PYTHONUTF8 = '1'  # Python writes a pipe in the ANSI code page otherwise
     # 'python -m', never the uv launcher .exe (blocked by Smart App Control).
     uv run python -m app.data.collect @collect 2>&1 | ForEach-Object {
         $line = "$_"

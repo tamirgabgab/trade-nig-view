@@ -123,15 +123,12 @@ export function LearnPage({
     };
     mark();
     // KaTeX's fonts load after this first pass and widen a formula, not the article (V7-7).
-    let live = true;
     const fonts = document.fonts as FontFaceSet | undefined; // jsdom has none
-    void fonts?.ready.then(() => {
-      if (live) mark();
-    });
+    fonts?.addEventListener('loadingdone', mark);
     const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(mark);
     resize?.observe(root);
     return () => {
-      live = false;
+      fonts?.removeEventListener('loadingdone', mark);
       resize?.disconnect();
     };
   }, [loaded, slug]);

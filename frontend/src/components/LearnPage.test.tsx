@@ -33,11 +33,8 @@ it('marks a formula again once the fonts load and widen it (V7-7)', async () => 
   stubApi({
     '/api/learn/wide': () => jsonResponse({ slug: 'wide', markdown: '# Wide\n\n$$\na = b\n$$\n' }),
   });
-  let loaded = (): void => undefined;
-  const ready = new Promise<void>((resolve) => {
-    loaded = resolve;
-  });
-  Object.defineProperty(document, 'fonts', { value: { ready }, configurable: true });
+  const fonts = new EventTarget(); // jsdom has no FontFaceSet
+  Object.defineProperty(document, 'fonts', { value: fonts, configurable: true });
   // The formula fits until KaTeX's fonts load; the article keeps its size (no resize).
   let wide = false;
   vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(() => (wide ? 900 : 0));
@@ -48,7 +45,7 @@ it('marks a formula again once the fonts load and widen it (V7-7)', async () => 
     const formula = document.querySelector<HTMLElement>('.katex-display');
     expect(formula).not.toHaveAttribute('tabindex');
     wide = true;
-    loaded();
+    fonts.dispatchEvent(new Event('loadingdone'));
     await waitFor(() => {
       expect(formula).toHaveAttribute('tabindex', '0');
     });
