@@ -9,6 +9,7 @@ from typing import Annotated, Any, cast
 
 import pytest
 from fastapi.testclient import TestClient
+from hypothesis import settings as hypothesis_settings
 from pydantic import Field
 from pydantic_settings import NoDecode, SettingsConfigDict
 
@@ -16,6 +17,10 @@ from app.config import Settings
 from app.main import create_app
 
 FIXTURES_DIR = Path(__file__).parent / "fixtures"
+
+# No per-example deadline for any property test: a slow Windows runner is not a bug (V7-4).
+hypothesis_settings.register_profile("chartlab", deadline=None)
+hypothesis_settings.load_profile("chartlab")
 
 # Loopback must stay allowed: on Windows, asyncio builds its self-pipe with socket.socketpair(),
 # which connects to 127.0.0.1 internally.

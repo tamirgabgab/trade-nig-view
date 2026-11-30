@@ -148,7 +148,7 @@ def test_the_bootstrap_of_a_long_window_works_in_chunks() -> None:
         peak = tracemalloc.get_traced_memory()[1]
     finally:
         tracemalloc.stop()
-    assert peak < 64e6
+    assert peak < 100e6  # 58.6 MB on Linux, 66.9 MB on Windows (V7-1); 336 MB unchunked
     signs = np.random.default_rng(0).choice((-1.0, 1.0), size=(rg.BOOTSTRAPS, len(r)))
     _, z = rg.variance_ratio.vr_stats(signs * (r - r.mean()))
     hits = np.sum(np.nanmax(np.abs(z), axis=1) >= 2.0)
