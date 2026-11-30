@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { ConfirmDialog } from '../components/ConfirmDialog.tsx';
 import panel from '../components/IndicatorSettingsPanel.module.css';
 import { NO_TAX, savedKey, savedName } from '../store/plannerHomeStore.ts';
 import styles from './Planner.module.css';
@@ -32,6 +33,7 @@ export function PlannerPreset({
   onDelete,
 }: PlannerPresetProps) {
   const [name, setName] = useState('');
+  const [asking, setAsking] = useState(false);
   const own = savedName(preset);
   const note = builtIn.find((p) => p.id === preset)?.note;
   // A table of an older version, or a saved one that was lost: the first one stands in for it
@@ -103,11 +105,25 @@ export function PlannerPreset({
             type="button"
             className={panel.secondary}
             onClick={() => {
-              onDelete(own);
+              setAsking(true);
             }}
           >
             Delete it
           </button>
+        )}
+        {asking && own !== null && (
+          <ConfirmDialog
+            title={`Delete ${label.toLowerCase()} table`}
+            message={`“${own}” is deleted from the saved tables for good.`}
+            confirmLabel="Delete table"
+            onConfirm={() => {
+              setAsking(false);
+              onDelete(own);
+            }}
+            onCancel={() => {
+              setAsking(false);
+            }}
+          />
         )}
       </div>
     </>
