@@ -19,7 +19,8 @@ export const MarketStatus = memo(function MarketStatus({
     <span
       className={[styles.status, open ? styles.open : ''].join(' ')}
       title={`${label}. ${MARKET_STATUS_NOTE}`}
-      aria-label={label}
+      // With its label shown the text speaks for it; the dot alone is an image with a name.
+      {...(compact ? { role: 'img', 'aria-label': label } : {})}
     >
       <span className={styles.dot} aria-hidden="true" />
       {!compact && label}

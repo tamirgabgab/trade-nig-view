@@ -24,7 +24,7 @@ describe('SymbolCard', () => {
     expect(card).toHaveTextContent('-6.65 (-1.90%)');
     expect(card).toHaveTextContent("Day's range340.10350.20");
     expect(card).toHaveTextContent('52-week range250.00360.00');
-    expect(within(card).getByLabelText(/^Market (open|closed)$/)).toBeInTheDocument();
+    expect(within(card).getByText(/^Market (open|closed)$/)).toBeInTheDocument();
   });
 
   it('collapses to its header', async () => {
