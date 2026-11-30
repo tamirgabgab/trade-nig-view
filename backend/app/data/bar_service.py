@@ -468,17 +468,15 @@ class BarService:
         newest = max(open_, min(close, int(now) - SIP_DELAY_S) - SECONDS_WINDOW_S)
         since = int(cached.time[-1]) + 1 if not behind and len(cached) else newest
         breaker = self._breakers[source.id]
+        paused = not breaker.allow()
         try:
-            if not breaker.allow():  # a skipped call is no new failure (it would re-open it)
+            if paused:
                 raise ProviderError("paused after repeated failures")
-            try:
-                fetched = source.fetch_seconds(info, since, close)
-            except ProviderError:
-                breaker.record_failure()
-                raise
-            frame, _ = validate_bars(fetched, symbol=info.symbol)
+            frame, _ = validate_bars(source.fetch_seconds(info, since, close), symbol=info.symbol)
             breaker.record_success()
         except ProviderError as exc:
+            if not paused:  # a skipped call is no new failure (it would re-open the breaker)
+                breaker.record_failure()
             if coverage is None:
                 raise DataUnavailableError(f"No 1s data for {info.symbol}: {exc}") from exc
             return self._stale_seconds(info, coverage, str(exc))
