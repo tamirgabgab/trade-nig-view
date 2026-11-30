@@ -138,8 +138,6 @@ export interface BacktestQuery {
   cursor?: string | number;
 }
 
-/** Runs once per distinct query (null: not asked yet); `keep`: the last result shows meanwhile
- * (a replay's steps). */
 export const backtestKey = (query: BacktestQuery | null) => ['backtest', query];
 
 /**
@@ -150,6 +148,8 @@ export function retryFailed(client: QueryClient, queryKey: QueryKey): void {
   void client.resetQueries({ queryKey, exact: true, predicate: (q) => q.state.status === 'error' });
 }
 
+/** Runs once per distinct query (null: not asked yet); `keep`: the last result shows meanwhile
+ * (a replay's steps). */
 export function useBacktest(query: BacktestQuery | null, keep = false) {
   return useQuery({
     queryKey: backtestKey(query),
