@@ -1924,6 +1924,8 @@ export interface components {
             equity: number[];
             /** Buy And Hold Equity */
             buy_and_hold_equity: number[];
+            /** @description The measured spread the fills paid; null: none (off, daily bars, or the symbol's table is not sampled yet: it is queued) */
+            spread?: components["schemas"]["SpreadApplied"] | null;
         };
         /** BacktestSettings */
         BacktestSettings: {
@@ -1969,6 +1971,13 @@ export interface components {
              * @default 0
              */
             borrow_pct: number;
+            /**
+             * Spread
+             * @description The measured bid-ask spread (A4b): each fill on an intraday bar pays half of the symbol's spread at its time of day, scaled to its year, once the symbol's table is sampled (`/spread/profile`). quoted: the bid-ask gap; paid: what trades paid against the mid. Until the table is ready, and on daily bars, none is paid
+             * @default off
+             * @enum {string}
+             */
+            spread: "off" | "quoted" | "paid";
             /**
              * Decide After
              * @description Ended reversal windows, and closed trades on each side for a conflict, before the past decides
@@ -7139,6 +7148,28 @@ export interface components {
             p50: number;
             /** P95 */
             p95: number;
+        };
+        /**
+         * SpreadApplied
+         * @description The measured spread a run's fills paid.
+         */
+        SpreadApplied: {
+            /**
+             * Column
+             * @enum {string}
+             */
+            column: "quoted" | "paid";
+            /**
+             * Sessions
+             * @description Recent sessions behind the table's shape of the day
+             */
+            sessions: number;
+            /**
+             * As Of
+             * Format: date
+             * @description The newest of them
+             */
+            as_of: string;
         };
         /** SpreadBar */
         SpreadBar: {

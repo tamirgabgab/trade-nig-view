@@ -29,7 +29,7 @@ import time
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import date, timedelta
-from typing import Protocol
+from typing import Literal, Protocol
 
 import numpy as np
 
@@ -37,6 +37,7 @@ from app.data.cache.spread_cache import SpreadCache, SpreadMark
 from app.data.providers.alpaca import HISTORY_START, SIP_DELAY_S
 from app.data.quotes import SpreadSample
 from app.data.trading_calendar import nyse_hours
+from app.models.bars import SECONDS_PER_DAY, FloatArray, IntArray
 from app.models.symbols import SymbolInfo
 
 logger = logging.getLogger(__name__)
@@ -190,6 +191,80 @@ def table(
     )
 
 
+Column = Literal["quoted", "paid"]
+MIN_SESSIONS = 5
+"""Recent sessions a slot needs before the backtester charges from the table."""
+
+
+@dataclass(frozen=True, slots=True)
+class SpreadCurve:
+    """The spread a fill pays, by its time of day and its year (A4b, ADR 0061).
+
+    At an instant :math:`\\tau` of year :math:`Y`, inside a regular session,
+
+    .. math:: s(\\tau) = b(\\mathrm{slot}(\\tau)) \\cdot \\frac{m_Y}{m_{recent}} \\quad \\text{bps},
+
+    where :math:`b` is the recent sessions' median at each mark, linear between marks (the slot of
+    an instant as a mark's: its distance from the open, or to the close in the last half hour),
+    :math:`m_Y` the median of every sample of year :math:`Y` and :math:`m_{recent}` that of the
+    recent sessions :math:`b` came from. A year without samples takes the nearest year's. A fill
+    pays half of it, against the order: :meth:`half` is :math:`s / 2 \\cdot 10^{-4}` of the price,
+    and 0 outside the regular sessions.
+    """
+
+    column: Column
+    slots: FloatArray
+    bps: FloatArray
+    years: IntArray
+    ratio: FloatArray
+    sessions: int  # recent sessions behind the slots
+    as_of: int  # the newest of them, a UTC day number
+
+    def half(self, at: IntArray) -> FloatArray:
+        """Half the spread at each instant ``at`` (UTC s), a fraction of the price. The close
+        itself is the session's last instant."""
+        _, opens, closes = nyse_hours()
+        i = np.clip(np.searchsorted(opens, at, side="right") - 1, 0, None)
+        to_close = closes[i] - at
+        inside = (at >= opens[i]) & (to_close >= 0)
+        slot = np.where(to_close <= EDGE_S, FULL_DAY_S - to_close, at - opens[i])
+        year = (at // SECONDS_PER_DAY).astype("datetime64[D]").astype("datetime64[Y]")
+        nearest = np.abs(year.astype(np.int64)[:, None] + 1970 - self.years[None, :]).argmin(axis=1)
+        bps = np.interp(slot, self.slots, self.bps) * self.ratio[nearest]
+        return np.where(inside, bps / 2e4, 0.0)
+
+
+def spread_curve(marks: list[SpreadMark], recent: set[int], column: Column) -> SpreadCurve | None:
+    """The curve of ``column`` from a symbol's samples, or None until every mark of a full day has
+    a value on ``MIN_SESSIONS`` of the ``recent`` days."""
+
+    def values(ms: Iterable[SpreadMark]) -> list[float]:
+        each = (m.quoted_bps if column == "quoted" else m.paid_bps for m in ms)
+        return [v for v in each if v is not None]
+
+    mine = [m for m in marks if m.span == SPAN_S]
+    new = [m for m in mine if m.day in recent]
+    by_slot = {
+        slot: values(m for m in new if m.slot == slot) for slot, _ in session_marks(0, FULL_DAY_S)
+    }
+    if not new or min(len(v) for v in by_slot.values()) < MIN_SESSIONS:
+        return None
+    overall = float(np.median(values(new)))
+    by_year: dict[int, list[float]] = {}
+    for m in mine:
+        by_year.setdefault((_EPOCH + timedelta(days=m.day)).year, []).extend(values([m]))
+    sampled = {y: float(np.median(v)) for y, v in sorted(by_year.items()) if v}
+    return SpreadCurve(
+        column=column,
+        slots=np.array(sorted(by_slot), dtype=np.float64),
+        bps=np.array([np.median(by_slot[s]) for s in sorted(by_slot)]),
+        years=np.array(list(sampled), dtype=np.int64),
+        ratio=np.array(list(sampled.values())) / overall,
+        sessions=len({m.day for m in new}),
+        as_of=max(m.day for m in new),
+    )
+
+
 class SpreadProfiles:
     """The worker filling the table: one symbol at a time, the latest request first."""
 
@@ -237,6 +312,9 @@ class SpreadProfiles:
 
     def progress(self, symbol: str) -> tuple[int, int]:
         return progress(self._cache, symbol, self._clock())
+
+    def curve(self, symbol: str, column: Column) -> SpreadCurve | None:
+        return spread_curve(self._cache.marks(symbol), recent_days(self._clock()), column)
 
     def table(self, symbol: str) -> tuple[list[tuple[int, Cell]], list[tuple[int, Cell]]]:
         return table(self._cache.marks(symbol), recent_days(self._clock()))

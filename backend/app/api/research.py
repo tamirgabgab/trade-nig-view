@@ -27,6 +27,7 @@ from app.api.deps import (
     get_claude,
     get_python_strategies,
     get_research,
+    get_spread_profiles,
     get_trials,
 )
 from app.api.strategies import (
@@ -46,6 +47,7 @@ from app.backtest.sizing import har_volatility
 from app.backtest.strategy import Strategy
 from app.data.bar_service import BarService
 from app.data.resample import resample
+from app.data.spread_profile import SpreadProfiles
 from app.data.synthetic_shuffle import shuffled
 from app.errors import ChartLabError, DataUnavailableError
 from app.models.bars import Interval, ts_to_iso_dates
@@ -202,6 +204,7 @@ def _luck(
 def run_research(
     body: ResearchRequest,
     service: Annotated[BarService, Depends(get_bar_service)],
+    profiles: Annotated[SpreadProfiles, Depends(get_spread_profiles)],
     files: Annotated[PythonStrategies, Depends(get_python_strategies)],
     trials: Annotated[DocumentStore, Depends(get_trials)],
 ) -> rs.ResearchResult:
@@ -209,7 +212,7 @@ def run_research(
     ev = evaluate(body, service, files)
     frame, strategy = ev.bars.frame, body.strategy
     start = start_of(frame, ev.interval, body.start)
-    settings = engine_settings(body.settings, ev.profile)
+    settings = engine_settings(body.settings, ev.profile, profiles)
     main = _runner(ev, start)(ev.signals, strategy, settings)
     info = ev.bars.symbol
     tr.record_run(

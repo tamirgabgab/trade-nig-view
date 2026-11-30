@@ -4,13 +4,16 @@ from __future__ import annotations
 
 import bisect
 from datetime import UTC, date, datetime
-from typing import Any
+from typing import Any, cast
 from zoneinfo import ZoneInfo
 
 import numpy as np
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from app.data.spread_profile import SpreadCurve
+from app.models.symbols import SymbolInfo
 from tests.api.test_strategies import SMA_CROSS
 
 EXAMPLE_NAME = "Example: MA 20/50 cross with the weekly trend"
@@ -199,3 +202,83 @@ def test_monday_open_to_wednesday_close(api: TestClient) -> None:
         assert out.isoweekday() == 3
         assert t["entry_price"] == pytest.approx(by_day[t["entry_time"]]["open"])
         assert t["exit_price"] == pytest.approx(by_day[t["exit_time"]]["close"])
+
+
+# ---------------------------------------------------------------- the measured spread (A4b)
+
+
+class Tables:
+    """The symbols' sampled spread tables, as ``SpreadProfiles`` gives them: 20 bps all day for
+    the ``ready`` symbols, nothing yet for the others."""
+
+    def __init__(self, *ready: str) -> None:
+        self.ready, self.asked = ready, list[str]()
+
+    def request(self, info: SymbolInfo) -> None:
+        self.asked.append(info.symbol)
+
+    def stop(self) -> None:  # the app stops its tables when it closes
+        pass
+
+    def curve(self, symbol: str, column: str) -> SpreadCurve | None:
+        if symbol not in self.ready:
+            return None
+        day = (date(2026, 11, 20) - date(1970, 1, 1)).days
+        flat = np.array([20.0, 20.0])
+        return SpreadCurve(
+            column,  # pyright: ignore[reportArgumentType]
+            np.array([0.0, 23_400.0]),
+            flat,
+            np.array([2026]),
+            np.array([1.0]),
+            sessions=20,
+            as_of=day,
+        )
+
+
+def _day_run(api: TestClient, tables: Tables | None, spread: str, profile: str = "day") -> Any:
+    """SMA_CROSS as a Day strategy (5m bars), or on another profile's bars."""
+    if tables is not None:
+        cast("FastAPI", api.app).state.spread_profiles = tables
+    strategy = SMA_CROSS | {"profile": profile}
+    response = _run(api, strategy, settings={"cost_pct": 0, "spread": spread})
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def test_each_intraday_fill_pays_half_the_measured_spread(api: TestClient) -> None:
+    tables = Tables("AAPL")
+    free = _day_run(api, tables, "off")
+    paid = _day_run(api, tables, "quoted")
+    assert free["spread"] is None
+    assert paid["spread"] == {"column": "quoted", "sessions": 20, "as_of": "2026-11-20"}
+    assert tables.asked == ["AAPL"]  # queued to be sampled further, once for the request
+    assert len(paid["trades"]) == len(free["trades"]) > 3
+    for was, now in zip(free["trades"], paid["trades"], strict=True):
+        way = 1 if now["side"] == "long" else -1  # 20 bps: 10 bps against each fill
+        assert now["entry_price"] == pytest.approx(was["entry_price"] * (1 + way * 0.001))
+        assert now["exit_price"] == pytest.approx(was["exit_price"] * (1 - way * 0.001))
+    assert paid["strategy"]["net_profit"] < free["strategy"]["net_profit"]
+    assert paid["buy_and_hold"]["net_profit"] < free["buy_and_hold"]["net_profit"]  # it pays too
+    assert _day_run(api, tables, "paid")["spread"]["column"] == "paid"
+
+
+def test_no_spread_is_paid_without_a_table_or_on_daily_bars(api: TestClient) -> None:
+    free = _day_run(api, Tables(), "off")
+    waiting = _day_run(api, tables := Tables(), "quoted")  # asked for, not sampled yet
+    assert tables.asked == ["AAPL"]
+    assert waiting["spread"] is None
+    assert waiting["strategy"] == free["strategy"]
+
+    daily = _day_run(api, tables := Tables("AAPL"), "quoted", profile="position")
+    assert daily["interval"] == "1D"
+    assert daily["spread"] is None  # a daily bar's fills are the auctions
+    assert tables.asked == []
+    assert daily["strategy"] == _day_run(api, tables, "off", profile="position")["strategy"]
+
+
+def test_a_symbol_whose_quotes_are_not_sampled_runs_without_the_spread(api: TestClient) -> None:
+    # The app's own tables, offline: there are no quotes to sample, and the run goes on.
+    body = _day_run(api, None, "quoted")
+    assert body["spread"] is None
+    assert body["strategy"] == _day_run(api, None, "off")["strategy"]

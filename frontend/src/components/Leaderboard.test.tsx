@@ -36,6 +36,7 @@ const DEFAULTS: Board['defaults'] = {
     slippage_bps: 1,
     slippage_range_pct: 0,
     borrow_pct: 1,
+    spread: 'off',
     decide_after: 5,
     reversal_window: null,
   },

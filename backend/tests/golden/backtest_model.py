@@ -88,10 +88,22 @@ def golden_run(  # noqa: PLR0912, PLR0915 - a model is one long, plain loop
     )
     counts["unsized"] = 0
 
-    def slipped(t: int, buy: int, price: float) -> float:
-        """The price a buy (1) or a sale (-1) fills at: worse by the slippage."""
+    def slipped(t: int, buy: int, price: float, where: str) -> float:
+        """The price a buy (1) or a sale (-1) fills at: worse by the slippage, and by half the
+        measured bid-ask spread of ``where`` in bar ``t`` the fill is: its ``open``, its ``close``,
+        or ``inside`` it (a level: the wider of the two ends, since the moment is not known)."""
         spread = highs[t - 1] - lows[t - 1] if t >= 1 else 0.0
-        price = price * (1 + buy * settings.slippage) + buy * settings.slippage_range * spread
+        half = 0.0
+        if market.half_spread is not None:
+            at_open, at_close = market.half_spread[0][t], market.half_spread[1][t]
+            if where == "open":
+                half = at_open
+            elif where == "close":
+                half = at_close
+            else:
+                half = at_open if at_open > at_close else at_close
+        price = price + buy * price * settings.slippage + buy * price * half
+        price = price + buy * settings.slippage_range * spread
         return price if price > 0 else 0.0  # a sale never fills below zero
 
     def commission(units: float, value: float) -> float:
@@ -101,12 +113,13 @@ def golden_run(  # noqa: PLR0912, PLR0915 - a model is one long, plain loop
     done = 0
     ruined = False
 
-    def finish(t: int, price: float, why: str, count_bar: bool) -> None:
+    def finish(t: int, price: float, why: str, count_bar: bool, where: str = "") -> None:
         p = st["pos"]
         if count_bar:
             p["lo"] = min(p["lo"], lows[t])
             p["hi"] = max(p["hi"], highs[t])
-        price = slipped(t, -p["side"], price)  # closing a long sells, a short buys
+        where = where or ("close" if count_bar else "open")
+        price = slipped(t, -p["side"], price, where)  # closing a long sells, a short buys
         value = p["units"] * price
         if p["side"] == 1:
             st["cash"] = st["cash"] + value - commission(p["units"], value)
@@ -139,7 +152,7 @@ def golden_run(  # noqa: PLR0912, PLR0915 - a model is one long, plain loop
 
     def enter(t: int, side: int, price: float, at_close: bool = False) -> None:  # noqa: PLR0912
         before = st["cash"]
-        price = slipped(t, side, price)
+        price = slipped(t, side, price, "close" if at_close else "open")
         atr = market.atr[t - 1] if t >= 1 else math.nan
         ds = _level_distance(exits.stop, price, atr)
         if stops is not None and stops[t] > 0:  # this entry's own stop
@@ -251,25 +264,25 @@ def golden_run(  # noqa: PLR0912, PLR0915 - a model is one long, plain loop
                 stop = max(cands) if cands else None
                 why = "trailing" if stop is not None and stop == p["trail"] else "stop"
                 if stop is not None and opens[t] <= stop:
-                    finish(t, opens[t], why, True)
+                    finish(t, opens[t], why, True, "open")
                 elif p["target"] is not None and opens[t] >= p["target"]:
-                    finish(t, opens[t], "target", True)
+                    finish(t, opens[t], "target", True, "open")
                 elif stop is not None and lows[t] <= stop:
-                    finish(t, stop, why, True)
+                    finish(t, stop, why, True, "inside")
                 elif p["target"] is not None and highs[t] >= p["target"]:
-                    finish(t, p["target"], "target", True)
+                    finish(t, p["target"], "target", True, "inside")
             else:
                 cands = [x for x in (p["stop"], p["trail"]) if x is not None]
                 stop = min(cands) if cands else None
                 why = "trailing" if stop is not None and stop == p["trail"] else "stop"
                 if stop is not None and opens[t] >= stop:
-                    finish(t, opens[t], why, True)
+                    finish(t, opens[t], why, True, "open")
                 elif p["target"] is not None and opens[t] <= p["target"]:
-                    finish(t, opens[t], "target", True)
+                    finish(t, opens[t], "target", True, "open")
                 elif stop is not None and highs[t] >= stop:
-                    finish(t, stop, why, True)
+                    finish(t, stop, why, True, "inside")
                 elif p["target"] is not None and lows[t] <= p["target"]:
-                    finish(t, p["target"], "target", True)
+                    finish(t, p["target"], "target", True, "inside")
         else:
             held_now = False
         held.append(held_now)

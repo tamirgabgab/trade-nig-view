@@ -190,4 +190,42 @@ describe('StrategyBacktest', () => {
     await user.click(await screen.findByRole('button', { name: 'Open the results' }));
     expect(useStrategyStore.getState().resultsOpen).toBe(true);
   });
+  it('asks for the measured spread and says what the fills paid of it', async () => {
+    const user = userEvent.setup();
+    const spread = { column: 'quoted', sessions: 20, as_of: '2026-11-27' };
+    let applied: typeof spread | null = spread;
+    stubApi({
+      '/api/strategy-profiles': { body: PROFILES },
+      '/api/backtest': (_url, init) => {
+        posted.push(JSON.parse(init?.body as string));
+        return jsonResponse({ ...BODY, interval: '5m', spread: applied });
+      },
+    });
+    renderWithQuery(<StrategyBacktest strategy={STRATEGY} />);
+    await user.click(screen.getByRole('button', { name: 'Run backtest' }));
+    expect(await screen.findByText(/Each fill also paid half/)).toHaveTextContent(
+      "half the measured quoted bid-ask spread of its time of day, scaled to its year (AAPL's table of 20 sessions to 2026-11-27)",
+    );
+    expect(posted[0]).toMatchObject({ settings: { spread: 'quoted' } }); // a new run's default
+
+    // Asked for, but the symbol's table is not sampled yet: said, not passed over.
+    applied = null;
+    await user.click(screen.getByText('More costs'));
+    await user.selectOptions(screen.getByLabelText('Measured spread'), 'paid');
+    await user.click(screen.getByRole('button', { name: 'Run backtest' }));
+    expect(await screen.findByText(/No measured spread was charged/)).toHaveTextContent(
+      "AAPL's spread table is not sampled yet",
+    );
+    expect(posted[1]).toMatchObject({ settings: { spread: 'paid' } });
+
+    // Off: nothing is said about it.
+    await user.selectOptions(screen.getByLabelText('Measured spread'), 'off');
+    await user.click(screen.getByRole('button', { name: 'Run backtest' }));
+    await waitFor(() => {
+      expect(posted).toHaveLength(3);
+    });
+    await waitFor(() => {
+      expect(screen.queryByText(/measured spread was charged/)).not.toBeInTheDocument();
+    });
+  });
 });

@@ -37,6 +37,7 @@ from app.api.deps import (
     get_claude,
     get_leaderboard,
     get_leaderboard_jobs,
+    get_spread_profiles,
     get_strategies,
     get_trials,
 )
@@ -55,6 +56,7 @@ from app.backtest.profiles import PROFILES, ProfileId
 from app.backtest.research import moved, numbers
 from app.backtest.strategy import RulesStrategy
 from app.data.bar_service import BarService
+from app.data.spread_profile import SpreadProfiles
 from app.errors import ChartLabError, RevisionConflictError
 from app.storage.documents import SCHEMA_VERSION, Document, DocumentStore
 
@@ -538,6 +540,7 @@ def run_job(  # noqa: PLR0915 - one run in order: load, walk each family, deflat
     store: DocumentStore,
     trials: DocumentStore,
     service: BarService,
+    profiles: SpreadProfiles,
 ) -> None:
     """Walk every family of ``profile`` not walked yet, saving each; then the top on the holdout.
     However it ends, every row is deflated by the final count of the profile's trials."""
@@ -565,7 +568,7 @@ def run_job(  # noqa: PLR0915 - one run in order: load, walk each family, deflat
         document["holdout_ts"] = holdout
         prof = PROFILES[profile]
         interval = listings[0].source.interval
-        settings = engine_settings(config.settings, prof)
+        settings = engine_settings(config.settings, prof, profiles)
         first = min(int(x.frame.time[0]) for x in listings)
         count = len(lb.windows(first, holdout, config.in_sample_years, config.out_of_sample_years))
         parts: list[tuple[Family, Side]] = [(f, d) for f in families(store, profile) for d in SIDES]
@@ -604,7 +607,7 @@ def run_job(  # noqa: PLR0915 - one run in order: load, walk each family, deflat
         top = next((r for r in ranked(list(rows.values())) if r.rank == 1), None)
         if top is not None and top.holdout is None:
             rows[f"{top.family}:{top.side}"] = with_holdout(
-                top, listings, profile, config, holdout, store
+                top, listings, profile, config, holdout, store, profiles
             )
         # A family added while it ran (Claude's) is not walked yet: Run resumes with it.
         missing = any(f"{f.id}:{d}" not in rows for f in families(store, profile) for d in SIDES)
@@ -636,6 +639,7 @@ def with_holdout(
     config: LeaderboardConfig,
     holdout: int,
     store: DocumentStore,
+    profiles: SpreadProfiles,
 ) -> RowOut:
     """``row`` with its model's run on the holdout."""
     prof = PROFILES[profile]
@@ -644,7 +648,7 @@ def with_holdout(
         listings,
         prof,
         listings[0].source.interval,
-        engine_settings(config.settings, prof),
+        engine_settings(config.settings, prof, profiles),
         holdout,
     )
     return row.model_copy(update={"holdout": holdout_of(held, lb.day_of(holdout))})
@@ -722,6 +726,7 @@ def start_run(
     jobs: Annotated[Jobs, Depends(get_leaderboard_jobs)],
     trials: Annotated[DocumentStore, Depends(get_trials)],
     service: Annotated[BarService, Depends(get_bar_service)],
+    profiles: Annotated[SpreadProfiles, Depends(get_spread_profiles)],
 ) -> RunOut:
     """Start the profile's run in the background, or resume the last one if it did not finish
     with the same choices (its last day and holdout kept)."""
@@ -743,7 +748,7 @@ def start_run(
         )
         document["status"], document["error"] = "running", None
         write_run(store, profile, revision, document)
-        jobs.start(profile, lambda job: run_job(job, profile, store, trials, service))
+        jobs.start(profile, lambda job: run_job(job, profile, store, trials, service, profiles))
     return _run_out(document, True, (0, 0))
 
 
@@ -767,6 +772,7 @@ def save_model(
     jobs: Annotated[Jobs, Depends(get_leaderboard_jobs)],
     strategies: Annotated[DocumentStore, Depends(get_strategies)],
     service: Annotated[BarService, Depends(get_bar_service)],
+    profiles: Annotated[SpreadProfiles, Depends(get_spread_profiles)],
 ) -> SaveOut:
     """Run the row's model on the holdout (if not yet), then save it as "<Profile> — vN"."""
     if jobs.running() is not None:
@@ -783,7 +789,7 @@ def save_model(
         if not listings:
             raise LeaderboardError("No symbol could be loaded for the holdout")
         holdout = int(cast("int", document["holdout_ts"]))
-        row = with_holdout(row, listings, profile, config, holdout, store)
+        row = with_holdout(row, listings, profile, config, holdout, store, profiles)
         rows[f"{row.family}:{row.side}"] = row
         document["rows"] = {k: r.model_dump(mode="json") for k, r in rows.items()}
         write_run(store, profile, revision, document)  # a Run meanwhile: 409, nothing saved

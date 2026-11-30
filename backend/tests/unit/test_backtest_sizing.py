@@ -107,6 +107,30 @@ def test_commission_slippage_and_borrow_by_hand() -> None:
     assert t.ret == pytest.approx(t.pnl / (100 * sell))
 
 
+def test_a_fill_pays_half_the_measured_spread_of_its_instant_by_hand() -> None:
+    # Half the spread at each bar's open and at its close, a fraction of the price (A4b).
+    bars = [flat(100), flat(100), (100, 101, 94, 95), flat(95), flat(95)]
+    at_open = np.array([0.0, 0.0010, 0.0020, 0.0030, 0.0040])
+    at_close = np.array([0.0, 0.0005, 0.0050, 0.0015, 0.0002])
+    m = replace(market(bars), half_spread=(at_open, at_close))
+    units = Sizing(kind="units", value=100)
+
+    # In at the open of bar 1, out at the open of bar 3: each fill pays its bar's opening spread.
+    r = run(m, signals(5, long_entry=[0], long_exit=[2]), Exits(), 10, NO_COST, sizing=units)
+    (t,) = r.trades
+    assert (t.entry_price, t.exit_price) == (pytest.approx(100.10), pytest.approx(95 * 0.997))
+
+    # A stop hit inside bar 2 pays the wider of the bar's two ends (0.5 % here), on its level.
+    stop = Exits(stop=Level(kind="percent", value=5))
+    (t,) = run(m, signals(5, long_entry=[0]), stop, 10, NO_COST, sizing=units).trades
+    level = 100.10 * 0.95
+    assert (t.reason, t.exit_price) == ("stop", pytest.approx(level * (1 - 0.0050)))
+
+    # Still held at the last close: the closing spread of the last bar.
+    (t,) = run(m, signals(5, long_entry=[2]), Exits(), 10, NO_COST, sizing=units).trades
+    assert (t.entry_price, t.exit_price) == (pytest.approx(95 * 1.003), pytest.approx(95 * 0.9998))
+
+
 def test_the_sizing_is_checked_with_the_strategy() -> None:
     rules = {
         "profile": "position",
@@ -133,9 +157,10 @@ def test_the_sizing_is_checked_with_the_strategy() -> None:
         ]
     ),
     sizing=st.sampled_from([Sizing(), Sizing(kind="units", value=50)]),
+    measured=st.booleans(),
 )
 def test_a_higher_cost_never_raises_the_net_profit(
-    seed: int, sig_seed: int, scale: float, base: Settings, sizing: Sizing
+    seed: int, sig_seed: int, scale: float, base: Settings, sizing: Sizing, measured: bool
 ) -> None:
     """Every cost times ``scale`` > 1, with no level that the fill price moves and no decision
     learned from the costs (``decide_after`` beyond reach): the final equity never rises."""
@@ -162,8 +187,13 @@ def test_a_higher_cost_never_raises_the_net_profit(
         slippage_range=base.slippage_range * scale,
         borrow=base.borrow * scale,
     )
+    dear = m
+    if measured:  # a measured spread too, and a wider one
+        halves = rng.uniform(0, 0.002, 150), rng.uniform(0, 0.002, 150)
+        m = replace(m, half_spread=halves)
+        dear = replace(m, half_spread=(halves[0] * scale, halves[1] * scale))
     low = run(m, sig, Exits(), 10, base, sizing=sizing).equity[-1]
-    high = run(m, sig, Exits(), 10, more, sizing=sizing).equity[-1]
+    high = run(dear, sig, Exits(), 10, more, sizing=sizing).equity[-1]
     assert high <= low + 1e-6
 
 

@@ -34,7 +34,14 @@ from pydantic import BaseModel, Field
 
 from app.api import trials as tr
 from app.api.backtest import WholeHistoryRequest, engine_settings
-from app.api.deps import MEMORY, get_bar_service, get_ideas, get_python_strategies, get_trials
+from app.api.deps import (
+    MEMORY,
+    get_bar_service,
+    get_ideas,
+    get_python_strategies,
+    get_spread_profiles,
+    get_trials,
+)
 from app.api.ideas import Idea, IdeaOut, Outcome, Split, day_of, save, why
 from app.api.strategies import Evaluated, Times, bar_times, evaluate, signals_of
 from app.backtest import evaluation as stats
@@ -49,6 +56,7 @@ from app.backtest.runs import TooFewBarsError, Traded, hold, start_of, trade
 from app.backtest.signals import Signals, bar_days, session_opening
 from app.backtest.strategy import Strategy
 from app.data.bar_service import BarService
+from app.data.spread_profile import SpreadProfiles
 from app.errors import ChartLabError
 from app.models.bars import IntArray, Interval
 from app.storage.documents import DocumentStore
@@ -270,6 +278,7 @@ def sweep_warnings(
 def sweep(
     body: SweepRequest,
     service: Annotated[BarService, Depends(get_bar_service)],
+    profiles: Annotated[SpreadProfiles, Depends(get_spread_profiles)],
     files: Annotated[PythonStrategies, Depends(get_python_strategies)],
     trials: Annotated[DocumentStore, Depends(get_trials)],
     ideas: Annotated[DocumentStore, Depends(get_ideas)],
@@ -278,7 +287,7 @@ def sweep(
     ev = evaluate(body, service, files)
     frame, info, interval = ev.bars.frame, ev.bars.symbol, ev.interval
     start = start_of(frame, interval, body.start)
-    settings = engine_settings(body.settings, ev.profile)
+    settings = engine_settings(body.settings, ev.profile, profiles)
     axes = _axes(body.axes, _numbers(body.strategy, files), MAX_SWEEP)
     count = math.prod(len(a.values) for a in axes)
     need = count * len(frame) * 70  # the points' runs and returns (tracemalloc, V4-7)
@@ -503,6 +512,7 @@ def walk_warnings(
 def walk_forward(  # noqa: PLR0915 - the windows in order: choose in sample, trade out of sample
     body: WalkRequest,
     service: Annotated[BarService, Depends(get_bar_service)],
+    profiles: Annotated[SpreadProfiles, Depends(get_spread_profiles)],
     files: Annotated[PythonStrategies, Depends(get_python_strategies)],
     trials: Annotated[DocumentStore, Depends(get_trials)],
     ideas: Annotated[DocumentStore, Depends(get_ideas)],
@@ -512,7 +522,7 @@ def walk_forward(  # noqa: PLR0915 - the windows in order: choose in sample, tra
     ev = evaluate(body, service, files)
     frame, info, interval, profile = ev.bars.frame, ev.bars.symbol, ev.interval, ev.profile
     start = start_of(frame, interval, body.start)
-    settings = engine_settings(body.settings, profile)
+    settings = engine_settings(body.settings, profile, profiles)
     known = _numbers(body.strategy, files)
     axes = _axes(body.axes, known, MAX_WALK) if body.axes else _default_axes(known)
     grid = _points(body.strategy, axes, ev, files)
@@ -691,6 +701,7 @@ class LuckResponse(BaseModel):
 def luck(
     body: WholeHistoryRequest,
     service: Annotated[BarService, Depends(get_bar_service)],
+    profiles: Annotated[SpreadProfiles, Depends(get_spread_profiles)],
     files: Annotated[PythonStrategies, Depends(get_python_strategies)],
     trials: Annotated[DocumentStore, Depends(get_trials)],
 ) -> LuckResponse:
@@ -698,7 +709,7 @@ def luck(
     ev = evaluate(body, service, files)
     frame, info = ev.bars.frame, ev.bars.symbol
     start = start_of(frame, ev.interval, body.start)
-    settings = engine_settings(body.settings, ev.profile)
+    settings = engine_settings(body.settings, ev.profile, profiles)
     t = trade(frame, ev.interval, ev.profile, info, ev.signals, body.strategy, settings, start)
     python = tr.params_of(body.strategy, files)
     tried = tr.record_run(trials, body.strategy, info.symbol, ev.interval, t.metrics, python)
