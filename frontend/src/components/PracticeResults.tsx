@@ -9,6 +9,7 @@ import {
   usePracticeSessions,
   type PracticeQuery,
 } from '../api/practice.ts';
+import { ConfirmDialog } from './ConfirmDialog.tsx';
 import { useChartDataStore } from '../store/chartDataStore.ts';
 import { usePracticeStore } from '../store/practiceStore.ts';
 import styles from './BacktestPanel.module.css';
@@ -40,6 +41,24 @@ export function PracticeResults({ height, zone }: { height: number; zone: string
   const [failed, setFailed] = useState<string | null>(null);
   /** The sessions being deleted (each held until its request ends). */
   const [deleting, setDeleting] = useState<ReadonlySet<string>>(new Set());
+  /** The session whose Delete waits for its confirmation. */
+  const [asking, setAsking] = useState<{ id: string; revision: number; name: string } | null>(null);
+  const remove = (id: string, revision: number) => {
+    setFailed(null);
+    setDeleting((d) => new Set(d).add(id));
+    void deletePracticeSession(id, revision)
+      .catch((e: unknown) => {
+        setFailed(errorText(e));
+      })
+      .then(() => client.invalidateQueries({ queryKey: ['practice-sessions'] }))
+      .finally(() => {
+        setDeleting((d) => {
+          const left = new Set(d);
+          left.delete(id);
+          return left;
+        });
+      });
+  };
   const r = result.data;
   const capital = query?.settings.capital ?? 100_000;
 
@@ -151,20 +170,11 @@ export function PracticeResults({ height, zone }: { height: number; zone: string
                     className={styles.pick}
                     disabled={deleting.has(id)}
                     onClick={() => {
-                      setFailed(null);
-                      setDeleting((d) => new Set(d).add(id));
-                      void deletePracticeSession(id, revision)
-                        .catch((e: unknown) => {
-                          setFailed(errorText(e));
-                        })
-                        .then(() => client.invalidateQueries({ queryKey: ['practice-sessions'] }))
-                        .finally(() => {
-                          setDeleting((d) => {
-                            const left = new Set(d);
-                            left.delete(id);
-                            return left;
-                          });
-                        });
+                      setAsking({
+                        id,
+                        revision,
+                        name: `${s.request.symbol} · ${s.request.interval}, ${when(s.first, zone)} to ${when(s.last, zone)}`,
+                      });
                     }}
                   >
                     Delete
@@ -174,6 +184,20 @@ export function PracticeResults({ height, zone }: { height: number; zone: string
             ))}
           </tbody>
         </table>
+      )}
+      {asking !== null && (
+        <ConfirmDialog
+          title="Delete practice session"
+          message={`${asking.name}: the session and its results are deleted for good.`}
+          confirmLabel="Delete session"
+          onConfirm={() => {
+            remove(asking.id, asking.revision);
+            setAsking(null);
+          }}
+          onCancel={() => {
+            setAsking(null);
+          }}
+        />
       )}
     </>
   );
