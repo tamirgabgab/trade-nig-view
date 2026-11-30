@@ -11,6 +11,7 @@ import { useStrategyStore } from '../store/strategyStore.ts';
 import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import { BacktestPanel } from './BacktestPanel.tsx';
 import { PracticeControls } from './PracticeControls.tsx';
+import { PracticeResults } from './PracticeResults.tsx';
 import { ReplayBar } from './ReplayBar.tsx';
 
 const STRATEGY: Strategy = { kind: 'python', profile: 'position', module: 'm', description: '' };
@@ -242,6 +243,35 @@ describe('practice mode', () => {
     expect(remove).toBeDisabled();
     await user.click(remove);
     expect(deletes).toBe(1);
+  });
+
+  it('keeps each Delete held while its own request runs', async () => {
+    const saved = (id: string) => ({
+      id,
+      revision: 1,
+      session: {
+        request: { symbol: 'AAPL', interval: '1D', start: '2024-03-04', cursor: '2024-03-07' },
+        saved_at: '2026-11-29T10:00:00+00:00',
+        you: metrics(0.03, 1),
+        strategy: metrics(-0.02, 2),
+        buy_and_hold: metrics(0.01, 1),
+        first: '2024-03-04',
+        last: '2024-03-07',
+      },
+    });
+    const never = () => new Promise<Response>(() => undefined);
+    stubApi({
+      '/api/practice/sessions': () => jsonResponse([saved('s1'), saved('s2')]),
+      '/api/practice/sessions/s1': never,
+      '/api/practice/sessions/s2': never,
+    });
+    const user = userEvent.setup();
+    renderWithQuery(<PracticeResults height={400} zone="UTC" />);
+    const list = await screen.findByRole('table', { name: 'Practice sessions' });
+    const buttons = within(list).getAllByRole('button', { name: 'Delete' });
+    for (const button of buttons) await user.click(button);
+    expect(buttons).toHaveLength(2);
+    for (const button of buttons) expect(button).toBeDisabled();
   });
 
   it('ends with its replay, and hides the jumps while it runs', () => {

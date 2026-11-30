@@ -38,8 +38,8 @@ export function PracticeResults({ height, zone }: { height: number; zone: string
   const sessions = usePracticeSessions();
   const client = useQueryClient();
   const [failed, setFailed] = useState<string | null>(null);
-  /** The session being deleted (held until the list no longer has it). */
-  const [deleting, setDeleting] = useState<string | null>(null);
+  /** The sessions being deleted (each held until its request ends). */
+  const [deleting, setDeleting] = useState<ReadonlySet<string>>(new Set());
   const r = result.data;
   const capital = query?.settings.capital ?? 100_000;
 
@@ -149,17 +149,21 @@ export function PracticeResults({ height, zone }: { height: number; zone: string
                   <button
                     type="button"
                     className={styles.pick}
-                    disabled={deleting === id}
+                    disabled={deleting.has(id)}
                     onClick={() => {
                       setFailed(null);
-                      setDeleting(id);
+                      setDeleting((d) => new Set(d).add(id));
                       void deletePracticeSession(id, revision)
                         .catch((e: unknown) => {
                           setFailed(errorText(e));
                         })
                         .then(() => client.invalidateQueries({ queryKey: ['practice-sessions'] }))
                         .finally(() => {
-                          setDeleting(null);
+                          setDeleting((d) => {
+                            const left = new Set(d);
+                            left.delete(id);
+                            return left;
+                          });
                         });
                     }}
                   >
