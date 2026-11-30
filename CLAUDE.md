@@ -43,6 +43,7 @@ Treat every indicator like a DUT (golden model, directed + property tests, score
 | Paste the Alpaca market-data keys into `.env` (opens Notepad; run again to check they are set) | `.\scripts\alpaca-keys.ps1` | — |
 | Record real Alpaca responses for the local tests (`data/alpaca-recordings/`, never committed) | `.\scripts\record-alpaca.ps1` | — |
 | Check what the Alpaca keys can read (prints and saves `data/alpaca-probe.txt`) | `.\scripts\alpaca-probe.ps1` | — |
+| Check and record Alpaca's stream (prints and saves `data/alpaca-stream-probe.txt`; best in market hours) | `cd backend; uv run python ..\scripts\alpaca_stream_probe.py` | — |
 | Collect 1m/5m/1h bars of the watchlists now / schedule it on weekdays | `.\scripts\collect-intraday.ps1` / `.\scripts\install-collector.ps1` | `./scripts/collect-intraday.sh` |
 | Backend tests | `cd backend; uv run python -m pytest` | same |
 | Backend lint/format/types | `uv run python -m ruff check . ; uv run python -m ruff format --check . ; uv run python -m pyright` | same |

@@ -250,6 +250,14 @@ chunks of the visible span, newest first, and caches them in `bars.db` at the da
   stream if A0 shows it works on Basic) and replaces the provisional minute, so what is stored stays consolidated.
 - Tests: recorded stream messages, a fake clock, the catch-up's replacement; `v2/test` for a manual check after hours.
 
+**The user's choices (2026-11-30), one round:** the closed minutes of the newest 15 stay Yahoo's (their volume is
+consolidated; IEX carries about 5% of it, which would break VWAP, OBV and Volume SMA in the tail) and IEX moves only
+the forming bar's price; charts to the second stay 15 minutes behind, all SIP; the watchlist streams up to 30 symbols
+(the open chart first, then the top of the list) and takes a snapshot every 5 s for the rest. A live spread is out of
+scope: IEX's quotes are one venue's, not the NBBO. **Stage 1 (the gate):** `scripts/alpaca_stream_probe.py` on the
+user's machine checks the websocket library under Smart App Control, the frames of a session, the 30-symbol cap, a
+second connection, `delayed_sip` on Basic, the multi-symbol snapshot and IEX bars ending now, and records them.
+
 ### A4 — Corporate actions, data quality and Phase 4 (M)
 **Split 2026-11-28.** A4a (done, ADR 0045): the data-quality tab and the extended hours, which need no new check of
 Alpaca. A4b: corporate actions (a real response first) and Phase 4's inputs (A2b's spread).

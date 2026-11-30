@@ -2,7 +2,8 @@
 
 The code and the scripts may name no Alpaca host other than the two data hosts, never import
 Alpaca's SDK (it carries the trading and broker clients) and never name a trading or account
-endpoint. The docs are not scanned: they describe the trading hosts on purpose.
+endpoint, and a websocket goes to the stream host only. The docs are not scanned: they describe
+the trading hosts on purpose.
 """
 
 from __future__ import annotations
@@ -25,6 +26,7 @@ SCANNED = (
 )
 SUFFIXES = frozenset({".py", ".ps1", ".sh", ".ts", ".tsx", ".toml", ".json", ".yml", ".yaml"})
 HOST = re.compile(r"[a-z0-9.-]*alpaca\.markets", re.IGNORECASE)
+WEBSOCKET = re.compile(r"wss?://([a-z0-9.-]+)", re.IGNORECASE)  # the keys go in a frame's body
 SDK_IMPORT = re.compile(r"^\s*(?:from|import)\s+alpaca\b", re.MULTILINE)
 SDK_DEPENDENCY = re.compile(r"alpaca-py|alpaca-trade-api", re.IGNORECASE)
 TRADING_PATHS = re.compile(r"/v2/(?:orders|account|positions|watchlists|assets)\b")
@@ -33,6 +35,11 @@ TRADING_PATHS = re.compile(r"/v2/(?:orders|account|positions|watchlists|assets)\
 def violations(text: str) -> list[str]:
     """What in ``text`` breaks the data-only rule (empty when nothing does)."""
     found = [f"host {h}" for h in HOST.findall(text) if h.lower() not in DATA_HOSTS]
+    found += [
+        f"websocket host {h}"
+        for h in WEBSOCKET.findall(text)
+        if h.lower() != "stream.data.alpaca.markets"
+    ]
     found += [f"SDK import: {m.group(0).strip()}" for m in SDK_IMPORT.finditer(text)]
     found += [f"SDK dependency: {m.group(0)}" for m in SDK_DEPENDENCY.finditer(text)]
     found += [f"trading endpoint {m.group(0)}" for m in TRADING_PATHS.finditer(text)]
@@ -78,6 +85,7 @@ def test_code_and_scripts_reach_alpaca_market_data_only() -> None:
         ('dependencies = ["alpaca-py>=0.45"]', "SDK dependency"),
         ("client.post('/v2/orders', json=order)", "trading endpoint"),
         ("GET /v2/account", "trading endpoint"),
+        ("wss://example.com/feed", "websocket host example.com"),
     ],
 )
 def test_the_scan_catches_each_kind_of_violation(text: str, expected: str) -> None:
