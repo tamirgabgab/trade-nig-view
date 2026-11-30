@@ -38,6 +38,7 @@ import numpy as np
 
 from app.data.providers.alpaca_stream import alpaca_symbol
 from app.data.providers.base import ProviderError
+from app.errors import DataUnavailableError
 from app.models.symbols import SymbolInfo
 
 START = date(2016, 1, 1)
@@ -96,11 +97,16 @@ RawActions = Mapping[str, Sequence[Mapping[str, Any]]]
 AlpacaActions = Callable[[SymbolInfo, date, date], RawActions]
 """(symbol, start, end) -> Alpaca's ``corporate_actions`` object (``AlpacaProvider``)."""
 YahooActions = Callable[[SymbolInfo, date, date], tuple[list[Event], date | None]]
-"""(symbol, start, end) -> Yahoo's dividends and splits, and the date of its last bar."""
+"""(symbol, start, end) -> Yahoo's dividends and splits, and the date of its last bar
+(``BarService.yahoo_actions``: Yahoo's breaker and backoff)."""
 
 
-def alpaca_events(actions: RawActions, symbol: str) -> tuple[list[Event], list[Other]]:
-    """``symbol``'s (Alpaca's spelling) dividends and splits, and its other actions."""
+def alpaca_events(
+    actions: RawActions, symbol: str, until: date = date.max
+) -> tuple[list[Event], list[Other]]:
+    """``symbol``'s (Alpaca's spelling) dividends and splits, and its other actions. A dividend is
+    divided by the later splits up to ``until`` only: Yahoo's list has not applied one announced
+    for after its last bar."""
     try:
         splits = [
             Event("split", date.fromisoformat(r["ex_date"]), float(r["new_rate"]) / r["old_rate"])
@@ -112,7 +118,7 @@ def alpaca_events(actions: RawActions, symbol: str) -> tuple[list[Event], list[O
         for r in actions.get("cash_dividends", ()):
             if r.get("symbol") == symbol:
                 day = date.fromisoformat(r["ex_date"])
-                later = math.prod(s.value for s in splits if s.ex_date > day)
+                later = math.prod(s.value for s in splits if day < s.ex_date <= until)
                 paid[day] = paid.get(day, 0.0) + float(r["rate"]) / later
     except (KeyError, TypeError, ValueError, ZeroDivisionError) as exc:
         raise ProviderError(f"Unexpected corporate action from Alpaca: {exc!r}") from None
@@ -204,7 +210,7 @@ class CorporateActions:
         self._checked: dict[str, tuple[date, Check]] = {}
 
     def check(self, info: SymbolInfo) -> Check:
-        """Raises ProviderError when either side cannot be read (nothing is kept then)."""
+        """Raises DataUnavailableError when either side cannot be read (nothing is kept then)."""
         today = self._today()
         with self._lock:
             held = self._checked.get(info.symbol)
@@ -212,8 +218,13 @@ class CorporateActions:
                 return held[1]
             yahoo, last = self._yahoo(info, START, today)
             end = last or today  # an ex date after Yahoo's last bar is not in its list yet
-            raw = self._alpaca(info, START - MARGIN, end + MARGIN)
-            alpaca, other = alpaca_events(raw, alpaca_symbol(info.symbol))
+            try:
+                raw = self._alpaca(info, START - MARGIN, end + MARGIN)
+                alpaca, other = alpaca_events(raw, alpaca_symbol(info.symbol), end)
+            except ProviderError as exc:
+                raise DataUnavailableError(
+                    f"Alpaca's corporate actions for {info.symbol}: {exc}"
+                ) from exc
             inside = [e for e in alpaca if START <= e.ex_date <= end]
             done = Check(
                 START,

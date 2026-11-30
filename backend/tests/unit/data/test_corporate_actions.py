@@ -4,11 +4,14 @@ shape the user recorded (``scripts/record-corporate-actions.ps1``, 2026-11-30)."
 from __future__ import annotations
 
 from datetime import date
+from pathlib import Path
 
 import httpx2
 import pandas as pd
 import pytest
 
+from app.data.bar_service import BarService
+from app.data.cache.bar_cache import BarCache
 from app.data.corporate_actions import (
     MARGIN,
     START,
@@ -20,9 +23,11 @@ from app.data.corporate_actions import (
     compare,
 )
 from app.data.providers.alpaca import AlpacaProvider
-from app.data.providers.base import ProviderError
+from app.data.providers.base import ProviderError, RateLimitedError
 from app.data.providers.yahoo import YahooProvider, events_from_history
 from app.data.ratelimit import TokenBucket
+from app.data.universe import Universe
+from app.errors import DataUnavailableError
 from app.models.symbols import SymbolInfo
 
 NVDA = SymbolInfo(
@@ -80,6 +85,15 @@ def test_a_dividend_is_divided_by_the_later_splits_only() -> None:
         (date(2021, 7, 20), 4.0),
         (date(2024, 6, 10), 10.0),
     }
+
+
+def test_a_split_after_until_divides_no_dividend() -> None:
+    actions = {
+        "cash_dividends": [dividend("X", "2024-01-02", 1.0)],
+        "forward_splits": [split("X", "2024-06-03", 4)],
+    }
+    assert alpaca_events(actions, "X", date(2024, 5, 31))[0][0].value == 1.0  # not applied yet
+    assert alpaca_events(actions, "X", date(2024, 6, 3))[0][0].value == 0.25
 
 
 def test_a_reverse_split_is_a_ratio_below_one() -> None:
@@ -239,6 +253,10 @@ class Sources:
                 dividend("NVDA", "2015-11-18", 0.115),  # before 2016
                 dividend("NVDA", "2024-12-05", 0.01),  # after Yahoo's last bar
             ],
+            "forward_splits": [
+                *NVDA_ACTIONS["forward_splits"],
+                split("NVDA", "2024-10-01", 2),  # announced, after Yahoo's last bar
+            ],
         }
 
     def yahoo(self, info: SymbolInfo, start: date, end: date) -> tuple[list[Event], date | None]:
@@ -261,6 +279,7 @@ def test_the_check_compares_inside_2016_to_yahoos_last_bar() -> None:
         ("yahoo", START, date(2024, 9, 14)),
         ("alpaca", START - MARGIN, date(2024, 9, 13) + MARGIN),
     ]
+    # The split announced for after Yahoo's last bar divides no dividend, and is not compared.
     assert [r.status for r in check.rows] == ["match"] * 5
     assert check.disagreements == 0
     assert check.other == []  # Mellanox was bought by NVDA
@@ -271,7 +290,7 @@ def test_the_check_is_kept_for_the_day_and_not_after_a_failure() -> None:
     today = [date(2024, 9, 14)]
     actions = CorporateActions(sources.alpaca, sources.yahoo, today=lambda: today[0])
     sources.fail = True
-    with pytest.raises(ProviderError):
+    with pytest.raises(DataUnavailableError, match="Alpaca's corporate actions for NVDA: down"):
         actions.check(NVDA)
     sources.fail = False
     first = actions.check(NVDA)
@@ -290,3 +309,27 @@ def test_without_yahoos_bars_the_check_ends_today() -> None:
     )
     assert check.end == date(2025, 1, 2)
     assert check.rows[0].status == "only_alpaca"  # 2024-12-05: Yahoo has none
+
+
+def test_yahoos_actions_go_through_its_breaker_and_backoff(tmp_path: Path) -> None:
+    answers: list[pd.DataFrame | Exception] = [RateLimitedError("slow down"), pd.DataFrame()]
+
+    def history(ticker: str, start: date, end: date) -> pd.DataFrame:
+        answer = answers.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    yahoo = YahooProvider(actions_history=history, bucket=NO_WAIT)
+    service = BarService(
+        Universe([NVDA]), BarCache(tmp_path / "bars.db"), [yahoo], retry_sleep=lambda _s: None
+    )
+    assert service.yahoo_actions(NVDA, START, date(2026, 11, 30)) == ([], None)  # retried
+    answers[:] = [ProviderError("broken")] * 10
+    for _ in range(10):
+        with pytest.raises(DataUnavailableError):
+            service.yahoo_actions(NVDA, START, date(2026, 11, 30))
+    assert len(answers) < 10  # the breaker opened: the last calls never reached Yahoo
+    no_yahoo = BarService(Universe([NVDA]), BarCache(tmp_path / "other.db"), [])
+    with pytest.raises(DataUnavailableError, match="not in DATA_PROVIDERS"):
+        no_yahoo.yahoo_actions(NVDA, START, date(2026, 11, 30))

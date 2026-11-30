@@ -124,13 +124,14 @@ def build_live_feed(settings: Settings, providers: list[DataProvider]) -> LiveFe
     return LiveFeed(key_id.get_secret_value(), secret.get_secret_value(), alpaca.latest_trades)
 
 
-def build_corporate_actions(providers: list[DataProvider]) -> CorporateActions | None:
+def build_corporate_actions(
+    providers: list[DataProvider], service: BarService
+) -> CorporateActions | None:
     """Alpaca's corporate actions against Yahoo's (A4b), when both are among ``providers``."""
     alpaca = next((p for p in providers if isinstance(p, AlpacaProvider)), None)
-    yahoo = next((p for p in providers if isinstance(p, YahooProvider)), None)
-    if alpaca is None or yahoo is None:
+    if alpaca is None or not any(isinstance(p, YahooProvider) for p in providers):
         return None
-    return CorporateActions(alpaca.corporate_actions, yahoo.fetch_actions)
+    return CorporateActions(alpaca.corporate_actions, service.yahoo_actions)
 
 
 class OutOfRangeError(ValueError):
@@ -281,7 +282,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     providers = build_providers(settings)  # one rate limit and one priority gate for both
     app.state.live_feed = live_feed = build_live_feed(settings, providers)
-    app.state.corporate_actions = build_corporate_actions(providers)
     app.state.bar_service = BarService(
         universe,
         BarCache(settings.chartlab_data_dir / "bars.db"),
@@ -291,6 +291,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         synthetic=SyntheticProvider(synthetic_symbols.definition, macro_service.get, source_daily),
         live=live_feed,
     )
+    app.state.corporate_actions = build_corporate_actions(providers, app.state.bar_service)
     spread_cache = SpreadCache(settings.chartlab_data_dir / "bars.db")
     app.state.spread_service = spread_service = SpreadService(providers, spread_cache)
     app.state.spread_profiles = SpreadProfiles(spread_service.source, spread_cache)

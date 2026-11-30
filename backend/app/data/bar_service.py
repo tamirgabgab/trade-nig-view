@@ -43,6 +43,7 @@ import numpy as np
 from app.analysis.transforms import Transform, apply_transform
 from app.data.adjust import dividend_adjust
 from app.data.cache.bar_cache import BarCache, Coverage
+from app.data.corporate_actions import Event
 from app.data.live import Minute
 from app.data.providers.alpaca import HISTORY_START as ALPACA_HISTORY_START
 from app.data.providers.alpaca import SIP_DELAY_S, AlpacaProvider
@@ -409,6 +410,32 @@ class BarService:
         today = self._today()
         start = today - timedelta(days=INTRADAY_MAX_DAYS[base])
         return self._fetch(info, base, start, today, require_data=True, only=YahooProvider.id).frame
+
+    def yahoo_actions(
+        self, info: SymbolInfo, start: date, end: date
+    ) -> tuple[list[Event], date | None]:
+        """Yahoo's dividends and splits of ``info`` (the corporate-actions check, ADR 0061),
+        through Yahoo's breaker and backoff, never cached here. Raises DataUnavailableError."""
+        yahoo = next((p for p in self._providers if isinstance(p, YahooProvider)), None)
+        breaker = self._breakers.get(YahooProvider.id)
+        if yahoo is None or breaker is None:
+            raise DataUnavailableError("Yahoo is not in DATA_PROVIDERS")
+        if not breaker.allow():
+            raise DataUnavailableError("Yahoo is paused after repeated failures")
+        try:
+            found = retry_with_backoff(
+                lambda: yahoo.fetch_actions(info, start, end),
+                retry_on=(RateLimitedError,),
+                attempts=3,
+                sleep=self._retry_sleep,
+            )
+        except ProviderError as exc:
+            breaker.record_failure()
+            raise DataUnavailableError(
+                f"Yahoo's corporate actions for {info.symbol}: {exc}"
+            ) from exc
+        breaker.record_success()
+        return found
 
     def has_extended_hours(self, info: SymbolInfo) -> bool:
         """Whether ``info`` trades outside the regular session in ChartLab: a US stock or ETF,
