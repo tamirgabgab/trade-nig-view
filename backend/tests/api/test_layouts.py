@@ -6,7 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import TypeAdapter, ValidationError
 
-from app.models.layouts import DocumentName
+from app.models.layouts import DocumentName, saveable_name
 
 BB: dict[str, Any] = {
     "uid": "i1",
@@ -128,6 +128,22 @@ def test_names_of_only_dots_are_refused(name: str) -> None:
     # A URL path cannot carry them (the browser collapses "." and ".."), so test the type itself.
     with pytest.raises(ValidationError, match="only dots"):
         TypeAdapter(DocumentName).validate_python(name)
+
+
+@pytest.mark.parametrize(
+    ("name", "saved"),
+    [
+        ("RSI 30/70", "RSI 30-70"),
+        ("RSI\tcross", "RSI-cross"),
+        ("...", "Strategy"),
+        ("  ", "Strategy"),
+        ("a\x00b/" + "x" * 80, "a-b-" + "x" * 56),
+    ],
+)
+def test_a_name_from_claude_is_made_saveable(name: str, saved: str) -> None:
+    # Only "/" was replaced: a tab or a name of dots from Claude could not be saved (V4 review).
+    assert saveable_name(name, "Strategy") == saved
+    TypeAdapter(DocumentName).validate_python(saved)
 
 
 def test_compare_symbols_are_canonical_unique_and_not_the_chart(client: TestClient) -> None:

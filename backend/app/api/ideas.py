@@ -41,7 +41,7 @@ from app.backtest.strategy import RulesStrategy, Strategy
 from app.data.bar_service import BarService
 from app.errors import ChartLabError
 from app.models.bars import IntArray, Interval
-from app.models.layouts import DocumentName
+from app.models.layouts import DocumentName, saveable_name
 from app.models.symbols import SymbolInfo
 from app.storage.documents import SCHEMA_VERSION, Document, DocumentStore
 
@@ -198,7 +198,7 @@ def _idea(
         interval=interval,
         settings=body.settings,
         split=split,
-        name=(t.draft.name.replace("/", "-").strip() or "Idea")[:60],
+        name=saveable_name(t.draft.name, "Idea"),
         summary=t.draft.summary,
         why=t.draft.why,
         risks=t.draft.risks,

@@ -25,6 +25,7 @@ from app.backtest.strategy import Groups, RulesStrategy, SideRules, StrategyBase
 from app.data.universe import Universe
 from app.indicators.registry import ParamValue
 from app.models.bars import Interval
+from app.models.layouts import saveable_name
 
 from .claude import ClaudeChoice, Turn, Usage, checked
 from .prompt import guide, symbols
@@ -197,7 +198,7 @@ def _accept(text: str, universe: Universe) -> Translation:
         understood=draft.understood,
         assumptions=draft.assumptions,
         questions=draft.questions,
-        name=(draft.name.replace("/", "-").strip() or "Strategy")[:60],  # saveable, as ideas
+        name=saveable_name(draft.name, "Strategy"),
         strategy=strategy,
         python=draft.python,
         run=run,

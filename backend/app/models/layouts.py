@@ -33,6 +33,14 @@ def _plain_name(value: str) -> str:
     return value
 
 
+def saveable_name(name: str, fallback: str) -> str:
+    """``name`` as a ``DocumentName`` takes it (a name Claude wrote): ``/`` and control characters
+    as ``-``, 60 characters at most, ``fallback`` when nothing but dots is left."""
+    plain = "".join("-" if c == "/" or unicodedata.category(c) == "Cc" else c for c in name)
+    plain = plain.strip()[:60].strip()
+    return plain if plain and set(plain) != {"."} else fallback
+
+
 #: Name of a saved layout or watchlist (also its URL path segment).
 DocumentName = Annotated[
     str,
