@@ -61,3 +61,4 @@ rewritten after acceptance — supersede with a new ADR instead.
 | [0056](0056-review3-v4-fixes.md) | Review 3, V4 fixes: this machine only, numbers within ±1e15, 2 GB of memory at most, one step for a check and its write | Accepted |
 | [0057](0057-review3-v1b-fixes.md) | Review 3, V1b fixes: a timed deposit on the exchange's date, whole months for a horizon | Accepted |
 | [0058](0058-review3-v2-fixes.md) | Review 3, V2 fixes: a year's intervals, a month of the chart's bars, an EMA after a gap, the regular open | Accepted |
+| [0059](0059-review3-v3-fixes.md) | Review 3, V3 fixes: seconds bars on the clock, a breaker that closes, malformed responses | Accepted |

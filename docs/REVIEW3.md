@@ -229,3 +229,72 @@ The ponytail pass changed one comprehension (`c2f34e1`). The code review at `hig
 - **TradingView conventions (§5):** the defaults, levels and warm-ups of SMA, EMA, WMA, SMMA, MA Cross, BB, RSI, MACD, Stochastic, ATR, OBV, VWAP and Volume SMA.
 - **Tolerances:** every one looser than 1e-9 / 1e-12 scales with its inputs (an offset, a scale) or is a statistical bound with its reason.
 - **The learn pages:** about 620 numbers reproduce. The rest are V2-11.
+
+## V3 — the data layer (2026-11-30)
+
+Read: `app/data` and `app/models`:
+- the providers: Yahoo, Alpaca, Tiingo, the fixtures;
+- the bar service and its range planning, the cache;
+- resampling, sessions and the NYSE calendar;
+- the rate limiter, the backoff and the circuit breaker;
+- the bars to the second (A2a) and the quotes and spread (A2b), `trade_rules`;
+- the collector;
+- the API routes on top of them.
+
+The code review at `high` ran on both paths.
+
+Scripted checks:
+- the DST open (13:30 vs 14:30 UTC), half days (closing 18:00 UTC), holidays and the calendar's end;
+- regular and extended hours across UTC midnight;
+- inclusive `start`/`end`/`until`;
+- the seconds grid;
+- the breaker over 40 minutes of refreshes;
+- a host scan of everything that runs.
+
+**A2b:** V3-1 is in A2a's code, but it changes what the A2b demo shows: the spread under a 5s–30s bar.
+
+The user's choices (2026-11-30): the recommendations, except V3-6 (kept and documented). ADR 0059.
+
+### Findings
+| Id | Sev | Where | Finding | Fix | Status |
+|---|---|---|---|---|---|
+| V3-1 | medium (A2b) | `app/data/bar_service.py` (`_intraday_bars`) | 5s–30s bars were blocks counted from the session's first cached second. A cache from 10:47:13 gave bars at :13, :18, … and scrolling back moved them. The spread pane looks a bar's spread up on the clock grid (ADR 0055), so a bar showed two of its five seconds' spread. | The 09:30 grid, on the clock; a bar's time is its block's start (the user's choice). | fixed in `58b8466`; test `test_seconds_bars_sit_on_the_clock_whatever_the_first_cached_second` (:13, :18 before) |
+| V3-2 | medium | `app/data/bar_service.py` (`_ensure_seconds`) | A paused call counted as a failure: a 1s chart refreshing every minute re-opened Alpaca's breaker every two minutes, and every Alpaca series was served stale (still paused after 39 minutes in a simulation). | Only a call that reached the provider counts, as in `_fetch`. | fixed in `8d3b945`; test `test_a_paused_1s_refresh_lets_the_breaker_close` |
+| V3-3 | low | `app/data/providers/alpaca.py` (`_slice_partials`) | A slice of trades ended at `:59.999Z`; the next starts at the next second. Trades in the last 0.001 s were lost and never refetched. | `_last_ns`. `record-alpaca.ps1` keeps `.999`: its recordings exist and `quote_rules` reads their bounds. | fixed in `c656b7a`; test `test_seconds_are_built_from_pages_of_trades` (the slice's end) |
+| V3-4 | low | `app/data/providers/tiingo.py`, `alpaca.py`, `quotes.py`, `seconds.py` | A body that did not parse escaped as `ValueError`/`TypeError`/`KeyError` and answered 500, past the stale cache, the next provider and the breaker. Examples: Tiingo's HTML page, a null price, a missing field. | `providers.base.parses` turns those into a `ProviderError`. | fixed in `2f1bed8`; tests `test_tiingo_malformed_responses_are_provider_errors`, `test_malformed_bars_and_trades_are_provider_errors` |
+| V3-5 | low | `tests/unit/test_alpaca_safety.py` | The scan missed `strategies/`, `frontend/e2e` (`serve-backend.mjs`), the frontend's configs, and `.js`/`.mjs` files. | Scanned; nothing in them breaks the rule. | fixed in `2e1756a`; test `test_code_and_scripts_reach_alpaca_market_data_only` (the files reached) |
+| V3-6 | low | `app/data/collect.py` | The collector stores the regular 1m, 5m and 1h series only. With Yahoo, the extended hours of a day nobody opened are gone after 30 days (60 for 5m). | Kept (the user's choice): with Alpaca keys they can be downloaded later. | won't fix |
+| V3-7 | low | `app/data/bar_service.py` (`series_status`) | The data-quality tab called a 1s series fresh for 900 s; it refreshes every 60 s. | The 1s TTL is the minute TTL. | fixed in `8d3b945`; test `test_the_quality_tab_calls_1s_bars_stale_after_a_minute` |
+| V3-8 | low | `app/models/symbols.py` (`parse_session_start`) | `17:75` was accepted as 18:15. | Minutes of 60 or more are rejected. | fixed in `6ac6ff5`; test `test_parse_session_start` |
+| V3-9 | low | `app/data/bar_service.py` (`_intraday_bars`) | In winter an extended series' oldest UTC day opened with 19:00–20:00 New York of the day before: a lone hour, then a missing session. | Bars before the coverage's first day are dropped; an older chunk brings them back with their session. | fixed in `6986cfa`; test `test_the_oldest_utc_day_drops_the_after_hours_of_the_day_before` |
+
+### Checked and clean
+- **The NYSE calendar:**
+  - The half days 2026-11-27 and 2026-12-24 close at 18:00 UTC.
+  - The DST open is 13:30 vs 14:30 UTC.
+  - 2026-07-03's holiday is observed.
+  - The calendar is known to 2027-11-30.
+  - Alpaca's 1h from 30-minute halves, including the half day.
+- **UTC midnight:**
+  - `_sip_behind` and `_regular_hours` in winter.
+  - Yahoo's UTC-date chunks.
+  - Futures and forex sessions by local wall time (`session_start`), with no DST inside a session.
+- **Inclusive ranges:** `start`/`end`/`until` by session date; the extended grid on the 09:30 open.
+- **Resilience:**
+  - The token bucket's debt.
+  - The backoff's full jitter on 429 only.
+  - The breaker in `_fetch` (skips without counting).
+  - Stale-while-error.
+  - `OFFLINE=1`: the fixtures only, and no provider window.
+- **Alpaca's rule (ADR 0040):**
+  - Only `data.alpaca.markets` is named.
+  - The keys travel in headers only, and `_scrub` removes them from every error.
+  - The recorder asserts no key in a saved body.
+  - Nothing reaches the frontend.
+- **The cache:** coverage merges (min/max), `replace_all` on a changed adjusted history, and one source per series.
+- **A2a and A2b:**
+  - `trade_rules`' table (partial/merge flags).
+  - The split factors from daily volume.
+  - The spread sums per second.
+  - A chunk is whole only when its end is past the cut.
+  - The spread profile's 23 marks (17 on a half day).
