@@ -92,6 +92,10 @@ def list_watchlists(
 ) -> WatchlistList:
     """Every saved watchlist, newest first; just the unsaved ``Default`` when none is saved."""
     saved = [_document(*row) for row in store.list()]
+    for section in (s for w in saved for s in w.sections):
+        # Without a symbol deleted since (a save that raced the delete's clean-up): the list
+        # reads, and saves back, as it can be saved.
+        section.symbols = [s for s in section.symbols if universe.resolve(s) is not None]
     return WatchlistList(watchlists=saved or [default_watchlist(universe)])
 
 

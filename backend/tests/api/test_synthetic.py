@@ -727,3 +727,19 @@ def test_a_copy_without_source_data_is_flat_at_100_with_a_warning(client: TestCl
     refused_plan = client.post("/api/planner/market", json=plan)
     assert refused_plan.status_code == 422, refused_plan.text
     assert "No data for BBB: a flat placeholder at 100" in refused_plan.text
+
+
+def test_a_watchlist_still_holding_a_deleted_symbol_reads_without_it(client: TestClient) -> None:
+    # A save that raced the delete's clean-up (review): the symbol is not shown, and the list
+    # can be saved again as read (it was a 422 "Unknown symbol").
+    put(client)
+    body = {"revision": 0, "sections": [{"title": "Mine", "symbols": ["AAA", SYMBOL]}]}
+    assert client.put("/api/watchlists/A", json=body).status_code == 200
+    store = cast("DocumentStore", cast("FastAPI", client.app).state.watchlists)
+    raced = cast("tuple[int, Document, str]", store.get("A"))
+    client.delete(f"{URL}/{SYMBOL}", params={"revision": 1})
+    store.put("A", raced[0] + 1, raced[1])  # back as it was before the clean-up
+    (read,) = client.get("/api/watchlists").json()["watchlists"]
+    assert read["sections"] == [{"title": "Mine", "symbols": ["AAA"]}]
+    again = {"revision": read["revision"], "sections": read["sections"]}
+    assert client.put("/api/watchlists/A", json=again).status_code == 200
