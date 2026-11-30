@@ -32,6 +32,7 @@ from typing import Literal
 import numpy as np
 import numpy.typing as npt
 
+from app.analysis.volatility import horizon_bars
 from app.indicators import hurst, regime, variance_ratio
 from app.indicators.catalog import CATALOG
 from app.indicators.hv import bars_per_year, returns, rolling_variance
@@ -225,8 +226,8 @@ def event_study(frame: BarFrame, labels: FloatArray, h: int = FORWARD) -> tuple[
 
 def report(frame: BarFrame, seed: int = 0) -> Report | None:
     """The regime at the last bar from the bars up to it (None if under a year of history)."""
-    window = round(float(bars_per_year(frame.time)[-1])) if len(frame) > 1 else 0
-    window = max(window, MIN_WINDOW)
+    per_year = float(bars_per_year(frame.time)[-1]) if len(frame) > 1 else 0.0
+    window = max(round(per_year), MIN_WINDOW)
     r_all = returns(frame)[1:]
     r = r_all[-window:]
     if len(r) < window or not np.isfinite(r).all():
@@ -246,8 +247,9 @@ def report(frame: BarFrame, seed: int = 0) -> Report | None:
     shuffled = [dfa_h(rng.permutation(r), scales) for _ in range(SHUFFLES)]
     labels = regime.label(variance_ratio.rolling_z(frame, window))
     # The month volatility's percentile among the window (direct: a year of 24-hour hourly bars
-    # is above the indicator's parameter range).
-    rank = percent_rank(rolling_variance(frame, "yang_zhang", 21), window)
+    # is above the indicator's parameter range), a month of the chart's bars as the cone's.
+    month = horizon_bars(per_year).get("month", 21)
+    rank = percent_rank(rolling_variance(frame, "yang_zhang", month), window)
     high: npt.NDArray[np.bool_] = rank >= 50  # noqa: PLR2004 - above the last year's median
     ok = np.isfinite(labels) & np.isfinite(rank)
     cells: dict[tuple[Label, bool], float] = {}

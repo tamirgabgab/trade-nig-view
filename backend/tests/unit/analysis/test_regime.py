@@ -77,7 +77,7 @@ def test_the_regimes_scenario_and_a_random_walk() -> None:
     assert r.label == "reversion"
     assert r.p_bootstrap < rg.ALPHA
     assert r.cd < -2.49
-    assert r.window == 262
+    assert r.window == 261  # a year of business days: 261 intervals (262 bars)
     assert sum(r.cells.values()) == pytest.approx(1.0)
     walk = rg.report(synthetic_bars(Scenario.RANDOM_WALK, 3, 3000))
     assert walk is not None
@@ -153,6 +153,21 @@ def test_the_bootstrap_of_a_long_window_works_in_chunks() -> None:
     _, z = rg.variance_ratio.vr_stats(signs * (r - r.mean()))
     hits = np.sum(np.nanmax(np.abs(z), axis=1) >= 2.0)
     assert p == (1 + hits) / (rg.BOOTSTRAPS + 1)
+
+
+def test_the_volatility_map_takes_a_month_of_the_charts_bars() -> None:
+    """On 24/5 hourly bars a month is about 520 bars, not 21: a wild month that ended in a calm
+    day is still a wild month (21 bars, a calm day, ranked it low)."""
+    n = 2 * 6260
+    days = np.arange(n) // 24
+    t = ((days // 5) * 7 + days % 5) * 86_400 + (np.arange(n) % 24) * 3600
+    scale = np.full(n, 0.01)
+    scale[-600:-100], scale[-100:] = 0.03, 0.002
+    close = 100 * np.exp(np.cumsum(np.random.default_rng(5).standard_normal(n) * scale))
+    hourly = BarFrame.from_columns(time=t, open=close, high=close, low=close, close=close)
+    report = rg.report(hourly)
+    assert report is not None
+    assert report.high_volatility is True
 
 
 def test_hurst_is_undefined_on_equal_returns() -> None:
