@@ -254,6 +254,14 @@ def test_a_correction_continues_the_conversation(api: TestClient, claude: Claude
     assert bad.status_code == 422
 
 
+def test_a_user_turn_in_the_history_keeps_the_texts_limit(api: TestClient) -> None:
+    # A text is at most 4,000 characters; the history carried 200,000 in a user turn (V4).
+    long = [{"role": "user", "text": "x" * 6_000}, {"role": "assistant", "text": "{}"}]
+    r = ask(api, history=long)
+    assert r.status_code == 422
+    assert "5000 characters" in r.text
+
+
 def test_a_refusal_and_a_cut_off_answer(api: TestClient, claude: Claude) -> None:
     claude.answer(
         message(

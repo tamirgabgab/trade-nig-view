@@ -123,8 +123,12 @@ def draft_schema() -> dict[str, Any]:
 # --- The request and the answer the tab gets ---------------------------------------------------
 
 
+TEXT = 4_000  # characters the user types
+USER_TURN = TEXT + 1_000  # with the [Context: ...] ``_context`` adds (about 200)
+
+
 class TranslateRequest(ClaudeChoice):
-    text: Annotated[str, Field(min_length=1, max_length=4_000)]
+    text: Annotated[str, Field(min_length=1, max_length=TEXT)]
     history: list[Turn] = Field(
         default_factory=list[Turn],
         max_length=40,
@@ -139,6 +143,8 @@ class TranslateRequest(ClaudeChoice):
         roles = [t.role for t in self.history]
         if roles != ["user", "assistant"] * (len(roles) // 2):
             raise ValueError("history alternates user and assistant turns, from user to assistant")
+        if any(t.role == "user" and len(t.text) > USER_TURN for t in self.history):
+            raise ValueError(f"history: a user turn is at most {USER_TURN} characters")
         return self
 
 
