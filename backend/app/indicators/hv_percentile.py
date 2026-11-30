@@ -18,6 +18,9 @@ from app.indicators.ma import length_param
 from app.indicators.registry import MIN_LOOKBACK, IndicatorSpec, OutputSpec, Params
 from app.models.bars import BarFrame, FloatArray
 
+#: Window values compared per block (bounds the temporaries to a few MB).
+_BLOCK = 1 << 20
+
 
 def percent_rank(x: FloatArray, m: int) -> FloatArray:
     """Pine ``ta.percentrank``: % of the previous ``m`` values <= the current one (NaN if any of
@@ -26,9 +29,11 @@ def percent_rank(x: FloatArray, m: int) -> FloatArray:
     if len(x) <= m:
         return out
     windows = sliding_window_view(x, m + 1)
-    current = windows[:, -1:]
-    rank = 100.0 * (windows[:, :-1] <= current).sum(axis=1) / m
-    out[m:] = np.where(np.isnan(windows).any(axis=1), np.nan, rank)
+    rows = max(1, _BLOCK // (m + 1))  # a year of minute bars is a window of ~100,000 values
+    for lo in range(0, len(windows), rows):
+        block = windows[lo : lo + rows]
+        rank = 100.0 * (block[:, :-1] <= block[:, -1:]).sum(axis=1) / m
+        out[m + lo : m + lo + len(block)] = np.where(np.isnan(block).any(axis=1), np.nan, rank)
     return out
 
 

@@ -43,6 +43,8 @@ Family = Literal["trend", "reversion"]
 #: The ``regime`` indicator's values.
 LABELS: dict[float, Label] = {1.0: "trend", 0.0: "random", -1.0: "reversion"}
 BOOTSTRAPS = 999
+#: Bootstrap values per chunk (a year of minute bars is ~100,000 returns a series).
+_BLOCK = 1 << 20
 SHUFFLES = 199
 ALPHA = 0.05
 MF_QS: tuple[float, ...] = (-2.0, -1.0, 1.0, 2.0, 3.0, 4.0)
@@ -102,10 +104,13 @@ class Report:
 def wild_bootstrap(r: FloatArray, observed: float, rng: np.random.Generator) -> float:
     """P(max |z*| >= |observed|) over sign-flipped demeaned returns."""
     d = r - r.mean()
-    signs = rng.choice((-1.0, 1.0), size=(BOOTSTRAPS, len(d)))
-    _, z = variance_ratio.vr_stats(signs * d)
-    stat = np.nanmax(np.abs(z), axis=1)
-    return float((1 + np.sum(stat >= abs(observed))) / (BOOTSTRAPS + 1))
+    hits = 0
+    rows = max(1, _BLOCK // len(d))  # chunks draw the same signs as one BOOTSTRAPS x n draw
+    for lo in range(0, BOOTSTRAPS, rows):
+        signs = rng.choice((-1.0, 1.0), size=(min(rows, BOOTSTRAPS - lo), len(d)))
+        _, z = variance_ratio.vr_stats(signs * d)
+        hits += int(np.sum(np.nanmax(np.abs(z), axis=1) >= abs(observed)))
+    return float((1 + hits) / (BOOTSTRAPS + 1))
 
 
 def dfa_h(r: FloatArray, scales: tuple[int, ...]) -> float:
