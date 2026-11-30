@@ -559,7 +559,7 @@ Compare, the Planner's mix and (later) the backtester use it with no change of t
   over); the first date is 1970-01-01 or later; a stored symbol keeps its name (Save as copy gives another); in the
   watchlist the SYN badge stands for the prefix, under a name cut to the column's width.
 
-### Phase A — Market data from Alpaca (planned)
+### Phase A — Market data from Alpaca (done)
 Asked for by the user on 2026-11-28: deeper and finer US data than Yahoo, historical and live. The plan, the facts
 with their sources and the questions are in [ALPACA_PLAN.md](ALPACA_PLAN.md). **Data only**: it needs the user's
 approval of an amendment to CLAUDE.md §10 ("no broker APIs or credentials") before A0.
@@ -581,6 +581,16 @@ approval of an amendment to CLAUDE.md §10 ("no broker APIs or credentials") bef
 - [x] A4b (ADR 0061) — the measured spread charged on intraday backtest fills (quoted or paid, by time of day,
   scaled to the fill's year), indicators over the provisional bars, Alpaca's dividends and splits checked against
   Yahoo's (Data quality section, legend warning) and the bars' span and source in a run's note
+
+### Phase E — Equities by sector (planned)
+Asked for by the user on 2026-11-30, after Phase A: the 11 sector ETFs, about five leading stocks in each and the
+leading Tel Aviv shares, with the data and the research views to compare them. The plan, the user's answers and the
+proposed symbols are in [SECTORS_PLAN.md](SECTORS_PLAN.md).
+- [ ] E0 — the sector universe: `sector` and `industry` on each symbol, a "Sectors" watchlist, a check script
+- [ ] E1 — data at scale: a resumable backfill queue (daily for all, 1h and 5m from 2016, 1m for marked symbols)
+- [ ] E2 — sector research I: returns by sector and period, relative strength against SPY
+- [ ] E3 — sector research II: correlation, rotation and breadth
+- [ ] E4 — backtests by sector: watchlist runs and the leaderboard split by sector
 
 ### Review 3 — a broad review of the whole app (in progress)
 Asked for by the user on 2026-11-29, after Phase 4 and before Phase 5. The plan, the recommended and the economical
