@@ -5395,6 +5395,11 @@
             "title": "Bars",
             "description": "Bars traded, from `start`"
           },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "description": "Where the bars came from: 'alpaca' (SIP), 'yahoo', ..."
+          },
           "max_trades": {
             "type": "integer",
             "title": "Max Trades"
@@ -5486,6 +5491,7 @@
           "symbol",
           "interval",
           "bars",
+          "source",
           "max_trades",
           "reversal_window",
           "strategy",

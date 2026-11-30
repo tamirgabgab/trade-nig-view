@@ -174,6 +174,7 @@ class BacktestResponse(BaseModel):
     symbol: str
     interval: Interval
     bars: int = Field(description="Bars traded, from `start`")
+    source: str = Field(description="Where the bars came from: 'alpaca' (SIP), 'yahoo', ...")
     max_trades: int
     reversal_window: int
     strategy: Metrics
@@ -311,6 +312,7 @@ def backtest(
         symbol=ev.bars.symbol.symbol,
         interval=ev.interval,
         bars=len(frame) - start,
+        source=ev.bars.source,
         max_trades=main.max_trades,
         reversal_window=settings.reversal_window,
         strategy=main.metrics,

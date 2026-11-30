@@ -1972,6 +1972,11 @@ export interface components {
              * @description Bars traded, from `start`
              */
             bars: number;
+            /**
+             * Source
+             * @description Where the bars came from: 'alpaca' (SIP), 'yahoo', ...
+             */
+            source: string;
             /** Max Trades */
             max_trades: number;
             /** Reversal Window */
