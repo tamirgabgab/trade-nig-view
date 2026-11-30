@@ -20,10 +20,9 @@
 - The app UI is English only.
 
 ## 2. Project
-ChartLab: a personal, local TradingView-style platform (FastAPI + React/TS + Lightweight Charts v5). Phase 1 = charting
-MVP in rounds R0–R7 (see `docs/ROADMAP.md`); later phases: learn pages (P2), Python indicator plugins (P3),
-backtesting (P4), **paper-only** agent (P5). Key rule: ONE Python indicator implementation serves chart, learn pages,
-backtester and agent. **Current phase/round: see `HANDOFF.md`.**
+ChartLab: a personal, local TradingView-style platform (FastAPI + React/TS + Lightweight Charts v5). Phases and rounds,
+done and planned: `docs/ROADMAP.md`; the last phase is a **paper-only** agent (P5). Key rule: ONE Python indicator
+implementation serves chart, learn pages, backtester and agent. **Current phase/round: see `HANDOFF.md`.**
 
 User: MSc EE, senior design-verification engineer, Windows 11 + PowerShell, works via the Claude desktop app.
 Treat every indicator like a DUT (golden model, directed + property tests, scoreboard, stated tolerance).
@@ -103,8 +102,9 @@ ruff), never `uv run <tool>`. The user's Windows blocks the unsigned launcher `.
 - API keys only in `.env` (gitignored). Never commit, log, or send keys to the frontend.
 
 ## 9. Workflow rules
-- One round per session. Start: read `CLAUDE.md`, `HANDOFF.md`, current round in `docs/ROADMAP.md`; post the plan in
-  Hebrew (files, risks, open questions); then execute.
+- One round per session, unless the user decides otherwise (e.g. V5a–V5c, or V7 and V8, in one session). Start: read
+  `CLAUDE.md`, `HANDOFF.md`, current round in `docs/ROADMAP.md`; post the plan in Hebrew (files, risks, open
+  questions); then execute.
 - Small focused commits, Conventional Commits in English (`feat(indicators): add RSI`).
 - Ask before adding a heavy dependency or refactoring outside the round's scope. Verify library APIs/versions against
   current docs before relying on them; record changes in an ADR.
@@ -119,14 +119,21 @@ ruff), never `uv run <tool>`. The user's Windows blocks the unsigned launcher `.
   3. `simplify` **only if needed** (duplication or complexity worth removing). Say in Hebrew whether it ran and why.
 
   Constraints for all three: never change indicator ids, param names, defaults or numeric results, and never touch
-  the golden models to make a test pass. After the pipeline: run the full suite (+ E2E), commit, push to `main`.
-  Do **not** run this pipeline for reviews, analyses, plans or proposals (features, UX, look, anything else) where
+  the golden models to make a test pass. Do **not** run this pipeline for reviews, analyses, plans or proposals (features, UX, look, anything else) where
   nothing is implemented.
-- End: run the full suite, update `HANDOFF.md` (Hebrew), README features, ROADMAP checkboxes; commit; run the
-  cleanup pipeline above; give the demo checklist in Hebrew; STOP and wait for approval.
+- End of a round, in this order:
+  1. Commit the round's work, then run the cleanup pipeline above (when something was implemented).
+  2. Run the full suite (+ E2E).
+  3. Update `HANDOFF.md` (Hebrew), README features, ROADMAP checkboxes (and an ADR if the design changed); commit.
+  4. Fetch and merge `origin/main` (another session may push to it), then push (see Git below).
+  5. Check the CI run of the pushed commit: every job green, the Windows gates included
+     (`gh api repos/tamirgabgab/trade-nig-view/commits/<sha>/check-runs`). A round does not close on a red job:
+     fix it, or tell the user why it is red.
+  6. Give the demo checklist in Hebrew; STOP and wait for approval.
 - Git: **all work goes to `main`** (user's standing instruction, 2026-11-22). Commit on `main` and push to
   `origin main` directly; if the session also assigns a `claude/...` branch, keep it in sync with `main`, but `main` is
-  the source of truth (the desktop shortcut's `update.ps1` pulls `main`). No PRs unless asked. Never force-push.
+  the source of truth (the desktop shortcut's `update.ps1` pulls `main`). Before every push, `git fetch origin main`
+  and merge it: a parallel session may push to `main`. No PRs unless asked. Never force-push.
 
 ## 10. Safety
 No real-money trading, no broker APIs or credentials, no order routing. The agent (P5) is paper-only. Not financial advice.

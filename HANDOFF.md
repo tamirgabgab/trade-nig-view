@@ -32,25 +32,10 @@
 - **‏Phase E, מניות לפי סקטור** (`docs/SECTORS_PLAN.md`): ‏E0 הושלם (‏ADR 0064) וממתין לאישור. ‏לפני האישור המשתמש מריץ את `check_universe.py` ושולח את הפלט, וסימול שנכשל יוצא מהרשימה. הבא: ‏E1 (‏backfill בקנה מידה).
 
 ## כללים קבועים
-- **שפה:**
-  - **מול המשתמש:** כל תשובה בעברית, כולל הודעות ביניים ותיאורי פקודות.
-  - **בריפו:** הכול באנגלית, חוץ מ-`HANDOFF.md` ו-`docs/history/handoff-log.md`.
-- **Git:**
-  - כל העבודה ל-`main`, ו-`claude/...` מסונכרן אליו.
-  - בלי PR, ובלי force-push.
-  - לפני push: ‏fetch ומיזוג של `origin/main`, כי session מקביל עובד על Phase A.
-- **לפני מימוש:** שואלים בעברית כל מה שפתוח.
-  - **שינוי מספרי:** רק בהחלטת המשתמש ועם ADR.
-  - **ה-golden models:** לא נוגעים בהם כדי שבדיקה תעבור.
-- **אחרי מימוש:** ‏`ponytail` ‏(full), ואז `code-review` ב-high על טווח ה-commits, ואז `simplify` רק אם צריך. כל ממצא מוסבר בעברית ומתוקן. בסוף: כל הבדיקות ו-E2E, ‏HANDOFF, ‏README, ‏ROADMAP, רשימת דמו, ועצירה לאישור.
+הכללים עצמם (שפה, ‏Git ומיזוג `origin/main` לפני push, ה-pipeline אחרי מימוש, סוף סבב ובדיקת ה-CI, ‏Smart App Control, נתונים, ‏Alpaca) נמצאים ב-`CLAUDE.md`, ולא חוזרים כאן (‏V8-8). כאן רק מה שאין שם:
 - **‏Review 3:** לכל ממצא חשוב יש בדיקה שנכשלת לפני התיקון. הממצאים נרשמים ב-`docs/REVIEW3.md`.
-- **‏Windows של המשתמש:**
-  - ‏Smart App Control: כל כלי רץ כ-`uv run python -m <tool>`.
-  - ‏Python הרשמי מ-python.org.
-  - תלות חדשה: ‏Python טהור או wheels נפוצים.
-- **נתונים:**
-  - בדיקות אף פעם לא ניגשות לרשת.
-  - מ-Alpaca רק market data (‏ADR 0040), והמפתחות רק ב-`.env`.
+- **שינוי מספרי:** רק בהחלטת המשתמש ועם ADR.
+- **‏Windows של המשתמש:** ‏Python הרשמי מ-python.org. תלות חדשה: ‏Python טהור או wheels נפוצים.
 - **‏API (‏ADR 0056):**
   - **‏Host:** רק `CHARTLAB_ALLOWED_HOSTS`.
   - **‏Origin:** שינוי מ-Origin זר נדחה.
