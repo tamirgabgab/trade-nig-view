@@ -16,6 +16,7 @@ from app.data.bar_service import BarService
 from app.data.cache.bar_cache import BarCache
 from app.data.collect import backfill as collect_backfill
 from app.data.providers.alpaca import HISTORY_START as ALPACA_START
+from app.data.providers.alpaca import first_start as alpaca_first_start
 from app.data.providers.base import ProviderError
 from app.data.ratelimit import CircuitBreaker
 from app.data.universe import Universe
@@ -581,6 +582,20 @@ def make_us(tmp_path: Path) -> Callable[..., tuple[BarService, Clock]]:
         return service, clock
 
     return factory
+
+
+def test_the_oldest_utc_day_drops_the_after_hours_of_the_day_before(
+    make_us: Callable[..., tuple[BarService, Clock]],
+) -> None:
+    # In winter 00:00 UTC is 19:00 New York: the first download's first hour is the last hour of
+    # the day before's after-hours, a lone fragment of a session that is otherwise not there.
+    first = alpaca_first_start(Interval.MIN1, TODAY)
+    fragment = minutes(date_to_ts(first), 60)
+    a = FakeExtended("alpaca", series(DAY2), BarFrame.concat([fragment, with_extended(DAY2)]))
+    service, _ = make_us(a)
+    extended = service.get_bars("USA", Interval.MIN1, extended=True)
+    assert int(extended.frame.time[0]) == date_to_ts(DAY2) + 9 * 3600  # DAY2's 04:00
+    assert len(extended.frame) == 510
 
 
 def test_extended_hours_are_their_own_series(

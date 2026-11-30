@@ -936,6 +936,11 @@ class BarService:
             tail = self._provisional_tail(info, interval.base, int(frame.time[-1]), extended)
             frame = BarFrame.concat([frame, tail])
         sessions = session_days(frame.time, info.timezone, info.session_start_minutes)
+        coverage = self._cache.coverage(info.symbol, series_key(interval.base, extended))
+        if extended and coverage is not None:
+            # Winter: the oldest UTC day opens at 19:00 New York, the day before's last hour.
+            keep = sessions >= int(coverage.start_ts) // SECONDS_PER_DAY
+            frame, sessions = frame.take(keep), sessions[keep]
         if until is not None:
             keep = sessions <= date_to_ts(until) // SECONDS_PER_DAY
             frame, sessions = frame.take(keep), sessions[keep]
@@ -961,7 +966,6 @@ class BarService:
             holder = int(np.searchsorted(frame.time, first_tail, side="right")) - 1
             provisional_from = int(frame.time[max(0, holder)])
         frame, has_more_before = _window(frame, frame_sessions, start, end, limit, before)
-        coverage = self._cache.coverage(info.symbol, series_key(interval.base, extended))
         if alpaca and self._extendable(coverage):
             has_more_before = True  # older chunks load on demand, back to 2016
         return BarsResult(
