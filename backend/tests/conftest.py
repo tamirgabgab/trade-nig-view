@@ -5,12 +5,12 @@ from __future__ import annotations
 import socket
 from collections.abc import Iterator
 from pathlib import Path
-from typing import Any, cast
+from typing import Annotated, Any, cast
 
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import Field
-from pydantic_settings import SettingsConfigDict
+from pydantic_settings import NoDecode, SettingsConfigDict
 
 from app.config import Settings
 from app.main import create_app
@@ -68,7 +68,7 @@ class IsolatedSettings(Settings):
 
     model_config = SettingsConfigDict(env_file=None)
     # TestClient's own host name, besides this machine's.
-    chartlab_allowed_hosts: list[str] = Field(
+    chartlab_allowed_hosts: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: ["localhost", "127.0.0.1", "::1", "testserver"]
     )
 
