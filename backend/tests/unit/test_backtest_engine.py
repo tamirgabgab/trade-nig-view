@@ -11,7 +11,7 @@ import pytest
 
 from app.backtest.engine import Fills, Market, Settings, run
 from app.backtest.signals import Signals
-from app.backtest.strategy import Exits, Level
+from app.backtest.strategy import Exits, Level, Sizing
 from app.models.bars import BarFrame, date_to_ts
 
 CAPITAL = 100_000.0
@@ -389,3 +389,17 @@ def test_equity_of_exactly_zero_is_ruin() -> None:
     r = run(m, signals(6, short_entry=[0], long_entry=[3]), Exits(), 10, Settings(cost=0))
     assert [(t.reason, t.exit_price) for t in r.trades] == [("ruin", 20)]
     assert r.equity[2:].tolist() == [0.0] * 4
+
+
+def test_whole_units_sizing_buys_the_units_asked_for() -> None:
+    # 3 units at 101.20628148841635: money 3p, and 3p / p is 2.9999999999999996 in floats, which
+    # floored to 2 units (V7-8: in about 4.6 % of prices a unit was lost).
+    p = 101.20628148841635
+    m = replace(market([flat(100), flat(p), flat(p + 1), flat(p + 1)]), whole_units=True)
+    sizing = Sizing(kind="units", value=3.0)
+    r = run(
+        m, signals(4, long_entry=[0], long_exit=[1]), Exits(), 10, Settings(cost=0), sizing=sizing
+    )
+    (t,) = r.trades
+    assert (t.entry_price, t.exit_price) == (p, p + 1)
+    assert t.pnl == pytest.approx(3.0, rel=1e-9)  # 3 units, a point each

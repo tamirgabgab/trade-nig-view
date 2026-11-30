@@ -180,8 +180,8 @@ def golden_run(  # noqa: PLR0912, PLR0915 - a model is one long, plain loop
             elif q > 0:
                 money = min(money, before * sz.var_cap / 100 / q)  # zero: the cap cannot bind
         units = money / price if money > 0 else 0.0
-        if market.whole_units:
-            units = float(math.floor(units))
+        if market.whole_units:  # within 1e-12 of a whole number is that number (V7-8)
+            units = float(math.floor(units * (1 + 1e-12)))
         if units <= 0:
             counts["unsized"] += 1
             return

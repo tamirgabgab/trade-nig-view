@@ -366,7 +366,11 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
                 money = min(money, cash * size.var_cap / 100 / q)
         if not money > 0:  # NaN too: a size that could not be computed
             return 0.0
-        return math.floor(money / price) if market.whole_units else money / price
+        if not market.whole_units:
+            return money / price
+        # A ratio within 1e-12 of a whole number is that number: 3 units at p is money 3p, and
+        # 3p / p can be 2.9999999999999996 in floats (V7-8).
+        return math.floor(money / price * (1 + 1e-12))
 
     def open_at(t: int, side: int, price: float, at_close: bool = False) -> None:
         nonlocal cash, pos
