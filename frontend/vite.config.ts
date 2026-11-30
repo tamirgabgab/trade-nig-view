@@ -26,6 +26,8 @@ export default defineConfig({
     // tokens.css is read as text by styles/tokens.test.ts; other CSS stays empty in tests.
     css: { include: [/tokens\.css/], modules: { classNameStrategy: 'non-scoped' } },
     restoreMocks: true,
+    // A random order each run (the seed is printed): an order dependency shows up at once (V7-2).
+    sequence: { shuffle: true },
     // Room for the waits above (src/test/setup.ts): the default of 5 s is one long wait.
     testTimeout: 15_000,
   },

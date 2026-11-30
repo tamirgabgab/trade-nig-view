@@ -70,9 +70,13 @@ describe('App shell', () => {
   });
 
   it('loads the planner with its first visit, not with the chart (V0-3)', async () => {
-    renderWithQuery(<App />);
+    // Fresh modules: React.lazy keeps a page once loaded, by any earlier test (V7-2).
+    vi.resetModules();
+    const { App: FreshApp } = await import('./App.tsx');
+    const { useUiStore: freshUiStore } = await import('./store/uiStore.ts');
+    renderWithQuery(<FreshApp />);
     act(() => {
-      useUiStore.getState().setView('planner');
+      freshUiStore.getState().setView('planner');
     });
     expect(screen.getByText('Loading the planner…')).toHaveAttribute('role', 'status');
     // V6-9: shown only after 300 ms (global.css), so a fast load does not flash it.
