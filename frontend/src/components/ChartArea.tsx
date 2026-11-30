@@ -383,9 +383,10 @@ export function ChartArea({ className }: ChartAreaProps) {
   const rangeTarget = useMemo(() => {
     if (rangeRequest === null || history.isLoading || data === undefined) return null;
     if (data.symbol !== symbol || data.interval !== RANGE_INTERVAL[rangeRequest.id]) return null;
-    const start = rangeStart(rangeRequest.id, times);
+    // 1D and 5D count sessions on the exchange's clock.
+    const start = rangeStart(rangeRequest.id, times, info);
     return { start, covered: (times[0] ?? 0) <= start || !history.hasOlder };
-  }, [rangeRequest, history.isLoading, history.hasOlder, data, symbol, times]);
+  }, [rangeRequest, history.isLoading, history.hasOlder, data, symbol, times, info]);
   useEffect(() => {
     const h = latest.current;
     if (rangeTarget !== null && !rangeTarget.covered && !h.isLoadingOlder) h.loadOlder();

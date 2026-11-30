@@ -4,6 +4,7 @@
  */
 import type { Bar, Interval } from '../api/bars.ts';
 import { RIGHT_OFFSET_BARS, type LogicalRange } from './seriesData.ts';
+import { toZoneSeconds } from './timeZone.ts';
 
 export const RANGES = ['1D', '5D', '1M', '3M', '6M', 'YTD', '1Y', '5Y', 'All'] as const;
 export type RangeId = (typeof RANGES)[number];
@@ -60,29 +61,47 @@ function monthsBack(seconds: number, months: number): number {
   return Date.UTC(year, month, Math.min(day.getUTCDate(), lastDay)) / 1000;
 }
 
+/** Where a symbol trades: its exchange zone, and the local start of a session over midnight. */
+export interface SessionClock {
+  timezone: string;
+  /** 'HH:MM' (futures, forex: the session belongs to the next day), or null. */
+  sessionStart: string | null;
+}
+
+const UTC_CLOCK: SessionClock = { timezone: 'UTC', sessionStart: null };
+
+/** The session (an exchange date, as whole days) of each bar start. */
+function sessionDays(times: readonly number[], clock: SessionClock): number[] {
+  const [h = 0, m = 0] = (clock.sessionStart ?? '00:00').split(':').map(Number);
+  // A session that starts at 18:00 counts from then as the next day's.
+  const ahead = clock.sessionStart === null ? 0 : SECONDS_PER_DAY - (h * 60 + m) * 60;
+  return toZoneSeconds(times, clock.timezone).map((t) => Math.floor((t + ahead) / SECONDS_PER_DAY));
+}
+
 /**
  * First second a range shows, given the bars' start times (sorted, UTC seconds).
- * Day ranges count trading days (distinct UTC dates that have bars), so 5D after a weekend still
- * shows five sessions; month and year ranges count calendar time back from the last bar.
- * `All` returns -Infinity (every bar, after all history is loaded).
+ * Day ranges count sessions by the exchange's date (`clock`), so 5D after a weekend still shows
+ * five sessions, a US stock's after-hours past midnight UTC stays in its day, and a futures session
+ * from Sunday evening is Monday's; they start at the session's first bar once a bar of the session
+ * before it is loaded (an older page may hold its start). Month and year ranges count calendar
+ * time back from the last bar. `All` returns -Infinity (every bar, after all history is loaded).
  */
-export function rangeStart(id: RangeId, times: readonly number[]): number {
+export function rangeStart(
+  id: RangeId,
+  times: readonly number[],
+  clock: SessionClock = UTC_CLOCK,
+): number {
   const last = times.at(-1);
   if (last === undefined || id === 'All') return Number.NEGATIVE_INFINITY;
-  const lastDay = Math.floor(last / SECONDS_PER_DAY);
   switch (id) {
     case '1D':
     case '5D': {
       const sessions = id === '1D' ? 1 : 5;
+      const days = sessionDays(times, clock);
       let seen = 0;
-      let day = lastDay + 1;
-      for (let i = times.length - 1; i >= 0; i--) {
-        const d = Math.floor((times[i] ?? 0) / SECONDS_PER_DAY);
-        if (d < day) {
-          seen += 1;
-          day = d;
-          if (seen === sessions) return day * SECONDS_PER_DAY;
-        }
+      for (let i = days.length - 1; i >= 0; i--) {
+        if (days[i] !== days[i + 1]) seen += 1;
+        if (seen > sessions) return times[i + 1] ?? Number.NEGATIVE_INFINITY;
       }
       return Number.NEGATIVE_INFINITY;
     }

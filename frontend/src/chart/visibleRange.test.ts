@@ -47,8 +47,46 @@ describe('rangeStart', () => {
   ]);
 
   it('counts trading sessions for 1D and 5D, skipping the weekend', () => {
-    expect(rangeStart('1D', week)).toBe(utc('2026-11-20T00:00:00Z'));
-    expect(rangeStart('5D', week)).toBe(utc('2026-11-16T00:00:00Z'));
+    expect(rangeStart('1D', week)).toBe(utc('2026-11-20T13:30:00Z'));
+    expect(rangeStart('5D', week)).toBe(utc('2026-11-16T13:30:00Z'));
+  });
+
+  /** Bars every half hour from `from` up to (not including) `to`. */
+  const every30 = (from: string, to: string) => {
+    const bars: number[] = [];
+    for (let t = utc(from); t < utc(to); t += 1800) bars.push(t);
+    return bars;
+  };
+  const NEW_YORK = { timezone: 'America/New_York', sessionStart: null };
+
+  it("counts a US stock's extended session on New York's date, past 00:00 UTC (V5a-4)", () => {
+    // Winter: 04:00-20:00 New York is 09:00-01:00 UTC.
+    const bars = [
+      ...every30('2026-12-02T09:00:00Z', '2026-12-03T01:00:00Z'),
+      ...every30('2026-12-03T09:00:00Z', '2026-12-04T01:00:00Z'),
+    ];
+    // 1D is all of Thursday the 3rd, not the after-hours hour past midnight UTC.
+    expect(rangeStart('1D', bars, NEW_YORK)).toBe(utc('2026-12-03T09:00:00Z'));
+    expect(rangeStart('1D', bars)).toBe(utc('2026-12-04T00:00:00Z')); // UTC dates: the old cut
+  });
+
+  it('counts a session over midnight from its start, Sunday evening in Monday (V5a-4)', () => {
+    // CME futures: 18:00 to 17:00 New York (23:00 to 22:00 UTC in winter), from Sunday.
+    const futures = { timezone: 'America/New_York', sessionStart: '18:00' };
+    const thursday = every30('2026-12-04T23:00:00Z', '2026-12-05T22:00:00Z'); // to Fri 17:00
+    const sunday = every30('2026-12-06T23:00:00Z', '2026-12-07T22:00:00Z'); // to Mon 17:00
+    const monday = every30('2026-12-07T23:00:00Z', '2026-12-08T22:00:00Z'); // to Tue 17:00
+    expect(rangeStart('1D', [...thursday, ...sunday, ...monday], futures)).toBe(
+      utc('2026-12-07T23:00:00Z'),
+    );
+    // Monday's session starts on Sunday at 18:00: its evening is not a session of its own.
+    expect(rangeStart('1D', [...thursday, ...sunday], futures)).toBe(utc('2026-12-06T23:00:00Z'));
+  });
+
+  it('waits for the first counted session to be complete (an older page may hold its start)', () => {
+    // Only part of Monday is loaded: 5D cannot start there.
+    const bars = hourly(['2026-11-16', '2026-11-17', '2026-11-18', '2026-11-19', '2026-11-20']);
+    expect(rangeStart('5D', bars.slice(2))).toBe(Number.NEGATIVE_INFINITY);
   });
 
   it('needs more history when fewer sessions are loaded than the range asks for', () => {
