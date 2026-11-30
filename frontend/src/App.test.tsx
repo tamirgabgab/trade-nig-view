@@ -69,6 +69,15 @@ describe('App shell', () => {
     expect(screen.getByRole('contentinfo', { name: 'Chart range and scale' })).toBeInTheDocument();
   });
 
+  it('loads the planner with its first visit, not with the chart (V0-3)', async () => {
+    renderWithQuery(<App />);
+    act(() => {
+      useUiStore.getState().setView('planner');
+    });
+    expect(screen.getByText('Loading the planner…')).toHaveAttribute('role', 'status');
+    expect(await screen.findByRole('region', { name: 'Planner' })).toBeInTheDocument();
+  });
+
   it('gives every button an accessible name', () => {
     renderWithQuery(<App />);
 

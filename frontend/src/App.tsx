@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect } from 'react';
 
 import styles from './App.module.css';
 import { BacktestPanel } from './components/BacktestPanel.tsx';
@@ -15,7 +15,6 @@ import { ShortcutsDialog } from './components/ShortcutsDialog.tsx';
 import { SymbolSearchDialog } from './components/SymbolSearchDialog.tsx';
 import { SyntheticSymbolDialog } from './components/SyntheticSymbolDialog.tsx';
 import { TopToolbar } from './components/TopToolbar.tsx';
-import { PlannerPage } from './planner/PlannerPage.tsx';
 import { useAppHotkeys } from './components/useAppHotkeys.ts';
 import { useLivePrices } from './components/useLivePrices.ts';
 import { recordHistory } from './store/historyStore.ts';
@@ -25,6 +24,11 @@ import { usePracticeStore } from './store/practiceStore.ts';
 import { useStrategyStore } from './store/strategyStore.ts';
 import { useThemeStore } from './store/themeStore.ts';
 import { useUiStore } from './store/uiStore.ts';
+
+// The planner loads with its first visit, not with the chart.
+const PlannerPage = lazy(() =>
+  import('./planner/PlannerPage.tsx').then((m) => ({ default: m.PlannerPage })),
+);
 
 /** Application shell: five regions laid out like a desktop charting terminal, and the backtest
  * results under the chart when they are open (B2). */
@@ -61,7 +65,17 @@ export function App() {
       <RightSidebar className={styles.right} />
       <BottomBar className={styles.bottom} />
       {/* Over the chart, which stays mounted (its state and data survive the visit). */}
-      {view === 'planner' && <PlannerPage className={styles.planner} />}
+      {view === 'planner' && (
+        <Suspense
+          fallback={
+            <p className={`${styles.planner} ${styles.loading}`} role="status">
+              Loading the planner…
+            </p>
+          }
+        >
+          <PlannerPage className={styles.planner} />
+        </Suspense>
+      )}
       <SymbolSearchDialog />
       <SyntheticSymbolDialog />
       <IndicatorsDialog />

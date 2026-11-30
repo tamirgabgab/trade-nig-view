@@ -1,4 +1,4 @@
-import { act, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import type { Gap } from '../api/analysis.ts';
@@ -145,5 +145,13 @@ describe('RightSidebar', () => {
     // Its own button closes it.
     await user.click(screen.getByRole('button', { name: 'Hide gaps' }));
     expect(screen.queryByRole('region', { name: 'Gaps' })).not.toBeInTheDocument();
+  });
+
+  it('loads the Strategy tab with its first opening, not with the chart (V0-3)', async () => {
+    stubWindow(false);
+    renderWithQuery(<RightSidebar />);
+    fireEvent.click(screen.getByRole('button', { name: 'Show strategy' }));
+    expect(screen.getByRole('status')).toHaveTextContent('Loading…');
+    expect(await screen.findByRole('group', { name: 'Trader profile' })).toBeInTheDocument();
   });
 });

@@ -15,7 +15,7 @@ import {
   Target,
   TableProperties,
 } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { lazy, Suspense, useEffect, useRef } from 'react';
 
 import { useUiStore, type SidebarTab } from '../store/uiStore.ts';
 import { DataQualityPanel } from './DataQualityPanel.tsx';
@@ -34,7 +34,6 @@ import { RegimePanel } from './RegimePanel.tsx';
 import { usePanelWidthStore } from '../store/panelWidthStore.ts';
 import { ResizeHandle } from './ResizeHandle.tsx';
 import { RiskPanel } from './RiskPanel.tsx';
-import { StrategyPanel } from './StrategyPanel.tsx';
 import { TradePlanPanel } from './TradePlanPanel.tsx';
 import { VolatilityPanel } from './VolatilityPanel.tsx';
 import { Watchlist } from './Watchlist.tsx';
@@ -42,6 +41,11 @@ import { Watchlist } from './Watchlist.tsx';
 interface RightSidebarProps {
   className?: string | undefined;
 }
+
+// The Strategy tab (Phase 4) loads with its first opening, not with the chart.
+const StrategyPanel = lazy(() =>
+  import('./StrategyPanel.tsx').then((m) => ({ default: m.StrategyPanel })),
+);
 
 const TABS: { tab: SidebarTab; title: string; icon: typeof List }[] = [
   { tab: 'watchlist', title: 'Watchlist', icon: List },
@@ -126,7 +130,11 @@ export function RightSidebar({ className }: RightSidebarProps) {
             {panel.shown === 'tradeplan' && <TradePlanPanel />}
             {panel.shown === 'risk' && <RiskPanel />}
             {panel.shown === 'regime' && <RegimePanel />}
-            {panel.shown === 'strategy' && <StrategyPanel />}
+            {panel.shown === 'strategy' && (
+              <Suspense fallback={<p role="status">Loading…</p>}>
+                <StrategyPanel />
+              </Suspense>
+            )}
             {panel.shown === 'quality' && <DataQualityPanel />}
           </div>
           {panel.shown === 'watchlist' && <SymbolCard />}
