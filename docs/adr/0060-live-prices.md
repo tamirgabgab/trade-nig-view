@@ -85,9 +85,8 @@ first, then the list from its top) and takes a snapshot every 5 s for the rest; 
 - **A trade older than a minute never moves a bar.** A new page is first sent every symbol's last known trade, which
   can be hours old; the chart takes only fresh ones, so a final bar keeps its close.
 - **One stream a set of keys.** A second ChartLab on the same keys gets no stream and says why (the Live badge).
-- **Indicators stop at SIP's last bar on an Alpaca minute chart**, as they have since A1 (ADR 0042): a compute
-  request names its last bar (`before`), and the provisional tail is attached only to a request without one. The
-  lines end where the faded bars begin, about 15 minutes back; whether they should run over the provisional bars is
-  the user's to decide (found while closing A3, not changed here).
+- **Indicators stopped at SIP's last bar on an Alpaca minute chart** when this was built, as they had since A1 (a
+  compute request names its last bar, and the provisional tail was attached only to a request without one). Found
+  while closing A3; the user chose to run them over the provisional bars, done in A4b (ADR 0061).
 - **Not done:** a live spread (IEX's quotes are one venue's, not the NBBO); a live tail on charts to the second;
   `delayed_sip`'s stream (the catch-up from SIP by REST already replaces the provisional minutes).
