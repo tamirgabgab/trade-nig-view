@@ -86,7 +86,7 @@ export function StrategyBacktest({ strategy }: { strategy: Strategy }) {
             {key === 'start' ? 'From' : 'To'}
             <input
               type="date"
-              className={f.input}
+              className={`${f.input} ${styles.dateInput}`}
               value={range[key] ?? ''}
               onChange={(event) => {
                 setRange({ ...range, [key]: event.target.value || null });
