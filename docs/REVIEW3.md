@@ -408,3 +408,19 @@ Read: `src/planner` (the page and its four tabs, the option switch, the saved sc
   states on every page; `useLab` keeps the last result while a slider settles (debounced).
 - **Replay exercise:** ends a running replay first (the interval is locked), then switches the symbol and interval,
   adds only the indicators not on yet, and starts the replay.
+
+### The cleanup pipeline's review, V5a to V5c (2026-11-30)
+The ponytail pass found the session's diff lean and only moved `useBacktest`'s doc comment back onto it (`8042aa5`).
+The code review at `high` on the session's own commits (`4e3f5f0..HEAD`, the merged A3/A4b commits out of scope)
+found six:
+
+| Id | Sev | Where | Finding | Fix | Status |
+|---|---|---|---|---|---|
+| V5-R1 | important | `src/App.tsx`, `src/components/RightSidebar.tsx` (V0-3), `src/components/ChartArea.tsx` | A chunk loaded on demand that fails (the dev server stopped, say) threw out of `Suspense` with no error boundary above it: React unmounted the whole app. The learn drawer had the same gap since P2. | `LazyBoundary` puts "Could not load this panel: reload the page." in the panel's place. | fixed in `43979d2`; test `LazyBoundary.test.tsx` |
+| V5-R2 | nit | `src/api/indicators.ts`, `src/api/lab.ts` (V5a-1, V5c-1) | `newestData` scanned the query cache on every render, data or not. | `placeholderData` as a function: it runs only while an entry has no data. | fixed in `2790c9a`; test `looks for a placeholder only while an instance has no values` |
+| V5-R3 | nit | `src/api/lab.ts` (`useLabs`, V5c-1) | Its key `['labs', id, i, request]` stopped sharing `useLab`'s cache: one rule on ran the same lab twice. | The key is `['lab', request]` again; the placeholder is the newest run of the same rule on any source. | fixed in `2790c9a`; test `shares a run with the same lab elsewhere on the page` |
+| V5-R4 | nit | `src/components/ChartArea.tsx` (V5a-5) | The strategy signals blinked on a transform or adjustment toggle: they waited for `ownBars`, which is false while the same series reloads. | They wait only for another symbol or interval (`sameSeries`). | fixed in `174ba57`; test `keeps the signals while the same symbol loads with another transform` |
+| V5-R5 | nit | `src/components/PracticeResults.tsx` (V5b-4) | One deleting id: a second Delete re-enabled the first one's button while its request ran. | A set of ids. | fixed in `f536e24`; test `keeps each Delete held while its own request runs` |
+| V5-R6 | nit | `src/components/ChartArea.tsx` (V5a-4) | 1D/5D clicked before the symbol list arrived counted UTC dates. | They wait for the list (the exchange's time zone). | fixed in `174ba57`; test `counts 1D on the exchange clock once the symbol list is in` |
+
+`simplify` did not run: the fixes are small and local, with no duplication left worth folding.

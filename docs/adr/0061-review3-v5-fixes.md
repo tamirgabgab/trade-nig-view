@@ -32,16 +32,17 @@ The user decided (2026-11-30), every recommendation taken:
   - **Also gone:** the E2E log's `[QueriesObserver]: Duplicate Queries found`: indicators without a request yet
     shared the key `['indicator', null]`.
   - **The same in the Combine rules lab (V5c-1):** its "Edge alone" column no longer reads "—" while the next runs
-    load.
+    load. Its runs share the other labs' cache (`['lab', request]`).
 - **1D and 5D count the exchange's sessions (V5a-4).**
   - **Before:** they counted UTC dates. In winter with the extended hours a New York session ends at 01:00 UTC, so
     after 19:00 New York 1D showed only the last after-hours hour. Futures and forex (sessions from 17:00 or 18:00
     New York) lost their first hours, and a Sunday evening counted as a session in 5D.
   - **Now:** a bar's session is its date in the exchange's time zone, moved forward by the session's start for a
     session over midnight (`sessionStart`, as the backend's resampler). The range starts at the session's first bar.
+    Until the symbol list is in (its time zone), the buttons wait.
 - **Chart overlays belong to the bars on screen (V5a-5).** While another symbol loads, the old one's bars stay; the
-  strategy signals and the forecast now wait for the new bars, and the gap zones are kept only for the same symbol,
-  interval and adjustment.
+  strategy signals wait for the new symbol's or interval's bars (a transform toggle keeps them), the forecast for
+  the new bars, and the gap zones are kept only for the same symbol, interval and adjustment.
 - **Data kept across a race.**
   - **Drawings (V5a-3):** an edit made while a save runs, then a symbol switch within the debounce, is saved for the
     symbol it was made on (it was lost).
@@ -58,6 +59,8 @@ The user decided (2026-11-30), every recommendation taken:
 - **The axis shows seconds (V5a-8)** when any two bars are under a minute apart, not only the first two.
 - **The Planner page and the Strategy tab load on demand (V0-3).** As the learn drawer: `lazy()`, with a short
   "Loading…" in their place the first time. The main chunk drops from 1,538 kB to 1,305 kB (471 to 403 kB gzipped).
+  If a chunk cannot be loaded (the dev server stopped), `LazyBoundary` shows "Could not load this panel: reload the
+  page." in its place, the learn drawer's included; before, the whole app went blank.
 - **Exports (V0-5):** 29 values used only in their own file (`parse*` helpers, constants, `useQuotes`) lose their
   `export`. Types that describe a module's exported functions stay.
 - **Unchanged:** the spread lookup (V5a-7) takes a bar's own time; the floor to the interval was the identity since
