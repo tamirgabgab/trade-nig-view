@@ -17,6 +17,7 @@ from app.data.cache.bar_cache import BarCache
 from app.data.collect import backfill as collect_backfill
 from app.data.providers.alpaca import HISTORY_START as ALPACA_START
 from app.data.providers.base import ProviderError
+from app.data.ratelimit import CircuitBreaker
 from app.data.universe import Universe
 from app.errors import IntervalUnavailableError
 from app.models.bars import BASE_INTERVALS, BarFrame, Interval, date_to_ts, ts_to_date
@@ -491,6 +492,36 @@ def test_a_failing_1s_refresh_serves_the_cache(make: Factory) -> None:
     result = service.history(AAA, Interval.SEC1)
     assert result.stale
     assert len(result.frame) == 100
+
+
+def test_a_paused_1s_refresh_lets_the_breaker_close(make: Factory) -> None:
+    # A call skipped while the breaker is open is no new failure: after the cooldown the
+    # next refresh reaches Alpaca again, while the chart keeps refreshing every minute.
+    fake = FakeSeconds(last(TODAY, 100))
+    service, clock = make(fake)
+    service._breakers["alpaca"] = CircuitBreaker(clock=clock)  # pyright: ignore[reportPrivateUsage]
+    service.history(AAA, Interval.SEC1)
+    fake.fail = ProviderError("down")
+    for _ in range(2):  # two failures open it for 600 s
+        clock.now += 60
+        service.history(AAA, Interval.SEC1)
+    fake.fail = None
+    asked = len(fake.calls)
+    for _ in range(9):  # paused until the 600 s are up
+        clock.now += 60
+        assert service.history(AAA, Interval.SEC1).stale
+    clock.now += 60
+    assert not service.history(AAA, Interval.SEC1).stale
+    assert len(fake.calls) == asked + 1
+
+
+def test_the_quality_tab_calls_1s_bars_stale_after_a_minute(make: Factory) -> None:
+    # 1s bars refresh every minute (like 1m), so the data-quality tab flags them after one.
+    service, clock = make(FakeSeconds(last(TODAY, 100)))
+    service.history(AAA, Interval.SEC1)
+    clock.now += 120
+    [status] = [s for s in service.series_status(AAA) if s.key == "1s"]
+    assert status.stale
 
 
 def test_every_interval_maps_to_a_base_it_is_built_from() -> None:

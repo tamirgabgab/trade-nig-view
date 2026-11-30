@@ -9,8 +9,8 @@ are resampled from ``1D``, ``4h`` from ``1h``, ``10m``/``15m``/``30m``/``90m`` f
 Freshness policy (docs/ARCHITECTURE.md section 8), per symbol and base interval:
 
 * First request downloads the full available history (one provider request).
-* Later requests are served from the cache for ``refresh_ttl_s`` (``minute_ttl_s`` for ``1m`` and
-  ``5m``); after that the last ``tail_days`` days (daily), ``hourly_tail_days`` (1h) or
+* Later requests are served from the cache for ``refresh_ttl_s`` (``minute_ttl_s`` for ``1s``,
+  ``1m`` and ``5m``); after that the last ``tail_days`` days (daily), ``hourly_tail_days`` (1h) or
   ``minute_tail_days`` (1m, 5m) are re-downloaded (late corrections, the still-forming bar).
 * If the refreshed overlap disagrees with the cache (a new split or dividend changed the adjusted
   history), the full history is downloaded again and replaces the cache. Intraday bars older than
@@ -306,7 +306,11 @@ class BarService:
         self._synthetic = synthetic
         self._clock = clock
         self._today = today
-        self._ttl_s = {Interval.MIN1: minute_ttl_s, Interval.MIN5: minute_ttl_s}
+        self._ttl_s: dict[Interval, float] = {
+            Interval.SEC1: minute_ttl_s,
+            Interval.MIN1: minute_ttl_s,
+            Interval.MIN5: minute_ttl_s,
+        }
         # Off for OFFLINE=1: a fixture snapshot has no "last N days" (they would age out).
         self._provider_limits = provider_limits
         self._refresh_ttl_s = refresh_ttl_s
@@ -441,7 +445,7 @@ class BarService:
         """
         coverage = self._cache.coverage(info.symbol, Interval.SEC1)
         now = self._clock()
-        if coverage is not None and now - coverage.fetched_at < self._ttl_s[Interval.MIN1]:
+        if coverage is not None and now - coverage.fetched_at < self._ttl_s[Interval.SEC1]:
             return CachedBars(
                 self._cache.read(info.symbol, Interval.SEC1),
                 coverage.source,
@@ -465,12 +469,16 @@ class BarService:
         since = int(cached.time[-1]) + 1 if not behind and len(cached) else newest
         breaker = self._breakers[source.id]
         try:
-            if not breaker.allow():
+            if not breaker.allow():  # a skipped call is no new failure (it would re-open it)
                 raise ProviderError("paused after repeated failures")
-            frame, _ = validate_bars(source.fetch_seconds(info, since, close), symbol=info.symbol)
+            try:
+                fetched = source.fetch_seconds(info, since, close)
+            except ProviderError:
+                breaker.record_failure()
+                raise
+            frame, _ = validate_bars(fetched, symbol=info.symbol)
             breaker.record_success()
         except ProviderError as exc:
-            breaker.record_failure()
             if coverage is None:
                 raise DataUnavailableError(f"No 1s data for {info.symbol}: {exc}") from exc
             return self._stale_seconds(info, coverage, str(exc))
