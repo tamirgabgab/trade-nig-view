@@ -6,7 +6,8 @@ import { DEFAULT_COSTS } from '../api/backtest.ts';
 import type { RulesStrategy } from '../api/strategies.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
-import { renderWithQuery, stubApi } from '../test/render.tsx';
+import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
+import { LuckResults } from './LuckResults.tsx';
 import { StrategyEvaluate } from './StrategyEvaluate.tsx';
 
 const STRATEGY: RulesStrategy = {
@@ -129,5 +130,37 @@ describe('StrategyEvaluate', () => {
     });
     expect(useStrategyStore.getState().luck).toMatchObject({ symbol: 'AAPL', strategy: STRATEGY });
     expect(useStrategyStore.getState().luck).not.toHaveProperty('axes');
+  });
+
+  it('runs a failed evaluation again when asked again (V5b-1)', async () => {
+    let calls = 0;
+    stubApi({
+      '/api/evaluate/numbers': { body: NUMBERS },
+      '/api/evaluate/luck': () => {
+        calls += 1;
+        return jsonResponse({ detail: 'Busy' }, 503);
+      },
+    });
+    /** The results panel's Luck tab. */
+    function Luck() {
+      const luck = useStrategyStore((s) => s.luck);
+      return luck === null ? null : <LuckResults query={luck} />;
+    }
+    const user = userEvent.setup();
+    renderWithQuery(
+      <>
+        <StrategyEvaluate strategy={STRATEGY} />
+        <Luck />
+      </>,
+    );
+    await screen.findByText(/^15 points\./);
+    await user.click(screen.getByRole('button', { name: 'Luck & skill' }));
+    await waitFor(() => {
+      expect(calls).toBe(1);
+    });
+    await user.click(screen.getByRole('button', { name: 'Luck & skill' }));
+    await waitFor(() => {
+      expect(calls).toBe(2);
+    });
   });
 });

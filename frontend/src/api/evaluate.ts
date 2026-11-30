@@ -76,17 +76,25 @@ export function usePosted<T>(path: string, key: string, query: object | null, sa
   });
 }
 
+const SWEEP = '/evaluate/sweep';
+const WALK = '/evaluate/walk-forward';
+const LUCK = '/evaluate/luck';
+/** The cache keys of the three evaluations (for `retryFailed`). */
+export const sweepKey = (query: SweepQuery) => postedKey(SWEEP, query);
+export const walkKey = (query: WalkQuery) => postedKey(WALK, query);
+export const luckKey = (query: BacktestQuery) => postedKey(LUCK, query);
+
 /** Seconds: every point on the run's bars. */
 export const useSweep = (query: SweepQuery | null) =>
-  usePosted<SweepResult>('/evaluate/sweep', 'cells', query, true);
+  usePosted<SweepResult>(SWEEP, 'cells', query, true);
 
 /** Seconds to a minute: every point in every window. */
 export const useWalkForward = (query: WalkQuery | null) =>
-  usePosted<WalkResult>('/evaluate/walk-forward', 'windows', query, true);
+  usePosted<WalkResult>(WALK, 'windows', query, true);
 
 /** A second or two: 1,000 draws of each kind. */
 export const useLuck = (query: BacktestQuery | null) =>
-  usePosted<LuckResult>('/evaluate/luck', 'by_bar', query);
+  usePosted<LuckResult>(LUCK, 'by_bar', query);
 
 /** The number of values from `min` by `step` to `max` (as the backend counts them). */
 export const axisCount = (a: Axis) => Math.floor((a.max - a.min) / a.step + 1e-9) + 1;

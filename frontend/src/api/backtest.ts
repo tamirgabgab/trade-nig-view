@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, type QueryClient, type QueryKey } from '@tanstack/react-query';
 
 import { apiPost, fieldsOf, isRecord, type Schemas } from './client.ts';
 import { list, type Strategy } from './strategies.ts';
@@ -140,9 +140,19 @@ export interface BacktestQuery {
 
 /** Runs once per distinct query (null: not asked yet); `keep`: the last result shows meanwhile
  * (a replay's steps). */
+export const backtestKey = (query: BacktestQuery | null) => ['backtest', query];
+
+/**
+ * Before a run is asked for again: a failed one runs again. A failed query with `staleTime:
+ * Infinity` is never fetched again on its own, so the same query would only show its old error.
+ */
+export function retryFailed(client: QueryClient, queryKey: QueryKey): void {
+  void client.resetQueries({ queryKey, exact: true, predicate: (q) => q.state.status === 'error' });
+}
+
 export function useBacktest(query: BacktestQuery | null, keep = false) {
   return useQuery({
-    queryKey: ['backtest', query],
+    queryKey: backtestKey(query),
     enabled: query !== null,
     staleTime: Infinity,
     retry: false,

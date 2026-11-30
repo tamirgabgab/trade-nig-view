@@ -2,8 +2,9 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Fragment, useState } from 'react';
 
 import type { DraftRun } from '../api/assistant.ts';
-import type { Metrics } from '../api/backtest.ts';
+import { backtestKey, retryFailed, type Metrics } from '../api/backtest.ts';
 import { errorText } from '../api/client.ts';
+import { walkKey } from '../api/evaluate.ts';
 import { deleteIdea, type IdeaOut } from '../api/ideas.ts';
 import type { Strategy } from '../api/strategies.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
@@ -68,21 +69,24 @@ export function IdeaCard({ item, onUse }: { item: IdeaOut; onUse: UseIdea }) {
     const q = query(last);
     if (q === null || last === null) return;
     take(last, `Idea “${idea.name}”: its results are under the chart.`);
+    retryFailed(client, backtestKey(q));
     useStrategyStore.getState().showRun({ query: q, split: s?.split ?? null });
   };
   /** Each year chosen on the three before it (the first two numbers moved), in the panel. */
   const walkForward = () => {
     const q = query(last);
     if (q === null) return;
-    useStrategyStore.getState().showWalk({
+    const walk = {
       ...q,
       axes: [],
-      metric: 'sharpe',
+      metric: 'sharpe' as const,
       name: idea.name,
       in_sample_years: 3,
       out_of_sample_years: 1,
       anchored: false,
-    });
+    };
+    retryFailed(client, walkKey(walk));
+    useStrategyStore.getState().showWalk(walk);
   };
 
   const outcomes: Outcome[] = [];

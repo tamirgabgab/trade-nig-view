@@ -1,4 +1,6 @@
-import { useBacktest, type CostSettings } from '../api/backtest.ts';
+import { useQueryClient } from '@tanstack/react-query';
+
+import { backtestKey, retryFailed, useBacktest, type CostSettings } from '../api/backtest.ts';
 import type { Strategy } from '../api/strategies.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
@@ -45,6 +47,7 @@ export function StrategyBacktest({ strategy }: { strategy: Strategy }) {
   const showTrades = useStrategyStore((s) => s.showTrades);
   const { showRun, setResultsOpen, setShowTrades } = useStrategyStore.getState();
   const result = useBacktest(query);
+  const client = useQueryClient();
   // A result shown belongs to the strategy and the symbol on screen.
   const shown = query !== null && query.strategy === strategy && query.symbol === symbol;
   const data = shown ? result.data : undefined;
@@ -101,6 +104,7 @@ export function StrategyBacktest({ strategy }: { strategy: Strategy }) {
               settings,
               ...range,
             };
+            retryFailed(client, backtestKey(next));
             showRun({ query: next, split: null });
           }}
         >

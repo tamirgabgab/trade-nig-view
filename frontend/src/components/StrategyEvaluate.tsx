@@ -1,11 +1,16 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
+import { retryFailed } from '../api/backtest.ts';
 import {
   METRICS,
   SWEEP_POINTS,
   WALK_POINTS,
   axisCount,
+  luckKey,
+  sweepKey,
   useNumbers,
+  walkKey,
   type Axis,
   type Metric,
   type NumberOut,
@@ -76,6 +81,7 @@ export function StrategyEvaluate({ strategy }: { strategy: Strategy }) {
   });
   const ready = { axes, metric, name: name.slice(0, 60) };
   const { showSweep, showWalk, showLuck } = useStrategyStore.getState();
+  const client = useQueryClient();
 
   return (
     <section className={f.section} aria-label="Evaluate">
@@ -173,7 +179,9 @@ export function StrategyEvaluate({ strategy }: { strategy: Strategy }) {
           className={f.button}
           disabled={axes.length === 0 || points > SWEEP_POINTS}
           onClick={() => {
-            showSweep({ ...base(), ...ready });
+            const sweep = { ...base(), ...ready };
+            retryFailed(client, sweepKey(sweep));
+            showSweep(sweep);
           }}
         >
           Sweep
@@ -183,13 +191,15 @@ export function StrategyEvaluate({ strategy }: { strategy: Strategy }) {
           className={f.button}
           disabled={points > WALK_POINTS || numbers.data === undefined}
           onClick={() => {
-            showWalk({
+            const walk = {
               ...base(),
               ...ready,
               in_sample_years: inside,
               out_of_sample_years: outside,
               anchored,
-            });
+            };
+            retryFailed(client, walkKey(walk));
+            showWalk(walk);
           }}
         >
           Walk-forward
@@ -198,7 +208,9 @@ export function StrategyEvaluate({ strategy }: { strategy: Strategy }) {
           type="button"
           className={f.button}
           onClick={() => {
-            showLuck(base());
+            const luck = base();
+            retryFailed(client, luckKey(luck));
+            showLuck(luck);
           }}
         >
           Luck &amp; skill

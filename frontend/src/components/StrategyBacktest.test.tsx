@@ -117,6 +117,25 @@ describe('StrategyBacktest', () => {
     });
   });
 
+  it('runs a failed backtest again when asked again (V5b-1)', async () => {
+    let calls = 0;
+    stubApi({
+      '/api/strategy-profiles': { body: PROFILES },
+      '/api/backtest': () => {
+        calls += 1;
+        return calls === 1 ? jsonResponse({ detail: 'Busy' }, 503) : jsonResponse(BODY);
+      },
+    });
+    const user = userEvent.setup();
+    renderWithQuery(<StrategyBacktest strategy={STRATEGY} />);
+    await user.click(screen.getByRole('button', { name: 'Run backtest' }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    // The same query again: its error is not the answer.
+    await user.click(screen.getByRole('button', { name: 'Run backtest' }));
+    expect(await screen.findByRole('table', { name: 'Backtest results' })).toBeInTheDocument();
+    expect(calls).toBe(2);
+  });
+
   it('parses the response', () => {
     const r = parseBacktest(BODY);
     expect(r.strategy.cagr).toBe(0.084);
