@@ -13,6 +13,8 @@ Each checks a fact the provider relies on, on the real tape:
   the adjusted price) and multiplies the volume by exactly 10;
 * two pages of 400 bars are the first 800 bars of the whole day;
 * the 403 inside the 15 minutes is told apart from a rejected key;
+* the corporate actions (``scripts/record-corporate-actions.ps1``): a dividend is divided by the
+  later splits, a merger the symbol made is not its action, BRK.B has none since 2016;
 * the stream (``scripts/alpaca_stream_probe.py``): the rules decide every condition IEX sent, a
   trade is placed by its own time, the saved auth frame holds no key, and the multi-symbol
   snapshot gives a latest trade the same code reads.
@@ -30,6 +32,7 @@ import numpy as np
 import pytest
 
 from app.config import REPO_ROOT
+from app.data.corporate_actions import alpaca_events
 from app.data.providers.alpaca import (
     AlpacaProvider,
     error_text,
@@ -188,3 +191,22 @@ def test_the_recorded_snapshot_gives_each_symbols_latest_trade() -> None:
     assert all({"t", "p"} <= row.keys() for row in rows.values())
     read = [price_trade(symbol, row) for symbol, row in rows.items()]
     assert any(t is not None and t.price > 0 for t in read)
+
+
+def test_the_recorded_corporate_actions_read_as_the_check_expects() -> None:
+    """``scripts/record-corporate-actions.ps1``: AAPL, NVDA, SPY and BRK.B since 2016."""
+    actions = load("corporate_actions_since_2016.json")["corporate_actions"]
+    events = {s: alpaca_events(actions, s) for s in ("AAPL", "NVDA", "SPY", "BRK.B", "MLNX")}
+    splits = {
+        s: [(e.ex_date, e.value) for e in ev if e.kind == "split"] for s, (ev, _) in events.items()
+    }
+    assert splits["AAPL"] == [(date(2020, 8, 31), 4.0)]
+    assert sorted(splits["NVDA"]) == [(date(2021, 7, 20), 4.0), (date(2024, 6, 10), 10.0)]
+    dividends = {
+        s: {e.ex_date: e.value for e in ev if e.kind == "dividend"} for s, (ev, _) in events.items()
+    }
+    assert dividends["AAPL"][date(2016, 2, 4)] == pytest.approx(0.13)  # 0.52 before the 4:1 split
+    assert min(len(dividends[s]) for s in ("AAPL", "NVDA", "SPY")) >= 40  # quarterly since 2016
+    assert events["BRK.B"] == ([], [])  # no dividend, no split since 2016
+    assert events["NVDA"][1] == []  # NVDA bought Mellanox: not NVDA's action
+    assert [o.type for o in events["MLNX"][1]] == ["cash_mergers"]

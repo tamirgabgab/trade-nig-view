@@ -34,6 +34,7 @@ def test_an_example_strategy(api: TestClient) -> None:
     body = response.json()
     assert body["interval"] == "1D"
     assert (body["max_trades"], body["reversal_window"]) == (10, 20)
+    assert body["source"] == "fixtures"  # the run says where its bars came from
     n = body["bars"]
     assert len(body["time"]) == len(body["equity"]) == len(body["buy_and_hold_equity"]) == n
     s = body["strategy"]

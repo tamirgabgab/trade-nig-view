@@ -45,6 +45,7 @@ const BODY = {
   symbol: 'AAPL',
   interval: '1D',
   bars: 5000,
+  source: 'yahoo',
   max_trades: 10,
   reversal_window: 20,
   strategy: metrics({
@@ -72,7 +73,7 @@ const BODY = {
   sides: { all: STATS, long: STATS, short: STATS },
   months: [],
   trades: [],
-  time: [],
+  time: ['2006-11-27', '2026-11-27'],
   equity: [],
   buy_and_hold_equity: [],
 };
@@ -168,6 +169,10 @@ describe('StrategyBacktest', () => {
     );
     expect(screen.getByText(/entries over the cap/)).toHaveTextContent(
       '2 entries over the cap of 10 a month',
+    );
+    // The run says which bars it traded and where they came from (A4b).
+    expect(screen.getByText(/a fill, each trade/)).toHaveTextContent(
+      'Over 5000 1D bars from 2006-11-27 to 2026-11-27 (Yahoo),',
     );
     // Editing the cost without running again leaves the note on the cost of the run shown.
     await user.clear(cost);

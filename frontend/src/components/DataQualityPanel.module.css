@@ -123,3 +123,7 @@
 .table th:first-child {
   text-align: left;
 }
+
+.off {
+  color: var(--color-warning, var(--color-down));
+}

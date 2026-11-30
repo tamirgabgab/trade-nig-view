@@ -1,4 +1,4 @@
-import { parseQuality, parseScoreboard } from './quality.ts';
+import { parseActions, parseQuality, parseScoreboard } from './quality.ts';
 
 describe('data quality', () => {
   it('maps the cached series to camelCase', () => {
@@ -57,5 +57,49 @@ describe('data quality', () => {
       closeBpMax: null,
       volumeRatioMedian: null,
     });
+  });
+});
+
+describe('corporate actions', () => {
+  const ROW = {
+    kind: 'split',
+    alpaca_date: '2024-06-10',
+    alpaca: 10,
+    yahoo_date: '2024-06-10',
+    yahoo: 10,
+    status: 'match',
+  };
+
+  it('maps the check to camelCase, and a 204 to null', () => {
+    const check = parseActions({
+      symbol: 'NVDA',
+      start: '2016-01-01',
+      end: '2026-11-27',
+      rows: [ROW],
+      other: [{ type: 'spin_offs', date: null, detail: 'new_symbol X' }],
+      disagreements: 0,
+    });
+    expect(check).toEqual({
+      start: '2016-01-01',
+      end: '2026-11-27',
+      rows: [
+        {
+          kind: 'split',
+          alpacaDate: '2024-06-10',
+          alpaca: 10,
+          yahooDate: '2024-06-10',
+          yahoo: 10,
+          status: 'match',
+        },
+      ],
+      other: [{ type: 'spin_offs', date: null, detail: 'new_symbol X' }],
+      disagreements: 0,
+    });
+    expect(parseActions(null)).toBeNull();
+  });
+
+  it('rejects a malformed answer and an unknown status', () => {
+    expect(() => parseActions({ rows: [] })).toThrow('data-quality/actions');
+    expect(() => parseActions({ rows: [{ ...ROW, status: 'maybe' }], other: [] })).toThrow('maybe');
   });
 });

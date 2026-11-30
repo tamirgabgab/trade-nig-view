@@ -18,6 +18,7 @@ import threading
 import numpy as np
 
 from app.data.spread_profile import Column, SpreadCurve, SpreadProfiles
+from app.data.trading_calendar import nyse_hours
 from app.errors import ChartLabError
 from app.models.bars import SECONDS_PER_DAY, FloatArray, IntArray
 from app.models.symbols import SymbolInfo
@@ -46,9 +47,15 @@ class TableSpread:
     def halves(self, info: SymbolInfo, times: IntArray) -> tuple[FloatArray, FloatArray] | None:
         """Half the spread, a fraction of the price, at the open and at the close of the bars
         starting at ``times``; None when ``info`` pays none, and for daily and longer bars (their
-        fills are the auctions). A bar's length is the shortest step between two bars."""
+        fills are the auctions). A bar's length is the shortest step between two bars; a regular
+        bar ends at its session's close at the latest (the last 1h bar of a day is half an hour)."""
         step = int(np.diff(times).min()) if len(times) > 1 else 0
         if not 0 < step < SECONDS_PER_DAY:
             return None
         curve = self.curve(info)
-        return None if curve is None else (curve.half(times), curve.half(times + step))
+        if curve is None:
+            return None
+        _, opens, closes = nyse_hours()
+        close = closes[np.clip(np.searchsorted(opens, times, side="right") - 1, 0, None)]
+        end = np.where(times < close, np.minimum(times + step, close), times + step)
+        return curve.half(times), curve.half(end)

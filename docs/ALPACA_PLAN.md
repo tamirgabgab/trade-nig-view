@@ -1,8 +1,8 @@
 # Phase A — Market data from Alpaca (plan)
 
 - Status: **in progress.** A0 (ADR 0040) and A1 (ADR 0042) done 2026-11-28; A2a (ADR 0052) and A4a (ADR 0045) done
-  2026-11-29; A2b (ADR 0055) done and approved 2026-11-30; A3 (ADR 0060) done and approved 2026-11-30. A4b in progress (ADR 0061: the measured spread in
-  backtests and indicators over the provisional bars are built; corporate actions wait for a recording).
+  2026-11-29; A2b (ADR 0055) done and approved 2026-11-30; A3 (ADR 0060) done and approved 2026-11-30. A4b built (ADR 0061: the measured spread in
+  backtests, indicators over the provisional bars, corporate actions against Yahoo, the bars' source in a run's note).
 - Rounds: A0 (gate) → A1 → A2 → A3 → A4. Sizes: A0 S, A1 M, A2 L, A3 L, A4 M.
 
 ## Goal
@@ -271,11 +271,13 @@ the chart engine's last-bar update, the watchlist's live price and a Live badge.
 **Split 2026-11-28.** A4a (done, ADR 0045): the data-quality tab and the extended hours, which need no new check of
 Alpaca. A4b: corporate actions (a real response first) and Phase 4's inputs (A2b's spread).
 - Corporate actions from `/v1/corporate-actions` checked against Yahoo's splits and dividends; a disagreement is a
-  warning on the chart.
+  warning on the chart. **Done (ADR 0061):** the user's recording first; once a day when the chart opens; a list in the
+  Data quality tab.
 - A data-quality page per symbol: the A1/A2 scoreboards, gaps, minutes without trades, the source and feed of each
   series, the depth.
 - Phase 4 inputs: the Day profile's history (years of 5m/15m bars), the default spread from A2's statistics, and the
-  backtester's note of the feed it ran on.
+  backtester's note of the feed it ran on. **Done (ADR 0061):** the measured spread by time of day in every run; the
+  note names the bars' span and source; the history stays the user's to download (scroll back or `-Backfill`).
 - Optional, by the user's choice: the extended hours as a chart setting, with session shading.
 
 ## Model and effort per round (the user's request, 2026-11-28)

@@ -14,6 +14,8 @@ export interface BacktestResult {
   symbol: string;
   interval: string;
   bars: number;
+  /** Where the bars came from: 'alpaca' (SIP), 'yahoo', ... */
+  source: string;
   maxTrades: number;
   /** H: the decision bars each reversal window spans. */
   reversalWindow: number;
@@ -97,6 +99,7 @@ export function parseBacktest(body: unknown): BacktestResult {
         : {},
     },
     openAtEnd: f('open_at_end') === true,
+    source: typeof f('source') === 'string' ? (f('source') as string) : '',
     sides: sides as unknown as Sides,
     months: list(f('months')) as MonthRow[],
     trades: list(f('trades')) as BacktestTrade[],

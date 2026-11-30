@@ -62,6 +62,7 @@ from app.config import Settings, get_settings
 from app.data.bar_service import BarService
 from app.data.cache.bar_cache import BarCache
 from app.data.cache.spread_cache import SpreadCache
+from app.data.corporate_actions import CorporateActions
 from app.data.live import LiveFeed
 from app.data.providers.alpaca import AlpacaProvider
 from app.data.providers.base import DataProvider, ProviderError
@@ -121,6 +122,16 @@ def build_live_feed(settings: Settings, providers: list[DataProvider]) -> LiveFe
     if alpaca is None or key_id is None or secret is None:
         return None
     return LiveFeed(key_id.get_secret_value(), secret.get_secret_value(), alpaca.latest_trades)
+
+
+def build_corporate_actions(
+    providers: list[DataProvider], service: BarService
+) -> CorporateActions | None:
+    """Alpaca's corporate actions against Yahoo's (A4b), when both are among ``providers``."""
+    alpaca = next((p for p in providers if isinstance(p, AlpacaProvider)), None)
+    if alpaca is None or not any(isinstance(p, YahooProvider) for p in providers):
+        return None
+    return CorporateActions(alpaca.corporate_actions, service.yahoo_actions)
 
 
 class OutOfRangeError(ValueError):
@@ -280,6 +291,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         synthetic=SyntheticProvider(synthetic_symbols.definition, macro_service.get, source_daily),
         live=live_feed,
     )
+    app.state.corporate_actions = build_corporate_actions(providers, app.state.bar_service)
     spread_cache = SpreadCache(settings.chartlab_data_dir / "bars.db")
     app.state.spread_service = spread_service = SpreadService(providers, spread_cache)
     app.state.spread_profiles = SpreadProfiles(spread_service.source, spread_cache)

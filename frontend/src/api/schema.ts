@@ -1214,6 +1214,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/data-quality/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Actions
+         * @description Alpaca's dividends and splits of ``symbol`` since 2016 against Yahoo's (checked once a day;
+         *     a disagreement is shown, never corrected), and its other corporate actions.
+         */
+        get: operations["get_actions_api_data_quality_actions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ideas/propose": {
         parameters: {
             query?: never;
@@ -1742,6 +1763,58 @@ export interface components {
             /** Deposits */
             deposits: number;
         };
+        /** ActionRow */
+        ActionRow: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "dividend" | "split";
+            /**
+             * Alpaca Date
+             * @description Ex date in Alpaca's list
+             */
+            alpaca_date: string | null;
+            /**
+             * Alpaca
+             * @description Dividend per share of today (divided by Alpaca's later splits) or split ratio
+             */
+            alpaca: number | null;
+            /** Yahoo Date */
+            yahoo_date: string | null;
+            /** Yahoo */
+            yahoo: number | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "match" | "date" | "amount" | "only_alpaca" | "only_yahoo";
+        };
+        /** ActionsResponse */
+        ActionsResponse: {
+            /** Symbol */
+            symbol: string;
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             * @description Yahoo's last bar: later ex dates are not compared yet
+             */
+            end: string;
+            /** Rows */
+            rows: components["schemas"]["ActionRow"][];
+            /**
+             * Other
+             * @description The symbol's other actions, listed only
+             */
+            other: components["schemas"]["OtherAction"][];
+            /** Disagreements */
+            disagreements: number;
+        };
         /** AssetDepth */
         AssetDepth: {
             /** Symbol */
@@ -1899,6 +1972,11 @@ export interface components {
              * @description Bars traded, from `start`
              */
             bars: number;
+            /**
+             * Source
+             * @description Where the bars came from: 'alpaca' (SIP), 'yahoo', ...
+             */
+            source: string;
             /** Max Trades */
             max_trades: number;
             /** Reversal Window */
@@ -4822,6 +4900,18 @@ export interface components {
              * @description % from the fill
              */
             stop_pct?: number | null;
+        };
+        /** OtherAction */
+        OtherAction: {
+            /**
+             * Type
+             * @description Alpaca's type, e.g. 'spin_offs', 'name_changes'
+             */
+            type: string;
+            /** Date */
+            date: string | null;
+            /** Detail */
+            detail: string;
         };
         /** Outcome */
         Outcome: {
@@ -11751,6 +11841,44 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ScoreboardResponse"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_actions_api_data_quality_actions_get: {
+        parameters: {
+            query: {
+                symbol: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionsResponse"];
+                };
+            };
+            /** @description No check: no Alpaca, or not a US stock or ETF */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

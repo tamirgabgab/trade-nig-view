@@ -174,6 +174,7 @@ class BacktestResponse(BaseModel):
     symbol: str
     interval: Interval
     bars: int = Field(description="Bars traded, from `start`")
+    source: str = Field(description="Where the bars came from: 'alpaca' (SIP), 'yahoo', ...")
     max_trades: int
     reversal_window: int
     strategy: Metrics
@@ -210,12 +211,12 @@ def spread_applied(
 
 
 def engine_settings(
-    s: BacktestSettings, profile: TraderProfile, profiles: SpreadProfiles | None = None
+    s: BacktestSettings, profile: TraderProfile, profiles: SpreadProfiles
 ) -> Settings:
     """The engine's settings from the request's (the cost from percent to a fraction);
     ``profiles``: the tables the measured spread is read from, for this request."""
     return Settings(
-        spread=None if s.spread == "off" or profiles is None else TableSpread(profiles, s.spread),
+        spread=None if s.spread == "off" else TableSpread(profiles, s.spread),
         capital=s.capital,
         cost=s.cost_pct / 100,
         decide_after=s.decide_after,
@@ -311,6 +312,7 @@ def backtest(
         symbol=ev.bars.symbol.symbol,
         interval=ev.interval,
         bars=len(frame) - start,
+        source=ev.bars.source,
         max_trades=main.max_trades,
         reversal_window=settings.reversal_window,
         strategy=main.metrics,

@@ -259,7 +259,8 @@ def spread_curve(marks: list[SpreadMark], recent: set[int], column: Column) -> S
         slots=np.array(sorted(by_slot), dtype=np.float64),
         bps=np.array([np.median(by_slot[s]) for s in sorted(by_slot)]),
         years=np.array(list(sampled), dtype=np.int64),
-        ratio=np.array(list(sampled.values())) / overall,
+        # A recent median of 0 (paid at the mid) scales no year: its ratio would be inf or NaN.
+        ratio=np.array(list(sampled.values())) / overall if overall > 0 else np.ones(len(sampled)),
         sessions=len({m.day for m in new}),
         as_of=max(m.day for m in new),
     )

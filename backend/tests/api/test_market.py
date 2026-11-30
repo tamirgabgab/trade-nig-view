@@ -2,9 +2,17 @@
 
 from __future__ import annotations
 
+from datetime import date
+from typing import cast
+
 import numpy as np
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
+
+from app.api import quality
+from app.data.corporate_actions import CorporateActions
+from tests.unit.data.test_corporate_actions import Sources
 
 
 def test_symbols_lists_universe_in_order(client: TestClient) -> None:
@@ -212,3 +220,33 @@ def test_heikin_ashi_pages_match_full_history(client: TestClient) -> None:
     # A later page continues the recursion from the true history start, not from its own first bar.
     newest = client.get("/api/bars", params={**params, "limit": 4}).json()["bars"]
     assert newest == full["bars"][-4:]
+
+
+def test_corporate_actions_are_not_checked_without_alpaca(client: TestClient) -> None:
+    assert client.get("/api/data-quality/actions", params={"symbol": "AAA"}).status_code == 204
+
+
+def test_corporate_actions_are_checked_for_a_us_symbol(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sources = Sources()
+    state = cast("FastAPI", client.app).state
+    state.corporate_actions = CorporateActions(
+        sources.alpaca, sources.yahoo, today=lambda: date(2024, 9, 14)
+    )
+    assert client.get("/api/data-quality/actions", params={"symbol": "AAA"}).status_code == 204
+    # AAA trades on a test exchange: let it count as a US stock.
+    monkeypatch.setattr(quality, "serves", lambda _info: True)  # pyright: ignore[reportUnknownLambdaType, reportUnknownArgumentType]
+    body = client.get("/api/data-quality/actions", params={"symbol": "AAA"}).json()
+    assert (body["symbol"], body["start"], body["end"]) == ("AAA", "2016-01-01", "2024-09-13")
+    # The fake serves NVDA's events whatever is asked: Alpaca's are NVDA's, not AAA's.
+    assert body["disagreements"] == 5
+    assert body["rows"][0] == {
+        "kind": "dividend",
+        "alpaca_date": None,
+        "alpaca": None,
+        "yahoo_date": "2024-09-12",
+        "yahoo": 0.01,
+        "status": "only_yahoo",
+    }
+    assert body["other"] == []

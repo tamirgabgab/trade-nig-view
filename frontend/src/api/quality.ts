@@ -104,3 +104,84 @@ export function useScoreboard(symbol: string, interval: ScoreboardInterval, aske
     retry: false,
   });
 }
+
+export type ActionStatus = Schemas['ActionRow']['status'];
+const STATUSES: readonly ActionStatus[] = ['match', 'date', 'amount', 'only_alpaca', 'only_yahoo'];
+
+export interface ActionRow {
+  kind: 'dividend' | 'split';
+  alpacaDate: string | null;
+  /** A dividend per share of today (after Alpaca's later splits), or a split's new/old ratio. */
+  alpaca: number | null;
+  yahooDate: string | null;
+  yahoo: number | null;
+  status: ActionStatus;
+}
+
+export interface OtherAction {
+  type: string;
+  date: string | null;
+  detail: string;
+}
+
+/** Alpaca's corporate actions against Yahoo's (A4b, ADR 0061). */
+export interface ActionsCheck {
+  start: string;
+  /** Yahoo's last bar: later ex dates are not compared yet. */
+  end: string;
+  rows: ActionRow[];
+  other: OtherAction[];
+  disagreements: number;
+}
+
+const textOrNull = (v: unknown): string | null => (typeof v === 'string' ? v : null);
+
+/** null for a 204: no Alpaca, or not a US stock or ETF. */
+export function parseActions(body: unknown): ActionsCheck | null {
+  if (body === null) return null;
+  if (!isRecord(body) || !Array.isArray(body['rows']) || !Array.isArray(body['other'])) {
+    throw new Error('Unexpected /api/data-quality/actions response');
+  }
+  const field = fieldsOf<Schemas['ActionsResponse']>(body);
+  return {
+    start: text(field('start')),
+    end: text(field('end')),
+    rows: (body['rows'] as unknown[]).filter(isRecord).map((item) => {
+      const row = fieldsOf<Schemas['ActionRow']>(item);
+      const status = STATUSES.find((s) => s === row('status'));
+      if (status === undefined) throw new Error(`Unknown action status ${String(row('status'))}`);
+      return {
+        kind: row('kind') === 'split' ? 'split' : 'dividend',
+        alpacaDate: textOrNull(row('alpaca_date')),
+        alpaca: numOrNull(row('alpaca')),
+        yahooDate: textOrNull(row('yahoo_date')),
+        yahoo: numOrNull(row('yahoo')),
+        status,
+      };
+    }),
+    other: (body['other'] as unknown[]).filter(isRecord).map((item) => {
+      const other = fieldsOf<Schemas['OtherAction']>(item);
+      return {
+        type: text(other('type')),
+        date: textOrNull(other('date')),
+        detail: text(other('detail')),
+      };
+    }),
+    disagreements: num(field('disagreements')),
+  };
+}
+
+/** The corporate-actions check of `symbol`: asked when its chart opens, kept for an hour (the
+ *  backend checks once a day). */
+export function useCorporateActions(symbol: string) {
+  return useQuery({
+    queryKey: ['corporate-actions', symbol],
+    queryFn: ({ signal }) =>
+      apiGet(`/data-quality/actions?${new URLSearchParams({ symbol }).toString()}`, parseActions, {
+        signal,
+      }),
+    enabled: symbol !== '',
+    staleTime: 60 * 60_000,
+    retry: false,
+  });
+}
