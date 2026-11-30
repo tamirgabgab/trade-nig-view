@@ -27,6 +27,11 @@ class Settings(BaseSettings):
     chartlab_cors_origins: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: ["http://localhost:5173"]
     )
+    # The names this machine answers to: any other Host (DNS rebinding) or a change from a page of
+    # another origin (CSRF) is refused (ADR 0056). Both servers listen on 127.0.0.1 only.
+    chartlab_allowed_hosts: Annotated[list[str], NoDecode] = Field(
+        default_factory=lambda: ["localhost", "127.0.0.1"]
+    )
     log_level: str = "INFO"
 
     # Market data
@@ -60,7 +65,9 @@ class Settings(BaseSettings):
             return None
         return value
 
-    @field_validator("chartlab_cors_origins", "data_providers", mode="before")
+    @field_validator(
+        "chartlab_cors_origins", "chartlab_allowed_hosts", "data_providers", mode="before"
+    )
     @classmethod
     def _split_csv(cls, value: object) -> object:
         """Accept a comma-separated string (as written in ``.env``) as well as a list."""

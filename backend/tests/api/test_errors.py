@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import json
+
+import pytest
 from fastapi import FastAPI, Query
 from fastapi.testclient import TestClient
 
@@ -71,3 +74,30 @@ def test_unexpected_error_hides_details_and_returns_correlation_id(settings: Set
     assert body["code"] == "internal_error"
     assert "kaboom" not in body["detail"]
     assert len(body["correlation_id"]) == 32
+
+
+PLAN = {
+    "assets": [{"symbol": "AAA"}],
+    "use_fx": False,
+    "deposits": [{"date": "2026-01-26", "amount": 1010}],
+    "end": "2026-02-20",
+}
+HUGE_INT = "1" + "0" * 400
+
+
+@pytest.mark.parametrize("number", ["1e308", "-1e308", "NaN", "Infinity", "-Infinity", HUGE_INT])
+def test_a_number_beyond_any_range_is_a_validation_error(client: TestClient, number: str) -> None:
+    # 1e308 ran to infinities (null in the answer), 10**400 overflowed float() into a 500 (V4-6).
+    body = json.dumps(PLAN).replace("1010", number)
+    headers = {"content-type": "application/json"}
+    r = client.post("/api/planner/market", content=body, headers=headers)
+    assert (r.status_code, r.json()["code"]) == (422, "validation_error")
+    assert "1e15" in r.json()["detail"]
+    params = '{"symbol": "AAA", "id": "sma", "params": {"length": N}}'.replace("N", number)
+    r = client.post("/api/indicators/compute", content=params, headers=headers)
+    assert (r.status_code, r.json()["code"]) == (422, "validation_error")
+
+
+def test_large_numbers_the_screens_send_still_pass(client: TestClient) -> None:
+    body = {**PLAN, "deposits": [{"date": "2026-01-26", "amount": 1e12}]}
+    assert client.post("/api/planner/market", json=body).status_code == 200

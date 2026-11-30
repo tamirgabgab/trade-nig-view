@@ -220,7 +220,6 @@ def test_definitions_survive_a_restart(settings: Settings) -> None:
     first = create_app(settings)
     with TestClient(first) as client:
         put(client)
-    close_stores(first)
     with TestClient(create_app(settings)) as client:
         assert client.get(f"{URL}/{SYMBOL}").json()["revision"] == 1
         assert bars(client).status_code == 200

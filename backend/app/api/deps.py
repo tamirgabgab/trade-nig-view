@@ -17,6 +17,10 @@ from app.storage.documents import DocumentStore
 from app.storage.drawings import DrawingsRepository
 from app.storage.synthetic import SyntheticSymbols
 
+#: The largest number a request may carry: far above what a screen sends (1e12), far below an
+#: overflow (ADR 0056).
+LARGEST = 1e15
+
 if TYPE_CHECKING:
     import anthropic
 

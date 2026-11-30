@@ -9,6 +9,7 @@ from typing import Any, cast
 
 import pytest
 from fastapi.testclient import TestClient
+from pydantic import Field
 from pydantic_settings import SettingsConfigDict
 
 from app.config import Settings
@@ -66,6 +67,10 @@ class IsolatedSettings(Settings):
     """Settings that ignore the developer's ``.env`` file (environment variables still apply)."""
 
     model_config = SettingsConfigDict(env_file=None)
+    # TestClient's own host name, besides this machine's.
+    chartlab_allowed_hosts: list[str] = Field(
+        default_factory=lambda: ["localhost", "127.0.0.1", "testserver"]
+    )
 
 
 @pytest.fixture

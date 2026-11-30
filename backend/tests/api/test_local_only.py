@@ -1,0 +1,51 @@
+"""The API answers its own machine only: a Host and an Origin check (V4-1, ADR 0056)."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.config import Settings
+
+CODE = "def signals(bars, params, ind):\n    return {}\n"
+
+
+def test_a_request_for_another_host_name_is_refused(client: TestClient) -> None:
+    # DNS rebinding: a page at evil.example whose name now points at 127.0.0.1.
+    r = client.get("/api/health", headers={"host": "evil.example:8000"})
+    assert r.status_code == 400
+    assert r.json()["code"] == "invalid_host"
+
+
+def test_a_rebound_page_cannot_save_a_python_strategy(api: TestClient, tmp_path: Path) -> None:
+    body = {"module": "planted", "code": CODE, "confirmed": True}
+    r = api.post("/api/strategies/python", json=body, headers={"host": "evil.example:8000"})
+    assert r.status_code == 400
+    assert not (tmp_path / "strategies" / "planted.py").exists()
+
+
+@pytest.mark.parametrize("origin", ["http://evil.example", "http://evil.example:5173", "null"])
+def test_a_change_from_another_sites_page_is_refused(client: TestClient, origin: str) -> None:
+    # A body-less POST needs no CORS preflight: only the Origin tells it apart.
+    r = client.post("/api/leaderboard/day/stop", headers={"origin": origin})
+    assert r.status_code == 403
+    assert r.json()["code"] == "foreign_origin"
+
+
+@pytest.mark.parametrize(
+    "headers", [{"origin": "http://localhost:5173"}, {"origin": "http://127.0.0.1:5173"}, {}]
+)
+def test_the_apps_own_page_and_local_tools_get_through(
+    client: TestClient, headers: dict[str, str]
+) -> None:
+    r = client.post("/api/leaderboard/day/stop", headers=headers)
+    assert r.status_code not in (400, 403)
+    assert client.get("/api/health", headers={"host": "127.0.0.1:8000"}).status_code == 200
+    assert client.get("/api/health", headers={"host": "localhost:8000"}).status_code == 200
+
+
+def test_only_this_machines_names_are_allowed_by_default(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("CHARTLAB_ALLOWED_HOSTS", raising=False)
+    assert Settings(_env_file=None).chartlab_allowed_hosts == ["localhost", "127.0.0.1"]  # pyright: ignore[reportCallIssue]

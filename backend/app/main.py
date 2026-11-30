@@ -6,10 +6,15 @@ module must not create ``data/bars.db`` (tech debt T1), so ``app`` is built lazi
 
 from __future__ import annotations
 
+import json
 import logging
+from collections.abc import AsyncGenerator, Awaitable, Callable
+from contextlib import asynccontextmanager
+from http import HTTPStatus
 from typing import cast
+from urllib.parse import urlsplit
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 
 from app import __version__
@@ -50,6 +55,7 @@ from app.api import (
     withdraw,
     withdraw_study,
 )
+from app.api.deps import LARGEST
 from app.backtest.python_loader import PythonStrategies
 from app.config import Settings, get_settings
 from app.data.bar_service import BarService
@@ -64,7 +70,7 @@ from app.data.providers.yahoo import YahooProvider
 from app.data.spread_profile import SpreadProfiles
 from app.data.spread_service import SpreadService
 from app.data.universe import Universe
-from app.errors import ChartLabError, register_error_handlers
+from app.errors import ChartLabError, problem, register_error_handlers
 from app.macro.boi import BoiSource
 from app.macro.fixtures import MacroFixtureSource
 from app.macro.service import MacroCache, MacroService
@@ -105,6 +111,52 @@ def build_providers(settings: Settings) -> list[DataProvider]:
     return providers
 
 
+class OutOfRangeError(ValueError):
+    pass
+
+
+def _in_range(text: str) -> float | int:
+    """A JSON number within ``LARGEST`` (``json.loads``'s hook); NaN and infinities fail too."""
+    value = int(text) if text.lstrip("-").isdigit() else float(text)
+    if not abs(value) <= LARGEST:
+        raise OutOfRangeError(text[:24])
+    return value
+
+
+Next = Callable[[Request], Awaitable[Response]]
+
+
+async def _numbers_in_range(request: Request, call_next: Next) -> Response:
+    """Refuse a JSON body with a number beyond ``LARGEST`` or not finite: it would overflow into
+    infinities, ``NaN`` and 500s deep in a computation (V4-6)."""
+    if request.headers.get("content-type", "").startswith("application/json"):
+        try:
+            hook = _in_range
+            json.loads(await request.body(), parse_float=hook, parse_int=hook, parse_constant=hook)
+        except OutOfRangeError as exc:
+            detail = f"{exc}: every number must be finite and within ±1e15"
+            status = HTTPStatus.UNPROCESSABLE_ENTITY
+            return problem(request, status, detail, "validation_error", errors=[])
+        except ValueError:
+            pass  # not JSON: the route's validation says so
+    return await call_next(request)
+
+
+async def _local_only(request: Request, call_next: Next) -> Response:
+    """Answer this machine only (ADR 0056): another Host name is a page whose DNS name was pointed
+    at 127.0.0.1 (rebinding); a change with another Origin is another site's page (CSRF: a POST
+    without a body needs no CORS preflight). Tools that send no Origin pass."""
+    hosts: list[str] = request.app.state.allowed_hosts
+    if request.url.hostname not in hosts:
+        return problem(request, HTTPStatus.BAD_REQUEST, "Invalid host header", "invalid_host")
+    origin = request.headers.get("origin")
+    unsafe = request.method not in ("GET", "HEAD", "OPTIONS")
+    if unsafe and origin is not None and urlsplit(origin).hostname not in hosts:
+        detail = f"A change from {origin} is refused: open the app from this machine"
+        return problem(request, HTTPStatus.FORBIDDEN, detail, "foreign_origin")
+    return await call_next(request)
+
+
 def close_stores(app: FastAPI) -> None:
     """Close the connections to ``app.db`` an app opened (a throw-away app, before its data
     directory is deleted)."""
@@ -127,6 +179,15 @@ def close_stores(app: FastAPI) -> None:
         getattr(app.state, name).close()
 
 
+@asynccontextmanager
+async def _lifespan(app: FastAPI) -> AsyncGenerator[None]:
+    """On shutdown: stop the background jobs and close ``app.db`` and the Claude client."""
+    yield
+    close_stores(app)
+    if app.state.claude is not None:
+        app.state.claude.close()
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     """Build the ASGI app. Tests pass their own ``settings``; production uses the environment."""
     settings = settings or get_settings()
@@ -138,6 +199,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         openapi_url=f"{API_PREFIX}/openapi.json",
         docs_url=f"{API_PREFIX}/docs",
         redoc_url=None,
+        lifespan=_lifespan,
     )
     app.dependency_overrides[get_settings] = lambda: settings
     app.add_middleware(
@@ -146,6 +208,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_methods=["GET", "POST", "PUT", "DELETE"],
         allow_headers=["*"],
     )
+
+    app.state.allowed_hosts = settings.chartlab_allowed_hosts
+    app.middleware("http")(_numbers_in_range)
+    app.middleware("http")(_local_only)  # added last: runs first
     register_error_handlers(app)
 
     app_db = settings.chartlab_data_dir / "app.db"
