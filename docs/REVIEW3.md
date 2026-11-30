@@ -424,3 +424,11 @@ found six:
 | V5-R6 | nit | `src/components/ChartArea.tsx` (V5a-4) | 1D/5D clicked before the symbol list arrived counted UTC dates. | They wait for the list (the exchange's time zone). | fixed in `174ba57`; test `counts 1D on the exchange clock once the symbol list is in` |
 
 `simplify` did not run: the fixes are small and local, with no duplication left worth folding.
+
+### For V6 (UX and accessibility, not bugs, not fixed)
+Seen while fixing V5; V6's own pass (screens at two widths, keyboard, an automatic accessibility check) comes on top:
+- **A practice session's Delete** removes it at once, with no confirmation naming the session.
+- **`LazyBoundary`'s message** ("Could not load this panel: reload the page.") has no Reload button; in the chart it
+  borrows the older-page pill's place (bottom left).
+- **1D and 5D** do nothing, silently, in the moment before the symbol list arrives.
+- **The first opening** of the Planner and the Strategy tab shows a bare "Loading…" line (milliseconds locally).
