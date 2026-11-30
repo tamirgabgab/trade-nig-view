@@ -72,6 +72,8 @@ minversion = "9.0"
 testpaths = ["tests"]
 addopts = ["-ra", "--strict-markers", "--strict-config"]
 xfail_strict = true
+# A divide or an invalid value fails the test: expected ones are silenced where they occur.
+filterwarnings = ["error::RuntimeWarning"]
 
 [tool.coverage.run]
 source = ["app"]

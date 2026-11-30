@@ -239,13 +239,16 @@ class Design:
 
 
 def design(frame: BarFrame, lags: int, horizons: Sequence[int]) -> Design:
-    return Design(
-        x=features(frame, lags),
-        har=har_terms(frame),
-        y={h: targets(frame, h) for h in horizons},
-        scale_y={h: horizon_log_range(frame, h) for h in horizons},
-        close=frame.close,
-    )
+    """The model's matrices. A price of 0 or below has no log ratio: its rows are NaN or infinite,
+    and no fit or forecast uses a row that is not finite."""
+    with np.errstate(divide="ignore", invalid="ignore"):
+        return Design(
+            x=features(frame, lags),
+            har=har_terms(frame),
+            y={h: targets(frame, h) for h in horizons},
+            scale_y={h: horizon_log_range(frame, h) for h in horizons},
+            close=frame.close,
+        )
 
 
 def training_rows(d: Design, h: int, origin: int, window: int | None) -> npt.NDArray[np.intp]:
