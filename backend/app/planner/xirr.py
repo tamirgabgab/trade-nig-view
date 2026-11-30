@@ -6,6 +6,8 @@ The rate :math:`r` that solves
     \\sum_k c_k\\,(1 + r)^{-(d_k - d_0)/365.25} = 0
 
 for cash flows :math:`c_k` (deposits negative, the final value positive) on days :math:`d_k`.
+A year is 365.25 days, as everywhere in the planner; Excel's XIRR takes 365, so the same flows
+read a little higher here (37.366 % against Excel's published example's 37.336 %).
 With many deposits a CAGR of "final value over total deposited" is wrong: it ignores when the
 money went in. Solved by bisection between the lowest rate whose present value is finite (from
 -99.99 %; very long plans overflow there) and 10,000 %; ``None`` when there is no root.

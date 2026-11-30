@@ -12,7 +12,10 @@ whole months).
 * **The rent index**: the CPI, the apartment's value, or a fixed yearly rise.
 
 Past its last published value a series is held flat: a warning for one plan, and a refusal
-(``strict``) for a window of history, whose point is that the data is real.
+(``strict``) for a window of history, whose point is that the data is real. Up to a month past
+it is still real enough: a monthly index describes its whole month, and the Bank of Israel rate
+moves only at its decisions (about eight a year), so a month held flat is what it does between
+two of them.
 """
 
 from __future__ import annotations

@@ -115,6 +115,18 @@ def test_xirr_of_monthly_deposits_at_a_constant_rate_recovers_the_rate() -> None
     assert (final / 120_000) ** (1 / 10) - 1 < 0.04
 
 
+def test_xirr_reproduces_excels_published_example() -> None:
+    # Microsoft's XIRR example: 0.373362535 with Excel's year of 365 days. Ours is 365.25 days
+    # (as the rest of the planner), so the same flows read 0.03 points higher.
+    dates = [date(2008, 1, 1), date(2008, 3, 1), date(2008, 10, 30), date(2009, 2, 15),
+             date(2009, 4, 1)]  # fmt: skip
+    days = np.array([(d - dates[0]).days for d in dates], dtype=np.float64)
+    flows = [-10_000.0, 2_750.0, 4_250.0, 3_250.0, 2_750.0]
+    # Excel stops within 0.000001 % and prints nine digits: equal to 1e-8.
+    assert xirr(days * 365.25 / 365, flows) == pytest.approx(0.373362535, abs=1e-8)
+    assert xirr(days, flows) == pytest.approx(0.3736610015, abs=1e-9)
+
+
 def test_xirr_without_a_sign_change_has_no_answer() -> None:
     assert xirr([0, 100], [-100.0, -5.0]) is None
     assert xirr([0, 100], [100.0, 5.0]) is None
