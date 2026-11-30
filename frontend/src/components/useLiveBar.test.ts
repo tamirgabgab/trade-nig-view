@@ -2,36 +2,13 @@ import { act, renderHook } from '@testing-library/react';
 
 import type { Bar } from '../api/bars.ts';
 import { useLiveStore, type LiveTick } from '../api/live.ts';
+import { FakeEventSource } from '../test/fakeEventSource.ts';
 import type { ChartEngine } from '../chart/ChartEngine.ts';
 import { FRESH_S, placeTick, useLiveBar, type LiveBarOptions } from './useLiveBar.ts';
 
 const TEN = Date.parse('2026-11-24T15:00:00Z') / 1000; // 10:00 in New York
 const LAST: Bar = { time: TEN, open: 100, high: 101, low: 99, close: 100.5, volume: 10 };
 const OPTIONS: LiveBarOptions = { symbol: 'AAPL', interval: '1m', extended: false, enabled: true };
-
-/** Deliver ticks the way the page's stream does. */
-class FakeSource {
-  static CLOSED = 2;
-  static last: FakeSource | null = null;
-  readyState = 1;
-  private ticks: ((event: { data: string }) => void) | null = null;
-
-  constructor() {
-    FakeSource.last = this;
-  }
-
-  addEventListener(name: string, handler: (event: { data: string }) => void): void {
-    if (name === 'ticks') this.ticks = handler;
-  }
-
-  send(...ticks: LiveTick[]): void {
-    this.ticks?.({ data: JSON.stringify(ticks) });
-  }
-
-  close(): void {
-    this.readyState = FakeSource.CLOSED;
-  }
-}
 
 const tick = (time: number, price: number, extra: Partial<LiveTick> = {}): LiveTick => ({
   symbol: 'AAPL',
@@ -42,7 +19,7 @@ const tick = (time: number, price: number, extra: Partial<LiveTick> = {}): LiveT
 });
 
 async function setup(options: LiveBarOptions = OPTIONS, last: Bar | null = LAST) {
-  vi.stubGlobal('EventSource', FakeSource);
+  vi.stubGlobal('EventSource', FakeEventSource);
   const { useLiveFeed } = await import('../api/live.ts');
   const setLastPrice = vi.fn((price: number) => ({ ...LAST, close: price }));
   const engine = { current: { setLastPrice } as unknown as ChartEngine };
@@ -54,9 +31,12 @@ async function setup(options: LiveBarOptions = OPTIONS, last: Bar | null = LAST)
     },
     { initialProps: { last } },
   );
-  const source = FakeSource.last;
-  if (source === null) throw new Error('no stream was opened');
-  return { hook, source, setLastPrice, refresh };
+  const source = FakeEventSource.opened.at(-1);
+  if (source === undefined) throw new Error('no stream was opened');
+  const send = (...ticks: LiveTick[]) => {
+    source.emit('ticks', ticks);
+  };
+  return { hook, send, setLastPrice, refresh };
 }
 
 beforeEach(() => {
@@ -88,10 +68,10 @@ describe('placing a live trade on the chart', () => {
 
 describe('the live bar', () => {
   it('moves the last bar with a trade inside it and returns it for the legend', async () => {
-    const { hook, source, setLastPrice, refresh } = await setup();
+    const { hook, send, setLastPrice, refresh } = await setup();
     expect(hook.result.current).toBeNull();
     act(() => {
-      source.send(tick(TEN + 5, 101.5), tick(TEN + 6, 102, { symbol: 'NVDA' }));
+      send(tick(TEN + 5, 101.5), tick(TEN + 6, 102, { symbol: 'NVDA' }));
     });
     expect(setLastPrice).toHaveBeenCalledExactlyOnceWith(101.5);
     expect(hook.result.current).toEqual({ ...LAST, close: 101.5 });
@@ -99,22 +79,22 @@ describe('the live bar', () => {
   });
 
   it('asks for the newest bars once when a trade is past the last bar', async () => {
-    const { hook, source, setLastPrice, refresh } = await setup();
+    const { hook, send, setLastPrice, refresh } = await setup();
     act(() => {
-      source.send(tick(TEN + 61, 102));
-      source.send(tick(TEN + 62, 102.1)); // the same new bar: no second request
+      send(tick(TEN + 61, 102));
+      send(tick(TEN + 62, 102.1)); // the same new bar: no second request
     });
     expect(refresh).toHaveBeenCalledTimes(1);
     expect(setLastPrice).not.toHaveBeenCalled();
     act(() => {
-      source.send(tick(TEN + 121, 102.2)); // a minute later still nothing came: ask again
+      send(tick(TEN + 121, 102.2)); // a minute later still nothing came: ask again
     });
     expect(refresh).toHaveBeenCalledTimes(2);
 
     // The answer brought the same bar (Yahoo had nothing newer): not asked again for it.
     hook.rerender({ last: { ...LAST } });
     act(() => {
-      source.send(tick(TEN + 122, 102.2));
+      send(tick(TEN + 122, 102.2));
     });
     expect(refresh).toHaveBeenCalledTimes(2);
 
@@ -123,21 +103,21 @@ describe('the live bar', () => {
     hook.rerender({ last: next });
     expect(hook.result.current).toBeNull();
     act(() => {
-      source.send(tick(TEN + 125, 102.3));
+      send(tick(TEN + 125, 102.3));
     });
     expect(setLastPrice).toHaveBeenCalledExactlyOnceWith(102.3);
   });
 
   it('leaves the bar alone for an old trade, as a new page is sent first', async () => {
-    const { source, setLastPrice, refresh } = await setup();
+    const { send, setLastPrice, refresh } = await setup();
     vi.setSystemTime((TEN + FRESH_S + 6) * 1000); // hours later, in effect: the bar is final
     act(() => {
-      source.send(tick(TEN + 5, 101.5));
+      send(tick(TEN + 5, 101.5));
     });
     expect(setLastPrice).not.toHaveBeenCalled();
     expect(refresh).not.toHaveBeenCalled();
     act(() => {
-      source.send(tick(TEN + 30, 101.7)); // within the minute: live
+      send(tick(TEN + 30, 101.7)); // within the minute: live
     });
     expect(setLastPrice).toHaveBeenCalledExactlyOnceWith(101.7);
   });
@@ -145,14 +125,14 @@ describe('the live bar', () => {
   it('keeps extended-hours trades off a regular-hours chart', async () => {
     const regular = await setup();
     act(() => {
-      regular.source.send(tick(TEN + 5, 150, { regular: false }));
+      regular.send(tick(TEN + 5, 150, { regular: false }));
     });
     expect(regular.setLastPrice).not.toHaveBeenCalled();
     regular.hook.unmount();
 
     const extended = await setup({ ...OPTIONS, extended: true });
     act(() => {
-      extended.source.send(tick(TEN + 5, 150, { regular: false }));
+      extended.send(tick(TEN + 5, 150, { regular: false }));
     });
     expect(extended.setLastPrice).toHaveBeenCalledExactlyOnceWith(150);
   });
@@ -161,9 +141,9 @@ describe('the live bar', () => {
     ['off (a replay, Heikin Ashi)', { ...OPTIONS, enabled: false }, LAST],
     ['there are no bars', OPTIONS, null],
   ])('does nothing when %s', async (_name, options, last) => {
-    const { source, setLastPrice, refresh } = await setup(options, last);
+    const { send, setLastPrice, refresh } = await setup(options, last);
     act(() => {
-      source.send(tick(TEN + 5, 101.5), tick(TEN + 65, 102));
+      send(tick(TEN + 5, 101.5), tick(TEN + 65, 102));
     });
     expect(setLastPrice).not.toHaveBeenCalled();
     expect(refresh).not.toHaveBeenCalled();

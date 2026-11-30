@@ -11,6 +11,7 @@ import {
   withLivePrice,
   type LiveTick,
 } from './live.ts';
+import { FakeEventSource } from '../test/fakeEventSource.ts';
 import type { Quote } from './market.ts';
 
 const TEN = Date.parse('2026-11-24T15:00:00Z') / 1000; // 10:00 in New York
@@ -37,38 +38,14 @@ const tick = (price: number, time = TEN, regular = true): LiveTick => ({
   regular,
 });
 
-/** The browser's EventSource, driven by the test. */
-class FakeSource {
-  static CLOSED = 2;
-  static opened: FakeSource[] = [];
-  readyState = 1;
-  private readonly handlers = new Map<string, ((event: { data: string }) => void)[]>();
-
-  constructor(readonly url: string) {
-    FakeSource.opened.push(this);
-  }
-
-  addEventListener(name: string, handler: (event: { data: string }) => void): void {
-    this.handlers.set(name, [...(this.handlers.get(name) ?? []), handler]);
-  }
-
-  emit(name: string, data: unknown): void {
-    for (const handler of this.handlers.get(name) ?? []) handler({ data: JSON.stringify(data) });
-  }
-
-  close(): void {
-    this.readyState = FakeSource.CLOSED;
-  }
-}
-
 function Feed({ symbols }: { symbols: string[] }) {
   useLiveFeed(symbols);
   return null;
 }
 
 beforeEach(() => {
-  FakeSource.opened = [];
-  vi.stubGlobal('EventSource', FakeSource);
+  FakeEventSource.opened = [];
+  vi.stubGlobal('EventSource', FakeEventSource);
   useLiveStore.setState({ prices: {}, status: null });
 });
 
@@ -90,13 +67,13 @@ describe('live prices', () => {
 
   it('opens one stream for the symbols, in their order, and none without symbols', () => {
     const { rerender, unmount } = render(<Feed symbols={[]} />);
-    expect(FakeSource.opened).toHaveLength(0);
+    expect(FakeEventSource.opened).toHaveLength(0);
     rerender(<Feed symbols={['AAPL', 'BRK-B']} />);
-    expect(FakeSource.opened.map((s) => s.url)).toEqual(['/api/live?symbols=AAPL%2CBRK-B']);
+    expect(FakeEventSource.opened.map((s) => s.url)).toEqual(['/api/live?symbols=AAPL%2CBRK-B']);
     rerender(<Feed symbols={['AAPL', 'BRK-B']} />); // the same symbols: the same stream
-    expect(FakeSource.opened).toHaveLength(1);
+    expect(FakeEventSource.opened).toHaveLength(1);
     unmount();
-    expect(FakeSource.opened[0]?.readyState).toBe(FakeSource.CLOSED);
+    expect(FakeEventSource.opened[0]?.readyState).toBe(FakeEventSource.CLOSED);
   });
 
   it('hands every batch to the chart at once and to the watchlist once a second', () => {
@@ -105,7 +82,7 @@ describe('live prices', () => {
       const batches: (readonly LiveTick[])[] = [];
       const off = onTicks((ticks) => batches.push(ticks));
       render(<Feed symbols={['AAPL']} />);
-      const source = FakeSource.opened[0];
+      const source = FakeEventSource.opened[0];
       act(() => {
         source?.emit('ticks', [tick(190)]);
         vi.advanceTimersByTime(0);
@@ -130,7 +107,7 @@ describe('live prices', () => {
 
   it('shows the stream status and drops it when the stream ends', () => {
     render(<Feed symbols={['AAPL']} />);
-    const source = FakeSource.opened[0];
+    const source = FakeEventSource.opened[0];
     act(() => {
       source?.emit('status', { state: 'live', detail: '', streamed: ['AAPL'], polled: [] });
     });
