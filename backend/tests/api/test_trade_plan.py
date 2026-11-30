@@ -87,3 +87,15 @@ def test_invalid_plans(e2e_client: TestClient) -> None:
         cursor=epoch(day) - 86_400,
     )
     assert "after the replay cursor" in after["detail"]
+
+
+def test_extreme_levels(e2e_client: TestClient) -> None:
+    day, close = row(-300)
+    # A stop near zero overflowed the reference probability into a 500 (V4-6).
+    near = plan(
+        e2e_client, time=epoch(day), h=10, entry=close, target=close * 1.000001, stop=1e-300
+    )
+    assert near["reference"] >= 0
+    for target in ("inf", "nan", "1e308"):
+        out = plan(e2e_client, 422, time=epoch(day), h=10, entry=close, target=target, stop=close)
+        assert out["code"] == "validation_error"

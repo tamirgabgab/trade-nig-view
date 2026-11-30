@@ -363,7 +363,11 @@ def brownian_reference(mu: float, sigma: float, up: float, down: float) -> float
     k = 2 * mu / (sigma * sigma)
     if abs(k * (up + down)) < DRIFTLESS:
         return down / (up + down)
-    return (1 - math.exp(-k * down)) / (1 - math.exp(-k * (up + down)))
+    try:
+        return (1 - math.exp(-k * down)) / (1 - math.exp(-k * (up + down)))
+    except OverflowError:  # a strong drift down: the same ratio, top and bottom over e^b
+        a, b = -k * down, -k * (up + down)
+        return math.exp(a - b) * math.expm1(-a) / math.expm1(-b)
 
 
 def _grid_ev(

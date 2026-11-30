@@ -107,6 +107,13 @@ def test_brownian_reference() -> None:
     assert math.isnan(tp.brownian_reference(0.0, 0.0, 0.02, 0.01))
 
 
+def test_brownian_reference_under_a_drift_too_strong_for_exp() -> None:
+    # k (u + d) = -2.2e4: e^{-k(u + d)} overflowed into a 500 (V4-6); the ratio is e^{k u}.
+    assert tp.brownian_reference(-0.01, 0.001, 0.1, 1.0) == 0.0
+    p = tp.brownian_reference(-0.0002, 0.001, 0.001, 2.0)  # k u = -0.4, e^{k(u+d)} under 1e-347
+    assert p == pytest.approx(math.exp(-0.4), rel=1e-12)
+
+
 def walk(n: int = 3000, seed: int = 5) -> BarFrame:
     """A Gaussian walk with Brownian-like bars (no gaps) whose second half mirrors the first
     (every step negated): no drift in the sample at all, the textbook case."""

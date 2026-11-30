@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 
 from app.analysis import trade_plan as tp
-from app.api.deps import get_bar_service
+from app.api.deps import LARGEST, get_bar_service
 from app.data.bar_service import BarService
 from app.errors import ChartLabError
 from app.models.bars import Interval, ts_to_iso_dates
@@ -89,9 +89,9 @@ def get_trade_plan(
     service: Annotated[BarService, Depends(get_bar_service)],
     symbol: Annotated[str, Query(min_length=1, max_length=20)],
     time: Annotated[int, Query(description="The entry anchor (UTC epoch seconds)")],
-    entry: Annotated[float, Query(gt=0)],
-    target: Annotated[float, Query(gt=0)],
-    stop: Annotated[float, Query(gt=0)],
+    entry: Annotated[float, Query(gt=0, le=LARGEST)],
+    target: Annotated[float, Query(gt=0, le=LARGEST)],
+    stop: Annotated[float, Query(gt=0, le=LARGEST)],
     h: Annotated[int, Query(ge=1, le=MAX_HORIZON, description="Bars to hold at most")],
     interval: Interval = Interval.D1,
     adjusted: bool = True,
