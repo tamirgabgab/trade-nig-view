@@ -121,7 +121,7 @@ First valid bar index: $W$ (a full window of returns): 252 by default.
 **The `regimes` scenario** ($\phi = +0.25$ then $-0.25$, seeds 1–3, 3,000 bars):
 - **Detection:** the regime tint marks 82–100 % of the momentum half's bars as trend, and 80–97 % of the second
   half's as reversion.
-- **The test at the last bar** (a year of reversion): $z$ from −2.6 to −5.0, bootstrap p 0.001–0.037: rejected
+- **The test at the last bar** (a year of reversion): $z$ from −2.5 to −5.0, bootstrap p 0.001–0.047: rejected
   each time, but by far less than a textbook $\phi$ suggests over one year.
 - **DFA on the same year:** H between 0.44 and 0.49, inside the shuffle band of 0.39–0.64 each time. At this
   window the variance ratio has more power; with 1,500 bars (the reversion year closer to the start of its half)

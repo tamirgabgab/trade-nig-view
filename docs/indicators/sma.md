@@ -184,13 +184,13 @@ Measured with seed 1 (1000 bars, 10-bar look-ahead):
 
 | Scenario | Close above SMA 50 | Close crosses above SMA 50 |
 |---|---|---|
-| `reversal` | +1.73 % (95 % interval +0.50 % to +2.95 %, n = 47) | −0.77 % (−3.29 % to +1.75 %, n = 14) |
-| `random_walk` | +0.17 % (−1.18 % to +1.52 %, n = 42) | +0.01 % (−1.81 % to +1.82 %, n = 20) |
-| `uptrend` | −0.08 % (−1.13 % to +0.96 %, n = 66) | −0.31 % (−2.20 % to +1.59 %, n = 22) |
-| `range` | −0.94 % (−1.78 % to −0.11 %, n = 63) | −0.67 % (−1.64 % to +0.31 %, n = 38) |
+| `reversal` | +1.74 % (95 % interval +0.50 % to +2.99 %, n = 47) | −0.77 % (−3.24 % to +1.76 %, n = 14) |
+| `random_walk` | +0.17 % (−1.18 % to +1.53 %, n = 42) | +0.01 % (−1.80 % to +1.84 %, n = 20) |
+| `uptrend` | −0.08 % (−1.12 % to +0.97 %, n = 66) | −0.31 % (−2.18 % to +1.60 %, n = 22) |
+| `range` | −0.94 % (−1.76 % to −0.11 %, n = 63) | −0.66 % (−1.63 % to +0.31 %, n = 38) |
 
-On `reversal` the "above" rule stays positive for seeds 1–5 (+1.24 % to +2.12 %, every interval above zero); on
-`range` it is negative for all five (−0.54 % to −1.08 %). The crossing alone fires too rarely (5 to 14 counted
+On `reversal` the "above" rule stays positive for seeds 1–5 (+1.24 % to +2.14 %, every interval above zero); on
+`range` it is negative for all five (−0.54 % to −1.07 %). The crossing alone fires too rarely (5 to 14 counted
 episodes on `reversal`) and has no stable sign: the information is in the state (which side of the line), not in the
 moment of the cross. This is one rule on one sample, not a backtest (no costs, no exits), and not investment advice.
 
@@ -211,11 +211,11 @@ helps depends on the regime, and the lab shows it with the signs:
  ]}
 ```
 
-With seed 1, on `reversal`: Close above SMA 200 alone +1.48 % (−0.05 % to +3.01 %, n = 36), RSI 14 below 40 alone
-−2.34 % (−3.66 % to −1.01 %, n = 40), Close below SMA 20 alone −1.04 % (−2.17 % to +0.08 %, n = 62). The AND of the
-first two keeps only n = 6 episodes (+0.91 %, −0.90 % to +2.72 %): too few to judge. Switch to `range` and the signs
-flip: the SMA 200 filter alone −1.30 % (−2.35 % to −0.25 %, n = 51), RSI below 40 alone +2.27 % (+0.73 % to
-+3.80 %, n = 25). Trend rules pay where trends persist, pullback rules where prices revert; the filter does not make a
+With seed 1, on `reversal`: Close above SMA 200 alone +1.49 % (−0.05 % to +3.06 %, n = 36), RSI 14 below 40 alone
+−2.31 % (−3.59 % to −1.01 %, n = 40), Close below SMA 20 alone −1.04 % (−2.15 % to +0.08 %, n = 62). The AND of the
+first two keeps only n = 6 episodes (+0.92 %, −0.90 % to +2.76 %): too few to judge. Switch to `range` and the signs
+flip: the SMA 200 filter alone −1.29 % (−2.33 % to −0.25 %, n = 51), RSI below 40 alone +2.30 % (+0.74 % to
++3.88 %, n = 25). Trend rules pay where trends persist, pullback rules where prices revert; the filter does not make a
 pullback rule work in a trending market, it only thins it out. Same caveat: one sample, not a backtest, not advice.
 
 ## Differences vs TradingView

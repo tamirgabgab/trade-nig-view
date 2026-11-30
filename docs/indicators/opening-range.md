@@ -70,8 +70,8 @@ scenarios here have none: their hourly sessions follow the daily dynamics, with 
  ]}
 ```
 
-The edge (the mean 7-bar log return after the signal, one session ahead, minus that of every bar) with its 95 %
-interval, seed 1, 1000 hourly bars:
+The edge (the mean 7-bar log return after the signal, one session ahead, minus that of every bar, as a percent change
+like the lab) with its 95 % interval, seed 1, 1000 hourly bars:
 
 | Scenario | Close above the range's high | Close below the range's low |
 |---|---|---|

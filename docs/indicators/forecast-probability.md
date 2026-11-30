@@ -80,18 +80,18 @@ It works where the past bars carry information about the next ones: a drift, mom
  ]}
 ```
 
-The edge (the mean 5-bar log return after the signal, minus that of every bar) with its 95 % interval, seed 1, 1000
-daily bars, the defaults:
+The edge (the mean 5-bar log return after the signal, minus that of every bar, as a percent change like the lab) with
+its 95 % interval, seed 1, 1000 daily bars, the defaults:
 
 | Scenario | P(up) crosses above 60 % | P(up) crosses below 40 % |
 |---|---|---|
-| Reversal | $+0.03$ % ($-0.63$ to $+0.69$, n = 71) | $-0.80$ % ($-1.79$ to $+0.19$, n = 33) |
-| Random walk | $-1.31$ % ($-2.81$ to $+0.19$, n = 25) | $-0.09$ % ($-0.89$ to $+0.71$, n = 57) |
-| Range | $+0.12$ % ($-0.85$ to $+1.09$, n = 41) | $-0.82$ % ($-1.57$ to $-0.07$, n = 46) |
-| Uptrend | $-0.09$ % ($-0.72$ to $+0.55$, n = 73) | $+0.13$ % ($-1.03$ to $+1.30$, n = 14) |
+| Reversal | $+0.03$ % ($-0.63$ to $+0.69$, n = 71) | $-0.79$ % ($-1.77$ to $+0.19$, n = 33) |
+| Random walk | $-1.30$ % ($-2.77$ to $+0.19$, n = 25) | $-0.09$ % ($-0.89$ to $+0.71$, n = 57) |
+| Range | $+0.12$ % ($-0.85$ to $+1.09$, n = 41) | $-0.82$ % ($-1.55$ to $-0.07$, n = 46) |
+| Uptrend | $-0.09$ % ($-0.72$ to $+0.55$, n = 73) | $+0.13$ % ($-1.03$ to $+1.31$, n = 14) |
 
 Over seeds 1–5, only one cell keeps its sign: on the reversal, a fall below 40 % is followed by a fall on every seed
-($-0.32$ to $-2.34$ %, its interval below 0 on two), where the persistent drift turns down. The rise above 60 % has no
+($-0.32$ to $-2.31$ %, its interval below 0 on two), where the persistent drift turns down. The rise above 60 % has no
 consistent edge anywhere, and on the uptrend the model's P(up) averages 56 to 65 % (the drift), so its crossings add
 nothing. A forecast is only as good as the pattern it finds; the leaderboard's forecast families test it out of sample,
 after costs. One rule on synthetic samples, no costs: not a [backtest](glossary:backtest), and not investment advice.

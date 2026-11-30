@@ -166,11 +166,11 @@ Measured with seed 1 (1000 bars, 10-bar [look-ahead](glossary:horizon)):
 
 | Scenario | WMA 50 above SMA 50 | WMA 20 above SMA 20 |
 |---|---|---|
-| `reversal` | +1.97 % ([95 % interval](glossary:confidence-interval) +0.81 % to +3.14 %, n = 44) | +1.86 % (+0.75 % to +2.96 %, n = 48) |
-| `random_walk` | −0.31 % (−1.87 % to +1.25 %, n = 36) | −0.13 % (−1.43 % to +1.16 %, n = 47) |
-| `range` | −0.69 % (−1.71 % to +0.32 %, n = 47) | −0.62 % (−1.60 % to +0.36 %, n = 60) |
+| `reversal` | +1.99 % ([95 % interval](glossary:confidence-interval) +0.81 % to +3.19 %, n = 44) | +1.87 % (+0.76 % to +3.00 %, n = 48) |
+| `random_walk` | −0.31 % (−1.85 % to +1.26 %, n = 36) | −0.13 % (−1.42 % to +1.17 %, n = 47) |
+| `range` | −0.69 % (−1.69 % to +0.32 %, n = 47) | −0.62 % (−1.58 % to +0.36 %, n = 60) |
 
-The 50-bar slope rule is positive with the interval above zero for seeds 1–5 on `reversal` (+1.41 % to +2.34 %) and
+The 50-bar slope rule is positive with the interval above zero for seeds 1–5 on `reversal` (+1.42 % to +2.36 %) and
 negative for all five on `range` (−0.59 % to −1.25 %). The 20-bar slope is noisier: positive on `reversal` for every
 seed, but its interval clears zero only for two of the five. One rule on one sample: not a backtest, not advice.
 
@@ -189,8 +189,8 @@ slow slope is up"):
  ]}
 ```
 
-With seed 1, on `reversal`: the slope filter alone +1.97 % (n = 44); "Close below WMA 10" alone −0.33 % (−1.42 % to
-+0.76 %, n = 74); together +1.86 % (+0.39 % to +3.33 %, n = 32). The pullback rule alone has no edge, and inside the
+With seed 1, on `reversal`: the slope filter alone +1.99 % (n = 44); "Close below WMA 10" alone −0.33 % (−1.41 % to
++0.76 %, n = 74); together +1.88 % (+0.39 % to +3.38 %, n = 32). The pullback rule alone has no edge, and inside the
 filter it does not improve on the filter: the filter carries the information, the trigger only picks the entry bar.
 On `range` the pair gives +0.00 % (−1.15 % to +1.16 %, n = 41). Not a backtest (an entry on a dip may still get a
 better price, which an [event study](glossary:event-study) of close-to-close returns does not measure), and not advice.

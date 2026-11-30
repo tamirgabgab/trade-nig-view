@@ -55,17 +55,18 @@ $$
 | $k$ | Yang–Zhang's weight, the one that minimises the estimator's variance | 0.08 ($n = 2$) to 0.34 |
 
 The line is $\textcolor{#7E57C2}{HV_t} = 100\,\hat\sigma\sqrt{N_t}$ % a year (or $100\,\hat\sigma$ % a bar with
-*Annualised* off), with $N_t$ the bars per year counted from the bars themselves: the number of bars that opened in
-the calendar year up to $t$.
+*Annualised* off), with $N_t$ the bars per year counted from the bars themselves: the intervals between the bars that
+opened in the calendar year up to $t$, over the time they span.
 
 $$
-N_t = \#\{\,s \le t : \tau_s > \tau_t - 365.25\ \text{days}\,\}
+N_t = \frac{t - f_t}{(\tau_t - \tau_{f_t}) / 365.25\ \text{days}}
 $$
 
 | Symbol | Meaning | Units / typical range |
 |---|---|---|
 | $\tau_s$ | the open time of bar $s$ | UTC seconds |
-| $N_t$ | bars per year | about 252 daily stocks, 52 weekly, 1,764 hourly stocks, 8,766 crypto hours |
+| $f_t$ | the first bar that opened after $\tau_t - 365.25$ days | a bar index |
+| $N_t$ | bars per year | about 252 daily stocks, 52.18 weekly, 1,764 hourly stocks, 8,766 crypto hours |
 
 Counting the bars instead of fixing 252 makes the same indicator right on every interval and every market (24/7 crypto,
 6-hour sessions, holidays), and it uses only bars up to $t$. Before a year of history the bar rate so far is scaled to a
@@ -211,9 +212,9 @@ are one observation, not twenty. Measured on 2,000 synthetic bars (seeds 1–3):
 
 | Scenario | P(expand \| squeeze) | 95 % interval | base rate | Median \|month move\| after a squeeze / after any bar |
 |---|---|---|---|---|
-| `accumulation` (calm and wild every 25 bars) | 49–67 % | from 30–48 % to 68–81 % | 6–9 % | 7.6–10.1 % / 4.5–5.3 % |
-| `random_walk` (constant volatility) | 0–1 % | 0 % to 14–16 % | 0–0.2 % | 4.7–5.7 % / 4.3–5.2 % |
-| `volatility_regime` (one jump) | 0–8 % | 0 % to 16–26 % | 1.6–1.8 % | 4.5–5.6 % / 4.3–5.2 % |
+| `accumulation` (calm and wild every 25 bars) | 49–66 % | from 30–48 % to 68–81 % | 6–9 % | 7.6–10.1 % / 4.5–5.3 % |
+| `random_walk` (constant volatility) | 0–1 % | from 0–0.1 % to 14–15 % | 0–0.2 % | 4.7–5.6 % / 4.3–5.2 % |
+| `volatility_regime` (one jump) | 0–8 % | from 0–2.0 % to 15–26 % | 1.6–1.8 % | 4.5–5.6 % / 4.3–5.2 % |
 
 The squeeze predicts expansion only when volatility really cycles. On a constant or once-switching volatility, a calm
 month is just noise, and the tab shows an interval that contains the base rate.

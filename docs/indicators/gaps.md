@@ -194,15 +194,15 @@ the centre of `range`, a level 5 % above it (towards the centre) was reached wit
 away from fair value fills fast; one that pushes it back towards fair value may never fill. That is the honest version
 of the saying: a gap fills when the move that made it was an overreaction, and nobody knows that at the open.
 
-**The `shock` gap.** The −15 % jump leaves a zone 14.5 %–17.6 % above the gap bar's close (seeds 1–5, 1000 bars,
-jump at bar 500). It was filled after 45, 90, 319 and 412 bars (seeds 3, 4, 5, 2); with seed 1 it was still open at
-the end of the data, the highest high since having reached 86.56 against a top of 87.55. Two fills within 100 bars and
-four within the 500 bars left, out of five: about what the table gives for a level 15 % away (0.30 within 100 bars,
-0.57 within 500).
+**The `shock` gap.** The −15 % jump leaves a zone whose top is 15.6 %–19.2 % above the gap bar's close
+(a log distance of 0.145–0.176; seeds 1–5, 1000 bars, jump at bar 500). It was filled after 45, 90, 319 and 412
+bars (seeds 3, 4, 5, 2); with seed 1 it was still open at the end of the data, the highest high since having
+reached 86.56 against a top of 87.55. Two fills within 100 bars and four within the 500 bars left, out of five:
+about what the table gives for a level 15 % away (0.30 within 100 bars, 0.57 within 500).
 
 **What follows a gap.** With seed 1 the combo lab's full gap down on `shock` gives −0.63 % over 10 bars ([95 %
-interval](glossary:confidence-interval) −4.33 % to +3.06 %, n = 12), a full gap up on `random_walk` +0.51 % (−3.63 % to +4.65 %, n = 10), and an
-open above the previous high on `random_walk` +0.51 % (−0.89 % to +1.90 %, n = 48; every interval contains zero for
+interval](glossary:confidence-interval) −4.24 % to +3.11 %, n = 12), a full gap up on `random_walk` +0.51 % (−3.56 % to +4.76 %, n = 10), and an
+open above the previous high on `random_walk` +0.51 % (−0.88 % to +1.92 %, n = 48; every interval contains zero for
 seeds 1–5, also on `range`). On synthetic data a gap is a random draw, so it predicts nothing; on real stocks a gap
 carries news, which is a different and much harder question. One rule on one sample: not a [backtest](glossary:backtest), not investment
 advice.

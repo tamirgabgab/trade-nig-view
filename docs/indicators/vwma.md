@@ -147,8 +147,8 @@ bigger moves of either sign). On real data the question is open, and the data pi
 symbol.
 
 The lab on `reversal` with seed 1 (1000 bars, [horizon](glossary:horizon) 10): VWMA 20 above SMA 20 −0.08 % ([95 % interval](glossary:confidence-interval) −1.10 % to
-+0.95 %, n = 67), close above VWMA 20 +0.97 % (−0.07 % to +2.00 %, n = 58), close above SMA 20 +1.07 % (+0.03 % to
-+2.10 %, n = 58). The two "close above" rules agree almost exactly, as they must when volume carries no direction; the
++0.96 %, n = 67), close above VWMA 20 +0.97 % (−0.07 % to +2.02 %, n = 58), close above SMA 20 +1.07 % (+0.03 % to
++2.12 %, n = 58). The two "close above" rules agree almost exactly, as they must when volume carries no direction; the
 gap rule stays inside the noise for seeds 1 to 5 and on `random_walk` and `volatility_regime` too. On a random walk
 no rule built on past prices or volumes can have an [edge](glossary:edge), because the future increments are independent of them. One
 rule on one sample: not a backtest and not investment advice.
@@ -171,10 +171,10 @@ rule on one sample: not a backtest and not investment advice.
 - **VWMA 20 above SMA 20 as the volume confirmation**: "the volume was at the higher prices". On the synthetic data it
   can only add noise (see above); on real data it is the rule to test.
 
-With seed 1 on `reversal` (horizon 10): close above SMA 200 +1.48 % (−0.05 % to +3.01 %, n = 36); filter and
-trigger together +1.78 % (+0.28 % to +3.28 %, n = 30); with the volume confirmation as well +1.69 % (+0.24 % to
-+3.15 %, n = 23), fewer episodes and no gain. The pair is positive for seeds 1 to 5 (+1.20 % to +2.63 %, interval
-above 0 in three of them). On `random_walk` it has no edge (seed 1: +1.00 %, −0.70 % to +2.70 %, n = 25). One
+With seed 1 on `reversal` (horizon 10): close above SMA 200 +1.49 % (−0.05 % to +3.06 %, n = 36); filter and
+trigger together +1.79 % (+0.28 % to +3.34 %, n = 30); with the volume confirmation as well +1.71 % (+0.24 % to
++3.20 %, n = 23), fewer episodes and no gain. The pair is positive for seeds 1 to 5 (+1.21 % to +2.67 %, interval
+above 0 in three of them). On `random_walk` it has no edge (seed 1: +1.00 %, −0.70 % to +2.74 %, n = 25). One
 sample, no costs; not investment advice.
 
 ```lab

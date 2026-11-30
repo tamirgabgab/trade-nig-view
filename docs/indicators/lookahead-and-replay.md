@@ -83,11 +83,11 @@ on a [random walk](glossary:random-walk), where no rule can have an [edge](gloss
 ```
 
 With seed 1 (1000 bars, 10-bar [look-ahead](glossary:horizon)) the honest rule, measured from the confirmation bar, gives −0.28 % ([95 %
-interval](glossary:confidence-interval) −1.92 % to +1.36 %, n = 47): no edge, as it must be. The lab cannot measure the dishonest version, but the
-same event study run offline from the **pivot bar itself**, as if the low were known when it happened, gives +3.08 %
-(+1.86 % to +4.31 %, n = 47). Over seeds 1–5 the honest edge stays between −0.71 % and +0.26 % with every interval
-including zero, while the lookahead version gives +2.64 % to +3.32 % with every interval above zero; on `range` and
-`uptrend` the picture is the same (lookahead +1.30 % to +3.21 %). "Buying at the low" is the textbook lookahead: by
+interval](glossary:confidence-interval) −1.90 % to +1.37 %, n = 47): no edge, as it must be. The lab cannot measure the dishonest version, but the
+same event study run offline from the **pivot bar itself**, as if the low were known when it happened, gives +3.13 %
+(+1.88 % to +4.40 %, n = 47). Over seeds 1–5 the honest edge stays between −0.70 % and +0.26 % with every interval
+including zero, while the lookahead version gives +2.67 % to +3.38 % with every interval above zero; on `range` and
+`uptrend` the picture is the same (lookahead +1.31 % to +3.26 %). "Buying at the low" is the textbook lookahead: by
 definition the price rose afterwards.
 
 ## Event studies: the signal from the past, the return after it

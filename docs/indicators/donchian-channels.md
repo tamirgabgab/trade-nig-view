@@ -76,18 +76,18 @@ a stretch from the level, and price returns: **fade it**.
  ]}
 ```
 
-The edge (the mean 10-bar log return after the signal, minus that of every bar) with its 95 % interval, seed 1, 1000
-bars:
+The edge (the mean 10-bar log return after the signal, minus that of every bar, as a percent change like the lab) with
+its 95 % interval, seed 1, 1000 bars:
 
 | Scenario | Close above the upper channel | Close below the lower channel |
 |---|---|---|
-| Reversal | $+1.79$ % ($+0.29$ to $+3.28$, n = 26) | $-1.65$ % ($-3.15$ to $-0.16$, n = 29) |
-| Range | $-3.15$ % ($-4.72$ to $-1.59$, n = 21) | $+2.30$ % ($+0.70$ to $+3.91$, n = 22) |
-| Random walk | $+0.94$ % ($-0.82$ to $+2.70$, n = 18) | $+0.79$ % ($-0.66$ to $+2.24$, n = 33) |
-| Uptrend | $-0.21$ % ($-1.53$ to $+1.10$, n = 35) | $-1.10$ % ($-3.62$ to $+1.42$, n = 15) |
+| Reversal | $+1.80$ % ($+0.29$ to $+3.33$, n = 26) | $-1.64$ % ($-3.10$ to $-0.16$, n = 29) |
+| Range | $-3.11$ % ($-4.61$ to $-1.58$, n = 21) | $+2.33$ % ($+0.70$ to $+3.98$, n = 22) |
+| Random walk | $+0.94$ % ($-0.82$ to $+2.74$, n = 18) | $+0.79$ % ($-0.66$ to $+2.27$, n = 33) |
+| Uptrend | $-0.21$ % ($-1.51$ to $+1.11$, n = 35) | $-1.09$ % ($-3.56$ to $+1.43$, n = 15) |
 
-On the reversal the breakout's edge is positive on all of seeds 1–5 ($+0.99$ to $+2.95$ %), on the range negative on
-all of them ($-1.10$ to $-3.59$ %). The uptrend has a constant drift: every bar rises on average, so a new high adds
+On the reversal the breakout's edge is positive on all of seeds 1–5 ($+0.99$ to $+3.00$ %), on the range negative on
+all of them ($-1.09$ to $-3.53$ %). The uptrend has a constant drift: every bar rises on average, so a new high adds
 nothing to it (the edge is measured against all bars). One rule on synthetic samples, no costs: not a
 [backtest](glossary:backtest), and not investment advice.
 

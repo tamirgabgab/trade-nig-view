@@ -96,6 +96,8 @@ The average change of the log price per bar: the trend part of a return. The ran
 
 In an event study, the mean forward log return over the horizon after the signal bars minus the mean after every bar
 of the same sample. A positive edge means the signal was followed by better than average returns on this sample.
+The labs and the pages show it, its interval and the two means as a percent change, $(e^{x} - 1) \cdot 100$ of the
+log value $x$.
 
 It is one rule on one sample: not a backtest (no costs, no exits) and not investment advice. See
 [Combining indicators](learn:combinations).
