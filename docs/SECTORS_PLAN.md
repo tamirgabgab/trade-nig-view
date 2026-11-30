@@ -1,4 +1,4 @@
-# Phase E — Equities by sector (plan)
+# Phase E — Equities by sector, and more of Alpaca's market data (plan)
 
 - Status: **in progress**: E0 done (ADR 0064). Asked for by the user on 2026-11-30, after Phase A.
 - Rounds: E0 → E1 → E2 → E3 → E4. Sizes: E0 S, E1 M, E2 M, E3 M, E4 M. One round per session.
@@ -52,6 +52,13 @@ context again. Prices and the effort notes are as in [REVIEW3_PLAN.md](REVIEW3_P
 | E2 | M | Opus 5.5, high | Sonnet 5.5, high | Little: the golden harness checks the math; aligning NYSE and TASE calendars needs care |
 | E3 | M | Opus 5.5, xhigh | Opus 5.5, high | Some care in the design (the rotation formula, survivorship in breadth) |
 | E4 | M | Opus 5.5, xhigh | Opus 5.5, high | Little: the split is checked against the whole run; backtest numbers stay on Opus |
+| E5 | L | Opus 5.5, xhigh | Opus 5.5, high | Some depth: a 24/7 market touches sessions, the calendar, the profiles and annualizing |
+| E6 | M | Opus 5.5, xhigh | Opus 5.5, high | Little: the golden harness checks the estimator; the HAR fit needs care |
+| E7 | S | Opus 5.5, high | Sonnet 5.5, high | Little: a new fill price is checked against hand vectors; engine numbers stay on Opus |
+| E8 | S | Sonnet 5.5, high | Sonnet 5.5, medium | Almost nothing: a status feed and a no-fill rule |
+| E9 | M | Opus 5.5, high | Sonnet 5.5, high | Some care in the event study (windows, overlap, no lookahead) |
+| E10 | M | Opus 5.5, xhigh | Opus 5.5, high | Some depth: classifying trades against quotes, data volume |
+| E11 | L | Opus 5.5, xhigh | Opus 5.5, high | Some depth: the option chain, interpolating IV to a fixed horizon, the skew |
 
 - **The mixed choice** (recommended to save tokens): the economical column in every round; `code-review` at high in
   every round's cleanup pipeline whatever the model.
@@ -95,6 +102,69 @@ context again. Prices and the effort notes are as in [REVIEW3_PLAN.md](REVIEW3_P
 - Watchlist runs (B5) on a sector's watchlist, with results split by sector; a one-capital portfolio per sector.
 - The leaderboard (B7) filtered by sector; the measured spread (A4b) where a symbol's table is sampled.
 - Tests: the split adds up to the whole run; a symbol's result does not change with the sector it is grouped in.
+
+## More of Alpaca's market data: E5–E11 (added 2026-11-30, the user's request)
+Ideas from a conversation with the user, added to Phase E at their request; the user asked for crypto data in
+particular. Every round stays inside CLAUDE.md §10 and ADR 0040: market data only, from `data.alpaca.markets` and
+`stream.data.alpaca.markets` (no other Alpaca host, so `test_alpaca_safety.py` needs no change), no trading or
+account endpoint, the keys in `.env` only. What each endpoint serves, how far back and on which feed is not taken
+from memory: each round starts like A0, with a probe and recorded responses on the user's machine
+(`alpaca-probe.ps1`, `record-alpaca.ps1` extended), and the tests run on those recordings, never on the network.
+The existing indicators keep their ids, params, defaults and numbers: a new estimator is a new option or indicator.
+
+### E5 — Crypto (L)
+- From Alpaca: crypto bars (minute to daily, around the clock), crypto quotes and trades, and the crypto stream for
+  live prices. The depth of history is checked by the probe; Yahoo's daily crypto series can extend it back.
+- A "Crypto" group in `config/universe.toml` (e.g. BTC/USD, ETH/USD, SOL/USD; the list confirmed with the user and
+  checked like E0), fractional units, prices in USD.
+- A market that never closes: sessions, the trading calendar, the Day profile's session end and "no entry near the
+  close" get a definition for a 24/7 market (one ADR); bars a year counted, not assumed (ADR 0011).
+- Indicators, research, backtests (fees and the measured spread from crypto quotes), replay, practice and live
+  prices work on a crypto symbol like on any other.
+- Tests: the calendar has no gaps on weekends, a 24/7 day's 4h bars, annualizing over 365 days; no network.
+- Risks: the stream's symbol format (`BTC/USD`) against the app's symbols; weekend bars in charts that skip them.
+
+### E6 — Realized volatility from intraday bars (M, after E1)
+- From Alpaca: nothing new, the SIP 1m and 5m bars E1 backfills.
+- Realized variance from 5m returns (with the overnight return), and a HAR-RV forecast (daily, weekly and monthly
+  realized variance as regressors) as a new estimator next to the OHLC ones; the user chooses which one feeds the
+  volatility forecast, VaR and ES, position sizing by volatility and the trade plan's chances.
+- Tests: hand vectors, a golden scalar model, no lookahead, the forecast against the realized variance (a score).
+
+### E7 — Opening and closing auctions (S)
+- From Alpaca: the daily opening and closing auction prices and sizes (the probe confirms the endpoint and its
+  depth).
+- A backtest fill "at the opening auction" as a choice next to the first bar's open (the default stays as it is, so no
+  number changes); the closing auction's volume against the day's volume as a liquidity measure.
+- Tests: hand vectors of a fill at the auction price; a day without an auction falls back to the bar's open.
+
+### E8 — Trading halts and LULD (S)
+- From Alpaca: halt and resume statuses and LULD bands from the stream (live; little or no history).
+- Live: the chart and the watchlist show a halted symbol. Practice and the paper agent (P5) do not fill during a
+  halt; backtests do so where a halt is recorded.
+- Tests: a recorded halt stops fills until the resume.
+
+### E9 — News (M)
+- From Alpaca: headlines with their time and symbols (the probe checks how far back they go). Counts only: no
+  sentiment score is made up.
+- News marks on the chart; an event study (returns around a symbol's news days); a "news today" condition for the
+  rule editor (e.g. no entry on a news day); a news-count indicator.
+- Tests: the event study's windows on hand vectors, no lookahead (a headline counts from its own time).
+
+### E10 — Order flow: buying against selling volume (M)
+- From Alpaca: nothing new, the SIP trades and quotes A2a and A2b already download.
+- Each trade classified as a buy or a sell against the quote at its time (a documented rule, e.g. Lee–Ready, in an
+  ADR); buy and sell volume per bar and their imbalance as an indicator for the Day profile.
+- Only for the symbols the user marks: trades and quotes are heavy (the disk estimate is shown first).
+- Tests: classification hand vectors (at the bid, at the ask, at the midpoint), the bar sums equal the volume.
+
+### E11 — Implied volatility from options (L)
+- From Alpaca: option chains, implied volatility and greeks (the free feed is delayed; the probe checks the delay
+  and how far back the history goes).
+- The market's own forecast against ours: implied volatility at a fixed horizon (e.g. 30 days, interpolated)
+  against the volatility forecast; the skew (out-of-the-money puts against calls) as a fear measure.
+- Tests: interpolation hand vectors; a chain with missing strikes.
+- Risks: a short history limits backtests on it; the delayed feed makes it a daily, not a live, measure.
 
 ## Out of scope (for now)
 - Adding any ticker from a Yahoo search inside the app (`config/universe.toml` stays the list).
