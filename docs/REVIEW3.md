@@ -306,3 +306,49 @@ The ponytail pass replaced V3-2's nested `try` with a flag (`94c5336`). The code
   - The spread sums per second.
   - A chunk is whole only when its end is past the cut.
   - The spread profile's 23 marks (17 on a half day).
+
+## V5a — the frontend core (2026-11-30)
+
+Read: `src/chart` (`ChartEngine`, the time zone, the series data, the range buttons, the layers), `src/drawings`,
+`src/store` (the chart, replay, drawings, history, layout and indicator stores), `src/api` (the client, the bars and
+their paging and refresh, the indicator computes, the spread, the analysis queries), and the components that join
+them: `ChartArea`, `ChartView`, `useDrawings`, `useChartIndicators`. The code review at `high` ran on these paths.
+Checked with throwaway tests: TanStack 5.108's `useQueries` against a changed key, and its duplicate-key warning.
+
+The user's two questions:
+- **"Duplicate Queries found" in the E2E log:** V5a-2. Harmless by itself, but tracing it found V5a-1.
+- **The spread lookup after V3-1 (ADR 0059):** still right. The backend keys a spread bar by `second // step * step`;
+  09:30 New York is a whole multiple of 30 s in epoch seconds, so that is the chart's clock grid, and a 5s–30s bar's
+  time is already its block's start. The `floor(t / step) * step` in `ChartArea` is now the identity (V5a-7).
+
+### Findings
+| Id | Sev | Where | Finding | Proposed fix | Status |
+|---|---|---|---|---|---|
+| V5a-1 | medium | `src/api/indicators.ts` (`useIndicatorComputes`) | Indicator lines vanish until their new values arrive whenever their request changes: every minute on a minute or second chart (the refresh moves `end`), on each older page, on a length edit, through a symbol switch. `keepPreviousData` keeps nothing in `useQueries`: a new key gets a new observer, with no previous data (verified). The comments promise the opposite ("editing a length does not blink the line"). | Keep each instance's last values (by uid) while its next ones load, for the same data set only (symbol, interval, adjustment, transform, hours). | open |
+| V5a-2 | low | `src/api/indicators.ts`, `src/components/useChartIndicators.ts` | The E2E log's `[QueriesObserver]: Duplicate Queries found`: every indicator without a request yet (the registry loading, a new data set loading, no bars) has the key `['indicator', null]`, and two identical indicators share one key. TanStack 5.108 pairs duplicates one to one, so no result is wrong: only the warning. | A key of its own per instance. | open |
+| V5a-3 | low | `src/components/useDrawings.ts` (`useDrawingsSync`) | An edit made while a save is in flight, then a symbol switch within 600 ms: the edit is lost without a word. The flush only marks "save again", and that save runs after the switch unloaded the drawings (no owner). | The flush saves the drawings as they are at the switch (owner, revision, list), after the save in flight. | open |
+| V5a-4 | low | `src/chart/visibleRange.ts` (`rangeStart`) | 1D and 5D count UTC dates. In winter with extended hours a session ends at 01:00 UTC: after 19:00 New York, 1D shows only the last after-hours hour. Futures and forex (sessions from 17:00/18:00 New York) lose their first one or two hours, and a Sunday evening counts as a session in 5D. | Count sessions by the exchange's date (`timezone`, and `sessionStart` for sessions over midnight). | open |
+| V5a-5 | low | `src/components/ChartArea.tsx`; `src/api/analysis.ts` (`useGaps`) | While another symbol loads, the old one's bars stay, but the strategy signals and the forecast are the new symbol's already: on daily bars (the same dates) they are drawn on the old candles. Then the gaps keep the old symbol's zones (`keepPreviousData`) on the new bars, at the old prices, until the new ones arrive. Trades already wait for the chart's own bars (`ownBars`). | Signals and forecast on the chart's own bars only; old gap zones kept only for the same symbol and interval. | open |
+| V5a-6 | low | `src/api/bars.ts` (`useBarHistory`) | An older page that loads across a minute refresh is built on the pages from before it (TanStack keeps the pages of the fetch's start): the refreshed newest bars are dropped until the next refresh, a minute later. | Refresh the newest page again once an older page lands after a refresh. | open |
+| V5a-7 | nit | `src/components/ChartArea.tsx` (`spreadBars`) | The spread lookup's `floor(t / step) * step` is the identity since V3-1 (above). | Look the bar's own time up. | open |
+| V5a-8 | nit | `src/chart/ChartEngine.ts` (`setBars`) | The axis shows seconds when the first two bars are under a minute apart: a 1s–30s chart of a thin symbol whose first two bars are a minute apart shows no seconds. | The smallest step between bars. | open |
+| V0-3 | low | `frontend/src` | (From V0.) One 1.5 MB chunk: the Planner and the Phase 4 screens could load on demand, as the learn drawer does. Only the first load's time. | `lazy()` for the Planner page and the Strategy tab. | decision |
+| V0-5 | low | `frontend/src` | (From V0.) Checked again without knip (a script: each `export` against every other file, tests included): no dead code. About 25 exports are used only in their own file (`parse*` helpers, constants, `useQuotes`). | Drop those `export`s. | decision |
+
+### Checked and clean
+- **The chart library:** only `src/chart/` imports `lightweight-charts`.
+- **Time zones:** bar data is shifted to the display zone only in `chartTimes` (`ChartEngine.setBars`, the compare
+  lines). The other users of `zoneOffsetSeconds` format labels (the clock, the bar time, the market hours, the
+  calendar view). Offsets per UTC day, per bar on a DST day.
+- **Paging:** `prependedCount` keeps the same bars under the mouse; a refresh (a new last bar) is not taken for a
+  prepend. `withLatest` cuts the refreshed page at the old page's first bar.
+- **Engine lifetime:** `ChartView` disposes the engine and every listener (`dispose` removes the window and container
+  listeners); child effects (the bars) run before `ChartArea`'s (gaps, signals, trades), so overlays are set on the
+  new bars. The drawing manager removes its listeners and store subscription.
+- **Replay:** the interval is locked in the store (buttons, palette, undo); the cursor is a time, stable when older
+  pages load; another symbol, a layout or `start` ends it (and a practice with it); the minute refresh is off.
+- **Undo/redo:** snapshots; a drawings step waits for its symbol's drawings; opening a layout clears the history.
+- **Layouts:** nothing saved before the stored layout is read; one save at a time, a change meanwhile saved after it;
+  a 409 saves this window's chart on top of the newer revision; `pagehide` with `keepalive`.
+- **Drawings:** blocked until the symbol's drawings load; one save at a time on the revision returned; a 409 reloads.
+- **Errors:** a failed first page shows the overlay with Try again; a failed older page only stops paging.
