@@ -41,6 +41,7 @@ The user decided (2026-11-30), three of the four recommendations:
   - **Now:** seconds intervals take the fixed grid of the 09:30 open, which is on the clock for every Δ that divides 60.
     - Each bar's time is its block's start, ⌊t/Δ⌋·Δ, even when the block's first trade comes later. A thin symbol's bars no longer read :17 or :43.
     - Bars of a whole cached session are the same as before when its first cached second was on the grid. Otherwise they move to the clock.
+    - The newest half hour a 1s series loads first starts on the 30 s grid. Otherwise the first 5s–30s bar would hold only the seconds after the cache's first one, and would stay short after older bars loaded (the code review's V3-R1).
   - **Unchanged:** minute bars keep the usual-open grid (ADR 0045), and their time stays the first base bar's.
 - **A skipped call is no failure (V3-2).**
   - **Before:** `_ensure_seconds` raised its "paused" error inside the `try` whose `except` records a failure. A 1s chart refreshes every minute, so every two paused calls opened the breaker for another 600 s. A simulation was still paused after 39 minutes.
