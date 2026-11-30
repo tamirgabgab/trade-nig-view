@@ -519,7 +519,7 @@ steps and their times).
 | Static scan | no test without an assertion; no always-true assert (the two self-comparisons check determinism and a cache on purpose) |
 | CI, Windows job | 16–22 min, the critical path: setup 18 s, pyright 42 s, pytest 13 min 19 s (76 %), eslint 55 s, Vitest 106 s |
 | CI, Ubuntu job and E2E | 9–14 min; 4.5–5 min |
-| Backend locally | 418 s without coverage (617 s with it in V0, 4,067 tests then) |
+| Backend locally | 418–480 s without coverage, 595 s with it (4,322 tests; total coverage 97 %) |
 | Vitest with `pool: 'vmThreads'` (V0-4) | 58 s against 64–78 s (a loaded machine); one test fails (`location` cannot be redefined in a VM context) |
 
 ### Findings
