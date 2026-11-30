@@ -1,9 +1,16 @@
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+
+from app.api.watchlists import seed_sectors
+from app.data.universe import Universe
+from app.errors import ChartLabError
+from app.models.symbols import Sector, SymbolInfo
+from app.storage.documents import DocumentStore
 
 DEFAULT_SECTIONS = [
     {"title": "Stocks", "symbols": ["AAA"]},
@@ -90,3 +97,45 @@ def test_a_new_list_can_be_empty(client: TestClient) -> None:
     response = client.put("/api/watchlists/Tech", json={"revision": 0, "sections": []})
     assert response.status_code == 200
     assert response.json()["sections"] == []
+
+
+def test_the_sectors_watchlist_is_saved_once_and_stays_deleted(tmp_path: Path) -> None:
+    def stock(symbol: str, sector: Sector | None, **kw: str) -> SymbolInfo:
+        base = {
+            "display": symbol,
+            "name": symbol,
+            "type": "stock",
+            "group": "G",
+            "exchange": "NYSE",
+        }
+        return SymbolInfo.model_validate(base | {"symbol": symbol, "sector": sector} | kw)
+
+    universe = Universe(
+        [
+            stock("^IDX", None, type="index", group="Indices"),
+            stock("JPM", "Financials", group="Financials"),
+            stock("XLF", "Financials", type="etf", group="Financials"),
+            stock("XOM", "Energy", group="Energy"),
+            stock("TA35.TA", None, type="index", group="Tel Aviv 35", exchange="TASE"),
+            stock("LUMI.TA", "Financials", group="Tel Aviv 35", exchange="TASE"),
+        ]
+    )
+    store = DocumentStore(tmp_path / "app.db", "watchlists", ChartLabError)
+    seeds = DocumentStore(tmp_path / "app.db", "seeds", ChartLabError)
+    seed_sectors(store, seeds, universe)
+    names = [name for name, *_ in store.list()]
+    assert sorted(names) == ["Default", "Sectors"]  # the Default the user saw is kept
+    stored = store.get("Sectors")
+    assert stored is not None
+    assert stored[1]["sections"] == [
+        {"title": "Financials", "symbols": ["XLF", "JPM"]},  # the ETF first
+        {"title": "Energy", "symbols": ["XOM"]},
+        {"title": "Tel Aviv 35", "symbols": ["TA35.TA", "LUMI.TA"]},
+    ]
+    store.delete("Sectors", stored[0])
+    seed_sectors(store, seeds, universe)  # the next start
+    assert store.get("Sectors") is None
+    # A universe without sectors (the tests' own) seeds nothing.
+    empty = DocumentStore(tmp_path / "other.db", "watchlists", ChartLabError)
+    seed_sectors(empty, DocumentStore(tmp_path / "other.db", "seeds", ChartLabError), Universe([]))
+    assert empty.list() == []

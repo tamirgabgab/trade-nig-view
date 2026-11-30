@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from http import HTTPStatus
-from typing import Annotated, Any
+from typing import Annotated, Any, get_args
 
 from fastapi import APIRouter, Depends, Query, Response
 
@@ -11,6 +11,7 @@ from app.api.deps import get_universe, get_watchlists
 from app.data.universe import Universe
 from app.errors import ChartLabError
 from app.models.layouts import DocumentName
+from app.models.symbols import Sector
 from app.models.watchlists import (
     DEFAULT_WATCHLIST,
     MAX_SYMBOLS,
@@ -58,6 +59,51 @@ def default_watchlist(universe: Universe) -> WatchlistDocument:
         revision=0,
         updated_at="",
         sections=[WatchlistSection(title=t, symbols=s) for t, s in groups.items()],
+    )
+
+
+SECTORS_WATCHLIST = "Sectors"
+TEL_AVIV_GROUP = "Tel Aviv 35"
+
+
+def sectors_watchlist(universe: Universe) -> list[WatchlistSection]:
+    """A section per GICS sector (its ETF, then its US stocks) and the Tel Aviv shares (E0);
+    empty sections left out."""
+    us = sorted(
+        (s for s in universe.symbols if s.sector is not None and s.exchange != "TASE"),
+        key=lambda s: s.type != "etf",  # stable: the ETF first, then the universe's order
+    )
+    sections = [
+        WatchlistSection(title=sector, symbols=[s.symbol for s in us if s.sector == sector])
+        for sector in get_args(Sector)
+    ]
+    tase = [s.symbol for s in universe.symbols if s.group == TEL_AVIV_GROUP]
+    sections.append(WatchlistSection(title=TEL_AVIV_GROUP, symbols=tase))
+    return [s for s in sections if s.symbols]
+
+
+def seed_sectors(store: DocumentStore, seeds: DocumentStore, universe: Universe) -> None:
+    """Save the Sectors watchlist once: deleted, it does not come back (``seeds`` remembers).
+    With nothing saved yet, the unsaved Default is saved first, so it is not hidden. A universe
+    without sectors seeds nothing."""
+    sections = sectors_watchlist(universe)
+    if not sections or seeds.get(SECTORS_WATCHLIST) is not None:
+        return
+    if not store.list():
+        _save(store, DEFAULT_WATCHLIST, default_watchlist(universe).sections)
+    if store.get(SECTORS_WATCHLIST) is None:
+        _save(store, SECTORS_WATCHLIST, sections)
+    seeds.put(SECTORS_WATCHLIST, 0, {})
+
+
+def _save(store: DocumentStore, name: str, sections: list[WatchlistSection]) -> None:
+    store.put(
+        name,
+        0,
+        {
+            "schema_version": SCHEMA_VERSION,
+            "sections": [s.model_dump(mode="json") for s in sections],
+        },
     )
 
 

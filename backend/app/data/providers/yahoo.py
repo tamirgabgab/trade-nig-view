@@ -166,6 +166,21 @@ def _utc_today() -> date:
     return datetime.now(UTC).date()
 
 
+def in_agorot(symbol: SymbolInfo) -> bool:
+    """Yahoo quotes Tel Aviv shares and ETFs (not indices) in agorot, a hundredth of a shekel."""
+    return symbol.symbol.upper().endswith(".TA") and symbol.type != "index"
+
+
+def _in_shekels(symbol: SymbolInfo, frame: BarFrame) -> BarFrame:
+    """``frame``'s prices in shekels when Yahoo gave them in agorot (volume is in shares)."""
+    if not in_agorot(symbol):
+        return frame
+    f = frame
+    return BarFrame(
+        f.time, f.open / 100, f.high / 100, f.low / 100, f.close / 100, f.adj_close / 100, f.volume
+    )
+
+
 class YahooProvider:
     """Default provider: deepest free history; covers indices, futures and forex."""
 
@@ -195,7 +210,7 @@ class YahooProvider:
     def fetch_daily(self, symbol: SymbolInfo, start: date, end: date) -> BarFrame:
         self._bucket.acquire()
         history = self._history(symbol.symbol, start, end + timedelta(days=1))
-        return frame_from_history(history)
+        return _in_shekels(symbol, frame_from_history(history))
 
     def fetch_actions(
         self, symbol: SymbolInfo, start: date, end: date
@@ -244,4 +259,4 @@ class YahooProvider:
             first = chunk_end
         frame = BarFrame.concat(frames)
         mask = (frame.time >= date_to_ts(start)) & (frame.time < date_to_ts(end) + SECONDS_PER_DAY)
-        return frame.take(mask)
+        return _in_shekels(symbol, frame.take(mask))
