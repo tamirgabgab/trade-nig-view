@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 
 import { apiGet, fieldsOf, isRecord, type Schemas } from './client.ts';
 import type { SeriesQuery } from './indicators.ts';
@@ -58,8 +58,10 @@ export function useGaps(
   const query = useQuery({
     queryKey: ['gaps', key, options.minPct, options.partial],
     enabled: options.enabled && series !== null,
-    // A new setting or symbol keeps the old zones until the new ones are in (no blank flash).
-    placeholderData: keepPreviousData,
+    // A new setting keeps the old zones until the new ones are in (no blank flash); another
+    // symbol or interval does not: its bars are on screen, and the old zones would sit on them.
+    placeholderData: (previous: Gap[] | undefined, previousQuery) =>
+      JSON.stringify(previousQuery?.queryKey[1]) === JSON.stringify(key) ? previous : undefined,
     queryFn: ({ signal }) => {
       if (series === null) return NO_GAPS;
       const params = new URLSearchParams({

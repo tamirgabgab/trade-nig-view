@@ -484,15 +484,19 @@ export function ChartArea({ className }: ChartAreaProps) {
     engineRef.current?.setGaps(gapZonesRef.current);
   }, [gaps, barIndex]);
 
+  // The bars shown are the ones asked for (not the previous symbol's, kept while loading).
+  const ownBars = !history.isLoading && data?.symbol === symbol && data.interval === interval;
+
   // The Strategy tab's signals (P4 B0): computed over the whole history, so in a replay only those
   // up to the cursor have a bar here (a signal never depends on later bars). Hidden while the user
-  // practises (B6): the strategy shows only once the practice ends.
+  // practises (B6): the strategy shows only once the practice ends. They are of the chart's
+  // symbol: never drawn on the previous symbol's bars, kept while the next ones load.
   const signals = useChartSignals().result.data;
   const practising = usePracticeStore((s) => s.session !== null);
   const practice = usePractice(usePracticeQuery()).data; // null query: no practice
   useEffect(() => {
     signalMarksRef.current =
-      signals === undefined || practising
+      signals === undefined || practising || !ownBars
         ? []
         : SIGNAL_KINDS.flatMap((kind) =>
             signals.times[kind].flatMap((time) => {
@@ -501,7 +505,7 @@ export function ChartArea({ className }: ChartAreaProps) {
             }),
           );
     engineRef.current?.setSignals(signalMarksRef.current);
-  }, [signals, barIndex, practising]);
+  }, [signals, barIndex, practising, ownBars]);
 
   // The last backtest's trades (B2), on its own symbol and bars only; in a replay a trade still
   // open at the cursor shows up to it (B6). While practising, the user's own trades instead.
@@ -509,8 +513,6 @@ export function ChartArea({ className }: ChartAreaProps) {
   const showTrades = useStrategyStore((s) => s.showTrades);
   const tabStrategy = useStrategyStore((s) => s.current?.strategy);
   const backtest = useBacktest(run?.query ?? null).data;
-  // The bars shown are the ones asked for (not the previous symbol's, kept while loading).
-  const ownBars = !history.isLoading && data?.symbol === symbol && data.interval === interval;
   useEffect(() => {
     const own =
       showTrades &&
@@ -571,14 +573,14 @@ export function ChartArea({ className }: ChartAreaProps) {
   // not drawn; the actual closes shown after it get a dot in their band's colour.
   const forecast = useChartForecast(structure.forecast);
   useEffect(() => {
-    const f = structure.forecast ? forecast.data : undefined;
+    const f = structure.forecast && ownBars ? forecast.data : undefined;
     const origin = f === undefined ? undefined : barIndex.get(f.lastTime);
     forecastRef.current =
       f === undefined || origin === undefined
         ? null
         : forecastView(f, origin, transform === 'none' ? bars : []); // Heikin Ashi: no real closes
     engineRef.current?.setForecast(forecastRef.current);
-  }, [structure.forecast, forecast.data, barIndex, bars, transform]);
+  }, [structure.forecast, forecast.data, barIndex, bars, transform, ownBars]);
 
   // Compare: the other symbols' bars, drawn as lines on the chart's own bar times.
   const compareSymbols = useChartStore((s) => s.compare);

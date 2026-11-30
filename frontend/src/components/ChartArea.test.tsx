@@ -6,6 +6,7 @@ import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
+import { useStructureStore } from '../store/structureStore.ts';
 import { engines, liveEngine } from '../test/fakeChartEngine.ts';
 import {
   AAPL_BARS,
@@ -406,6 +407,110 @@ describe('ChartArea', () => {
       expect(liveEngine().trades).toEqual([]); // another interval than the run's
     });
     useStrategyStore.setState(useStrategyStore.getInitialState());
+  });
+
+  it('draws no signals or gaps of the next symbol on the bars of the one still shown (V5a-5)', async () => {
+    let release: () => void = () => undefined;
+    const slow = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let signalAsks = 0;
+    stubApi({
+      '/api/symbols': { body: SYMBOLS },
+      '/api/quotes': { body: QUOTES },
+      '/api/bars': async (url) => {
+        const symbol = url.searchParams.get('symbol') ?? '';
+        if (symbol === 'AAPL') await slow; // the index's bars (the same dates) stay meanwhile
+        return jsonResponse(barsBody(symbol, '1D', AAPL_BARS));
+      },
+      '/api/strategy-profiles': {
+        body: [
+          {
+            id: 'position',
+            label: 'Position',
+            description: '',
+            decision_intervals: ['1D'],
+            context_intervals: ['1W'],
+            cap_period: 'month',
+            default_max_trades: 10,
+            overnight: true,
+          },
+        ],
+      },
+      '/api/strategies/signals': (_url, init) => {
+        signalAsks += 1;
+        const { symbol } = JSON.parse(init?.body as string) as { symbol: string };
+        return jsonResponse({
+          symbol,
+          interval: '1D',
+          bars: 3,
+          long_entry: ['2026-11-19'],
+          long_exit: [],
+          short_entry: [],
+          short_exit: [],
+          conflict: [],
+        });
+      },
+      '/api/analysis/gaps': (url) => {
+        const symbol = url.searchParams.get('symbol') ?? '';
+        // AAPL's gaps never come: the index's must not stand in for them.
+        if (symbol === 'AAPL') return new Promise<Response>(() => undefined);
+        const gap = { time: '2026-11-19', direction: 'up', kind: 'full', top: 5000, bottom: 4990 };
+        return jsonResponse({
+          gaps: [{ ...gap, size_pct: 0.2, filled_time: null, fill_price: null }],
+        });
+      },
+      '/api/forecast': (url) =>
+        jsonResponse({
+          symbol: url.searchParams.get('symbol'),
+          model: 'c',
+          auto: true,
+          params: {},
+          last_time: '2026-11-20',
+          last_close: 100,
+          levels: [],
+          horizons: [],
+          validation: [],
+          coefficients: [],
+          tuning: [],
+        }),
+    });
+    useStructureStore.setState({ gaps: true, forecast: true });
+    useStrategyStore.setState({
+      profile: 'position',
+      show: true,
+      current: {
+        source: 'example',
+        name: 'x',
+        revision: 0,
+        strategy: { kind: 'python', profile: 'position', module: 'm', description: '' },
+      },
+    });
+    useChartStore.setState({ symbol: '^GSPC', interval: '1D' });
+    renderWithQuery(<ChartArea />);
+    await waitFor(() => {
+      expect(liveEngine().signals).toHaveLength(1);
+      expect(liveEngine().gapZones).toHaveLength(1);
+      expect(liveEngine().forecast).not.toBeNull();
+    });
+    act(() => {
+      useChartStore.getState().setSymbol('AAPL');
+    });
+    await waitFor(() => {
+      expect(signalAsks).toBe(2);
+    });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    // AAPL's signals and forecast are in, its bars are not: nothing on the index's candles.
+    expect(liveEngine().signals).toEqual([]);
+    expect(liveEngine().forecast).toBeNull();
+    release();
+    await waitFor(() => {
+      expect(liveEngine().signals).toEqual([{ index: 1, kind: 'long_entry' }]);
+    });
+    // AAPL's bars are in, its gaps are not: the index's zones are gone.
+    expect(liveEngine().gapZones).toEqual([]);
+    useStrategyStore.setState(useStrategyStore.getInitialState());
+    useStructureStore.setState(useStructureStore.getInitialState());
   });
 
   it('scrolls to a bar of the symbol switched to, not of the one shown before', async () => {
