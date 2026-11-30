@@ -195,7 +195,18 @@ def filter_response(spec: IndicatorSpec, params: Params) -> list[OutputResponse]
     wanted = 2 * spec.total_lookback(params)
     taps = min(max(wanted, 2 * MAX_SHOWN), MAX_TAPS)
     n = start + taps
-    reasons = _reasons(spec, params, start)
+    # The flat bars before the step decide which outputs follow the price: an indicator with none
+    # (an oscillator, the forecast) is not run on the long inputs at all.
+    flats = _run(spec, params, np.full(start, BASE))
+    flats_doubled = _run(spec, params, np.full(start, 2.0 * BASE))
+    reasons = {
+        name: reason
+        for name, reason in _reasons(spec, params, start).items()
+        if (reason is None and _band_pass(flats[name][-1], flats_doubled[name][-1]))
+        or _follows_price(flats[name][-1], flats_doubled[name][-1])
+    }
+    if not reasons:
+        return []
 
     impulse_in = np.zeros(n)
     impulse_in[start] = 1.0
@@ -205,15 +216,12 @@ def filter_response(spec: IndicatorSpec, params: Params) -> list[OutputResponse]
     impulses = _run(spec, params, impulse_in)
     steps = _run(spec, params, step_in)
     ramps = _run(spec, params, ramp_in)
-    doubled = _run(spec, params, np.full(n, 2.0 * BASE))
 
     labels = {o.name: o.label for o in spec.outputs}
     results: list[OutputResponse] = []
     for name, reason in reasons.items():
-        flat, flat_doubled = steps[name][start - 1], doubled[name][start - 1]
-        band = reason is None and _band_pass(flat, flat_doubled)
-        if not band and not _follows_price(flat, flat_doubled):
-            continue
+        flat = flats[name][-1]
+        band = reason is None and _band_pass(flat, flats_doubled[name][-1])
         if reason is not None:
             # A scaled output (an envelope band) settles at gain x input: the flat bar before the
             # step gives that gain.
