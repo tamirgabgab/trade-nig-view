@@ -22,7 +22,7 @@ const time = (v: unknown): string | number | null =>
   typeof v === 'string' || typeof v === 'number' ? v : null;
 const num = (v: unknown): number => (typeof v === 'number' ? v : NaN);
 
-export function parseGaps(body: unknown): Gap[] {
+function parseGaps(body: unknown): Gap[] {
   if (!isRecord(body) || !Array.isArray(body['gaps'])) throw new Error('Unexpected gaps response');
   return (body['gaps'] as unknown[]).flatMap((item) => {
     if (!isRecord(item)) return [];

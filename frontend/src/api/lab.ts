@@ -142,7 +142,7 @@ function parseStudy(v: unknown): Study | null {
   };
 }
 
-export function parseLab(body: unknown): LabResult {
+function parseLab(body: unknown): LabResult {
   if (!isRecord(body)) throw new Error('Unexpected lab response');
   const f = fieldsOf<Schemas['LabResponse']>(body);
   const time = f('time');

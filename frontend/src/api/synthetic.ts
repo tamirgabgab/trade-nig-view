@@ -286,7 +286,7 @@ function parseDefinition(body: Record<string, unknown>): SyntheticDefinition {
   };
 }
 
-export function parseSynthetic(body: unknown): SyntheticSymbol {
+function parseSynthetic(body: unknown): SyntheticSymbol {
   if (!isRecord(body) || !isRecord(body['definition'])) {
     throw new Error('Unexpected synthetic symbol response');
   }
@@ -298,7 +298,7 @@ export function parseSynthetic(body: unknown): SyntheticSymbol {
   };
 }
 
-export function parseReferences(body: unknown): SyntheticReferences {
+function parseReferences(body: unknown): SyntheticReferences {
   if (!isRecord(body)) throw new Error('Unexpected references response');
   const field = fieldsOf<Schemas['SyntheticReferences']>(body);
   return {

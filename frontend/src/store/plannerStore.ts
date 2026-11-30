@@ -338,7 +338,7 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /** `saved`'s fields where they are of the kind `defaults` has, the defaults elsewhere. */
-export function sameKinds<T extends object>(defaults: T, saved: unknown): T {
+function sameKinds<T extends object>(defaults: T, saved: unknown): T {
   const from = isRecord(saved) ? saved : {};
   return Object.fromEntries(
     Object.entries(defaults).map(([key, value]) => [

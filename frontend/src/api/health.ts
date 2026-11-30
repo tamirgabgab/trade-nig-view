@@ -16,7 +16,7 @@ export function parseHealth(body: unknown): Health {
   throw new Error('Unexpected /api/health response');
 }
 
-export const HEALTH_POLL_MS = 10_000;
+const HEALTH_POLL_MS = 10_000;
 
 /** Polls GET /api/health so the status badge reacts when the backend stops or starts. */
 export function useHealth() {

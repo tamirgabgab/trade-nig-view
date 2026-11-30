@@ -112,7 +112,7 @@ export function missingIndicator(
   return registry.data !== undefined && spec === undefined ? `Unknown indicator '${id}'.` : null;
 }
 
-export const SLIDER_CAP = 200;
+const SLIDER_CAP = 200;
 
 /** A range input for `param`: it only yields `min + k·step`, so `min` goes onto the step grid
  *  (bb_mult's 0.001 would make 2.0 unreachable); `max` is capped but never below `value`. */

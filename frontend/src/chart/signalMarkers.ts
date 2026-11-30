@@ -10,7 +10,7 @@ export interface SignalMark {
 }
 
 /** The look of each signal (the legend in the Strategy tab says the same). */
-export const SIGNAL_LOOK: Record<
+const SIGNAL_LOOK: Record<
   SignalMarkKind,
   {
     shape: NonNullable<MarkerSource['shape']>;

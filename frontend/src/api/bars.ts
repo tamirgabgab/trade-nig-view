@@ -40,7 +40,7 @@ export function isInterval(value: unknown): value is Interval {
 }
 
 /** The minute intervals: their history is short (the provider keeps weeks), and they refresh. */
-export const isMinuteInterval = (interval: Interval) => interval.endsWith('m');
+const isMinuteInterval = (interval: Interval) => interval.endsWith('m');
 /** Bars to the second (built from Alpaca's trades): US stocks and ETFs only; they refresh too. */
 export const isSecondInterval = (interval: Interval) => interval.endsWith('s');
 /** Bars shorter than a day (seconds, minutes and hours): their history is limited. */
@@ -79,7 +79,7 @@ export interface BarsData {
 }
 
 /** Bars requested for the first screen: about 20 years of daily bars. */
-export const BARS_LIMIT = 5000;
+const BARS_LIMIT = 5000;
 
 function num(value: unknown, field: string): number {
   if (typeof value !== 'number' || !Number.isFinite(value)) {
@@ -145,7 +145,7 @@ export function parseBars(body: unknown): BarsData {
 }
 
 /** How often minute charts re-fetch their newest bars (the backend refreshes them after 60 s). */
-export const MINUTE_REFRESH_MS = 60_000;
+const MINUTE_REFRESH_MS = 60_000;
 /** Extra bars asked for on a refresh: more than a minute can add, so nothing is skipped. */
 const REFRESH_EXTRA = 100;
 
@@ -164,7 +164,7 @@ export function withLatest(old: BarPages, latest: BarsData): BarPages {
 }
 
 /** Bars requested per older page when the user scrolls left. */
-export const OLDER_PAGE_LIMIT = 5000;
+const OLDER_PAGE_LIMIT = 5000;
 
 export interface BarsQuery {
   symbol: string;
@@ -176,7 +176,7 @@ export interface BarsQuery {
 }
 
 /** Intervals with extended trading hours (the backend's EXTENDED_INTERVALS). */
-export const EXTENDED_INTERVALS: readonly Interval[] = ['1m', '2m', '5m', '10m', '15m', '30m'];
+const EXTENDED_INTERVALS: readonly Interval[] = ['1m', '2m', '5m', '10m', '15m', '30m'];
 
 /** ETH applies: switched on, an interval that has it, a symbol that trades outside the session. */
 export const extendedHoursOn = (on: boolean, interval: Interval, symbolHasThem: boolean) =>

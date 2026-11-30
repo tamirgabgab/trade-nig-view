@@ -142,7 +142,7 @@ function parseOutput(item: unknown): OutputInfo {
   };
 }
 
-export function parseIndicator(item: unknown): IndicatorInfo {
+function parseIndicator(item: unknown): IndicatorInfo {
   if (!isRecord(item)) throw new Error('Unexpected indicator entry');
   const field = fieldsOf<Schemas['IndicatorInfo']>(item);
   const params = field('params');

@@ -16,7 +16,7 @@ export const PANEL_WIDTHS: Record<Panel, { initial: number; min: number; max: nu
 
 type Widths = Record<Panel, number>;
 
-export const clampWidth = (panel: Panel, width: number) => {
+const clampWidth = (panel: Panel, width: number) => {
   const { min, max } = PANEL_WIDTHS[panel];
   return Math.round(Math.min(Math.max(width, min), max));
 };

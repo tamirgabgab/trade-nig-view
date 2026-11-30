@@ -212,7 +212,7 @@ export type WithdrawRealization = Schemas['RealizationOut'];
 export type WithdrawBound = Schemas['BoundOut'];
 
 /** Checks the shape the report relies on: its lists, and the three bounds. */
-export function parseWithdrawMany(body: unknown): WithdrawManyResult {
+function parseWithdrawMany(body: unknown): WithdrawManyResult {
   const lists = ['realizations', 'bounds', 'survival', 'income', 'warnings'];
   if (!isRecord(body) || lists.some((key) => !Array.isArray(body[key]))) {
     throw new Error('Unexpected /api/planner/withdraw study response');

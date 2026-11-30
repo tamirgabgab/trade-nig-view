@@ -42,7 +42,7 @@ const text = (v: unknown) => (typeof v === 'string' ? v : '');
 const time = (v: unknown) => (typeof v === 'string' || typeof v === 'number' ? v : null);
 
 /** The PUT body (snake_case, the backend's LayoutUpdate). */
-export function layoutBody(revision: number, state: LayoutState): Record<string, unknown> {
+function layoutBody(revision: number, state: LayoutState): Record<string, unknown> {
   return {
     revision,
     symbol: state.symbol,
@@ -70,7 +70,7 @@ export function layoutBody(revision: number, state: LayoutState): Record<string,
 }
 
 /** A stored layout; malformed parts fall back to defaults instead of failing the load. */
-export function parseLayout(body: unknown): SavedLayout {
+function parseLayout(body: unknown): SavedLayout {
   if (!isRecord(body) || typeof body['name'] !== 'string' || typeof body['symbol'] !== 'string') {
     throw new Error('Unexpected layout response');
   }

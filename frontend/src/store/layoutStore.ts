@@ -3,7 +3,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 import type { LayoutState } from '../api/layouts.ts';
 
-export const DEFAULT_LAYOUT = 'Unnamed';
+const DEFAULT_LAYOUT = 'Unnamed';
 
 export type LayoutStatus = 'loading' | 'saved' | 'saving' | 'error';
 

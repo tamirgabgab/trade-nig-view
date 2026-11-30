@@ -162,7 +162,7 @@ function cellOf(item: Record<string, unknown>): SpreadCell {
   };
 }
 
-export function parseSpreadProfile(body: unknown): SpreadProfile {
+function parseSpreadProfile(body: unknown): SpreadProfile {
   if (!isRecord(body) || !Array.isArray(body['by_slot']) || !Array.isArray(body['by_year'])) {
     throw new Error('Unexpected /api/spread/profile response');
   }

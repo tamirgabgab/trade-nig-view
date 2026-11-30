@@ -84,7 +84,7 @@ export function parseStrategy(v: unknown): Strategy {
   return v as unknown as Strategy;
 }
 
-export function parseProfiles(body: unknown): TraderProfile[] {
+function parseProfiles(body: unknown): TraderProfile[] {
   return records(body).map((item) => {
     const f = fieldsOf<Schemas['TraderProfile']>(item);
     return {

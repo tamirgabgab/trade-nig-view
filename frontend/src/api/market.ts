@@ -129,7 +129,7 @@ export function parseQuotes(body: unknown): Quote[] {
   });
 }
 
-export const QUOTES_POLL_MS = 60_000;
+const QUOTES_POLL_MS = 60_000;
 
 export function useSymbols() {
   return useQuery({
@@ -140,7 +140,7 @@ export function useSymbols() {
 }
 
 /** Quotes for `symbols`. The first call may take a while: it downloads each symbol's history. */
-export function useQuotes(symbols: readonly string[]) {
+function useQuotes(symbols: readonly string[]) {
   return useQuery({
     queryKey: ['quotes', symbols],
     queryFn: ({ signal }) =>

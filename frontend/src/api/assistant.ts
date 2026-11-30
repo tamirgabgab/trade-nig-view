@@ -22,13 +22,13 @@ export type AssistantInfo = Schemas['AssistantInfo'];
 export type Translation = Schemas['Translation'];
 export type TranslateResult = Schemas['TranslateResponse'];
 
-export function parseInfo(body: unknown): AssistantInfo {
+function parseInfo(body: unknown): AssistantInfo {
   if (!isRecord(body)) throw new Error('Unexpected /api/assistant response');
   const f = fieldsOf<AssistantInfo>(body);
   return { enabled: f('enabled') === true, models: list(f('models')) as AssistantInfo['models'] };
 }
 
-export function parseTranslate(body: unknown): TranslateResult {
+function parseTranslate(body: unknown): TranslateResult {
   if (!isRecord(body)) throw new Error('Unexpected translate response');
   const f = fieldsOf<TranslateResult>(body);
   const t = f('translation');

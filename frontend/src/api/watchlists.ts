@@ -16,7 +16,7 @@ export interface Watchlist {
 
 const path = (name: string) => `/watchlists/${encodeURIComponent(name)}`;
 
-export function parseWatchlist(body: unknown): Watchlist {
+function parseWatchlist(body: unknown): Watchlist {
   if (!isRecord(body) || typeof body['name'] !== 'string') {
     throw new Error('Unexpected watchlist response');
   }

@@ -18,7 +18,7 @@ import { restoreFocus, usePresence, type OverlayAttrs } from './usePresence.ts';
 import { valueOutputs, type IndicatorView } from './useChartIndicators.ts';
 
 /** Changes to number fields reach the chart this long after the last keystroke. */
-export const APPLY_DELAY_MS = 250;
+const APPLY_DELAY_MS = 250;
 
 interface IndicatorSettingsPanelProps {
   views: readonly IndicatorView[];

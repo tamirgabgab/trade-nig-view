@@ -29,7 +29,7 @@ export interface ComboBlock {
   interval?: LabInterval;
 }
 
-export const MAX_RULES = 3;
+const MAX_RULES = 3;
 
 const edgeText = (s: Study | null | undefined) => {
   if (s === null || s === undefined || s.edge === null) return '—';

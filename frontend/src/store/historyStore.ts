@@ -24,7 +24,7 @@ interface ChartSnap {
   interval: Interval;
 }
 
-export const MAX_STEPS = 100;
+const MAX_STEPS = 100;
 /** Changes of one kind closer together than this are one step. */
 export const MERGE_MS = 600;
 
