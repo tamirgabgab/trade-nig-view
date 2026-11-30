@@ -22,9 +22,13 @@ The user decided (2026-11-29):
   - **The Host check:** the backend answers the host names in `CHARTLAB_ALLOWED_HOSTS` (default `localhost`,
     `127.0.0.1`, `::1`). Any other `Host` is a 400 `invalid_host`. That is a page whose DNS name was pointed at
     127.0.0.1.
-  - **The Origin check:** a POST, PUT, PATCH or DELETE whose `Origin` names another host is a 403 `foreign_origin`.
-    This stops CSRF: a POST without a body needs no CORS preflight (`/leaderboard/{profile}/stop`,
+  - **The Origin check:** a POST, PUT, PATCH or DELETE whose `Origin` is not the app's own page is a 403
+    `foreign_origin`. This stops CSRF: a POST without a body needs no CORS preflight (`/leaderboard/{profile}/stop`,
     `/spread/profile`).
+    - **The app's own page:** an allowed host on a port of `CHARTLAB_CORS_ORIGINS` (the frontend's: 5173, or E2E's
+      5183), or this backend's own origin (`/api/docs`). A page of another server on localhost, such as a notebook,
+      is refused.
+    - **An unparseable Origin:** a 403 too (it was a 500 in the first version).
   - **No Origin:** a request without one passes (scripts, curl, the tests).
   - **Phone or LAN:** both servers listen on 127.0.0.1, so nothing is blocked today. To reach the app from another
     device, add its name to the variable.
@@ -35,6 +39,8 @@ The user decided (2026-11-29):
   - **Before:** these values ran to infinities. They gave an `IndexError` in `explain.lead`, `null` in fields that
     are not nullable, and overflows.
   - **The trade plan's levels:** query parameters, held to `(0, 1e15]`.
+  - **The planner's fields:** at most `LARGEST` = 1e15 by default (`PlannerNumber`), so the screen cannot hold a
+    number every planner call and the scenario's autosave would refuse.
   - **`brownian_reference`:** under a drift too strong for `exp` it evaluates the same ratio over $e^{b}$.
   - **A sweep's step:** a step too small for a float is refused, not counted.
   - **An integer parameter:** one past the float's range reads as not finite.
@@ -46,10 +52,16 @@ The user decided (2026-11-29):
   - **A time zone:** any error from the zone database (a name too long for a file, say) is a 422.
 - **A return shape that cannot exist (V4-5).**
   - **The rule:** a negative memory lowers the variance the drift is fitted on, by the factor
-    $1 + \gamma_0 \cdot c / (1 + m_0)^2$. When that factor is ≤ 0 the shape is refused ("a memory nearer 0 or a
-    smaller sigma"). Before, the root of a negative number gave complex values.
+    $\ell = 1 + \gamma_0 \cdot c / (1 + m_0)^2$. When $\ell < 0.5$ (`MIN_LIFT`) the shape is refused ("a memory
+    nearer 0 or a smaller sigma").
+    - **At $\ell \le 0$:** the root of a negative number gave complex values.
+    - **Just above 0:** the daily mean ran off. With phi -0.9 and sigma 33.98 %, closes reached about 1e281, then
+      infinities.
+    - **Why 0.5:** the correction is second order. Measured on 400 years at 8 %, a year's mean growth was 1.39 at
+      $\ell$ = 0.48 and 7.4 at 0.09. It is already 1.108 at 0.81. A tighter bound is the user's decision
+      (`docs/REVIEW3.md`).
   - **Definitions already saved:** a definition a newer rule refuses is skipped when the app starts. It is logged and
-    kept in `app.db`, not served.
+    kept in `app.db`, not served, until a new definition under its name replaces it.
 - **2 GB of memory at most (V4-2, V4-7).** `MEMORY = 2e9` in `app/api/deps.py`. Each estimate below comes from
   tracemalloc, and a request over the limit is a 422 that says what to lower.
   - **A withdraw simulation:** about `runs × (months + 1) × (400 + 50 × assets)` bytes. That is about 19 GB at the
@@ -67,7 +79,9 @@ The user decided (2026-11-29):
 
   That ends the 6,282 sqlite `ResourceWarning`s of a test run.
 - **One step for a check and its write.**
-  - **Deleting a synthetic symbol:** a watchlist saved meanwhile is read again and cleaned too.
+  - **Deleting a synthetic symbol:** a watchlist saved meanwhile is read again and cleaned too. A watchlist saved
+    after its own clean-up, before the definition is gone, may still hold the symbol, so a watchlist reads (and saves
+    back) without a symbol the universe no longer knows.
   - **`SyntheticSymbols.all()`:** it reads under the lock, so a delete cannot raise a `KeyError` in the middle.
   - **The leaderboard:**
     - **`Jobs.idle()`:** it holds the jobs' lock, so no run starts while a request checks that none runs and writes.
@@ -81,8 +95,9 @@ The user decided (2026-11-29):
 - **The assistant (low).**
   - **The history:** a user turn in it is at most 5,000 characters (the text's 4,000 and the context the app adds).
     Before, it carried 200,000.
-  - **A strategy's name from Claude:** made saveable as an idea's is (`/` becomes `-`, 60 characters), with no
-    second paid call.
+  - **A name from Claude (a strategy's or an idea's):** made saveable by `saveable_name()`, next to
+    `DocumentName`'s rule. `/` and control characters become `-`, the name is cut to 60 characters, and a name of dots
+    becomes the fallback. There is no second paid call.
 - **A scenario (low).** A scenario's state is nested 64 levels deep at most. At 255, the response could not be
   serialized, so the scenario was saved but could not be read back.
 - **The trials (info, kept).** One document per structure and symbol holds every trial. Measured per write:

@@ -105,6 +105,26 @@ refuse removing a family while a run uses it. ADR 0056.
 | V4-16 | low | `app/api/scenarios.py` | A scenario nested 255 levels deep was saved, then neither the answer nor a GET could serialize it (500). A body nested past the parser became a 500 through V4-6's middleware (FastAPI's 400 before). | At most 64 levels, checked level by level; the middleware leaves a `RecursionError` to the route. | fixed in `88da737`; tests `test_a_state_nested_too_deep_to_read_back_is_refused`, `test_a_body_nested_past_the_parsers_limit_is_a_bad_request` |
 | V4-17 | info | `app/api/trials.py` | One document per structure and symbol keeps every trial, so each write rereads and rewrites it: 2.5 ms at 1,000 trials, 21.5 ms at 10,000, 281 ms at 100,000 (22 MB). About 20 leaderboard runs on one profile reach 100,000 in its `leaderboard:<profile>` structure. | Kept (the user's choice). | won't fix: measured and documented (ADR 0056) |
 
+### The cleanup pipeline's review (2026-11-30)
+The ponytail pass left one alias out (`dba0df6`). The code review at `high` on `22d4c1d..HEAD` found nine. Every fix
+has a test that failed before it:
+
+| Id | Sev | Where | Finding | Fix | Status |
+|---|---|---|---|---|---|
+| V4-R1 | important | `app/storage/synthetic.py` | A definition skipped at start (V4-5) blocked its name: GET and DELETE were a 404, a create a 409 against its stored revision. | A create replaces it. | fixed in `a24ac96`; `test_a_definition_a_newer_rule_refuses_is_skipped_at_start` |
+| V4-R2 | important | `app/main.py` | An unparseable `Origin` (`http://[::1`, a port past 65535) was a 500. | A 403. | fixed in `ff6f97f`; `test_a_change_from_another_sites_page_is_refused` |
+| V4-R3 | important | `app/data/synthetic_returns.py` | Just above V4-5's bound the daily mean ran off: phi -0.9 with sigma 33.98 % drew closes of about 1e281, then infinities. | `MIN_LIFT` = 0.5: a memory may take at most half a year's growth. | fixed in `bdff3b7`; `test_memory_too_negative_for_its_sigma_is_a_422` |
+| V4-R4 | important | `frontend/src/planner/PlannerNumber.tsx`, `PlannerHistogram.tsx` | The planner's fields took up to `MAX_SAFE_INTEGER` (about 9e15), past V4-6's ±1e15: every planner call and the scenario's autosave were then a 422. | `LARGEST` = 1e15 by default. | fixed in `f3d5da5`; `keeps every number within what the backend takes` |
+| V4-R5 | pre-existing | `app/api/synthetic.py`, `watchlists.py` | A watchlist saved after its own clean-up pass, before the definition was gone, kept the deleted symbol; each later save of it was a 422. | The list reads (and so saves back) without a symbol the universe no longer knows. | fixed in `5fef0cc`; `test_a_watchlist_still_holding_a_deleted_symbol_reads_without_it` |
+| V4-R6 | pre-existing | `app/api/scenarios.py` | Said: a scenario saved over 64 levels deep before V4-16 breaks the scenario list. | Checked: the list carries no state (200); only that scenario's GET is a 500, and it can be deleted from the list. Only a hand-made request could save one. | no change needed |
+| V4-R7 | nit | `app/assistant/translate.py`, `app/api/ideas.py` | V4-14 replaced only `/`: a control character or a name of dots from Claude still could not be saved. | `saveable_name()` next to `DocumentName`'s rule, for both. | fixed in `39f29ce`; `test_a_name_from_claude_is_made_saveable` |
+| V4-R8 | nit | `app/main.py` | V4-1's Origin check compared the host only: a page of another server on localhost (a notebook) passed. | The host and a port of `CHARTLAB_CORS_ORIGINS` (the frontend's), or this backend's own page (`/api/docs`). | fixed in `ff6f97f`; `test_a_change_from_another_sites_page_is_refused` (`localhost:8888`) |
+| V4-R9 | nit | `backend/tests/conftest.py` | The test settings read `CHARTLAB_ALLOWED_HOSTS` as JSON: the comma-separated form `.env` uses failed every test. | `NoDecode`, as `Settings`. | fixed in `6be857d`; `test_the_test_settings_read_the_hosts_as_env_writes_them` |
+
+**Open (the user's):** V4-R3's bound stops the runaway, but a negative memory biases the mean below it too. The mean's
+correction is second order. Measured on 400 years at 8 %, a year's mean growth was 1.085 at lift 0.92, 1.108 at 0.81
+and 1.18 at 0.67. A tighter bound or an exact correction changes which shapes are accepted, or the numbers.
+
 ### Checked and clean
 - **Paths:** no route joins a request value to a file path. The names in URLs are sqlite keys (the saved documents'
   are a `DocumentName`: no `/`, no control characters, not only dots), and a Python module must match `MODULE`.
