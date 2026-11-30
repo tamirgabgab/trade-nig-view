@@ -4,7 +4,7 @@ minutes that is drawn but never stored."""
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from datetime import date, timedelta
 from itertools import pairwise
 from pathlib import Path
@@ -12,9 +12,10 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from app.data.bar_service import BarService
+from app.data.bar_service import BarService, LiveMinutes
 from app.data.cache.bar_cache import BarCache
 from app.data.collect import backfill as collect_backfill
+from app.data.live import Minute
 from app.data.providers.alpaca import HISTORY_START as ALPACA_START
 from app.data.providers.base import ProviderError
 from app.data.universe import Universe
@@ -63,7 +64,9 @@ Factory = Callable[..., tuple[BarService, Clock]]
 def make(tmp_path: Path) -> Factory:
     cache = BarCache(tmp_path / "bars.db")  # shared: a second service sees the first one's cache
 
-    def factory(*providers: FakeProvider, now: float | None = None) -> tuple[BarService, Clock]:
+    def factory(
+        *providers: FakeProvider, now: float | None = None, live: LiveMinutes | None = None
+    ) -> tuple[BarService, Clock]:
         clock = Clock(now if now is not None else date_to_ts(TODAY) + 23 * 3600)  # after close
         service = BarService(
             Universe([AAA, IDX]),
@@ -72,6 +75,7 @@ def make(tmp_path: Path) -> Factory:
             clock=clock,
             today=lambda: TODAY,
             retry_sleep=lambda _s: None,
+            live=live,
         )
         return service, clock
 
@@ -254,6 +258,86 @@ def test_a_resampled_bar_that_mixes_sip_and_yahoo_is_provisional(make: Factory) 
     service, _ = make(a, y, now=now)
     result = service.get_bars("AAA", Interval.MIN2)
     assert result.provisional_from == OPEN + 30 * 60  # the 15:00 bar holds Yahoo's 15:01
+
+
+class Live:
+    """The live feed's minutes of every symbol (A3)."""
+
+    def __init__(self, *minutes: Minute) -> None:
+        self._minutes = minutes
+
+    def minutes(self, symbol: str) -> Sequence[Minute]:
+        return self._minutes
+
+
+def live_minute(start: int, o: float, h: float, lo: float, c: float, arrived: float) -> Minute:
+    return Minute(start, o, h, lo, c, arrived, regular=True)
+
+
+def test_live_trades_move_the_tails_bars_and_add_the_minute_yahoo_lacks(make: Factory) -> None:
+    now = OPEN + 50 * 60  # Yahoo is read now and has 15:00-15:19 after SIP's 14:30-14:59
+    a = alpaca(minutes(OPEN, 30))
+    y = yahoo(minutes(OPEN, 50, close=101.0))
+    feed = Live(
+        live_minute(OPEN + 10 * 60, 1.0, 999.0, 1.0, 1.0, now + 5),  # SIP's by now: left alone
+        live_minute(OPEN + 48 * 60, 101.5, 103.0, 99.0, 102.0, now - 5),  # before Yahoo was read
+        live_minute(OPEN + 49 * 60, 101.5, 104.0, 98.0, 102.5, now + 5),  # after it
+        live_minute(OPEN + 50 * 60, 102.5, 102.7, 102.4, 102.6, now + 20),  # Yahoo lacks it
+        live_minute(OPEN + 51 * 60, 102.6, 102.9, 102.6, 102.8, now + 70),
+    )
+    service, _ = make(a, y, now=now, live=feed)
+    frame = service.get_bars("AAA", Interval.MIN1).frame
+    assert frame.time[-1] == OPEN + 51 * 60
+    assert frame.high[10] == pytest.approx(100.1 + 0.05)  # no live trade reaches SIP's bars
+    # 15:18, read by Yahoo after the last live trade: its close stands, its range stretches.
+    assert (frame.high[48], frame.low[48]) == (103.0, 99.0)
+    assert frame.close[48] == pytest.approx(101.48)
+    assert frame.volume[48] == 1000.0  # Yahoo's volume stays
+    # 15:19, traded on after Yahoo was read: the live close.
+    assert (frame.high[49], frame.low[49], frame.close[49]) == (104.0, 98.0, 102.5)
+    # 15:20 and 15:21: IEX alone, no volume.
+    assert frame.open[50:].tolist() == [102.5, 102.6]
+    assert frame.close[50:].tolist() == [102.6, 102.8]
+    assert frame.volume[50:].tolist() == [0.0, 0.0]
+    cached = service.history(AAA, Interval.MIN1).frame
+    assert cached.time[-1] == OPEN + 29 * 60  # nothing live is stored
+
+
+def test_live_minutes_fall_into_the_bars_of_a_longer_interval(make: Factory) -> None:
+    now = OPEN + 50 * 60
+    feed = Live(
+        live_minute(OPEN + 50 * 60, 102.5, 102.7, 102.4, 102.6, now + 20),
+        live_minute(OPEN + 51 * 60, 102.6, 102.9, 102.3, 102.8, now + 70),
+    )
+    service, _ = make(alpaca(minutes(OPEN, 30)), yahoo(minutes(OPEN, 50)), now=now, live=feed)
+    frame = service.get_bars("AAA", Interval.MIN2).frame
+    assert frame.time[-1] == OPEN + 50 * 60
+    assert (frame.open[-1], frame.high[-1], frame.low[-1], frame.close[-1]) == (
+        102.5,
+        102.9,
+        102.3,
+        102.8,
+    )
+
+
+def test_without_yahoos_tail_no_live_bar_is_added(make: Factory) -> None:
+    # Live bars straight after SIP's last one would hide the 15 minutes between them.
+    now = OPEN + 50 * 60
+    feed = Live(live_minute(OPEN + 50 * 60, 102.5, 102.7, 102.4, 102.6, now + 20))
+    y = yahoo(minutes(OPEN, 50), fail=ProviderError("Yahoo is down"))
+    service, _ = make(alpaca(minutes(OPEN, 30)), y, now=now, live=feed)
+    result = service.get_bars("AAA", Interval.MIN1)
+    assert result.frame.time[-1] == OPEN + 29 * 60
+    assert result.provisional_from is None
+
+
+def test_extended_hours_trades_stay_out_of_a_regular_hours_chart(make: Factory) -> None:
+    now = OPEN + 50 * 60
+    after = Minute(OPEN + 50 * 60, 150.0, 150.0, 150.0, 150.0, now + 20, regular=False)
+    service, _ = make(
+        alpaca(minutes(OPEN, 30)), yahoo(minutes(OPEN, 50)), now=now, live=Live(after)
+    )
+    assert service.get_bars("AAA", Interval.MIN1).frame.time[-1] == OPEN + 49 * 60
 
 
 @pytest.mark.parametrize(

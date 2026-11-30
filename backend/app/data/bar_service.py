@@ -43,6 +43,7 @@ import numpy as np
 from app.analysis.transforms import Transform, apply_transform
 from app.data.adjust import dividend_adjust
 from app.data.cache.bar_cache import BarCache, Coverage
+from app.data.live import Minute
 from app.data.providers.alpaca import HISTORY_START as ALPACA_HISTORY_START
 from app.data.providers.alpaca import SIP_DELAY_S, AlpacaProvider
 from app.data.providers.alpaca import first_start as alpaca_first_start
@@ -271,6 +272,12 @@ class SecondsSource(Protocol):
     def fetch_seconds(self, symbol: SymbolInfo, start: int, end: int) -> BarFrame: ...
 
 
+class LiveMinutes(Protocol):
+    """The live feed's newest minutes of a symbol, oldest first (``app.data.live.LiveFeed``)."""
+
+    def minutes(self, symbol: str) -> Sequence[Minute]: ...
+
+
 class SyntheticSource(DataProvider, Protocol):
     """The synthetic symbols' provider: bars, and whether the data behind them is stale."""
 
@@ -298,8 +305,10 @@ class BarService:
         provider_limits: bool = True,
         retry_sleep: Callable[[float], None] = time.sleep,
         synthetic: SyntheticSource | None = None,
+        live: LiveMinutes | None = None,
     ) -> None:
         self._universe = universe
+        self._live = live
         self._cache = cache
         self._providers = tuple(providers)
         # Serves the synthetic symbols, uncached, whatever the provider chain (OFFLINE=1 too).
@@ -1030,7 +1039,46 @@ class BarService:
                     frame = BarFrame.empty()
                 hit = (now, frame)
                 self._tails[key] = hit
-        return hit[1].take(hit[1].time > last)
+        return self._live_over(hit[1].take(hit[1].time > last), hit[0], info, base, extended)
+
+    def _live_over(
+        self, tail: BarFrame, fetched: float, info: SymbolInfo, base: Interval, extended: bool
+    ) -> BarFrame:
+        """``tail`` (Yahoo's, read at ``fetched``) with the live feed's minutes laid over it (A3).
+
+        A tail bar's high and low stretch to hold the IEX trades of its span, and its close is
+        theirs when the last of them came after Yahoo was read. A bar Yahoo has not served yet is
+        added from the IEX trades alone, without volume, until it does (IEX is one venue: its
+        volume is not the market's). Without a tail nothing is added: live bars straight after
+        SIP's last one would hide the 15 minutes between them.
+        """
+        if self._live is None or not len(tail):
+            return tail
+        step = base.seconds
+        phase = int(tail.time[0]) % step  # hours start on the half hour, minutes on the minute
+        high, low, close = tail.high.copy(), tail.low.copy(), tail.close.copy()
+        new: dict[int, list[float]] = {}  # start -> open, high, low, close
+        for m in self._live.minutes(info.symbol):
+            if not (extended or m.regular):
+                continue
+            start = (m.time - phase) // step * step + phase
+            i = int(np.searchsorted(tail.time, start))
+            if i < len(tail) and tail.time[i] == start:
+                high[i], low[i] = max(high[i], m.high), min(low[i], m.low)
+                if m.arrived > fetched:
+                    close[i] = m.close
+            elif start > tail.time[-1]:
+                bar = new.setdefault(start, [m.open, m.high, m.low, m.close])
+                bar[1:] = max(bar[1], m.high), min(bar[2], m.low), m.close
+        added = np.array(list(new.values()), dtype=np.float64).reshape(-1, 4)
+        return BarFrame.from_columns(
+            np.concatenate([tail.time, np.array(list(new), dtype=np.int64)]),
+            np.concatenate([tail.open, added[:, 0]]),
+            np.concatenate([high, added[:, 1]]),
+            np.concatenate([low, added[:, 2]]),
+            np.concatenate([close, added[:, 3]]),
+            volume=np.concatenate([tail.volume, np.zeros(len(added))]),
+        )
 
     def _adjust_intraday(
         self, info: SymbolInfo, frame: BarFrame, sessions: IntArray, warnings: list[str]

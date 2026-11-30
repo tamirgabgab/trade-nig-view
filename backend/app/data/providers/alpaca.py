@@ -29,12 +29,12 @@ from __future__ import annotations
 
 import threading
 import time
-from collections.abc import Callable, Generator, Iterator
+from collections.abc import Callable, Generator, Iterator, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from datetime import date, timedelta
 from itertools import repeat
-from typing import Any
+from typing import Any, cast
 from urllib.parse import quote
 
 import httpx2
@@ -197,11 +197,7 @@ class AlpacaProvider:
         raise ProviderError("ChartLab takes daily bars from Yahoo, not Alpaca")
 
     def supports_intraday(self, symbol: SymbolInfo, base: Interval) -> bool:
-        return (
-            (base in TIMEFRAMES or base is Interval.SEC1)
-            and symbol.type in {"stock", "etf"}
-            and calendar_for(symbol) == "nyse"
-        )
+        return (base in TIMEFRAMES or base is Interval.SEC1) and serves(symbol)
 
     def fetch_extended(
         self, symbol: SymbolInfo, base: Interval, start: date, end: date
@@ -352,6 +348,22 @@ class AlpacaProvider:
         sums = spread_sums(quotes, at * NS, (last + 1) * NS)
         return SpreadSample(sums, off, share, len(quotes))
 
+    def latest_trades(self, symbols: Sequence[str]) -> dict[str, dict[str, Any]]:
+        """Each of ``symbols``' (Alpaca's spelling) latest trade on IEX, in one call: the
+        multi-symbol snapshot. Live prices for the watchlist beyond the stream's cap (A3)."""
+        if not symbols:
+            return {}
+        payload = self._one("/v2/stocks/snapshots", {"symbols": ",".join(symbols), "feed": "iex"})
+        # Keyed by symbol at the top level; some API versions wrap that in "snapshots".
+        found: Any = payload.get("snapshots", payload)
+        if not isinstance(found, dict):
+            raise ProviderError("Unexpected Alpaca snapshot (not an object per symbol)")
+        return {
+            str(s): row["latestTrade"]
+            for s, row in cast("dict[str, Any]", found).items()
+            if isinstance(row, dict) and isinstance(row.get("latestTrade"), dict)  # pyright: ignore[reportUnknownMemberType]
+        }
+
     @contextmanager
     def _foreground(self) -> Generator[None]:
         """A chart load: the background calls wait until none runs."""
@@ -482,6 +494,11 @@ class AlpacaProvider:
         for secret in self._secrets:
             text = text.replace(secret, "***")
         return text
+
+
+def serves(symbol: SymbolInfo) -> bool:
+    """US stocks and ETFs: what Alpaca has bars, trades and live prices for."""
+    return symbol.type in {"stock", "etf"} and calendar_for(symbol) == "nyse"
 
 
 def _path(symbol: SymbolInfo, what: str) -> str:
