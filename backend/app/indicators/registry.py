@@ -145,7 +145,11 @@ class IndicatorSpec:
         return outputs
 
 
-def _check_number(spec: ParamSpec, value: float) -> None:
+def _check_number(spec: ParamSpec, number: float) -> None:
+    try:
+        value = float(number)
+    except OverflowError:  # an int past the float's range (10**400)
+        value = math.inf
     if not math.isfinite(value):
         raise InvalidParamsError(f"'{spec.name}' must be a finite number")
     if spec.min is not None and value < spec.min:
@@ -162,12 +166,12 @@ def _coerce(spec: ParamSpec, value: object) -> ParamValue:
                 raise InvalidParamsError(f"'{spec.name}' must be an integer")
             if isinstance(value, float) and not value.is_integer():
                 raise InvalidParamsError(f"'{spec.name}' must be an integer, got {value:g}")
-            _check_number(spec, float(value))
+            _check_number(spec, value)
             return int(value)
         case "float":
             if isinstance(value, bool) or not isinstance(value, int | float):
                 raise InvalidParamsError(f"'{spec.name}' must be a number")
-            _check_number(spec, float(value))
+            _check_number(spec, value)
             return float(value)
         case "bool":
             if not isinstance(value, bool):

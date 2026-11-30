@@ -109,6 +109,8 @@ def test_a_sweep_is_bounded(api: TestClient) -> None:
     assert status(axes=[{"path": LENGTH, "min": 0, "max": 2, "step": 1}]) == 422  # its range
     assert status(axes=[{"path": LENGTH, "min": 10, "max": 20, "step": 5}] * 2) == 422
     assert status(axes=[{"path": LENGTH, "min": 10, "max": 20, "step": 5}]) == 200
+    # A step too small for a float: the count overflowed math.floor into a 500 (V4-6).
+    assert status(axes=[{"path": LENGTH, "min": 2, "max": 20, "step": 1e-308}]) == 422
 
 
 @pytest.mark.parametrize(

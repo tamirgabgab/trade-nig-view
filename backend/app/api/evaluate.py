@@ -146,9 +146,10 @@ def _axes(axes: Sequence[Axis], known: Sequence[NumberOut], limit: int) -> list[
         lo, hi = -math.inf if n.min is None else n.min, math.inf if n.max is None else n.max
         if not lo <= axis.min <= axis.max <= hi:
             raise EvaluationError(f"{n.what}: from {axis.min:g} to {axis.max:g}, in {lo:g}..{hi:g}")
-        count = math.floor((axis.max - axis.min) / axis.step + 1e-9) + 1
-        if count > limit:
-            raise EvaluationError(f"{n.what}: {count} values, {limit} points at most")
+        steps = (axis.max - axis.min) / axis.step + 1e-9  # inf for a step too small for a float
+        if steps >= limit:
+            raise EvaluationError(f"{n.what}: {steps + 1:.4g} values, {limit} points at most")
+        count = math.floor(steps) + 1
         values = [round(axis.min + k * axis.step, 12) for k in range(count)]
         if n.integer:
             values = sorted({float(round(v)) for v in values})

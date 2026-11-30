@@ -139,6 +139,7 @@ def test_defaults_are_filled_in_and_values_coerced() -> None:
     [
         ({"length": 0}, ">= 1"),
         ({"length": 5001}, "<= 5000"),
+        ({"length": 10**400}, "finite"),  # float() overflowed past Claude's repair round (V4-6)
         ({"length": 2.5}, "integer"),
         ({"length": True}, "integer"),
         ({"length": "9"}, "integer"),
