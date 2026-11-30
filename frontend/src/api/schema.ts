@@ -7810,6 +7810,21 @@ export interface components {
              */
             has_volume: boolean;
             /**
+             * Sector
+             * @description GICS sector of a stock, or the sector a sector ETF holds
+             */
+            sector?: ("Information Technology" | "Communication Services" | "Consumer Discretionary" | "Financials" | "Health Care" | "Industrials" | "Consumer Staples" | "Energy" | "Utilities" | "Materials" | "Real Estate") | null;
+            /**
+             * Industry
+             * @description Industry of a stock, e.g. 'Semiconductors'
+             */
+            industry?: string | null;
+            /**
+             * About
+             * @description One line on what the symbol is, shown under its name
+             */
+            about?: string | null;
+            /**
              * Decimals
              * @description Price display precision
              * @default 2

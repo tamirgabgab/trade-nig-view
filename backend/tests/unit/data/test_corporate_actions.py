@@ -205,6 +205,21 @@ def test_yahoo_asks_its_daily_history_with_the_actions() -> None:
     assert asked == [("BRK-B", date(2016, 1, 1), date(2026, 12, 1))]  # the end is exclusive
 
 
+def test_a_tel_aviv_shares_dividends_are_in_shekels_like_its_bars() -> None:
+    index = pd.DatetimeIndex(["2026-08-03", "2026-08-04"]).tz_localize("Asia/Jerusalem")
+    history = pd.DataFrame(
+        {"Close": [3500.0, 3500], "Dividends": [0.0, 45], "Stock Splits": [2.0, 0]}, index=index
+    )
+    lumi = BRKB.model_copy(update={"symbol": "LUMI.TA", "exchange": "TASE"})
+
+    def actions(ticker: str, start: date, end: date) -> pd.DataFrame:
+        return history
+
+    yahoo = YahooProvider(actions_history=actions, bucket=NO_WAIT)
+    events, _ = yahoo.fetch_actions(lumi, date(2026, 8, 1), date(2026, 8, 5))
+    assert events == [div("2026-08-04", 0.45), Event("split", date(2026, 8, 3), 2.0)]
+
+
 def test_alpaca_asks_every_type_in_a_range_and_joins_the_pages() -> None:
     seen: list[httpx2.Request] = []
     pages = [

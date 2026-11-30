@@ -17,6 +17,9 @@ const info = (symbol: string, display: string, name: string, group: string): Sym
   hasExtendedHours: false,
   hasVolume: true,
   decimals: 2,
+  sector: null,
+  industry: null,
+  about: null,
 });
 
 const UNIVERSE = [
@@ -36,6 +39,15 @@ describe('matchRank', () => {
     expect(matchRank(UNIVERSE[4] as SymbolInfo, 'MICRO')).toBe(2);
     expect(matchRank(UNIVERSE[2] as SymbolInfo, 'PL')).toBe(3);
     expect(matchRank(UNIVERSE[2] as SymbolInfo, 'XYZ')).toBeNull();
+  });
+
+  it('finds a stock by a word of its sector or industry, after every other match (E0)', () => {
+    const jpm = { ...info('JPM', 'JPM', 'JPMorgan Chase', 'Financials'), sector: 'Financials' };
+    const bank = { ...jpm, industry: 'Banks' };
+    expect(matchRank(bank, 'BANK')).toBe(4);
+    expect(matchRank(bank, 'FINANC')).toBe(4);
+    expect(matchRank(bank, 'JPM')).toBe(0);
+    expect(matchRank(jpm, 'BANK')).toBeNull();
   });
 });
 

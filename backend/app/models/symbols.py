@@ -7,6 +7,20 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 SymbolType = Literal["index", "etf", "stock", "future", "forex", "synthetic"]
+Sector = Literal[
+    "Information Technology",
+    "Communication Services",
+    "Consumer Discretionary",
+    "Financials",
+    "Health Care",
+    "Industrials",
+    "Consumer Staples",
+    "Energy",
+    "Utilities",
+    "Materials",
+    "Real Estate",
+]
+"""The eleven GICS sectors, as the S&P sector ETFs hold them (E0, ``docs/SECTORS_PLAN.md``)."""
 
 MINUTES_PER_DAY = 1440
 
@@ -36,6 +50,15 @@ class SymbolInfo(BaseModel):
     currency: str = "USD"
     timezone: str = "America/New_York"
     has_volume: bool = True
+    sector: Sector | None = Field(
+        default=None, description="GICS sector of a stock, or the sector a sector ETF holds"
+    )
+    industry: str | None = Field(
+        default=None, description="Industry of a stock, e.g. 'Semiconductors'"
+    )
+    about: str | None = Field(
+        default=None, description="One line on what the symbol is, shown under its name"
+    )
     decimals: int = Field(default=2, ge=0, le=8, description="Price display precision")
     session_start: str | None = Field(
         default=None,

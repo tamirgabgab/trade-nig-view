@@ -59,6 +59,14 @@ afterEach(() => {
 });
 
 describe('ChartArea', () => {
+  it('says what the symbol is under the legend (E0)', async () => {
+    stubBars();
+    renderWithQuery(<ChartArea />);
+    expect(await within(legend()).findByTestId('symbol-about')).toHaveTextContent(
+      'Technology Hardware · Information Technology: iPhone, Mac and services',
+    );
+  });
+
   it('passes where the provisional bars start and says so under the legend', async () => {
     const start = 1_770_301_800; // 2026-02-05 14:30 UTC: 16:30 in Israel
     const minutes = AAPL_BARS.map((bar, i) => ({ ...bar, time: start + 60 * i }));

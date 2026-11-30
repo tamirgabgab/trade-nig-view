@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 
-import { useSymbols, useUniverseQuotes } from '../api/market.ts';
+import { useSymbols, useShownQuotes } from '../api/market.ts';
 import { isSynthetic } from '../api/synthetic.ts';
 import { readChartTheme, withAlpha } from '../chart/theme.ts';
 import { useReplayStore } from '../store/replayStore.ts';
@@ -39,7 +39,7 @@ export function AnimatedBackdrop({ kind }: { kind: AnimatedKind }) {
   const playing = useReplayStore((s) => s.playing);
   // Today's quotes would give away a replay's future: no tape while one runs.
   const replaying = useReplayStore((s) => s.mode !== 'off');
-  const quotes = useUniverseQuotes().data;
+  const quotes = useShownQuotes().data;
   const symbols = useSymbols().data;
   const tape = useMemo(
     () =>

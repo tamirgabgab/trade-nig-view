@@ -18554,6 +18554,55 @@
             "title": "Has Volume",
             "default": true
           },
+          "sector": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "Information Technology",
+                  "Communication Services",
+                  "Consumer Discretionary",
+                  "Financials",
+                  "Health Care",
+                  "Industrials",
+                  "Consumer Staples",
+                  "Energy",
+                  "Utilities",
+                  "Materials",
+                  "Real Estate"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sector",
+            "description": "GICS sector of a stock, or the sector a sector ETF holds"
+          },
+          "industry": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Industry",
+            "description": "Industry of a stock, e.g. 'Semiconductors'"
+          },
+          "about": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "About",
+            "description": "One line on what the symbol is, shown under its name"
+          },
           "decimals": {
             "type": "integer",
             "maximum": 8.0,

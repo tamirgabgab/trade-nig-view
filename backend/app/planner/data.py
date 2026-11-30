@@ -3,8 +3,9 @@ CPI, and fills from intraday bars when a deposit has a time of day.
 
 * **Tickers.** A universe symbol is used as it is; any other ticker becomes an ad-hoc symbol in
   the currency the request states. A ``.TA`` ticker is a Tel Aviv one whatever the request says:
-  shekels, Jerusalem time, the exchange's hours. Yahoo quotes Tel Aviv shares in agorot: the unit
-  cancels between buying and selling.
+  shekels, Jerusalem time, the exchange's hours. Yahoo quotes Tel Aviv shares in agorot; they
+  are read in shekels (``app.data.providers.yahoo.in_agorot``), and the unit cancels between
+  buying and selling anyway.
 * **USD/ILS.** Yahoo's market rate (``ILS=X``, daily closes); before its first bar, or when it
   cannot be loaded, the Bank of Israel's official rate. A bar's rate is the last one on or before
   its day.
@@ -136,7 +137,7 @@ def asset_info(universe: Universe, request: AssetRequest) -> SymbolInfo:
         symbol=symbol,
         display=symbol,
         name=symbol,
-        type="stock",
+        type="index" if symbol.startswith("^") else "stock",  # Yahoo's index tickers
         group="",
         exchange="",
         currency=request.currency,

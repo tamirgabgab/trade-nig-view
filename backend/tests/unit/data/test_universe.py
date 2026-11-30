@@ -1,11 +1,13 @@
 from __future__ import annotations
 
+from typing import get_args
+
 import pytest
 from pydantic import ValidationError
 
 from app.config import REPO_ROOT
 from app.data.universe import Universe
-from app.models.symbols import SymbolInfo
+from app.models.symbols import Sector, SymbolInfo
 
 REAL_UNIVERSE = REPO_ROOT / "backend" / "config" / "universe.toml"
 
@@ -13,7 +15,8 @@ REAL_UNIVERSE = REPO_ROOT / "backend" / "config" / "universe.toml"
 def test_real_universe_loads_with_expected_sections() -> None:
     universe = Universe.load(REAL_UNIVERSE)
     groups = list(dict.fromkeys(info.group for info in universe.symbols))
-    assert groups == ["Indices", "Benchmarks", "ETFs", "Stocks", "Futures", "Forex"]
+    assert groups[:6] == ["Indices", "Benchmarks", "ETFs", "Stocks", "Futures", "Forex"]
+    assert groups[6:] == [*get_args(Sector), "Tel Aviv 35"]  # E0: one group a sector
     assert universe.resolve("SPX") == universe.resolve("^gspc")
     # Phase H: total-return benchmarks, Israel, and the shekel.
     assert [i.display for i in universe.search(group="Benchmarks")] == ["SPXTR", "XNDX", "TA125"]
@@ -30,8 +33,21 @@ def test_real_universe_loads_with_expected_sections() -> None:
 def test_search_matches_symbol_display_and_name() -> None:
     universe = Universe.load(REAL_UNIVERSE)
     assert [i.symbol for i in universe.search("apple")] == ["AAPL"]
-    assert [i.display for i in universe.search("gold")] == ["GC1!"]
+    assert [i.display for i in universe.search("gold")] == ["GC1!", "GS"]  # Goldman Sachs
     assert universe.search("zzz") == []
+
+
+def test_every_stock_has_a_sector_and_every_sector_its_etf_and_a_line_on_it() -> None:
+    universe = Universe.load(REAL_UNIVERSE)
+    assert all(i.about for i in universe.symbols)
+    assert all(i.sector is not None and i.industry for i in universe.symbols if i.type == "stock")
+    us_etfs = {i.sector: i.symbol for i in universe.symbols if i.type == "etf" and i.sector}
+    assert set(us_etfs) == set(get_args(Sector))
+    us = [i for i in universe.symbols if i.type == "stock" and i.exchange != "TASE"]
+    assert all(sum(i.sector == s for i in us) >= 5 for s in get_args(Sector))
+    tase = universe.search(group="Tel Aviv 35")
+    assert len(tase) == 13
+    assert all((i.currency, i.timezone) == ("ILS", "Asia/Jerusalem") for i in tase)
 
 
 def test_duplicate_display_names_are_rejected() -> None:

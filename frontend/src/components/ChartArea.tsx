@@ -12,7 +12,7 @@ import {
 import { useBacktest } from '../api/backtest.ts';
 import { usePractice } from '../api/practice.ts';
 import { useLiveStore } from '../api/live.ts';
-import { useSymbols } from '../api/market.ts';
+import { symbolLine, useSymbols } from '../api/market.ts';
 import {
   CHUNK_S,
   chunksOf,
@@ -834,6 +834,7 @@ export function ChartArea({ className }: ChartAreaProps) {
         )}
         <LegendOHLC
           title={info?.name ?? shownSymbol}
+          about={info ? symbolLine(info) : null}
           interval={shownInterval}
           exchange={info?.exchange ?? ''}
           values={legendValues(bars, hoverIndex, liveBar)}

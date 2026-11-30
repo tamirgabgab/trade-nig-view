@@ -106,6 +106,9 @@ export const SYMBOLS = [
     exchange: 'NASDAQ',
     has_volume: true,
     decimals: 2,
+    sector: 'Information Technology',
+    industry: 'Technology Hardware',
+    about: 'iPhone, Mac and services',
   },
   {
     symbol: 'TSLA',

@@ -12,6 +12,7 @@ requests into :data:`INTRADAY_REQUEST_DAYS` chunks.
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 
 import numpy as np
@@ -166,6 +167,26 @@ def _utc_today() -> date:
     return datetime.now(UTC).date()
 
 
+def in_agorot(symbol: SymbolInfo) -> bool:
+    """Yahoo quotes Tel Aviv shares and ETFs (not indices) in agorot, a hundredth of a shekel."""
+    return symbol.symbol.upper().endswith(".TA") and symbol.type != "index"
+
+
+def _in_shekels(symbol: SymbolInfo, frame: BarFrame) -> BarFrame:
+    """``frame``'s prices in shekels when Yahoo gave them in agorot (volume is in shares)."""
+    if not in_agorot(symbol):
+        return frame
+    f = frame
+    return replace(
+        f,
+        open=f.open / 100,
+        high=f.high / 100,
+        low=f.low / 100,
+        close=f.close / 100,
+        adj_close=f.adj_close / 100,
+    )
+
+
 class YahooProvider:
     """Default provider: deepest free history; covers indices, futures and forex."""
 
@@ -195,16 +216,22 @@ class YahooProvider:
     def fetch_daily(self, symbol: SymbolInfo, start: date, end: date) -> BarFrame:
         self._bucket.acquire()
         history = self._history(symbol.symbol, start, end + timedelta(days=1))
-        return frame_from_history(history)
+        return _in_shekels(symbol, frame_from_history(history))
 
     def fetch_actions(
         self, symbol: SymbolInfo, start: date, end: date
     ) -> tuple[list[Event], date | None]:
-        """Yahoo's dividends and splits of ``symbol`` (one daily request with its actions)."""
+        """Yahoo's dividends and splits of ``symbol`` (one daily request with its actions); a Tel
+        Aviv share's dividends in shekels, like its bars."""
         self._bucket.acquire()
-        return events_from_history(
+        events, last = events_from_history(
             self._actions_history(symbol.symbol, start, end + timedelta(days=1))
         )
+        if in_agorot(symbol):
+            events = [
+                replace(e, value=e.value / 100) if e.kind == "dividend" else e for e in events
+            ]
+        return events, last
 
     def supports_intraday(self, symbol: SymbolInfo, base: Interval) -> bool:
         return base in INTRADAY_MAX_DAYS
@@ -244,4 +271,4 @@ class YahooProvider:
             first = chunk_end
         frame = BarFrame.concat(frames)
         mask = (frame.time >= date_to_ts(start)) & (frame.time < date_to_ts(end) + SECONDS_PER_DAY)
-        return frame.take(mask)
+        return _in_shekels(symbol, frame.take(mask))

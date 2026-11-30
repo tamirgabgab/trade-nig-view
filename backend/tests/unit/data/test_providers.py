@@ -96,6 +96,35 @@ def test_yahoo_provider_requests_exclusive_end_and_converts() -> None:
     assert provider.supports(SPX)
 
 
+def test_tel_aviv_shares_are_read_in_shekels_and_indices_in_points() -> None:
+    # Yahoo quotes Tel Aviv shares in agorot (E0): prices / 100, volume in shares as it was.
+    def teva(**kw: str) -> SymbolInfo:
+        base = {"display": "T", "name": "T", "group": "G", "exchange": "TASE", "currency": "ILS"}
+        return SymbolInfo.model_validate(base | kw)
+
+    def fake_daily(ticker: str, start: date, end: date) -> pd.DataFrame:
+        return yahoo_history_frame()
+
+    def fake_hourly(ticker: str, start: date, end: date, interval: str) -> pd.DataFrame:
+        return yahoo_hourly_frame()
+
+    provider = YahooProvider(
+        history=fake_daily,
+        intraday_history=fake_hourly,
+        bucket=NO_WAIT,
+        today=lambda: date(2026, 11, 22),
+    )
+    share, index = teva(symbol="TEVA.TA", type="stock"), teva(symbol="TA35.TA", type="index")
+    day = date(2026, 11, 19), date(2026, 11, 20)
+    raw, shekels = provider.fetch_daily(index, *day), provider.fetch_daily(share, *day)
+    np.testing.assert_allclose(shekels.close, raw.close / 100, rtol=1e-15)
+    np.testing.assert_allclose(shekels.adj_close, raw.adj_close / 100, rtol=1e-15)
+    np.testing.assert_array_equal(shekels.volume, raw.volume)
+    hourly = provider.fetch_intraday(share, Interval.H1, date(2026, 11, 20), date(2026, 11, 20))
+    hourly_raw = provider.fetch_intraday(index, Interval.H1, date(2026, 11, 20), date(2026, 11, 20))
+    np.testing.assert_allclose(hourly.high, hourly_raw.high / 100, rtol=1e-15)
+
+
 def yahoo_hourly_frame() -> pd.DataFrame:
     """Shaped like yfinance.Ticker.history(interval="1h"): tz-aware bar starts in New York."""
     index = pd.DatetimeIndex(

@@ -13,6 +13,8 @@ interface LegendOHLCProps {
   values: LegendValues | null;
   decimals: number;
   hasVolume: boolean;
+  /** One line on what the symbol is, under the title (E0). */
+  about?: string | null | undefined;
   /** Short status next to the title, e.g. "Loading NVDA…" or "Cached data". */
   status?: string | undefined;
   /** Rows below the price (indicator legend). */
@@ -62,6 +64,7 @@ export function LegendOHLC({
   decimals,
   hasVolume,
   status,
+  about = null,
   children,
   flashKey = null,
   badge,
@@ -94,6 +97,11 @@ export function LegendOHLC({
           </span>
         )}
       </div>
+      {about && (
+        <div className={styles.about} data-testid="symbol-about">
+          {about}
+        </div>
+      )}
       {values && hasVolume && (
         <div className={styles.row}>
           <Field name="Vol" value={formatVolume(values.volume)} tone={tone} />
