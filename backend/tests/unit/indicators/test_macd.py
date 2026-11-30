@@ -6,6 +6,7 @@ import numpy as np
 
 from app.indicators import core
 from app.indicators.catalog import CATALOG
+from app.models.bars import BarFrame
 from tests.unit.indicators.test_composites import arr, frame_of
 
 NAN = np.nan
@@ -52,3 +53,17 @@ def test_spec_contract() -> None:
     assert hist.plot == "histogram"
     assert set(hist.style) == {"up", "up_weak", "down", "down_weak"}
     assert MACD.lookback(MACD.defaults()) == 650 + 250
+
+
+def test_signal_returns_after_a_gap_in_the_line() -> None:
+    """VWMA over minutes without volume has no value: the signal starts again after them."""
+    close = 100 + np.sin(np.arange(200) / 5)
+    volume = np.ones(200)
+    volume[100:120] = 0.0
+    bars = BarFrame.from_columns(
+        time=np.arange(200) * 86_400, open=close, high=close, low=close, close=close, volume=volume
+    )
+    out = MACD.run(bars, {"osc_ma_type": "vwma"})
+    assert np.isnan(out["macd"][119]) and np.isfinite(out["macd"][150:]).all()
+    assert np.isfinite(out["signal"][150:]).all()
+    assert np.isfinite(out["hist"][150:]).all()

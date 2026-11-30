@@ -353,3 +353,9 @@ def test_true_range_hand_vector_and_gaps() -> None:
     # A gap up: the previous close is below today's low, so TR = H - C_prev.
     assert core.true_range(arr(10, 15), arr(9, 14), arr(9.5, 14.5))[1] == 5.5
     assert len(core.true_range(arr(), arr(), arr())) == 0
+
+
+def test_ema_reseeds_after_a_gap() -> None:
+    """Pine: an EMA whose previous value is na starts again from the SMA of its next n values."""
+    out = core.ema_recursive(arr(1, 2, 3, NAN, 10, 20, 30), 0.5, 2)
+    np.testing.assert_allclose(out, arr(NAN, 1.5, 2.25, NAN, NAN, 15, 22.5), equal_nan=True)
