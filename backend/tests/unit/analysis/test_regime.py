@@ -5,6 +5,7 @@ halves, a random walk's false alarms, and the event study's bookkeeping."""
 from __future__ import annotations
 
 import time
+import tracemalloc
 
 import numpy as np
 import pytest
@@ -135,6 +136,23 @@ def test_a_year_of_24_5_hourly_bars_and_a_long_history_are_fast() -> None:
     spectrum = rg.mfdfa(ar1(0.0, 25_000, 8))
     assert time.perf_counter() - start < 1.0
     assert spectrum is not None
+
+
+def test_the_bootstrap_of_a_long_window_works_in_chunks() -> None:
+    """A year of 1h forex bars is a window of 6,260 returns: the 999 sign-flipped series are
+    tested a chunk at a time (336 MB at once before), with the same draws."""
+    r = ar1(0.0, 6_000, 9)
+    tracemalloc.start()
+    try:
+        p = rg.wild_bootstrap(r, 2.0, np.random.default_rng(0))
+        peak = tracemalloc.get_traced_memory()[1]
+    finally:
+        tracemalloc.stop()
+    assert peak < 64e6
+    signs = np.random.default_rng(0).choice((-1.0, 1.0), size=(rg.BOOTSTRAPS, len(r)))
+    _, z = rg.variance_ratio.vr_stats(signs * (r - r.mean()))
+    hits = np.sum(np.nanmax(np.abs(z), axis=1) >= 2.0)
+    assert p == (1 + hits) / (rg.BOOTSTRAPS + 1)
 
 
 def test_hurst_is_undefined_on_equal_returns() -> None:

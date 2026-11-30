@@ -7,6 +7,7 @@ test of every linear MA's kernel.
 from __future__ import annotations
 
 import math
+import time
 from collections.abc import Callable
 
 import numpy as np
@@ -221,6 +222,15 @@ def test_every_indicator_gives_a_finite_response_or_none(indicator: str) -> None
             assert len(r.impulse) <= MAX_TAPS
             assert np.isfinite(r.impulse).all()
             assert r.frequency is not None
+
+
+def test_an_indicator_that_does_not_follow_the_price_is_not_run_on_long_bars() -> None:
+    """The forecast refitted every session is a ridge fit a bar: on the 50,000 bars of a
+    whole-history lookback, eight runs took over a minute, all to be thrown away."""
+    spec = CATALOG["forecast"]
+    start = time.perf_counter()
+    assert filter_response(spec, resolve_params(spec, {"refit": "day"})) == []
+    assert time.perf_counter() - start < 5.0
 
 
 @pytest.mark.parametrize(

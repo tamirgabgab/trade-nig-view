@@ -46,3 +46,15 @@ def test_a_slice_starting_mid_session_keeps_the_session_column() -> None:
     bars = frame(arr(10, 20, 30, 40), arr(1, 3, 1, 1), [0, 0, 1, 1])
     out = VWAP.run(bars.take(slice(1, None)), {"source": "close"})["vwap"]
     np.testing.assert_allclose(out, arr(20, 30, 35))
+
+
+def test_lookback_reaches_the_start_of_a_long_session() -> None:
+    """A minute session is 390 bars (960 with extended hours): the history the API loads before
+    the chart's first bar must reach that bar's session open."""
+    per = 960
+    close = 100 + np.sin(np.arange(2 * per) / 7)
+    bars = frame(close, 1 + np.arange(2 * per) % 5, [0] * per + [1] * per)
+    first = per + per - 10  # the chart starts 950 bars into the second session
+    lo = max(first - VWAP.total_lookback(VWAP.defaults()), 0)
+    cut = VWAP.run(bars.take(slice(lo, None)))["vwap"]
+    np.testing.assert_allclose(cut[first - lo :], VWAP.run(bars)["vwap"][first:], rtol=1e-12)

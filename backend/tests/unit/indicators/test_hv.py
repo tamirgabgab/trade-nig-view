@@ -4,6 +4,7 @@ Pine's percent rank, warm-up and validation."""
 from __future__ import annotations
 
 import math
+import tracemalloc
 from datetime import date, timedelta
 
 import numpy as np
@@ -110,6 +111,25 @@ def test_percent_rank_is_pines() -> None:
         equal_nan=True,
     )
     assert np.isnan(percent_rank(arr(1, 2), 2)).all()
+
+
+def test_percent_rank_of_a_long_window_works_in_blocks() -> None:
+    """A year of 5m bars is a window of about 20,000 values: the rank must not build the whole
+    (n - m) x m comparison at once (288 MB here), and the blocks must not change it."""
+    x = np.random.default_rng(3).normal(size=24_000)
+    x[5_000] = NAN
+    m = 12_000
+    tracemalloc.start()
+    try:
+        out = percent_rank(x, m)
+        peak = tracemalloc.get_traced_memory()[1]
+    finally:
+        tracemalloc.stop()
+    assert peak < 50e6
+    for t in (m, 17_000, 17_001, 23_999):
+        window = x[t - m : t + 1]
+        want = NAN if np.isnan(window).any() else 100 * np.mean(window[:-1] <= window[-1])
+        np.testing.assert_allclose(out[t], want, rtol=1e-15, equal_nan=True)
 
 
 def test_percentile_of_a_rising_volatility_is_100() -> None:
