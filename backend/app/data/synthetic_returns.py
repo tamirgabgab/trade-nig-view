@@ -143,6 +143,12 @@ class Targets:
     s: float
 
 
+#: The least share of a year's growth a negative memory may take. The mean's correction is a
+#: second-order one: at 0.09 a year's mean growth came out 7.4 for 1.08 and the closes ran past
+#: 1e281; at 0 or below there is no real daily mean (V4-5).
+MIN_LIFT = 0.5
+
+
 def targets(shape: ReturnShape) -> Targets:
     mu, sigma, phi = shape.mean_pct / 100, shape.vol_pct / 100, shape.memory
     n = round(YEAR_BARS)
@@ -151,7 +157,7 @@ def targets(shape: ReturnShape) -> Targets:
     gamma0 = (sigma**2 - shape.jump_variance) / (n + 2 * cross)
     m0 = (1 + mu) ** (1 / YEAR_BARS) - 1
     lift = 1 + gamma0 * cross / (1 + m0) ** 2  # the memory's share of a year's growth
-    if lift <= 0:  # no daily mean reaches mu: m would be complex (V4-5)
+    if lift < MIN_LIFT:  # m would be complex (<= 0) or run off (V4-5)
         raise ValueError(
             "A memory this negative cannot carry sigma's variance: a memory nearer 0 or a smaller"
             " sigma"

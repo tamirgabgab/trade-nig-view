@@ -549,7 +549,10 @@ def test_memory_too_negative_for_its_sigma_is_a_422(client: TestClient) -> None:
     assert "memory" in saved.text
     preview = client.post(f"{URL}/preview", json={"seed": 3, "bars": 500, **shape})
     assert (preview.status_code, preview.json()["code"]) == (422, "validation_error")
-    assert put_par(client, memory=-0.9, vol_pct=30, jumps_per_year=0).status_code == 200
+    # Just short of that, the daily mean ran off: closes of about 1e281, then infinities (review).
+    assert put_par(client, memory=-0.9, vol_pct=33.976, jumps_per_year=0).status_code == 422
+    assert put_par(client, memory=-0.9, vol_pct=25, jumps_per_year=0).status_code == 422
+    assert put_par(client, memory=-0.9, vol_pct=20, jumps_per_year=0).status_code == 200
 
 
 def test_the_preview_draws_what_the_symbol_would(client: TestClient) -> None:
