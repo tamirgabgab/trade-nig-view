@@ -132,8 +132,12 @@ async def _numbers_in_range(request: Request, call_next: Next) -> Response:
     kind = request.headers.get("content-type", "").split(";")[0].strip().lower()
     if kind == "application/json" or (kind.startswith("application/") and kind.endswith("+json")):
         try:
-            hook = _in_range
-            json.loads(await request.body(), parse_float=hook, parse_int=hook, parse_constant=hook)
+            json.loads(
+                await request.body(),
+                parse_float=_in_range,
+                parse_int=_in_range,
+                parse_constant=_in_range,
+            )
         except OutOfRangeError as exc:
             detail = f"{exc}: every number must be finite and within ±1e15"
             status = HTTPStatus.UNPROCESSABLE_ENTITY
