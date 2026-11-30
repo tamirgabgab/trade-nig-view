@@ -35,7 +35,8 @@ export function LayoutMenu() {
           setOpen(!open);
         }}
       >
-        {/* The space and the comma (not brackets) keep the shown "Unnamed Saved" in the name (2.5.3). */}
+        {/* The shown "Unnamed Saved" is in the name, word for word (2.5.3): the space between
+            the spans, and a comma, not brackets (label-in-name checks drop a bracketed part). */}
         <span className={styles.name}>{name}</span>{' '}
         <span className={styles.status} data-status={status}>
           {STATUS[status]}

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx';
 import panel from '../components/IndicatorSettingsPanel.module.css';
@@ -34,6 +34,7 @@ export function PlannerPreset({
 }: PlannerPresetProps) {
   const [name, setName] = useState('');
   const [asking, setAsking] = useState(false);
+  const picker = useRef<HTMLSelectElement>(null);
   const own = savedName(preset);
   const note = builtIn.find((p) => p.id === preset)?.note;
   // A table of an older version, or a saved one that was lost: the first one stands in for it
@@ -48,6 +49,7 @@ export function PlannerPreset({
       <label className={styles.inline}>
         {label} table
         <select
+          ref={picker}
           className={panel.control}
           aria-label={`${label} table`}
           value={preset}
@@ -119,6 +121,7 @@ export function PlannerPreset({
             onConfirm={() => {
               setAsking(false);
               onDelete(own);
+              picker.current?.focus(); // "Delete it" goes with the table
             }}
             onCancel={() => {
               setAsking(false);

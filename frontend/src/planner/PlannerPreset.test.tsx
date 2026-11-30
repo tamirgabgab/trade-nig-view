@@ -29,5 +29,7 @@ describe('PlannerPreset', () => {
     await user.click(screen.getByRole('button', { name: 'Delete it' }));
     await user.click(screen.getByRole('button', { name: 'Delete table' }));
     expect(onDelete).toHaveBeenCalledWith('Mine');
+    // The deleted table's button goes away: the focus goes to the table picker.
+    expect(screen.getByRole('combobox')).toHaveFocus();
   });
 });

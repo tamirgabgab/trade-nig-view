@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { DEFAULT_COSTS } from '../api/backtest.ts';
 import { errorText } from '../api/client.ts';
@@ -42,7 +42,8 @@ export function PracticeResults({ height, zone }: { height: number; zone: string
   /** The sessions being deleted (each held until its request ends). */
   const [deleting, setDeleting] = useState<ReadonlySet<string>>(new Set());
   /** The session whose Delete waits for its confirmation. */
-  const [asking, setAsking] = useState<{ id: string; revision: number; name: string } | null>(null);
+  const [asking, setAsking] = useState<{ id: string; name: string } | null>(null);
+  const list = useRef<HTMLTableElement>(null);
   const remove = (id: string, revision: number) => {
     setFailed(null);
     setDeleting((d) => new Set(d).add(id));
@@ -130,7 +131,12 @@ export function PracticeResults({ height, zone }: { height: number; zone: string
         </p>
       )}
       {session === null && (sessions.data ?? []).length > 0 && (
-        <table className={`${f.table} ${styles.wide}`} aria-label="Practice sessions">
+        <table
+          ref={list}
+          className={`${f.table} ${styles.wide}`}
+          aria-label="Practice sessions"
+          tabIndex={-1}
+        >
           <thead>
             <tr>
               <th scope="col">Kept</th>
@@ -144,7 +150,7 @@ export function PracticeResults({ height, zone }: { height: number; zone: string
             </tr>
           </thead>
           <tbody>
-            {(sessions.data ?? []).map(({ id, revision, session: s }) => (
+            {(sessions.data ?? []).map(({ id, session: s }) => (
               <tr key={id}>
                 <td>{s.saved_at.slice(0, 16).replace('T', ' ')}</td>
                 <th scope="row">{s.request.symbol}</th>
@@ -172,7 +178,6 @@ export function PracticeResults({ height, zone }: { height: number; zone: string
                     onClick={() => {
                       setAsking({
                         id,
-                        revision,
                         name: `${s.request.symbol} · ${s.request.interval}, ${when(s.first, zone)} to ${when(s.last, zone)}`,
                       });
                     }}
@@ -191,8 +196,12 @@ export function PracticeResults({ height, zone }: { height: number; zone: string
           message={`${asking.name}: the session and its results are deleted for good.`}
           confirmLabel="Delete session"
           onConfirm={() => {
-            remove(asking.id, asking.revision);
+            // The revision as it is now: the list may have reloaded while the dialog was open.
+            const row = sessions.data?.find((x) => x.id === asking.id);
+            if (row !== undefined) remove(row.id, row.revision);
             setAsking(null);
+            // The Delete button is held while its request runs: the focus waits on the list.
+            list.current?.focus();
           }}
           onCancel={() => {
             setAsking(null);

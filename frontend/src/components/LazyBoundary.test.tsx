@@ -8,6 +8,10 @@ vi.mock('./StrategyPanel.tsx', () =>
   Promise.reject(new Error('Failed to fetch dynamically imported module')),
 );
 
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
 it('says a panel could not load and keeps the rest of the app', async () => {
   vi.stubGlobal(
     'matchMedia',

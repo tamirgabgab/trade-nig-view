@@ -299,6 +299,8 @@ describe('practice mode', () => {
     expect(deletes).toBe(0);
     await user.click(within(list).getByRole('button', { name: 'Delete' }));
     await user.click(screen.getByRole('button', { name: 'Delete session' }));
+    // The Delete button is held while its request runs: the focus goes to the list, not the page.
+    expect(list).toHaveFocus();
     await waitFor(() => {
       expect(deletes).toBe(1);
     });
