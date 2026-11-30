@@ -183,6 +183,67 @@ describe('practice mode', () => {
     expect(usePracticeStore.getState().session).toBeNull();
   });
 
+  it('holds End practice and Delete while their request runs (V5b-4)', async () => {
+    let saves = 0;
+    let deletes = 0;
+    const held: (() => void)[] = [];
+    const hold = (response: () => Promise<Response>) =>
+      new Promise<Response>((resolve) => {
+        held.push(() => {
+          void response().then(resolve);
+        });
+      });
+    const kept = {
+      id: 's1',
+      revision: 1,
+      session: {
+        request: { symbol: 'AAPL', interval: '1D', start: '2024-03-04', cursor: '2024-03-07' },
+        saved_at: '2026-11-29T10:00:00+00:00',
+        you: metrics(0.03, 1),
+        strategy: metrics(-0.02, 2),
+        buy_and_hold: metrics(0.01, 1),
+        first: '2024-03-04',
+        last: '2024-03-07',
+      },
+    };
+    stubApi({
+      '/api/practice/run': () => jsonResponse(result(true)),
+      '/api/practice/sessions': (_url, init) => {
+        if (init?.method !== 'POST') return jsonResponse(saves > 0 ? [kept] : []);
+        saves += 1;
+        return hold(() => jsonResponse(kept));
+      },
+      '/api/practice/sessions/s1': () => {
+        deletes += 1;
+        return hold(() => Promise.resolve(new Response(null, { status: 204 })));
+      },
+    });
+    usePracticeStore.setState({
+      session: { symbol: 'AAPL', interval: '1D', start: '2024-03-04' },
+      orders: [{ time: '2024-03-04', action: 'buy', stop_pct: null }],
+    });
+    useReplayStore.setState({ cursor: '2024-03-07' });
+    const user = userEvent.setup();
+    renderWithQuery(
+      <>
+        <PracticeControls />
+        <BacktestPanel />
+      </>,
+    );
+    const end = screen.getByRole('button', { name: 'End practice' });
+    await user.click(end);
+    expect(end).toBeDisabled();
+    await user.click(end);
+    expect(saves).toBe(1);
+    held.shift()?.();
+    const list = await screen.findByRole('table', { name: 'Practice sessions' });
+    const remove = within(list).getByRole('button', { name: 'Delete' });
+    await user.click(remove);
+    expect(remove).toBeDisabled();
+    await user.click(remove);
+    expect(deletes).toBe(1);
+  });
+
   it('ends with its replay, and hides the jumps while it runs', () => {
     stubApi({});
     usePracticeStore.getState().begin({ symbol: 'AAPL', interval: '1D', start: '2024-03-04' });

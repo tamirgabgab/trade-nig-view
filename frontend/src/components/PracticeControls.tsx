@@ -30,6 +30,8 @@ export function PracticeControls() {
   const result = usePractice(query).data;
   const client = useQueryClient();
   const [error, setError] = useState<string | null>(null);
+  /** End practice is saving: a second click would keep the practice twice. */
+  const [ending, setEnding] = useState(false);
   if (cursor === null) return null;
   const open = () => {
     const { setResultsOpen, setResultsTab } = useStrategyStore.getState();
@@ -62,16 +64,21 @@ export function PracticeControls() {
     if (query === null) return;
     const final = { ...query, cursor, compare: true };
     setError(null);
-    savePractice(final).then(
-      () => {
-        show(final);
-        open();
-        void client.invalidateQueries({ queryKey: ['practice-sessions'] });
-      },
-      (e: unknown) => {
-        setError(errorText(e));
-      },
-    );
+    setEnding(true);
+    savePractice(final)
+      .then(
+        () => {
+          show(final);
+          open();
+          void client.invalidateQueries({ queryKey: ['practice-sessions'] });
+        },
+        (e: unknown) => {
+          setError(errorText(e));
+        },
+      )
+      .finally(() => {
+        setEnding(false);
+      });
   };
   const last = result?.trades.at(-1);
   const total = result === undefined ? null : (result.equity.at(-1) ?? capital) / capital - 1;
@@ -117,7 +124,7 @@ export function PracticeControls() {
       <button
         type="button"
         className={styles.action}
-        disabled={query === null}
+        disabled={query === null || ending}
         title={
           query === null
             ? 'Step forward a bar first (and keep a strategy in the Strategy tab: the comparison)'
