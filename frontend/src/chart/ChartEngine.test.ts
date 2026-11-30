@@ -393,6 +393,16 @@ describe('ChartEngine', () => {
     });
   });
 
+  it('shows the seconds for a thin symbol whose first bars are a minute apart (V5a-8)', () => {
+    const { engine: chart } = engine();
+    const steps = [0, 60, 65, 70];
+    const seconds = steps.map((s, i) => ({ ...BARS[i % BARS.length], time: 1_770_301_800 + s }));
+    chart.setBars(seconds as Bar[], { decimals: 2, hasVolume: true, resetView: true });
+    expect(lwc.state.appliedOptions.at(-1)).toEqual({
+      timeScale: { timeVisible: true, secondsVisible: true },
+    });
+  });
+
   it('shows dates only for daily bars', () => {
     const { engine: chart } = engine();
     chart.setBars(BARS, { decimals: 2, hasVolume: true, resetView: true });

@@ -443,10 +443,15 @@ export class ChartEngine {
     this.times = chartTimes(bars, timeZone);
     this.timeZone = timeZone;
     // Intraday bars need the time of day on the axis; daily and longer bars show dates only.
-    // Bars to the second need the seconds on the axis.
-    const step = (this.barTimes[1] ?? 0) - (this.barTimes[0] ?? 0);
+    // Bars to the second need the seconds on the axis (any two under a minute apart: a thin
+    // symbol's first bars can be minutes apart).
+    const times = this.barTimes;
+    const seconds = times.some((t, i) => {
+      const step = t - (times[i - 1] ?? -Infinity);
+      return step > 0 && step < 60;
+    });
     this.chart.applyOptions({
-      timeScale: { timeVisible: hasIntradayTimes(bars), secondsVisible: step > 0 && step < 60 },
+      timeScale: { timeVisible: hasIntradayTimes(bars), secondsVisible: seconds },
     });
     this.renderMain();
 
