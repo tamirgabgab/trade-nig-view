@@ -1,100 +1,146 @@
 # ChartLab Architecture
 
-> Status: reflects the code at the end of Phase 1 (R0–R7, 2026-11-23). Changes require an ADR in [`docs/adr/`](adr/).
+> Status: reflects the code on 2026-11-30 (Phases 1–4, H, J, K and A done; Review 3 in progress; Phase E's sector
+> universe in). Design changes require an ADR in [`docs/adr/`](adr/) (index: [`adr/README.md`](adr/README.md)). The
+> full, authoritative endpoint list is the generated OpenAPI schema (§4), not this document.
 
 ## 1. Goals that drive the design
 
-1. **One indicator implementation** (Python) used by the chart, learn pages (P2), plugins (P3), the backtester (P4)
-   and the paper agent (P5).
+1. **One indicator implementation** (Python) used by the chart, the learn pages and their labs, strategy rules and
+   Python strategies, the backtester and, later, the paper agent (P5).
 2. **No lookahead anywhere**: every computation can be truncated at a cursor `until`, and the result at bar `k` equals
-   the result computed on `bars[:k+1]`.
+   the result computed on `bars[:k+1]`. Strategy signals and backtests obey the same rule.
 3. **Correctness is testable**: every number on screen comes from a pure, tested function.
 4. **The chart library is replaceable**: all `lightweight-charts` calls live behind `ChartEngine`.
-5. **Works offline and in tests without network**: committed fixtures + `OFFLINE=1`.
+5. **Works offline and in tests without network**: committed fixtures + `OFFLINE=1`; API keys (Alpaca, Tiingo,
+   Anthropic) are optional and each feature that needs one is off without it.
 6. **Windows-first developer experience**: PowerShell scripts, `uv`, no native build steps.
 
 ## 2. Components
 
 ```mermaid
 flowchart LR
-  subgraph Browser["Frontend (React + TS + Vite)"]
-    UI["Components<br/>Toolbar · Watchlist · Legend · Dialogs"]
-    Store["Zustand stores<br/>chart · chartData · indicators · drawings · history · layout<br/>replay · settings · structure · theme · ui · watchlist"]
+  subgraph Browser["Frontend (React 19 + TS + Vite)"]
+    UI["components/<br/>shell · side-panel tabs · Strategy tab · results panel · dialogs · learn drawer"]
+    Plan2["planner/<br/>Market · Home · Compare · Withdraw (lazy)"]
+    Store["Zustand stores (store/)"]
     Query["TanStack Query<br/>server-state cache"]
     Engine["ChartEngine<br/>(only module importing lightweight-charts)"]
     Draw["DrawingManager<br/>series/pane primitives"]
     API["api/ client<br/>(typed from OpenAPI)"]
     UI <--> Store
+    Plan2 <--> Store
     UI --> Query --> API
+    Plan2 --> Query
     Store --> Engine
     Draw --> Engine
     Store <--> Draw
   end
 
   subgraph Backend["Backend (FastAPI, Python 3.13)"]
-    Routes["api/ routers<br/>/health /symbols /bars /quotes /indicators /learn<br/>/analysis /drawings /layouts /watchlists /planner"]
-    BarSvc["data/BarService<br/>validate · resample · adjust · truncate(until)"]
-    Cache["data/cache<br/>SQLite bars.db"]
-    Prov["data/providers<br/>Yahoo · Tiingo · Alpaca · Fixtures"]
-    Macro["macro/<br/>Bank of Israel series · cache · fixtures"]
-    Plan["planner/<br/>deposits · fills · market account · mortgage · apartment · scenarios · study · worlds · risk · explain"]
+    Routes["api/: 36 routers under /api<br/>(§4)"]
+    BarSvc["data/BarService<br/>cache · providers · validate · adjust · resample · truncate(until)"]
+    Cache["data/cache<br/>SQLite bars.db (bars, spread)"]
+    Prov["data/providers<br/>Yahoo · Tiingo · Alpaca · Fixtures · Synthetic"]
+    Live["data/live<br/>LiveFeed (IEX stream)"]
+    Spread["data/spread_*<br/>spread from SIP quotes"]
+    Macro["macro/<br/>Bank of Israel series"]
+    Plan["planner/<br/>market account · mortgage · apartment · scenarios · study · worlds · withdrawals"]
     Ind["indicators/<br/>pure functions + registry"]
-    Ana["analysis/<br/>gaps · filter response · transforms"]
-    Store2["storage/<br/>SQLite app.db (watchlists, layouts, drawings, planner scenarios)"]
+    Ana["analysis/<br/>gaps · forecast · volatility · trade plan · risk · regime · lab"]
+    BT["backtest/<br/>profiles · signals · engine · metrics · evaluation · research · leaderboard"]
+    Asst["assistant/<br/>Claude: rules from text, ideas, families"]
+    Store2["storage/<br/>SQLite app.db (documents)"]
     Routes --> BarSvc --> Cache
     BarSvc --> Prov
+    BarSvc --> Live
+    Routes --> Spread --> Cache
     Routes --> Ind
     Routes --> Ana
-    Ind --> BarSvc
-    Ana --> BarSvc
+    Routes --> BT
+    Routes --> Plan
+    Routes --> Macro
+    Routes --> Asst
     Routes --> Store2
+    Ana --> Ind
+    BT --> Ind
+    BT --> Ana
+    BT --> Spread
+    Plan --> BarSvc
+    Plan --> Macro
+    Prov --> Macro
   end
 
-  subgraph Future["Later phases (plug into the same core)"]
-    Learn["P2 Learn pages beyond L1<br/>(interactive sliders, exercises → /indicators/compute)"]
-    Plug["P3 Plugin loader<br/>(user indicators → same registry)"]
-    BT["P4 Backtester<br/>(BarService + indicators, event loop)"]
+  subgraph Future["Later phase"]
     Agent["P5 Paper agent<br/>(replay cursor + backtester)"]
   end
 
-  API -->|HTTP JSON| Routes
-  Prov -->|HTTPS, throttled| Internet[(Yahoo / Tiingo / ...)]
-  Learn --> Routes
-  Plug --> Ind
-  BT --> BarSvc
-  BT --> Ind
+  API -->|HTTP JSON, SSE| Routes
+  Prov -->|HTTPS, throttled| Internet[(Yahoo · Tiingo · Alpaca market data)]
+  Live -->|WebSocket| Stream[(Alpaca IEX stream)]
+  Macro -->|HTTPS| BoI[(Bank of Israel SDMX)]
+  Asst -->|HTTPS, on request| Claude[(Anthropic API)]
+  Strat["strategies/*.py<br/>(repo root)"] --> BT
   Agent --> BT
 ```
+
+Routers load bars through `BarService` and hand them to the pure layers (indicators, analysis, backtest), which never
+fetch data themselves. The arrow from the providers to `macro/` is the synthetic provider: a dwelling-price symbol
+reads its index from `MacroService` (ADR 0032).
+
+### Repository layout
+
+| Path | Contents |
+|---|---|
+| `backend/` | FastAPI app (`app/`), `config/universe.toml` (the curated symbol universe, ADR 0064), `fixtures/` (offline CSV snapshots, macro series), `tests/` (`unit`, `api`, `golden`, `property`, `fixtures`) |
+| `strategies/` | The user's Python strategies, one file each (`SPEC` + `signals(bars, params, ind)`), in git; contract in [`strategies/README.md`](../strategies/README.md) (ADR 0036) |
+| `frontend/` | React app (`src/`), Playwright E2E (`e2e/`, an axe accessibility scan among them, ADR 0063) |
+| `docs/` | Roadmap, plans, this file, `adr/`, learn pages (`indicators/`, served by `/api/learn`) |
+| `scripts/` | Setup, dev, test, lint, update, gen-api (`.ps1` + `.sh`); fixtures and macro snapshots; the intraday collector and its scheduler; Alpaca keys, probe and recordings (the user's machine only); `check_native.py` (Smart App Control), `check_universe.py` |
+| `.github/workflows/ci.yml` | Quality gates on ubuntu and windows (setup + all gates, PowerShell script checks, production build, indicator scoreboard artifact); E2E on ubuntu (Playwright, Chromium) |
 
 ### Backend modules (`backend/app/`)
 
 | Module | Responsibility |
 |---|---|
-| `main.py` | App factory `create_app(settings)`, CORS, error handlers, router registration |
-| `config.py` | `Settings` (pydantic-settings) from env / `.env` |
-| `api/` | Thin routers: parse/validate, call services, map to response models. No business logic |
-| `models/` | `BarFrame` (column arrays) and `Interval` (`bars.py`), `SymbolInfo` (`symbols.py`), pydantic documents for drawings, layouts and watchlists |
-| `data/providers/` | `DataProvider` protocol + implementations (`yahoo.py`, `tiingo.py`, `alpaca.py` (SIP intraday bars, data only, ADR 0042), `fixtures.py`, and `synthetic.py`, which `BarService` asks directly for `SYN:` symbols, uncached, ADR 0031); `alpaca_stream.py` is the protocol of Alpaca's IEX trade stream (ADR 0060) |
-| `data/live.py`, `api/live.py` | Live prices (ADR 0060): `LiveFeed` holds the one IEX websocket (30 symbols, reconnects) and reads the 5 s snapshot for the rest; it keeps each symbol's last price-setting trade and the minutes of the last 20, which `BarService` lays over the provisional tail; `api/live.py` streams them to the page as server-sent events. Nothing is stored |
-| `data/corporate_actions.py` | Corporate actions (ADR 0061): Alpaca's `/v1/corporate-actions` read (a dividend divided by Alpaca's later splits; a merger the symbol made is not its action) and compared with Yahoo's dividends and splits (`actions=True`), once a day per symbol; a disagreement is shown, never corrected |
-| `data/synthetic.py`, `data/synthetic_returns.py`, `data/synthetic_shuffle.py`, `models/synthetic.py`, `storage/synthetic.py`, `api/synthetic.py` | Synthetic symbols (ADR 0031 to 0034): definitions in `app.db` (a union by `kind`: a lab scenario, a dwelling price index, a parametric symbol's statistics, or a shuffled copy of a market symbol), attached to the `Universe` (`with_extra`) so every `resolve` sees them; hourly bars aggregating to each kind's daily bars; a dwelling symbol reads its index from `MacroService`; `synthetic_returns.py` draws a parametric symbol's daily returns (five families, AR(1), GARCH(1,1), compensated jumps, exact mode) and its preview; `synthetic_shuffle.py` permutes a market symbol's blocks of daily bars (its source read through `BarService`) and measures both paths' sequences |
-| `data/cache/` | `BarCache` (SQLite), coverage bookkeeping (what was requested, when, from which provider) |
-| `data/` (`bar_service.py`, `resample.py`, `sessions.py`, `validate.py`, `adjust.py`, `ratelimit.py`, `universe.py`) | Orchestration: cache → provider → validate; per request: truncate(`until`) → adjust → resample (session-anchored for intraday, `sessions.py`) → transform → window(`before`, `limit`) |
-| `indicators/` | One file per indicator (pure function) + `registry.py` (spec dataclasses, param validation) + `catalog.py` (the 35 registered specs) + `ma.py` (`MA_TYPES` dispatcher) + `core.py` (sources, filters and rolling primitives) |
-| `analysis/` | Filter response (`response.py`, L1), Heikin Ashi (`transforms.py`), gaps (`gaps.py`, R5); the learn lab: synthetic scenarios (`synthetic.py`), rule conditions (`conditions.py`) and event studies (`events.py`); the Phase-3 engines: OHLC forecast (`forecast.py`, ADR 0010), volatility (`volatility.py`, ADR 0011), trade plan (`trade_plan.py`, ADR 0012), VaR/ES (`risk.py`, ADR 0013), market regime (`regime.py`, ADR 0014). Pivots and previous-period levels are registry indicators (`indicators/pivots.py`, `prev_hlc.py`); an indicator's `display_shift` draws its outputs left of their (causal) bar |
-| `storage/` | SQLite repositories for watchlists, layouts, drawings (`app.db`), schema migrations |
+| `main.py` | App factory `create_app(settings)`: CORS, two middlewares (the local-only Host/Origin check and the JSON number range, §10), problem+json handlers, the services on `app.state`, the 36 routers under `/api`, and a lifespan that stops the background jobs and closes `app.db` and the Claude client on shutdown (ADR 0056) |
+| `config.py` | `Settings` (pydantic-settings) from env / repo-root `.env`: `OFFLINE`, `CHARTLAB_DATA_DIR`, `CHARTLAB_CORS_ORIGINS`, `CHARTLAB_ALLOWED_HOSTS`, `DATA_PROVIDERS` (default `yahoo,tiingo`), the Tiingo, Alpaca and Anthropic keys (`SecretStr`), the universe, fixtures, learn and strategies paths, `refresh_ttl_s`, `macro_ttl_s` |
+| `errors.py` | `ChartLabError` (status + `code`) and the RFC 9457 handlers (§9) |
+| `openapi_export.py` | Writes the OpenAPI schema to `frontend/src/api/openapi.json` (ADR 0008) |
+| `api/` | Thin routers: parse/validate, call services, map to response models (§4). `deps.py` gives routers the services and holds the limits `LARGEST` (1e15) and `MEMORY` (2 GB); `trials.py` records the trials of each set of rules (ADR 0047), not a router |
+| `models/` | `BarFrame` (column arrays), `Interval` and the base intervals (`bars.py`), `SymbolInfo` (`symbols.py`), pydantic documents for drawings, layouts, watchlists and synthetic definitions |
+| `data/providers/` | `DataProvider` protocol (`base.py`) and `yahoo.py` (the only module importing yfinance), `tiingo.py`, `alpaca.py` (SIP intraday bars, trades, quotes and corporate actions over plain HTTP, data only; ADR 0040, 0042), `fixtures.py`, `synthetic.py` (asked directly by `BarService` for `SYN:` symbols, uncached, ADR 0031); `alpaca_stream.py` is the protocol of Alpaca's IEX trade stream (ADR 0060) |
+| `data/` orchestration (`bar_service.py`, `resample.py`, `sessions.py`, `trading_calendar.py`, `validate.py`, `adjust.py`, `ratelimit.py`, `universe.py`) | cache → provider → validate; per request: truncate(`until`) → adjust → resample (session-anchored for intraday) → transform → window(`before`, `limit`). Extended hours as separate series (ADR 0045); exchange calendars (NYSE via `exchange_calendars`, Tel Aviv by weekdays) |
+| `data/seconds.py`, `data/trade_rules.py` | Bars to the second built from SIP trades with the trade-condition rules learned from Alpaca's own 1m bars (ADR 0052) |
+| `data/quotes.py`, `data/spread_service.py`, `data/spread_profile.py`, `data/quote_rules.py`, `data/cache/spread_cache.py` | The bid-ask spread from SIP quotes: per-second sums for the spread pane, and the spread by time of day sampled by a background worker (ADR 0055); `backtest/measured.py` charges it to fills (ADR 0061) |
+| `data/live.py` | `LiveFeed` (ADR 0060): one IEX websocket (30 symbols trade by trade, the rest from a 5 s snapshot), each symbol's last price-setting trade and the bars of the newest minutes, which `BarService` lays over the provisional tail. Nothing is stored |
+| `data/corporate_actions.py` | Alpaca's corporate actions compared with Yahoo's dividends and splits, once a day per symbol; a disagreement is shown, never corrected (ADR 0061) |
+| `data/scoreboard.py` | Alpaca's bars against Yahoo's on the bars both have (ADR 0042, 0045) |
+| `data/collect.py` | `python -m app.data.collect`: refreshes 1m, 5m and 1h of every watchlist symbol (the scheduled collector); `--backfill` extends Alpaca series back toward 2016 (ADR 0017, 0042) |
+| `data/synthetic.py`, `data/synthetic_returns.py`, `data/synthetic_shuffle.py`, `storage/synthetic.py` | Synthetic symbols (ADR 0031 to 0034): definitions in `app.db` (a lab scenario, a dwelling price index, a parametric symbol, a shuffled copy of a market symbol), attached to the `Universe` (`with_extra`) so every `resolve` sees them; hourly bars that aggregate to each kind's daily bars |
+| `data/cache/` | `BarCache` (SQLite `bars.db`) and its coverage bookkeeping (ADR 0005); `SpreadCache` in the same file |
+| `indicators/` | One file per indicator (pure function) + `registry.py` (spec dataclasses, param validation) + `catalog.py` (the 39 registered specs) + `ma.py` (`MA_TYPES` dispatcher) + `core.py` (sources, filters and rolling primitives) |
+| `analysis/` | Filter response (`response.py`), Heikin Ashi (`transforms.py`), gaps (`gaps.py`); the learn lab: synthetic scenarios (`synthetic.py`), rule conditions (`conditions.py`), event studies (`events.py`); the Phase 3 engines: OHLC forecast (`forecast.py`, ADR 0010), volatility (`volatility.py`, ADR 0011), trade plan (`trade_plan.py`, ADR 0012), VaR/ES (`risk.py`, ADR 0013), market regime (`regime.py`, ADR 0014) |
+| `macro/` | Bank of Israel series (USD/ILS, CPI, dwelling prices, rates): `boi.py` (the only module talking to the BoI SDMX API), `fixtures.py` (offline), `series.py`, `service.py` (`MacroService` + `MacroCache` in `bars.db`); ADR 0018 |
+| `planner/` | The Home-vs-Market planner (Phase H) and withdrawals (Phase J), pure arithmetic on arrays: deposits, fills inside a bar (`fills.py`, precomputed `fill_table.npz`), the market account, inflation, mortgage tracks, the apartment, two-option scenarios, rolling-history study, simulated worlds (`paths.py`), risk metrics, explanation, tax presets, withdrawals and their many-realization study, XIRR; `data.py`/`home_data.py`/`scenario_data.py` load the inputs (ADR 0019 to 0030, 0035) |
+| `backtest/` | Phase 4: trader profiles (`profiles.py`), the strategy model (`strategy.py`, rules or a Python file loaded by `python_loader.py` from `strategies/`), causal signals with context intervals (`signals.py`; ADR 0036, 0038), the engine (`engine.py`, `runs.py`, `metrics.py`, ADR 0037), sizing and costs (`sizing.py`, `market.py`, `measured.py`; ADR 0046, 0061), honest evaluation (`evaluation.py`, ADR 0047), research in depth (`research.py`, ADR 0041), the ideas' hold-out (`holdout.py`, ADR 0043), the watchlist portfolio (`portfolio.py`, ADR 0048), the leaderboard's families and walk (`families.py`, `leaderboard.py`; ADR 0050, 0051), built-in examples |
+| `assistant/` | Claude (Anthropic SDK, only when `ANTHROPIC_API_KEY` is set): the system prompt (`prompt.py`), a described strategy turned into rules (`translate.py`, ADR 0039), ideas toward a goal on in-sample results only (`ideas.py`, ADR 0043), strategy families for a leaderboard (`families.py`, ADR 0051); `claude.py` holds the call, its errors, one repair round and the cost estimate |
+| `storage/` | SQLite `app.db`: `DocumentStore` (named JSON documents, one table per kind, optimistic revisions, `migrate()` per schema version), `DrawingsRepository`, `SyntheticSymbols` (§8 lists the stores) |
 
 ### Frontend modules (`frontend/src/`)
 
 | Module | Responsibility |
 |---|---|
-| `api/` | Fetch client, generated TS types from the backend OpenAPI schema (`openapi-typescript`), query hooks |
-| `chart/` | `ChartEngine` (create/destroy chart, panes, series, scale modes, crosshair and pointer events, time conversion, compare lines, watermark, zoom box), `theme.ts` (canvas colours from the CSS tokens); primitives and helpers: `drawingLayer`, `gapLayer`, `replayLayer`, `forecastLayer`, `backgroundLayer`, `bandFill`, `timeZone`, `visibleRange`, `seriesData`, `chartTypes`, `rafLatest`. The canvas is transparent over a DOM `ChartBackdrop` (ADR 0015) |
+| `main.tsx`, `App.tsx` | Entry and shell: top toolbar, drawing toolbar, chart area, right sidebar, bottom bar, the backtest results panel under the chart when open (ADR 0044), and the planner, lazy-loaded over the chart, which stays mounted (ADR 0062) |
+| `api/` | `client.ts` (fetch + problem+json → `ApiError`), the generated `openapi.json` and `schema.ts` (ADR 0008), and one module per API area with its TanStack Query hooks; `live.ts` reads the `/api/live` event stream |
+| `chart/` | `ChartEngine` (create/destroy chart, panes, series, scale modes, crosshair and pointer events, time conversion, compare lines, watermark, zoom box), `theme.ts` (canvas colours from the CSS tokens); primitives and helpers: `drawingLayer`, `gapLayer`, `replayLayer`, `forecastLayer`, `tradeLayer` (a backtest's trades), `signalMarkers`, `backgroundLayer`, `bandFill`, `timeZone`, `visibleRange`, `seriesData`, `chartTypes`, `rafLatest`. The canvas is transparent over a DOM `ChartBackdrop` (ADR 0015) |
 | (indicators) | No folder of its own: `components/IndicatorsDialog`, `IndicatorLegend`, `IndicatorSettingsPanel` (generated from the registry `params` schema), `useChartIndicators`, `indicatorActions`; `api/indicators.ts`; `store/indicatorStore.ts` |
-| `drawings/` | Pure TS, unit-tested: `anchors`, `fib`, `geometry`, `manager` (`DrawingManager`: tools, eraser, zoom box), `measure`, `returnStats`, `patterns` (XABCD/ABCD ratios), `iconPaths` (Lucide paths), `render`, `shapes` (hit-testing), `snap`, `types`. Tool definitions live in `components/drawingTools.ts`; properties UI = `DrawingFloatToolbar`, `DrawingSettingsPanel`, `FibLevelsTable` |
-| `components/` | Shell: `TopToolbar`, `DrawingToolbar`, `RightSidebar` (Watchlist, Object tree, Data window, Gaps, Statistics, Forecast, Volatility, Trade plan, Risk, Regime tabs), `BottomBar`, `SymbolSearchDialog` (also Compare and watchlist add), `CommandPalette`, `ReplayBar` + `DatePicker`, `LayoutMenu`, `SettingsDialog` (Chart and Appearance), `ChartBackdrop` + `AnimatedBackdrop`, other dialogs; `LearnDrawer` (lazy-loaded: `LearnPage` renders Markdown + KaTeX; `lab/` holds the live widgets: filter view, event studies, the forecast, volatility, risk and regime labs) |
-| `store/` | Zustand stores: `chartStore` (symbol, interval, chart type, scale, compare; persisted to localStorage), `chartDataStore` (what the chart shows, published for the side panels), `indicatorStore`, `drawingStore`, `historyStore` (undo/redo), `layoutStore` + `layoutSync`, `replayStore`, `settingsStore` (chart and appearance settings), `structureStore` (gaps, forecast), `forecastOriginStore`, `volatilityStore`, `themeStore` (presets), `panelWidthStore`, `backdropImageStore`, `uiStore`, `watchlistStore` |
-| `styles/` | CSS custom properties (design tokens), global reset; component styles are CSS Modules |
+| `drawings/` | Pure TS, unit-tested: `anchors`, `fib`, `geometry`, `manager` (`DrawingManager`: tools, eraser, zoom box), `measure`, `returnStats`, `patterns` (XABCD/ABCD ratios), `iconPaths`, `render`, `shapes` (hit-testing), `snap`, `types`. Tool definitions live in `components/drawingTools.ts`; properties UI = `DrawingFloatToolbar`, `DrawingSettingsPanel`, `FibLevelsTable` (ADR 0004, 0016) |
+| `components/` | Shell: `TopToolbar`, `DrawingToolbar`, `ChartArea`/`ChartView`, `BottomBar`, `ReplayBar` (with `PracticeControls`, ADR 0049), `SymbolSearchDialog`, `SyntheticSymbolDialog`, `CommandPalette`, `LayoutMenu`, `SettingsDialog`, `ChartBackdrop`. `RightSidebar` tabs: Watchlist (the symbol card, the list or its heatmap; live prices through `useLivePrices`, state in the bottom bar's `LiveBadge`), Object tree, Data window, Gaps, Statistics, Forecast, Volatility, Trade plan, Risk, Regime, Strategy (lazy) and Data quality (series, Yahoo scoreboard, corporate actions, spread by time of day; ADR 0045). The Strategy tab: editor, Claude assistant, signals, backtest (with research), Evaluate, watchlist run and screener, the Research area with ideas, the leaderboard, saved research. `BacktestPanel` shows the results under the chart. `LearnDrawer` (lazy: `LearnPage` renders Markdown + KaTeX, ADR 0009; `lab/` holds the live widgets) |
+| `planner/` | `PlannerPage` and its tabs Market, Home, Compare and Withdraw (forms, results, charts, CSV export, saved scenarios through `/api/planner/scenarios`; ADR 0024) |
+| `store/` | Zustand stores: `chartStore` (symbol, interval, chart type, scale, compare; persisted to localStorage), `chartDataStore` (what the chart shows, for the side panels), `indicatorStore`, `drawingStore`, `historyStore` (undo/redo), `layoutStore` + `layoutSync`, `replayStore`, `practiceStore`, `strategyStore` (the Strategy tab's strategy and results), `settingsStore`, `structureStore`, `forecastOriginStore`, `volatilityStore`, `themeStore`, `panelWidthStore`, `backdropImageStore`, `uiStore` (view, sidebar tab, dialogs), `watchlistStore`, `plannerStore` + `plannerHomeStore` (the planner's forms, persisted) |
+| `styles/` | CSS custom properties (design tokens, `tokens.css`), global reset; component styles are CSS Modules (ADR 0007) |
+| `test/` | Test setup, `render` helper, a fake `ChartEngine` and `EventSource`, sample response bodies |
 
 ## 3. Data flow
 
@@ -107,7 +153,7 @@ sequenceDiagram
   participant B as GET /api/bars
   participant S as BarService
   participant C as BarCache (SQLite)
-  participant P as Provider (yfinance)
+  participant P as Provider (Yahoo, Alpaca, ...)
   UI->>Q: useBarHistory(AAPL, 1D, adjusted, transform)
   Q->>B: /api/bars?symbol=AAPL&interval=1D&limit=5000
   B->>S: get_bars(...)
@@ -123,9 +169,12 @@ sequenceDiagram
   S->>C: read history
   S->>S: truncate(until) → adjust (if adjusted) → resample (1W/1M; 4h session-anchored) → transform (Heikin Ashi) → window(before, limit)
   S-->>B: BarsResult
-  B-->>Q: {symbol, interval, adjusted, transform, timezone, bars:[...], has_more_before, source, stale, warnings}
+  B-->>Q: {symbol, interval, adjusted, transform, timezone, bars:[...], has_more_before, source, stale, warnings, ...}
   Q-->>UI: bars → ChartEngine.setBars()
 ```
+
+Intraday series of US stocks and ETFs come from Alpaca when it is configured; the provisional tail and the live bars
+are described in §8.
 
 The bars are not kept in a store: `ChartArea` passes them through `ChartView` to `ChartEngine` and publishes what the chart shows
 (`store/chartDataStore.ts`) only for the side panels (Data Window, Gaps).
@@ -181,60 +230,95 @@ The frontend holds a single `replay.cursor` (bar time, `store/replayStore.ts`). 
 already loaded, shows `bars[0..cursor]` and cuts the indicator and gap results (computed over all loaded bars) at the
 cursor; no request carries `until` per step. This is exact because every indicator is free of lookahead
 (`tests/golden/test_replay_no_lookahead.py`; details in §5.4). The backend `until` parameter, which truncates
-**before** any computation, remains for API clients and the backtester (P4).
+**before** any computation, remains for API clients and the backtester. A backtest follows a replay of its own symbol
+and interval through `cursor` (`/api/backtest`), and practice by hand runs the user's orders through the same engine
+up to the cursor (`/api/practice/run`); ADR 0049.
 
-## 4. API contract (v1, JSON, prefix `/api`)
+### 3.4 Strategies and backtests
 
-General: JSON only; snake_case fields; times as described in §6; errors as RFC 9457 `application/problem+json`;
-OpenAPI at `/api/openapi.json`, docs at `/api/docs`. The same schema is committed as `frontend/src/api/openapi.json` and
-turned into `frontend/src/api/schema.ts` (`scripts/gen-api.ps1`); tests fail when either file is stale (ADR 0008).
+- **A strategy** (ADR 0036) belongs to one of four trader profiles (Day, Swing, Position, Long-term: decision
+  interval, context intervals, trade-cap period, overnight holding). It is either rules (indicators plus condition
+  groups, stored in `DocumentStore("strategies")`) or a Python file in `strategies/` (`SPEC` + `signals(bars, params,
+  ind)`, re-imported when it changes). Both reach indicators through the same registry; `ind(...)` with a context
+  interval delivers a value only once its bar has closed (`backtest/signals.py`).
+- **Signals** (`POST /api/strategies/signals`) are computed on the whole history up to `until` (at most 250,000 bars,
+  ADR 0053) and shown as chart markers.
+- **A backtest** (`POST /api/backtest`, `backtest/runs.py` + `engine.py`): signals read at the close of bar t fill at
+  the open of t + 1 (same-bar fills only for calendar rules, ADR 0038), with sizing and the cost model (ADR 0046) and,
+  on intraday bars, the measured spread (ADR 0061). The answer has the strategy's metrics, buy-and-hold over the same
+  bars and the hindsight ceiling (ADR 0037).
+- **Every configuration run is a trial**, recorded per rules structure and symbol (`api/trials.py`), so the Deflated
+  Sharpe knows how many were tried (ADR 0047).
+- The same engine serves research in depth (ADR 0041), Claude's ideas on a 70/30 hold-out (ADR 0043), sweeps,
+  walk-forward and the luck check (ADR 0047), a strategy over the watchlist and the screener (ADR 0048), practice
+  (ADR 0049) and each profile's leaderboard, a background job that resumes (ADR 0050, 0051).
 
-| Method & path | Query / body | Response | Round |
-|---|---|---|---|
-| `GET /data-quality` | `symbol` | `{symbol, series:[{series, source, bars, first, last, covered_from, covered_to, fetched_at, stale, window_days, more_on_scroll}]}`: the cached series, from the cache only; `GET /data-quality/scoreboard?symbol&interval=1m\|5m\|1h` compares an Alpaca series with Yahoo's bars (ADR 0045); `GET /data-quality/actions?symbol` (204 without Alpaca or for a non-US symbol) `{symbol, start, end, rows:[{kind, alpaca_date, alpaca, yahoo_date, yahoo, status}], other:[{type, date, detail}], disagreements}`: Alpaca's dividends and splits against Yahoo's, once a day (ADR 0061) | A4a, A4b |
-| `GET /health` | — | `{status:"ok", version, offline, providers:[{id, enabled}]}` | R0 |
-| `GET /symbols` | `query?`, `group?` | `[{symbol, display, name, exchange, type: "index"\|"etf"\|"stock"\|"future"\|"forex"\|"synthetic", group, timezone, currency, has_volume, decimals, session_start}]` | R1 |
-| `GET /bars` | `symbol`, `interval` (`1s`\|`5s`\|`10s`\|`15s`\|`30s`\|`1m`\|`2m`\|`5m`\|`15m`\|`30m`\|`90m`\|`1h`\|`4h`\|`1D`\|`1W`\|`1M`), `start?`, `end?`, `limit?` (default 5000, from the end), `before?` (epoch seconds, exclusive: only bars starting earlier; paging cursor; an Alpaca series downloads older chunks to fill the page), `adjusted=true`, `transform=none`\|`heikin_ashi`, `until?`, `extended=false` (ADR 0045) | `{symbol, interval, adjusted, transform, timezone, bars:[{time, open, high, low, close, volume}], has_more_before, source, stale, warnings, history_start, provider_window_days, regular_hours, provisional_from}` (`history_start`: UTC seconds of the oldest bar that exists; `provider_window_days`: intraday only, the days the provider keeps; `regular_hours`: with `extended`, each session's `[open, close]` for the shading; `provisional_from`: the first bar drawn faded, ADR 0042); intraday `time` is UTC epoch seconds, daily+ `'YYYY-MM-DD'`; for intraday `start`/`end`/`until` select whole sessions | R1 (1h/4h R1b, `before`/`transform` R2b, minutes and depth 2026-11-26) |
-| `GET /spread` | `symbol`, `interval` (`1s`\|`5s`\|`10s`\|`15s`\|`30s`), `start`, `end` (UTC epoch seconds, inclusive, under an hour apart) | `{symbol, interval, bars:[{time, cents, bps}]}`: the time-weighted quoted spread of each bar inside a regular session, from the SIP quotes (Alpaca); the five-minute chunks not cached whole are downloaded first; cents at the chart's (split-adjusted) prices, bps of the mid; 422 `interval_unavailable` (minutes and longer, or no Alpaca), 422 `spread_range`, 503 `data_unavailable`; ADR 0055 | A2b |
-| `GET /spread/profile`, `POST /spread/profile` | `symbol` | `{symbol, span_s, recent_days, done, planned, running, queued, error, by_slot:[{slot, n, quoted_cents, quoted_bps, paid_cents, paid_bps}], by_year:[{year, …}]}`: the spread by time of day, medians of 10 s samples at 23 marks a session (every 5 minutes in the first and last half hour, every 30 minutes between) of the last 20 sessions (`by_slot`, `slot` = seconds from 09:30) and one session a quarter since 2016 (`by_year`); cents at each day's own prices, bps of the mid; POST queues the symbol first for the background worker and answers the same body; 422 `interval_unavailable` (no Alpaca); ADR 0055 | A2b |
-| `GET /live` | `symbols` (comma-separated, the most important first; at most 100) | `text/event-stream`, one stream a page: `status` `{state: connecting\|live\|error, detail, streamed, polled}` and `ticks` `[{symbol, time, price, regular}]` (each symbol's last price-setting IEX trade since the previous event, at most four times a second; `time` is the trade's own, UTC epoch seconds; `regular`: inside a regular session). US stocks and ETFs only; over all the open pages the first 30 symbols come trade by trade, the rest every 5 s. 204 without Alpaca or with `OFFLINE=1` (the browser does not retry); ADR 0060 | A3 |
-| `GET /quotes` | `symbols=AAPL,NVDA,...` | `[{symbol, time, last, change, change_pct, stale, error, spark, day_low, day_high, low_52w, high_52w}]` from the unadjusted daily bars (`spark` = last 20 closes; 52-week range = 365 days up to the last bar); per-symbol `error` instead of failing the request | R1a, U1b |
-| `GET /indicators` | — | Registry metadata list (schema §5) | R3 |
-| `POST /indicators/compute` | `{symbol, interval, id, params, start?, end?, until?, adjusted, transform}` (`start`/`end` = epoch seconds of bar starts, inclusive) | `{id, version, params (resolved), time:[t], outputs:{<name>:[value\|null]}, warmup, lookback, display_shift}` — column arrays aligned with `time`; `null` = warm-up/NaN. A `markers` output holds `+1` (up) / `-1` (down) / `null` for MA Cross, the pivot price / `null` for Pivots. `display_shift` = bars the chart draws the outputs to the left of their bar (Pivots: `right`). `warmup` = first valid bar of the output that starts **last** (a composite's faster outputs start earlier); `lookback` = `total_lookback` (incl. offset). Cross-parameter errors (e.g. KAMA `fast > slow`, HMA length 1) are 422 `invalid_params` | R3 |
-| `POST /indicators/response` | `{id, params}` | Filter view: `{id, version, params, outputs:[{name, label, linear, reason, step, ramp_lag (null for band-pass), impulse, dc_gain, lag, nrf, frequency:{period, magnitude_db, group_delay}, truncated}]}` measured by running the indicator on synthetic bars (`app/analysis/response.py`). Linearity is tested (superposition + volume independence); a non-linear output gets `step`/`ramp_lag` and a `reason`, its other fields `null`. Listed: outputs that follow the price (a fixed non-zero multiple of it on flat bars), and linear **band-pass** outputs (0 on flat bars: MACD, its signal and histogram, P2b), which have `lag` and `ramp_lag` null and a DC gain of 0 up to rounding; non-linear oscillators and volume lines (RSI, Stochastic, OBV, ...) return an empty list (R3c). POST (not the PLAN's GET) because `params` is a free-form object, as in `/indicators/compute` | L1 |
-| `GET /learn/{slug}` | — | `{slug, markdown}` from `docs/indicators/<slug>.md`; only slugs a registered indicator names, and the concept pages (`combinations`), are served (404 `learn_page_not_found` otherwise) | L1 |
-| `POST /learn/forecast` | `{source` (as `/learn/lab`)`, k, model}` | the auto-tuned `/forecast` response for a synthetic scenario or a symbol's last bars (the learn page's widget) | P3 F2 |
-| `POST /learn/volatility` | `{source` (as `/learn/lab`)`, estimator}` | the `/volatility` response (month squeeze, rank 10, 1.5×) for a synthetic scenario or a symbol's last bars (the learn page's widget) | P3 V1 |
-| `POST /learn/risk` | `{source` (as `/learn/lab`)`}` | the `/risk` response for a synthetic scenario or a symbol's last bars (the learn page's widget) | P3 R2 |
-| `POST /learn/regime` | `{source` (as `/learn/lab`)`}` | the `/regime` response for a synthetic scenario or a symbol's last bars (the learn page's widget) | P3 G1 |
-| `GET /learn` | — | `{pages:[{slug, title, kind:"indicator"\|"concept", category, indicator_id}]}`: every learn page that exists (the index, the palette); concept pages: combinations, gaps, bars-and-sessions, adjusted-prices, warm-up, lookahead-and-replay, lag-and-noise, guided-exercises, glossary | P2a, P2d |
-| `POST /learn/lab` | `{source, indicators:[{id, params}] (≤ 4), conditions:[{left, op, right}] (≤ 3, AND), horizon}`; `source` = `{kind:"synthetic", scenario, seed, bars, interval}` (`random_walk`\|`uptrend`\|`range`\|`reversal`\|`shock`\|`volatility_regime`\|`accumulation`, 100–2000 bars, `interval` `1D`\|`1h`: seven hourly bars per session with sessions set, `app/analysis/synthetic.py`) or `{kind:"symbol", symbol, bars, interval}` (the last `bars` adjusted bars); an operand is `{indicator: <index>, output, ago?}`, `{price, ago?}` or `{value}` (`ago` = the series that many bars earlier); `op` `lt`\|`gt`\|`crosses_above`\|`crosses_below`; `horizon` 1–60 bars | `{time` (`'YYYY-MM-DD'`, or UTC epoch seconds on `1h`)`, open, high, low, close, volume, indicators:[{id, params, outputs, display_shift}], study}`; `study` (null without conditions) = event study of the forward `horizon`-bar log return after each episode vs every bar: `{horizon, events, baseline` (`{n, mean, median, std, hit_rate}`), `edge, se, t_stat, ci95, histogram:{edges, events, baseline}, event_index}`; at most one event per `horizon + 1` bars (a signal within `horizon` bars of a counted one is skipped). 422 `invalid_lab_request` for a bad index/output | P2a |
-| `GET /analysis/gaps` | `symbol`, `interval=1D`, `min_pct=1` (0–50), `partial=false`, `adjusted=true`, `until?` | `{symbol, interval, gaps:[{time, filled_time\|null, direction, kind:"full"\|"partial", top, bottom, size_pct, fill_price\|null}]}` over the interval's whole history, by time; times in the bars' format | R5 |
-| `GET /forecast` | `symbol`, `interval=1D`, `k=5` (1–20), `model=c`\|`a`, `auto=true`; manual: `window` (0 = all, else ≥ 60), `ridge`, `lags` (1–10); `adjusted=true`, `until?`, `origin?` (bar open, epoch seconds: forecast from that bar, the replay origin) | `{symbol, interval, model, auto, params:{window, ridge, lags}, last_time, last_close, levels, horizons:[{h, open, high, low, close (price quantiles at levels), close_percentiles (1..99 %), p_up, expected_range}], validation:[{model:"naive"\|"a"\|"c", h, n, pinball, coverage:[50, 80, 95 %], r2, hit_rate, pit (10 equal bins)}], coefficients:[{feature, value}], tuning:[{params, pinball}]}`; ADR 0010; 422 `not_enough_history` | P3 F1 |
-| `GET /volatility` | `symbol`, `interval=1D`, `estimator=yang_zhang`\|`close`\|`parkinson`\|`garman_klass`\|`rogers_satchell`, `horizon=month`\|`week`\|`quarter` (of the squeeze, shares and scores), `threshold=10` (1–50), `factor=1.5` (1.05–5), `adjusted=true`, `until?`, `origin?` | `{symbol, interval, estimator, last_time, bars_per_year, levels, horizons:[{label, bars, current, ci, percentiles, rank, forecast:{low, median, high, coverage, qlike, qlike_naive}\|null}], main, squeeze:{horizon, bars, threshold, factor, rank, active, events, independent, p, ci, base_rate, move_events, move_all}\|null, overnight:{window, history}, downside:{window, history}, scores:[{estimator, label, n, qlike, bias}], realized}` (per-bar volatilities); ADR 0011; 422 `not_enough_history` | P3 V1 |
-| `GET /trade-plan` | `symbol`, `interval=1D`, `adjusted=true`, `time` (the entry anchor, epoch seconds), `entry`, `target`, `stop` (> 0; the entry between them; long when the target is above), `h` (1–250 bars), `cursor?` (replay: no bar after this open, epoch seconds) | `{symbol, interval, side, h, origin_time, origin_close, sigma, summary:{paths, p_fill, p_target, p_stop, p_neither, p_target_bounds, bars, ev_r, ev_return, loss_r, kelly}\|null, multiples, heat (EV in R, rows = stop, columns = target distance in σ√h), reference, calibration:{n, forecast, observed, count, brier, brier_base}\|null, actual, actual_r}`; ADR 0012; 422 `invalid_plan`, `not_enough_history` | P3 T1 |
-| `GET /risk` | `symbol`, `interval=1D`, `adjusted=true`, `origin?` (replay: at this bar) | `{symbol, interval, last_time, last_close, sigma, estimates:[{horizon:"bar"\|"week"\|"month", bars, method:"normal"\|"cornish_fisher"\|"fhs"\|"evt", level (0.9/0.95/0.99), tail:"long"\|"short", var, es (fractions of the price)}], tails:[{tail, threshold, xi, beta, exceedances}], backtests:[{method, level, tail, n, breaches, expected, kupiec, christoffersen, z2, z2_p}]}`; ADR 0013; 422 `not_enough_history` | P3 R2 |
-| `GET /regime` | `symbol`, `interval=1D`, `adjusted=true`, `origin?` (replay: at this bar) | `{symbol, interval, last_time, window, ratios:[{q, vr, z}], cd, p_bootstrap, p_asymptotic, hurst_window, hurst_null:[5 %, 95 %], hurst_history, spectrum_window/spectrum_history:{qs, h, width}\|null, label:"trend"\|"random"\|"reversion", high_volatility, cells:[{regime, high_volatility, share}], forward, rules:[{rule, family, regime, n, mean, edge, t, hit_rate}]}`; ADR 0014; 422 `not_enough_history` | P3 G1 |
-| `GET /drawings/{symbol}` / `PUT` | PUT body `{revision, drawings}` (`DrawingsUpdate`, at most 500 drawings, unique ids) | drawings document (§5.2) with `revision`; GET returns revision 0 and no drawings when none was saved | R4 |
-| `GET /layouts` · `GET/PUT/DELETE /layouts/{name}` | PUT body `{revision, symbol, interval, chart_type, ...}` (layout fields, §5.3; revision 0 = create); DELETE `?revision=` | `GET /layouts` → `{layouts:[{name, revision, updated_at, symbol, interval}]}` (newest first); GET/PUT → layout document; DELETE → 204 | R6 |
-| `GET /macro/series` · `GET /macro/series/{id}` | `start?`, `end?` (inclusive dates) | list → `[{id, name, unit, frequency:"daily"\|"monthly", source_series}]`; one → the same plus `{source:"boi"\|"fixtures", stale, warnings, points:[{date, value}]}` (a monthly value is dated the 1st); 404 `series_not_found`, 503 `data_unavailable`; ADR 0018 | H0 |
-| `POST /planner/assets` | `{assets:[{symbol, currency?}]}` (any Yahoo ticker, at most 60) | `[{symbol, currency, first, last, bars, has_dividends, sell_date, sell_price, sell_fx, error}]`: the depth of each ticker's daily history (a row with `error` for one that fails) | H1 |
-| `POST /planner/market` | `{assets:[{symbol, weight, currency, dividend_yield_pct}], use_fx, deposits:[{date, amount, time?}], recurring:[{start, amount, every_months, count, indexed, time?}], end, fees:{deposit_pct, buy_pct, sell_pct, management_pct, monthly_fee}, taxes:{gains_pct, dividend_pct, base:"nominal"\|"real"\|"currency"}, fill:{mode:"close"\|"open"\|"mid"\|"linear"\|"piecewise"\|"piecewise_random"\|"estimated", granularity:"coarse"\|"medium"\|"fine", seed?}, inflation:{mode:"assumed"\|"historical", mean_pct, sd_pct, persistence, seed?}, timezone}` (percentages in %, money in shekels) | `{assets, earliest_start, fx_market_from, summary:{deposited, value, proceeds, gross_gain, taxable_gain, tax, net_value, net_gain, deposit_fees, commissions, account_fees, dividend_tax, xirr_gross, xirr_net, net_value_real, xirr_net_real, inflation_yearly}, deposits:[{date, amount, value, proceeds, gross_gain, tax, net_gain, lots:[{symbol, date, price, fx, units, cost, value}]}], path:[{date, value, deposited}], warnings}`; ADR 0019; 422 `invalid_plan`, 503 `data_unavailable` | H1 |
-| `GET /planner/tax-presets` | — | `{as_of, source, purchase:[{id, name, note, brackets:[{up_to, rate_pct}]}], betterment:[{id, name, note, spec:{rate_pct, single_home, ceiling, linear, brackets}}]}`: the built-in tax tables (defaults, not tax advice) | H2 |
-| `POST /planner/home` | `{start, end, price, equity, tracks:[{share, months, kind:"fixed"\|"prime"\|"variable", rate_pct, linked, reset_years, repayment:"spitzer"\|"equal_principal"\|"grace"\|"balloon", grace_months, grace_full}] (at most 3), rates:{mode:"assumed"\|"historical", base_pct, shock_pct, shock_after_months}, purchase:{tax_brackets, lawyer_pct, broker_pct, renovation}, owner:{maintenance_pct, insurance}, rent:{mode:"none"\|"live"\|"rent_out", monthly, growth:"cpi"\|"value"\|"fixed", growth_pct, vacancy_pct, tax_pct}, value:{mode:"assumed"\|"historical", series, mean_pct, sd_pct, seed?, own_sd_pct=0 (its own volatility on top of an index, in a simulation)}, sale:{costs_pct, early_repayment_pct, betterment}, inflation}` | `{summary:{months, loan, equity, purchase_tax, purchase_costs, first_payment, highest_payment, paid, interest, linkage, owner_costs, rent, value, balance, selling_costs, early_repayment_fee, betterment_tax, net_worth, net_worth_real, xirr, xirr_real}, tracks:[{amount, months, first_rate, first_payment, highest_payment, total_interest, total_linkage}], schedule:[{date, payment, interest, principal, linkage, balance, rate}] (the whole term), path:[{date, value, balance, net_worth, payment, costs, rent}] (until the sale), stress:[{rise, highest_payment (over the whole term), paid (until the sale)}] (the Bank of Israel rate 1, 2 and 3 points higher from the second month on; empty with fixed tracks only), warnings}`; ADR 0020 and 0025; 422 `invalid_plan`, 503 `data_unavailable` | H2 |
-| `POST /planner/run` | `{x, y, end, inflation, forced_discount_pct=10}`; an option is `{home?, sold_on?, market?}`: `home` is the body of `/planner/home` without `end` and `inflation`, `sold_on` its own sale (the last whole month from its purchase up to it; null: by `end`; the comparison ends on the last sale, an earlier one's net worth held in the option's mix, K4 ADR 0035), `market` the body of `/planner/market` without `end`, `inflation` and `timezone` (its deposits optional); an empty option mirrors the other | `{start, end, months, spent, x, y, difference, difference_real, breakeven:{appreciation, market_return, mortgage_shift, rent_scale}, average:{x, y, points:[{months, date, x, y, x_forced, y_forced}]}, decomposition:{appreciation, rent, leverage, costs, total}?, sensitivity:[{input, step, down, up}], lead:{leader, since_months, x_share, step_months}, liquidity:{discount, x, y (each {cash, apartment, forced, wealth_forced})}, correlation:{value, years, low, high}?, paths:{x, y (each [{date, worth}]: net worth on the way, before exit costs and tax)}, warnings}`; an option out is `{wealth, wealth_real, xirr, xirr_real, own, topped_up, home:{value, balance, betterment_tax, net_worth}?, account:{deposited, value, tax, net_value}?}`; ADR 0021 and 0023; 422 `invalid_plan`, 503 `data_unavailable` | H3a, H3c |
-| `POST /planner/study` | the body of `/planner/run` plus `{first_start?, last_start?, step_months=1, follow_rates=true, horizons_years=[5,10,15,20,25,30]}` | `{months, summary:{windows, first, last, effective, p_win, median_difference, median_difference_real, x_xirr, y_xirr, x_xirr_real, y_xirr_real}, before, after, windows:[{start, x_wealth, y_wealth, x_xirr, y_xirr}], win_map:{horizons_years, rows:[{start, cells:[{x_xirr, y_xirr, difference}\|null]}]}, warnings}`: the scenario started on every month history can run it; ADR 0021 | H3a |
-| `POST /planner/simulate` | the body of `/planner/run` plus `{method:"bootstrap"\|"monte_carlo", runs=1000, seed=1, block_months=12, market_mean_pct?, market_sd_pct?, correlation=0, follow_rates=true, income?, stress_share_pct=40, risk_aversion=2}` | `{method, runs, months, market:{mean, sd, estimated}?, history:{first, last, months, effective}?, p_win, median_difference, median_difference_real, dominance, x, y, split:[{weight, p50, p5, cvar5}], samples:{x_wealth, y_wealth, x_wealth_real, y_wealth_real, x_xirr, y_xirr, x_xirr_real, y_xirr_real}, warnings}`; an option's risk is `{wealth, wealth_real, xirr, xirr_real (each {p5, p25, p50, p75, p95, mean, cvar5}), shortfall, regret_mean, regret_p95, certainty_equivalent, ruin, negative_equity, stress, stress_median, under_water, drawdown_median, drawdown_p95, sharpe, sortino}`; ADR 0022 | H3b |
-| `GET /planner/scenarios` · `GET/PUT/DELETE /planner/scenarios/{name}` | PUT body `{revision, state}` (revision 0 = create; `state` is the planner page's own document, at most 256 kB, kept as it is); DELETE `?revision=` | `GET /planner/scenarios` → `{scenarios:[{name, revision, updated_at}]}` (newest first); GET/PUT → `{name, revision, updated_at, state}`; DELETE → 204; 404 `scenario_not_found`, 409 on a stale revision; ADR 0024 | H4 |
-| `POST /planner/withdraw` | `{start, months (1 to 1200), capital, cost_share_pct=50, rule:{kind:"fixed"\|"percent", amount (net a month, first-day shekels), indexed=true, percent (of the account, sold a year)}, returns:{mode:"mix"\|"assumed", yearly_pct}, market (the mix, fees and taxes of `/planner/market`; no deposits; `assets` may be empty under an assumed return), inflation, home? (an apartment owned on the first day: value, growth, use, rent, costs, one mortgage track, role, betterment, cost and bought), plan? (the body of `/planner/market` whose `end` is `start`: its deposits are the account's lots, sold first in first out; the capital, the cost share and `market` are then not read)}` | `{start, end, months, summary, floor?, ceiling? (null from a plan's lots), accumulated? ({deposited, value, cost_share, first, deposits}), reversed? (each {cost_share, taken, taken_real, tax, fees, commissions, balance, balance_real, liquidation, depleted_month?, depleted_on?, months_paid, short_months, first_short_month?, first_short_on?, lowest_net_real, liquidation_real, home_worth, home_cash, invested, home_sold_month?, home_sold_on?, home_sale?}), rows:[{month, date, prices, due, sold, commission, tax, fee, net, net_real, balance, balance_floor, balance_ceiling, net_floor, net_ceiling, home, home_cash, invested}] (one per month date, the start included), warnings}`: the plan at its cost share and at the two tax bounds (0 and 1); ADR 0026, ADR 0027; 422 `invalid_plan` (a mix without an asset, an end after 2200, a sell commission of 100 %, a mortgage above the value, a cost without its purchase day among them), 503 `data_unavailable` | J0, J1, J4 |
-| `POST /planner/withdraw/study`, `POST /planner/withdraw/simulate` | the body of `/planner/withdraw` and `sustain_pct=95`; simulate: `method:"bootstrap"\|"monte_carlo", runs=1000 (10 to 5000), seed, block_months=12, market_mean_pct?, market_sd_pct?` | `{method, months, count, start_worth, realizations:[{start?, left, left_real, taken_real, tax, depleted_month?, lowest_net_real, drawdown, home_sold_month?}], bounds:[{cost_share, lasts, left_real, taken_real, lowest_net_real}] (0, as entered, 1), survival:[{month, share, floor, ceiling}], income:[{year, p5, p25, p50, p75, p95}], sustainable?:{amount, target_pct}, evidence:{independent?, history_months?}, market?:{mean_pct, sd_pct, estimated}, before?, after?, warnings}`: one plan over every start of history, or over simulated worlds; ADR 0028; 422 `invalid_plan` (windows or a bootstrap on an assumed return, no start that fits), 503 `data_unavailable` | J2 |
-| `GET /synthetic` · `GET/PUT/DELETE /synthetic/{symbol}` · `GET /synthetic/{symbol}/references` | PUT body `{revision, definition}`: `{kind:"scenario", name, full_name, scenario, seed, first_date (from 1970-01-01), first_price, bars (100–10,000), currency:"USD"\|"ILS"}` or `{kind:"dwelling", name, full_name, series:"dwelling"\|"dwelling_<district>", seed, noise_pct (0–5), causal, lag_months (0–12), first_price}` or `{kind:"parametric", name, full_name, seed, first_date, first_price, bars, currency, mean_pct (−50–100), vol_pct (1–100), distribution:"normal"\|"student_t"\|"uniform"\|"laplace"\|"skew_normal", df (>2–100), skew (−20–20), exact, memory (−0.9–0.9), jumps_per_year (0–50), jump_mean_pct, jump_sd_pct, garch_alpha (0–0.5), garch_beta (0–0.99)}` (α + β < 1, the jumps' variance below σ²) or `{kind:"shuffle", name, full_name, seed, source (a market symbol), start, end (before today), block_days (1–1,000)}` (`currency`, `has_volume`, `decimals` set from the source) (revision 0 = create; the path is `SYN:` + `name`); DELETE `?revision=` | `{symbol, revision, last_date (null for a dwelling symbol), definition}`; references → `{layouts, compared_in, watchlists, drawings, scenarios}`; DELETE takes the symbol out of every watchlist and deletes its drawings, then the definition → 204; 404 `synthetic_not_found`, 409 on a stale revision or a taken name, 422 `invalid_synthetic` (the last bar not before today, the path not matching), 422 `too_many_synthetic` (100). A synthetic symbol's minute bars are 422 `interval_unavailable`; ADR 0031 to 0034 | K0–K3 |
-| `POST /synthetic/shuffle/preview` | `{source, start?, end?` (null: the source's whole range from 1970 to its last bar before today)`, block_days, seed}` | `{start, end, bars, blocks, dates, source_close, copy_close` (up to 400 points, the ends among them)`, source_measures, copy_measures}`, each `{total_return_pct, max_drawdown_pct, worst_year, worst_year_pct, longest_losing_streak}`; 422 for a source that is not a market symbol or a range too short; ADR 0034 | K3 |
-| `POST /synthetic/preview` | a parametric definition's statistics, `seed`, `bars` (nothing stored) | `{edges, counts` (40 bins over mean ± 5 sd, the tails in the end bins)`, curve_x, curve_counts` (the family's density as expected counts)`, mean_pct, vol_pct` (the drawn yearly mean and daily sd × √N)`, skewness, excess_kurtosis, family_skewness, family_excess_kurtosis` (null: infinite)`, floored}`; 422 on inconsistent statistics; ADR 0033 | K2 |
-| `GET /watchlists` · `PUT/DELETE /watchlists/{name}` | PUT body `{revision, sections:[{title, symbols:[...]}]}` (revision 0 = create); DELETE `?revision=` | `GET /watchlists` → `{watchlists:[{schema_version, name, revision, updated_at, sections}]}` (newest first; one unsaved `Default` from the universe when none is saved); PUT → watchlist document; DELETE → 204 | R2 (read default) / R6 (edit) |
+## 4. API contract (JSON, prefix `/api`)
 
-Concurrency for PUT/DELETE documents: optimistic, `revision` integer; a stale `revision` → `409 Conflict`
-(`revision_conflict`).
+**The authoritative endpoint list is the generated OpenAPI schema**: `GET /api/openapi.json` (interactive docs at
+`/api/docs`), exported to `frontend/src/api/openapi.json` and turned into `frontend/src/api/schema.ts` by
+`scripts/gen-api.ps1` / `gen-api.sh` (`python -m app.openapi_export`, then `npm run gen:api`). Tests fail when either
+committed file is stale (ADR 0008). This section gives the rules and the map of the routers only.
+
+**Cross-cutting rules**
+
+- REST, JSON bodies and responses (one exception: `/live` is `text/event-stream`), snake_case fields.
+- Errors are RFC 9457 `application/problem+json` with a machine-readable `code` (§9).
+- Times as in §6: daily and longer bars as `'YYYY-MM-DD'`, intraday as UTC epoch seconds; `start`, `end` and `until`
+  are **inclusive** (session dates for intraday `/bars`); the paging cursor `before` is exclusive.
+- Saved documents use **optimistic revisions**: PUT carries the `revision` the client last read (0 = create), DELETE
+  takes `?revision=`; a stale revision is `409 revision_conflict`. Used by drawings, layouts, watchlists, planner
+  scenarios, synthetic symbols, strategies, research and ideas. A leaderboard answers 409 while a run of its profile
+  is busy.
+- A JSON number beyond ±1e15 or not finite is a 422; a request whose memory estimate exceeds 2 GB is a 422 that says
+  what to lower; another `Host`, or a change from another origin, is refused (§10, ADR 0056).
+- Research tools (forecast, volatility, trade plan, risk, regime, backtests) are research, not advice.
+
+**Routers** (`backend/app/api/`, all mounted in `main.py`)
+
+| Router | Path prefix | Purpose |
+|---|---|---|
+| `health` | `/health` | Liveness, version, offline flag, configured providers |
+| `symbols` | `/symbols` | Search the curated universe and the synthetic symbols |
+| `bars` | `/bars` | Validated OHLCV bars: intervals `1s` … `1M`, `adjusted`, `transform`, `until`, `before`/`limit` paging, `extended` hours (ADR 0017, 0042, 0045, 0052) |
+| `quotes` | `/quotes` | Last price, daily change, sparkline and ranges for the watchlist |
+| `live` | `/live` | Live prices as server-sent events; 204 without Alpaca or offline (ADR 0060) |
+| `spread` | `/spread` | The spread pane per bar to the second, and the spread by time of day (`/spread/profile`) (ADR 0055) |
+| `quality` | `/data-quality` | Cached series of a symbol, the Alpaca-vs-Yahoo scoreboard, corporate actions (ADR 0045, 0061) |
+| `indicators` | `/indicators` | Registry metadata, `compute` (§3.2), `response` (filter view) |
+| `learn` | `/learn` | Learn-page index and pages (Markdown from `docs/indicators/`), the lab (`/learn/lab`), and the forecast, volatility, risk and regime widgets (ADR 0009) |
+| `analysis` | `/analysis/gaps` | Price gaps and their fill status |
+| `forecast` | `/forecast` | Probabilistic OHLC forecast with walk-forward validation (ADR 0010) |
+| `volatility` | `/volatility` | Volatility cone, HAR forecast, squeeze, estimator scores (ADR 0011) |
+| `trade_plan` | `/trade-plan` | Chances of an entry, target and stop over h bars (ADR 0012) |
+| `risk` | `/risk` | VaR and ES by four methods, both tails, with backtests (ADR 0013) |
+| `regime` | `/regime` | Trending, random or mean-reverting, with significance (ADR 0014) |
+| `drawings` | `/drawings/{symbol}` | A symbol's drawings document (§5.2) |
+| `layouts` | `/layouts` | Named chart layouts (§5.3) |
+| `watchlists` | `/watchlists` | Named watchlists; an unsaved `Default` until the first save; a `Sectors` list seeded once (ADR 0064) |
+| `synthetic` | `/synthetic` | Synthetic symbol definitions, previews and references (ADR 0031 to 0034) |
+| `macro` | `/macro/series` | Bank of Israel series (ADR 0018) |
+| `planner` | `/planner/assets`, `/planner/market` | Ticker history depth; the market account (ADR 0019) |
+| `home` | `/planner/home`, `/planner/tax-presets` | The apartment and mortgage; built-in tax tables (ADR 0020, 0025) |
+| `scenario` | `/planner/run`, `/planner/study` | Two options on the same money; every start in history (ADR 0021, 0023) |
+| `simulate` | `/planner/simulate` | A scenario over simulated worlds (ADR 0022) |
+| `scenarios` | `/planner/scenarios` | Saved planner scenarios, stored as the page sends them (ADR 0024) |
+| `withdraw` | `/planner/withdraw` | A withdrawal plan at its cost share and the two tax bounds (ADR 0026, 0027, 0029) |
+| `withdraw_study` | `/planner/withdraw/study`, `/planner/withdraw/simulate` | One withdrawal plan over every start or over simulated worlds (ADR 0028) |
+| `strategies` | `/strategy-profiles`, `/strategies` | Trader profiles; saved strategies, examples and Python files; saving a proposed Python file (never replacing one); `/strategies/signals` (ADR 0036) |
+| `assistant` | `/assistant` | Whether a Claude key is set and the models to choose from; `/assistant/translate`: a described strategy into rules (ADR 0039) |
+| `backtest` | `/backtest` | Run a strategy on a symbol's history, optionally cut at a replay `cursor` (ADR 0037, 0044, 0049) |
+| `research` | `/research` | Research in depth (`/research/run`), Claude's explanation, saved research (ADR 0041) |
+| `ideas` | `/ideas` | Claude's ideas toward a goal, backtested in and out of sample and saved; delete hides (ADR 0043) |
+| `evaluate` | `/evaluate` | Numbers a sweep may move, sweeps, walk-forward, the luck check (ADR 0047) |
+| `watchlist_runs` | `/watchlist` | One strategy over the open watchlist with a portfolio (`/watchlist/run`) and the screener (`/watchlist/screen`) (ADR 0048) |
+| `practice` | `/practice` | Trading by hand in a replay, and the ended sessions (ADR 0049) |
+| `leaderboard` | `/leaderboard/{profile}` | Each profile's final models: run, stop, save, Claude's families (ADR 0050, 0051) |
+
+Contract details other sections rely on: `/bars` returns `{symbol, interval, adjusted, transform, timezone, bars,
+has_more_before, source, stale, warnings, history_start, provider_window_days, regular_hours, provisional_from}`;
+`/indicators/compute` returns column arrays aligned with `time` (`null` = warm-up/NaN) plus `warmup`, `lookback`
+(= `total_lookback`) and `display_shift` (§3.2, §5.1).
 
 ## 5. Schemas
 
@@ -258,7 +342,7 @@ class ParamSpec:
 class OutputSpec:
     name: str                    # "upper"
     label: str
-    plot: Literal["line", "histogram", "area", "markers"]
+    plot: Literal["line", "histogram", "area", "markers", "background"]
     color: str                   # default color, e.g. "#2962FF"
     line_width: int = 2
     style: Mapping[str, str] = field(default_factory=dict)  # frontend style keys, see below
@@ -284,12 +368,20 @@ class IndicatorSpec:
     lookback: Callable[[Params], int] = length_lookback  # R3a/R3b, see section 3.2
     shift: Callable[[Params], int] = no_shift          # plot offset (core.shift), adds to total_lookback
     display_shift: Callable[[Params], int] = no_shift  # bars the chart draws outputs to the LEFT (pivots)
+    intraday_only: bool = False      # values only on intraday bars (VWAP); all NaN on daily and longer
+    regular_session: bool = False    # anchored to the regular open: NaN on pre-market bars (extended hours)
+    for_symbol: Callable[[Params, SymbolInfo], Params] | None = None  # params taken from the chart's symbol (calendar)
 ```
 
-`GET /indicators` serialises everything except `warmup`/`compute`/`lookback`/`shift`/`display_shift` (`display_shift` is
-sent in the compute response instead; R3a: `ParamSpec` also has `label`, `step`,
-`options`; `OutputSpec` has `label`; `offset` is limited to `>= 0` so a plotted value never reads a later bar; R3b: `ParamSpec.option_labels`). Moving-average types live in one dispatcher, `app/indicators/ma.py` `MA_TYPES` (15 types with warm-up, lookback and minimum length), used by every MA indicator and composite. A `markers` output is drawn by `ChartEngine` as arrows on the main price series (`createSeriesMarkers`: +1 = `arrowUp` below the bar, −1 = `arrowDown` above it); legends skip it. The frontend builds the settings dialog purely from
-`params` + `outputs` → adding an indicator needs no frontend change.
+`GET /indicators` serialises everything except `warmup`/`compute`/`lookback`/`shift`/`display_shift`/`for_symbol`
+(`display_shift` is sent in the compute response instead; R3a: `ParamSpec` also has `label`, `step`, `options`;
+`OutputSpec` has `label`; `offset` is limited to `>= 0` so a plotted value never reads a later bar; R3b:
+`ParamSpec.option_labels`). Moving-average types live in one dispatcher, `app/indicators/ma.py` `MA_TYPES` (15 types
+with warm-up, lookback and minimum length), used by every MA indicator and composite. A `markers` output is drawn by
+`ChartEngine` as arrows on the main price series (`createSeriesMarkers`: +1 = `arrowUp` below the bar, −1 =
+`arrowDown` above it); legends skip it. A `background` output tints the chart behind the bars (the regime label,
+ADR 0014). The frontend builds the settings dialog purely from `params` + `outputs` → adding an indicator needs no
+frontend change.
 
 R3c adds the output `style` keys the frontend reads: `fill_to` + `fill` (shade between this output and the named one,
 a `BandFill` series primitive: BB, RSI bands); histogram colours `up` / `up_weak` / `down` / `down_weak` (MACD: rising or
@@ -354,12 +446,12 @@ primitive that projects every anchor at paint time; `store/drawingStore.ts` + `u
 ### 5.3 Layout document
 
 `{schema_version, name, revision, updated_at, symbol, interval, chart_type, scale_mode, auto_scale, adjusted,
-indicators:[{uid, id, params, styles:{<output>:{color, line_width}}, visible, pane_stretch}], visible_range:{from, to}|null}`
-(R6). Stored with watchlists (`{name, revision, sections:[{title, symbols}]}`) in `app.db` through one generic
-`storage/documents.py` (a table per kind, optimistic revisions, `migrate()` per schema version). The frontend keeps the
-open layout's name in localStorage, loads it on start and autosaves it a second after any change (and on `pagehide`
-with `keepalive`); on a 409 the window's chart wins on top of the newer revision. Drawings stay per symbol (§5.2), not in
-the layout.
+indicators:[{uid, id, params, styles:{<output>:{color, line_width}}, visible, pane_stretch}], visible_range:{from, to}|null,
+compare:[symbol]}` (R6; `compare` from U3). Stored with watchlists (`{name, revision, sections:[{title, symbols}]}`) in
+`app.db` through one generic `storage/documents.py` (a table per kind, optimistic revisions, `migrate()` per schema
+version). The frontend keeps the open layout's name in localStorage, loads it on start and autosaves it a second after
+any change (and on `pagehide` with `keepalive`); on a 409 the window's chart wins on top of the newer revision.
+Drawings stay per symbol (§5.2), not in the layout.
 
 Undo/redo (R6) is one history of **snapshots** (`store/historyStore.ts`), not commands: chart (symbol + interval),
 indicator instances, or the drawings of one symbol, each with its state before and after. The stores' own changes are
@@ -376,7 +468,8 @@ the cursor is shown as still open. The cursor is a bar time (stable when older p
 ## 6. Time conventions
 
 - **Storage**: bars keyed by `ts` = UTC epoch seconds of the bar open; daily bars use the session date at 00:00 UTC as
-  `ts` (no separate date column); the symbol's exchange timezone (`America/New_York` for US) is in the symbol metadata.
+  `ts` (no separate date column); the symbol's exchange timezone (`America/New_York` for US, `Asia/Jerusalem` for Tel
+  Aviv) is in the symbol metadata.
 - **API → chart**: daily and above → business-day string `"YYYY-MM-DD"` (session date; week bars keyed by the first
   trading day of the week, month bars by the first trading day of the month). Intraday → UTC epoch seconds.
 - **Sessions (R1b)**: every intraday bar belongs to a trading session identified by its session date, the same date as
@@ -396,7 +489,7 @@ the cursor is shown as still open. The cursor is a bar time (stable when older p
 - `until` / `start` / `end` of `GET /bars` and `GET /analysis/gaps` (`until`) are ISO dates (`2026-11-20`),
   interpreted as **inclusive**. For intraday intervals they are session dates and select whole sessions. `/bars?before=`
   is UTC epoch seconds (exclusive). In `POST /indicators/compute`, `start`/`end` are UTC epoch seconds of bar starts
-  (inclusive) and `until` an ISO date.
+  (inclusive) and `until` an ISO date. `GET /spread` takes `start`/`end` as UTC epoch seconds (inclusive).
 
 ## 7. Indicator verification harness
 
@@ -405,7 +498,7 @@ Treat every indicator like a DUT:
 | Layer | What | Where | Tolerance |
 |---|---|---|---|
 | Directed tests | Hand-computed vectors (5–30 bars), edge cases: constant series, `n=1`, `n > len`, NaN in input, zero volume, flat high=low | `tests/unit/indicators/test_<id>.py` or by family (`test_ma.py`, `test_composites.py`, `test_core.py`, ...) | exact or `1e-12` |
-| Golden model | Independent scalar loop implementation of the Pine semantics (`tests/golden/models.py`), compared on all fixture symbols, **every bar** including warm-up NaN positions | `tests/golden/test_golden_ma.py`, `test_golden_bands_oscillators.py`, `test_golden_structure.py` (grouped by family) | `rtol=1e-9, atol=1e-12` |
+| Golden model | Independent scalar loop implementation of the Pine semantics (`tests/golden/models.py`), compared on all fixture symbols, **every bar** including warm-up NaN positions | `tests/golden/test_golden_*.py` (grouped by family: MA, bands and oscillators, structure, volatility, calendar, forecast signal) | `rtol=1e-9, atol=1e-12` |
 | Second reference | TA-Lib on the converged region (per-indicator documented offset) | `tests/golden/test_talib_ma.py`, `test_talib_bands_oscillators.py` | `rtol=1e-9` (looser only with a written reason) |
 | Properties | hypothesis-generated OHLCV (valid by construction): bounds, monotonicity, constant-input, scale/shift equivariance (SMA(a·x+b)=a·SMA(x)+b), **prefix invariance (no lookahead)** | `tests/property/` | `1e-9` relative |
 | Scoreboard | Golden runs write a CSV report (max abs/rel error per indicator×symbol) to `backend/.reports/` | CI artifact | — |
@@ -415,77 +508,116 @@ A shared `check_no_lookahead(spec, bars, k)` helper (`tests/golden/harness.py`) 
 `compute(bars)[k] == compute(bars[:k+1])[k]` for random `k` — used by the property tests and by
 `tests/golden/test_replay_no_lookahead.py` (every registered indicator, daily and intraday: the R7 replay DoD).
 
+The backtest engine is verified the same way: a scalar golden model (`tests/golden/backtest_model.py`,
+`test_backtest_golden.py`) and property tests of the engine and the signals (`tests/property/test_backtest_properties.py`,
+`test_signals_properties.py`).
+
 ## 8. Caching & rate-limit policy
 
-- **Bar cache** (`data/bars.db`, SQLite, WAL; `app/data/cache/bar_cache.py`): table `bars(symbol, interval, ts, open,
-  high, low, close, adj_close, volume, source)`, PK `(symbol, interval, ts)`; table `coverage(symbol, interval, start_ts,
-  end_ts, fetched_at, source)`, PK `(symbol, interval)`; table `meta(key, value)` (schema version). Only base intervals
-  are stored (`1D`, `1h`, `5m`, `1m`); `1W`/`1M` are resampled from `1D`, `4h` from `1h`, `10m`/`15m`/`30m`/`90m` from `5m`
-  and `2m` from `1m` on read (cheap, always consistent; ADR 0017).
+- **Files**: everything the app writes lives in `CHARTLAB_DATA_DIR` (default `data/`, gitignored): `bars.db` (market
+  and macro data, disposable) and `app.db` (the user's documents).
+- **Bar cache** (`bars.db`, SQLite, WAL; `app/data/cache/bar_cache.py`, ADR 0005): table `bars(symbol, interval, ts,
+  open, high, low, close, adj_close, volume, source)`, PK `(symbol, interval, ts)`; table `coverage(symbol, interval,
+  start_ts, end_ts, fetched_at, source)`, PK `(symbol, interval)`; table `meta(key, value)` (schema version). Only the
+  base intervals are stored: `1s` (Alpaca only, from SIP trades, ADR 0052), `1m`, `5m`, `1h`, `1D`. On read, `5s`/`10s`/
+  `15s`/`30s` are resampled from `1s`, `2m` from `1m`, `10m`/`15m`/`30m`/`90m` from `5m`, `4h` from `1h`, `1W`/`1M` from
+  `1D` (cheap, always consistent; ADR 0017). Extended-hours series are separate series under the key `<base>+ext`
+  (`1m+ext`, `5m+ext`; ADR 0045).
 - **Refresh policy** (`BarService`): the first request for a symbol and base interval downloads the full available
   history (intraday: the last 729 / 59 / 29 days Yahoo allows for 1h / 5m / 1m; older cached bars are kept, so the
-  history grows). Later requests are served from the cache for `refresh_ttl_s` (900 s; 60 s for 1m and 5m); after that
-  the last 10 days (1D) / 5 days (1h) / 2 days (5m, 1m) are re-downloaded (late corrections, the still-forming bar).
-  If that overlap disagrees with the cache (a new split or dividend changed the adjusted history), the full history is
-  downloaded again and replaces the cache; intraday bars older than the download are kept, rescaled to the new
-  adjustment. `python -m app.data.collect` (`scripts/collect-intraday.ps1`, scheduled by `install-collector.ps1`)
+  history grows). Later requests are served from the cache for `refresh_ttl_s` (900 s; 60 s for 1s, 1m and 5m); after
+  that the last 10 days (1D) / 5 days (1h) / 2 days (5m, 1m) are re-downloaded (late corrections, the still-forming
+  bar). If that overlap disagrees with the cache (a new split or dividend changed the adjusted history), the full
+  history is downloaded again and replaces the cache; intraday bars older than the download are kept, rescaled to the
+  new adjustment. `1s` bars start with the newest half hour of trades and then fetch only the trades since the last
+  cached second. `python -m app.data.collect` (`scripts/collect-intraday.ps1`, scheduled by `install-collector.ps1`)
   refreshes 1m, 5m and 1h of every watchlist symbol once a day so minute history has no gaps.
-- **Alpaca series** (ADR 0042, with `alpaca` in `DATA_PROVIDERS`): US stocks and ETFs take 1m, 5m and 1h from Alpaca's
-  SIP (1h built from 30Min, regular hours only, bars that ended 16 minutes ago at the latest). An intraday series is
-  refreshed only by the provider that filled it; Alpaca replaces a Yahoo-collected series on its first refresh. The
-  first download is 60 days of 1m, a year of 5m and 1h since 2016; scrolling back downloads older chunks to 2016
-  (`collect --backfill` ahead of time). During the session `/bars` appends Yahoo's newest bars, unstored, and marks
-  them with `provisional_from` (drawn faded). With the live feed on (ADR 0060) the minutes built from IEX's trades are
-  laid over that tail: a bar's range and close follow the trades, and a bar Yahoo has not served yet is added without
-  volume.
+- **Alpaca series** (ADR 0042, with `alpaca` in `DATA_PROVIDERS` and both keys set): US stocks and ETFs take 1m, 5m and
+  1h from Alpaca's SIP (1h built from 30Min, regular hours only, bars that ended 16 minutes ago at the latest). An
+  intraday series is refreshed only by the provider that filled it; Alpaca replaces a Yahoo-collected series on its
+  first refresh. The first download is 60 days of 1m, a year of 5m and 1h since 2016; scrolling back downloads older
+  chunks to 2016 (`collect --backfill` ahead of time). During the session `/bars` appends Yahoo's newest bars,
+  unstored, and marks them with `provisional_from` (drawn faded). With the live feed on (ADR 0060) the minutes built
+  from IEX's trades are laid over that tail: a bar's range and close follow the trades, and a bar Yahoo has not served
+  yet is added without volume.
+- **Spread cache** (`bars.db`, `app/data/cache/spread_cache.py`, ADR 0055): `spread` (per-second sums), `spread_chunks`
+  (the five-minute chunks stored whole), `spread_marks` (the time-of-day samples). Quote history never changes, so
+  nothing expires.
+- **Macro series** (ADR 0018): `MacroService` keeps Bank of Israel series in `bars.db` (`macro`, `macro_fetch`), serves
+  them for 6 h, then downloads the whole series again; the same rate limit, backoff, circuit breaker and
+  stale-while-error rules as the bars; `OFFLINE=1` reads `backend/fixtures/macro/` (`scripts/make_macro_fixtures.py`).
+- **`app.db`** (`storage/`): drawings (`DrawingsRepository`), synthetic definitions (`SyntheticSymbols`), and
+  `DocumentStore` tables `layouts`, `watchlists`, `seeds` (what was seeded once, ADR 0064), `scenarios`, `strategies`,
+  `research`, `ideas`, `trials`, `practice`, `leaderboard`. Every connection opens in WAL mode and waits 30 s for a
+  writer (the leaderboard writes from a thread; ADR 0056).
 - **Throttling**: each provider owns a token bucket (Yahoo `TokenBucket(rate=2.0, capacity=4)`: 2 req/s, burst 4;
-  Tiingo 50/h, burst 10) + exponential backoff with full jitter on rate limiting (`retry_with_backoff`, base 2 s, max
-  60 s, 3 tries per fetch) + a circuit breaker per provider (skipped for 10 min after 2 consecutive failures; the next
-  provider in `DATA_PROVIDERS`, default `yahoo,tiingo`, is tried).
+  Tiingo 50/h, burst 10; Alpaca 190/min, burst 10, under the free plan's 200; the Bank of Israel 1/s, burst 2) +
+  exponential backoff with full jitter on rate limiting (`retry_with_backoff`, base 2 s, max 60 s, 3 tries per fetch) +
+  a circuit breaker per provider (skipped for 10 min after 2 consecutive failures; the next provider in
+  `DATA_PROVIDERS`, default `yahoo,tiingo`, is tried).
 - **Stale-while-error**: if every provider fails, cached data is served with `stale: true` in the response and the
   reason in `warnings` (no header); with no cache the request fails with 503 `data_unavailable`.
 - **Frontend**: TanStack Query `staleTime` 60 s for bars and indicator values (minute charts re-fetch every 60 s); quotes 30 s with a 60 s
   `refetchInterval`; `Infinity` for symbols, watchlists, the indicator registry and learn pages.
-- **Offline**: `OFFLINE=1` → only the `fixtures` provider is registered. It reads CSV snapshots from
-  `backend/fixtures/{daily,1h}/` (and `5m/`, `1m/` where present; the intraday window does not apply offline), which `scripts/make-fixtures.ps1` (`make_fixtures.py`) generates and commits on the
-  user's machine; until that has run, only the small synthetic test fixtures in `backend/tests/fixtures/` are committed.
-- **Macro series** (ADR 0018): `MacroService` keeps Bank of Israel series in `bars.db` (`macro`, `macro_fetch`), serves
-  them for 6 h, then downloads the whole series again; the same rate limit, backoff, circuit breaker and
-  stale-while-error rules as the bars; `OFFLINE=1` reads `backend/fixtures/macro/` (`scripts/make_macro_fixtures.py`).
-- **Symbol universe**: `backend/config/universe.toml` (order = watchlist order; `group` = section).
+- **Offline**: `OFFLINE=1` → only the `fixtures` provider is registered (no live feed, no corporate actions). It reads
+  CSV snapshots from `backend/fixtures/{daily,1h}/` (and `5m/`, `1m/` where present; the intraday window does not apply
+  offline), which `scripts/make-fixtures.ps1` (`make_fixtures.py`) generates and commits on the user's machine; until
+  that has run, only the small synthetic test fixtures in `backend/tests/fixtures/` are committed.
+- **Symbol universe**: `backend/config/universe.toml` (order = watchlist order; `group` = section; optional `sector`,
+  `industry`, `about`; ADR 0064), plus the user's synthetic symbols.
 
 ## 9. Error handling
 
-- Backend raises typed domain errors, subclasses of `ChartLabError` (`app/errors.py`): `SymbolNotFoundError`,
-  `RevisionConflictError`, `DataUnavailableError`, `UnknownIndicatorError`, `InvalidParamsError`,
-  `LayoutNotFoundError`, `InvalidLayoutError`, `WatchlistNotFoundError`, `InvalidWatchlistError`,
-  `LearnPageNotFoundError`; one exception handler maps them to problem+json (`type`, `title`, `status`, `detail`,
-  `instance`, plus `code`). Provider failures (`ProviderError`, `RateLimitedError`) stay inside `BarService`.
-  Unexpected errors → 500 with a correlation id logged.
-- Validation errors from pydantic → 422 problem+json.
+- Backend raises typed domain errors, subclasses of `ChartLabError` (`app/errors.py`, and one per router where needed,
+  e.g. `LayoutNotFoundError`, `InvalidStrategyError`), each with an HTTP status and a `code` (`symbol_not_found`,
+  `revision_conflict`, `interval_unavailable`, `data_unavailable`, `invalid_params`, `invalid_plan`,
+  `not_enough_history`, ...). One handler maps them to problem+json (`type`, `title`, `status`, `detail`, `instance`,
+  plus `code`). Provider failures (`ProviderError`, `RateLimitedError`) stay inside `BarService`. Unexpected errors →
+  500 `internal_error` with a correlation id logged.
+- Validation errors from pydantic → 422 problem+json `validation_error` with the field errors; the number-range
+  middleware answers the same way. The Host/Origin middleware answers 400 `invalid_host` / 403 `foreign_origin`.
+- Claude errors (no key, rate limit, an answer that fails its checks after one repair round) are problem+json from
+  `assistant/claude.py`; the frontend shows them in the Strategy tab.
 - Data validation (R1): bars are sorted by time; duplicates (the last one is kept), non-finite or non-positive prices,
   `high < max(open, close)`, `low > min(open, close)`, negative volume → bar dropped; the number of dropped duplicate/invalid bars is reported in the response's `warnings`
   (`app/data/validate.py`). Calendar-gap warnings (missing sessions) are not implemented (backlog).
-- Frontend: load errors (chart, watchlist) are shown as inline states with a Retry button; toasts are used for undo,
-  confirmations and save failures.
+- Frontend: `api/client.ts` turns a problem+json into an `ApiError` (`status`, `code`, `detail`); load errors (chart,
+  watchlist, panels) are shown as inline states with a Retry button; toasts are used for undo, confirmations and save
+  failures. Lazy-loaded parts (planner, Strategy tab, learn drawer) sit behind a `LazyBoundary`.
 
 ## 10. Security & safety
 
-- Single-user local app, binds to `127.0.0.1` by default. No auth in Phase 1.
-- API keys only via `.env` (never committed, never sent to the frontend, never logged).
-- No broker integration, no order routing, no real money — the P5 agent is paper-only by construction (no broker
-  adapter interface exists).
+- Single-user local app. Both servers listen on `127.0.0.1`; no auth.
+- **This machine only** (ADR 0056): a request whose `Host` is not in `CHARTLAB_ALLOWED_HOSTS` (default `localhost`,
+  `127.0.0.1`, `::1`) is a 400 (DNS rebinding); a POST/PUT/DELETE whose `Origin` is not the app's own page (an allowed
+  host on a port of `CHARTLAB_CORS_ORIGINS`, or the backend's own `/api/docs`) is a 403 (CSRF). Requests without an
+  `Origin` (scripts, tests) pass.
+- **Bounded inputs** (ADR 0056): every number in a JSON body must be finite and within ±1e15 (`LARGEST`); requests with
+  a large memory footprint (simulations, sweeps) are estimated and refused above 2 GB (`MEMORY`); calendar-building
+  dates stop at 2200-12-31. Time is not capped.
+- **Keys** only via `.env` (`SecretStr` in `Settings`; never committed, logged, recorded in fixtures or sent to the
+  frontend).
+- **Market data only** (CLAUDE.md §10, ADR 0040): Alpaca is used through `data.alpaca.markets` and
+  `stream.data.alpaca.markets` over plain HTTP/WebSocket, no SDK; no trading, account or order endpoint is called, and
+  `tests/unit/test_alpaca_safety.py` fails if code or scripts name another Alpaca host. No broker integration, no
+  order routing, no real money; the P5 agent is paper-only by construction (no broker adapter interface exists).
+- **Claude** (ADR 0039): called only on the user's request from the Strategy tab, the Research area and the
+  leaderboard; what is sent is stated per call (`assistant/*.py`), and out-of-sample results are never sent (ADR 0043).
+- **Python strategies** run in the backend process: they are the user's own files in `strategies/`. The API can save a
+  proposed file as a new file but never replaces one; the Origin check keeps other sites from doing so (ADR 0056).
 
-## 11. Extensibility hooks for Phases 4–5
+## 11. Extensibility hooks for Phase 5
 
-Phases 2 (learn pages) and 3 (built-in indicators and tools designed with the user) are complete. What Phase 4
-(backtesting, plan in `docs/PHASE4_PLAN.md`) and Phase 5 (paper agent) build on:
+Phases 2 (learn pages), 3 (built-in indicators and tools designed with the user) and 4 (strategies and backtesting,
+plan in `docs/PHASE4_PLAN.md`) are complete. What Phase 5 (the paper agent) builds on:
 
 | Need | Already present |
 |---|---|
-| No lookahead | `BarService.get_bars(until=...)` truncates before adjusting and resampling; every indicator passes `check_no_lookahead` (value at bar t uses bars ≤ t); the replay cursor is the same clock |
-| Signals | Pure indicator functions over numpy arrays (one implementation for chart, learn pages, backtester, agent); `analysis/conditions.py` already evaluates rules (`lt`, `gt`, `crosses_above`, `crosses_below`, on past values) and `analysis/events.py` scores them as event studies |
+| No lookahead | `BarService.get_bars(until=...)` truncates before adjusting and resampling; every indicator passes `check_no_lookahead` (value at bar t uses bars ≤ t); a Python strategy is re-run on shorter histories and refused if an early signal changes; the replay cursor is the same clock |
+| Signals | Pure indicator functions over numpy arrays (one implementation for chart, learn pages, backtester, agent); rules strategies and Python strategies (`backtest/signals.py`, `python_loader.py`) |
+| Execution model | The backtest engine (next-open fills, stops, sizing, costs, measured spread, trade caps per profile) and its cut at a replay `cursor`; practice by hand in a replay |
+| Validation | Trials per rules structure, Deflated Sharpe, sweeps, walk-forward, the luck check, the 70/30 hold-out, each profile's leaderboard and saved final models |
 | Probabilities | The forecast (quantiles k bars ahead), the volatility engine (HAR forecast), VaR/ES and the regime label are causal and per-bar: usable as filters or sizing inputs |
-| Synthetic markets | `analysis/synthetic.py` scenarios (random walk, trends, regimes, shocks) for known-answer tests |
-| Chart output | `markers` output type, the trade plan drawing's zones, background tints (`background` plot style) |
+| Synthetic markets | `analysis/synthetic.py` scenarios and the synthetic symbols (parametric, shuffled copies) for known-answer tests |
+| Live data | The IEX live feed and the provisional tail (prices only, never stored) |
 | P5 | No broker interface by design; the agent will only ever run on replay windows and delayed data |
