@@ -58,3 +58,4 @@ rewritten after acceptance — supersede with a new ADR instead.
 | [0053](0053-review3-v1a-fixes.md) | Review 3, V1a fixes: the whole history, the luck window, a ruin's returns, the trades counted, a faster forecast | Accepted |
 | [0054](0054-review3-v1a-fixes-part-two.md) | Review 3, V1a fixes (part two): the opening range's last bar, windows at midnight, the CAGR's last bar, a week's year | Accepted |
 | [0055](0055-quotes-and-the-spread.md) | The bid-ask spread from SIP quotes: the spread pane and the spread by time of day (A2b) | Accepted |
+| [0056](0056-review3-v4-fixes.md) | Review 3, V4 fixes: this machine only, numbers within ±1e15, 2 GB of memory at most, one step for a check and its write | Accepted |

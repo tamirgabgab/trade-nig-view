@@ -1,0 +1,3019 @@
+# HANDOFF — היומן הישן
+
+> הועבר כמו שהוא מ-`HANDOFF.md` ב-2026-11-30 (Review 3, ‏V4, החלטת המשתמש לקצר את HANDOFF). כאן: פירוט הסבבים
+> R0 עד P3, יומן ההחלטות הישן, השאלות הישנות, רשימת ה-tech debt כפי שהייתה, וה-sessions מ-Stage A עד תיקוני V1a-1
+> עד V1a-5. ‏`HANDOFF.md` שומר את המצב, ההחלטות הפתוחות, הכללים הקבועים ושלושת ה-sessions האחרונים.
+
+## מה נעשה ב-session האחרון (2026-11-22, R0)
+- **Backend** (`backend/`):
+  - FastAPI עם `create_app()`, `config.py` (pydantic-settings, `.env`) ו-`GET /api/health`.
+  - כל השגיאות בפורמט RFC 9457 problem+json, כולל `correlation_id` ל-500.
+  - fixture שחוסם DNS ו-sockets שאינם loopback בכל ה-tests. גם ל-fixture הזה יש tests.
+  - 11 tests, coverage של 100%, ו-ruff, ruff format ו-pyright strict נקיים (`pyright` החליף את `mypy`, ראה למטה).
+- **Frontend** (`frontend/`):
+  - Vite 8, React 19 ו-TS 6.0 strict.
+  - ESLint (typescript-eslint strictTypeChecked) עם חוק שאוסר import של `lightweight-charts` מחוץ ל-`src/chart/`.
+  - Prettier ו-Vitest: 19 tests.
+  - Shell כהה עם 5 אזורים:
+    - top toolbar
+    - left drawing toolbar: בחירת כלי, magnet, lock ו-hide כ-UI state
+    - chart placeholder
+    - watchlist סטטי עם Indices, ETFs, Stocks, Futures ו-Forex
+    - bottom bar: range buttons, `%`/`log`/`auto`/`ADJ`, שעון UTC ו-health badge שעושה polling כל 10 שניות
+  - כל כפתור הוא `IconButton` עם `aria-label` ו-tooltip שמופיע גם ב-hover וגם ב-focus מהמקלדת. כפתורים של פיצ'רים עתידיים נשארים focusable, ומסומנים "coming in Rn".
+- **Scripts**: `setup`, `dev`, `test` ו-`lint`, בגרסת `.ps1` ובגרסת `.sh`.
+- **CI**: `.github/workflows/ci.yml` רץ על ubuntu ועל windows. ב-Windows הוא מריץ את `setup.ps1` ו-`test.ps1` עצמם תחת Windows PowerShell 5.1.
+- צילום מסך: `docs/img/chartlab.png` (הוחלף בסקירה 2, ‏2026-11-26).
+
+## הצעדים הבאים (R1) — צעדים ראשונים מדויקים
+1. להוסיף ל-`backend/pyproject.toml`: `numpy`, `pandas`, `yfinance` (בגרסה pinned) ו-`httpx2`. ל-dev: `pandas-stubs`.
+2. לכתוב `backend/config/universe.yaml` עם Indices, ETFs, Stocks, Futures ו-Forex. הרשימה כבר מופיעה ב-`frontend/src/components/watchlist.ts`.
+3. לכתוב domain models (`Interval`, `Bar`, `BarFrame`) ואת ה-protocol `DataProvider`.
+4. לכתוב `RateLimiter` ו-backoff, עם tests קודם.
+5. לכתוב `BarCache` (SQLite) ואת ה-planner של missing ranges, עם tests קודם.
+6. לכתוב `YahooProvider`, `TiingoProvider` ו-`FixtureProvider`. אחר כך `scripts/make_fixtures.py` ו-commit של ה-fixtures.
+7. `/api/symbols` ו-`/api/bars`, ואחריהם generation של TS types מ-OpenAPI (`openapi-typescript`) ל-`frontend/src/api/schema.ts`.
+
+## R1a — מה נבנה (2026-11-22)
+- `backend/app/models/`: `BarFrame` (עמודות numpy) ו-`SymbolInfo`. `backend/config/universe.toml`: 25 סימבולים ב-5 קבוצות.
+- `backend/app/data/`: `validate`, `adjust`, `resample` (W/M בלי lookahead), `ratelimit` (token bucket, backoff, circuit breaker), `cache/bar_cache.py` (SQLite) ו-`bar_service.py`.
+- Providers: `yahoo` (ברירת מחדל), `tiingo` (fallback למניות ול-ETFs, עם התאמה ל-splits מ-`splitFactor`), ו-`fixtures` (offline).
+- API: `/api/symbols`, `/api/bars`, `/api/quotes`. ה-health מציג את שרשרת ה-providers הפעילה.
+- Frontend: `Watchlist.tsx` טוען סימבולים ומחירים מהשרת. ירוק ואדום לפי כיוון השינוי; `n/a` עם tooltip לסימבול שנכשל.
+- `scripts/make_fixtures.py`: מוריד snapshot קבוע (2015-01-01 עד 2026-10-30) ל-`backend/fixtures/daily/`.
+- בדיקות: 102 ב-backend (coverage 97%) ו-28 ב-frontend. כוללות תשובה מוקלטת אמיתית של Tiingo (AAPL, 17–20.11.2026) ו-hypothesis properties ל-resampling.
+
+## R2a — מה נבנה (2026-11-22)
+- `frontend/src/chart/ChartEngine.ts`: המודול היחיד שמייבא את `lightweight-charts`. נרות, ו-volume בתחתית ה-pane (20% התחתונים, scale נפרד), בצבע לפי כיוון הנר (`close >= open` = ירוק). ה-crosshair מדווח את האינדקס של הנר לכל היותר פעם אחת ב-frame (`rafLatest`). `attributionLogo` נשאר דלוק.
+- `chart/theme.ts` קורא את הצבעים מ-`tokens.css`. נוספו `--color-chart-grid` ו-`--color-chart-crosshair`.
+- `chart/seriesData.ts`: פונקציות טהורות, כמו המרה ל-series, טווח פתיחה (150 הנרות האחרונים ועוד 5 משבצות ריקות מימין), ו-`priceFormat` לפי `decimals` של הסימבול.
+- `api/bars.ts`: `useBars` מעל `/api/bars` (עד 5,000 בארים, עם `keepPreviousData` כדי שהגרף הקודם יישאר על המסך בזמן טעינה).
+- `store/chartStore.ts`: Zustand store לסימבול ול-interval, שנשמר ב-localStorage (`chartlab.chart`). ערכים פגומים חוזרים לברירת המחדל AAPL 1D.
+- `LegendOHLC`: שם, interval, בורסה, O/H/L/C, שינוי מול הסגירה הקודמת, ו-Vol (לא מוצג לסימבולים בלי volume).
+- `IntervalSwitcher` (D/W/M) בסרגל העליון. שורה ב-Watchlist נבחרת בלחיצה או ב-Enter/Space, והשורה הפעילה מודגשת.
+- **באג שנתפס בבדיקה:** ה-view סומן כ"הוצג" כבר במערך הריק שלפני התשובה הראשונה, והגרף נפתח על הנרות הישנים. תוקן ב-`ChartView` (הסימון נעשה רק כשיש בארים).
+- בדיקות: 71 ב-frontend (היו 28). כוללות `ChartEngine` מול mock של הספרייה, ו-`ChartArea` עם `FakeChartEngine` (`src/test/fakeChartEngine.ts`), כי ל-jsdom אין canvas.
+- בדיקה בדפדפן (Playwright, Chromium, backend במצב `OFFLINE=1` עם נתונים סינתטיים ב-scratchpad שלא נכנסו לריפו): הגרף הראשון תוך 0.6 שניות, ה-legend עוקב אחרי העכבר, החלפת סימבול ו-interval עובדות, הבחירה נשמרת אחרי רענון, ואין שגיאות ב-console.
+
+## עדכון אוטומטי באייקון (2026-11-22)
+- `scripts/update.ps1` (ו-`update.sh`): `git pull --ff-only` של ה-branch הנוכחי. אחר כך `uv sync` רק אם `uv.lock`, `pyproject.toml` או `.python-version` השתנו, או שאין `.venv`. ו-`npm ci` רק אם `package-lock.json` או `package.json` השתנו, או שאין `node_modules`.
+- `dev.ps1 -Open` (האייקון) מריץ אותו לפני ההפעלה. `-NoUpdate` מדלג. אם ה-pull נכשל (אין אינטרנט, שינויים מקומיים), מוצגת אזהרה צהובה והאפליקציה עולה עם הגרסה הקיימת. רק כשל בהתקנת ספריות עוצר את ההפעלה.
+- שינויים ב-`dev.ps1` עצמו נכנסים לתוקף רק בהפעלה שאחרי ה-pull (PowerShell כבר קרא את הקובץ).
+- נבדק: `update.sh` ב-7 תרחישים על clone זמני עם `uv`/`npm` מזויפים (נמצא ותוקן באג: תבנית ריקה ב-`grep` גרמה ל-`npm ci` מיותר). `update.ps1` נבדק ב-CI על Windows PowerShell 5.1 (checkout רגיל ו-remote לא זמין), כי בענן אין PowerShell.
+
+## תיקון: האייקון נסגר מיד (2026-11-22, ערב)
+- **תסמין אצל המשתמש:** חלון שחור מופיע לרגע ונסגר. בצילום: ה-backend עולה עד `Application startup complete`, ואז החלון נסגר בלי `Backend is up` ובלי `ERROR`.
+- **סיבה (הסבר סביר, לא אומת על Windows):** `uvicorn --reload` ב-Windows מפעיל את השרת מחדש עם `os.kill(pid, CTRL_C_EVENT)` (`uvicorn/supervisors/basereload.py`). אירוע Ctrl+C של הקונסולה מגיע גם ל-PowerShell שחולק איתו את החלון, ולכן הסקריפט נעצר בלי לעבור ב-`catch`.
+- **תיקון ב-`dev.ps1`:**
+  - `-Open` (האייקון) מריץ את ה-backend בלי `--reload`. `dev.ps1` רגיל מהטרמינל נשאר עם reload.
+  - זמן ההמתנה ל-backend הוגדל מ-30 ל-180 שניות, עם הודעת "still starting" כל 15 שניות, כי Defender סורק את pandas בהפעלה הראשונה.
+  - אם ה-frontend יוצא עם קוד שגיאה, נזרקת שגיאה והחלון נשאר פתוח.
+- **branch:** העבודה עברה ל-`main`. `update.ps1`/`update.sh` מעבירים checkout ישן מ-`claude/...` ל-`main` פעם אחת, רק כשאין שינויים מקומיים וכל ה-commits המקומיים כבר ב-`origin/main`. אחרת: אזהרה צהובה ונשארים במקום.
+- **בדיקות:** 6 תרחישים של המעבר ל-`main` ב-bash (scratchpad); ב-CI ב-Windows: תרחישי המעבר תחת PowerShell 5.1, ובדיקת parse לכל קבצי `.ps1`.
+
+## R1b — מה נבנה (2026-11-22)
+- **Intervals:** `1h` (מ-Yahoo) ו-`4h` (resample מ-1h). `Interval` ב-backend: `1h`, `4h`, `1D`, `1W`, `1M`.
+  - Yahoo שומר 1h רק ל-730 יום אחורה. ההורדה הראשונה מתחילה 729 ימים אחורה, וה-cache שומר גם היסטוריה ישנה יותר שכבר ירדה. רענון: 5 הימים האחרונים.
+  - Tiingo לא מספק 1h אצלנו (מדולג אוטומטית). ל-`^IDX` של הבדיקות אין 1h, והתשובה היא 503 ברורה.
+- **Sessions** (`app/data/sessions.py`): לכל נר שעתי יש session date, זהה לתאריך של הנר היומי.
+  - ל-futures יש `session_start = "18:00"`, ל-DXY `"20:00"`, ול-forex `"17:00"` (שעון ניו יורק), כך שנר של יום ראשון 18:00 שייך ל-session של יום שני.
+  - נרות 4h מעוגנים לנר הראשון של ה-session: מניות 09:30 ו-13:30 (ניו יורק), futures ב-18, 22, 2, 6, 10 ו-14.
+  - ADJ לנרות שעתיים: כל נר מקבל את מקדם הדיבידנד של הנר היומי של אותו session.
+  - `start`/`end`/`until` ב-intraday בוחרים sessions שלמים.
+- **GOLD/SILVER/USOIL:** הוצגו מעכשיו כמו שהם באמת: `GC1!`, `SI1!` ו-`CL1!` (continuous futures, כמו `COMEX:GC1!` ב-TradingView). ה-provider symbol (`GC=F`) לא השתנה, ולכן הבחירה השמורה ב-localStorage ממשיכה לעבוד.
+- **Frontend:**
+  - כפתורי `1h` ו-`4h` ב-`IntervalSwitcher` (לפני D/W/M).
+  - `chart/timeZone.ts`: המרה של UTC לשעון ישראל (`Asia/Jerusalem`), עם offset ששמור לכל יום UTC ומחושב לכל נר בימי מעבר שעון. מדויק גם בימי DST (נבדק מול golden model לכל נר, ב-3 אזורי זמן ובשני כיווני המעבר).
+  - ציר הזמן מציג שעות ב-intraday (בלי שניות). השעון בסרגל התחתון מציג שעון ישראל עם `UTC+2`/`UTC+3`.
+  - סימבול שמור שכבר לא קיים ב-universe חוזר ל-AAPL.
+- **OpenAPI → TS** (ADR 0008):
+  - `app/openapi_export.py` כותב את `frontend/src/api/openapi.json`, ו-`openapi-typescript` 7.13 מייצר ממנו את `schema.ts`. הפקודה: `scripts/gen-api.ps1`.
+  - ה-parsers קוראים שדות דרך `fieldsOf<Schemas[...]>()`, כך ששינוי שם של שדה ב-backend שובר את `tsc`.
+  - gate חדש `frontend: api types` (סה"כ 9 gates), ו-test ב-backend שבודק ש-`openapi.json` מעודכן.
+  - openapi-typescript מצהיר על peer `typescript ^5`; פתרנו עם `overrides` ב-`package.json` (נבדק עם TS 6.0.3).
+- **Fixtures:**
+  - `scripts/make_fixtures.py` כותב `backend/fixtures/daily/` (2015-01-01 עד 2026-10-30) ו-`backend/fixtures/1h/` (2026-08-01 עד 2026-10-30).
+  - `scripts/make-fixtures.ps1`: `git pull`, הורדה מ-Yahoo, הרצת `test_committed_fixtures.py`, commit של `backend/fixtures` בלבד, ו-`git push`. `-NoPush` כותב ובודק בלי commit.
+  - `tests/unit/data/test_committed_fixtures.py`: לכל סימבול ב-universe: הקבצים נקיים, ה-sessions של 1h תואמים לימים של daily (לפחות 90%), וה-API מחזיר נרות תקינים בכל 5 ה-intervals במצב offline. סימבול בלי קובץ מדולג (כרגע: 175 skipped).
+- **בדיקות:** backend 141 (coverage 98%), frontend 89. בדיקה בדפדפן (Playwright, `OFFLINE=1` עם נתוני הבדיקה): הנר הראשון של AAA ב-1h מוצג ב-16:30 (= 09:30 בניו יורק), 4h מציג 2 נרות ל-session, השעון מציג `UTC+2`, ואין שגיאות ב-console.
+
+## R2b — מה נבנה (2026-11-22)
+- **Backend:**
+  - `app/analysis/transforms.py`: Heikin Ashi (`close = (O+H+L+C)/4`, `open_t = (open_{t-1} + close_{t-1})/2`). רץ על כל ההיסטוריה **לפני** החיתוך לעמוד, ולכן עמוד = אותו קטע מהחישוב המלא (נבדק).
+  - `/api/bars`: פרמטרים חדשים `before` (epoch seconds, בלעדי; נר יומי = 00:00 UTC של התאריך) ו-`transform=none|heikin_ashi`. שדה `transform` בתשובה. ה-OpenAPI types עודכנו.
+  - **T1 תוקן:** אין יותר `app = create_app()` ברמת המודול. `dev.ps1`/`dev.sh` מריצים `uvicorn --factory app.main:create_app`; `app.main:app` עדיין עובד (lazy) בשביל `dev.ps1` ישן שכבר בזיכרון.
+- **Frontend:**
+  - `api/bars.ts`: `useBarHistory` מעל `useInfiniteQuery`: עמוד ראשון = 5,000 הנרות האחרונים, עמודים ישנים עם `before`. העמוד הבא נטען כשנשארים פחות מ-50 נרות משמאל לחלון. `ChartEngine.setBars` מזיז את ה-logical range במספר הנרות שנוספו, כך שהגרף לא קופץ.
+  - `ChartEngine`: `setChartType` (נרות, נרות חלולים, bars, line, area, Heikin Ashi), `setScale` (normal/log/%, auto), `setVisibleRange`, `onVisibleRangeChange`.
+  - `chart/visibleRange.ts`: כפתורי הטווח כמתמטיקה טהורה. כל כפתור עובר ל-interval שמתאים לו (1D/5D/1M/3M → 1h, 6M → 4h, YTD/1Y → 1D, 5Y → 1W, All → 1M), טוען עמודים ישנים עד שהטווח מכוסה, ואז מציג אותו פעם אחת. 1D/5D סופרים ימי מסחר (לא ימים קלנדריים).
+  - `chartStore` גרסה 2: סוג גרף, scale, auto, ADJ נשמרים ב-localStorage (רשומה מגרסה 1 משודרגת לבד). הטווח הנבחר נמחק כשמחליפים interval או סימבול.
+  - `SymbolSearchDialog`: הקלדת אות או ספרה בכל מקום (לא בתוך שדה טקסט) פותחת חיפוש עם האות הזו. חצים, Enter, Esc, לחיצה בחוץ; קבוצות לפי ה-watchlist; דירוג: טיקר מדויק, תחילת טיקר, תחילת מילה בשם, מכיל. הפוקוס חוזר למקום שבו היה.
+  - `ChartTypeMenu` בסרגל העליון (`role=menu`, `menuitemradio`, חצים/Home/End/Esc).
+  - Loaders: פס התקדמות דק אחרי 150ms, skeleton אחרי שנייה כשאין נרות, ותווית "Loading older bars…" בזמן טעינת עמוד ישן.
+  - **X3 תוקן:** ה-overflow של 29px ב-1280 נבע מ-tooltip שקוף של כפתור Fullscreen שבלט מימין. כפתורי הימין מקבלים tooltip מיושר לימין (`bottom-end`). בחלון צר (≤720px לאזור הגרף) השעון וטקסט ה-API badge מוסתרים כדי שהסרגל התחתון לא יישבר.
+- **Playwright (E2E):** `frontend/e2e/` עם נתונים סינתטיים דטרמיניסטיים (`e2e/data/generate.py`, seed קבוע; AAPL עם 6,500 נרות יומיים כדי לבדוק דפדוף). `serve-backend.mjs` מריץ backend עם `OFFLINE=1` על port 8010 ו-Vite על 5183 (לא מתנגש באפליקציה שרצה). 4 בדיקות: חיפוש סימבול → NVDA → 1W → log → ערכי ה-legend מול ה-CSV (כולל נר שבועי ו-ADJ) → נשמר אחרי רענון; כפתורי טווח וסוגי גרף (HA close מול הנוסחה); גלילה שמאלה טוענת היסטוריה (`before=`); אין overflow ב-1280 וב-960. ב-CI: job חדש `e2e` (ubuntu, Chromium).
+- **ביצועים** (Chromium headless, dev build לא ממוזער, בענן): 5,000 נרות יומיים מצוירים 0.36–0.85 שניות אחרי התשובה; 60 צעדי zoom על 5,000 נרות בכ-2 שניות כולל ה-round trips של Playwright. עומד ביעד (<1 שנייה).
+- **בדיקות:** backend 148 (175 skipped = fixtures אמיתיים שעוד לא בריפו), frontend 133 (היו 89), E2E 4. 9/9 gates ירוקים.
+- **חוזה lookback ל-indicators (E5):** הוגדר ב-[ARCHITECTURE §3.2](docs/ARCHITECTURE.md). הגרף מבקש indicator בדיוק על טווח הנרות הטעונים; ה-backend מוסיף `max(25·n, 250)` נרות warm-up. כשנטען עמוד ישן, ה-indicator מחושב מחדש לכל הטווח (בלי תפירה בצד הלקוח).
+
+## R3a — מה נבנה (2026-11-23)
+- **Backend (`backend/app/indicators/`):**
+  - `core.py`: `fir(x, w)` (חלון מדויק עם `sliding_window_view @ w`, בלי drift של סכום רץ) ו-`ema_recursive(x, α, n)` (seed = SMA של n הערכים התקינים הראשונים). מעליהם `sma`, `wma`, `ema` ($\alpha=\frac{2}{n+1}$), `rma` ($\alpha=\frac1n$), `source` (close/open/high/low/hl2/hlc3/ohlc4/hlcc4) ו-`shift` (offset ≥ 0 בלבד, כדי שערך בנר t לא יקרא נר עתידי).
+  - `registry.py`: `IndicatorSpec`/`ParamSpec`/`OutputSpec`, ולידציה של פרמטרים (טיפוס, min/max, options, שמות לא מוכרים → 422 `invalid_params`), ו-`lookback = max(25·n, 250)`.
+  - `ma.py`: `MA_TYPES` (dispatcher שישמש גם את MA Cross, Ribbon, Envelope, BB, MACD) ו-factory לממוצע עם קו אחד. סדר הפרמטרים כמו ב-TradingView: Length, Source, Offset.
+  - API: `GET /api/indicators` ו-`POST /api/indicators/compute`. התשובה בעמודות (`time[]` ו-`outputs{name: [value|null]}`), לא רשימת אובייקטים. החוזה עודכן ב-[ARCHITECTURE §4](docs/ARCHITECTURE.md).
+- **אימות (כמו DUT):** golden model בלולאה סקלרית לכל ממוצע, על **כל** הנרות (`rtol=1e-9, atol=1e-12`, ומיקומי NaN זהים); TA-Lib (תלות בדיקות בלבד, מדולג אם החבילה חסומה) על כל האזור התקף. EMA של TA-Lib שווה ל-EMA שלנו עד 1e-9 גם בנר הראשון, וזה מאשר את קונבנציית ה-seed. Directed tests: ramp lag = $\bar k$ בדיוק, impulse response = $h_k$, קבוע נכנס = קבוע יוצא. Hypothesis: equivariance להזזה ולסקאלה, חסם convex hull, ו-`check_no_lookahead`. Scoreboard: `backend/.reports/indicator_scoreboard.csv` (גם כ-artifact ב-CI). בדיקת API: חישוב עם `start` שווה לחישוב על כל ההיסטוריה (חוזה ה-lookback).
+- **TradingView cross-check:** תבנית ב-`backend/tests/golden/tv_crosscheck.json` (3 תאריכים של AAPL 1D × כל ממוצע). ממלאים את `tv_value` מה-legend של TradingView, מריצים `make-fixtures.ps1` פעם אחת, ואז `test.ps1`. שורה ריקה מדולגת; טולרנס 0.01.
+- **Frontend:**
+  - `api/indicators.ts`: parsing של ה-registry, `effectiveParams` (פרמטרים ישנים שנשמרו מתמזגים עם ה-defaults), `alignToBars` (ערכים לפי זמן הנר), ו-`useIndicatorComputes` עם `keepPreviousData` (שינוי length לא מהבהב).
+  - `store/indicatorStore.ts`: מופעים (uid, id, params, styles, visible) נשמרים ב-localStorage, עם sanitize ועד 20 מופעים.
+  - `IndicatorsDialog`: `/` בכל מקום (לא בתוך שדה טקסט) או כפתור Indicators; חיפוש, קטגוריות, חצים, Enter, Esc.
+  - `IndicatorLegend`: שורה לכל מופע: "EMA 20 close" + הערך בנר שמתחת לעכבר (או בנר האחרון), ⚠ אם החישוב נכשל, וכפתורים: עין, גלגל שיניים, ספר ("coming in L1"), הסרה.
+  - `IndicatorSettingsPanel`: פאנל צד שנבנה מה-`ParamSpec`/`OutputSpec`. מספרים מוחלים 250ms אחרי ההקלדה האחרונה, select ו-checkbox מיד. שגיאה מוצגת ב-blur ונמחקת מיד כשהערך תקין. יש בו צבע, עובי קו ו-"Reset to defaults".
+  - `ChartEngine.setIndicatorLines`: קו לכל output על ה-pane של המחיר. נתונים נשלחים מחדש רק כשהערכים או הנרות השתנו, כך ששינוי צבע לא מצייר מחדש.
+- **באג שנמצא ב-E2E ותוקן:** ה-canvas של lightweight-charts קיבל את הלחיצות על כפתורי ה-legend (ה-z-index הפנימי שלו התחרה ב-legend). תוקן ב-`isolation: isolate` על מיכל הגרף.
+- **בדיקות:** backend 421 (+ skipped של fixtures אמיתיים ושל TV cross-check), frontend 161, E2E 5 (חדשה: EMA 9 → 20 → 50 → נשמר אחרי רענון → הסתרה → הסרה, והערך ב-legend מול EMA שחושב ב-TypeScript מה-CSV).
+
+## R3b — מה נבנה (2026-11-23)
+- **Backend (`backend/app/indicators/`):**
+  - `core.py` מכיל 11 ממוצעים חדשים, וכל אחד מתועד עם הנוסחה שלו:
+    - **לפי Pine:**
+      - `dema`: $2E-E(E)$
+      - `tema`
+      - `hma`: $\mathrm{WMA}_{\lfloor\sqrt n\rfloor}(2\mathrm{WMA}_{n/2}-\mathrm{WMA}_n)$, ‏$n\ge2$
+      - `lsma`: ה-FIR של קו הריבועים הפחותים, עם ה-offset של `ta.linreg`
+      - `alma`: חלון גאוסי, כולל `floor`
+      - `swma`: $[1,2,2,1]/6$
+      - `vwma`: NaN כשה-volume בחלון הוא 0
+      - `mcginley`
+    - **לפי TA-Lib:**
+      - `kama`: seed $x_{n-1}$, ER = 1 כשה-noise ≤ change
+      - `t3`: שישה EMA מדורגים עם המקדמים של Tillson
+    - **לפי Ehlers:**
+      - `zlema`: $\mathrm{EMA}(2x_t - x_{t-d})$
+  - `ma.py`: ‏`MA_TYPES` מכיל עכשיו 15 סוגים, כל אחד עם warmup, lookback ו-`min_length` (ל-HMA ‏2). ל-KAMA ‏lookback מיוחד, $25/s^2$ (בערך 6,000 נרות), כי ה-seed שלו דועך לאט בשוק צדדי. ל-T3 ‏lookback של $50n$.
+  - **Composites:**
+    - `moving_average` (id `ma`): enum `ma_type` לכל 15 הסוגים.
+    - `ma_cross`: שני ממוצעים מכל סוג, ופלט `crosses` מסוג `markers` שערכיו +1/‑1/NaN. החצייה ידועה רק בסגירת הנר, ולכן אין lookahead.
+    - `ma_ribbon`: ארבעה ממוצעים, ברירת מחדל EMA 20/50/100/200.
+    - `envelope`: קטגוריה `bands`, $B(1\pm p/100)$, וה-basis מכל סוג.
+  - `ParamSpec.option_labels`, ובהתאם `ParamInfo.option_labels` ב-API: שמות תצוגה ל-enum (למשל "HMA (Hull)"). ה-API types נוצרו מחדש.
+- **אימות (DUT):**
+  - **golden models:** מודל בלולאה סקלרית לכל אחד מ-15 הסוגים, בלי קוד משותף עם `core`. מכסה 474 צירופים של סוג × length × dataset על כל הנרות (`rtol=1e-9`) ועל כל ה-inputs (ALMA offset/sigma/floor, KAMA fast/slow, T3 factor, LSMA offset).
+  - **TA-Lib:** זהה ב-DEMA, TEMA, KAMA, T3 (כולל factor) ו-LINEARREG, כולל מיקומי ה-NaN (204 בדיקות).
+  - **Directed tests:**
+    - hand vectors
+    - ramp lag אנליטי בדיוק: 0 ל-DEMA/TEMA/LSMA, $(s+2m-n-2)/3$ ל-HMA, $(n-1)/2-d$ ל-ZLEMA, $3(1-v)(n-1)/2$ ל-T3
+    - overshoot על מדרגה לכל הממוצעים שמפצים על lag
+  - **Hypothesis:**
+    - קבוע נכנס = קבוע יוצא
+    - equivariance (ל-McGinley רק scale)
+    - חסם חלון ל-FIR אי-שליליים
+    - KAMA בין $K_{t-1}$ ל-$x_t$
+    - no-lookahead לכל סוג ולכל composite
+    - החיצים של MA Cross = בדיוק החלפות הסימן
+    - Envelope = יחס קבוע
+- **באג שנמצא ב-property test ותוקן:** ב-McGinley, כש-length = 1 ויש קפיצה של 50%, הרמה הופכת לשלילית ואחר כך ענקית. אז $(x/M)^4$ עושה underflow ל-0, והייתה חלוקה באפס (exception). עברנו לסמנטיקה של Pine: חלוקה באפס נותנת `na`, ובנר הבא ה-seed מחושב מחדש מה-EMA (`na(mg[1]) ? ta.ema : ...`).
+- **Frontend:**
+  - `ChartEngine`: פלט `markers` מצויר כחיצים על ה-series הראשי דרך `createSeriesMarkers`: ‏`belowBar`/`arrowUp` לחצייה למעלה ו-`aboveBar`/`arrowDown` לחצייה למטה. כל ה-markers מאוחדים ל-plugin אחד, שנבנה מחדש כשמחליפים סוג גרף.
+  - ה-legend מדלג על ה-markers ומציג רק את ערכי הקווים.
+  - בפאנל ההגדרות ה-select מציג את `optionLabels`, ואין שורת style ל-markers.
+  - ה-label ב-legend: enum בשם הקצר ("MA Cross HMA 9 SMA 21 close"), bool רק כשהוא דלוק.
+- **Learn stubs:** 15 קבצים חדשים ב-`docs/indicators/`. TV cross-check: נוספו 18 שורות, תאריכיים לכל אחד מ-DEMA/TEMA/HMA/LSMA/ALMA/VWMA/McGinley ול-Envelope upper/lower.
+- **בדיקות:**
+  - backend: 1,000+ בדיקות. מתוכן 474 golden, 204 TA-Lib, ו-hypothesis לכל מחלקה.
+  - frontend: 165 בדיקות, כולל markers ב-`ChartEngine` ו-composite בבדיקת component.
+  - E2E: 6. החדשה מוסיפה Envelope, משנה את ה-basis ל-EMA, ומוסיפה MA Cross. הערכים ב-legend נבדקים מול SMA/EMA שחושבו ב-TypeScript.
+
+## R3b — תיקונים אחרי code review (2026-11-23)
+הרצנו `/code-review high` על `bc41eb0..HEAD`. הסקירה העלתה 6 ממצאים, וכולם תוקנו:
+1. 🔴 **offset לא נכלל ב-lookback.**
+   - הבעיה: עם offset גדול, ערכים בתחילת החלון יצאו NaN או שגויים. הבאג היה קיים כבר מ-R3a.
+   - התיקון: `IndicatorSpec.total_lookback` מוסיף את ה-offset במקום אחד מרכזי, וה-API משתמש בו.
+   - בדיקה חדשה: כל 19 האינדיקטורים, עם offset של עד 500, יוצאים זהים בחלון ובהיסטוריה מלאה. וידאנו שהבדיקה נכשלת בלי התיקון (14 כשלים).
+2. 🔴 **KAMA:** ה-lookback מחושב עכשיו לפי `max(fast, slow)`, ו-`fast > slow` נדחה עם 422.
+3. **McGinley:**
+   - ירידה של יותר מ-50% בנר אחד גרמה ב-Pine לתנודות של ±1e245. עכשיו רמה ≤ 0 מוחלפת ב-EMA באותו נר. זו סטייה מכוונת מ-Pine; בכל מקרה אחר הערכים זהים.
+   - בדרך נמצא ותוקן `OverflowError` כשהיחס $(x/M)^4$ חורג מטווח float. ב-Pine זה inf, ולכן הצעד הוא 0.
+4. **ARCHITECTURE:** עודכנו §3.2 (טבלת lookback לפי סוג, ו-offset), §4 (פורמט markers, משמעות `warmup`, שגיאות 422) ו-§5.1 (`option_labels`, ‏`lookback`, ‏`MA_TYPES`, ‏markers).
+5. **Composites:** נוספו golden models ל-MA Cross (fast, slow ו-crosses מול `golden_crosses` לפי Pine), ל-Ribbon ול-Envelope, על 6 סוגים ועל כל ה-datasets. נוספו גם hand vectors ב-`test_composites.py`.
+6. **`warmup`:** תועד ב-`IndicatorSpec` וב-API שה-warmup שייך ל-output שמתחיל אחרון. warmup נפרד לכל output יתווסף ב-P4 אם יידרש.
+
+## R3b — simplify (2026-11-23)
+הרצנו `simplify` על `bc41eb0..HEAD` עם ארבעה סוקרים (Reuse, Simplification, Efficiency, Altitude), תחת המגבלות: בלי לשנות ids, פרמטרים, פלטים או ערכים, ובלי לגעת ב-golden models. כל הפלטים וה-warmups של 111 מקרים על 5 datasets יצאו **זהים ביט-לביט** לפני ואחרי.
+- **Backend:**
+  - `IndicatorSpec.shift` (הזזת הגרף) מחליף את הניחוש לפי שם הפרמטר `"offset"`. ה-offset של LSMA הוא offset של רגרסיה, ולכן כבר לא מוסיף lookback.
+  - `ma_warmup` ו-`offset_shift` ב-`ma.py`. ה-specs של t3, ‏kama, ‏alma, ‏lsma וה-composites לוקחים warmup ו-lookback מ-`MA_TYPES` במקום להעתיק נוסחאות.
+  - `MA_TYPES` נכתב מחדש עם `_plain` ו-warmup ברירת מחדל `n-1`.
+  - `ma_cross._legs`.
+  - `core.shift` משתמש ב-`lagged`, ו-`ema_recursive` משתמש ב-`adaptive_recursion`, כך שיש לולאת IIR אחת בלבד.
+  - קבועי ברירת המחדל של KAMA ו-ALMA עברו ל-`core`.
+  - ה-lookback של KAMA לפי `slow` עם רצפה של 250.
+- **Frontend:**
+  - `toMarkers` עבר ל-`seriesData.ts` ונכתב כלולאה אחת לפי סדר הזמן, בלי מיון.
+  - `setMarkers` שומר את מערך ה-markers המוכן, בלי השוואה ידנית של 7 שדות. החלפת סוג גרף משתמשת במערך השמור.
+  - `IndicatorLine.plot` מקבל את כל סוגי ה-plot. ההחלטה "histogram/area כקווים עד R4" נמצאת עכשיו רק ב-`ChartEngine`.
+  - `valueOutputs` משותף ל-legend ולחלון ההגדרות.
+- **דילגנו (בכוונה):**
+  - hook של `validate` ב-registry (KAMA ו-HMA בדחייה לפני טעינת נתונים): ההתנהגות זהה (422), ונשקול כשיהיו עוד בדיקות בין-פרמטריות.
+  - kernel משולב ל-HMA: משנה ערכים ב-5e-16.
+  - EMA inline ב-McGinley: חוסך 1.7ms ומסבך את הלולאה.
+  - prefix sums ל-VWMA: משנה נומריקה.
+  - איחוד `ma_indicator` עם ה-specs המותאמים: refactor גדול מדי.
+
+## L1 — מה נבנה (2026-11-23, S4)
+- **Backend:**
+  - `app/analysis/response.py`: ה-filter response של כל אינדיקטור נמדד ע"י הרצת הקוד האמיתי על נתונים סינתטיים: impulse אחרי ה-warm-up, ‏step ו-ramp.
+    - מה מחושב: DC gain, lag $\bar k$, ‏NRF, תגובת תדר (DTFT ישיר ב-121 periods לוגריתמיים 2–200), group delay ו-ramp lag.
+    - לינאריות **נמדדת** (superposition על random walks ובדיקה שה-volume לא משנה את הפלט). VWMA, ‏KAMA ו-McGinley מקבלים רק step/ramp ו-`reason`.
+    - מספר ה-taps הוא פי 2 מה-lookback, כדי שה-lag (moment ראשון) יהיה מדויק ל-1e-9.
+  - `POST /api/indicators/response` (POST ולא GET כמו ב-PLAN, כי `params` הוא אובייקט חופשי) ו-`GET /api/learn/{slug}` (רק slugs של אינדיקטורים רשומים).
+  - בדיקות directed: הערכים הנמדדים שווים לנוסחאות הסגורות של PLAN §5.3 לכל הממוצעים הלינאריים, ב-n=9/20/50.
+- **Frontend:**
+  - כפתור הספר ב-legend פותח drawer מימין. ה-drawer נטען lazy, והגרף נשאר גלוי.
+  - טאב **Page**: Markdown עם KaTeX (react-markdown + remark-math + rehype-katex). ‏katex מוצמד ל-0.19 דרך `overrides` בגלל advisory בגרסה 0.16.
+  - טאב **Filter view**: גרפי SVG של impulse (stems כשיש ≤64 taps), ‏step, ‏|H| ב-dB לפי period ו-group delay.
+    - כל גרף כולל crosshair, ‏tooltip וקריאת ערכים עם החצים.
+    - יש טבלת Lag / NRF / Lag on a trend / DC gain / Overshoot.
+    - "Compare with" מציג ממוצע שני באורך שבוחרים, עם כפתור "Add … to chart".
+  - צבעי סדרות: `--color-series-1/2` (פלטה מאומתת ב-validator של dataviz, dark ו-light).
+- **תוכן:** 19 דפי learn מלאים ברמת MSc EE, עם גזירות של lag, ‏NRF ו-H(ω).
+  - כל המספרים נמדדו ב-`filter_response` או נגזרו בצורה סגורה ונבדקו מולו.
+  - הכול מתקמפל ב-KaTeX במצב strict.
+  - נוספו נוסחאות סגורות ל-NRF של DEMA, ‏TEMA ו-ZLEMA, שב-PLAN היו "numeric".
+- **תיקוני תיאור שעלו בכתיבה (בלי שינוי ערכים):**
+  - ‏docstring של KAMA: ה-c בריבוע, ולכן אורכי ה-EMA הם 3.5 ו-479.5, לא F ו-S.
+  - ה-seed residual של RMA הוא e^-24 ולא e^-25.
+  - SWMA הוא טרפז (SMA2∘SMA3) ולא משולש.
+  - SMA מסוכם במדויק לכל חלון.
+- **ממצאים מעניינים בדפים:**
+  - ה-lag של KAMA על נתונים "רועשים" ארוך פי ~190 מה-lag על step (ה-Filter view מראה רק את המקרה המהיר).
+  - McGinley 14 מתנהג כמו RMA14 = EMA27.
+  - האיתות של MA Cross מגיע מאוחר מממוצע שני ה-lags (SMA 9/21: ‏10 ברים לעומת הערכה של 7).
+- **בדיקות:** ‏vitest ל-`plotScale`, לפרסור ול-drawer (כולל compare, אורך לא חוקי ו-"-0.00"), ו-E2E שפותח את ה-drawer של SMA 9 ובודק KaTeX, ‏Lag 4.00, ‏NRF 0.111 ו-DC gain 1.000.
+
+## L1 — ponytail ו-code review (2026-11-23)
+- **ponytail (full):**
+  - ה-frontend כבר לא מפרסר את `linear` שלא היה בשימוש. ב-API הוא נשאר.
+  - פונקציית `series` אחת ב-`FilterView` במקום שתיים.
+  - שאר הקוד כבר היה רזה.
+- **code-review high** (`0f913aa..HEAD`): 7 ממצאים, וכולם תוקנו.
+  1. ‏`truncated` חושב לפי תקציב ה-lookback, ולכן סימן FIR ארוך (SMA 1500) כ-"approximate". עכשיו הוא נקבע לפי ה-tap האחרון שנמדד.
+  2. פלט לא-לינארי עם gain ≠ 1 (Envelope על KAMA) נורמל כאילו ה-gain הוא 1, וה-ramp lag יצא −1305. עכשיו ה-gain נלקח מהבר השטוח.
+  3. ה-tooltip היה נעול לטווח של הסדרה הראשונה. עכשיו הוא הולך לפי הסדרה הארוכה ומציג — אחרי סוף הסדרה הקצרה.
+  4. ‏`keepPreviousData` הציג נתוני השוואה ישנים תחת השם החדש.
+  5. שגיאה בבקשת השוואה לא הוצגה.
+  6. ה-focus לא חזר לכפתור ה-Learn בסגירת ה-drawer, ועבר ל-tab הלא נבחר.
+  7. נוסף ADR 0009 לצינור Markdown + KaTeX.
+- **simplify:** לא הורץ. אחרי ponytail וה-review אין כפילות או מורכבות ששווה להוריד.
+- 9/9 gates ירוקים, ‏backend 1,202, ‏frontend 183, ‏e2e 7/7.
+
+## R3c — מה נבנה (2026-11-23, S5)
+- **Backend:**
+  - 8 אינדיקטורים חדשים: `bb`, ‏`rsi`, ‏`macd`, ‏`stoch`, ‏`atr`, ‏`obv`, ‏`vwap` ו-`vol_sma`, כל אחד בקובץ משלו ב-`app/indicators/`.
+  - primitives חדשים ב-`core.py`: `stdev` (σ של אוכלוסייה, שני מעברים בבלוקים), `highest`, `lowest` ו-`true_range`.
+  - `apply_ma_valid`: מריץ MA על הקלט החל מהערך התקף הראשון. משמש ל-smoothing של RSI ול-signal של MACD, עם כל 15 הסוגים. ה-basis של BB משתמש ב-`apply_ma` הרגיל.
+  - `BarFrame.session`: עמודה אופציונלית ל-VWAP, נבנית ב-intraday בלבד. ב-daily התוצאה NaN.
+  - `ParamSpec.requires` ו-`OutputSpec.requires`: פרמטר או קו שפעילים רק כשה-bool או ה-enum שהם תלויים בו דולק (True או לא `"none"`). ב-RSI זה חל על אורך ה-smoothing, על ה-BB ועל הקווים שלהם.
+  - `filter_response` מודד רק outputs שעל ברים שטוחים הם כפולה קבועה של המחיר. לאוסילטורים מוחזר `outputs: []`.
+- **בדיקות:** golden על כל הברים (`rtol=1e-9`), ‏TA-Lib על האזור המתכנס (הסטיות המתועדות מפורטות ב-docstrings), ‏properties כולל `check_no_lookahead` לכל אינדיקטור ולכל 15 סוגי ה-MA כ-smoothing, ועוד 12 שורות TV cross-check. ‏backend: 1,829 בדיקות.
+- **Frontend:**
+  - `overlay: false` פותח pane לכל instance. ה-pane נמחק אחרי שהקו האחרון שלו מוסר, ויש בו legend משלו בראשו וקווי levels מקווקווים.
+  - מילוי בין קווים (`BandFill`, primitive), ‏histogram של MACD בארבעה צבעים, ‏Volume SMA על סקאלת ה-volume, ו-OBV בפורמט K/M/B.
+  - פאנל ההגדרות מאפיר inputs לא פעילים, וה-legend משמיט אותם יחד עם הקווים הכבויים.
+  - החיפוש בחלון ה-Indicators מציג קודם את הקבוצה עם ההתאמה הטובה ביותר. לפני כן "rsi" הציג EMA ראשון, כי ב-description שלו מופיעה המילה "Recursive".
+- **E2E:** הוספת RSI ו-BB, בדיקה שה-smoothing מאפיר את השדות, שינוי האורך של BB ל-30 והסרת RSI. הערכים נבדקים מול מימוש ייחוס ב-TS.
+- **ponytail ו-code review (high):** ‏ponytail מצא רק map מיותר אחד בחיפוש. ה-review מצא 6 ממצאים, וכולם טופלו:
+  1. **(חשוב) lookback של Stochastic:** הוא קרא רק את `k_length`. עם smoothing ארוך, החלון הראשון של כל עמוד יצא ריק. עכשיו ה-lookback הוא $\max(25k, \text{warmup})$, ונוסף טסט שמוודא שחלון עם lookback נותן את ערכי ההיסטוריה המלאה.
+  2. צבעי ה-histogram של MACD עכשיו כמו ב-TradingView (`hist[1] < hist`): בר ראשון או בר ששווה לקודם נחשב "לא עולה".
+  3. ה-`ResizeObserver` מפסיק לעקוב אחרי pane שנסגר (קודם הייתה דליפה).
+  4. ‏`lookback` ב-API: תועד הערך 1000000000, שמשמעו "כל ההיסטוריה" (OBV). שינוי המשמעות לבארים שנטענו בפועל היה שובר את החוזה הקיים.
+  5. תוקן ב-HANDOFF מי משתמש ב-`apply_ma_valid`.
+  6. קו על סקאלת ה-volume (Volume SMA) מוסתר בסימבול בלי volume (forex, מדדים).
+- **פתוח:** ה-legend ב-pane מציג ערכים לפי מספר הספרות העשרוניות של הסימבול (ל-U1). בנוסף, ‏ARCHITECTURE §5.1 עודכן: `fills` ו-`intraday_only` לא קיימים, ובמקומם יש `style` ו-`session`.
+
+## U1a — מה נבנה (2026-11-23, S6a)
+קדמה לו סקירת UX/UI עם עמוד הצעות והדגמות חיות (Artifact). המשתמש בחר: להישאר עם הצבעים של TV, תנועה שקטה, חצי מסך מספיק, פרופיל UX, כל ההצעות, בשני סבבים.
+- **פרופיל וטוקנים:** `.ux-profile.md`; ‏`--font-size-xs` (11px) נמחק, וכל ה-meta עובר ל-`--font-size-sm` (12px); ‏tokens לתנועה (`--duration-base` 200, ‏`--duration-exit` 150, ‏`--ease-out`/`--ease-in`); ‏`kbd` גלובלי אחד; צללים רכים עם קו הארה עליון (`--shadow-overlay`, ‏`--shadow-panel`) במקום 40–45% שחור.
+- **כפתורים:** כפתורים של "coming in Rn" בשקיפות 50% עם נקודה כתומה. ה-tooltip הוא אלמנט אמיתי (ולא `::after`), והקיצור מוצג בתוכו כ-`kbd`. ה-tooltips מתחילים בפועל ("Add indicator", "Edit settings: EMA 9"). ב-ChartTypeMenu יש עכשיו טבעת focus.
+- **אנימציות:**
+  - `SlidingPill`: גלולה שמחליקה בין כפתורי ה-interval והטווח.
+  - `usePresence`: פאנלים, דיאלוגים, התפריט וה-toast יוצאים באנימציה של 150ms, במצב `inert`. כשהמשתמש מבקש פחות תנועה, או ב-jsdom, הסגירה מיידית.
+  - `usePriceFlash`: הבזק ירוק או אדום על המחיר האחרון ב-Watchlist ועל C ב-legend. ב-legend ההבזק מופיע רק כשמוצג הבר האחרון.
+- **Legend:**
+  - ריחוף או focus על שורה מעמעם את שאר הקווים ל-20% (`presentLines`; משנה רק options, לא data).
+  - אינדיקטור חדש מצויר עבה ב-2px למשך 700ms, והשורה שלו מהבהבת פעם אחת.
+  - שמות קצרים: מספרים תמיד, ו-source, סוג או מתג רק כשהם שונים מברירת המחדל ("MACD 12 26 9", "EMA 9", "EMA 9 hl2").
+- **Undo:** הסרת אינדיקטור מציגה toast עם Undo ל-5 שניות, שמחזיר אותו למקומו עם ההגדרות (`remove` מחזיר `{instance, index}`, ו-`restore` מחזיר אותו).
+- **גרף:**
+  - שדה `level_fill` ב-registry (RSI 30–70, ‏Stochastic 20–80), שמצויר כ-`BandFill` בצבע הקו ב-8%.
+  - volume ב-35%.
+  - קו הפרדה בין panes בצבע הגבול, שנדלק בריחוף.
+  - כפתור "»" שחוזר לבר האחרון אחרי גלילה אחורה.
+  - `auto` מסונכרן: גרירת ציר המחיר מכבה אותו ולחיצה כפולה מדליקה (LWC משנה את `autoScale` בעצמו, וה-engine מדווח על כך).
+- **חצי מסך:** מתחת ל-1100px ה-Watchlist נפתח כפאנל צף מכפתור ה-Watchlist ונסגר ב-Esc, בכפתור או בלחיצה בחוץ. במסך רחב אותו כפתור מקפל את העמודה.
+- **מקלדת:** `?` (או כפתור המקלדת בסרגל העליון) פותח מפת קיצורים. עד שמוסיפים אינדיקטור ראשון, ה-legend מציג "Press / to add an indicator".
+- **Watchlist:** `—` במקום `n/a`, ופחות padding, כך ש-Chg% כבר לא נחתך.
+- **באגים שנתפסו בבדיקות:**
+  1. **(E2E)** פאנל שיוצא באנימציה החזיר את ה-focus לכפתור שפתח אותו 150ms אחרי הסגירה, וגנב אותו מדיאלוג שנפתח בינתיים (אותיות שהוקלדו בחיפוש אבדו). עכשיו `restoreFocus` מחזיר focus רק אם הוא עדיין על ה-body או בתוך הפאנל.
+  2. **(צילום)** בזמן ריחוף, מילוי ה-RSI נעשה חזק במקום חלש, כי `withAlpha` החזיר צבע rgba כמו שהוא. עכשיו הוא מכפיל את ה-alpha.
+- **ניקוי (ponytail ← code-review high ← simplify):**
+  - **ponytail:** איחוד של `CloseField` לתוך `Field`; ה-timer של ה-emphasis עבר ממשתנה גלובלי במודול ל-effect; ה-undo ב-toast הוא חובה.
+  - **code review:** 10 ממצאים. תוקנו 9:
+    - ה-Learn drawer לא הציג אנימציית יציאה.
+    - דיאלוג הקיצורים לא חסם את ה-hotkeys האחרים, ונפתח modal על modal.
+    - העמעום לא חל על histogram ועל fills.
+    - הבזק שגוי בזמן החלפת ADJ.
+    - פתיחה מחדש בזמן אנימציית יציאה החזירה state ישן (נוסף `key` ב-`usePresence`).
+    - גרירת ציר שהסתיימה מחוץ לגרף לא כיבתה את `auto`.
+    - משך ההבהוב של שורה חדשה לא תאם את משך ההדגשה.
+    - Esc כפול סגר גם את ה-Watchlist הצף.
+    - הדגשה עד 4px הוסברה בתיעוד.
+    הממצא היחיד שלא שונה: שני רכיבים בקובץ `ShortcutsDialog.tsx`, באותה תבנית Dialog/Panel כמו `IndicatorsDialog` ו-`SymbolSearchDialog`.
+  - **simplify** (4 סוקרים: שימוש חוזר, פישוט, יעילות, עומק):
+    - `isBareKeyOutsideField` משותף ל-3 ה-hotkeys, ו-`selectModalOpen` אחד.
+    - `usePresence` מחזיר `attrs` לפריסה, ונמחקו שכפולים.
+    - ה-presence של ה-Learn drawer עבר ל-ChartArea, וה-latch נמחק.
+    - עמעום של קו רגיל כבר לא שולח את ה-data מחדש.
+    - blur בתוך השורה לא מאפס את העמעום.
+    - `usePriceFlash` לא מרנדר פעמיים בתנועת crosshair.
+    - `kbd` גלובלי; ‏`--font-size-xs` ו-`--duration-slow` נמחקו; משכי האנימציה של ה-toast וההבהוב נקבעים מ-TS.
+    - **דולג:** keyframes משותפים, כי CSS Modules מחליף את שמות האנימציות בשמות מקומיים; רכיב `ModalDialog` משותף, ‏`useDismiss` ו-`useTimeout`, כי אלה שינויי מבנה גדולים מהסבב; ‏`BandFill` בזמן קבוע לפס קבוע (רווח קטן).
+- **בדיקות:** ‏frontend: 208 (היו 189); ‏E2E: 10 (היו 8): Watchlist צף ב-960, ‏`?`, ‏Undo; ‏backend: 1,854. `test.sh`: כל 9 השערים ירוקים. ב-ux-audit אין גלישה ב-1280 וב-960, ואין שגיאות ב-console.
+
+## U1b — מה נבנה (2026-11-23, S6b)
+- **Backend:** `/api/quotes` מחזיר גם `spark` (20 הסגירות האחרונות), ‏`day_low`/`day_high` ו-`low_52w`/`high_52w` (‏365 ימים אחורה מהבר האחרון, low ו-high, לא מותאמים).
+- **Watchlist:**
+  - עמודת sparkline (‏36px; ירוקה כשהסגירה האחרונה מעל הראשונה).
+  - כרטיס סימבול בתחתית, לסימבול שבגרף, שאפשר לקפל: מחיר גדול עם הבזק, שינוי, בורסה, סטטוס, וסרגלי טווח יומי ו-52 שבועות.
+  - ה-sidebar הורחב ל-320px כדי ש-Chg% ייכנס.
+- **סטטוס בורסה** (`marketHours.ts`): לפי שעות מסחר באזור הזמן של הבורסה, בלי חגים (ה-tooltip אומר זאת).
+  - בלי `session_start`: ימים ב'–ו' 09:30–16:00.
+  - עם `session_start` (futures, ‏forex, ‏ICE): מיום א' בשעת הפתיחה עד יום ו' 17:00, עם הפסקה יומית מ-17:00 עד הפתיחה.
+  - מוצג גם כנקודה ב-legend.
+- **Theme:** מתג light/dark בסרגל העליון (כהה כברירת מחדל, נשמר ב-`chartlab.theme`). `ChartEngine.setTheme` צובע מחדש בלי לאבד data או viewport.
+- **צילום:** כפתור המצלמה פותח תפריט Copy image (`Alt+S`) / Download PNG.
+  - בראש התמונה פס כותרת: סימבול, שם, interval, בורסה, OHLC אחרון ותאריך.
+  - ‏toast מאשר את הפעולה או מסביר למה נכשלה.
+  - `ActionMenu` הוא רכיב popup שמשמש גם את תפריט הקליק הימני.
+- **קליק ימני:** Reset chart view, ‏Add indicator, ‏Copy price (המחיר בגובה הסמן, רק ב-pane של המחיר), ‏Copy chart image, ‏Log ו-% (כ-checkbox), ‏Remove all indicators.
+  - ההסרה של כולם עוברת דרך `ConfirmDialog` שנוקב בשמות, ואחריה יש Undo.
+  - `ChartView` מקבל prop אחד, `command` (latest/reset).
+- **`Ctrl+K`:** פלטת פקודות על סימבולים, הוספת אינדיקטורים, פעולות גרף (interval, סוג גרף, טווחים, log, %, auto, ADJ), פעולות תצוגה (theme, ‏Watchlist, קיצורים) ופעולות על אינדיקטורים קיימים (עריכה, Learn, הסתרה, הסרה עם Undo).
+  - מצב ה-Watchlist עבר ל-uiStore.
+- **בדיקות:**
+  - frontend: 230 (היו 208).
+  - E2E: 13 (היו 10): הורדת PNG, ‏`Ctrl+K`, קליק ימני.
+  - `test.sh`: כל 9 השערים ירוקים.
+  - backend: 1,856.
+  - נמצא ותוקן: הסבולת בבדיקת ה-property של VWAP הייתה שגויה במחירים שליליים (באג בבדיקה מ-R3c, שה-hypothesis מצא).
+- **ניקוי (ponytail ← code-review high ← simplify):**
+  - **ponytail:** מונה האינדיקטורים מה-views, ‏`onClose` יציב לתפריט, ו-div מיותר אחד נמחק.
+  - **code review:** 9 ממצאים. תוקנו 8:
+    - פס הכותרת בצילום לא התאים למסך HiDPI.
+    - לחיצה שנייה על המצלמה לא סגרה את התפריט.
+    - חלון האישור לא חסם את ה-hotkeys.
+    - Undo פתח מחדש פאנל של אינדיקטור שהוסר.
+    - Download PNG לא עבד ב-Firefox.
+    - `Alt+S` לא עבד ב-Mac.
+    - ה-toast כתב "1 indicators".
+    - צבע הטקסט של כפתור המחיקה לא היה token.
+    לא שונה בזמנו: `PalettePanel` בתבנית Dialog/Panel. ב-U1c כל הדיאלוגים עברו ל-`ModalShell` ול-`SearchDialog`, וכל רכיב בקובץ משלו.
+  - **simplify** (4 סוקרים):
+    - `setTheme` שולח מחדש רק את הנרות ואת ה-volume.
+    - `MarketStatus` עם memo, ושעות המסחר משתמשות ב-`zoneOffsetSeconds` הקיים.
+    - `useChartSnapshot` בונה את הטקסט רק כשמצלמים.
+    - `indicatorActions`: הוספה והסרה משותפות לכל המקומות. ההוספה מהפלטה מודיעה כשהגרף מלא.
+    - `useAppHotkeys` עם `useGlobalHotkey`: כל הקיצורים במקום אחד, וארבעה hooks נמחקו.
+    - הפלטה נרשמת רק לשדות שהיא מציגה, ו-Tab נלכד בה.
+    - `formatChange` משותף; ‏`themeStore` עם `sanitizePersisted`; ‏searchsorted ב-backend.
+    - **דולג** (שינויי מבנה גדולים בקוד שקדם לסבב):
+      - מעטפת משותפת לשלושת דיאלוגי החיפוש.
+      - `ChartTypeMenu` מעל `ActionMenu`.
+      - שדה `modal` אחד במקום דגלים נפרדים.
+      - העברת ה-engine ל-ChartArea במקום props של "בקשה".
+  - **E2E:** בדיקת הקליק הימני נכשלה לפעמים, כי היא לחצה לפני שהנרות נטענו. נוספה המתנה לנרות.
+- **שמות קבצים:** `marketStatus.ts` שונה ל-`marketHours.ts`, כי לצד `MarketStatus.tsx` הוא היה שובר את Windows (כלל ב-CLAUDE.md).
+
+## U1c — ניקוי מבני (2026-11-23)
+- **`uiStore.modal`:** שדה אחד לדיאלוג הפתוח (`symbols`, ‏`indicators`, ‏`shortcuts`, ‏`palette`, ‏`confirmRemoveAll`) עם `openModal` ו-`closeModal`. דיאלוגים לא יכולים להיערם, ו-`selectModalOpen` הוא השוואה אחת.
+- **`ModalShell`:** מטפל ב-backdrop, בכותרת, ב-Esc, בלכידת Tab ובהחזרת ה-focus.
+- **`SearchDialog`:** שדה combobox מעל רשימה מקובצת. חיפוש הסימבולים, האינדיקטורים, הפלטה, הקיצורים וחלון האישור בנויים עליהם, כל רכיב בקובץ משלו (החלטת המשתמש: לשמור על הכלל, בלי חריגה).
+- **`ActionMenu`:** תומך ב-radio, באייקונים ובפריט פעיל התחלתי. `ChartTypeMenu` בנוי עליו, ו-CSS התפריט עבר ל-`ActionMenu.module.css`.
+- **גישה ישירה ל-engine:** `ChartView.onEngine` מוסר את ה-engine ל-ChartArea, שקורא לו ישירות ("חזרה להווה", Reset view, צילום). ה-props `command` ו-`snapshot` נמחקו.
+- **code review (high):** 5 ממצאים, וכולם תוקנו:
+  - תפריט שנפתח מחדש בזמן אנימציית הסגירה איבד את המקלדת (נוסף `key`).
+  - חץ ברשימה ריקה השאיר את הבחירה במינוס 1. הבאג היה קיים עוד לפני הסבב.
+  - מזהי האפשרויות מחושבים לפי מיקום, כדי שיהיו ייחודיים.
+  - ה-memo של החיפוש חזר.
+  - HANDOFF עודכן.
+- **ponytail:** ‏CSS התפריט קיבל את שם הרכיב שמשתמש בו.
+- **simplify:** לא הורץ, כי הסבב עצמו הוא פישוט: 23 קבצים, ‏225 שורות פחות.
+- **בדיקות:** frontend: 231; ‏E2E: 13.
+
+## R4a — כלי ציור, חלק א' (2026-11-23)
+- **החלטות המשתמש:** ‏R4 מתפצל ל-R4a ול-R4b; עריכה בסרגל צף ובפאנל צד חי; תפריט נפתח לכל קבוצה בסרגל השמאלי.
+- **Backend:**
+  - `GET/PUT /api/drawings/{symbol}`: מסמך עם `schema_version` 1, שנשמר ב-SQLite ‏`app.db` עם revision. אם ה-revision לא תואם, מוחזר 409 `revision_conflict`.
+  - מודלים ב-pydantic בודקים לכל כלי את מספר הנקודות ואת ה-props שלו (`text`: ‏text ו-font_size; ‏`rectangle`: ‏fill).
+  - `migrate()` היא התשתית לגרסאות סכמה הבאות.
+- **פונקציות טהורות** (`drawings/`, עם בדיקות יחידה):
+  - גיאומטריה: מרחק מקטע, מקרן ומקו, פגיעה במלבן, חיתוך Liang–Barsky ונעילה ל-45°.
+  - מיפוי זמן ↔ אינדקס בר: שבר בתוך בר; פער (סוף שבוע) שייך לבר שלפניו; אקסטרפולציה מעבר לקצוות.
+  - magnet חלש וחזק ל-O/H/L/C.
+  - `shapes.ts`: מודול אחד שמשמש גם את בדיקת הפגיעה וגם את הרינדור.
+- **גרף:** ‏`DrawingLayer` הוא primitive אחד על הסדרה הראשית, שמקרין את העוגנים בכל ציור מחדש. ‏ChartEngine מספק `project`, ‏`unproject`, ‏`barAt`, ‏`paneSize` ו-`setPanZoom`.
+- **`DrawingManager`:**
+  - ציור בקליק-קליק או בגרירה; ריחוף, בחירה, הזזה, ידיות, ו-Shift לנעילה ל-45°.
+  - magnet; ‏Del עם Undo; ‏Esc; לחיצה כפולה פותחת את ההגדרות.
+  - "הישאר בציור", נעילת הכול והסתרת הכול.
+- **ממשק:**
+  - קבוצות בסרגל השמאלי עם תפריט נפתח. הכפתור חוזר על הכלי האחרון שנבחר בקבוצה.
+  - `Alt+T`, ‏`Alt+H`, ‏`Alt+V` ו-`Alt+Shift+H`.
+  - סרגל צף לציור נבחר: צבע, עובי, סגנון קו, הגדרות, נעילה ומחיקה.
+  - פאנל צד חי: טקסט (שורה אחת), סגנון, מחיר לכל עוגן (מתעדכן גם בגרירה) ונעילה.
+- **שמירה:** ‏`useDrawingsSync` טוען לפי סימבול ושומר עם debounce של 600ms. שמירה ממתינה נשלחת לפני מעבר סימבול, ואחרי 409 הציורים נטענים מחדש. רק שמירה אחת יוצאת בכל רגע, וכל אחת נבנית על ה-revision שהקודמת החזירה.
+- **באגים שנתפסו בבדיקות:**
+  - הקליק השני בקו לא עדכן את הנקודה אם לא הייתה תזוזה לפניו (למשל במגע).
+  - בזמן מעבר סימבול, שמירה ממתינה לא נשלחה.
+- **code-review ‏(high) על R4a:** עשרה ממצאים, תשעה חשובים ואחד קטן. כולם תוקנו:
+  - במעבר סימבול, הציורים של הסימבול הקודם נשארו על הגרף עד שהחדש נטען, ואפשר היה לערוך אותם. עכשיו `unload()` מנקה אותם מיד.
+  - ‏Undo אחרי מעבר סימבול החזיר את הציור לסימבול הלא נכון. עכשיו `restore` פועל רק על הסימבול שממנו נמחק.
+  - שתי שמירות במקביל שלחו את אותו revision, והשנייה קיבלה 409 שגוי. עכשיו השמירות עוברות אחת אחרי השנייה.
+  - קליק לפני שהציורים נטענו יצר ציור שנמחק בטעינה. עכשיו ה-manager מתעלם מקלט עד שיש סימבול.
+  - ‏Esc ו-Del הגיעו לגרף גם כשדיאלוג פתוח. עכשיו `blocked()` חוסם אותם.
+  - שחרור עכבר אחרי קליק בסרגל הכלים סיים ציור בטעות. עכשיו נספר רק שחרור שהתחיל על הגרף.
+  - החלפת כלי באמצע ציור השאירה טיוטה, ו-pan/zoom נשאר כבוי. עכשיו הטיוטה נמחקת ו-pan/zoom חוזר.
+  - שדות המחיר בפאנל לא התעדכנו בגרירה. עכשיו הם controlled.
+  - "הסתר הכול" השאיר בחירה, ו-Del מחק ציור נסתר. עכשיו הבחירה מתאפסת. הוסרה גם תיבת ההסתרה לציור בודד, שלא הייתה דרך להחזיר ממנה.
+  - (קטן) מלבן בלי `fill` צויר מלא אבל לא נתפס מבפנים. עכשיו הפגיעה תואמת לרינדור. ‏ChartView מדווח שה-engine נעלם לפני `dispose`.
+- **ponytail:** עזר אחד (`follow`) מזיז את העוגנים שעוד לא הונחו; ה-manager משתמש בבדיקת `isBareKeyOutsideField` המשותפת; הוסרו exports שאיש לא משתמש בהם.
+- **simplify:** לא הורץ. אחרי ה-review וה-ponytail לא נשארה כפילות או מורכבות שמצדיקה אותו.
+- **בדיקות:**
+  - frontend: 267 (היו 231).
+  - E2E: 14: ציור קו מגמה, טעינה מחדש, הזזה ומחיקה ב-Del.
+  - backend: 1,870.
+
+## R4b — כלי ציור, חלק ב' (2026-11-23)
+- **החלטות המשתמש:** טבלת רמות Fib מלאה (הצגה, יחס וצבע); קווים עם רצועות צבע ותוויות "יחס (מחיר)"; כלי מדידה כמו ב-TradingView; פח בתחתית הסרגל עם תפריט.
+- **כלים:**
+  - ‏Fib retracement ‏(`Alt+F`): הרמה 0 על העוגן השני, $p(r) = p_1 - r(p_1 - p_0)$.
+  - ‏Fib extension: שלושה עוגנים, $p(r) = C + r(B - A)$. הרמות מתחילות ב-C, ורוחבן כרוחב A–B.
+  - ערוץ מקביל: שלושה עוגנים, עם מילוי וקו אמצע מקווקו.
+  - טווח מחיר, טווח תאריך וטווח מחיר+תאריך. התווית מציגה שינוי ואחוז, מספר ברים ומשך, ונפח בטווח המשולב.
+  - הרמות הן מחירים שעוברים דרך סקאלת המחיר, ולכן הן נכונות גם בסקאלה לוגריתמית.
+- **פח:** תפריט עם "הסר ציורים", "הסר אינדיקטורים" ו"הסר הכול". כל אפשרות פותחת דיאלוג אישור שמציין את הכמות ואת שמות האינדיקטורים. ‏Undo אחד מחזיר הכול. ‏`RemoveConfirm` מחליף את הדיאלוג שהיה ב-ChartArea.
+- **באג של R4a שנתפס ב-E2E:** ‏`logicalToCoordinate` של lightweight-charts מחזיר 0 לאינדקס לא שלם. לכן ציור שעוגן שלו נופל באמצע בר (עוגן יומי ב-1W) קפץ לקצה השמאלי. ‏`logicalToX` עושה אינטרפולציה בין הברים השכנים.
+- **ponytail:** פונקציית `plural` אחת, ורשימת התפריט מטבלה.
+- **code-review ‏(high):** שמונה ממצאים, שניים חשובים ושישה קטנים. כולם תוקנו:
+  - ‏Fib שכל הרמות שלו מוסתרות לא היה ניתן לבחירה. עכשיו גם קו המגמה המקווקו תופס אותו.
+  - כשעוגן נופל באמצע בר (אחרי מעבר interval), הנפח ומספר הברים חושבו מבר שגוי, בגלל עיגול. עכשיו כל עוגן שייך לבר שמכיל אותו (floor), דרך הפונקציה הטהורה `spanBetween`.
+  - ‏(קטן) הנפח חושב על N+1 ברים. עכשיו הוא על N הברים שאחרי העוגן הראשון.
+  - ‏(קטן) כלי המדידה התעלמו מעובי הקו ומהדגשת הריחוף.
+  - ‏(קטן) ‏Undo של "הסר הכול" לא עשה כלום אם צוירו ציורים חדשים בינתיים. עכשיו הציורים שהוסרו חוזרים לפני החדשים.
+  - ‏(קטן) ‏Shift בגרירת ידית הרוחב של ערוץ נעל אותה ל-45°. עכשיו היא זזה חופשי.
+  - ‏(קטן) עדכון התיעוד (README, ‏ROADMAP, ‏ARCHITECTURE §5.2).
+  - ‏(קטן) כפתור הפח ללא מה להסיר הוכרז כתפריט. עכשיו הוא `aria-disabled`.
+- **simplify:** לא הורץ. אחרי ה-review וה-ponytail לא נשארה כפילות שמצדיקה אותו.
+- **בדיקות:**
+  - frontend: 284.
+  - E2E: 15. נוסף: Fib, טעינה מחדש, מעבר ל-1W והסרה מתפריט הפח.
+  - backend: 1,878.
+
+## R5 — מבנה שוק (2026-11-23)
+- **החלטות המשתמש:** ‏gaps פתוחים בצבע וסגורים דהויים; קווי H/L/C של היום, השבוע והחודש הקודמים, **בלי** קווי 52 שבועות; ‏pivots כנקודה בלבד, ‏5/5; ‏Data window ו-Gaps כלשוניות בסרגל הימני.
+- **החלטת תכנון:** קווי H/L/C ו-pivots הם **אינדיקטורים ב-registry** ‏(`prev_hlc`, ‏`pivots`), ולא endpoints נפרדים. כך הם מקבלים את כל ה-harness ‏(golden, ‏properties ו-no-lookahead), את ה-legend, את פאנל ההגדרות, ובהמשך גם את ה-replay, ממימוש אחד. ‏`/analysis/pivots` ו-`/analysis/levels` מ-ARCHITECTURE בוטלו.
+- **‏Backend** (נכתב ע"י agent ברקע, ונבדק ושולב):
+  - ‏`analysis/gaps.py` ו-`GET /api/analysis/gaps`: ‏gaps מלאים, ואופציונלית גם חלקיים; סף גודל; מעקב סגירה; עומק הסגירה; תמיכה ב-`until`.
+  - ‏`prev_hlc`: תקופה (יום, שבוע או חודש) לפי תאריך ה-session. ב-intraday זה `frame.session`, כך ש-session של חוזים עתידיים שנפתח ב-18:00 בניו יורק נחשב יום אחד.
+  - ‏`pivots`: שמירה ב-strict משני הצדדים. הערך נשמר בבר המאשר ‏(p+R), ולכן אין מידע מהעתיד. שדה התצוגה `display_shift` מצייר אותו על בר ה-pivot עצמו.
+- **‏Frontend:**
+  - תפריט Structure.
+  - ‏`GapLayer` (primitive מתחת לנרות).
+  - לשוניות בסרגל הימני, Data window ופאנל Gaps עם סף גודל, ‏gaps חלקיים ולחיצה שגוללת לבר.
+  - קווי מדרגה ‏(`line_type: step`) ונקודות ‏(`shape: circle`).
+  - ‏`chartDataStore` משתף נתונים בין הגרף לפאנלים.
+- **פתוח אצל המשתמש:** ‏`nvda_gaps.json` נוצר מה-fixture הסינתטי של ה-E2E. כדי לבדוק אותו ידנית מול TradingView צריך את ה-fixture האמיתי מ-`make-fixtures.ps1`.
+- **לא ודאי (נבדק מול TradingView בדמו):** כלל השוויון ב-pivots.
+- **ponytail:** הקוד רזה, ולא נמצא מה לקצץ.
+- **code-review ‏(high):** חמישה ממצאים, שלושה חשובים ושניים קטנים. כולם תוקנו:
+  - ה-Data window הציג ערכי markers בבר הלא נכון. נקודת pivot מוצגת עכשיו עם ההזזה שלה, על הבר שבו היא מצוירת. חיצי ה-crosses נשמטים, כמו ב-legend.
+  - "יום קודם" חושב לפי היום ב-UTC, ולכן בחוזים עתידיים ובמט"ח (session שחוצה חצות) הוא ערבב שני sessions. עכשיו הוא לפי `frame.session`. הבדיקות מול ה-golden מעבירות לו עכשיו את תאריך ה-session. ה-golden model עצמו לא שונה.
+  - ‏gap חלקי שהבר שלו עצמו כבר סגר הוצג כפתוח. עכשיו הבר של gap חלקי נכלל בבדיקת הסגירה. זה שינוי הגדרה, ולכן ה-golden model עודכן יחד עם המימוש.
+  - ‏(קטן) מעבר ל-Heikin Ashi או שינוי בהגדרות ה-gaps גרם להבהוב ריק. עכשיו מפתח השאילתה הוא סימבול, interval ו-adjusted בלבד, עם `keepPreviousData`.
+  - ‏(קטן) הערות תיעוד היו מוצמדות לטיפוסים הלא נכונים ב-uiStore.
+- **simplify:** לא הורץ. אין כפילות שמצדיקה אותו.
+- **בדיקות:**
+  - frontend: 288.
+  - E2E: 16. נוסף: תפריט Structure, רשימת ה-gaps, וה-Data window עוקב אחרי ה-crosshair.
+  - backend: 2,006.
+
+## R6 — workspace (2026-11-23)
+- **החלטות המשתמש:**
+  - אחסון ב-backend; ‏layouts כמו ב-TradingView עם שמירה אוטומטית; סבב אחד, בלי פיצול.
+  - ‏Undo כולל גם סימבול ו-interval, בהיסטוריה אחת לכל הגרף.
+  - ‏watchlists כמו ב-TradingView; ‏object tree בלשונית רביעית.
+  - בהגדרות: אזור זמן, צבעי נרות, קו מחיר אחרון ו-volume.
+- **‏Backend** (נכתב ע"י agent ברקע ונבדק): ‏`storage/documents.py` גנרי, ‏`/api/layouts` ו-`/api/watchlists` עם revision. ‏layout מאמת סימבול, ‏id של אינדיקטור, פרמטרים (`resolve_params`) וסגנונות. ‏watchlist ‏`Default` סינתטי עד השמירה הראשונה. רשימה ריקה תקינה.
+- **‏Layouts:**
+  - נשמרים אוטומטית שנייה אחרי כל שינוי, וגם בסגירת הדף (`keepalive`). אחרי 409 הגרף של החלון הנוכחי גובר.
+  - כל layout שומר גם את גובה ה-panes ואת הברים הנראים.
+  - תפריט מימין: Save ‏(`Ctrl+S`), ‏Rename, ‏Make a copy, ‏Open (כולל מחיקה).
+- **‏Watchlists:** בורר רשימות, ‏+ דרך חיפוש הסימבול, גרירה לסידור ולמעבר בין סקשנים, וקליק ימני (הסרה, העברה, שינוי שם או הסרה של סקשן). השמירות רצות אחת אחרי השנייה.
+- **‏Undo/Redo:** היסטוריה אחת של snapshots ‏(`historyStore`). שינויים רצופים מאותו סוג (גרירה, הקלדה) מתמזגים לצעד אחד. פתיחת layout מנקה את ההיסטוריה.
+- **עוד:** הגדרות (אזור זמן כולל "Exchange"), ‏object tree (אפשר להציג בו שוב ציור מוסתר), מסך מלא ו-`Alt+R`.
+- **‏E2E:** כל בדיקה מתחילה מ-workspace ריק ב-backend ‏(`freshStart`), כי ה-layout השמור דלף בין בדיקות.
+- **ponytail:** ‏`useMenuButton` מחליף שישה עותקים זהים של כפתור תפריט; ‏`apiDelete` אחד. סך הכול 49 שורות פחות.
+- **code-review ‏(high):** עשרה ממצאים, שמונה חשובים ושניים קטנים. כולם תוקנו:
+  - עריכה מהירה ב-watchlist, בזמן שהשמירה הקודמת עוד רצה, נמחקה. עכשיו תשובת השמירה מעדכנת רק את ה-revision.
+  - פתיחת layout שה-bars שלו עוד נטענים שמרה עליו את הטווח הנראה ואת גובה ה-panes של הגרף הקודם. עכשיו, עד שה-view מוחל, נשמר ה-view של ה-layout עצמו.
+  - כשטעינת ה-layout נכשלה (למשל ה-backend עוד עולה), השמירה האוטומטית דרסה את ה-layout השמור. עכשיו לא נשמר כלום עד שהטעינה מצליחה, והטעינה מנסה שוב (2, 5, 10 ו-30 שניות).
+  - שינוי שם או מחיקה של layout או watchlist נכשלו באמצע, כי ה-revision היה ישן. עכשיו קודם מחכים לשמירות שבתור. שגיאת מחיקה מוצגת.
+  - השמירה בסגירת הדף לא הייתה keepalive כששמירה אחרת רצה. עכשיו גם השמירה שאחריה נשלחת keepalive.
+  - כותרת סקשן ארוכה מ-40 תווים נדחתה ב-backend. עכשיו הדיאלוג מגביל ל-40.
+  - שתי כותרות סקשן זהות שברו את ה-keys של React. עכשיו ה-key הוא האינדקס, ושם כפול נדחה גם בדיאלוג וגם ב-backend.
+  - סימבול שיצא מה-universe חסם כל שמירה של הרשימה. עכשיו הוא יוצא מהרשימה בעריכה הבאה.
+  - ‏(קטן) שמות שהם רק נקודות ("." או "..") נדחים, כי הם צעדי נתיב ב-URL.
+  - ‏(קטן) ‏`Ctrl+S` כשדיאלוג פתוח פתח את חלון השמירה של הדפדפן. עכשיו הקיצור פעיל תמיד.
+- **simplify:** לא הורץ בנפרד. ה-ponytail כבר הוציא את הכפילות העיקרית.
+- **בדיקות:**
+  - frontend: 302.
+  - E2E: 17.
+  - backend: 2,047.
+
+## R7 — Bar Replay (2026-11-23)
+- **החלטות המשתמש:** התחלה בקליק על הגרף, בתאריך או בבר אקראי; רק הגרף חוזר לעבר (ה-Watchlist נשאר חי); ה-interval נעול; ציורים נשמרים כרגיל.
+- **החלטת תכנון:** האינדיקטורים **לא מחושבים מחדש** בכל צעד. הערכים שחושבו על כל הברים פשוט נחתכים בסמן. זה מדויק, כי כל אינדיקטור עומד ב-`compute(bars)[k] == compute(bars[:k+1])[k]`. בדיקה חדשה, `test_replay_no_lookahead.py`, מריצה את זה על כל 29 האינדיקטורים, ב-1D וב-1h, ועל ה-gaps. ‏pivot שאושר אחרי הסמן נחתך גם הוא. ‏gap שנסגר אחרי הסמן מוצג כפתוח.
+- **‏UI:**
+  - כפתור Replay: בבחירה מופיע קו אנכי, והברים שאחריו מוצללים.
+  - סרגל שליטה: ‏Play/Pause, ‏`Shift+→`, מהירות 0.5 עד 10 ברים לשנייה, תאריך הסמן, בחירת תאריך, בר אקראי, חזרה להווה.
+  - כפתורי ה-interval והטווח מושבתים בזמן Replay. מעבר סימבול מסיים אותו.
+- **‏E2E:** ‏AAPL מ-2024-01-02, חמישה צעדים; ה-legend מציג את בר 5, ואז ניגון ויציאה.
+- **ponytail:** שני כפתורים עשו אותו דבר ("Back to the present" ו-Exit). נשאר אחד.
+- **code-review ‏(high):** תשעה ממצאים, חמישה חשובים וארבעה קטנים. כולם תוקנו:
+  - קליק לבחירת נקודת ההתחלה גם צייר כשכלי ציור היה פעיל. עכשיו ה-manager חסום בזמן הבחירה.
+  - ה-interval היה נעול רק בכפתורים, ודרך הפלטה או Undo היה אפשר לשנות אותו. בשבועי, למשל, זה הציג נתונים מהעתיד. עכשיו הנעילה ב-`chartStore` עצמו, ופתיחת layout מסיימת את ה-Replay.
+  - הקלדת תאריך הזיזה את ה-Replay כבר באמצע ההקלדה. עכשיו התאריך מוחל ב-Enter או ביציאה מהשדה, ותאריך לפני ההיסטוריה נשמט.
+  - התחלה מתאריך או מבר אקראי לא הביאה את הבר לתצוגה. עכשיו `jumps` מבקש גלילה.
+  - במגע נבחר הבר של ה-hover הקודם. עכשיו `barIndexAtClientX` קורא את הבר מנקודת הלחיצה עצמה.
+  - ‏(קטן) ‏`Shift+→` נבלע בכל הדף גם בלי Replay. עכשיו הוא פעיל רק בזמן Replay, ובודק `defaultPrevented`.
+  - ‏(קטן) ‏`fillPrice` של gap פתוח הגיע מהעתיד. בזמן Replay הוא מתאפס.
+  - ‏(קטן) שדה התאריך היה לפי UTC והתווית לפי אזור הזמן של התצוגה. עכשיו שניהם לפי אזור הזמן של התצוגה.
+  - ‏(קטן) יציאה מ-Replay לא חזרה להווה. עכשיו היא גוללת לבר האחרון.
+- **simplify:** לא הורץ. הקוד קטן, ואין כפילות.
+- **בדיקות:**
+  - frontend: 303.
+  - E2E: 18.
+  - backend: 2,109 (נוספו 60 בדיקות no-lookahead).
+
+## סקירת Phase 1 (2026-11-23)
+- **החלטות המשתמש:** שדרוג patch ו-minor בלבד; על ADR 0004 רק המלצה; ‏Phase 2 = דף מלא לכל אינדיקטור; התוכנית ב-PLAN.md עם סיכום בעברית.
+- **גרסאות:**
+  - ‏zustand שודרג ל-5.1.0.
+  - ה-backend כבר על הגרסאות האחרונות של כל הספריות.
+  - נדחו: lucide-react, ‏typescript-eslint ו-react-query, כי יצאו פחות משבועיים לפני הסקירה (לשדרג אחרי 2026-12-07). ‏Playwright 1.65 נדחה כי הדפדפן ב-sandbox של הענן הוא של 1.63. ‏TypeScript 7 נדחה כי typescript-eslint עדיין לא תומך בו. ‏`@types/node` 26 הוא major.
+- **ספקי נתונים:** ‏Tiingo עדיין 50 בקשות לשעה ו-1,000 ליום, ו-Yahoo עדיין לא מפרסם מגבלות. ההגדרות שלנו נשארות.
+- **‏ADR 0004:** אושר מחדש. אף ספריית ציור עוד לא הגיעה ל-1.0.
+- **מסמכים:** בדיקה מול הקוד מצאה 73 פערים ב-ARCHITECTURE, ‏README, ‏ROADMAP, ‏CLAUDE.md וב-ADRs, וכולם תוקנו. הקוד עצמו לא השתנה.
+- **תוכנית Phase 2:** ‏P2a פלטפורמת לימוד; ‏P2b אוסילטורים; ‏P2c רצועות, תנודתיות ונפח; ‏P2d מבנה שוק, מושגים ותרגילים (PLAN.md §0.3).
+
+## P2a — פלטפורמת לימוד (2026-11-23)
+- **החלטות המשתמש:** ווידג'טים בתוך הטקסט ועוד לשונית "Try it"; מניה אקראית מתוך תרחישים; משוואות עם סמלים צבעוניים וטבלת "where"; הדפים באנגלית; הוכחות מתמטיות ועוד event study קטן; דף "Combinations" עם ווידג'ט תנאים; מניה אמיתית מכל ה-universe.
+- **‏Backend:**
+  - `app/analysis/synthetic.py`: שישה תרחישים דטרמיניסטיים (random walk, ‏uptrend, ‏range שהוא OU סביב 100, ‏reversal, ‏shock של ‎−15 %‎, ‏volatility regime פי 3.75).
+  - `conditions.py`: ‏`lt`, ‏`gt`, ‏`crosses_above`, ‏`crosses_below` על פלט, מחיר או מספר, ו-AND ביניהם.
+  - `events.py`: תשואת log קדימה של h ברים אחרי הסיגנל מול כל בר: ‏edge, ‏se, ‏t, ‏ci95 והיסטוגרמה. לכל היותר אירוע אחד בכל h+1 ברים, כך שחלונות קדימה לא חופפים.
+  - `POST /api/learn/lab` (מקור סינתטי, או הברים היומיים האחרונים של סימבול), ‏`GET /api/learn` (אינדקס).
+- **‏Frontend:** בלוקי ```` ```lab ```` בתוך ה-Markdown הופכים לווידג'טים:
+  - `param`: slider לפרמטר אחד.
+  - `event`: "מה קרה אחרי הסיגנל", עם סף, השוואה ו-look-ahead.
+  - `combo`: עד שלושה כללים, וה-edge של כל אחד לבד.
+  - `replay`: כפתור "Start in Replay", שעובר לסימבול על יומי, מוסיף את האינדיקטורים ומתחיל Replay מהתאריך.
+  - בכל ווידג'ט: בורר נתונים (תרחיש, "New random sample", או סימבול אמיתי) וגרף SVG קטן (`MiniChart`).
+  - לשונית "Try it" במגירה (כל הפרמטרים חיים), חלון "Learn pages" (כפתור בסרגל הצד, ו-`Ctrl+K` → "Learn: …").
+- **תוכן:** 19 דפי משפחת הממוצעים כתובים מחדש לפי template v2, ע"י שלושה agents במקביל. בדקתי בעצמי את המתמטיקה ב-SMA וב-EMA.
+  - הנגזרת המשותפת: מחיר פחות הקו = סכום משוקלל של תשואות אחרונות (משקלים שסכומם ה-lag), ולכן "מעל הקו" הוא מדד momentum.
+  - על random walk אין edge לאף כלל (התשואה הצפויה קדימה היא $h\mu$ אחרי כל בר); ב-reversal יש edge חיובי; ב-range הסימן מתהפך, כי $\mathbb{E}[x_{t+h}-x_t] = -(1-0.92^{h})\,d$.
+  - כל מספר נמדד עם seed 1 ונבדק על seeds 1–5. כל מסקנה מסומנת "not a backtest, not investment advice".
+- **בדיקות חדשות:**
+  - backend: lint לדפים (סדר הסעיפים ב-19 הדפים; כל בלוק lab תקין עם ids רשומים והשדות ההכרחיים).
+  - frontend: כל נוסחה בכל דף עוברת KaTeX דרך ה-pipeline של המגירה.
+  - ‏E2E: תרגיל replay מעביר את הגרף מ-AAPL שבועי ל-NVDA יומי, עם SMA 50, מ-2024-01-02.
+- **ponytail:**
+  - הוסרו `interval` ו-`adjusted` ממקור ה-symbol (לא היה בהם שימוש).
+  - **באג:** ב-EventLab, ‏`useDebounced` קיבל אובייקט חדש בכל render, וזה גרם ל-render כל 200ms לנצח. עכשיו ההשוואה לפי תוכן.
+  - ‏`LabOutcome` אחד במקום ארבעה עותקים של שגיאה / מחשב / תוצאה.
+- **code-review ‏(high):** עשרה ממצאים, שלושה חשובים ושבעה קטנים. כולם תוקנו:
+  - בלוק lab חסר שדה הפיל את כל האפליקציה. עכשיו מופיעה שורת שגיאה, וה-lint בודק את השדות.
+  - ה-sliders לא היו על רשת ה-step (‏`bb_mult` 2.0 לא היה ניתן לבחירה), וקיצצו ל-200 ערך גדול יותר מהגרף.
+  - ‏ParamLab שלח 14 קבוע לפני שה-registry נטען (‏422 ל-`factor` של T3).
+  - ‏(קטן) אינדיקטור לא מוכר הציג "Computing…" לנצח.
+  - ‏(קטן) אינדיקטור זהה עם פרמטרים שונים בכתיבה בלבד נספר פעמיים.
+  - ‏(קטן) הסרת כל האינדיקטורים סגרה דף לימוד שנפתח מהאינדקס.
+  - ‏(קטן) ‏`display_shift` לא שימש בגרפים.
+  - ‏(קטן) האינדקס הציג דף בלי קובץ.
+  - ‏(קטן) ה-docstring של episodes היה לא מדויק.
+  - ‏(קטן) הוסר import ישיר של `hast`.
+- **simplify:** לא הורץ. ה-ponytail כבר הסיר את הכפילות העיקרית.
+- **בדיקות:** ‏frontend 349, ‏E2E 19, ‏backend 2,264. כל 9 ה-gates ירוקים.
+
+## P2b — אוסילטורים ו-Combining indicators (2026-11-23)
+- **תשתית:**
+  - `/indicators/response` מודד עכשיו גם פלטים **band-pass**: לינאריים, עם DC gain אפס (MACD, ה-signal וה-histogram). יש להם impulse, ‏step ותגובת תדר, בלי lag.
+  - בדיקת golden מול הנוסחה הסגורה $H = \mathrm{EMA}_{12} - \mathrm{EMA}_{26}$. השיא בערך במחזור של 55 ברים, ב-−8.66 dB.
+  - בלוק lab חדש, `filter`, מציג את ה-Filter view בתוך הדף. ‏`output` בוחר את הקו שמוצג ראשון.
+- **תוכן** (שלושה agents במקביל; בדקתי את המתמטיקה המרכזית בעצמי):
+  - **RSI:**
+    - $\mathrm{RSI} = 50 + 50\,\mathrm{RMA}(\Delta x)/\mathrm{RMA}(|\Delta x|)$, ועדכון מדויק של בר אחד: ה-RSI זז תמיד בכיוון השינוי של הסגירה.
+    - על random walk: $\sigma_{RSI} \approx 62.7/\sqrt{2n-1}$.
+    - ב-14, הרמות 70/30 הן בערך הזנבות של 5 %.
+    - figure של ה-RMA ‏(SMMA 14).
+  - **Stochastic:**
+    - הוכחת חסם 0–100, ו-slow %K = fast %D.
+    - ההתפלגות על random walk בצורת U ‏(Sparre Andersen: $P(\%K=100) = \binom{26}{13}/4^{13} = 0.155$).
+  - **MACD:**
+    - $G(z) = (\alpha_f-\alpha_s)(1-z^{-1})/((1-p_fz^{-1})(1-p_sz^{-1}))$.
+    - ‏MACD = 7 × ממוצע משוקלל של שינויי מחיר, ו-hist = 4·EMA9 של השינוי ב-MACD.
+    - שני figures מדודים.
+  - **Combining indicators:**
+    - שלושה תפקידים (filter, ‏trigger, ‏confirmation), $P(A\wedge B)$ ותוחלת מותנית, ו-n מול ה-standard error.
+    - כללים כפולים זהים בר-בר.
+    - ריבוי בדיקות: 280 בדיקות על 20 seeds של random walk, 1.8 % "מובהקות" במקרה, עם Bonferroni.
+    - **תיקון של ה-agent לסיפור המקורי:** ב-range ה-trigger לא מוסיף מידע (נבדק על 200 דגימות), כי רק המרחק מהמרכז מנבא. הדף מציג את זה כאזהרה. המקרה המשלים האמיתי הוא reversal.
+- **ponytail:** ענף ה-band-pass ב-`response.py` אוחד עם הענף הלינארי.
+- **code-review ‏(high):** ארבעה ממצאים, שלושה חשובים ואחד קטן. כולם תוקנו:
+  - ‏"Step overshoot" הציג ‎1e18 %‎ ל-MACD, כי ה-DC gain הוא שארית עיגול. עכשיו מוצג "—".
+  - בלוק `filter` על אינדיקטור בלי פלט לינארי הציג "Measuring…" לנצח. עכשיו יש הודעה.
+  - ה-figures של MACD נפתחו על ה-histogram, בזמן שהטקסט מתאר את קו ה-MACD. נוסף `output`, וה-lint בודק אותו.
+  - ‏(קטן) ‏ARCHITECTURE עודכן.
+- **simplify:** לא הורץ. הקוד של P2b קטן, והכפילות הוסרה ב-ponytail.
+- **בדיקות:** כל 9 ה-gates ירוקים. ‏E2E: ‏20, כולל דף MACD עם figure של band-pass.
+
+## P2c — רצועות, תנודתיות ונפח (2026-11-24)
+- **החלטות המשתמש:**
+  - ל-VWAP גם 1h סינתטי וגם 1h אמיתי.
+  - נוסף תרחיש `accumulation`.
+  - המילון בנוי כדף ועוד הגדרה ב-hover.
+  - אזהרות לוח שנה נדחו ל-backlog.
+- **תשתית:**
+  - 1h סינתטי: שבעה ברים ל-session, עם `session` (‏VWAP מתאפס כל בוקר), פער פתיחה רחב פי 4 ונפח בצורת U. הברים היומיים לא השתנו, כך שכל המספרים בדפים נשארו תקפים.
+  - 1h אמיתי במקור symbol, ומתג D / 1h בבורר הנתונים.
+  - תרחיש `accumulation`: מחזורים של 100 ברים. זה התרחיש היחיד שבו הנפח נושא כיוון. בבדיקה: ‏OBV עולה ב-accumulation בזמן שהמחיר שטוח.
+  - ‏`ago` בצד של כלל: הערך k ברים אחורה.
+  - בלוק `replay` מקבל `"interval": "1h"`.
+  - דגל `intraday_only` ב-registry, שבו "Try it" של VWAP משתמש כדי להיפתח על 1h.
+- **תוכן:** ‏VWAP, ‏Bollinger, ‏ATR, ‏OBV ו-Volume SMA, כתובים ע"י agents. דגשים:
+  - ב-Bollinger יוצאים מחוץ לרצועות בערך 12 % מהסגירות ב-random walk, ולא 5 %.
+  - ‏squeeze מנבא את גודל התנועה, לא את הכיוון.
+  - ‏OBV מוביל את המחיר רק ב-accumulation.
+  - ל-VWAP לבד אין edge יציב: הוא שכבת תזמון ועלות.
+- **באג שנמצא ע"י agent:** קו Volume SMA צויר על סקאלת המחיר ושיטח את הגרף. עכשיו יש לו pane עם הנפח.
+
+## P2d — מבנה, מושגים, מילון ותרגילים (2026-11-24)
+- **תשתית:**
+  - ‏`[text](learn:slug#heading)` פותח דף בכותרת.
+  - ‏`[term](glossary:term)` מציג הגדרה ב-hover או ב-focus, ובלחיצה פותח את המילון.
+  - לכותרות יש anchors.
+  - ‏replay מקבל `steps` ו-`reveal` (הסעיף "What to look for").
+  - ה-lint בודק כל קישור וכל ערך במילון.
+  - שמונה דפי concept נרשמו ב-`CONCEPT_PAGES`.
+- **תוכן:**
+  - ‏Pivots ו-Previous HLC ב-v2. ה-agent תיקן טענה שגויה: התקופות הן לפי תאריך ה-session, לא UTC.
+  - דף Gaps.
+  - חמישה דפי concept: bars and sessions, ‏adjusted prices, ‏warm-up, ‏lookahead and replay, ‏lag and noise. ה-agent תיקן גם טעות בתדריך שלי: ה-WMA עוקף את עקומת ‎SMA/EMA‎, ולכן היא לא חסם תחתון.
+  - מילון של 59 מונחים, ו-413 קישורים אליו ב-36 דפים. הטקסט הנראה לא השתנה (נבדק).
+  - דף "Guided exercises": תרגיל לכל משפחה, וכל עובדה נבדקה על נתונים אמיתיים דרך האינדיקטורים של האפליקציה.
+- **ponytail:** הקוד היה רזה, והוסר רק כינוי מיותר.
+- **code-review ‏(high), שני סבבים:** 18 ממצאים, כולם תוקנו. החשובים:
+  - קישור לדף אחר נפתח באמצע הדף. עכשיו מונה ניווט, וגלילה לראש הדף או לכותרת.
+  - מונח במילון הציג "Loading…" לנצח כשהמילון לא נטען.
+  - ה-tooltip נחתך או יצא מהמגירה.
+  - "Try it" של VWAP היה ריק על יומי.
+  - שדות חדשים בבלוק (steps, ‏interval, ‏ago) לא נבדקו, וטעות הקלדה הפילה את המגירה.
+  - ‏`ago` על ערך קבוע לא נדחה.
+  - תרגילי 1h יפסיקו לעבוד כשיציאו מ-730 הימים ש-Yahoo שומר: NVDA ‏2025-01-24 בערך בינואר 2027, ושני תרגילי SPY ‏(‎2025-04-02‎, ‏‎2025-04-08‎) בערך באפריל 2027. עכשיו מוצגת הודעה ("No bars on or before …"), והדפים מציינים את זה.
+  - כותרת שמטרתה מכילה מתמטיקה לא מקבלת anchor יציב, וה-lint דוחה קישור אליה.
+  - גלילה ל-anchor נשמרת גם כשהווידג'טים מעליה גדלים.
+- **simplify:** לא הורץ. אין כפילות של ממש.
+- **בדיקות:** כל 9 ה-gates ירוקים. ‏E2E: ‏21, כולל המילון ותרגיל replay.
+
+## P3 — כלי Return וכלי Statistics (2026-11-24)
+- **בקשת המשתמש:**
+  - כלי 1: שתי נקודות, שינוי באחוזים, ותשואה שקולה, כברירת מחדל שנתית, עם אפשרות ליחידת זמן T אחרת.
+  - כלי 2: טווח זמן, היסטוגרמה של תשואות הנרות, תוחלת וסטיית תקן, ועקמומיות (השינוי של השינוי).
+- **התשובות לשאלות לפני המימוש:**
+  - כלי חדש, ולא הרחבה של כלי קיים.
+  - יחידות: שנה, חודש, שבוע, יום ונר.
+  - המחיר הוא המחיר בנקודת הלחיצה.
+  - הטווח נבחר בגרירה.
+  - סוג התשואה בבחירה חופשית: לוג או פשוטה, מהסגירה הקודמת או מהפתיחה.
+  - עקמומיות = $r_t - r_{t-1}$.
+  - לשונית בפאנל הצד, עם עקומה נורמלית ותוחלת ותנודתיות שנתיות.
+  - בשיטת חישוב התשואה השקולה לא נבחר כלום, ולכן אומצה ההמלצה: ריבית דריבית על זמן קלנדרי (CAGR).
+- **‏Return** (`return_range`):
+  - התווית מציגה את השינוי, ‏$\approx (P_2/P_1)^{1/m}-1$ ליחידה, ואת משך הזמן ומספר הנרות.
+  - $m$ = ימים קלנדריים לחלק לימים ביחידה (שנה = 365.25 ימים), או מספר נרות.
+  - קצב גדול מ-‏999,999% (טווח קצר מאוד שמומר לשנה) מוצג כחסום.
+  - ‏`unit` נשמר ב-props של הציור.
+- **‏Statistics** (`stats_range`):
+  - גוררים טווח, ולשונית Statistics נפתחת לבד.
+  - שתי היסטוגרמות, בערך $\sqrt{n}$ תאים כל אחת (בין 5 ל-40), עם העקומה הנורמלית $n\,w\,\varphi$, ‏n, תוחלת, סטיית תקן מדגמית, מינימום ומקסימום.
+  - לתשואות גם ערכים שנתיים: התוחלת מוכפלת ב-$k$, וסטיית התקן ב-$\sqrt{k}$, כש-$k$ הוא מספר הנרות בשנה בטווח עצמו.
+  - החישוב ב-frontend על הנרות של הגרף, ולכן הוא מכבד ADJ ועוצר בסמן של Replay. ב-Heikin Ashi מוצגת אזהרה.
+- **ponytail:** הגדרות Statistics נשארו רק בלשונית (הוסרו מפאנל הגדרות הציור).
+- **code-review ‏(high):** שבעה ממצאים, שלושה חשובים. כולם תוקנו:
+  - הפאנל דילג על הנר שהעוגן הראשון נמצא בתוכו (כשה-magnet כבוי). עכשיו נכללים הנרות שמכילים את שני העוגנים, כמו בספירה של התווית.
+  - מספר הנרות בשנה חושב מהטווח עצמו, ולכן בטווח בלי סוף שבוע או לילה התנודתיות השנתית יצאה מנופחת. עכשיו הוא מחושב מכל הנרות הטעונים.
+  - ב-Return שנלחץ מימין לשמאל, שורת השינוי ושורת התשואה השקולה הראו סימנים הפוכים. עכשיו שתיהן מתארות את הכיוון קדימה בזמן.
+  - ‏(קטן) משך שלילי בתווית של טווח שנגרר משמאל לימין.
+  - ‏(קטן) טווח מוסתר עדיין קבע מה הפאנל מציג.
+  - ‏(קטן) ‏`Math.min(...values)` על טווח ארוך מאוד היה עלול לקרוס.
+  - ‏(קטן) הופר הכלל של רכיב אחד לכל קובץ.
+- **simplify:** לא הורץ. הקוד קטן ואין בו כפילות.
+- **בדיקות:**
+  - golden model ל-`equivalentReturn` ול-`rangeStats`.
+  - בדיקות מודל backend לסוגי ה-props.
+  - ‏E2E לשני הכלים: ציור, פאנל, שמירת הגדרות.
+  - קובץ ה-E2E של הציורים מנקה עכשיו ציורים שנשארו מבדיקה קודמת.
+
+## P3 F1 — חיזוי OHLC, ה-backend (2026-11-24)
+- **בקשת המשתמש:**
+  - אינדיקטור שנותן הסתברויות ל-OHLC של k הנרות הבאים, ברגרסיה לינארית.
+  - שיהיה עקבי גם בתקופות עבר אחרות.
+  - שחיזוי C ישתמש גם בעבר של O, ‏H ו-L.
+- **החלטות המשתמש:** מודלים A ‏(OLS) ו-C ‏(Ridge ו-HAR), חיזוי ישיר לכל h, כוונון אוטומטי מחוץ לדגימה, קלטים של p נרות אחרונים ועוד ממוצעי טווח, ורק OHLC.
+- **המודל** (`app/analysis/forecast.py`, ‏ADR 0010):
+  - ארבעה יעדים לוגריתמיים מול $C_t$: פער, תשואה ושני פתילים. כל צירוף שלהם בונה נר תקין.
+  - ‏C: רגרסיית HAR על לוג הטווח קובעת את הסקאלה, ו-ridge על היעדים המנורמלים קובע את המיקום.
+  - ההתפלגות היא כל שורות השאריות של האימון יחד, כך שהתלות בין היעדים נשמרת.
+  - ‏quantiles של סטטיסטי סדר מאפשרים חישוב וקטורי של האימות, פי 5 מהר יותר.
+- **אימות walk-forward** על 500 התחזיות האחרונות, עם אימון מחדש כל 20 נרות:
+  - ‏pinball, כיסוי של רצועות 50/80/95, ‏R² מחוץ לדגימה ו-hit rate.
+  - הכוונון רץ על 500 הנקודות שלפני זה, כך שהציונים נשארים מחוץ לדגימה.
+- **‏API:** ‏`GET /api/forecast`, עם cache של הכוונון ושל התשובות על `app.state` מאחורי lock.
+- **מה נמדד:**
+  - על random walk הכיסוי נומינלי ו-R² ≈ 0.
+  - כשהתנודתיות מקובצת, ‏C טוב מהנאיבי בכ-10% ב-pinball.
+  - הכוונון לוקח כשנייה לסימבול.
+- **באגים שנמצאו בבדיקות:**
+  - ‏hit rate של 0.056 לנאיבי: חציון 0 נספר כטעות. עכשיו נספרות רק תחזיות שבוחרות כיוון.
+  - ‏quantiles עם אינטרפולציה לא מתחלפים עם החיתוך ב-0 של הפתילים. עבר ל-`inverted_cdf`.
+- **ponytail:** הוסר פרמטר שלא היה בשימוש.
+- **code-review ‏(high):** שמונה ממצאים, חמישה חשובים. כולם תוקנו:
+  - מפתח ה-cache לא כלל את ערכי הנרות, ולכן נר אחרון שהתעדכן או היסטוריה שהותאמה מחדש לדיבידנד הגישו תחזית ישנה.
+  - ה-cache היה גלובלי ובלי lock. עכשיו הוא ב-`app.state`.
+  - הכוונון והאימות רצו על אותם נרות (בתוך הדגימה), וזה העדיף את C בגלל הרשת הגדולה יותר. עכשיו כל אחד בקטע נפרד.
+  - ‏"הכל" השתמש רק ב-5000 הנרות האחרונים. עכשיו כל ההיסטוריה.
+  - חלון ידני של 1–59 החזיר "not enough history". עכשיו הוא נדחה כ-`invalid_params`.
+  - ‏(קטן) ‏h גדול מהנתונים קרס.
+  - ‏(קטן) הכוונון חזר על עצמו בכל שינוי של k. עכשיו יש לו cache משלו.
+  - ‏(קטן) ‏HANDOFF ו-README עודכנו.
+- **simplify:** לא הורץ. אין כפילות.
+
+## P3 F2 — החיזוי על הגרף, לשונית Forecast ודף לימוד (2026-11-24)
+- **החלטות המשתמש:**
+  - הפעלה דרך תפריט Structure ולשונית.
+  - נרות ומניפה על הגרף.
+  - ב-Replay החיזוי קופא בנר ההתחלה, וכפתור "Forecast from here" מעדכן אותו.
+  - דף לימוד עם ווידג'ט על תרחישים.
+- **‏backend:**
+  - ‏`origin=` (שניות של פתיחת הנר) ל-`/api/forecast`: חיזוי מנר מסוים בכל interval.
+  - ‏`POST /api/learn/forecast` על מקור lab (תרחיש או סימבול).
+  - שתי נקודות הקצה עוברות באותו מסלול, עם cache משותף.
+- **‏frontend:**
+  - ‏`chart/forecastLayer.ts`: מניפה של 50/80/95 ל-Close, נרות חציוניים ושפמים של 80%. השוליים מימין גדלים לפי k.
+  - ‏`useChartForecast`: שאילתה אחת שמשותפת לגרף וללשונית.
+  - ‏`ForecastPanel` עם `ForecastHorizons` ו-`ForecastValidation`, שמשותפים גם לווידג'ט.
+  - ‏`replayStore.forecastFrom`: נקודת ההתחלה הקפואה.
+  - ההגדרות נשמרות ב-structureStore (בין ביקורים, כמו Gaps).
+- **דף `forecasting.md` ‏(concept):** נוסחאות עם טבלאות "where", המודלים, ההתפלגות, איך לקרוא, אימות ו-pinball, ווידג'ט `forecast`, ותרגיל Replay עם שלבים.
+  - המספרים נמדדו על seeds 1–3. ב-accumulation ‏C טוב מהנאיבי ב-1–1.2% בנר אחד, ועד 3.7% בחמישה. ב-random walk אין יתרון, והכיסוי נומינלי.
+- **באג שנתפס ב-E2E:** ‏`applyOptions(rightOffset)` בכל עדכון גלל את הגרף ודרס את התצוגה ששוחזרה אחרי reload. עכשיו הוא חל רק כשיש שינוי.
+- **ponytail:** הקוד היה רזה, ולא היה מה לקצץ.
+- **code-review ‏(high):** שמונה ממצאים, חמישה חשובים. כולם תוקנו:
+  - במעבר סימבול צויר החיזוי של הסימבול הקודם.
+  - בתחילת Replay הלשונית הראתה לשנייה את חיזוי ההווה, וזה חשף את העתיד. עכשיו אין placeholder לחיזוי.
+  - אי אפשר היה להקליד חלון (1–59 קפץ ל-500). עכשיו יש טיוטה שמוחלת ב-Enter או ביציאה מהשדה, ו-1–59 הופך ל-60.
+  - טבלת האימות התרוקנה כשהורידו את k.
+  - בווידג'ט, ההיסטוריה של מקור חדש הוצגה עם חיזוי של המקור הקודם.
+  - ‏(קטן) שינוי k גלל את הגרף להווה. עכשיו התצוגה נשמרת כשהמשתמש גלל אחורה.
+  - ‏(קטן) בלוק forecast עם model או scenario שגויים לא נתפס.
+  - ‏(קטן) חלוקה באפס מול נאיבי.
+- **simplify:** לא הורץ. אין כפילות.
+
+## P3 V1 — מנוע התנודתיות וקונוס התנודתיות (2026-11-24)
+- **הרקע:** המשתמש בחר ארבעה אינדיקטורים מהרשימה (3, 4, 5, 6), עם ההכללות המוצעות. סדר הסבבים: 1 (תנודתיות, 5 + מנוע משותף), אחר כך 3 (Trade plan).
+- **החלטות המשתמש:** לשונית ושני אינדיקטורים; תנודתיות שנתית ב-% עם מתג לנר; אופקים לפי לוח שנה; ‏squeeze באחוזון 10 והתרחבות פי 1.5.
+- **‏backend:**
+  - ‏`app/indicators/hv.py`: חמשת האומדנים, ‏`bars_per_year` (ספירת הנרות בשנה הקלנדרית עד הנר, סיבתית ונכונה בכל interval ושוק), ‏`rolling_variance` ו-`hv`. מימוש אחד שמשמש את הגרף, הלשונית והכלים הבאים.
+  - ‏`hv_percentile.py`: ‏`ta.percentrank` של השונות לנר.
+  - ‏`app/analysis/volatility.py`: הקונוס לכל אופק; רווח סמך של 95% להיום; תחזית HAR ישירה לכל אופק (עם איבר האופק עצמו, ורק כשיש 30 תוצאות בלתי תלויות לפחות); בדיקת walk-forward (כיסוי 80% ו-QLIKE מול הנאיבי); ‏squeeze עם Wilson על אירועים מרוחקים; חלקי הלילה והירידות; ‏QLIKE לכל אומדן; ‏realized variance מ-1h כשיש מספיק ימים.
+  - ‏`GET /api/volatility` ו-`POST /api/learn/volatility`. בלי cache: ‏0.1–0.6 שניות, גם ב-24 אלף נרות.
+  - ‏ADR 0011.
+- **‏frontend:** לשונית Volatility (אייקון Activity): ‏`VolatilityPanel` (הגדרות ב-`volatilityStore`, נשמרות), ‏`VolatilityDetails` (משותף לווידג'ט), ‏`VolatilityCone` (SVG). עוקבת אחרי סמן ה-Replay. סוג lab חדש: `volatility`.
+- **דף לימוד `historical-volatility.md` ‏(v2):** הנוסחאות, טבלת יעילות והטיה שנמדדה על 40 אלף נרות בראוניים (Yang–Zhang יעיל פי 8, ‏0.93 כשחמישית מהשונות בלילה), ומדידות squeeze על seeds 1–3.
+- **ממצא חשוב במדידה:** בהיסטוריה קצרה, ‏HAR לאופק של רבעון עד שנה הפסיד לנאיבי בסדר גודל, כי היו רק 7–15 תוצאות בלתי תלויות. לכן התחזית מוצגת רק עם 30 לפחות.
+- **ponytail:** שני קיצוצים קטנים: הוסר alias מיותר של טיפוס, והוסרה בדיקת fallback של 1h שהופיעה פעמיים.
+- **code-review ‏(high):** שבעה ממצאים, וכולם תוקנו:
+  - ‏`hv` ב-intraday השתנה כשנטענה עוד היסטוריה, כי ה-lookback היה קצר משנה. עכשיו ה-lookback הוא 9,000 נרות (שנה של 1h מסביב לשעון).
+  - בלשונית, כל צעד ב-Replay הראה "Measuring…". עכשיו הקונוס הקודם נשאר בצעד קדימה, ורק בו (צעד אחורה היה חושף עתיד).
+  - ‏realized variance של יום שאחרי session חסר ב-1h כלל כמה ימים של תנועה. עכשיו יום כזה הוא NaN.
+  - ‏(קטן) עמודה כפולה ב-HAR כשהאופק הוא 5 נרות.
+  - ‏(קטן) ה-walk-forward של האופק הראשי רץ פעמיים.
+  - ‏(קטן) בדיקת ה-golden של `hv_percentile` לא הייתה מקצה לקצה. עכשיו היא כן, וסוטה רק על ערכים שווים עד עיגול.
+  - ‏(קטן) ערך שמור שלא מופיע ברשימות של הלשונית נשלח ל-API. עכשיו נשמרים רק ערכים מהרשימות.
+- **simplify:** לא הורץ. אין כפילות של ממש.
+
+## P3 T1 — כלי Trade plan (2026-11-25)
+- **החלטות המשתמש:** כלי אחד שהכיוון שלו נקבע לפי היעד; כניסה שאינה בסגירה היא פקודה עם הסתברות מילוי; ‏Brownian bridge מלא לנר שנוגע בשתי הרמות; גודל פוזיציה, מפת חום של EV וכיול. בלי עמלות.
+- **‏backend:** ‏`app/analysis/trade_plan.py`.
+  - **נתיבים:** כל חלון של h נרות בהיסטוריה, מנורמל בתנודתיות של תחילתו ומוכפל בתנודתיות של היום (המנוע של V1). דטרמיניסטי.
+  - **מילוי ויציאות:** פקודה מתמלאת במגע. פער מעבר לרמה יוצא בפתיחה. בנר המילוי נספר רק מגע שבטוח שבא אחרי המילוי.
+  - **‏Bridge מדויק:** טור תמונות ושיקוף, ואינטגרציה של Gauss–Legendre. הטבלה נבנית פעם אחת בכשנייה, עם אינטרפולציה תלת-לינארית (שגיאה מתחת ל-0.002). אומת מול סימולציית bridges עם continuity correction, בסטייה של עד 0.02.
+  - **התוצרים:** הסתברויות, ‏EV ב-R (על המחירים, גם ל-Short), הפסד ב-stop, ‏Kelly, מפת חום 6×6, כיול walk-forward על 36 תוכניות × 500 נקודות, ייחוס gambler's ruin, ומה קרה בפועל.
+  - ‏`GET /api/trade-plan` עם `cursor` בשניות (לא תאריך, כדי שלא תהיה דליפה ב-replay של intraday). סוג ציור חדש: `trade_plan` (3 נקודות, ‏props `account` ו-`risk_pct`).
+  - ‏ADR 0012.
+- **‏frontend:** כלי Trade plan בסרגל המדידה (אזורי רווח והפסד, תוויות, ידית ה-stop על הקצה הימני), ולשונית Trade plan (‏`TradePlanPanel`, ‏`TradePlanHeat`, ‏`ReliabilityChart`). הלשונית נפתחת אוטומטית אחרי ציור.
+- **דף לימוד `trade-plan.md` ‏(concept):** השיטה, ה-bridge, איך לקרוא, ובדיקות. בהליכה בלי סחף התקבל 33.6% מול 1/3. הכיול על seeds 1–3: ‏Brier של 0.13–0.18 מול 0.20–0.23.
+- **ponytail:** שני קיצוצים: מסכה במקום רשימת אינדקסים בכיול, והסרת סינון מיותר בחישוב מה קרה בפועל.
+- **code-review ‏(high):** תשעה ממצאים, וכולם תוקנו:
+  - ב-buy stop, נר מילוי שנפתח מעבר ליעד ונגע ב-stop נספר פעמיים, וסכום ההסתברויות הגיע ל-2. עכשיו הוא נספר פעם אחת, כ-stop, ונכלל בטווח.
+  - הטווח של P(יעד) לא כלל נרות מילוי שנגעו בשתי הרמות.
+  - יעד משמאל לכניסה נשלח עם h=1. עכשיו האופק הוא רוחב הקופסה, לכל צד.
+  - אי אפשר היה למחוק ולהקליד מחדש את שדות Account ו-Risk %. עכשיו יש `NumberField` עם טיוטה שנשמרת ב-Enter או ביציאה מהשדה.
+  - חשבון מעל 1e12 היה חוסם את שמירת כל הציורים של הסימבול.
+  - ‏(קטן) כניסה אחרי סמן ה-Replay חושבה בשקט בסמן. עכשיו היא נדחית עם הודעה.
+  - ‏(קטן) תוצאה בפועל שנקבעה על ידי נר שנגע בשתי הרמות דווחה כוודאית. עכשיו היא מדווחת כ-"both".
+  - ‏(קטן) צבעים קשיחים במקום tokens, במפת החום ובציור.
+  - ‏(קטן) הערה שגויה על `ev_return`.
+- **simplify:** לא הורץ. אין כפילות של ממש.
+
+## P3 R2 — ‏VaR ו-Expected Shortfall (2026-11-25)
+- **החלטות המשתמש:** לשונית, רצועות על הגרף ושבירות; רמות 90%, ‏95% ו-99%; אופקים של נר, שבוע וחודש לפי לוח שנה; שני הזנבות.
+- **‏backend:**
+  - ‏`app/indicators/var_bands.py`: רצועות FHS לנר הבא, על פני W תשואות מנורמלות, עם offset של נר אחד וסמני שבירה (±1). ‏golden model, ‏properties ו-hand vectors.
+  - ‏`app/analysis/risk.py`: תשואות אמיתיות של h נרות, מנורמלות ב-$\sigma_t\sqrt h$. ארבע שיטות על `Sample` שמותאם פעם אחת: normal, ‏Cornish–Fisher, ‏FHS, ו-EVT עם GPD לפי PWM. ‏backtests של Kupiec, ‏Christoffersen ו-Acerbi–Székely Z2, עם p מ-500 סימולציות. ‏`unit_volatility` עבר ל-`volatility.py`.
+  - ביצועים: מ-5.5 שניות ל-0.5 שנייה, בזכות היפוך נורמלי וקטורי (Acklam) ו-quantile על מדגם ממוין.
+  - ‏`GET /api/risk`, ‏`POST /api/learn/risk`, ‏ADR 0013.
+- **‏frontend:** לשונית Risk (אייקון מגן), עם בחירת צד, אופק ורמה, ‏ES על הפוזיציה, טבלת backtests והזנב. ‏`keepsPrevious` עבר ל-`api/replayPlaceholder.ts`, ומשותף ל-Volatility ול-Risk. סוג lab חדש: `risk`.
+- **דף לימוד `value-at-risk.md` ‏(v2):** מדידות על seeds 1–3. ‏Cornish–Fisher קורס אחרי זעזוע אחד (0 שבירות ב-99%), ה-normal נכשל ב-ES ב-accumulation, ו-FHS ו-EVT עברו בכל המקרים.
+- **ponytail:** הוסרה רשימת השבירות מה-API. אף רכיב לא הציג אותה, והסמנים על הגרף באים מהאינדיקטור.
+- **code-review ‏(high):** שבעה ממצאים, וכולם תוקנו:
+  - הווידג'ט הראשון בדף הלימוד הציג גרף ריק, כי חלון של 500 גדול מ-300 הנרות של ה-lab. עכשיו החלון הוא 50–250, ברמת 99%.
+  - ‏`var_bands` העתיק את כל החלונות לזיכרון: מאות MB בהיסטוריה ארוכה. עכשיו החישוב נעשה בבלוקים, ושני ה-quantiles בקריאה אחת.
+  - ‏`math.exp` יכול היה לגלוש ולהחזיר 500 בזנב ימני עבה. עכשיו יש exp מוגן, ‏ξ של 0.9 ומעלה נדחה, וערכים לא סופיים מושמטים.
+  - ‏(קטן) ‏EVT ברמת 90% חושב לפעמים מנוסחת ה-GPD מתחת לסף. עכשיו הוא חוזר להערכה ההיסטורית.
+  - ‏(קטן) ה-ES במחירים חושב כמחיר של הממוצע. עכשיו הוא ממוצע ההפסדים במחירים, וזה מתוקן לקמירות.
+  - ‏(קטן) ה-n בכותרת ה-backtests היה של שיטה אחת. עכשיו מוצג n לכל שורה.
+  - ‏(קטן) שיטה לא מוכרת הוצגה כ-FHS. עכשיו היא מושמטת.
+- **simplify:** לא הורץ. אין כפילות של ממש.
+
+## P3 G1 — משטר שוק: מגמה או חזרה לממוצע (2026-11-25)
+- **החלטות המשתמש:** ‏pane, רקע ולשונית; חלון של שנה לפי לוח שנה; שני זוגות כללים ב-event study; ‏MF-DFA בלשונית.
+- **‏backend:**
+  - ‏`variance_ratio.py`: ‏$z^*$ של Lo–MacKinlay, עמיד להטרוסקדסטיות, ל-q=2,4,8,16, עם Chow–Denning (2.49). **באג שנתפס במדידה:** חסר $\sqrt W$ ב-z, וה-z יצא ‎±0.25 במקום ‎±4.
+  - ‏`hurst.py`: ‏DFA מתגלגל ומדויק (רגרסיה דו-שלבית על חלונות של הפרופיל הגלובלי, שקול לפרופיל של החלון).
+  - ‏`regime.py`: גוון רקע (±1), עם סוג פלט חדש בשם `background` ב-registry.
+  - ‏golden models ב-rtol 1e-9, ו-properties של no-lookahead.
+  - ‏`app/analysis/regime.py`: ‏wild bootstrap (999), ‏Hurst מול 199 ערבובים, ‏MF-DFA, מפת משטר מול תנודתיות, ו-event study.
+  - תרחיש חדש: `regimes` (‏AR(1) עם $\phi$ של ‎+0.25 ואז ‎−0.25).
+  - ‏`GET /api/regime`, ‏`POST /api/learn/regime`, ‏ADR 0014.
+- **‏frontend:**
+  - ‏`chart/backgroundLayer.ts`: רצפים של ±1 כרצועות בגובה מלא מאחורי הנרות. ‏ChartEngine מטפל בסוג `background`, והגרף המוקטן ב-lab מתעלם ממנו.
+  - לשונית Regime (אייקון גלים), ‏`RegimeDetails` (משותף לווידג'ט), וסוג lab חדש: `regime`.
+- **דף לימוד `market-regime.md` ‏(v2):** מדידות על seeds 1–5.
+  - כללי החזרה תלויים במשטר: שבירה מתחת ל-BB התחתון נותנת ‎+0.37% בחזרה ו-‎−0.97% במגמה. כללי המגמה הם בעיקר רעש ב-10 נרות.
+  - התרעות שווא בהליכה אקראית: 0–9% מהנרות, ברצפים.
+- **ponytail:** הוסר wrapper של שורה אחת שהיה בשימוש פעם אחת.
+- **code-review ‏(high):** שמונה ממצאים, וכולם תוקנו:
+  - בגרף שעתי של forex, חוזים וקריפטו הלשונית נכשלה ב-422, כי שנה היא מעל 5,000 נרות, יותר ממה שפרמטר האחוזון מתיר. עכשיו האחוזון מחושב ישירות.
+  - ‏MF-DFA על היסטוריה של 25 אלף נרות לקח 7 שניות ו-1.4GB. עכשיו החישוב רץ רק על קצות הקופסאות, פעם אחת לכל סקאלה, עד 256 נרות: פחות משנייה.
+  - מחיר קבוע לאורך החלון החזיר 500. עכשיו הוא מחזיר 422 עם הסבר.
+  - ‏(קטן) הסימון "(now)" במפה לא התאים לגוון ולמפה. עכשיו הוא לפי מבחן ה-2.49, והמבחן מוסבר בהערה.
+  - ‏(קטן) צבע של פלט background לא השפיע. עכשיו הוא לא מופיע בשורות הסגנון.
+  - ‏(קטן) סגירה פגומה אחת בעבר הרחוק ביטלה את כל הדוח.
+  - ‏(קטן) התיאורים אמרו "שנה" ולא "252 נרות".
+  - ‏(קטן) ‏NaN ב-cd, ב-vr וב-hurst_null לא עבר דרך `_num`.
+- **simplify:** לא הורץ. שלושת ווידג'טי ה-lab (Volatility, ‏Risk, ‏Regime) דומים במבנה, אבל כל אחד קצר וברור, ואיחוד שלהם היה מוסיף הפשטה.
+
+## יומן החלטות
+| תאריך | החלטה | סיבה | ADR |
+|---|---|---|---|
+| 2026-11-22 | Stack: FastAPI + React/TS + Vite, uv, Python 3.13 | אקוסיסטם נומרי, ידידותי ל-Windows | [0001](docs/adr/0001-stack.md) |
+| 2026-11-22 | TypeScript pinned ל-6.0.x | `typescript-eslint` תומך רק ב-`<6.1` | [0001](docs/adr/0001-stack.md) |
+| 2026-11-22 | lightweight-charts `^5.3.0` מאחורי `ChartEngine` | Apache-2.0, panes ו-primitives | [0002](docs/adr/0002-charting-library.md) |
+| 2026-11-22 | Indicators מחושבים ב-backend ב-Python | מימוש אחד לכל ה-phases | [0003](docs/adr/0003-indicators-in-backend.md) |
+| 2026-11-22 | מסגרת drawings משלנו על series primitives | הספריות הקהילתיות עדיין v0.x | [0004](docs/adr/0004-own-drawing-framework.md) |
+| 2026-11-22 | Bar cache ב-SQLite | upserts אינקרמנטליים, בלי תלות נוספת | [0005](docs/adr/0005-bar-cache-format.md) |
+| 2026-11-22 | R2a: volume בתחתית ה-pane של המחיר (לא pane נפרד), זכירת הסימבול וה-interval ב-localStorage, כפתורי D/W/M | בחירת המשתמש | — |
+| 2026-11-22 | `zustand` pinned ל-`~5.0.16` ולא 5.1.0 | 5.1.0 יצאה שבועיים לפני הסבב. **שודרג ל-`~5.1.0` בסקירת Phase 1 (2026-11-23).** | [0001](docs/adr/0001-stack.md) |
+| 2026-11-22 | yfinance כ-default, Tiingo כ-fallback, fixtures ל-offline | Stooq דורש עכשיו API key | [0006](docs/adr/0006-default-data-provider.md) |
+| 2026-11-22 | CSS Modules ו-CSS custom properties | אותם tokens משמשים גם את ה-canvas | [0007](docs/adr/0007-styling.md) |
+| 2026-11-22 | EMA עם SMA seed; Bollinger עם population σ | קונבנציות של TA-Lib ו-Pine | research §5 |
+| 2026-11-22 | `httpx2` כ-HTTP client (ל-tests ול-providers) | Starlette 1.x הוציא את `httpx` ל-deprecation | [0001 amendment](docs/adr/0001-stack.md) |
+| 2026-11-22 | `lucide-react` לאייקונים | קל ו-tree-shaken, בלי assets קנייניים | [0001 amendment](docs/adr/0001-stack.md) |
+| 2026-11-22 | Defaults לשאלות הפתוחות (עד שתשנה): Python 3.13; CI ubuntu ו-windows; Futures ו-Forex ב-universe; בלי PR ל-`main` עד שתבקש; fixtures ייוצרו בענן ב-R1 | ענית "בוא נתחיל" בלי לבחור | — |
+| 2026-11-22 | במחשב של המשתמש: הכול נשאר ב-Windows ו-Smart App Control דלוק. משתמשים ב-**Python הרשמי מ-python.org** (חתום על ידי PSF) במקום ה-Python של uv, עם `UV_PYTHON_PREFERENCE=only-system`; ו-`uvicorn` בלי `[standard]` | SAC חסם את `_socket.pyd` של ה-Python של uv ואת ה-launcher `uvicorn.exe`. WSL נשקל ונדחה על ידי המשתמש (רוצה הכול ב-Windows). פתוח: האם SAC יאפשר `.pyd` של צד שלישי (`pydantic_core`, בהמשך `numpy`) | — |
+| 2026-11-22 | `pyright` strict במקום `mypy` | `mypy` 2.x תלוי ב-`librt` הבינארי, ש-SAC חוסם. ל-`pyright` אין קבצים בינאריים (JavaScript על Node החתום) | [0001 amendment 2](docs/adr/0001-stack.md) |
+| 2026-11-22 | כלל לתלויות חדשות: להעדיף Python טהור או wheels נפוצים, ולאמת כל native extension חדש ב-`test.ps1` אצל המשתמש. ב-R1 מאמתים קודם כול את numpy ואת pandas | SAC במחשב של המשתמש | [0001 amendment 2](docs/adr/0001-stack.md) |
+| 2026-11-22 | `universe.toml` (TOML דרך `tomllib` של ה-stdlib) במקום YAML | בלי תלות נוספת | — |
+| 2026-11-22 | `/api/quotes` ומחירים ב-Watchlist הוקדמו מ-R2 ל-R1a | המשתמש רוצה לראות התקדמות בממשק | — |
+| 2026-11-22 | Tiingo מחזיר OHLC גולמי: מתאימים ל-splits לפי `splitFactor`, כדי ש-Yahoo ו-Tiingo יחזירו אותה סמנטיקה | עקביות בין providers | — |
+| 2026-11-22 | רענון cache: הורדה של 10 הימים האחרונים כל 15 דקות. אם החפיפה לא תואמת (split או דיבידנד חדש), מורידים את כל ההיסטוריה | נכונות מול חיסכון בבקשות | ARCHITECTURE §8 |
+| 2026-11-22 | אין workflow שעושה push אוטומטי של fixtures מ-CI (נחסם; דורש אישור מפורש של המשתמש). ה-fixtures ייווצרו אצל המשתמש | בטיחות | — |
+| 2026-11-22 | R1b לפני R2b, לבקשת המשתמש | רוצה דברים מעניינים יותר (שעות) | — |
+| 2026-11-22 | Fixtures: סקריפט אצל המשתמש (`make-fixtures.ps1`) שמוריד, בודק, עושה commit ו-push | בחירת המשתמש | — |
+| 2026-11-22 | GOLD/SILVER/USOIL → `GC1!`/`SI1!`/`CL1!` (futures רציפים, בלי מקור spot) | בחירת המשתמש; אין מקור spot חינמי ואמין | — |
+| 2026-11-22 | Intervals תוך-יומיים: `1h` ו-`4h`; 4h מעוגן ל-session (כמו TradingView) | בחירת המשתמש | ARCHITECTURE §6 |
+| 2026-11-22 | נרות תוך-יומיים מוצגים בשעון ישראל (`Asia/Jerusalem`); הגדרה למשתמש ב-R6 | בחירת המשתמש | ARCHITECTURE §6 |
+| 2026-11-22 | `openapi-typescript` ~7.13 עם `overrides` ל-TS 6 | types שנוצרים מה-backend, תלות dev קטנה | [0008](docs/adr/0008-openapi-typescript.md) |
+| 2026-11-22 | R2b: כפתורי טווח מחליפים interval (כמו TradingView); Heikin Ashi מחושב ב-backend; דפדוף לאחור עם `before`; `@playwright/test` 1.63.0 (dev) | ROADMAP R2b, PLAN S1 | ARCHITECTURE §3.1 |
+| 2026-11-22 | D2/D4/D6 לפי ההמלצה: TA-Lib אופציונלי לבדיקות, KAMA/T3/ZLEMA נכללים, פאנל הגדרות חי | המשתמש ביקש לממש S1–S3 בלי לבחור | PLAN §7 |
+| 2026-11-23 | R3a: תשובת compute בעמודות (`time[]`, `outputs{}`); offset ≥ 0 בלבד; פאנל הגדרות צד חי (לא חלון OK/Cancel); סדר פרמטרים Length/Source/Offset כמו ב-TV; `ta-lib` כתלות dev בלבד | יעילות, no-lookahead, D6 | ARCHITECTURE §4, §5.1 |
+| 2026-11-23 | R3b: markers מצוירים על ה-series הראשי, ולא על series נסתר, כדי שהחיצים יישבו מתחת לנר ומעליו; McGinley לפי Pine (חלוקה באפס = `na`, ואז seed חדש מה-EMA); KAMA ו-T3 לפי TA-Lib; ב-"Moving Average" הכללי, לסוגים עם inputs נוספים (ALMA, KAMA, T3, LSMA offset) יש defaults, ואת ה-inputs האלה חושפים האינדיקטורים הייעודיים | נאמנות ל-TV ול-TA-Lib, ממשק פשוט | PLAN §5 |
+| 2026-11-23 | אחרי code review: offset נכלל ב-lookback (`total_lookback`); ב-KAMA ה-lookback לפי `max(fast, slow)` ו-`fast > slow` נדחה; ב-McGinley רמה ≤ 0 מוחלפת ב-EMA (סטייה מכוונת מ-Pine, שמתנודד ל-±1e200) | נכונות חוזה ה-lookback וגרף שמיש | ARCHITECTURE §3.2 |
+| 2026-11-23 | **כלל קבוע:** אחרי כל סבב מימוש, מריצים לפי הסדר `ponytail` ← `code-review` ברמת high על ה-commits של הסבב ← `simplify` (רק אם צריך), אלא אם המשתמש אומר אחרת. לא מריצים אותם בסבבי סקירה או הצעות | קוד נקי לאורך כל הפרויקט | CLAUDE.md §9 |
+| 2026-11-23 | U1 מתפצל ל-U1a (ליטוש, אנימציות, Undo, חצי מסך, מפת קיצורים) ו-U1b (Watchlist עשיר, `Ctrl+K`, קליק ימני, light/dark, צילום). להישאר עם הצבעים של TV ועם פונט המערכת; תנועה שקטה; תמיכה מ-960px (טלפון לא בהיקף) | בחירת המשתמש אחרי סקירת UX | `.ux-profile.md`, PLAN S6 |
+| 2026-11-23 | מחיקת אובייקט בודד מיידית עם Undo ב-toast (בלי חלון אישור); פעולות גורפות (מחיקת כל הציורים, layout) עם חלון אישור שנוקב בשם | כמו ב-TV, ופחות חיכוך | `.ux-profile.md` |
+| 2026-11-23 | U1b: נתוני ה-Watchlist (sparkline, טווח יומי ו-52 שבועות) בהרחבה של `/api/quotes`; סטטוס בורסה לפי שעות מסחר בלי חגים; `Ctrl+K` כפלטה חדשה לצד הקיצורים הקיימים; ‏theme כהה כברירת מחדל עם מתג; כפתור המצלמה כתפריט Copy image / Download PNG | בחירת המשתמש | PLAN S6b |
+| 2026-11-22 | `PLAN.md` כתוכנית העבודה ל-sessions הבאים: R3 מתפצל ל-R3a/R3b/R3c, ו-L1 (דפי לימוד לממוצעים) ו-U1 (UX) נכנסים לפני R4 | בקשת המשתמש להתמקד בממוצעים נעים ובמתמטיקה שלהם וב-UX | [PLAN.md](PLAN.md) |
+| 2026-11-24 | תנודתיות: מימוש אחד לאומדנים, ‏annualisation לפי ספירת נרות, ‏HAR רק עם 30 תוצאות בלתי תלויות | נכון בכל interval ושוק; היסטוריה קצרה הטעתה את HAR | [0011](docs/adr/0011-volatility-engine.md) |
+| 2026-11-25 | ‏Trade plan: נתיבים היסטוריים מנורמלים, ‏Brownian bridge מדויק בטבלה, סמן replay בשניות | פערים וזנבות אמיתיים; בחירת המשתמש; בלי דליפה ב-intraday | [0012](docs/adr/0012-trade-plan.md) |
+| 2026-11-25 | ‏VaR/ES: תשואות h אמיתיות מנורמלות, ‏GPD לפי PWM, ‏p של Z2 מסימולציה | בלי √h, בלי optimizer, ‏p מדויק לכל מודל | [0013](docs/adr/0013-value-at-risk.md) |
+| 2026-11-25 | משטר: ‏Chow–Denning עם wild bootstrap, ‏DFA על פרופיל גלובלי, סוג פלט `background` | עמיד לתנודתיות; מדויק ומהיר; גוון שימושי גם לאינדיקטורים הבאים | [0014](docs/adr/0014-market-regime.md) |
+
+## שאלות פתוחות אליך
+1. **מקור ה-"Moving average crossover 9/21"** מהצילום (נדרש ל-R3).
+2. החלטות D1–D6 ב-[PLAN.md §7](PLAN.md#7-decisions-needed-from-the-user): סדר הסבבים, TA-Lib כתלות בדיקות אופציונלית, KaTeX מול Temml, ממוצעים שאינם ב-TV (KAMA, T3, ZLEMA), ופאנל הגדרות חי מול חלון OK/Cancel.
+
+## בעיות ידועות / tech debt
+- ✅ **GOLD, SILVER ו-USOIL** (spot ב-TV מול futures אצלנו): נפתר ב-R1b בשינוי השם ל-`GC1!`/`SI1!`/`CL1!`. להשוואה ב-TradingView יש לפתוח `COMEX:GC1!`, `COMEX:SI1!`, `NYMEX:CL1!`. בימי roll השינוי היומי של continuous futures עדיין חריג (כך גם ב-TV).
+- **1h לא אומת עם Yahoo אמיתי** (אין גישה מהענן). לבדוק בדמו: AAPL, `GC1!`, SPX ו-GBPUSD. אם Yahoo לא מחזיר 1h לסימבול מסוים, תוצג שגיאה ברורה בגרף.
+- חלון ה-1h של ה-fixtures (2026-08-01 עד 2026-10-30) ייצא ממגבלת 730 הימים של Yahoo באמצע 2028. אז צריך להזיז אותו ב-`make_fixtures.py`.
+- ✅ ייבוא של `app.main` כבר לא יוצר את `data/bars.db` (R2b: `uvicorn --factory`).
+- הבדלים קטנים ב-DJI (0.01%), ב-DXY וב-Forex (Yahoo ו-TV חותכים את היום בשעות שונות). מניות, ETFs, SPX, NDX ו-VIX זהים ל-TV עד הסנט.
+- **אין גישה ל-Yahoo מסביבת הענן של Claude** (ה-proxy מחזיר `403`). ה-fixtures וה-recorded responses ייווצרו על המחשב של המשתמש באמצעות סקריפט שירוץ אצלו.
+- **ה-fixtures עדיין לא בריפו.** הם ייכנסו כשהמשתמש יריץ `.\scripts\make-fixtures.ps1`. עד אז הבדיקות משתמשות בנתונים קטנים שנבנו ידנית (`backend/tests/fixtures/`), `test_committed_fixtures.py` מדלג, ומצב `OFFLINE=1` עם ה-universe האמיתי לא יעבוד.
+- הגישה ל-Yahoo מתבצעת רק מהמחשב של המשתמש. כאן בענן היא חסומה, ולכן בדקתי את `YahooProvider` עם DataFrame מזויף בפורמט של yfinance.
+- ✅ ה-`.ps1` scripts אומתו ב-CI על `windows-latest` תחת PowerShell 5.1 (run #3 ירוק). הריצה הראשונה נכשלה בגלל התנגשות שמות `Clock.tsx`/`clock.ts` ב-file system שלא מבחין בין אותיות גדולות לקטנות. תוקן, ונוסף כלל ל-`CLAUDE.md`.
+- ✅ ה-TS types של ה-API נוצרים מ-OpenAPI (R1b).
+- ✅ ה-range buttons וה-scale toggles (`%`, `log`, `auto`, `ADJ`) מחוברים לגרף (R2b).
+- ✅ `auto` נכבה כשגוררים את ציר המחיר ונדלק בלחיצה כפולה עליו (U1a).
+- סוג הגרף נשמר אחד לכל הסימבולים (לא לכל סימבול בנפרד). Layouts ב-R6.
+- ✅ Chg% ב-Watchlist כבר לא נחתך (U1a: padding צר יותר).
+- צילום המסך ב-README עדיין של R0. יוחלף בצילום של גרף עם נתונים אמיתיים אחרי הדמו.
+- EMA seeding: TA-Lib זהה לנו עד 1e-9. מול TradingView עצמו עוד לא אומת: צריך למלא את `tv_crosscheck.json` (3 תאריכים לכל ממוצע).
+- **מצב `%` עם indicators:** lightweight-charts מחשב אחוזים לכל series מול הערך הראשון הנראה **שלו**, ולא מול המחיר (ב-TradingView הכול יחסי למחיר). לכן במצב `%` קו ה-MA מוזז קצת מהמחיר. במצבים normal ו-log הכול תקין. פתרון אפשרי: לממש את מצב האחוזים ב-`ChartEngine` בעצמנו. ל-U1 או R6.
+- בגרף מסוג Line, צבע ברירת המחדל של SMA (`#2962FF`) זהה לצבע הקו של המחיר (כמו ב-TV). אפשר לשנות בפאנל ההגדרות.
+- גלישה אופקית מתחת ל-960px (סרגל הכלים העליון). מחוץ להיקף לפי `.ux-profile.md` (תמיכה מ-960px); ב-960 וב-1280 אין גלישה.
+- **U1a:** כשמרחפים על שורה ב-legend, ה-histogram של MACD לא מתעמעם, כי הצבעים שלו נשמרים בתוך ה-data ולא ב-options. גם חיצי MA Cross נשארים באותה עוצמה.
+- **U1a:** בציר של ה-pane של RSI התוויות (80, ‏40) צפופות, ולפעמים התווית של הערך האחרון מסתירה אותן. זו התנהגות ברירת המחדל של lightweight-charts.
+- **R3b:** החיצים של MA Cross קטנים (גודל ברירת המחדל של lightweight-charts), ואי אפשר לשנות את הצבעים שלהם בפאנל. ל-U1.
+- **R3b:** כמה צבעי ברירת מחדל חוזרים על עצמם (ה-basis של Envelope, הקו המהיר של MA Cross וקו 2 של ה-Ribbon הם כתומים, כמו ב-TV). אפשר לשנות בפאנל.
+- **R3b:** `code-review` הורץ ותוקן (ראה למעלה). `simplify` (PLAN §8) עדיין לא הורץ.
+- Vitest מדווח שה-jsdom environment נוצר 5 פעמים (אופטימיזציה אופציונלית, לא דחוף).
+
+## יומן sessions
+### 2026-11-22 — Stage A
+- ה-repo היה ריק. בוצעו A1–A8: מחקר, כל מסמכי התיעוד, `.gitignore` ו-`.env.example`.
+- ממצאים: Stooq דורש key; TS 7 לא נתמך על ידי typescript-eslint; pandas-ta בסיכון ארכוב; LWC 5.3.0 תואם.
+
+### 2026-11-22 — R0
+- Scaffolding מלא ו-8 quality gates ירוקים מקומית (`./scripts/test.sh`). ה-UI נבדק ב-Chromium דרך Playwright, בלי console errors.
+- ביקשת שאעשה clone אצלך. זה לא התאפשר: התיקיות ב-`DESKTOP-02U943G` לא זמינות ל-sessions בענן. כנראה צריך לעדכן את אפליקציית Claude ב-Windows, אבל זה לא ודאי.
+- CI run #3 ירוק על ubuntu ועל windows.
+- התקנה אצלך: Git, Node 24 ו-uv מוכנים, ה-clone הצליח ל-`C:\Users\User\chartlab`. בעיות שנפתרו בדרך: clone בתוך `System32` (אין הרשאה), ו-`uv` שלא היה ב-PATH.
+- **אימות על המחשב של המשתמש (Windows 11, SAC = On, לא מנוהל על ידי ארגון):**
+  - `uv run uvicorn` נחסם (launcher לא חתום). תיקון: `python -m`.
+  - `_socket.pyd` של ה-Python של uv נחסם. תיקון: Python רשמי מ-python.org דרך `winget` ו-`UV_PYTHON_PREFERENCE=only-system`.
+  - WSL הוצע ונדחה על ידי המשתמש.
+  - `mypy` נחסם (`librt`). תיקון: `pyright`.
+  - אחרי התיקונים: `dev.ps1` עובד (Backend is up, health 200, ה-shell מוצג), ו-**`test.ps1` עבר 8/8 על המחשב של המשתמש** (pyright 0 errors, 11 backend tests, 19 frontend tests), עם SAC דלוק. R0 אומת במלואו ב-Windows.
+- המשתמש ביקש "ללחוץ על לינק ושהאפליקציה תיפתח". נוסף `scripts/install-shortcut.ps1`, שיוצר אייקון ChartLab בשולחן העבודה וב-Start. האייקון מריץ את `dev.ps1 -Open`: מפעיל backend ו-frontend ופותח דפדפן, ואם האפליקציה כבר רצה, רק פותח דפדפן. אפשרות של אתר בענן נדחתה לסוף Phase 1 (עלות, ו-Yahoo חוסם כתובות של שרתי ענן).
+- ✅ המשתמש אישר: האייקון בשולחן העבודה עובד, והדפדפן נפתח לבד עם האפליקציה.
+
+### 2026-11-22 — R1 (שלב 0: בדיקה מקדימה)
+- `scripts/check_native.py` על המחשב של המשתמש: **ALL REQUIRED OK**. numpy 2.5.5, pandas 3.1.1, curl_cffi 0.17.0, protobuf 7.36.2 (upb), yfinance 1.8.0, lxml ו-ta-lib נטענים כולם עם SAC דלוק. הטעינה הראשונה של pandas איטית (Defender סורק), ובפעמים הבאות היא מהירה.
+- Yahoo עונה מה-IP של המשתמש: AAPL close ב-2026-11-20 = **342.56**, זהה לצילום של TradingView.
+- R1 פוצל ל-R1a (מנוע נתונים, API ומחירים ב-Watchlist) ו-R1b (Tiingo, 1h, OpenAPI types).
+- הבא: R1 אחרי אישור.
+
+### 2026-11-22 — R1a: דמו אצל המשתמש
+- `git pull` ו-`setup.ps1` עברו. הטעינה הראשונה של המחירים (25 סימבולים, כולל טעינה ראשונה של yfinance ו-pandas תחת SAC) נמשכה בערך דקה, והסתיימה ב-`GET /api/quotes 200 OK`.
+- השוואה ל-TradingView (20.11): SPX, NDX, VIX, AAPL, TSLA ו-NFLX זהים. DJI, DXY ו-Forex שונים מעט. GOLD, SILVER ו-USOIL שונים משמעותית (futures מול spot, ראה בעיות ידועות).
+- המשתמש שאל אם אפשר לעבוד מהטלפון כשהמחשב כבוי. התשובה: כן לפיתוח ולבדיקות (הסשן רץ בענן); הדמו ונתוני Yahoo דורשים את המחשב שלו.
+
+### 2026-11-22 — R2a: גרף הנרות הבסיסי
+- המשתמש ביקש לראות גרפים, ולכן R2 פוצל ל-R2a (גרף בסיסי) ו-R2b. R1b נדחה לאחר R2b.
+- החלטות המשתמש לפני המימוש: volume בתחתית הגרף, לזכור את הסימבול האחרון, וכפתורי D/W/M.
+- נבנו `ChartEngine`, legend, interval switcher, Watchlist לחיץ ו-store. 8/8 gates ירוקים (backend 102 tests, frontend 71).
+- הדמו עם נתונים אמיתיים ממתין למשתמש.
+- המשתמש ביקש שאריץ בעצמי את `git pull` ו-`setup.ps1`. session בענן לא יכול להגיע למחשב שלו (התיקיות שלו לא זמינות ל-sessions בענן), ולכן נבחרה "דרך 2": האייקון מתעדכן לבד לפני כל הפעלה.
+
+### 2026-11-22 — R1b: שעות, futures ו-OpenAPI types
+- המשתמש ביקש לממש את R1b לפני R2b. השאלות לפני המימוש והתשובות: fixtures דרך סקריפט אצלו עם push; futures בשם `GC1!`; intervals של `1h` ו-`4h`; שעון ישראל.
+- 5 commits: backend של 1h/4h, OpenAPI types, frontend של 1h/4h ושעון ישראל, סקריפט fixtures, ותיעוד.
+- 9/9 gates ירוקים מקומית (backend 141 tests, coverage 98%; frontend 89). CI ירוק על ubuntu ו-windows.
+- נמצא ותוקן בדרך: `has_more_before` ספר גם נרות אחרי `end` (נכתב מחדש ב-`_window`); תווית ה-crosshair הציגה שניות ב-intraday (`secondsVisible: false`).
+- ממתין לדמו אצל המשתמש: `make-fixtures.ps1` ובדיקת 1h/4h מול TradingView.
+
+### 2026-11-22 — סקירה ותוכנית עבודה (PLAN.md)
+- המשתמש ביקש סיכום, סקירה רחבה ותוכנית לימים הבאים עם דגש על ממוצעים נעים (כולל המתמטיקה) ועל UX/UI, והמלצת מודל ו-effort לכל סבב.
+- סקירת UX: צילומי Playwright ב-1280 וב-375 על נתוני הבדיקה, ובדיקה מול ה-UX skills. ממצאים עיקריים: כפתורי range ו-scale שנראים פעילים ולא עושים כלום, שבירה של הפריסה בחלון צר, גלילה אופקית של 29px ב-1280.
+- נוסחאות ה-lag וה-NRF של 12 ממוצעים אומתו נומרית (impulse response על 4,000 נרות) ונכנסו ל-PLAN.md §5.
+- בלי שינוי קוד. נוצר `PLAN.md`, ועודכנו ROADMAP, README ו-HANDOFF.
+
+### 2026-11-22 — S1 / R2b: השלמת הגרף
+- המשתמש ביקש לממש S1, S2 ו-S3 ברצף ("תמשיך לעבוד, לילה טוב"). לא היו שאלות פתוחות; D2/D4/D6 לפי ההמלצות.
+- נבנו: Heikin Ashi ו-`before` ב-backend, היסטוריה עצלה, סוגי גרף, scale, כפתורי טווח, חיפוש סימבולים, loaders, Playwright עם 4 בדיקות ו-job ב-CI, ותיקון ה-overflow.
+- נמצא ותוקן בדרך: ה-legend בבדיקת ה-E2E הראה את הנר שמתחת לעכבר ולא את האחרון (העכבר נשאר על הגרף אחרי בחירה בתפריט); `setState` בתוך effect הוחלף ב-focus נגזר (`useMemo`) ש-`ChartView` מפעיל פעם אחת לכל `seq`.
+- 9/9 gates ירוקים, E2E 4/4.
+
+### 2026-11-23 — S2 / R3a: מנוע indicators וממוצעים בסיסיים
+- המשך ריצה אוטונומית (S1 → S2 → S3) לבקשת המשתמש.
+- נבנו: core/registry/API, 4 ממוצעים, golden + TA-Lib + properties + scoreboard, תבנית TV cross-check, ובצד ה-frontend הדיאלוג, ה-legend, פאנל ההגדרות והקווים על הגרף. נוספו E2E ו-artifact של ה-scoreboard ב-CI.
+- נמצא ותוקן: לחיצות על כפתורי ה-legend נבלעו ב-canvas (stacking context). התגלה (ולא תוקן): הבסיס של מצב `%` הוא per-series.
+
+### 2026-11-23 — S3 / R3b: משפחת הממוצעים המוכללת
+- המשך הריצה האוטונומית (S1 → S2 → S3) לבקשת המשתמש.
+- נבנו: 11 ממוצעים חדשים ב-`core`, ‏`MA_TYPES` עם 15 סוגים, 4 composites, ‏`option_labels`, golden models לכל הסוגים, TA-Lib ל-5 נוספים, property tests לפי מחלקה, 15 learn stubs, 18 שורות TV cross-check, ובצד ה-frontend חיצי crossover ו-select עם שמות תצוגה. נוסף גם E2E.
+- נמצא ותוקן: חלוקה באפס ב-McGinley (נמצאה ב-hypothesis). הכול ירוק.
+- המשך באותו יום: `/code-review high` מצא 6 ממצאים, וכולם תוקנו. בדרך נמצא גם `OverflowError` ב-McGinley ותוקן. 9/9 gates ירוקים, ‏backend 1,118 בדיקות.
+- `simplify` על R3b: ניקוי reuse ו-altitude בלי שינוי ערכים (אומת ביט-לביט). 9/9 gates ירוקים, ‏backend 1,119, ‏frontend 167, ‏e2e 6/6.
+
+### 2026-11-23 — S4 / L1: דפי לימוד ו-Filter view
+- המשתמש ביקש לממש S4 ו-S5 ברצף, כל אחד עם ponytail ו-code-review. התשובות לשאלות הפתיחה:
+  - KaTeX.
+  - דפים מלאים עם גזירות.
+  - drawer מימין.
+  - pane נפרד לכל אוסילטור.
+  - כל 15 סוגי ה-MA ל-BB ול-MACD.
+  - ‏RSI עם smoothing כבוי כברירת מחדל.
+  - ‏Volume SMA על ה-histogram.
+- נבנו: endpoint המדידה, ה-drawer, ה-Filter view ו-19 דפים (נכתבו במקביל ע"י 3 agents ונבדקו).
+
+### 2026-11-23 — S5 / R3c: bands ואוסילטורים
+- ה-backend נכתב ע"י agent ברקע (8 אינדיקטורים ו-harness מלא), נבדק ושולב. ה-frontend (panes, ‏fills, ‏histogram ו-legends) נכתב ישירות.
+- נוסף `requires`, כדי שה-legend של RSI לא יציג "None 14 2" ואת הקווים הכבויים.
+- נמצא ותוקן: החיפוש "rsi" הציג EMA ראשון.
+
+### 2026-11-23 — סקירת UX/UI ו-S6a / U1a: מעבר UX ראשון
+- ה-session רץ בסביבה "UX/UI Env". סקירה עם ux-audit (15 סקילים) ו-frontend-design, צילומים ב-1280, ‏960 ו-375, ועמוד הצעות עם הדגמות חיות (Artifact).
+- שלושה סבבים של שאלות אמריקאיות; כל ההמלצות אומצו, חוץ מהבזק המחיר, שהמשתמש ביקש גם ב-legend.
+- מימוש U1a בחמישה commits. ה-E2E תפס באג focus אחרי אנימציית יציאה, וצילום המסך תפס מילוי RSI חזק מדי. שניהם תוקנו.
+
+### 2026-11-23 — S6b / U1b: Watchlist, ‏`Ctrl+K`, ‏theme וצילום
+- ארבע שאלות לפני המימוש: הכרטיס מציג את הסימבול שבגרף; הפלטה כוללת פעולות גרף, תצוגה ואינדיקטורים קיימים; הקליק הימני כולל צילום, סקאלות והסרת הכול; הצילום כולל פס כותרת.
+- מימוש בשישה commits, ובדיקה ויזואלית ב-light וב-dark, ב-1280 וב-960.
+
+### 2026-11-23 — U1c ו-R4a: ניקוי מבני וכלי ציור, חלק א'
+- שאלות לפני המימוש: דיאלוגים מפוצלים (רכיב לכל קובץ); ‏R4 מתפצל ל-R4a ול-R4b; עריכה בסרגל צף ובפאנל צד; תפריט נפתח לכל קבוצת כלים.
+- ‏U1c בשלושה commits, ו-R4a בשישה. ה-code-review מצא עשרה ממצאים, וכולם תוקנו עם בדיקות חדשות. אחריו ponytail; ‏simplify לא נדרש.
+
+### 2026-11-23 — R4b: ‏Fib, ערוץ וכלי מדידה
+- שאלות לפני המימוש, ל-R4b ול-R5 יחד. ב-R5 המשתמש לא בחר בקווי 52 שבועות.
+- בדיקה ויזואלית בדפדפן תפסה באג של R4a: עוגן שנופל באמצע בר צויר ב-x=0. הבאג תוקן.
+
+### 2026-11-23 — R5: מבנה שוק
+- ה-backend נכתב ע"י agent ברקע במקביל ל-frontend, עם חוזה API מוגדר מראש. אחרי השילוב כל 9 ה-gates עברו.
+- בדיקה ויזואלית: קווי מדרגה שבועיים, נקודות pivot, רשימת gaps, וגלילה ל-gap מ-2009 בלחיצה.
+
+### 2026-11-23 — R6: ‏workspace
+- שמונה שאלות לפני המימוש, ל-R6 ול-R7 יחד.
+- ה-backend נכתב ע"י agent ברקע. ה-E2E תפס שני דברים: רשימה ריקה נדחתה (תוקן), ו-layout שמור דלף בין בדיקות (נוסף `freshStart`).
+
+### 2026-11-23 — R7: ‏Bar Replay; ‏Phase 1 גמור
+- השאלות נשאלו מראש יחד עם R6. בדיקת ה-no-lookahead הכוללת עברה מיד על כל 29 האינדיקטורים.
+
+### 2026-11-23 — סקירת Phase 1
+- ארבע שאלות לפני העבודה. בדיקת התיעוד מול הקוד נעשתה ע"י agent, והתיקונים ע"י agent שני. נבדקו ואושרו.
+
+### 2026-11-23 — P2a: פלטפורמת לימוד
+- שבע שאלות לפני המימוש, ל-P2a ול-P2b יחד. ה-backend נכתב ע"י agent ברקע; 19 הדפים ע"י שלושה agents במקביל, כל אחד עם תדריך משותף וסקריפט שמריץ את ה-lab offline כדי לאמת כל מספר. לא נמצאה אף טענה קיימת שגויה.
+
+### 2026-11-23 — P2b: אוסילטורים
+- המשתמש ביקש לשרשר את P2a ו-P2b בסבב אחד. ה-figure של MACD דרש הרחבה של `/indicators/response` ל-band-pass. ‏agent ה-Combinations מצא שהסיפור המבוקש (trigger משפר את ה-range) לא מחזיק כשמאחדים 200 דגימות, ושינה את הדף בהתאם.
+
+### 2026-11-24 — P2c ו-P2d; ‏Phase 2 גמור
+- ארבע שאלות לפני המימוש: ‏VWAP 1h, ‏accumulation, צורת המילון, לוח שנה. התשתית נבנתה ראשונה, והתוכן נכתב ע"י שבעה agents במקביל עם תדריכים משותפים.
+- כמה agents הורידו נתוני Yahoo אמיתיים כדי לאמת את התרגילים ואת סטטיסטיקות הנפח. נראה שהגישה ל-Yahoo מהענן פתוחה עכשיו, אבל זה לא נבדק בבדיקות.
+
+### 2026-11-24 — ‏P3: ‏Return ו-Statistics
+- המשתמש ביקש להגדיר אינדיקטורים בדיון ולא לכתוב plugins. שמונה שאלות, בעברית לבקשתו, לפני המימוש.
+
+### 2026-11-24 — ‏P3 F1: חיזוי OHLC ‏(backend)
+- חמש הצעות (A עד E). המשתמש בחר A ו-C. אחר כך ארבע שאלות ומפרט, שהמשתמש אישר לפני המימוש.
+
+### 2026-11-24 — ‏P3 F2: חיזוי על הגרף
+- ארבע שאלות לפני המימוש. ריצת vitest אחת נכשלה פעם אחת תחת עומס בהרצה המלאה, ועברה בשתי הרצות נוספות ובהרצה המלאה.
+
+### 2026-11-24 — ‏P3 V1: מנוע התנודתיות
+- המשתמש ביקש הצעות מוכללות ל-3, 4, 5 ו-6, ואחר כך סבב 1 ואז סבב 3. ארבע שאלות (בעברית) לפני המימוש, וכל ההמלצות אושרו.
+
+### 2026-11-25 — ‏P3 T1: כלי Trade plan
+- ארבע שאלות ומפרט. המשתמש אישר, וביקש Brownian bridge מלא במקום הקירוב שהצעתי.
+
+### 2026-11-25 — ‏P3 R2: ‏VaR ו-ES
+- המשתמש ביקש סבב 2 ואז סבב 4. שמונה שאלות לשני הסבבים יחד, ברמות נבחרו 90/95/99.
+
+### 2026-11-25 — ‏P3 G1: משטר שוק
+- השאלות נשאלו מראש יחד עם R2. כל ההמלצות אושרו.
+
+### 2026-11-25 — ‏Replay: בוחר תאריך בלוח שנה
+- המשתמש ביקש תאריך בתבנית dd/mm/yyyy, לוח שנה שבו אפשר לבחור רק ימים עם נתונים, וכפתור ליום האחרון.
+- ‏`components/DatePicker.tsx` (חדש) ו-`components/calendar.ts` (עזרי תאריך טהורים) מחליפים את `<input type="date">` ב-`ReplayBar`:
+  - כפתור שמציג DD/MM/YYYY ופותח לוח חודשי כלפי מעלה, עם בורר חודש ושנה (רק שנים עם נתונים);
+  - רק ימים עם נרות פעילים; חיצים, PageUp/PageDown, ‏Esc; נסגר בלחיצה בחוץ או ב-Tab.
+- נוסף כפתור "Go to the last bar". הימים ונר הסיום של כל יום מחושבים במעבר יחיד עם `toZoneSeconds`.
+- ‏token חדש: `--color-on-accent`.
+- צינור הניקוי: ponytail (שני קיצוצים קטנים); ‏code-review high (שבעה ממצאים, כולם תוקנו: פוקוס שאבד בכפתור חודש מושבת, ביצועים ב-intraday, אות מוקלדת שפתחה את חיפוש הסימבולים, שנים בלי נתונים, סגירה ב-Tab, צבע קשיח, שורת JSDoc ארוכה); ‏simplify לא הורץ (שינוי קטן, בלי כפילות).
+- בדיקות: ‏Vitest ‏433, ‏E2E ‏32, כולן עוברות.
+
+### 2026-11-25 — ‏Forecast מול המציאות, כיול, ופאנלים רחבים
+- ההחלטות של המשתמש: השוואה גם בגרף וגם בלשונית; זמינה ב-Replay ומכל נר בעבר; המדדים הם הטווח, השגיאה מול החציון והאחוזון; גרף כיול ל-Validation.
+- ‏backend (`analysis/forecast.py`, ‏`api/forecast.py`):
+  - ‏`close_percentiles`: אחוזוני הסגירה 1..99 לכל אופק;
+  - ‏`pit`: היסטוגרמת PIT בעשרה תאים לכל מודל ואופק, מחושבת מהשאריות הממוינות;
+  - בדיקות golden מול לולאה סקלרית, ו-PIT שטוח על random walk.
+- ‏frontend:
+  - ‏`forecastOutcome.ts` (טהור): טווח, שגיאה, אחוזון, סיכום ו-`pitVerdict`;
+  - נקודות צבעוניות על הסגירות בפועל ב-`forecastLayer`;
+  - ‏`ForecastVsActual.tsx`: סיכום, מקרא, מניפה עם המסלול בפועל (`ForecastFanChart` הורחב), וטבלה;
+  - ‏`ForecastCalibration.tsx`: עמודות כיסוי מול יעד, והיסטוגרמת PIT עם פסק דין;
+  - "Forecast from this bar" ו-"Forecast from the last bar" בקליק הימני (`store/forecastOriginStore.ts`, ‏`usePastOrigin`).
+- ‏`ResizeHandle.tsx` ו-`store/panelWidthStore.ts`:
+  - גרירת הקצה השמאלי של לוח הלשוניות ושל דפי ההסבר, ‏←/→, ולחיצה כפולה לברירת המחדל;
+  - נשמר ב-localStorage, והגרף שומר לפחות 360px;
+  - משוואות display גדולות פי 1.3.
+- הערה: הקובץ `ForecastOutcome.tsx` שונה ל-`ForecastVsActual.tsx`, כי הוא התנגש באותיות עם `forecastOutcome.ts` (כלל ה-Windows).
+- בדיקות: ‏backend ‏2653, ‏Vitest ‏442, ‏E2E ‏34, כולן עוברות.
+- צינור הניקוי:
+  - ‏ponytail: קיצוץ אחד (בדיקת אורך כפולה ב-`pitVerdict`).
+  - ‏code-review high: תשעה ממצאים, כולם תוקנו: השוואה על Heikin Ashi, ‏PIT בקצוות תאים (`pit_histogram`), תקרת רוחב לפאנל, השוואת הנר האחרון לפי זמן, מינימום 83+k נרות, שוליים מיותרים בגרף, ניקוי מקור החיזוי, גרירה רק בכפתור ראשי, צבעים כ-tokens (`--color-band-*`).
+  - ‏simplify לא הורץ: אין כפילות או מורכבות שכדאי להסיר.
+- בדיקות אחרי התיקונים: ‏backend ‏2654, ‏Vitest ‏443, ‏E2E ‏34.
+
+### 2026-11-25 — מראה: ערכות צבע, רקעים, מפת חום
+- ההחלטות של המשתמש:
+  - ערכות Midnight, ‏Graphite, ‏Amber terminal ו-Paper;
+  - לשונית Appearance בהגדרות;
+  - דלוקים כברירת מחדל: ‏watermark, ‏Market pulse, ‏Volume שקט ומפת חום;
+  - רקעים מובנים: קווי גובה ו-Ghost history, בנוסף לתמונה שהמשתמש מעלה;
+  - בלי רקעים מונפשים (סבב 3 לא מומש).
+- ערכות הצבע הן סטים של tokens על `html[data-theme]`; צבע ההדגשה על `html[data-accent]`; גודל הטקסט ב-`--text-scale`.
+- קנבס הגרף שקוף. `ChartBackdrop` נמצא בתוך המארח המבודד של `ChartView` ומצייר את הרקע, ה-pulse וה-watermark. הפונקציות הטהורות נמצאות ב-`backdrop.ts`. ‏ADR 0015.
+- התמונה מוקטנת ל-1920px בפורמט JPEG ונשמרת ב-localStorage (`store/backdropImageStore.ts`).
+- ‏Ghost history: נרות שבועיים עד הנר האחרון שמוצג, כך שאין הצצה לעתיד ב-Replay.
+- ‏Volume שקט: 15% מגובה הגרף בשקיפות 0.2. ‏`WatchlistHeatmap` מתחת לרשימה. הסרגל התחתון נמתח עכשיו גם מתחת לסרגל הצד, וה-drawer נגמר מעליו.
+- ‏`.ux-profile.md` עודכן: רקעים סטטיים מותרים רק מאחורי הגרף.
+- מלכודת ששווה לזכור: ‏`isolation` על `.area` של הגרף "כלא" את ה-drawer ואת תפריט הקליק הימני מתחת לסרגל הצד. לכן הבידוד נמצא על המארח של `ChartView`.
+- בדיקות: ‏Vitest ‏452, ‏E2E ‏35, כולן עוברות.
+- צינור הניקוי:
+  - ‏ponytail: אין קיצוצים.
+  - ‏code-review high: תשעה ממצאים, כולם תוקנו:
+    - ה-drawer הסתיר את כפתורי הסקאלה בסרגל התחתון: הסרגל התחתון נמתח עכשיו לכל הרוחב;
+    - ‏Ghost history הציג בזמן Replay את סגירת השבוע הנוכחי: ‏`ghostCloses` עם בדיקה;
+    - תמונה גדולה מדי נעלמה בשקט: עכשיו יש try/catch והודעה;
+    - הטבעת של סמן ה-crosshair נעלמה על רקע שקוף;
+    - ניגודיות הטקסט על צבע הדגשה Amber ו-Teal;
+    - צבעי הדוגמאות בהגדרות נלקחים עכשיו מה-tokens;
+    - ה-watermark הפך ל-primitive של הספרייה, ו-CLAUDE.md §7 עודכן;
+    - התווית של Market pulse: "latest change";
+    - ‏memo ל-`dayChange`.
+  - ‏simplify לא הורץ: אין כפילות שכדאי להסיר.
+
+### 2026-11-26 — ‏U3: כלי הגרף, ‏Compare ורקעים מונפשים
+- ההחלטות של המשתמש: ‏Patterns ‏(XABCD, ‏ABCD, ראש וכתפיים); ‏Compare כקווים באחוזים, עד 3; זום בזמן ובמחיר; כל שלושת הרקעים המונפשים.
+- ‏Go to date: ‏`GoToDate.tsx` (‏`DatePicker` עם `iconOnly`, ‏`dayEnds` עבר ל-`calendar.ts`).
+- ‏Eraser ו-Zoom in: ‏`drawingStore.pointerTool`; המנהל מוחק עם Undo ומצייר מלבן מקווקו; ‏`ChartEngine.zoomTo`.
+- ‏Forecast: ‏`ChartEngine.onPointer`/`onClick`; ‏`ForecastTooltip`; לחיצה בתוך ה-95% פותחת את הלשונית (`uiStore.openSidebar`); קישורים לדף ההסבר; פקודות Ctrl+K לכל הלשוניות.
+- ‏Icons ו-Patterns: סוגים חדשים ב-backend וב-frontend; ‏`iconPaths.ts` (נתוני Lucide שחולצו, ISC); ‏`patterns.ts` (יחסים טהורים); ציור ב-`render.ts`; בחירת אייקון וגודל בפאנל.
+- ‏Compare: ‏`chartStore.compare` (נשמר גם ב-layouts, ה-backend מנרמל); ‏`useCompareBars`; ‏`compareLine` (רק על זמני הגרף, בלי הצצה ב-Replay); ‏`CompareLegend`.
+- רקעים מונפשים: ‏`AnimatedBackdrop` ו-`animatedScenes.ts`; ‏30fps לכל היותר, עצירה בלשונית מוסתרת וב-Replay Play, פריים סטטי ב-reduced motion; ה-ticker מוסתר ב-Replay.
+- ‏ADR 0016, ועדכונים ל-ADR 0015 ולפרופיל ה-UX.
+- באג שנמצא בהרצה המלאה (מ-G1): ‏`hurst_dfa` על תשואות כמעט שוות נתן ערך שמשתנה עם נרות נוספים. ‏hypothesis מצא את זה. עכשיו מוחזר NaN, ונוספה בדיקה.
+- צינור הניקוי:
+  - ‏ponytail: אין קיצוצים.
+  - ‏code-review high: עשרה ממצאים, ותשעה תוקנו (commit ‏553fe83):
+    - זום על ציר log או %: עכשיו רק בזמן, כי הטווח שם ביחידות של הציר;
+    - ‏Esc בזמן זום השאיר את הגרף נעול לגרירה;
+    - לחיצה לציור, למחיקה או לבחירת ציור בתוך המניפה פתחה גם את לשונית Forecast;
+    - סימבול השוואה שלא נטען היה בלתי נראה ואי אפשר היה להסיר אותו. עכשיו הוא מופיע ב-legend, וה-backend משמיט סימבול שיצא מה-universe במקום לדחות את ה-layout;
+    - הרקע המונפש התאפס בכל רענון מחירים, ולא התעדכן בהחלפת ערכה;
+    - ה-tooltip של החיזוי גלש מעבר לקצה הגרף;
+    - ‏setSymbol לסימבול שכבר בהשוואה צייר אותו פעמיים;
+    - החלפת ה-watermark לבדה בנתה מחדש את כל הסדרות.
+  - ‏simplify לא הורץ: אין כפילות שכדאי להסיר.
+- **הממצא העשירי, נסגר באישור המשתמש (אפשרות א):**
+  - ‏`golden_dfa` ב-`tests/golden/models.py` קיבל את אותו כלל: ‏NaN כשסטיית התקן של התשואות בחלון היא עד ‎10⁻⁶‎ מהממוצע.
+  - גרסת `hurst_dfa` עלתה ל-2.
+  - נוסף מקרה golden מכוון: מחיר אקספוננציאלי ואחריו רעש. האינדיקטור והמודל מסכימים: ‏NaN בחלק הישר, ומספר אחריו.
+- בדיקות: ‏Vitest ‏469, ‏E2E ‏37, ‏backend ‏2665, כולן עוברות.
+
+### 2026-11-26 — סקירה 2 ותוכנית Phase 4
+- סקירה, בלי מימוש, ולכן בלי צינור ניקוי.
+- הגרסאות: ‏lightweight-charts ‏5.3, ‏yfinance ‏1.8 (נעול), ‏React 19, ‏TS 6.0, ‏Vite 8. אין צורך בשינוי.
+- ה-providers: ‏Yahoo לא מפרסם מגבלות; ‏Tiingo חינמי: 50 בקשות לשעה ו-1,000 ליום. המדיניות שלנו נשארת.
+- ‏ADR 0004 נבדק בפעם השנייה: ההחלטה לא משתנה.
+- עודכנו: ‏README (סטטוס וצילום עדכני `docs/img/chartlab.png`), ‏ROADMAP, ‏ARCHITECTURE (מודולים ו-hooks ל-Phases 4–5), ‏PLAN.md §00 ואינדקס ה-ADR.
+- ‏`docs/PHASE4_PLAN.md`: שבעה סבבים (B0 עד B6) עם המוסכמות (מילוי בפתיחה של הנר הבא, סטופ לפני יעד באותו נר), הבדיקות לכל סבב, יעדי ביצועים ושש שאלות למשתמש.
+- עדכון הנתונים: אוטומטי. ה-cache מרוענן אחרי 15 דקות כשנדרש גרף, המחירים ב-watchlist נשלפים כל דקה, וה-backend מוריד מחדש את 10 הימים האחרונים ואת כל ההיסטוריה אם השתנתה התאמה (פיצול או דיבידנד).
+- עדכון לתוכנית לבקשת המשתמש: ‏Phase 4 מאורגן סביב **ארבעה פרופילי סוחרים** לפי תדירות מסחר:
+  - ‏Day: עד 10 עסקאות ביום, נרות 5m, בלי פוזיציות ללילה;
+  - ‏Swing: עד 10 בשבוע, ‏1h;
+  - ‏Position: עד 10 בחודש, ‏1D;
+  - ‏Long-term: עד 12 בשנה, ‏1W.
+  - הפרופיל קובע מגבלת עסקאות שהמנוע אוכף, אינטרוולים, אופקי חיזוי, עלויות, חלונות walk-forward ומדדים.
+  - ‏B7 מספק את "המודלים הסופיים": סט מאומת אחד לכל פרופיל, עם leaderboard לפי Deflated Sharpe מחוץ למדגם.
+- סבב D0 חדש: נתוני 5m ו-15m לפרופיל Day. ‏Yahoo נותן רק 60 יום, ולכן ההיסטוריה תצטבר ב-cache, עם איסוף יומי במשימה מתוזמנת ב-Windows. מקור נתונים בתשלום הוא האפשרות השנייה.
+- שאלות פתוחות למשתמש לפני B0: שבע, ב-`docs/PHASE4_PLAN.md`.
+
+### 2026-11-26 — ‏D0: אינטרוולי דקות
+- בקשת המשתמש: גרנולריות מתחת לשעה, גם אם ההיסטוריה קצרה, עם הערה כמה ימים אחורה יש נתונים.
+- תשובות המשתמש לשאלות לפני המימוש:
+  - רק האינטרוולים ש-Yahoo נותן: ‏1m, ‏2m, ‏5m, ‏15m, ‏30m, ‏90m;
+  - הורדת בסיס אחד ובנייה ממנו;
+  - צבירה עם איסוף יומי;
+  - הערה גם בתפריט וגם בגרף.
+- ה-backend:
+  - ‏`Interval` קיבל את אינטרוולי הדקות, עם `base` ו-`seconds`. נרות הבסיס: ‏1m, ‏5m, ‏1h, ‏1D. ‏2m נבנה מ-1m; ‏15m, ‏30m ו-90m נבנים מ-5m, מעוגנים לנר הראשון של יום המסחר.
+  - ממשק הספקים: `fetch_hourly` הוחלף ב-`fetch_intraday(symbol, base, start, end)`.
+  - ‏Yahoo: עד 29 יום לנרות 1m, בחלקים של 7 ימים לכל בקשה, ועד 59 יום לנרות 5m.
+  - ה-cache לא מוחק נרות. אחרי split, נרות ישנים מחוץ לחלון מותאמים לפי היחס החציוני בחפיפה (`rescaled_before`).
+  - נרות דקה מתרעננים אחרי 60 שניות. במצב `OFFLINE=1` החלון לא חל, כדי שה-fixtures לא "יתיישנו".
+  - ‏`/api/bars` מחזיר `history_start` ו-`provider_window_days`.
+- האיסוף: `python -m app.data.collect` מרענן 1m, ‏5m ו-1h לכל סימבול ב-watchlists.
+  - ‏`scripts/collect-intraday.ps1` מריץ אותו ורושם ל-`data\collect-intraday.log`.
+  - ‏`install-collector.ps1` מתזמן אותו בימי חול ב-23:30 (ניתן לשנות עם `-At`), ו-`-Remove` מבטל.
+  - ‏`collect-intraday.sh` מקביל ל-Linux.
+- ה-frontend:
+  - תפריט דקות משמאל לכפתורי האינטרוול, עם "~30 days" או "~60 days" לכל אינטרוול;
+  - שורה מתחת ל-legend בגרף תוך-יומי, למשל "5m data since 2026-10-01 (56 days); the provider keeps ~60 days";
+  - גרף דקות נשלף מחדש כל דקה, חוץ מבזמן replay;
+  - כפתורי הטווח: ‏1D לנרות 1m, ‏5D ל-5m, ‏1M ל-30m;
+  - מתחת ל-1100px כפתורים עם אייקון מאבדים את הטקסט, כדי שהסרגל ייכנס.
+- ‏E2E: נוספו נרות AAPL של 1m ו-5m לנתונים הסינתטיים, ובדיקה של 15m והשורה.
+- סקריפטי ה-PowerShell לא הורצו כאן (אין pwsh). ה-CI בודק שהם עוברים parse ב-PowerShell 5.1.
+- צינור הניקוי:
+  - ‏ponytail הסיר את `BarService.hourly`, שנשאר בלי קוראים, ואת רכיב `HistoryNote` של שורה אחת.
+  - ‏code-review ברמת high מצא 7 ממצאים, וכולם תוקנו:
+    - ‏Yahoo זורק שגיאה על חלק בלי נרות (סוף שבוע, לפני הפתיחה), וזה הפיל את כל הורדת ה-1m. עכשיו חלק כזה פשוט ריק;
+    - תיקון קטן של Yahoo לנר אחרון זוהה כ-split. עכשיו שינוי חציוני של פחות מ-1% נחשב תיקון, ואין הורדה מלאה וגם לא שינוי קנה מידה;
+    - נר פתיחה חסר הזיז את כל רשת ה-2m/15m/30m/90m של אותו יום. עכשיו הרשת מעוגנת לשעת הפתיחה הרגילה (`session_offsets`);
+    - רענון הגרף טען מחדש את כל הדפים. עכשיו רק הדף החדש ביותר (`withLatest`);
+    - במצב offline לא מוצג "the provider keeps"; העומק עצמו עדיין מוצג;
+    - האיסוף נכשל רק אם לא נאסף כלום, כי לחלק מהסימבולים אין נרות דקה בכלל;
+    - בדיקת backend מוודאת שהמספרים בתפריט הדקות תואמים ל-`INTRADAY_MAX_DAYS`.
+  - ‏simplify לא הורץ: אין כפילות שכדאי להסיר.
+- בדיקות: ‏backend ‏2685, ‏Vitest ‏479, ‏E2E ‏38, כולן עוברות.
+  - בדיקת ה-E2E של U3 (השוואה ו-tooltip של חיזוי) נכשלה פעם אחת תחת עומס, ועברה בהרצה החוזרת וחמש פעמים ברצף.
+- תוספת לבקשת המשתמש: ‏10m. ל-Yahoo אין 10m, ולכן הוא נבנה משני נרות של 5m (39 נרות ביום מסחר רגיל, 60 יום אחורה).
+  - כפתורי הטווחים הארוכים לא השתנו: ‏YTD ו-1Y בנרות 1D, ‏5Y בנרות 1W, ‏All בנרות 1M. בדיקת ה-E2E מכסה עכשיו את כולם.
+  - צינור הניקוי ל-10m:
+    - ‏ponytail: השינוי הוא שורה ברשימות ובבדיקות, ואין מה לקצץ.
+    - ‏code-review ברמת high: אין באגים. שלושה ממצאים קלים, וכולם תוקנו:
+      - ב-ADR 0017 ה-10m הופיע ברשימת "מה ש-Yahoo נותן";
+      - בדיקת ה-E2E של 10m בדקה רק את הסגירה, שזהה לכל האינטרוולים. עכשיו היא בודקת גם את הפתיחה של הנר האחרון מול נר ה-5m של 15:50;
+      - הערה ישנה במחולל הנתונים.
+    - ‏simplify לא הורץ: אין מה לפשט.
+  - בדיקות: ‏backend ‏2686, ‏Vitest ‏479, ‏E2E ‏38, כולן עוברות.
+
+### 2026-11-26 — תוכנית Phase H: דירה מול שוק ההון
+- תכנון בלבד, בלי מימוש, ולכן בלי צינור ניקוי.
+- בקשת המשתמש: להשוות קניית דירה מול השקעה בשוק ההון, כל אחד לבד או שניהם יחד (A/B ו-A+B), עם היסטוריה וסטטיסטיקה.
+  - בצד שוק ההון: הפקדות בתאריכים ובהפקדה חודשית, עם שער דולר או בלי, טבלה לכל הפקדה, ורווח ברוטו ונטו (מס 25% כברירת מחדל).
+  - בצד הדירה: משכנתא, שכירות, ושווי נקי = נכסים פחות התחייבויות.
+  - סטטיסטיקה: היסטוגרמה של הסכום הסופי או של התשואה השנתית נטו, והסתברות לטווח [a, b].
+- תשובות המשתמש:
+  - שכירות: מתג, גר בדירה או משכיר;
+  - משכנתא: תמהיל של עד 3 מסלולים;
+  - ערך הדירה: גם מדד היסטורי וגם הנחה;
+  - הסדר: לפני Phase 4.
+- נתונים שנבדקו מכאן ב-API של בנק ישראל (SDMX), כולם נגישים:
+  - שער דולר יציג יומי מ-1980;
+  - מדד המחירים לצרכן חודשי מ-1951 (`PRI/CP`);
+  - מדד מחירי הדירות של הלמ"ס, ארצי ולפי מחוז, חודשי מ-1994 (`REAL_ES_DF/IND_FLT_M`);
+  - ריביות משכנתא לפי מסלול (`BIR_MRTG_99`).
+  - ה-API של הלמ"ס עצמו לא ענה מכאן.
+- ‏`^SP500TR` ו-`^TA125.TA` ב-Yahoo לא נבדקו מכאן. הבדיקה ב-H0, במחשב של המשתמש.
+- המדדים שהוצעו למשתמש:
+  - שווי סופי נומינלי וריאלי, ו-XIRR (CAGR לא נכון כשיש הפקדות רבות);
+  - ‏P(A > B) על אותה ריאליזציה והחציון של A − B;
+  - זמן נקודת האיזון;
+  - ‏CVaR ‏5%, ‏drawdown של השווי הנקי, Sharpe ו-Sortino, וסכום ודאי שווה ערך (CRRA);
+  - נזילות, יחס החזר להכנסה, מבחן לחץ ריבית, וסך הריבית שנשלמה.
+- ‏ADR 0018 ו-0019 שמורים ל-Phase H. ה-ADR של Phase 4 עברו ל-0020 ו-0021.
+- שאלות פתוחות (עם ברירות מחדל בתוכנית): נכס ברירת המחדל בשוק, בסיס המס, מס רכישה, ושעת ההפקדה.
+- סבב החלטות שני (2026-11-26), עודכן ב-`docs/HOME_VS_MARKET_PLAN.md`:
+  - שוק ההון: ברירת המחדל S&P 500. אפשר תמהיל סימבולים לפי משקלות, וטווח ההתחלה האפשרי נקבע לפי הסימבול הצעיר בתמהיל. בלי איזון מחדש כברירת מחדל.
+  - עמלות:
+    - דמי הפקדה באחוזים;
+    - עמלת קנייה ומכירה באחוזים (נכנסת לבסיס המס);
+    - דמי ניהול שנתיים באחוזים;
+    - דמי ניהול חודשיים בשקלים, שנלקחים מהחשבון במכירת יחידות.
+  - בסיס המס: נומינלי או ריאלי, לבחירת המשתמש.
+  - אינפלציה: מונחת, עם μ, ‏σ ו-φ (AR(1)), ונוסחה מוצגת למשתמש. אופציה במצב ההיסטורי: המדד האמיתי מ-1994 (ממוצע 3.0%, ‏σ ‏3.6%).
+  - מס רכישה: טבלאות מדרגות שאפשר לערוך ולשמור. ברירות המחדל ל-2026 נלקחו ממקורות משניים, ויאומתו מול רשות המסים ב-H2.
+    - דירה יחידה: 0% עד 1,978,745, ‏3.5%, ‏5%, ‏8%, ‏10%;
+    - דירה נוספת: 8% עד 6,055,070, ו-10% מעל.
+  - מס שבח: לפי פרמטרי החוק:
+    - 25% מהשבח הריאלי;
+    - פטור לדירה יחידה עד תקרה (כ-5 מיליון);
+    - חישוב ליניארי לדירה שנקנתה לפני 2014;
+    - ובנוסף, מדרגות מותאמות כאופציה.
+  - מודל המילוי בתוך נר: גשר בראוני מנורמל לטווח, וטבלה מותנית ב-(u, v, t).
+    - הסימולציה הראתה ש-(H+L)/2 קרוב לאופטימלי למחיר בזמן לא ידוע (RMSE ‏0.073 מהטווח); OHLC4 ‏0.12; סגירה ‏0.33.
+    - כשהשעה ידועה, הטבלה טובה יותר (0.21).
+    - המנוף הגדול: הנר הקטן ביותר שמכיל את זמן הקנייה.
+    - ברירת המחדל: הסגירה.
+  - ‏H1 גדל ל-L.
+- סקירת האלגוריתם של המשתמש לאמידת מחיר הקנייה בתוך נר (Monte Carlo עם דחייה, ABC):
+  - הוא נכון מתמטית, וזה האומד שהתוכנית מבוססת עליו.
+  - בדוגמה (1/3, 2/3) הוא נותן 0.5006, אבל דורש 24 שניות ו-1.5 מיליון מסלולים לנר אחד.
+  - לכן ב-H1 הוא ירוץ פעם אחת offline, כשכל מסלול משויך לתא שלו במקום להידחות. התוצאה היא טבלה של m(t) ואחוזונים, עם אינטרפולציה בילינארית.
+  - ‏validation מול נתוני 1m אמיתיים, ופרופיל תנודתיות σ(t) כהרחבה.
+- המשתמש ביקש שהמהירות קודמת לדיוק. לכן שש אפשרויות מילוי, כולן O(1) להפקדה:
+  - סגירה (ברירת מחדל);
+  - פתיחה;
+  - אמצע הטווח;
+  - קו ישר O→C;
+  - קווים שבורים O→H→L→C או O→L→H→C, לפי כיוון הנר או באקראי;
+  - הטבלה המשוערכת (ABC), עם פרמטר גרנולריות של שלוש טבלאות מחושבות מראש: גסה, בינונית (ברירת מחדל) ועדינה.
+
+### 2026-11-26 — ‏H0: נתוני מאקרו מבנק ישראל
+- החלטות המשתמש:
+  - שער הדולר של המתכנן: שער שוק מ-Yahoo (`ILS=X`), עכשיו ב-universe. השער היציג של בנק ישראל הוא גיבוי לפני הנר הראשון של Yahoo.
+  - קבוצת Benchmarks חדשה ב-universe: ‏`^SP500TR`, ‏`^XNDX`, ‏`^TA125.TA`.
+- ‏`app/macro`:
+  - רישום סדרות (`SERIES`):
+    - שער דולר יציג;
+    - מדד המחירים לצרכן;
+    - מדד מחירי הדירות, ארצי ולפי 6 מחוזות;
+    - ריבית בנק ישראל;
+    - ריבית ממוצעת למשכנתאות חדשות בקבועה לא צמודה ובקבועה צמודה.
+  - ‏`BoiSource`: ‏SDMX CSV, ‏token bucket, ‏backoff על 429, ‏circuit breaker.
+  - ‏`MacroService`: ‏cache ב-`bars.db`, טבלאות `macro` ו-`macro_fetch`. אחרי 6 שעות הסדרה כולה יורדת מחדש, וכשכל המקורות נופלים מוגשת העתקה עם stale.
+  - ‏`MacroFixtureSource` למצב offline.
+- ‏API: ‏`GET /api/macro/series` ו-`GET /api/macro/series/{id}?start&end`. מזהה לא מוכר מחזיר 404 `series_not_found`.
+- ‏snapshots אמיתיים ב-`backend/fixtures/macro`, ירדו מכאן עם `scripts/make_macro_fixtures.py`. העומק:
+  - דולר: יומי מ-1976;
+  - מדד המחירים לצרכן: מ-1951;
+  - מדד הדירות הארצי: מ-1994;
+  - המחוזות: רק מ-2017-10;
+  - ריבית בנק ישראל: מ-1994;
+  - ריביות המשכנתא: מ-2011-07.
+- המשתמש צריך לבדוק את עומק `^SP500TR`, ‏`^XNDX` ו-`^TA125.TA` אצלו: לפתוח את הסימבול ולבחור All, או לקרוא `/api/bars?symbol=^SP500TR&limit=1`.
+- צינור הניקוי של H0:
+  - ‏ponytail: איחוד הכפילות של `MacroSeriesInfo` ב-API.
+  - ‏code-review ברמת high: 8 ממצאים, כולם תוקנו:
+    - ‏circuit breaker משותף לכל הסדרות: סדרה שבורה אחת השהתה את כולן. עכשיו יש breaker לכל זוג מקור וסדרה;
+    - ערך לא קריא או NaN מבנק ישראל הפיל את הבקשה ב-500. עכשיו NaN נחשב חסר, ושורה לא קריאה מוגשת מה-cache;
+    - ‏TA-125 הציג סטטוס מסחר לפי שעות ארה"ב. נוספו `cash_hours` ו-`friday_hours` ל-SymbolInfo: ‏TASE ‏09:59–17:14, בשישי 10:00–14:00, לפי מקורות משניים ובקירוב;
+    - עותק שנשמר ב-cache ממצב OFFLINE אחר הוגש כטרי. עכשיו הוא מתרענן;
+    - קורא ה-fixtures לא מיין ולא דחה קובץ ריק. עכשיו הוא מיין, מסיר כפולים ודוחה קובץ ריק;
+    - ‏day numbers במקום epoch seconds: נרשם כחריג מנומק ב-ADR 0018;
+    - ה-TTL הוא עכשיו `MACRO_TTL_S` ב-Settings;
+    - עומק סדרת הדולר יושר בכל המסמכים: יומי מ-1976, ונקודות בודדות מ-1954.
+  - ‏simplify לא הורץ: אין כפילות שכדאי להסיר.
+
+### 2026-11-26 — ‏H1: מנוע שוק ההון ועמוד Planner בסיסי
+- תשובות המשתמש לפני המימוש:
+  - טיקרים בהקלדה חופשית במתכנן;
+  - תאריך ההתחלה מוגבל לנכס הצעיר בתמהיל;
+  - דיבידנד בניכוי 25% מס כברירת מחדל;
+  - עמוד בסיסי כבר ב-H1.
+- ‏`app/planner`:
+  - ‏`fills.py`: שש אפשרויות מילוי (סגירה, פתיחה, אמצע הטווח, קו ישר, קווים שבורים לפי כיוון או באקראי, משוערך). כל אחת עובדת בזמן ידוע, כתוחלת, או כהגרלה.
+  - ‏`fill_table.npz`: נוצר ב-`scripts/make_fill_table.py` מהאלגוריתם של המשתמש בגרסה הממיינת. ‏8 מיליון מסלולים, שלוש רמות גרנולריות, לפחות 3,412 דגימות בכל תא עדין.
+  - ‏`inflation.py`: מודל AR(1) שנתי שנפרס על חודשים, או המדד האמיתי מ-1994.
+  - ‏`deposits.py`: הפקדות חד-פעמיות וחוזרות, עם הצמדה שנתית אופציונלית.
+  - ‏`xirr.py`: בחצייה.
+  - ‏`market.py`: מנוע החשבון.
+    - תמהיל לפי משקלות, שער דולר, ארבע העמלות;
+    - דיבידנד נטו שנכנס לבסיס העלות;
+    - מס על סכום הרווחים, בבסיס נומינלי, ריאלי או צמוד למטבע הנכס;
+    - שורה לכל הפקדה, ומסלול שווי חודשי.
+  - ‏`data.py`: טיקר חופשי, שער `ILS=X` עם גיבוי בנק ישראל, ומילוי לפי שעה מהנר הקטן ביותר (1m, ‏5m, ‏1h).
+- ‏API: ‏`POST /api/planner/assets` (עומק כל הטיקרים בקריאה אחת) ו-`POST /api/planner/market`. תוכנית שלא יכולה לרוץ מחזירה 422 `invalid_plan`.
+- ‏frontend: ‏`src/planner/`. כפתור Planner בסרגל העליון פותח את העמוד מעל הגרף, והגרף נשאר טעון. הקלטים נשמרים בדפדפן.
+- בדיקות:
+  - המנוע שווה למודל golden עצמאי (לולאה יומית עם מצב לכל lot) בדיוק 1e-9, בשלושת בסיסי המס;
+  - וקטורי יד לכל עמלה, מס ודיבידנד;
+  - הטבלה: שתי הסימטריות, קצוות מדויקים, והתאמה לדגימת הדחייה הישירה.
+- שני דברים שהבדיקות תפסו:
+  - הגדרת דמי הניהול השנתיים תוקנה: ניכוי חודשי של ‎1 − (1 − μ)^(1/12)‎, כך ששנה משאירה ‎1 − μ‎;
+  - שער דולר חסר לפני ההפקדה הראשונה זיהם את הסכומים ב-NaN. המנוע חותך עכשיו כל נכס לנר הקנייה הראשון.
+- תוספות מעבר לבקשה, לשיקול המשתמש:
+  - בסיס מס שלישי: רווח במטבע הנכס;
+  - תשואת דיבידנד מונחת למדד מחיר.
+- עדיין פתוח: העומק של `^SP500TR`, ‏`^XNDX`, ‏`^TA125.TA` ו-`ILS=X` ב-Yahoo. המשתמש יראה אותו בעמוד, בכפתור "Check data history".
+- צינור הניקוי של H1:
+  - ‏ponytail: הוסרו שדה שלא בשימוש (`Lot.final_units`) ועקיפה מיותרת בבחירת בסיס המס.
+  - ‏code-review ברמת high: 10 ממצאים ועוד 4 הערות קלות, כולם תוקנו:
+    - שני טיקרים שגויים השהו את Yahoo לכל האפליקציה ל-10 דקות. עכשיו טיקר לא מוכר הוא תשובה ריקה, ולא כשל של הספק;
+    - תאריך סיום אחרי הנר האחרון של נכס נתן תשואה שנתית שגויה בשקט. עכשיו יותר מ-7 ימים אחרי הנר האחרון מחזיר 422;
+    - ‏XIRR בתוכנית של יותר מ-77 שנה החזיר 10,000% בגלל overflow. עכשיו הגבול התחתון נבחר כך שהערך הנוכחי סופי;
+    - תאריך סיום לפני ההפקדה הראשונה עם אינפלציה מוגרלת החזיר 500. עכשיו 422;
+    - אזור זמן לא מוכר החזיר 500. עכשיו 422;
+    - הפקדה עם שעה ביום בלי מסחר נקנתה באמצע יום המסחר הבא. עכשיו בפתיחה שלו;
+    - סרגל ה-replay וה-toasts צוירו מעל עמוד ה-Planner. ה-z-index של העמוד עלה ל-50;
+    - טיקר `.TA` שאינו ב-universe הומר בשער הדולר. עכשיו הוא תמיד בשקלים, עם שעות TASE;
+    - מס דיבידנד של 100% דווח כ-0. עכשיו המס נצבר ישירות;
+    - שדה מספר שהוקלד בו ערך מעל המקסימום שמר קידומת שלו (250 הפך ל-25). עכשיו חוזר הערך שלפני העריכה.
+    - ההערות הקלות:
+      - ‏`path_deposited` סופר הפקדה מהיום שהושקעה;
+      - ברירת המחדל של המחולל היא 8 מיליון מסלולים;
+      - מפתח שורה ייחודי בטבלת הנכסים;
+      - הרצה שנכשלה מנקה את התוצאות הקודמות.
+  - ‏simplify לא הורץ: טפסי הקלט חוזרים על עצמם במבנה, אבל כל שדה שונה בתווית, בטווח ובשדה היעד, והפשטה תסתיר יותר ממה שתחסוך.
+- בדיקות: ‏backend ‏2780, ‏Vitest ‏492, ‏E2E ‏39, כולן עוברות.
+
+### 2026-11-26 — מטריקות ההשוואה ל-H3
+- המשתמש אישר את כל 15 המטריקות, והן נוספו ל-`docs/HOME_VS_MARKET_PLAN.md` בשלוש שכבות:
+  - מה עדיף: ‏P(A > B) וחציון ההפרש, ‏XIRR, שיעורי איזון, מפת ניצחונות, שווי נקי ממוצע לאורך הזמן;
+  - כמה מסוכן: הזנב הרע, חרטה, סיכוני הדרך (הון שלילי, לחץ תזרימי, זמן מתחת למים), דומיננטיות סטוכסטית, סכום ודאי שווה ערך;
+  - במה המסקנה תלויה: פירוק תשואת הדירה, רגישות, זמן לנקודת האיזון, נזילות, היתרון של שילוב.
+- ‏H3 גדל ל-XL, וייתכן שיפוצל ל-H3a ו-H3b.
+- ה-ADR של H2 יהיה 0020 (0019 נתפס על ידי H1), ושל Phase 4 יזוזו בהתאם.
+
+### 2026-11-26 — ‏H2: מנוע המשכנתא והדירה, ולשונית Apartment
+- תשובות המשתמש לפני המימוש:
+  - מסלול בריבית משתנה, צמוד או לא צמוד;
+  - ריבית בנק ישראל גם מההיסטוריה וגם כהנחה;
+  - גרייס לבחירה בכל מסלול;
+  - שכר הדירה גדל לפי בחירת המשתמש, כברירת מחדל לפי המדד.
+- ‏Backend (`app/planner`):
+  - ‏`mortgage.py`: מסלולים (קבועה, פריים, משתנה; צמוד או לא), ארבעה סוגי החזר (שפיצר, קרן שווה, גרייס חלקי או מלא, בלון), ולוח סילוקין לכל מסלול ולכל התמהיל;
+  - ‏`home.py`: רכישה (מס רכישה במדרגות, עו"ד, תיווך, שיפוץ), עלויות שוטפות, שכר דירה (גר בדירה או משכיר), מסלול ערך, מכירה, מס שבח, שווי נקי בכל חודש ו-XIRR;
+  - ‏`home_data.py`: ריבית בנק ישראל ומדד מחירי הדירות מתוך `app/macro`;
+  - ‏`tax_presets.py`: טבלאות ברירת המחדל;
+  - ‏`app/api/home.py`: ‏`GET /api/planner/tax-presets` ו-`POST /api/planner/home`.
+- ‏Frontend (`src/planner`, ‏`src/store/plannerHomeStore.ts`):
+  - לעמוד ה-Planner יש שתי לשוניות, Market ו-Apartment. שתיהן נשארות טעונות, כך שכל אחת שומרת את התוצאות שלה;
+  - טופס הדירה: מחיר, הון עצמי, תאריכים, מסלול ערך, עד שלושה מסלולי משכנתא, ריבית בנק ישראל (הנחה עם זעזוע, או היסטוריה), שכר דירה, עלויות, מס רכישה ומס שבח;
+  - טבלאות המס ניתנות לעריכה ולשמירה בשם. הן נשמרות בדפדפן (`chartlab.planner.home`), ולא ב-document store של ה-backend כפי שהוצע בתוכנית;
+  - תוצאות: 16 כרטיסים, שורה לכל מסלול, החודשים עד המכירה ("שווי נקי אם אמכור עכשיו"), ולוח הסילוקין המלא;
+  - רכיבים משותפים חדשים: ‏`PlannerField`, ‏`PlannerSelect`, ‏`PlannerTable`, ‏`PlannerCards`, ‏`PlannerInflation` (האינפלציה משותפת לשתי הלשוניות).
+- **טבלאות המס אומתו מול המקור הראשי**: הוראת ביצוע מיסוי מקרקעין 1/2026 של רשות המסים (2026-01-18). מדרגות מס הרכישה לדירה יחידה ולדירה נוספת ותקרת הפטור ממס שבח (5,008,000) זהות למה שבקוד.
+- בדיקות:
+  - מסלולים: נוסחה סגורה לשפיצר, קרן שווה, גרייס, בלון, צמוד שווה ללא צמוד כפול המדד, פריים ומשתנה;
+  - ‏golden model בלולאה סקלרית לכל מסלול (hypothesis), בדיוק 1e-9;
+  - דירה: מסים מול הדוגמאות המפורסמות, רכישה במזומן, מינוף, תזרים חודשי ביד;
+  - ‏API: ‏600,000 ב-4% ל-20 שנה נותן 3,635.88 לחודש; מדדים היסטוריים נכנסים כיחס ליום הרכישה.
+- שני דברים שהבדיקות תפסו במנוע המשכנתא: ריבית משתנה שלילית (עכשיו הריבית נעצרת ב-0), ואיבוד דיוק באנואיטה בריבית זעירה (עכשיו `expm1` ו-`log1p`).
+- צינור הניקוי של H2:
+  - ‏ponytail: הוסרה `Schedule.outstanding`, שלא הייתה בשימוש;
+  - ‏code-review ברמת high: ‏10 ממצאים ועוד 2 הערות על כללי הפרויקט, כולם תוקנו:
+    - רכישה בסוף חודש נמכרה חודש אחד מוקדם מדי (31.1 עד 28.2 נספר כאפס חודשים). הספירה נעשית עכשיו באותו חשבון חודשים של התאריכים;
+    - מספר לא שלם בשדה של מספר שלם (שנות עדכון, חודשי גרייס, חודשים עד הזעזוע) נתן 422 בלי שם השדה. עכשיו הערך מעוגל, ו-Run חסום כשתאריך ריק;
+    - טבלת מס שהטופס מצביע עליה ואינה קיימת השאירה את הטופס על "Loading" לתמיד. עכשיו היא נקראת כטבלה המובנית הראשונה;
+    - לוח הסילוקין שאחרי המכירה חושב על מדד או ריבית קפואים בלי אזהרה. עכשיו יש אזהרה נפרדת;
+    - הגרלת מסלול הערך והגרלת האינפלציה השתמשו באותו seed, ולכן זזו יחד. עכשיו לכל אחת seed משלה;
+    - מזהה מדד דירות לא מוכר החזיר 404. עכשיו 422;
+    - הטקסט של "Paid to the bank" הציג את ההצמדה כחלק מהתשלומים. הוא נוסח מחדש;
+    - טבלת מס שהמדרגה האחרונה שלה חסומה השאירה את מה שמעליה בלי מס. עכשיו 422;
+    - תאריכים רחוקים מאוד החזירו 500. עכשיו יש גבול: עד שנת 2200, ועד 100 שנות החזקה;
+    - החישוב הלינארי פטר ממס דירה שנמכרה לפני 2014. עכשיו הוא חל רק על מכירה מ-2014 והלאה;
+    - טקסט בעברית ב-docstring של `tax_presets.py` הוסר, וה-HANDOFF עודכן.
+  - ‏simplify לא הורץ: הטפסים החדשים כבר בנויים על `PlannerField` ו-`PlannerSelect`. הכפילות שנשארה היא כ-12 שורות של טיפול בהרצה בשתי הלשוניות, שה-state שלהן שונה. את טופס האפשרויות של H1 אפשר להעביר ל-`PlannerField` ב-H4, כשהטפסים ייבנו מחדש.
+- בדיקות: ‏backend ‏2820, ‏Vitest ‏507, ‏E2E ‏40, כולן עוברות.
+- מגבלות ידועות של המודל (מתועדות ב-ADR 0020):
+  - המודל חודשי: אין "מדד ידוע" (פיגור של כשישה שבועות) ואין עיגולי בנק, ולכן תשלום יכול לסטות בכמה שקלים;
+  - מסלול משתנה עוקב אחרי ריבית בנק ישראל, ולא אחרי תשואות האג"ח שהבנקים משתמשים בהן כעוגן;
+  - תנאי החוק במס שבח (תקופת החזקה, מי זכאי לחישוב הלינארי) אינם ממודלים;
+  - טבלת "דירה נוספת" היא הוראת שעה עד 2026-12-31;
+  - המדדים המחוזיים מתחילים ב-2017-10.
+- הרצה היסטורית מלאה על תמונת הנתונים שבריפו (2015 עד 2025, ריבית, מדד ומדד דירות היסטוריים) עברה: פריים התחיל ב-1.25% (ריבית בנק ישראל 0.25% + 1.5% − 0.5%), ערך הדירה עלה פי 1.71, והמדד עלה ב-16.6%.
+- טבלת מס שהתוכנית מצביעה עליה ואינה קיימת מוצגת בהודעה בטופס, והטבלה המובנית הראשונה משמשת במקומה. ליד הטבלאות כתוב שהטבלה חלה בכל שנת רכישה.
+- ‏Vitest עלה ל-508.
+- עדיין פתוח אצל המשתמש: להשוות הצעה אמיתית אחת מהבנק לעמוד, ולבדוק את עומק הנתונים של `^SP500TR`, ‏`^XNDX`, ‏`^TA125.TA` ו-`ILS=X`.
+
+### 2026-11-26 — פיצול H3
+- המשתמש חושש מ-xhigh בגלל צריכת הטוקנים, ולכן H3 פוצל לשלושה סבבים ב-high: ‏H3a (תרחישים ושכבה 1), ‏H3b (‏bootstrap, ‏Monte Carlo ושכבה 2), ‏H3c (שכבה 3).
+- מה שמפצה על הרמה הנמוכה יותר: בדיקות תשובה ידועה לפני הקוד, ‏golden model עצמאי לתזרים המראה, וסקירה לכל סבב בנפרד.
+- ‏H2 עדיין ממתין לדמו ולאישור של המשתמש.
+
+### 2026-11-26 — אישור H2, והצעת מודל ו-effort לסבבים הבאים
+- המשתמש אישר את H2. הבא בתור: ‏H3a.
+- הוצעה טבלת מודל ו-effort לכל סבב, באפשרות מומלצת ובאפשרות חסכונית. המשתמש עוד לא בחר, ולכן ההחלטה הקודמת (‏H3a, ‏H3b ו-H3c ב-Fable ברמת high) נשארת בתוקף:
+  - סבבי H3a, ‏H3b ו-H3c: מומלץ Fable 5.2 ברמת high, חסכוני Opus 5.5 ברמת high.
+  - סבבי H4 ו-H5: מומלץ Opus 5.5 ברמת high, חסכוני Sonnet 5.5 ברמת high.
+  - מטלות קטנות (תיעוד, סקריפט שנכשל, עדכון גרסה): מומלץ Sonnet 5.5 ברמת low, חסכוני Haiku 5.5 ברמת low.
+- יחס מחירי המחירון ל-token (נכון ל-2026-11-03): ‏Fable 5.2 יקר פי 2 מ-Opus 5.5 ופי 4 מ-Sonnet 5.5. לא ידוע איך מגבלות השימוש באפליקציה משקללות את המודלים.
+- שאלה פתוחה לתחילת H3a: האם הסבב מוסיף תצוגה בסיסית לעמוד ה-Planner, או נשאר מנוע, API ובדיקות בלבד.
+
+### 2026-11-26 — ‏H3a: תרחישים, חלונות מתגלגלים ושכבה 1 של המטריקות
+- החלטות המשתמש לפני הסבב:
+  - שלושת סבבי H3 נשארים נפרדים.
+  - לשונית Compare כבר בסבב הזה, עם win map צבעוני.
+  - הזזת ריביות לפי בנק ישראל בחלונות היסטוריים, כמתג (ברירת המחדל: פועל).
+  - מנוע כללי: בכל אפשרות דירה, תיק השקעות, שניהם או כלום. הלשונית הבסיסית משווה דירה מול שוק ההון, והטפסים לאפשרות שנייה חופשית נדחו ל-H4.
+  - השוואת הכסף: הצד שמוציא פחות משקיע את ההפרש בשוק ההון.
+  - הכלל הלינארי במס שבח כבוי בחלונות.
+- מה נבנה (‏ADR 0021):
+  - ‏`app/planner/scenario.py`: שתי אפשרויות על אותו כסף. בכל יום שתיהן מוציאות `max(f_X, f_Y, 0)`, וכל אחת משקיעה את השארית בתיק שלה. יום המכירה מסולק במזומן, ולכן המנוע של H1 לא השתנה.
+  - ‏`app/planner/study.py`: המטריקות של שכבה 1 (‏P(A > B) עם תיקו כחצי, חציון ההפרש, מספר הדגימות האפקטיבי, ‏breakeven ב-bisection, ‏win map, שווי נקי ממוצע בזמן). כל פונקציה מקבלת callable שמריץ זוג אחד, כך ש-H3b ישתמש באותו קוד.
+  - ‏`app/planner/scenario_data.py`: בניית תרחיש מוזז בזמן או עם קלט אחד מוחלף. בחלון היסטורי: סדרה שנגמרת פוסלת את החלון, כל נכס חייב נתונים מיום ההתחלה, הכלל הלינארי כבוי, והריביות הלא צמודות זזות עם ריבית בנק ישראל.
+  - ‏`POST /api/planner/run` ו-`POST /api/planner/study`, ולשונית Compare ב-Planner.
+  - מודלי הבקשה של השוק ושל הדירה פוצלו ל-`MarketOptionIn` ו-`HomeOptionIn`, ובניית מסלול ה-CPI וסדרות הדירה רוכזה ב-`app/planner/data.py` וב-`home_data.py`. ההתנהגות של `/planner/market` ו-`/planner/home` לא השתנתה.
+- בדיקות:
+  - הבדיקות של המנוע ושל המטריקות נכנסו ב-commit לפני הקוד שלהן (`d8ac27e` לפני `1bab5a6`).
+  - ‏golden model עצמאי לזוג (שלושה seeds): שווי סופי זהה עד 1e-9, ובכל יום ההוצאה העצמית ועוד ההשלמה שוות לתקציב.
+  - תשובות ידועות: מראה בתשואה אפס מסתיימת כמו הדירה; מראה בתשואה קבועה מרוויחה בדיוק אותה; ‏breakeven של עליית ערך לדירה שנקנתה במזומן שווה לתשואת השוק.
+  - נתוני מאקרו סינתטיים נוספו ל-`frontend/e2e/data/macro` (מדד דירות, ‏CPI וריבית בנק ישראל במדרגות), ובדיקות ה-API ובדיקת ה-E2E רצות עליהם.
+- ביצועים: זוג אחד של 20 שנה לוקח כ-8ms, ו-study על כל ההיסטוריה כמה שניות.
+- מגבלות שכתובות בעמוד: אותם סכומים ואותו שכר דירה בכל חלון (אין סדרת שכירות היסטורית), וחלונות חופפים אינם בלתי תלויים.
+- עדיין פתוח אצל המשתמש: להריץ השוואה על נתונים אמיתיים (הבדיקות רצות על סדרות סינתטיות), ושתי הנקודות הפתוחות מ-H2.
+- צינור הניקוי של H3a:
+  - ‏ponytail: הוסר שדה מת (`last_flow`), הוסר מה-API השדה `skipped` שהעמוד לא מציג, ונוקתה בדיקה. כרטיסי השווי הסופי מציגים עכשיו ממה השווי מורכב.
+  - ‏code-review ברמת high על `f1811c5..HEAD` מצא עשרה ממצאים, וכולם תוקנו עם בדיקה לכל אחד:
+    - ‏study על תוכנית קצרה מחודש החזיר 500 (חלוקה באפס). עכשיו 422.
+    - תאריכי `first_start` ו-`last_start` קיצוניים החזירו 500. הטווח נחתך עכשיו להיסטוריה (1900 עד היום), ותאריך סיום אחרי 2200 נדחה.
+    - כרטיס ה-breakeven של שכר הדירה חושב מהטופס החי ולא מהבקשה שרצה.
+    - אפשרות שנמחקה (דירה שנמכרה מתחת ליתרת ההלוואה) הופיעה ב-win map כ"לא ניתן להריץ" ונשמטה מחציון התשואה. עכשיו התשואה שלה היא ‎-100%.
+    - הפקדות ביום המכירה או אחריו נשמטו בלי אזהרה.
+    - האזהרות של החלונות לא הגיעו לתשובת ה-study, וגם לא אזהרת שער היציג לחלון המוקדם.
+    - הממוצע בזמן דילג בשקט על חודשי יציאה שלא רצו.
+    - פער שמתעגל ל-0.00 נצבע כניצחון.
+    - שני רכיבים בקובץ אחד (פוצל ל-`PlannerScenario.tsx` ו-`PlannerStudy.tsx`).
+    - השדה `skipped` נשאר ב-`ARCHITECTURE.md` אחרי שהוסר.
+  - ‏simplify לא הורץ. הכפילות שנשארה: כ-12 שורות של טיפול בהרצה בשלוש הלשוניות (ה-state שלהן שונה, ו-H4 בונה את הטפסים מחדש), ועוזר תאריך של שתי שורות.
+  - שני תיקונים נוספים אחרי הסקירה:
+    - נקודת הייחוס של הזזת הריביות היא הריבית האחרונה שפורסמה (הריביות בטופס הן הצעות של היום), כפי שהמשתמש אישר, ולא הריבית ביום הרכישה של התוכנית. לכן החלון שמתחיל ביום של התוכנית עצמה שונה מהתוכנית כפי שהוזנה, אלא אם היא מתחילה היום.
+    - ה-study מזהיר כשהמתג פועל אבל ריביות הדירה מונחות, וכשערך הדירה מונח (אז החלונות נבדלים רק בשוק).
+- אחרי הצינור, על העץ הסופי: ‏backend ‏2861 עוברות (ruff ו-pyright נקיים), ‏Vitest ‏516, ו-41 בדיקות E2E.
+  - בהרצת ה-E2E המלאה האחרונה נכשלה בדיקה אחת שאינה קשורה לסבב (`structure.spec.ts`, ‏U3 compare: שני פריטים ברשימת Compared symbols במקום אחד). היא רצה במקביל לחבילת ה-backend, עברה בהרצה המלאה שלפניה ועוברת בהרצה נפרדת. כדאי לעקוב אם היא חוזרת ב-CI.
+
+### 2026-11-26 — ‏H3b: עולמות מדומים ושכבה 2 של המטריקות
+- המשתמש אישר את H3a.
+- החלטות המשתמש לפני הסבב:
+  - רמת ריבית בנק ישראל נוסעת עם הבלוק.
+  - פרמטרי השוק ב-Monte Carlo נאמדים מההיסטוריה של התמהיל ואפשר לערוך אותם, ונוסף מתאם בין הדירה לשוק. סטיית תקן של דירה בודדת נדחתה.
+  - היסטוגרמה עם ידיות גרירה כבר בסבב הזה.
+  - לחץ החזר עם הכנסה חודשית נטו שצמודה למדד.
+- מה נבנה (‏ADR 0022):
+  - ‏`app/planner/paths.py`: מחולל העולמות. עולם נוצר מה-seed וממספרו בלבד, כך ששתי האפשרויות, תוכנית ארוכה יותר ו-H3c רואים את אותם עולמות.
+  - כלל אחד לשתי השיטות: מה שמסומן historical נדגם מחדש בבלוקים משותפים, ומה שמסומן assumed מוגרל מהמודל שלו. השיטה קובעת רק את השוק.
+  - נכס נדגם כשלוש סדרות (מחיר, דיבידנד, שער), כדי שמס הדיבידנד יישמר.
+  - ‏`app/planner/risk.py`: מטריקות שכבה 2 כפונקציות טהורות על מערכים (זנב רע, חרטה, דומיננטיות, שווה ודאות, ‏drawdown, ‏Sharpe ו-Sortino).
+  - ‏`study.outcome`: סיכוני המסלול מתוך מה שהרצה אחת כבר מחזירה, על בסיס אחיד לפני מס יציאה.
+  - ‏`POST /api/planner/simulate`, ובלשונית Compare: טופס סימולציה, היסטוגרמה של שתי האפשרויות על ציר אחד עם ידיות a ו-b, וטבלת סיכונים.
+- הגדרות שנקבעו תוך כדי הסבב:
+  - ‏drawdown של שווי נקי שלילי נספר כאובדן מלא של השיא.
+  - הכסף שהוכנס כולל את התשלום של יום המכירה, שהפנקס מסלק במזומן.
+  - ידית בקצה הציר סופרת גם את הזנב שמעבר לו.
+- בדיקות:
+  - הבדיקות של `risk.py` ושל `paths.py` נכנסו ב-commit לפני הקוד (`69edba3` לפני `316383c`), והחשבון הידני הורץ לפני כן. הבדיקות של סיכוני המסלול ושל חיבור העולמות לתרחיש נכנסו יחד עם הקוד שלהן, וכמה ערכים צפויים תוקנו אחר כך (שלושה מהם חשפו הגדרה שהייתה חסרה).
+  - תשובות ידועות לכל הצינור: שוק מונח בלי תנודתיות הוא תשואה קבועה; היסטוריה בסדר המקורי משחזרת את ההרצה הרגילה עד 1e-9; מתאם 1 עם פרמטרים זהים נותן לדירה את מסלול השוק.
+- ביצועים: בקשת ברירת המחדל (1,000 עולמות, שלושה מסלולים) לוקחת כ-6.5 שניות לתוכנית של 10 שנים וכ-9 שניות ל-20 שנה, על נתוני ה-e2e.
+- סטייה מהתוכנית: נבנה endpoint נפרד, `POST /api/planner/simulate`, ולא הרחבה של `/planner/study`, כי התשובות שונות לגמרי (חלונות ו-win map מול מדגמים וסיכונים).
+- תיקון צדדי: לכותרות בעמוד ה-Planner לא היה מרווח עליון, כי הכלל השתמש ב-token שלא קיים (`--space-5`).
+- עדיין פתוח אצל המשתמש: להריץ סימולציה על נתונים אמיתיים, ושלוש הנקודות הפתוחות מהסבבים הקודמים.
+- צינור הניקוי של H3b:
+  - ‏ponytail לא מצא קוד מת או שכבה מיותרת.
+  - ‏code-review ברמת high על `d9d4c5b..HEAD` מצא עשרה ממצאים, וכולם תוקנו עם בדיקה:
+    - צד עם דירה ותיק נעקב רק מההפקדה הראשונה לתיק, ולכן ה-drawdown, ‏Sharpe ו-Sortino שלו התעלמו מהחודשים שלפניה.
+    - אומדן השוק התעלם מתשואת דיבידנד מונחת של נכס בלי דיבידנדים במחיר.
+    - אזהרת שווא על CPI שלא פורסם בכל סימולציה עם מסלול צמוד ארוך מתקופת ההחזקה.
+    - הידיות נשארו במקומן אחרי סימולציה חדשה כשרק צד השוק השתנה.
+    - שתי הידיות נתקעו יחד בקצה הימני למשתמשי עכבר.
+    - בסיס מס currency בשוק מונח הפך בשקט לנומינלי (נוספה אזהרה).
+    - הדגל estimated היה שגוי כשרק אחד משני פרמטרי השוק הוזן (עכשיו חצי מודל נדחה).
+    - ההכנסה של לחץ ההחזר צמחה מיום הרכישה ולא מהיום הראשון של התרחיש.
+    - שנה חלקית אחרונה לא נכנסת לתשואות השנתיות (נכתב בעמוד).
+    - ה-tooltips של עמודות הקצה לא אמרו שהן מכילות את הזנבות.
+  - שלושה תיקונים נוספים אחרי הסקירה: האומדן ממלא את שדות הממוצע והתנודתיות (כפי שהמשתמש אישר), אורך הבלוק מוצג בשתי השיטות, ויש אזהרה כשהמתאם לא משפיע. תיקון הידיות שונה כך שהפוקוס נשמר.
+  - ‏simplify לא הורץ. הכפילות שנשארה: משפט אזהרה אחד שמופיע גם ב-study וגם בסימולציה, ועוזר התאריך מהסבב הקודם.
+- הגדרות שנקבעו בלי לשאול: ‏drawdown מוגבל ל-100%; התשלום של היום האחרון נספר ככסף שהוכנס; ידית בקצה הציר סופרת את הזנב; חצי מודל שוק נדחה; שנה חלקית אחרונה לא נכנסת לתשואות השנתיות; ‏Sharpe ו-Sortino נמדדים מול תשואה אפס.
+- אחרי הצינור, על העץ הסופי: ‏backend ‏2903 עוברות בהרצה המלאה (ruff ו-pyright נקיים; אחרי התיקון האחרון הורצו שוב בדיקות ה-planner וה-API, ‏456), ‏Vitest ‏529, ו-42 בדיקות E2E עוברות.
+  - בהרצת E2E מלאה אחת נכשלה `workspace.spec.ts` בזמן שערכתי קבצים והשרת טען מחדש; בהרצה נקייה אחריה כל ה-42 עברו.
+
+### 2026-11-26 — ‏H3c: ממה התשובה תלויה (שכבה 3)
+- המשתמש אישר את H3b.
+- החלטות המשתמש לפני הסבב:
+  - פירוק תשואת הדירה בשיטת Shapley, כך שארבעת הרכיבים מסתכמים ל-XIRR (התוכנית המקורית אמרה כיבוי אחד בכל פעם).
+  - תועלת השילוב: חלוקת אותו כסף בין שתי האפשרויות מתוך עולמות הסימולציה, ולידה המתאם ההיסטורי.
+  - רגישות על התוכנית כפי שהוזנה, בכל לחיצה על Compare.
+  - גם גרף "מי מוביל לאורך הזמן" כבר עכשיו.
+- מה נבנה (‏ADR 0023):
+  - ‏`app/planner/explain.py`: ערך Shapley, כיבוי רכיבי הדירה, מכירה כפויה עם מס שבח מחושב מחדש, מי מוביל ומאיזה חודש, ומתאם של תשואות שנתיות עם רווח סמך.
+  - ‏`risk.split`: חלוקת אותו כסף בין שתי האפשרויות.
+  - שלוש הזזות חדשות ב-`scenario_data` (‏`value_drift`, ‏`market_drift`, ‏`tax_shift`) ופונקציית `sensitivity`. הזזה מטה את המסלול הקיים ולא מחליפה אותו.
+  - ‏`/planner/run` מחזיר פירוק, רגישות, הובלה, נזילות ומתאם, ומקבל `forced_discount_pct`; ‏`/planner/simulate` מחזיר את החלוקה.
+  - בלשונית Compare: טבלת הפירוק, גרף tornado עם טבלה, כרטיסי הובלה וגרף קווים עם מכירה כפויה, טבלת נזילות, ובסימולציה טבלת החלוקה.
+- בדיקות:
+  - כל בדיקות הסבב נכנסו ב-commit אחד לפני הקוד (`892c80f`), כולל בדיקות ה-API, ה-Vitest וה-E2E, אחרי הרצת החשבון הידני.
+  - ארבע ציפיות תוקנו אחרי שהקוד רץ: סימן שהנחתי לחלק של המינוף (אין לו סימן מובטח), טענה שחלק שכר הדירה זהה עם ובלי שכר דירה עולה (שני הרכיבים חולקים את העלייה), ושני נתוני בדיקה שלא תיארו את מה שהבדיקה התכוונה לו. בנוסף צומצם בורר ב-E2E ותוקנו טיפוסים בבדיקות. הבדיקות של תיקוני הסקירה נכנסו יחד עם התיקונים.
+- ממצא שכדאי לזכור: החלק של המינוף בפירוק יכול להיות שלילי גם כשההלוואה משתלמת, כי הוא ממוצע גם על סדרים שבהם הדירה עוד לא מרוויחה. זה כתוב בעמוד.
+- ביצועים: ‏`/planner/run` לוקח כשנייה עם כל התוספות.
+- עדיין פתוח אצל המשתמש: להריץ על נתונים אמיתיים, והנקודות הפתוחות מהסבבים הקודמים.
+- צינור הניקוי של H3c:
+  - ‏ponytail לא מצא קוד מת או שכבה מיותרת.
+  - ‏code-review ברמת high על `d79a091..HEAD` מצא תשעה ממצאים, וכולם תוקנו:
+    - בפירוק, שכר דירה שצמוד לערך הדירה המשיך לעלות גם כשעליית הערך כבויה, ולכן קיבל חלק ממנה.
+    - תשואה שלא קיימת (הון עצמי אפס, או שיעור מעבר לטווח החיפוש של XIRR) הפכה לחלקים של מאות נקודות. עכשיו אין פירוק במקרה כזה.
+    - ה-parsers ב-frontend לא בדקו את השדות החדשים, כך ש-backend ישן היה מפיל את הלשונית.
+    - שם האפשרות נחתך בקצה גרף ההובלה כשצד הדירה כולל תיק, ושתי התוויות עלו זו על זו.
+    - ציר הזמן הראה חצאי שנים בתוכניות קצרות.
+    - תווית המכירה הכפויה עיגלה את ההנחה (7.5% הוצג כ-8%).
+    - הגרפים הסטטיים חסמו גלילה במגע.
+    - כל Compare טוען עכשיו את מדד הדירות הארצי גם כשערך הדירה מונח. זו תלות חדשה של `/planner/run`, והיא תועדה ב-ADR.
+    - הערה בבדיקה תיארה מקרה שה-backend לא מייצר.
+  - אחרי הסקירה, לפי ה-advisor: בדיקת מתאם עם ערך אמיתי דרך כל השרשרת (עד אז הוא חזר ריק בכל הבדיקות), ותיקוני תצוגה: "עד העיגול המוצג", סולם ערכים בגרף ההובלה, פרטי המתאם וצעד היציאה בטקסט גלוי, שורה שמסבירה למה אין פירוק, וגרף tornado בגוון אחד.
+  - ‏simplify לא הורץ: לא נמצאה כפילות ששווה להסיר (הבניות של `_changed_accounts`, ‏`_series` ו-`_mix_growth` כבר הופרדו בזמן הסבב).
+- הגדרות שנקבעו בלי לשאול: אין פירוק כשהתשואה לא קיימת; שכר דירה שצמוד לערך נשאר קבוע כשעליית הערך כבויה; שיעורי המס מוחזקים בין 0 ל-100% וטבלת מדרגות מותאמת של מס שבח לא זזה; הזזה מכפילה את המסלול הקיים; תיקו ביציאה האחרונה פירושו שאין מוביל; קו המכירה הכפויה מוסתר בהנחה 0; המתאם משתמש במדד הארצי כשערך הדירה מונח; החלוקה מחושבת על שווי סופי ריאלי.
+- אחרי הצינור, על העץ הסופי, בריצה רציפה בלי עריכות: ‏backend ‏2929 עוברות (ruff ו-pyright נקיים), ‏Vitest ‏541, ו-42 בדיקות E2E.
+
+### 2026-11-26 — ‏H4: שתי אפשרויות, תרחישים שמורים ו-CSV
+- המשתמש אישר את H3c וביקש לממש את H4 ואחריו H5 באותו session, עם עצירה אחת בסוף.
+- החלטות המשתמש לפני הסבב:
+  - שתי אפשרויות עם טפסים מלאים (מתג A/B בלשוניות Market ו-Apartment, ולשונית Compare קובעת מה כל אפשרות מכילה).
+  - תרחישים שמורים בשרת המקומי (`app.db`), כמו layouts ו-watchlists.
+- מה נבנה (‏ADR 0024):
+  - ‏backend: ‏`/api/planner/scenarios` (רשימה, קריאה, שמירה עם revision, מחיקה) מעל `DocumentStore`; ‏`value.own_sd_pct` (תנודתיות עצמית של דירה מעל המדד, בסימולציה בלבד); אזהרה כשלשתי האפשרויות תמהילים שונים.
+  - ‏stores: שתי אפשרויות בכל store (‏`form`/`other`, ‏`home`/`other`), הדגל `same`, תוכן האפשרויות והגדרות Compare; ‏persist בגרסה 2 עם קריאה של גרסה 1.
+  - ‏`PlannerSlot`: תיבת "Option B is the same as option A" (מסומנת כברירת מחדל) ומתג A/B אחד לשתי הלשוניות.
+  - ‏Compare: ארבע תיבות סימון לתוכן האפשרויות, שמות שנגזרים מהתוכן, ‏`PlannerScenarios` (שמירה, החלפה, טעינה, מחיקה עם אישור).
+  - ‏CSV: כפתור ליד כל טבלת תוצאות (הפקדות, מסלול הדירה, לוח הסילוקין, חודשי היציאה, רגישות, חלונות ההיסטוריה, דגימות הסימולציה).
+- שינוי עיצוב באמצע הסבב (נקבע בלי לשאול, מתועד ב-ADR):
+  - הגרסה הראשונה החזיקה שתי אפשרויות נפרדות תמיד. בדיקת ה-E2E הוותיקה של ההשוואה הבסיסית נכשלה מסיבה אמיתית: התמהיל שנערך בלשונית Market היה של אפשרות A, וצד השוק בהשוואה קרא את של B.
+  - התיקון: דגל `same` שנפתר בזמן קריאה (ההשוואה ותרחיש שמור לוקחים את A פעמיים). שתי בדיקות ה-E2E הוותיקות עוברות בלי שינוי בצעדים.
+  - בדיקת backend מוכיחה שהבקשה החדשה (כל אפשרות שולחת את התמהיל שלה) נותנת תשובה זהה לישנה בשלושת ה-endpoints, גם כשיש עודף שכירות להשקעה.
+- בדיקות:
+  - בדיקות ה-backend וה-frontend נכנסו ב-commits לפני הקוד (`992a58d`, ‏`0eb768b`).
+  - ציפיות שתוקנו אחרי שהקוד רץ: ‏`Blob.text()` ו-`trim()` מוחקים את ה-BOM, ולכן הוא נבדק בבייטים; בדיקות `PlannerSlot` וה-E2E נכתבו מחדש אחרי שינוי העיצוב (תיבת סימון במקום כפתור העתקה, ‏radio מקורי); כפתור אחרי reload דרש בחירה מחדש של התרחיש.
+- צינור הניקוי של H4:
+  - ‏ponytail: רשימת האפשרויות `SLOTS` אוחדה למקום אחד; נמצא באג: שדה שם התרחיש הרשה 80 תווים ו-"/" בזמן שה-backend מרשה 60 ובלי "/". תוקן עם בדיקה.
+  - ‏code-review ברמת high על `18a8ffd..HEAD` מצא עשרה ממצאים, וכולם תוקנו:
+    - שתי דירות שנרכשו ביום שונה בחודש נכשלו ב-422 בלי שדה לתקן. עכשיו העמוד מסביר וחוסם את ההרצה.
+    - האומדן של Monte Carlo דרס הגדרות שהשתנו בזמן שהסימולציה רצה.
+    - ‏`mixes_differ` לא זיהה תמהילים שנבדלים רק בהמרת השקל או בתשואת הדיבידנד.
+    - אחרי התנגשות revision השמירה לא יכלה להצליח עד טעינה מחדש; ‏Save היה פעיל לפני שהרשימה נטענה.
+    - ‏Enter בשדה שם התרחיש הריץ Compare במקום לשמור.
+    - ‏"Reset inputs" הפסיק לאפס את האינפלציה.
+    - תרחיש שנטען הציג "Changed" על טבלאות מס מובנות ו-"lost" על טבלה שנשמרה בתוכו.
+    - לשוניות Market ו-Apartment המשיכו להציג תוצאות של האפשרות הקודמת.
+    - הורדת ה-CSV ביטלה את ה-URL מיד, מה שעלול להיכשל בדפדפנים אחרים.
+    - ‏`HANDOFF.md` לא עודכן (עודכן כאן).
+  - ‏simplify לא הורץ: הכפילות היחידה (רשימת האפשרויות) כבר אוחדה ב-ponytail.
+- הגדרות שנקבעו בלי לשאול: אפשרות B זהה ל-A כברירת מחדל; סימון מחדש שם בצד את הטפסים של B, וביטול הסימון מחליף אותם בהעתק חדש; יום מכירה אחד לכל ההשוואה (של הדירה הראשונה שסומנה, או סוף השוק של A); שתי דירות חייבות להירכש באותו יום בחודש; האינפלציה משותפת לשתי האפשרויות; תרחיש שמור נושא טבלת מס שמורה בעצמה וטבלה מובנית בשמה; ה-CSV עם BOM ו-CRLF, מספרים גולמיים, ותא טקסט שמתחיל ב-`=`, ‏`+`, ‏`-` או `@` מקבל גרש.
+- מה נשאר בחוץ: מכירת דירה שנייה ביום משלה; גרף מסלולי שווי לשני תיקי שוק; טעינת תרחיש לא מריצה את ההשוואה.
+- אחרי הצינור, על העץ הסופי, בריצה רציפה בלי עריכות: ‏backend ‏2946 עוברות (ruff ו-pyright נקיים), ‏Vitest ‏576, ו-43 בדיקות E2E.
+
+### 2026-11-26 — ‏H5: דפי לימוד, מבחן לחץ ריבית וליטוש
+- אותו session כמו H4, לפי בקשת המשתמש. הדגש שלו: הסברים ברורים, משוואות ברורות, ומשמעות לכל משתנה.
+- החלטות המשתמש לפני הסבב: שמונה דפי לימוד, עם גזירות קצרות.
+- מה נבנה (‏ADR 0025):
+  - שמונה דפים ב-`docs/indicators/`: ‏`xirr`, ‏`mortgage-tracks`, ‏`rent-or-buy`, ‏`same-money`, ‏`overlapping-windows`, ‏`simulated-worlds`, ‏`risk-metrics`, ‏`what-the-answer-depends-on`. רשומים ב-`CONCEPT_PAGES`.
+  - מבנה אחיד לכל דף: ‏What it answers, ‏Formula, ‏Worked example, ‏How to read it, ‏Where it comes from, ‏Limits.
+  - אחרי כל נוסחה טבלת סימנים (‏Symbol, ‏Meaning, ‏Units / typical range). בדיקה אוכפת את סדר הסעיפים, את הטבלה, ‏`\%` בתוך נוסחה, וקו אנכי בתוך נוסחה בשורת טבלה.
+  - סימון אחיד אחד לכל הדפים, מתועד בטבלה ב-ADR. האותיות ב-docstrings של הקוד התנגשו בין המודולים.
+  - כל דוגמה מקובעת פעמיים ב-`tests/unit/planner/test_learn_examples.py`: הנוסחה של הדף נכתבת כחשבון פשוט, מושווית למנוע, והמספר המודפס נמצא בטקסט הדף.
+  - קישור לדף המתאים בכל מקטע של ה-Planner (‏`PlannerLearn`). המגירה מורמת מעל ה-Planner, ונסגרת במעבר בין chart ל-Planner.
+  - מבחן לחץ ריבית: ‏`rate_stress` ב-`app/planner/home.py`, השדה `stress` ב-`/planner/home`, וטבלה בתוצאות הדירה. ריבית בנק ישראל גבוהה ב-1, 2 ו-3 נקודות מהחודש השני; התשלום הגבוה ביותר נמדד על כל חיי ההלוואה.
+  - מדדי המחוזות לא דרשו עבודה: הם בשדה "Region of the index" מאז H2 (מ-2017-10).
+- בדיקות:
+  - בדיקות מבחן הלחץ נכנסו לפני הקוד (`a528846`, ואחריו הקוד ב-`552977a`). ערך אחד בבדיקה תוקן לפני הקוד: ניחוש ידני של 686.52 הוחלף בתוצאת הנוסחה הסגורה, 689.67.
+  - ב-commit של מבחן הלחץ נכנסה בדיקת Vitest אחת כושלת (בורר שלא דילג על שורת הכותרת בטבלה). תוקנה ב-commit הבא.
+  - המספרים בדפים תוקנו לפי הבדיקות בחמישה מקומות (עיגול של ספרה אחרונה), ומשפט אחד עודכן ("14 החודשים הראשונים").
+- ביקורת UX (‏`ux-audit`) על ה-Planner מול `.ux-profile.md`. שלושה ממצאים תוקנו:
+  - סימון מחדש של "Option B is the same as option A" שואל קודם כשהטפסים של B שונים.
+  - כפתורי ההורדה נקראים "Download CSV" (פועל בהתחלה).
+  - רווח בין שורת הערה לרשת השדות שמתחתיה.
+  - נשארו כפי שהם: ‏checkbox מקורי עם התווית כשטח לחיצה, ‏"Reset inputs" בלי אישור, ואין פריסה לטלפון (הפרופיל תומך מ-960px).
+- צינור הניקוי של H5:
+  - ‏ponytail: מקטע מבחן הלחץ מוסתר ברכישה בלי הלוואה, ושני תנאים אוחדו.
+  - ‏code-review ברמת high על `f598769..HEAD` מצא עשרה ממצאים, וכולם תוקנו:
+    - שאלת האישור נשארה פתוחה בלשונית אחת אחרי שנענתה באחרת. עכשיו היא אחת (ב-store).
+    - דף מדדי הסיכון אמר שה-shortfall ריאלי; המנוע משווה שקלים נומינליים. הדף תוקן.
+    - המגירה כיסתה את ה-Planner כשנשארה פתוחה מה-chart. עכשיו היא נסגרת במעבר תצוגה.
+    - טבלת הלחץ הציגה שלוש שורות זהות למסלול משתנה שלא מתעדכן בתוך תקופתו. עכשיו היא ריקה כשאף תשלום לא זז.
+    - שאלת האישור לא הוכרזה ולא קיבלה פוקוס. עכשיו `alertdialog` עם פוקוס על התשובה הבטוחה.
+    - ארבע דוגמאות נבדקו רק מול הטקסט. עכשיו המכירה הכפויה, ההטיה, רווח הסמך של Fisher וריבית החלון עוברים דרך המנוע.
+    - דף החלונות לא ציין שהתאמת הריבית דורשת ריביות היסטוריות.
+    - משפט שגוי בדף ה-XIRR ("חצי מההפקדה השנייה"), והגדרה כפולה של החודש האחרון בנוסחת התזרים.
+    - ‏`HANDOFF.md` לא עודכן (עודכן כאן).
+  - ‏simplify לא הורץ: לא נמצאה כפילות ששווה להסיר; עוזרי הבדיקות (‏`table`, ‏`ledger`, ‏`root`) כבר משותפים.
+- הגדרות שנקבעו בלי לשאול: שמות הדפים וה-slugs; סדר הסעיפים; סימון אחיד (למשל `q` לריבית מצוטטת, ‏`i` לחודשית, ‏`κ` להנחת מכירה כפויה, ‏`β` לקלט איזון, ושיעורי עלות כמילים); הלחץ מהחודש השני ועל כל חיי ההלוואה; סגירת המגירה במעבר תצוגה; הדפים באנגלית כמו שאר ה-UI.
+- עדיין פתוח אצל המשתמש: הרצה על נתונים אמיתיים (הכול רץ עד עכשיו על נתונים סינתטיים), והנקודות שנשארו בחוץ ב-H4.
+- אחרי הצינור, על העץ הסופי, בריצה רציפה בלי עריכות: ‏backend ‏2983 עוברות (ruff ו-pyright נקיים), ‏Vitest ‏588, ו-44 בדיקות E2E.
+- אחרי הצינור, לפי ה-advisor, שתי בדיקות נוספות ותיקון CI:
+  - נוספו בדיקות לשדרוג החד-פעמי של מה שכבר שמור אצל המשתמש: ‏state בגרסה 1 ב-`localStorage` (טפסים וטבלאות מס שמורות) נקרא כאפשרות A, ו-`app.db` קיים מקבל את הטבלה `scenarios` לצד הקיימות.
+  - ה-quality gates של ה-CI על Windows נכשלו בכל ריצה מאז 2026-11-23 (ריצה 66, סבב ה-drawings), ולא נבדקו בסבבי Phase H. הסיבה: ‏`openapi_export.openapi_schema()` בנה אפליקציה על תיקייה זמנית והשאיר ארבעה חיבורי SQLite ל-`app.db` פתוחים, ו-Windows לא מוחק קובץ פתוח (‏`WinError 32`). שלוש בדיקות ב-`test_openapi_export.py` נכשלו שם, וגם `gen-api.ps1` ו-`test.ps1` נכשלים מאותה סיבה על המחשב של המשתמש. התיקון: ‏`close_stores(app)` ב-`app/main.py`, שנקרא לפני מחיקת התיקייה. בדיקה חדשה שאינה תלויה בפלטפורמה תופסת חיבור שנשאר פתוח.
+  - בדיקת Vitest אחת של מגירת הלימוד נכשלה פעם אחת על Windows ב-timeout של הטעינה הראשונה (ריצה 164). ה-timeout של הפתיחה הראשונה הוארך ל-5 שניות. זו השערה לגבי הסיבה, לא אימות.
+  - כלל לסבבים הבאים: לבדוק את תוצאת ה-CI (כולל ה-job של Windows) אחרי ה-push של כל סבב, ולא להסתפק בהרצה המקומית על Linux.
+  - ריצה 167 אישרה את תיקון ה-backend: ‏pytest עובר על Windows (‏2985). נכשלה שם בדיקת Vitest אחרת וישנה (`Indicators.test.tsx`, שגיאת חישוב ב-legend): ‏retry של שנייה מתחרה ב-timeout ברירת המחדל של Testing Library (שנייה). שתי הנפילות, בשתי בדיקות שונות, הן אותה בעיה. התיקון: ‏`asyncUtilTimeout` של 4 שניות ב-`src/test/setup.ts` ו-`testTimeout` של 15 שניות ב-`vite.config.ts`; ההארכה הנקודתית בבדיקת המגירה הוסרה.
+
+### 2026-11-27 — אישור H4 ו-H5
+- המשתמש אישר את H4 ואת H5. ‏Phase H סגור.
+- ‏CI ירוק על `5465ae0` (ריצה 168), כולל Windows, לראשונה מאז 2026-11-23.
+- המשתמש בחר ב-Phase J לפני Phase 4: לשונית משיכה ב-Planner (הון התחלתי בתיק, בדירה או בשניהם; משיכה בסכום קבוע או באחוז; מה נשאר לאורך זמן; חסם המס של 75% מהברוטו; חלונות זמן כמו ב-Phase H). התוכנית נכתבה ב-`docs/WITHDRAWAL_PLAN.md` (סבבים J0 עד J4), **בלי קוד**. שש שאלות בסופה מחכות לתשובת המשתמש לפני J0. פנסיה וקרן השתלמות, שהוצעו קודם, נשארו מחוץ לסבבים (‏"Later, if wanted").
+
+### 2026-11-27 — ‏Phase J (תוכנית) ו-Phase K (השלמות לעתיד)
+- ‏Phase J: התוכנית ב-`docs/WITHDRAWAL_PLAN.md`. ממתין לתשובות המשתמש לשש השאלות שבסופה. אין קוד.
+- ‏Phase K: המשתמש ביקש לרשום השלמות למימוש עתידי ולאגד אותן ל-phase אחד. ההיקף כתוב ב-`docs/ROADMAP.md` תחת "Phase K" (סבבים K0 עד K4). עוד לא תוכנית סבב-אחר-סבב, ואין קוד.
+  - ‏K0, המסגרת: ‏`SyntheticProvider` מאחורי `DataProvider`, שמות, הגדרות שמורות ב-`app.db`, וסימון "synthetic" בכל מקום שהסימול מוצג.
+  - ‏K1, "מניה" של מחירי הדירות: ה-close הוא מדד מחירי הדירות (ארצי ומחוזות), מנורמל ל-1 בתאריך הראשון. בתאריכי המדד ה-close שווה למדד בדיוק; ביניהם אינטרפולציה גיאומטרית עם רעש אופציונלי שחוזר למדד. ה-open, ה-high וה-low מוגרלים סביב ה-close. להגיד בעמוד: רק ה-close נושא מידע.
+  - ‏K2, מניה "עצמאית": המשתמש קובע תוחלת תשואה שנתית, תנודתיות, ופרמטרים של צורת הנר (פער לילה, טווח יומי, זנבות עבים, זיכרון, קפיצות), וגם seed, מחיר ותאריך התחלה ואורך.
+    - הערה שנרשמה: אי אפשר לתת פילוג נפרד לכל אחד מ-O, H, L, C, כי נר חייב לקיים low ≤ open, close ≤ high. הפרמטרים מתארים את תשואת ה-close, את הפער ואת הטווח, ומהם נבנים הארבעה. ‏`app/analysis/synthetic.py` כבר עושה את זה לתרחישי המעבדה.
+  - ‏K3, מניה מעורבבת: חיתוך הנרות ל-k בלוקים, ערבוב הסדר (seed) וחיבור מחדש.
+    - החיבור נעשה על תשואות ולא על מחירים, אחרת כל תפר הוא קפיצה.
+    - זו תמורה: התשואה של כל התקופה נשמרת, ורק הסדר משתנה. מתאים לבדיקת סיכון רצף ולבדיקת אסטרטגיה שהותאמה להיסטוריה אחת.
+    - ערבוב נפרד ל-O, H, L, C אפשרי רק עם תיקון (‏high = הגדול מהארבעה, ‏low = הקטן), והוא שובר את הקשר בתוך הנר. יוצע כאפשרות מסומנת.
+  - ‏K4, השלמות פתוחות שנאספו: מכירת דירה שנייה ביום משלה; טעינת תרחיש שמריצה את ההשוואה; גרף מסלולי שווי לשני תיקים; הרצת Phase H על נתונים אמיתיים אצל המשתמש; אימות עובדות המס מול רשות המסים (‏FIFO, רף מס היסף, תקרת הפטור על שכירות). (עדכון: ‏J4 נעשה ב-Phase J, ומ-J3 נוסף ל-K4 טקסט קבוע בגרפי ה-SVG של ה-Planner; הרשימה העדכנית ב-ROADMAP.)
+  - שאלות לפני K0: אילו סדרות דירות קודם; כמה רעש סביב ה-close כברירת מחדל; האם סימול סינתטי נכנס ל-watchlist ול-layout; והאם K לפני או אחרי Phase 4 (המניה המעורבבת משרתת את ההערכה ההוגנת של ה-backtester, ‏B4).
+- הסדר כרגע: ‏Phase J (אחרי תשובות המשתמש), ואז Phase 4 או Phase K לפי בחירתו.
+- תשובות המשתמש לשאלות של Phase K (2026-11-27), רשומות ב-ROADMAP תחת "Decided":
+  - סדרת הדירות: ארצי קודם, מחוזות בהמשך אם יש.
+  - רעש סביב ה-close של הדירות: קטן כברירת מחדל.
+  - סימול סינתטי נכנס ל-watchlist ול-layout כמו סימול רגיל, ונושא פרמטרים משלו (שאין לסימול שוק).
+  - ‏Phase K לפני Phase 4. הסדר: משיכות, השלמות, ואז Phase 4 עם פרופילי הסוחרים.
+  - עוד לשאול לפני K0: איך עורכים הגדרה של סימול סינתטי, האם עריכה משנה אותו במקום או יוצרת חדש, וברירות המחדל של צורת הנר ב-K2.
+
+### 2026-11-27 — ‏J0: מנוע המשיכה ולשונית Withdraw
+- תשובות המשתמש לפני הסבב: ברירות המחדל לשש שאלות התוכנית; בכלל האחוז האחוז הוא מה שנמכר; מצב תשואה מונחת כבר ב-J0; חלק עלות 50% כברירת מחדל.
+- מה נבנה (‏ADR 0026):
+  - ‏`app/planner/withdraw.py`: ליבה על רשת חודשית (‏`Grid`), ‏`sample()` שבונה אותה מנרות יומיים, ‏`assumed_grid()` לתשואה מונחת, ו-`run()`: ‏lot אחד לכל נכס עם חלק עלות, עמלה, מכירה ומס כאירוע אחד בתאריך החודשי, הפסד מועבר קדימה, השבר למכירה בנוסחה סגורה, וחודש ההתרוקנות.
+  - ‏`POST /api/planner/withdraw`: מריץ שלוש פעמים (חלק העלות שהוזן, 0 ו-1) ומחזיר שלושה סיכומים ושורה לכל תאריך חודשי.
+  - לשונית רביעית, ‏Withdraw: טופס, כרטיסים לפי הכלל (סכום קבוע: מתי הכסף נגמר; אחוז: ההכנסה), טבלת שני חסמי המס, גרף יתרה והכנסה, טבלה לפי שנה ו-CSV. ההגדרות נשמרות ב-`chartlab.planner`.
+- בדיקות:
+  - כל הבדיקות נכנסו לפני הקוד: מנוע (`44818d6`), ‏API (`f5a313b`), ‏frontend ו-E2E (`d0f0eac`).
+  - 40 בדיקות המנוע עברו בריצה הראשונה של הקוד, כולל מודל הזהב הסקלרי וההצלבה מול תיק השוק של H1 (בלי משיכות, מכירת הכול בסוף משאירה בדיוק את מה ש-`run_market` משאיר).
+  - ציפיות שתוקנו אחרי שהקוד רץ: "אבק" של עיגול (‏3.7e-11 ש"ח) נשאר בחשבון ונמשך בחודש שאחרי, ולכן נוסף כלל חצי האגורה; דוגמה בבדיקת ה-API שבה שני החסמים התרוקנו (הסכום הוקטן); טיקר לא ידוע מחזיר 503 כמו בלשונית Market ולא 422; ושדה `fill` שהטיפוס דרש.
+- צינור הניקוי של J0:
+  - ‏ponytail: לא נמצא מה לקצץ.
+  - ‏code-review ברמת high על `24338b6..HEAD` מצא תשעה ממצאים, וכולם תוקנו:
+    - תשואה מונחת נכשלה כשבלשונית Market אין טיקר, למרות שהתמהיל לא בשימוש.
+    - חיצי השדה Years הוסיפו חודש (צעד מ-min של 1/12); אותו דבר בהון, בסכום ובאחוז.
+    - כלל האחוז יכול להתרוקן (עמלה גדולה מהיתרה, או 1200%) ולא דווח; ההערה אמרה "never runs out".
+    - תוכנית שעוברת את שנת 9999 החזירה 500. עכשיו תוכנית שעוברת את שנת 2200 נדחית ב-422.
+    - עמלת מכירה של 100% דווחה כהתרוקנות בזמן שהיתרה נשארה.
+    - הגדרות שמורות עם ערך לא מוכר (כלל או מקור) שרדו טעינה.
+    - תוכנית של חודש אחד לא ציירה קו הכנסה. נפתר על ידי מינימום של שנה בשדה.
+    - ‏"All 1 years".
+    - ‏`HANDOFF.md` לא עודכן (עודכן כאן).
+  - ‏simplify לא הורץ: אין כפילות ששווה להסיר.
+- הגדרות שנקבעו בלי לשאול: המשיכה הראשונה חודש אחרי ההתחלה; העמלה, המכירה והמס הם אירוע אחד בתאריך החודשי (ב-H1 העמלות בסוף חודש קלנדרי והמס בסוף); תשואה מונחת היא שיעור שנתי אפקטיבי בשקלים נומינליים; פחות מחצי אגורה אינו יתרה ואינו חוסר; הגרף בשקלים של היום הראשון כברירת מחדל; בבסיס מס "currency" עם תשואה מונחת משתמשים בנומינלי עם אזהרה; שדה Years ממינימום שנה.
+- עוד לא ב-J0, לפי התוכנית: הדירה (‏J1), חלונות וסימולציה (‏J2), דף לימוד והלשונית בתרחישים שמורים (‏J3).
+- אחרי הצינור, על העץ הסופי, בריצה רציפה בלי עריכות: ‏backend ‏3045 עוברות (ruff ו-pyright נקיים), ‏Vitest ‏602, ו-45 בדיקות E2E.
+
+### 2026-11-27 — אישור J0
+- המשתמש אישר את J0. ה-CI ירוק בשלושת ה-jobs, כולל Windows (ריצה 174, `c3f64c7`).
+- הבא: ‏J1, הדירה במאזן. לפני המימוש שואלים את השאלות של הסבב.
+
+### 2026-11-27 — ‏J1: דירה שבבעלות המשתמש במאזן המשיכה
+- תשובות המשתמש לפני הסבב, כולן לפי ההמלצה:
+  - פרטי הדירה בסעיף משלהם בלשונית Withdraw, לא מלשונית Apartment.
+  - משכנתא: אין, או מסלול אחד.
+  - מס שבח: פטור דירה יחידה כברירת מחדל, עם שדות אופציונליים לעלות ולתאריך הקנייה.
+  - דירה שנשמרת והחשבון לא יכול לשלם את עלויותיה נמכרת באותו חודש (מכירה כפויה).
+- מה נבנה (‏ADR 0027):
+  - המנוע (`withdraw.py`) מקבל את הדירה כשני מערכים: המזומן שהיא נותנת כל חודש (שכירות פחות משכנתא ועלויות), ומה שמכירתה הייתה משאירה. שניהם מחושבים ב-`run_home`, ולכן המנוע לא יודע דבר על שכירות, הלוואות או מס שבח.
+  - סדר החודש: העמלה והחוסר של הדירה קודמים למשיכה. עודף שכירות בכלל הסכום הקבוע מושקע בחשבון; בכלל האחוז המזומן של הדירה מצטרף להכנסה.
+  - שלושה תפקידים: נשמרת, נמכרת בתאריך, נמכרת כשהחשבון נגמר. בכל תפקיד יש מכירה כפויה כשהחשבון לא יכול לשלם את העלויות. תמורת המכירה מושקעת בחשבון, עם עמלת הקנייה.
+  - ב-`HomePlan` נוספו שני שדות אופציונליים, `cost` ו-`bought`, למס שבח של דירה שנקנתה לפני התוכנית. העלות מוצמדת למדד שפורסם מיום הקנייה.
+  - ב-API: שדה `home` בבקשה, ובסיכום ובשורות: שווי הדירה, המזומן שלה, מה הושקע, ומתי ולמה נמכרה (לכל אחד משלושת חלקי העלות).
+  - בלשונית: סעיף "The apartment", כרטיסים "The apartment" ו-"Net worth at the end", עמודה בטבלת חסמי המס, עמודות בטבלה לפי שנה, וקו שני בגרף (החשבון עם הדירה).
+- בדיקות:
+  - כל הבדיקות נכנסו לפני הקוד: מנוע ו-API (`e3e92d3`), ‏frontend ו-E2E (`b2d0755`).
+  - מודל זהב סקלרי נפרד עם bisection לכל שבר, על שלושת התפקידים ושני הכללים, עם מזומן ושווי אקראיים, תואם למנוע ב-`rtol=1e-9`.
+  - ציפיות שתוקנו אחרי שהקוד רץ (המנוע צדק בכולן): אחרי מכירה כפויה גם העלויות של הדירה נפסקות; חודש המכירה עדיין משלם את עלויותיו, ולכן החוב הוא 50,500 ולא 49,500; ומאפיין "שכירות גבוהה יותר לא משאירה פחות" שגוי כשהשכירות מזיזה את חודש המכירה (התמורה נקנית במחירים אחרים), ולכן צומצם לדירה שלא נמכרת.
+- צינור הניקוי של J1:
+  - ‏ponytail (הסקיל עצמו, ברמת full): helper אחד ל-`invest` ואחד למצב החשבון במקום קוד כפול, משתנה `owned` במקום דגל, וביטול ייצוא מיותר.
+  - ‏code-review ברמת high על `8058531..HEAD` מצא חמישה ממצאים, וכולם תוקנו:
+    - מכירה שמשאירה חוב (הלוואה מעל השווי) מחקה את החוב, והשווי הנקי קפץ למעלה. עכשיו החוב נשאר, משולם ראשון ומוצג כשווי שלילי של הדירה.
+    - בכלל האחוז עם "נמכרת כשהחשבון נגמר", מכירה בגלל עלויות סומנה "empty" ולא "forced", בלי אזהרה. עכשיו הבדיקה הכפויה קודמת.
+    - הדף זרק בשקט עלות בלי תאריך קנייה (או להפך). עכשיו נשלח מה שהוקלד, וה-API אומר מה חסר.
+    - "Net worth at the end" חיבר חשבון לפני מס עם דירה אחרי מס. עכשיו זה ה-liquidation: מה שמכירת שניהם הייתה משאירה.
+    - אזהרה על לוח סילוקין אחרי סוף התוכנית הופיעה גם לדירה שלא נמכרת. הוסרה, כי המנוע לא קורא את החודשים האלה.
+  - ‏simplify לא הורץ: ponytail כבר איחד את הכפילות היחידה.
+  - בדיקת ה-advisor אחרי הסקירה מצאה עוד שני דברים, ושניהם תוקנו:
+    - כשהכסף חוזר אחרי מכירה כפויה (דירה נשמרת עם עלויות ברירת המחדל: חודש 92 חסר, מכירה בחודש 93, תשלום מלא עד הסוף), הדף אמר "The money ends". עכשיו "הכסף נגמר" הוא תחילת רצף החודשים החסרים עד הסוף, והחודשים החסרים שבאמצע נספרים ומוצגים בכרטיס "Lasts".
+    - מסמכים שנכתבו לפני הסקירה (ARCHITECTURE, התוכנית, ה-ADR) עודכנו. בנוסף: חוב שנשאר אחרי מכירה לא נושא ריבית, וזה רשום כקיצור מוצהר.
+- הגדרות שנקבעו בלי לשאול (במסמך התוכנית וב-ADR): רק מזומן נחשב (שכירות חסוכה לא); השכירות צמודה למדד; עודף שכירות מושקע לפי משקלי התוכנית; ההון יכול להיות 0 עם דירה; "הכסף נגמר" בכלל האחוז רק כשאין חשבון ואין דירה.
+- אחרי הצינור, על העץ הסופי, בריצה רציפה בלי עריכות: ‏backend ‏3120 עוברות (ruff ו-pyright נקיים), ‏Vitest ‏608, ו-46 בדיקות E2E.
+
+### 2026-11-27 — אישור J1
+- המשתמש אישר את J1. ה-CI ירוק בשלושת ה-jobs, כולל Windows (ריצה 177, `7558ee5`).
+- בקשה ל-J2: היסטוגרמה של הסכום הסופי על פני כל החלונות שנדגמים, או באחוזים מהתיק ההתחלתי.
+
+### 2026-11-27 — ‏J2: תוכנית המשיכה על הרבה תרחישים
+- תשובות המשתמש לפני הסבב:
+  - הכול בסבב אחד (חלונות, עולמות מדומים, סכום בר-קיימא וסדר הפוך).
+  - היסטוגרמה של מה שנשאר על פני כל החלונות, בשקלים או באחוזים מההתחלה (בקשה שלו). עם דירה, "התיק" הוא השווי הנקי.
+  - היסטוגרמה אחת בחלק העלות שהוזן, ושני חסמי המס כמספרים לידה.
+- מה נבנה (‏ADR 0028):
+  - מנוע אחד: `run_many` הוא הלולאה של J0 ו-J1 עם ציר נוסף, שורה לכל תרחיש. ‏`run` הוא אצווה של אחד, ולכן מודלי הזהב של J0 ו-J1 בודקים את אותו קוד שהמחקרים מריצים. ‏1,000 עולמות של 30 שנה רצים ב-0.15 שניות לריצה.
+  - מודול טהור `app/planner/withdraw_study.py`: מה נשאר מול מה שהיה, השיעור שעדיין משלם, מניפת ההכנסה, הסכום בר-הקיימא ב-bisection, וחודשי השוק בסדר הפוך.
+  - שתי נקודות קצה: `/api/planner/withdraw/study` (כל התחלה שההיסטוריה מאפשרת) ו-`/simulate` (עולמות של H3b: ‏bootstrap של התמהיל, או שוק ממודל).
+  - בלשונית: סעיף "History and simulated worlds", כפתורים Run history ו-Simulate, ודוח: כרטיסים, היסטוגרמה עם שני מתגים (אחוזים/שקלים, ריאלי/נומינלי) ועמודה נפרדת למי שנגמר, עקומת "עדיין משלם" (סכום קבוע) או מניפת הכנסה (אחוז), טבלת חסמי המס, עומק הראיות ו-CSV. בתוכנית הבודדת נוספה טבלת "The order of the months".
+- בדיקות:
+  - כל הבדיקות נכנסו לפני הקוד: מנוע (`e2cd0ae`), ‏API (`8fb876b`) ו-frontend (`13906af`).
+  - אחרי המעבר למנוע הווקטורי כל 99 בדיקות המנוע של J0 ו-J1 עברו בלי שינוי, ו-13 בדיקות ה-API של המחקר עברו בריצה הראשונה.
+  - תשובה ידועה דרך כל המערכת: שוק ממודל בלי תנודתיות נותן בכל עולם בדיוק את תוכנית התשואה המונחת (400,000).
+- צינור הניקוי של J2:
+  - ‏ponytail (הסקיל, ברמת full): הוסרו שדות טווח וצעד של המחקר שאף אחד לא ביקש.
+  - ‏code-review ברמת high על `ba761f5..HEAD` מצא עשרה ממצאים, וכולם תוקנו:
+    - מחקר נזרק כשהתוכנית הבודדת של ההתחלה שהוזנה נכשלה (למשל סימולציה לתוכנית שנגמרת אחרי סוף הנתונים). עכשיו המחקר מוצג עם הסיבה.
+    - היסטוגרמה בלי אף תרחיש ששרד הדפיסה `NaN%` על הציר.
+    - "מה שהיה ביום הראשון" לא ניכה מס שבח לדירה שנקנתה לפני התוכנית, ולכן עולם שלא זז הראה פחות מ-100%. תוקן ב-`run_home` (חודש 0 ממוסה כשהעלות ניתנה).
+    - אזהרת השער היציג נבדקה רק מול ההתחלה שהוזנה ולא מול החלון המוקדם ביותר.
+    - שדות Worlds, ‏Seed ו-Block קיבלו שברים והשרת דחה אותם. עכשיו מעוגלים.
+    - שיעור היעד של הסכום בר-הקיימא דרש תרחיש אחד יותר בגלל עיגול float.
+    - ההערה על סדר הפוך טענה שכלל האחוז נגמר באותה יתרה גם עם דירה. תוקנה.
+    - מניפת הכנסה של שנה אחת צוירה ריקה. עכשיו לא מוצגת.
+    - שוק ממודל עם בסיס מס "currency" חושב נומינלית בלי אזהרה.
+    - ‏`HANDOFF.md` לא עודכן (עודכן כאן).
+  - ‏simplify לא הורץ: אין כפילות ששווה להסיר.
+  - בדיקת ה-advisor אחרי הסקירה מצאה עוד שניים, ושניהם תוקנו: בחלונות הכלל הליניארי של מס השבח (תלוי ב-2014-01-01) מיסה חלונות שונים באופן שונה, ועכשיו הוא כבוי בחלונות כמו ב-H3a, עם הערה בדף; ותרחישים ש"נגמרו" עם דירה נשארים בעמודות ההיסטוגרמה, כי הם עדיין מחזיקים את שווי הדירה.
+- הגדרות שנקבעו בלי לשאול (בתוכנית וב-ADR): חלונות דורשים את התמהיל ונדחים על תשואה מונחת; המדד בחלון הוא זה של לשונית Market (שפורסם או מונח, והדף אומר איזה); הדירה הולכת לפי "It grows by" בכל תרחיש, והעלות שלה נקבעת פעם אחת; תרחיש "מחזיק" כשהחודש האחרון שולם במלואו; מחקר אחד בכל פעם לצד התוכנית, כמו בלשונית Compare.
+- לא נבנה, ורשום ב-ADR: היסטוגרמה נפרדת של חודש ההתרוקנות (העקומה מראה את אותו דבר, והחודש נמצא ב-CSV).
+- זמני ריצה שנמדדו דרך ה-API: ‏1,000 עולמות של 30 שנה 4 עד 10 שניות, רובן בבניית העולמות. מחקר החלונות לא נמדד בנפרד.
+- אחרי הצינור, על העץ הסופי, בריצה רציפה בלי עריכות: ‏backend ‏3158 עוברות (ruff ו-pyright נקיים), ‏Vitest ‏616, ו-47 בדיקות E2E.
+
+### 2026-11-27 — אישור J2 והסדר J4 לפני J3
+- המשתמש המשיך ל-J4 בלי הסתייגות מ-J2, ולכן J2 נרשם כמאושר. ה-CI ירוק בשלושת ה-jobs (ריצה 180, `b63a52f`).
+- המשתמש ביקש לממש קודם את J4 ולשמור את J3 לסוף.
+
+### 2026-11-27 — ‏J4: מס מדויק לפי מנות, ושתי תוכניות זו לצד זו
+- תשובות המשתמש לפני הסבב, כולן לפי ההמלצה:
+  - המנות באות מתוכנית לשונית Market: ההפקדות נצברות עד תאריך הסיום שלה, והמשיכות מתחילות באותו יום.
+  - מס מדויק לפי מנות בתוכנית הבודדת בלבד. היסטוריה וסימולציה ממשיכות עם חלק עלות ושני חסמים.
+  - שתי תוכניות זו לצד זו: כל הגדרות Withdraw נפרדות לכל אפשרות.
+- מה נבנה (‏ADR 0029):
+  - במנוע נוסף ציר מנות. מנה אחת מאוגדת היא J0 עד J2 בלי שינוי, עם הנוסחה הסגורה. עם מנות ידועות המכירה היא FIFO בתוך כל נכס, כסף שמושקע אחר כך הוא מנה חדשה שנמכרת אחרונה, והשבר למכירה נמצא ב-bisection.
+  - ‏`handover()` קורא את המנות של `run_market` ביום הסיום, כך שמכירת הכול באותו יום משלמת בדיוק את המס של לשונית Market.
+  - ב-API: שדה `plan` בבקשה (התוכנית של לשונית Market). בתשובה אין חסמים, ויש `accumulated`. מחקרים מתוכנית משתמשים בהון שנצבר ובחלק העלות הכולל שלו, עם הערה.
+  - בלשונית: בחירה "The account is" (הון שמוזן, או מה שהתוכנית צברה), המתג A/B גם בלשונית Withdraw, טבלת "Side by side", והכותרת מציינת איזו אפשרות מוצגת.
+- כלל סדר המכירה: FIFO לפי תקנה 5 בתקנות חישוב רווח הון במכירת נייר ערך (2002), כפי שמצוטטת במקורות משניים (בנק לאומי, סיכום פסיקה, פורום מס). נוסח התקנה עצמו לא נקרא, והדף אומר שזה מודל.
+- בדיקות:
+  - כל הבדיקות נכנסו לפני הקוד: מנוע (`9bbfa31`), ‏API (`464f752`) ו-frontend (`f541c6d`).
+  - מודל זהב סקלרי למנות (48 צירופים) תואם למנוע; המסירה שווה ל-`run_market` בשני בסיסי המס, כולל עמלות.
+  - ציפייה שתוקנה אחרי שהקוד רץ: בבדיקת המסירה השוויתי שני ימים שונים (נתוני הבדיקה נמשכים מעבר לתאריך שהנחתי). המנוע צדק.
+- צינור הניקוי של J4:
+  - ‏ponytail (הסקיל): פישוט אחד בבניית צמד התוכניות.
+  - ‏code-review ברמת high על `7ec1577..HEAD` מצא תשעה ממצאים, וכולם תוקנו:
+    - מסירה ביום בלי מסחר: החשבון הוערך לפי הנר האחרון לפני הסיום והרשת קראה את הראשון אחריו, ולכן תנועת המחיר ביניהם אבדה לכל התוכנית.
+    - עם מנות, מכירת הכול השאירה "אבק" של יחידות, וחודש ההתרוקנות דווח באיחור של חודש.
+    - ‏Simulate מתוך תוכנית שלח תנודתיות נסתרת כשהבחירה הנסתרת הייתה "assumed".
+    - טעינת תרחיש שמור כשאפשרות B על המסך החליפה את הגדרות המשיכה בין A ל-B.
+    - כששתי האפשרויות נכשלו לא הוצגה הודעת שגיאה.
+    - תוכנית בהפסד דווחה כאילו עלותה 100% מהשווי, והמחקרים התעלמו מההפסד בלי לומר.
+    - תוכנית עם אלפי הפקדות יכלה לרוץ דקות: נוספו תקרה של 2,000 מנות ודילוג על ה-bisection כשאין מה לפתור.
+    - ‏`HANDOFF.md` לא עודכן (עודכן כאן).
+    - שורת J4 בתוכנית טענה שהכלל אומת ממקור ראשוני. נוסחה מחדש.
+  - ‏simplify לא הורץ: אין כפילות ששווה להסיר.
+- הגדרות שנקבעו בלי לשאול (בתוכנית וב-ADR): ‏FIFO בתוך כל נכס, כשהמכירה לוקחת אותו שבר מכל נכס; עלות המנה במסירה היא מה ש-`run_market` היה ממסה; מחקרים מתוכנית משתמשים בהון אחד בחלק העלות הכולל; "Side by side" הוא שתי התוכניות הבודדות, והתוצאות המלאות והמחקרים הם של האפשרות שעל המסך.
+- לא נבנה: הזנת מנות ידנית, מנות בתוך החלונות והעולמות, וסדר מכירה אחר.
+- בדיקת ה-advisor אחרי הסקירה הוסיפה בדיקת מסירה עם שני נכסים (עוברת: כל מנה נשארת על הנכס שלה), ומדידות: תוכנית של 30 שנה מ-120 מנות לוקחת 1.3 שניות לריצה, ו-1,000 עולמות מאוגדים עדיין 0.12 שניות.
+- אחרי הצינור, על העץ הסופי: ‏backend ‏3225 עוברות (ruff ו-pyright נקיים), ‏Vitest ‏622, ו-48 בדיקות E2E. ה-commit האחרון הוסיף בדיקה אחת ומסמכים בלבד.
+
+### 2026-11-27 — אישור J4 ותחילת J3
+- המשתמש המשיך ל-J3 בלי הסתייגות מ-J4, ולכן J4 נרשם כמאושר.
+- תשובות לפני J3, כולן לפי ההמלצה: שלושה דפי לימוד; התרחיש השמור שומר את הגדרות המשיכה של שתי האפשרויות, ותרחיש ישן לא נוגע בהן; בליטוש: קישורי לימוד, סעיפים מתקפלים, סקירת ux-audit מלאה, וגם סדר התוצאות.
+
+### 2026-11-27 — ‏J3: דפי לימוד, תרחישים שמורים וליטוש (סוגר את Phase J)
+- תשובות המשתמש לפני הסבב, כולן לפי ההמלצה, ועוד "סדר התוצאות": שלושה דפי לימוד; התרחיש השמור שומר את הגדרות המשיכה של שתי האפשרויות, ותרחיש ישן לא נוגע בהן; בליטוש: קישורי לימוד, סעיפים מתקפלים, סקירת ux-audit מלאה וסדר התוצאות.
+- מה נבנה (‏ADR 0030):
+  - שלושה דפים: `withdrawals` (החודש כאירוע אחד, נטו ביד, שני הכללים, מתי הכסף נגמר, הדירה), `cost-basis` (חלק העלות ושני החסמים, הפסד מועבר, מנות FIFO, המסירה מתוכנית Market), `sustainable-withdrawals` (שיעור "עדיין משלם", הסכום בר-הקיימא, סדר החודשים, מניפת ההכנסה, עומק הראיות). הסימונים מרחיבים את הטבלה של ADR 0025 בלי להשתמש מחדש באף אות.
+  - כל דוגמה מעוגנת דרך המנוע (`test_learn_examples.py`): מיליון בחצי עלות שמחזיק 87 חודשים, אותו דבר עם דירה שנמכרת כשהחשבון נגמר, שתי מנות מול מנה אחת, הסכום בר-הקיימא של שני עולמות, ושני חודשים בשני הסדרים.
+  - תרחיש שמור: שדה `withdraw` לשתי האפשרויות, נקרא שדה-שדה. הגרסה נשארת 1, ולכן תרחישים ישנים נטענים בלי לגעת בהגדרות שעל המסך.
+  - הלשונית: קישור לימוד מתחת לכל סעיף; הדירה והמחקרים מתקפלים (`PlannerFold`), והסיכום שלהם אומר מה ירוץ; המחקר שנלחץ מופיע לפני התוכנית; בכל בלוק התשובה, אחר כך הטבלאות, אחר כך הגרפים, וה-CSV בסוף; התוצאות נשמרות במעבר בין A ל-B ומציינות לאיזו אפשרות הן שייכות.
+- סקירת ux-audit (הסקיל עצמו, ב-960 וב-1280 מול `.ux-profile.md`): שני כשלים בשער הקשה ושניים בסקילי התחום, וכולם תוקנו. טבלאות התוצאות קיבלו מסגרת (משטח L1) עם גלילה רוחבית (ב-960 טבלה נחתכה); נוסף רווח בין שתי שורות שדות; שתי התוויות בהיסטוגרמה כבר לא עולות זו על זו. נמדד בדפדפן: אין גלילה רוחבית לדף, אין יעד לחיצה מתחת ל-28 פיקסלים, תאי טבלה 13 פיקסלים, טבעת פוקוס על ה-summary, והפוקוס חוזר לקישור אחרי סגירת מגירת הלימוד. לא תוקן ונרשם ל-K4: טקסט בגרפי SVG של ה-Planner מוקטן יחד עם הגרף, וב-960 הוא נראה כ-8 פיקסלים.
+- בדיקות:
+  - הבדיקות נכנסו לפני הקוד: תרחיש שמור (`3bec76f`), דפים ודוגמאות (`397a776`), הלשונית ו-E2E (`0664c16`).
+  - טעות בבדיקה שלי שתוקנה: ב-E2E לחצתי על קישור שנמצא בתוך סעיף מקופל, וחיפשתי כותרת h1 במגירה שבה הכותרת היא h2.
+- צינור הניקוי של J3:
+  - ‏ponytail (הסקיל): הסרת בדיקה כפולה בקורא התרחיש.
+  - ‏code-review ברמת high על `3ceb1eb..HEAD` מצא שישה ממצאים, וכולם תוקנו:
+    - אחרי מעבר בין אפשרויות, התוצאות של האפשרות הקודמת נשארו בלי שם. עכשיו הן מציינות לאיזו אפשרות הן שייכות.
+    - כששני הסימונים בהיסטוגרמה קרובים לקצה, תווית יכלה לצאת מהגרף. עכשיו הן יוצאות החוצה רק כשהן נכנסות, ואחרת בשתי שורות.
+    - סעיף הדירה לא נפתח כשעוברים לאפשרות שיש לה דירה.
+    - שדה `withdraw` פגום בתרחיש שמור איפס את שתי האפשרויות לברירת המחדל. עכשיו הוא נחשב חסר.
+    - טבלה רחבה בתוך חלונית גלילה יצאה מהמסגרת שלה.
+    - הערת תיעוד מיושנת על `applyScenario`.
+  - ‏simplify לא הורץ: אין כפילות ששווה להסיר.
+- אחרי הצינור, על העץ הסופי, בריצה רציפה בלי עריכות: ‏backend ‏3237 עוברות (ruff ו-pyright נקיים), ‏Vitest ‏636, ו-48 בדיקות E2E.
+
+### 2026-11-27 — אישור J3: Phase J סגור
+- המשתמש אישר את J3 ("זה נראה טוב"). ה-CI ירוק בשלושת ה-jobs, כולל Windows (ריצה 186, `4c94ef4`).
+- הבא: ‏Phase K, החל מ-K0. לפניו שלוש שאלות: איך עורכים הגדרה של סימול סינתטי, האם עריכה משנה אותו במקום או יוצרת סימול חדש, וברירות המחדל של צורת הנר ב-K2.
+
+### 2026-11-27 — תשובות המשתמש לפני K0
+- כל ההחלטות רשומות ב-`docs/ROADMAP.md` תחת "Decided by the user before K0". בקצרה:
+  - בלי מסמך תוכנית ל-Phase K: מתחילים ישר ב-K0. הסוג הראשון הוא תרחישי המעבדה.
+  - עריכה בדיאלוג, מהחיפוש, מעיפרון ב-legend ומהתפריט הימני ב-watchlist. העריכה היא במקום, עם אזהרה על מה שמצביע על הסימול וכפתור "Save as copy".
+  - שם: קידומת קבועה `SYN:` וחלק שהמשתמש בוחר (A–Z, ספרות, `.`, `-`, `_`, באורך 1–12, מתחיל באות). הסיבה: ה-Planner מקבל כל טיקר של Yahoo, ושם בלי קידומת היה מסתיר טיקר אמיתי.
+  - תאריך התחלה קבוע, מחיר ראשון ואורך (100–10,000, ברירת מחדל 2,500). הנר האחרון לא אחרי היום.
+  - גם 1h ו-4h: הנרות השעתיים הם הבסיס (שעות מניה אמריקאית), והיומי נבנה מהם. דקות מושבתות. המעבדה לא משתנה.
+  - מטבע USD או ILS, ברירת מחדל ILS.
+  - מחיקה עם אישור: יוצא מה-watchlists, הציורים נמחקים, layout נפתח על AAPL, ותרחיש Planner מציג שגיאה.
+  - סימון: קידומת, תגית "SYN" ו-watermark "Synthetic" על הגרף.
+  - הוספה ל-watchlist ידנית. נפח מהתרחיש, בלי cache, בלי סטטוס שוק, ה-collector מדלג, ועד 100 הגדרות.
+
+### 2026-11-27 — ‏K0: המסגרת של הסימולים הסינתטיים (‏ADR 0031)
+- **מה נבנה ב-backend:**
+  - ‏`app/models/synthetic.py`: הגדרה (`ScenarioDefinition`) עם שם בסגנון טיקר אחרי `SYN:`, שם מלא, תרחיש, seed, תאריך ומחיר ראשון, אורך (100–10,000) ומטבע (ILS כברירת מחדל). הנר האחרון לא יכול להיות אחרי היום.
+  - ‏`app/data/synthetic.py`: מחולל שעתי. לכל יום יש שורה משלו של הגרלות. ה-close וה-open היומיים הולכים לפי הנוסחה היומית של התרחיש מהמעבדה, ושבעת הנרות השעתיים (09:30–16:00 ניו יורק) נעים מה-open ל-close לאורך Brownian bridge. הנר היומי הוא הצבירה של השעות. המעבדה עצמה לא השתנתה.
+  - ‏`app/data/providers/synthetic.py` ו-`BarService`: סימול סינתטי הולך ישר ל-provider, בלי cache, גם במצב `OFFLINE=1`. ‏1h הוא הבסיס, ‏4h נבנה ממנו, ‏1D הוא הצבירה, ו-1W ו-1M נבנים מה-1D. דקות מחזירות 422.
+  - ‏`app/storage/synthetic.py`: טבלה `synthetic` ב-`app.db` ואינדקס בזיכרון, עד 100 הגדרות. ‏`Universe.with_extra` גורם לכל `resolve` ולכל `search` לראות את הסימולים הסינתטיים, ו-`Universe.symbols` נשאר רק ה-universe המקורי, כך שה-watchlist של ברירת המחדל לא משתנה.
+  - ‏`/api/synthetic`: רשימה, קריאה, שמירה במקום עם revision, ‏`references` (‏layouts, השוואות, watchlists, ציורים ותרחישי Planner), ומחיקה שמנקה קודם את ה-watchlists ואת הציורים. ה-Planner מודיע כשסימול סינתטי נמחק.
+- **מה נבנה ב-frontend:**
+  - ‏`SyntheticSymbolDialog`: יצירה, עריכה במקום עם רשימה של מה שמצביע על הסימול, "Save as copy…" ו-"Delete…". תאריך ההתחלה ממולא מראש כך שהסדרה מסתיימת ביום המסחר האחרון לפני היום.
+  - נקודות הכניסה: כפתורים בתחתית החיפוש ("New synthetic symbol…" ו-"Edit …"), עיפרון ב-legend, ותפריט ימני ב-watchlist (‏Edit ו-Delete).
+  - תגית "SYN" ב-watchlist, בחיפוש, ב-legend, ב-Compare ובכרטיס הסימול. "Synthetic" נכתב על הגרף בלי קשר להגדרת ה-watermark. אין סטטוס שוק, וה-tape של Market pulse לא כולל סימולים סינתטיים.
+  - תפריט הדקות מושבת בסימול סינתטי, וגרף שעומד על אינטרוול של דקות עובר ל-1h.
+- **בדיקות:**
+  - ‏backend: ‏golden model בלולאה סקלרית לכל שמונת התרחישים (`rtol=1e-9`); היומי שווה בדיוק לצבירה של השעות; 09:30 ניו יורק בשני מעברי השעון; property tests (תקינות, דטרמיניזם, מחיר ראשון שרק מכפיל); ‏prefix רק בתרחישים בלי מעבר באמצע; ‏replay; ‏28 בדיקות API; ה-collector מדלג.
+  - ‏frontend: בדיקות לדיאלוג, לטופס, לחיפוש, לתפריט הדקות ול-watermark; ‏E2E מלא: יצירה, גרף, watchlist, רענון, עריכה ומחיקה.
+- **לא נכלל (מתוכנן):** ‏K1 עד K3 (דירות, פרמטרי, מעורבב) ו-K4 (השלמות).
+- **צינור הניקוי:**
+  - ‏ponytail (‏full): נמחק שדה `lastDate` שלא היה בשימוש בצד הלקוח. שאר הקוד כבר מינימלי.
+  - ‏code-review (‏high, ‏`5414be0..HEAD`): עשרה ממצאים, וכולם תוקנו:
+    - הפקדה מתוזמנת ב-Planner על סימול סינתטי נכשלה ב-422 (דקות) ועכשיו קוראת מה-1h.
+    - עריכה שנייה התחילה מהגדרה ישנה מה-cache (‏`gcTime: 0`).
+    - תאריך התחלה לפני 1970 התקבל בלי נרות: עכשיו 1970-01-01 לפחות.
+    - אישור מחיקה אמר "Nothing points at it" בזמן טעינה או אחרי שגיאה: עכשיו Delete מושבת עד שהרשימה מגיעה, ושגיאה נאמרת.
+    - סימול סינתטי בהשוואה על גרף דקות הוצג ריק: עכשיו "no minute bars", בלי בקשה.
+    - מחיקה ומחיקת ציורים לא היו אטומיות מול עריכה במקביל: הניקוי רץ תחת הנעילה אחרי בדיקת ה-revision.
+    - סדרה שמסתיימת היום הגישה נרות שעתיים מהעתיד: הנר האחרון חייב להיות לפני היום.
+    - כל poll של מחירים יצר את כל הסדרה מחדש: memo בזיכרון לפי ההגדרה כולה (‏JSON), כך שעריכה עדיין חלה מיד.
+    - שדה Bars ענק הקפיא את הדיאלוג: חישוב התאריכים רץ רק בטווח החוקי.
+    - שני רכיבים בקובץ אחד: הטופס עבר ל-`SyntheticForm.tsx` (וקובץ הבדיקות ל-`syntheticChecks.ts`, בלי התנגשות שמות באותיות).
+  - ‏simplify לא הורץ: אין כפילות ששווה להסיר.
+- אחרי סקירה נוספת (advisor): ה-watchlist נחתך כשנוסף סימול סינתטי ארוך (עמודת Chg% יצאה מהפאנל). עכשיו השם מוצג בלי הקידומת, מקוצר לרוחב העמודה, והתגית מתחת לו; אריח ה-heatmap מקצר את התווית. נוספו בדיקות: ‏`BarService` במצב online לא פונה ל-provider של השוק, המערכים המשותפים של ה-memo נעולים לכתיבה, וב-E2E: העמודות נשארות בפאנל, עריכת watchlist אחרי מחיקה, ו-layout על סימול שנמחק נפתח על AAPL.
+
+### 2026-11-27 — אישור K0 והחלטות לפני K1
+- המשתמש אישר את K0. ה-CI על `a49e696` ירוק בכל ה-jobs, כולל Windows.
+- החלטות לפני K1 (ב-ROADMAP): שדה סיבתיות (אינטרפולציה כברירת מחדל, או סיבתי עם איחור פרסום מונח, חודשיים כברירת מחדל); רעש 0.2% ליום; ימים שני עד שישי; מחיר ראשון לבחירה (100); הארצי ושש המחוזות; גם 1h ו-4h מומצאים; דף לימוד שמקושר מהדיאלוג.
+- ל-K2 המשתמש ביקש בחירה של משפחת התפלגות לתשואה היומית: נורמלית, ‏Student-t, אחידה, ‏Laplace ועם צידות. התוחלת וסטיית התקן השנתיות נשמרות בכל אחת מהן.
+
+### 2026-11-27 — ‏K1: מחירי הדירות כסימול (‏ADR 0032)
+- **מה נבנה ב-backend:**
+  - ההגדרה היא union לפי `kind`: ‏`scenario` (K0) או `dwelling`. בסיס משותף לשם, לשם המלא, ל-seed ולמחיר הראשון. הגדרות K0 השמורות נקראות כמו קודם.
+  - ‏`dwelling`: סדרה (הארצית מ-1994, או אחד משישה מחוזות מ-2017-10), רעש באחוזים ליום (0.2 כברירת מחדל), סיבתיות (`causal`) ואיחור פרסום (`lag_months`, ‏2 כברירת מחדל). מחירים בשקלים, בלי volume.
+  - המחולל: הערך הראשון של המדד הוא המחיר הראשון. בין עוגנים הלוגריתם של ה-close עובר בקו ישר, ועליו Brownian bridge שמתאפס בכל עוגן. במצב אינטרפולציה העוגנים הם תאריכי החודשים (הסדרה מסתכלת קדימה). במצב סיבתי העוגנים הם תאריכי הפרסום המונחים, כל ערך מוחזק עד הבא, ואין נר מהיום והלאה. לכל מקטע הגרלות משלו, ולכן חודש חדש לא משנה נרות קודמים.
+  - השעות והצבירה של K0 יצאו לפונקציות משותפות. ה-provider קורא את המדד מ-`MacroService`, ומפתח ה-memo כולל את ערכי המדד (ואת היום, במצב סיבתי).
+- **מה נבנה ב-frontend:** בורר "Kind" בדיאלוג, ושדות לכל סוג: מדד, רעש, "Between months" (אינטרפולציה או סיבתי) ואיחור פרסום. דף הלימוד נפתח בתוך הדיאלוג, וכפתור "Back to the form" שומר את מה שהוקלד, כי המודל מכסה את מגירת הלימוד.
+- **דף לימוד:** `docs/indicators/synthetic-symbols.md` (דף מושג במבנה של דפי ה-Planner): הנוסחאות של שני הסוגים, הגשר, דוגמה מחושבת שנבדקת מול המחולל, ומגבלות (רק ה-close נושא מידע, המדד מוחלק, אין שכר דירה, lookahead באינטרפולציה).
+- **בדיקות:** ‏golden model בלולאה סקלרית (‏`rtol=1e-9`) לארצי ולשני מחוזות; כל עוגן נוחת בדיוק על המדד; שונות הגשר מול הנוסחה על 600 seeds; סיבתיות: ערך לא משנה אף נר לפני הפרסום שלו; חודש חדש לא משנה נרות קודמים; properties; ‏API (‏1D, ‏1h ו-4h, סיבתי שמסתיים אתמול, מחוז, עריכה בין סוגים, 422, ‏Planner); בדיקות דיאלוג; ‏E2E לסימול דירות.
+- **צינור הניקוי:**
+  - ‏ponytail (‏full): אין מה לקצץ. ה-union, המחולל של הסוג החדש והשדות בדיאלוג נחוצים כולם.
+  - ‏code-review (‏high, ‏`bae64a4..HEAD`): שבעה ממצאים, וכולם תוקנו:
+    - קישור לדף לימוד אחר מתוך הדף שבדיאלוג נפתח מאחורי המודל: עכשיו הוא מוחלף בתוך הדיאלוג (`LearnNavigation`).
+    - הערך האחרון של המדד לא הגיע לגרף כשתאריך החודש שלו נפל בסוף שבוע: הזמן רץ עכשיו בימי עבודה, ועוגן בסוף שבוע נוחת ביום העבודה הבא, כך שכל ערך של המדד הוא close.
+    - מדד ישן (רענון שנכשל) הוצג כטרי: הדגל והאזהרות עוברים עכשיו לנרות.
+    - ה-open של היום הראשון לא התאים ל-docstring: עכשיו הוא שווה ל-close.
+    - בקשה בלי `kind` נדחתה: עכשיו היא תרחיש מעבדה, כמו ב-K0.
+    - ה-provider קרא את "היום" מסוף החלון: עכשיו מהשעון שלו.
+    - טענה לא מדויקת במצב סיבתי: ערך שמגיע אחרי הפרסום המונח משכתב את הנרות מאז. תוקן ב-ADR, בדף הלימוד וברמז בדיאלוג.
+  - ‏simplify לא הורץ: אין כפילות ששווה להסיר.
+- אחרי הצינור, בריצה מלאה: ‏backend ‏3,349 עוברות (ruff ו-pyright נקיים), ‏Vitest ‏675, ו-50 בדיקות E2E.
+
+### 2026-11-27 — אישור K1 והחלטות לפני K2
+- המשתמש אישר את K1. ה-CI על `c3836d9` ירוק בכל ה-jobs, כולל Windows.
+- ההחלטות לפני K2 (ב-ROADMAP):
+  - ‏μ היא תוחלת התשואה הפשוטה השנתית.
+  - דיוק הוא שדה: בהתפלגות (ברירת מחדל) או מדויק במסלול.
+  - ההתפלגות עם הצידות היא skew-normal בלבד.
+  - פרמטרים נוספים: זיכרון (AR(1)), קפיצות (Merton) ואשכולות תנודתיות (GARCH(1,1)). פער הלילה והטווח נשארים כמו ב-K0.
+  - תצוגה מקדימה בדיאלוג: היסטוגרמה מול הצפיפות, ומתחתיה התוחלת, סטיית התקן, הצידות והקורטוזיס שיצאו בפועל.
+  - הנוסחאות בפרק חדש בדף `synthetic-symbols`.
+  - השעות כמו ב-K0.
+  - ברירות מחדל: ‏μ 7%, ‏σ 18%, נורמלית.
+
+### 2026-11-27 — ‏K2: סימול פרמטרי עם בחירת התפלגות (‏ADR 0033)
+- **מה נבנה ב-backend:**
+  - סוג שלישי ב-union: ‏`parametric`. השדות: תוחלת שנתית (`mean_pct`), תנודתיות שנתית (`vol_pct`), התפלגות (normal, ‏Student-t, ‏uniform, ‏Laplace, ‏skew-normal), ‏`df`, ‏`skew`, ‏`exact`, וזיכרון, קפיצות ו-GARCH. שני כללים בין שדות: ‏α + β < 1, ושונות הקפיצות קטנה מ-σ².
+  - ‏`app/data/synthetic_returns.py`: הזעזועים של כל משפחה מתוקננים לתוחלת 0 ושונות 1; הדיפוזיה (GARCH מהשונות ארוכת הטווח, ‏AR(1) מעליה); קפיצות Merton מפוצות; התוחלת היומית m כך ש-(1+m)^N = 1+μ, עם תיקון לזיכרון. ‏N = 365.25 × 5/7 ימי מסחר בשנה ממוצעת.
+  - מצב Exact: כל המסלול מוזז ומוכפל כך שהתוחלת וסטיית התקן שלו עצמו הן היעדים. רצפה: ירידה של 99% ביום לכל היותר, מופעלת אחרונה.
+  - הנרות: השעות של K0, עם סטיית התקן של הדיפוזיה של היום; הקפיצה נכנסת ל-open (פער); ה-volume גדל עם תנועת היום.
+  - ‏`POST /api/synthetic/preview`: היסטוגרמה של התשואות היומיות שהוגרלו, צפיפות המשפחה כספירות צפויות, והמספרים שיצאו מול המבוקשים. לא נשמר כלום.
+- **מה נבנה ב-frontend:** סוג "Statistics (parametric)" בדיאלוג: היעדים, ההתפלגות (עם השדה שלה בלבד: ‏ν ל-t, ‏α ל-skew-normal), ‏Exact, השכבות (מקופלות כשכולן כבויות), ותצוגה מקדימה שמתעדכנת 300ms אחרי השינוי האחרון (`ParametricFields.tsx`, ‏`ReturnPreview.tsx`, ‏`DistributionChart` עם עקומה משלו). האורך, התאריך הראשון והמטבע משותפים לתרחיש המעבדה. הטופס בודק את כל הכללים בעצמו (`noValidate`).
+- **דף לימוד:** פרק חדש ב-`synthetic-symbols`: המשפחות (צפיפות, צידות, קורטוזיס), השכבות, איך μ ו-σ נשמרים, ‏Exact והרצפה, ודוגמה מחושבת שנבדקת ב-backend.
+- **בדיקות:** מומנטים של כל משפחה; צפיפות מתוקננת; ‏golden model בלולאה סקלרית (‏`rtol=1e-9`) על שמונה צירופי שכבות; כיול μ ו-σ ב-Monte Carlo (סבולות כתובות), גם על שנים קלנדריות של הנרות; ‏Exact עד 1e-12; הרצפה; יציבות prefix; נרות תקינים; ‏API; בדיקות דיאלוג; ‏E2E.
+- **צינור הניקוי:**
+  - ‏ponytail (‏full): שני קיצוצים בצד הלקוח. `blankDated` חזרה לתוך `blankScenario`, ו-`ParametricFields` ו-`ReturnPreview` מקבלים את ההגדרה עצמה במקום seed, אורך ובעיה בנפרד (20 שורות פחות).
+  - ‏code-review (‏high, ‏`e46adfb..HEAD`): שבעה ממצאים, וכולם תוקנו:
+    - קטע השכבות נסגר באמצע הקלדה (כשמחקו ערך של שכבה כדי להקליד חדש): עכשיו רק המשתמש פותח וסוגר אותו.
+    - הנרות היומיים של סימול פרמטרי נבנו מחדש בכל בקשה: עכשיו יש להם memo, כמו לתרחישים.
+    - שדה מוסתר (‏ν או α) עם ערך לא תקין חסם את השמירה: כשמחליפים משפחה הוא חוזר לברירת המחדל.
+    - הצידות של t עם ν ≤ 3 הוצגה כ-0, אבל היא לא קיימת: עכשיו null, ובתצוגה "none".
+    - במצב Exact הפער ב-open השתמש בקפיצה לפני הסקיילינג: עכשיו הקפיצה וסטיית התקן של הפתילים מוכפלות באותו פקטור כמו התשואות.
+    - שורה ב-README עוד אמרה שהסימול הפרמטרי ב-Roadmap: עכשיו היא על K3 בלבד.
+    - שורות ב-HANDOFF שהתחילו ב-inline code בלי RLM: תוקנו.
+  - ‏simplify לא הורץ: אין כפילות ששווה להסיר.
+- אחרי הצינור, בריצה מלאה: ‏backend ‏3,407 עוברות (ruff ו-pyright נקיים), ‏Vitest ‏693, ‏build, ו-51 בדיקות E2E.
+- **אחרי ייעוץ:** הודעת השגיאה של הטופס (למשל שם ריק) נוצרה מתחת לקצה החלון בטופס הפרמטרי הארוך, כך שהלחיצה על "Create symbol" נראתה כאילו לא עשתה כלום. עכשיו השגיאה והאזהרה נמצאות בתחתית הדביקה, יחד עם הכפתורים, בכל הסוגים. בדיקת E2E מוודאת שהשגיאה בתוך החלון (`toBeInViewport`). בנוסף: ה-docstring ודף הלימוד אומרים ש-Exact מכפיל גם את הפער ב-open ואת הפתילים, ויש בדיקה לצידות שאינה קיימת ("none").
+
+### 2026-11-28 — אישור K2 והחלטות לפני K3
+- המשתמש אישר את K2. ה-CI על `d5bd7a0` ירוק בכל ה-jobs, כולל Windows.
+- ההחלטות לפני K3 (ב-ROADMAP):
+  - בלוקים לפי אורך בימי מסחר (21 כברירת מחדל), ותמורה בלבד: כל בלוק פעם אחת בדיוק.
+  - טווח לבחירה וקפוא: תאריך ראשון ואחרון נשמרים בהגדרה, והעותק לא משתנה מעצמו.
+  - התאריכים של המקור, כדי שב-Compare העותק והמקור יתיישרו נר מול נר.
+  - שעות 1h ו-4h מומצאות, שנוחתות בדיוק על ה-open, ה-high, ה-low וה-close היומיים האמיתיים.
+  - העותק מתחיל במחיר הראשון של המקור; רק נרות שלמים; מחירים מותאמים לדיבידנדים.
+  - בדיאלוג: גרף קטן של המקור מול העותק, ומדדי רצף (תשואה כוללת, ירידה מקסימלית, השנה הגרועה, רצף הימים היורדים הארוך).
+  - רק סימולים של שוק כמקור; אחרי היצירה העותק נפתח עם המקור ב-Compare; פרק חדש בדף הלימוד עם דוגמה מחושבת.
+
+### 2026-11-28 — ‏K3: עותק מעורבב של סימול אמיתי (‏ADR 0034)
+- **מה נבנה ב-backend:**
+  - סוג רביעי ב-union: ‏`shuffle`. השדות: מקור (סימול של שוק בלבד), תאריך ראשון ואחרון, אורך בלוק בימים (21) ו-seed. המחיר הראשון יצא מהבסיס המשותף ל-mixin של שלושת הסוגים האחרים, כי לעותק אין מחיר משלו. המטבע, ה-volume ומספר הספרות מועתקים מהמקור בשמירה.
+  - ‏`app/data/synthetic_shuffle.py`: כל נר מהשני והלאה נשמר כיחסים ל-close של אתמול; הנרות נחתכים לבלוקים לפי הסדר, והבלוקים עוברים תמורה (אף פעם לא הסדר המקורי); העותק נבנה מחדש מהנר הראשון של המקור, על התאריכים שלו. לכן הנר הראשון, ה-close האחרון, התשואה הכוללת ואוסף הימים זהים, ורק הסדר משתנה.
+  - שעות שנוחתות בדיוק על הנר היומי האמיתי: גשר מה-open ל-close בתוך הטווח, שעה אחת נוגעת ב-high ושעה אחת ב-low.
+  - ה-provider קורא את המקור דרך `BarService` (ה-cache והרענון שלו) ומעביר את דגל ה-stale. ה-memo לפי ההגדרה ותקציר SHA-256 של נתוני המקור.
+  - ‏`POST /api/synthetic/shuffle/preview`: הטווח (ברירת מחדל: כל ההיסטוריה מ-1970 עד הנר האחרון לפני היום), נקודות לגרף, ומדדי רצף לשני המסלולים.
+- **מה נבנה ב-frontend:** הסוג "Shuffled copy of a symbol" בדיאלוג (`ShuffleFields.tsx`, ‏`ShufflePreview.tsx`). בחירת מקור ממלאת את הטווח; גרף לוגריתמי של המקור מול העותק וטבלת מדדים; בלי שדה מחיר ראשון. אחרי היצירה העותק נפתח עם המקור ב-Compare.
+- **דף לימוד:** פרק חדש ב-`synthetic-symbols`: היחסים, הבלוקים, הבנייה מחדש, מה נשמר ומה משתנה, השעות, ודוגמה מחושבת (‏100, 120, 108, 86.4, 108 בשני בלוקים) שנבדקת ב-backend.
+- **בדיקות:** תמורה של בלוקים שלמים ואף פעם לא הזהות; ‏golden model בלולאה סקלרית (‏`rtol=1e-12`); מה שתמורה שומרת; רמה שעוקבת אחרי ההתאמה; שעות שנוחתות על הנר (ימי קצה ו-properties); בדיקות טווח; מדדי רצף על וקטור ידני; ‏stale דרך ה-provider; ‏API על נתוני ה-E2E; בדיקות דיאלוג; ‏E2E.
+- **צינור הניקוי:**
+  - ‏ponytail (‏full): שלושה קיצוצים. `today()` אחד לטופס ולשדות העותק (במקום שניים), ‏`ts_to_date` הקיים במקום פונקציית עזר חדשה ב-API, ופונקציית `numbers` אחת במקום שתיים בפענוח התשובות.
+  - ‏code-review (‏high, ‏`9da20c4..HEAD`): עשרה ממצאים, וכולם תוקנו:
+    - נר של המקור שה-open או ה-close שלו חורגים מהטווח בתוך סבולת ה-validator נתן שעות לא תקינות: עכשיו ה-high וה-low מורחבים אליהם.
+    - כשרשימת ה-Compare הייתה מלאה, המקור לא נוסף אחרי היצירה: עכשיו, רק כשהרשימה מלאה, הקו הוותיק ביותר יורד כדי לפנות מקום.
+    - עם ADJ כבוי, המקור והעותק לא הסתיימו באותו מחיר: עכשיו ה-ADJ נדלק כשהעותק נפתח, וזה כתוב ברמז.
+    - ‏`last_date` של עותק יכול היה להיות סוף שבוע: עכשיו הטווח נשמר על הנר הראשון והאחרון שבו.
+    - התצוגה המקדימה קיבלה טווח שהשמירה דוחה: עכשיו אותן בדיקות (מ-1970, לפני היום).
+    - מקור שנשמר לפי שם תצוגה (`SPX`) לא הוצג בדיאלוג: עכשיו נשמר הסימול של ה-universe (`^GSPC`).
+    - שגיאה של מקור שנבחר קודם הוצגה אחרי שבחרו מקור אחר: עכשיו תשובה לבחירה ישנה נזרקת.
+    - כל בקשה קראה את נתוני המקור פעמיים: עכשיו `generate` אחד מחזיר את הנרות ואת דגל ה-stale מקריאה אחת (גם למדד הדירות).
+    - מקור שנסחר בסופי שבוע: התאריכים שלו נשמרים, והשעות מסומנות 09:30–16:00 ניו יורק. זה מתועד בדף הלימוד וב-docstring.
+    - ל-`measures` לא היה docstring עם נוסחאות, ו-`block_order` תואר לא נכון: תוקן.
+  - ‏simplify לא הורץ: הכפילות היחידה (`numbers`) הוסרה כבר ב-ponytail.
+- **בדיקת E2E לא יציבה (קיימת מלפני הסבב):** ‏`U3: compare` (‏`structure.spec.ts`): לפעמים הסרת MSFT מה-Compare אחרי reload לא נקלטת. בהרצות בודדות היא נכשלה 3 פעמים מתוך 9 על HEAD ו-0 מתוך 5 לפני הסבב. במדידה מסודרת (‏`--repeat-each 15`, אחת אחרי השנייה) היא נכשלה פעם אחת מתוך 15 גם על HEAD וגם על `9da20c4`, כלומר באותו קצב. אין בה קוד של K3. כדאי לתקן את המרוץ בסבב השלמות (K4).
+- אחרי הצינור, בריצה מלאה: ‏backend ‏3,447 עוברות (ruff ו-pyright נקיים), ‏Vitest ‏705, ו-52 בדיקות E2E.
+- **אחרי ייעוץ:** התצוגה המקדימה לא משתמשת עוד ב-memo של הנרות (כל ניסיון בדיאלוג היה תופס בו מקום); בדיקה למקור עם תאריכי ראשון עד חמישי (כמו `^TA125.TA`) ב-1h, ‏4h ו-1W.
+
+### 2026-11-28 — ‏K3: עותק בלי נתוני מקור (בקשת המשתמש)
+- **הבקשה:** במקום שגיאה כשאין נתונים למקור, להציג ערך של 100 ולהזהיר שנתוני המקור לא נמשכו. ההחלטות (בדיאלוג שאלות): קו שטוח ב-100 על כל הטווח, אזהרה בשורת המצב של הגרף, ויצירה של עותק חדש עדיין דורשת נתונים.
+- **מה נבנה:** כשקריאת המקור נכשלת (אין נתונים ואין cache, הסימול לא ב-universe, או פחות מדי נרות בטווח), ה-provider מחזיר נר ב-100 בכל יום חול בטווח, בלי volume, מסומן stale, עם האזהרה "No data for SOURCE: a flat placeholder at 100 until it can be fetched (הסיבה)". שורת המצב בגרף מציגה לסימול סינתטי את האזהרה שלו (בלי הסיבה שבסוגריים), ולסימול שוק נשאר "Cached data (refresh failed)". כשהנתונים חוזרים, העותק האמיתי חוזר מעצמו.
+- **בדיקות:** ‏provider (אין נתונים, סימול שנעלם, מעט מדי נרות), ‏API (עותק שמור של סימול בלי fixtures נטען שטוח עם אזהרה; יצירה שלו נדחית ב-503), ‏Vitest לשורת המצב.
+- **‏code-review (‏high, ‏`7691bc1..HEAD`):** שישה ממצאים, וכולם תוקנו (‏ponytail: אין מה לקצץ; ‏simplify לא הורץ, אין כפילות):
+  - (חשוב) תוכנית ב-Planner עם עותק כזה הייתה מחושבת בשקט על קו שטוח: עכשיו ה-Planner מסרב לנכס כזה ומציג את האזהרה (422).
+  - כל סימול סינתטי עם נתונים ישנים הציג את האזהרה הגולמית שלו בשורת המצב: עכשיו רק קו חלופי (לפי `PLACEHOLDER_PREFIX`), והשאר נשארים עם "Cached data (refresh failed)".
+  - האזהרה אמרה תמיד "until it can be fetched", גם כשזה לא יקרה: עכשיו לפי הסיבה. כשהמקור יצא מה-universe או כשאין מספיק נרות בטווח, היא אומרת "it cannot be rebuilt", כלומר צריך לערוך או למחוק את העותק.
+  - ‏`ValueError` נתפס סביב קוד רחב מדי: עכשיו רק סביב בדיקות הטווח.
+  - הקו החלופי לא כלל תאריך ראשון או אחרון שנופלים ביום ראשון (מקור שנסחר ראשון עד חמישי): עכשיו הוא כולל אותם תמיד.
+  - ה-volume ריק בזמן קו חלופי, אבל `has_volume` נשאר של המקור: תועד ב-ADR.
+- אחרי התיקונים, בריצה מלאה: ‏backend ‏3,451 עוברות (ruff ו-pyright נקיים), ‏Vitest ‏706, ו-52 בדיקות E2E.
+
+### 2026-11-28 — אישור K3 והחלטות לפני K4
+- המשתמש אישר את K3 וביקש לממש את K4 בלי שאלות, ובכל החלטה לבחור באפשרות המומלצת. ההחלטות (ב-ROADMAP):
+  - כל דירה נמכרת ב-"Sold on" שלה; ההשוואה נגמרת במכירה המאוחרת, והכסף ממכירה מוקדמת עובר לתמהיל של אותה אופציה עד הסוף.
+  - טעינה של תרחיש שמור מריצה מחדש את ההשוואה הבסיסית.
+  - גרף חדש של השווי הנקי של שתי האופציות לאורך התוכנית, חודש אחר חודש (גם לשני חשבונות שוק).
+  - הטקסט בגרפי ה-Planner בגודל קבוע (הגרף מודד את הרוחב שלו).
+  - תיקון בדיקת ה-E2E הלא יציבה `U3: compare`.
+  - בדיקת עובדות המס מול מקורות רשמיים.
+  - ההרצה על נתונים אמיתיים: מדריך מדויק להרצה במחשב של המשתמש (אי אפשר להריץ אותה מהענן).
+
+### 2026-11-28 — ‏K4: השלמות פתוחות (‏ADR 0035)
+- **מה נבנה:**
+  - כל דירה בהשוואה נמכרת ב-"Sold on" שלה (שדה `sold_on` לכל אופציה). ההשוואה נגמרת במכירה המאוחרת, והכסף ממכירה מוקדמת עובר לחשבון של האופציה עד הסוף (כסף שלה, לא מהתקציב; מכירה עם חוב משולמת כחשבון חודשי והצד השני משווה). בקשה שכל המכירות בה ביום הסיום זהה לבקשה הישנה, ב-run, ‏study ו-simulate. דירות שנקנו בימים שונים בחודש עכשיו רצות.
+  - טעינה של תרחיש שמור מריצה את ההשוואה הבסיסית (אחרי שהטפסים והטבלאות על המסך; הטעינה האחרונה גוברת).
+  - גרף חדש: השווי הנקי של שתי האופציות לאורך התוכנית, עם CSV (אותה פונקציה של מדדי הסיכון במסלול).
+  - הטקסט בששת גרפי ה-Planner בגודל אמיתי: הגרף מודד את הרוחב שלו (`useChartWidth`). ב-960px התווית 12px במקום כ-8.4px (בדיקת E2E).
+  - תיקון הבדיקה הלא יציבה `U3: compare`: זה היה באג אמיתי. שינוי שהמשתמש עשה מיד אחרי reload נדרס כשה-layout השמור הגיע. עכשיו השינוי המקומי גובר ונשמר. ‏50 הרצות רצופות עברו.
+  - עובדות מס: מס היסף (‏3% מעל ‏721,560 ₪ בשנה, ועוד ‏2% על הכנסה הונית) ותקרת הפטור על שכר דירה (‏5,654 ₪ לחודש) אומתו בלוח העזר של רשות המסים ל-2026. אין שינוי במספרים. ‏FIFO נשאר ממקורות משניים (חמישה שמסכימים): את נוסח תקנה 5 אי אפשר לקרוא מהענן.
+- **מדריך: הרצה של Phase H על נתונים אמיתיים (במחשב שלך, ב-PowerShell משורש הריפו):**
+  ‏1. `.\scripts\update.ps1` (משיכה של `main`).
+  ‏2. `.\scripts\make-fixtures.ps1`: מוריד מ-Yahoo נרות יומיים ושעתיים לכל סימול ב-universe, בודק אותם, ועושה commit ו-push רק ל-`backend/fixtures` (כמה דקות; בפעם הראשונה ייתכן חלון התחברות ל-GitHub).
+  ‏3. `cd backend; uv run python ..\scripts\make_macro_fixtures.py`: מוריד את סדרות בנק ישראל ל-`backend/fixtures/macro`. אחר כך `git add backend/fixtures/macro`, ‏commit ו-push.
+  ‏4. `.\scripts\test.ps1`: עכשיו ירוצו גם בדיקות ה-fixtures שהיו מדולגות (‏`test_committed_fixtures`).
+  ‏5. `.\scripts\dev.ps1 -Open`, ואז ב-Planner: השוואה בסיסית עם ערך וריביות היסטוריים, "Over history" ו-"Simulate". לשמור צילומי מסך ו-CSV של מה שנראה מוזר (אזהרות, מספרים קיצוניים, שגיאות), ולהעביר לסשן הבא.
+- **בדיקות:** מנוע (מכירה מוקדמת, מכירה עם חוב, מכירה אחרי הסוף, מכירה מוקדמת בלי תמהיל), ‏API (שישה מקרים, כולל זהות לבקשה הישנה בשלוש נקודות הקצה ומסלולי שווי), ‏Vitest (הבקשה, הטעינה, הגרף, הסנכרון), ‏E2E (גודל הטקסט, הגרף החדש).
+- **צינור הניקוי:**
+  - ‏ponytail (‏full): כמעט אין מה לקצץ. ביטוי אחד פושט, ונוספה הערה למה הטעינה מכריחה render.
+  - ‏code-review (‏high, ‏`9137e01..HEAD`): שמונה ממצאים, וכולם תוקנו:
+    - (חשוב) טעינה בזמן שהשוואה, ריצה היסטורית או סימולציה עוד רצה הייתה מתחילה השוואה נוספת, והישנה הייתה דורסת את התוצאות. עכשיו הטעינה מחכה לסיום.
+    - (חשוב) ה-term (חודשי היציאה, האופקים, מספר החלונות האפקטיבי) נלקח מהדירה הראשונה גם כשהשנייה נמכרת אחריה. עכשיו הוא של הדירה שנמכרת אחרונה, ובמכירה באותו יום של הראשונה, כך שבקשות ישנות לא משתנות.
+    - (חשוב) אחרי מכירה מוקדמת, עלויות היציאה הופיעו כנפילה במסלול השווי, והגדילו את ה-drawdown רק לאופציה הזו. עכשיו הן מוחזרות למסלול, כמו לדירה שמוחזקת עד הסוף.
+    - (חשוב) תרחישים שנשמרו לפני K4 עם שתי דירות היו משנים תוצאה בשקט, כי ה-"Sold on" של B התעלם עד עכשיו. תרחיש בגרסה 1 נקרא עכשיו עם התאריך של A ל-B, כמו שחושב אז. תרחישים נשמרים מעכשיו בגרסה 2.
+    - (חשוב) בעמודה צרה השוליים הקבועים יכלו להפוך את הסקאלה. עכשיו הם קטנים כשצריך, ונשארים כ-120px לשרטוט.
+    - גרף שהופיע לראשונה בלי figure לא נמדד: עכשיו callback ref.
+    - ה-"deposited" של חשבון כלל את כסף המכירה המוקדמת: עכשיו הוא בשדה נפרד, `from_sale`.
+    - ‏`sold_on` בלי דירה, או אחרי תאריך הסיום, התקבל בשקט: עכשיו 422, ותיאור `end` מדויק.
+  - ‏simplify לא הורץ: הכפילות היחידה (שורות שמרחיקות את שמות הקווים בשני גרפים) קטנה מכדי להצדיק פונקציה משותפת.
+- אחרי הצינור, בריצה מלאה: ‏backend ‏3,461 עוברות (ruff ו-pyright נקיים), ‏Vitest ‏710, ‏build, ו-53 בדיקות E2E.
+
+### 2026-11-28 — מחקר Alpaca ותוכנית Phase A
+- המשתמש ביקש phase חדש של נתונים מ-Alpaca: מחקר לעומק, הסבר איך מקבלים נתונים מדויקים יותר, וחלוקה לסבבים. זה מחקר ותוכנית בלבד, בלי קוד, ולכן בלי צינור הניקוי.
+- התיעוד הרשמי (`docs.alpaca.markets`) ושרתי הנתונים חסומים מהענן. העובדות אומתו בקוד של ה-SDK הרשמי `alpaca-py` (גרסה 0.45.0 מ-PyPI): ה-feeds, ה-timeframes (אין שניות), השרתים, ה-headers וסוגי ה-corporate actions. השאר הגיע מחיפוש, ומסומן במסמך לאימות ב-A0.
+- הממצא המרכזי: חשבון paper-only מקבל לפי התנאים רק IEX, בורסה אחת עם כמה אחוזים מהמחזור (הערכה). בתוכנית Basic הנתונים המאוחדים (SIP) תמיד 15 דקות מאחור. עם IEX, ‏Alpaca עמוק יותר מ-Yahoo אבל פחות מדויק. עם SIP (חשבון live מאושר בתוכנית Basic להיסטוריה של יותר מ-15 דקות, או Algo Trader Plus ב-‏99 דולר לחודש) הוא גם עמוק וגם מדויק.
+- נוצרו `docs/ALPACA_PLAN.md`, שורה ופרק חדשים ב-`docs/ROADMAP.md`, והפניה ב-`docs/PHASE4_PLAN.md` (שאלה 5).
+- פתוח: תשע שאלות לפני A0 (במסמך). ‏K4 עדיין ממתין לאישור המשתמש.
+
+### 2026-11-28 — אישור K4, ומיקוד ב-Phase A
+- המשתמש אישר את K4. ‏**‏Phase K סגור.** פתוחים אצל המשתמש: ההרצה על נתונים אמיתיים, וקריאה של תקנה 5.
+- המשתמש ביקש להתמקד ב-Phase A. קיבל רשימה של מה לבדוק בדשבורד של Alpaca, בדיקה ידנית ב-PowerShell (‏feed ‏iex מול sip, ‏2016 מול 10 הדקות האחרונות, בלי להדפיס מפתחות), ומה להחזיר (הפלט, סוג החשבון, התוכנית). ‏A0 מתחיל אחרי שהתוצאות יגיעו והשאלות ייענו.
+
+### 2026-11-28 — סבבי B: הסבר, שאלות ותשובות
+- המשתמש ביקש הסבר קצר על סבבי B0 עד B7, ואיזה מודל ו-effort מתאימים לכל סבב. ההמלצה: ‏Opus ב-xhigh לסבבים של נכונות מספרית (B1, ‏B4, ‏B7), ‏Opus ב-high ל-B0 ול-B2, ו-Sonnet לסבבי ה-M שמרחיבים תשתית (B3, ‏B5, ‏B6).
+- תשובות המשתמש (נרשמו ב-`docs/PHASE4_PLAN.md`): גם rule builder וגם קבצי Python (תיקייה `strategies/` בריפו); תמיד long ו-short; מילוי ב-open של הנר הבא; קודם Position, אחריו Swing ו-Long-term, ובסוף Day; נתוני Day ממה שנאסף; המדד הראשון הוא רווח נטו (או תשואה שנתית נטו) אחרי עלויות; לתיק גם equal weight וגם risk parity, עם בחירה של רמת סיכון.
+- **תקרת העסקאות:** ה-10 הוא רק ברירת מחדל ופרמטר. הפרופילים נבדלים בתקופה שעליה סופרים (יום, שבוע, חודש, שנה), ותקרה גבוהה יותר שמרוויחה יותר מחוץ למדגם מותרת (B4, ‏B7).
+- **התנגשות (כניסת long וכניסת short על אותו נר):** המשתמש ביקש לבחור את הצד שמרוויח יותר ביחס לזמן (תשואה שנתית שקולה נטו). כדי שזה יישאר סיבתי, ההכרעה נעשית רק לפי עסקאות שנסגרו לפני הנר, וכל עוד אי אפשר להכריע לא נכנסים לאף צד. ב-B0 שני ה-signals נשמרים ומסומנים, וההכרעה עצמה נבנית במנוע ב-B1.
+
+### 2026-11-28 — ‏B0: פרופילים, מודל אסטרטגיה ו-signals (‏ADR 0036)
+- **‏Backend** (`app/backtest/`, `app/api/strategies.py`):
+  - ‏`TraderProfile`: ארבעה פרופילים עם אינטרוולי החלטה (Day ‏5m או 15m, ‏Swing ‏1h, ‏Position ‏1D, ‏Long-term ‏1W או 1M), אינטרוולי הקשר ארוכים יותר, תקופת התקרה (יום, שבוע, חודש, שנה) וברירת המחדל שלה (10, 10, 10, 12). יש גם החזקה בלילה (Day: שטוח בסגירה). הדקות בלי כניסות לפני הסגירה ב-Day ייכנסו ב-B1, יחד עם המנוע שמשתמש בהן.
+  - מסמך אסטרטגיה ב-`DocumentStore("strategies")`. סוג `rules`: עד 12 אינדיקטורים, וקבוצות כניסה ויציאה ל-long ול-short. כל קבוצה היא AND של תנאים, ובין הקבוצות יש OR. יש פילטרים שחוסמים רק כניסות, ויציאות (הצד השני, stop, ‏target ו-trailing באחוזים או ב-ATR, ‏time stop) שהמנוע יריץ ב-B1. סוג `python`: קובץ ב-`strategies/` עם הפרמטרים שלו. ‏`max_trades` הוא פרמטר (‏null = ברירת המחדל של הפרופיל).
+  - אינטרוול הקשר בלי lookahead: ערך של שבוע מגיע רק לנר הראשון של השבוע הבא, ולא לנר האחרון של אותו שבוע (שישי של חג מזיז אותו). ‏1h ל-5m מגיע רק כשהשעה נגמרה.
+  - ‏`POST /strategies/signals` מחשב על כל ההיסטוריה עד `until` (עד 20,000 נרות), כך שה-signal של נר לא תלוי במקום שבו מתחיל חלון. בנוסף: ‏`GET /strategy-profiles`, ‏`GET /strategies` (שמורות, דוגמאות וקבצי Python) ו-`GET/PUT/DELETE /strategies/{name}`.
+  - אסטרטגיות Python: ‏`SPEC` ופונקציה `signals(bars, params, ind)`. ה-`ind` הוא ה-registry של האינדיקטורים, ועם `interval` הוא מחזיר אינטרוול הקשר. הנרות לקריאה בלבד, ויש טעינה מחדש לפי mtime. שגיאה מוחזרת כ-422 עם הקובץ והשורה. כל ריצה חוזרת על prefixes, ו-signal מוקדם שמשתנה כשנרות נוספים מגיעים נדחה (‏`strategy_lookahead`). **אין sandbox**: הקובץ רץ עם כל ההרשאות של ה-backend, וזה כתוב ב-ADR וב-`strategies/README.md`.
+  - שתי דוגמאות Position (חציית SMA 20/50 עם מגמה שבועית, ו-RSI reversion מחוץ למגמה), ודוגמת Python: ‏`strategies/breakout_weekly_trend.py`.
+- **‏Frontend:** טאב Strategy (אייקון מבחנה). הוא כולל בוחר פרופיל (הגרף עובר לאינטרוול ההחלטה), רשימת אסטרטגיות לפי פרופיל, הכללים במילים או הפרמטרים של הקובץ, ותקרת עסקאות. "Show signals on the chart" מציג על הגרף ‏▲ ירוק מתחת לנר לכניסת long, ‏▼ אדום מעל לכניסת short, עיגולים ליציאות וריבוע כתום להתנגשות, ומתחתיו טבלת ספירות. יש גם שמירה ומחיקה (עם אישור). ‏`ChartEngine.setSignals` ממזג את הסימונים עם ה-markers של האינדיקטורים.
+- **בדיקות:**
+  - ‏backend: ‏hand vectors (יישור שבוע עם חג, חודש מול שבוע, שעה מול 5m, יום מול שעה, ‏OR/AND, פילטרים, התנגשות); ‏golden model סקלרי ליישור; ‏properties של prefix על ה-signals ועל כל אופרנד (כולל הקשר שנבנה מה-prefix עצמו).
+  - בדיקת מוטציה: דליפה של השבוע הנוכחי נתפסת בשלוש בדיקות ה-properties.
+  - ‏Python: שלוש רמאויות נתפסות (‏t+1, ממוצע של כל ההיסטוריה, אקראיות), יחד עם קובץ שבור, תוצאה שגויה ונרות לקריאה בלבד. ‏API: ‏CRUD, ‏409, ‏422, ‏Swing על 1h, ו-`until`.
+  - ‏Vitest: טקסט הכללים, ה-markers, ה-parsers, הפאנל, ‏ChartArea ו-ChartEngine. ‏E2E: ‏`e2e/strategy.spec.ts`.
+- **צינור הניקוי:**
+  - ‏ponytail (‏full): חמישה קיצוצים של קוד בלי צרכן. נמחקו `Signals.take`, הדקות בלי כניסות ב-Day (ייכנסו ב-B1 עם המנוע), ה-`warnings` בתגובת ה-signals (אף אחד לא הציג אותן), ‏`capText`, ושדות שה-parser קרא ואף רכיב לא השתמש בהם.
+  - ‏code-review (‏high, ‏`94045c9..HEAD`): עשרה ממצאים, וכולם תוקנו:
+    - (חשוב) אסטרטגיית Python שנשמרה איבדה את שדות הפרמטרים בטאב. עכשיו הקובץ נמצא לפי ה-module, ולא לפי המקור.
+    - (חשוב) אסטרטגיה בשם `profiles` לא נפתחה, כי הנתיב `GET /strategies/profiles` תפס אותה. הפרופילים עברו ל-`/strategy-profiles`.
+    - (חשוב) קובץ אסטרטגיה עם dataclass נכשל בטעינה. עכשיו הוא נרשם ב-`sys.modules` כמו כל import.
+    - (חשוב) ה-docstring אמר שקבצים עם `_` הם עזרים, אבל אי אפשר לעשות להם import. הנוסח תוקן: קובץ עם `_` הוא טיוטה שלא מופיעה ברשימה.
+    - (חשוב) ב-Long-term על נרות 1M, הקשר 1M נדחה. עכשיו הוא נחשב לנרות ההחלטה עצמם.
+    - שגיאת נתונים בתוך `ind()` דווחה כשגיאה בקובץ של המשתמש. עכשיו היא חוזרת עם הסטטוס שלה.
+    - הסדר של האינטרוולים נקבע לפי המיקום ב-enum, ושם 90m מופיע לפני 1h. עכשיו הוא לפי אורך הנר.
+    - פרמטרים שלמים ותקרת העסקאות לא עוגלו, ו-0.3 הפך ל-0, ערך שה-backend דוחה. עכשיו הם מעוגלים, והתקרה לא יורדת מתחת ל-1.
+    - הרכיב `Rules` הועבר לקובץ משלו (`StrategyRules.tsx`), לפי הכלל של רכיב אחד לקובץ.
+    - צבע ההתנגשות היה hex קבוע. עכשיו הוא ה-token `--color-warning`, דרך ה-theme של הגרף.
+  - ‏simplify לא הורץ: אחרי ponytail וה-review לא נשארה כפילות ששווה פונקציה משותפת. הפאנל ארוך בגלל הפיצ'רים שלו, לא בגלל חזרות.
+- **ריצה מלאה אחרי הצינור:** ‏backend ‏3,526 עוברות (ruff ו-pyright נקיים), ‏Vitest ‏718, כל 9 השערים של `test.sh`, ו-54 בדיקות E2E. ה-ResourceWarnings של SQLite בריצה עם coverage היו גם לפני הסבב (‏2,330 בבסיס).
+- **פתוח:** דמו ואישור של B0. אחריו B1, מנוע ה-backtest: הכרעת ההתנגשות לפי העסקאות הסגורות, התקרה לפי תקופה, ‏session rules, והדקות בלי כניסות ב-Day.
+
+### 2026-11-28 — אישור B0, ושאלות לפני B1
+- המשתמש אישר את B0 וביקש לשאול את כל השאלות לפני B1. התשובות נרשמו ב-`docs/PHASE4_PLAN.md`:
+  - **‏signal הפוך בזמן פוזיציה:** המשתמש ביקש לחשב את הרווח המקסימלי לפי חלון עתידי. הוסבר לו שבזמן ריצה זה lookahead, והוא בחר "מהעבר ועוד תקרת תאוריה". המנוע בוחר בין היפוך, סגירה והחזקה לפי מה שכל אחד מהם הרוויח לשנה נטו בחלון של H נרות אחרי signals הפוכים קודמים שהחלון שלהם נגמר. עד 5 חלונות הוא מתהפך. "תקרת התאוריה" (ההחלטות עם העתיד) מוצגת כמספר נפרד, ולא כתוצאה.
+  - **התנגשות:** הכרעה לפי עסקאות סגורות, אחרי 5 עסקאות בכל צד.
+  - **גודל:** ‏100% מההון, מצטבר. **עלות:** אחוז קבוע לכל מילוי, 0.05% כברירת מחדל. **ממשק:** טבלת תוצאות מינימלית. **‏Sharpe:** ריבית חסרת סיכון 0.
+
+### 2026-11-28 — ‏B1: מנוע ה-backtest (‏ADR 0037)
+- **‏Backend** (`app/backtest/engine.py`, `metrics.py`, `market.py`, `app/api/backtest.py`):
+  - לולאה על הנרות, כ-7ms ל-25 שנה של נרות יומיים. מילוי ב-open של הנר הבא. ‏stop, ‏target ו-trailing בתוך הנר: ה-open קודם (gap מתמלא ב-open), ואם stop ו-target באותו נר ה-stop קודם. ה-trailing זז רק אחרי הנר. יש גם time stop.
+  - תקרת העסקאות נספרת לכל תקופה של הפרופיל, וכניסה מעבר לתקרה נספרת בדוח. עלות לכל מילוי. כל ההון בכל עסקה. ‏short שמפסיד את כל ההון נסגר, והמסחר נעצר ("ruin").
+  - ‏Day: שטוח ב-close של הנר שנגמר בשעת הסגירה (`cash_hours`), ובלי כניסות שהיו מתמלאות ב-15 הדקות האחרונות. ביום מקוצר שאינו ידוע מראש, פוזיציה שנשארה פתוחה נסגרת ב-open הראשון של ה-session הבא.
+  - ההחלטות: היפוך, סגירה או החזקה לפי חלונות עבר, והתנגשות לפי עסקאות סגורות. ההחלטה עם העתיד היא תקרה בלבד.
+  - מדדים נטו, ו-buy-and-hold על אותם נרות עם אותה עלות. ‏`POST /api/backtest`. החישוב של ה-signals משותף עם `/strategies/signals` (`evaluate`), והוא נעשה על כל ההיסטוריה.
+  - לפרופילים נוספו `no_entry_last_minutes` ו-`reversal_window` (H: ‏12, ‏70, ‏20, ‏12).
+- **‏Frontend:** חלק Backtest בטאב Strategy: הון, עלות לכל מילוי ו-Run. טבלה של האסטרטגיה מול buy-and-hold (רווח נטו, תשואה שנתית נטו, ‏drawdown, ‏Sharpe, עסקאות, אחוז הצלחה, ‏profit factor, ‏exposure), תקרת התאוריה, ושורת החלטות.
+- **בדיקות:**
+  - ‏golden model שנכתב מהכללים ולא מהמנוע (`tests/golden/backtest_model.py`). הוא שווה למנוע עד 1e-9 בכל נר ובכל עסקה, ב-400 מקרים אקראיים.
+  - שש מוטציות במנוע נתפסו כולן: target לפני stop, ‏trailing שזז לפני הבדיקה, התקרה ב-off-by-one, ‏`decide_after` ב-off-by-one, ‏ATR של נר המילוי, וחלון תקרה קצר בנר אחד.
+  - ‏18 תרחישים מכוונים בחישוב ידני, ו-properties: ריצה שנחתכת בנר k זהה לריצה המלאה לפני k, ההון הסופי הוא מכפלת העסקאות, דטרמיניזם, ואסטרטגיה שלא סוחרת נשארת במזומן.
+  - בדיקות מדדים על סדרות ידועות. בדיקות שעון ה-session (15m, יום שישי מקוצר, שוק של 24 שעות). ‏API: עלות, ‏start ו-until, תקרה בקובץ Python, ו-Day שאין לו אף עסקה דרך הלילה.
+  - ‏Vitest לטבלה, ו-E2E שמריץ backtest אמיתי.
+- **ממצא מהבדיקות:** תשואה קבועה השאירה רעש עיגול בסטיית התקן (כ-1e-17) ו-Sharpe ענק. נוסף סף של 1e-12.
+- **צינור הניקוי:**
+  - ‏ponytail (‏full): ה-`capital` שחזר בתגובה כהד הוסר. הציונים של ההיפוך וה-H, שחזרו בלי שאף אחד הציג אותם, מוצגים עכשיו בשורה בטאב, כך שאפשר לבדוק את ההחלטה.
+  - ‏code-review (‏high, ‏`b0fb32b..HEAD`): שבעה ממצאים, וכולם תוקנו:
+    - (חשוב) ‏ruin נבדק רק כשהייתה פוזיציה פתוחה. ‏short שעשה gap דרך ה-stop השאיר הון שלילי, והמסחר המשיך. עכשיו נבדק אחרי כל מילוי, ובלי הון לא נפתחת עסקה.
+    - (חשוב) ‏`expm1` ו-pow בשנתיות זרקו OverflowError (שגיאת 500) בטווח קצר של נרות דקה. עכשיו ההחלטות משוות שיעור לוגריתמי לנר (אותו סדר), ותשואה שנתית מעבר לטווח של float היא null.
+    - (חשוב) ‏`start` בנרות intraday הושווה לחצות UTC ולא לתאריך ה-session. עכשיו `first_bar`, עם `bar_days` משותף.
+    - (חשוב) ב-Day, הוראה מה-close של ה-session הקודם (יום מקוצר) התמלאה ב-open של ה-session הבא. עכשיו היא מבוטלת.
+    - הערת העלות הציגה את השדה החי במקום את העלות של הריצה המוצגת.
+    - הציונים חושבו רק בזמן החלטות. עכשיו הם על כל חלון שנגמר.
+    - תקרת התאוריה בהתנגשות חייבה עמלה אחת במקום שתיים.
+  - **ה-golden model:** ארבעה מהתיקונים שינו כללים (ruin, ההוראה ב-Day, העמלה הכפולה, השוואת השיעור). מערכת ההרשאות חסמה עדכון של ה-golden לפי הכלל ב-CLAUDE.md. **המשתמש אישר במפורש לעדכן אותו לכללים החדשים**, והוא עודכן בארבע עריכות קטנות, כל אחת מהכלל הכתוב ב-ADR. אחרי העדכון נתפסות שמונה מוטציות: השש הקודמות ועוד שתיים לכללים החדשים.
+  - ‏simplify לא הורץ: הכפילות היחידה שה-review חשף (חישוב תאריך ה-session בשלושה מקומות) אוחדה ל-`bar_days` כחלק מהתיקונים.
+- **ריצה מלאה אחרי הצינור:** ‏backend ‏3,570 עוברות (ruff ו-pyright נקיים), ‏Vitest ‏720, כל 9 השערים של `test.sh`, ו-54 בדיקות E2E.
+- **פתוח:** דמו ואישור של B1. אחריו B2: עקומת equity ו-drawdown, טבלת עסקאות שלחיצה עליה מזיזה את הגרף, מפת חום חודשית, ועסקאות כקופסאות על הגרף.
+
+### 2026-11-28 — אישור B1, ותוכנית סבבי C (לפני B2)
+- המשתמש אישר את B1 וביקש סבב חדש לפני B2: הזנת אסטרטגיה נוחה בטאב (לוח שנה ועורך כללים, ושפה חופשית דרך Claude API), מחקר עמידות, ותשתית Research ו-Ideas לחקירה והמצאה בהמשך.
+- הוחלט לפצל לארבעה סבבים, C0 עד C3, וכל אחד עם דמו ואישור. התשובות נרשמו ב-`docs/PHASE4_PLAN.md`:
+  - ה-SDK הרשמי `anthropic`, והמודל נבחר בטאב (‏Opus 5.5 כברירת מחדל, ‏Sonnet 5.5 או Haiku 5.5). למשתמש יש מפתח, והוא ישים אותו ב-`.env`.
+  - חגים מ-`exchange_calendars`. מילוי באותו נר רק לכללי לוח שנה.
+  - ‏Claude עונה בשפה שבה המשתמש כתב.
+  - סיכום המחקר בתבנית קבועה, והסבר של Claude כאפשרות נוספת.
+- ‏`docs/PHASE4_PLAN.md`: נוספו C0 עד C3. ‏B2 מתמקד בתוצאות (ה-rule builder עבר ל-C0). ‏B4 הוא מקור רעיונות ו-DSR לפי מונה הניסיונות. ‏B5 משתמש ברץ ה-watchlist של C2, ומוסיף תיק equal weight ו-risk parity עם רמת סיכון. ‏B7 מקבל leaderboard באזור Research. נרשם גם להמשך (B3): הסגירות המוקדמות של Day מלוח הבורסה.
+- ממצא: לוח תל אביב (XTAE) ב-`exchange_calendars` 4.13.3 נכשל בבנייה בגלל המעבר לימי שני עד שישי ב-2026. לכן TASE עובר לקירוב לפי ימי מסחר, בלי חגים.
+
+### 2026-11-28 — ‏C0: כללי לוח שנה ועורך כללים (‏ADR 0038)
+- **‏Backend:**
+  - **לוחות מסחר** (`app/data/trading_calendar.py`, עם `exchange_calendars` 4.13.3, ‏Python טהור):
+    - ‏NYSE עם החגים והימים המקוצרים, מ-1990 ועד כשנה קדימה.
+    - ‏TASE לפי ימי המסחר בלבד, כי XTAE בספרייה לא נבנה.
+    - ימי שני עד שישי לשווקים של 24 שעות ולסימולים סינתטיים.
+  - **אינדיקטור `calendar`:** יום בשבוע (שני = 1), יום בחודש, חודש, שעה ודקה (intraday, לפי שעון הבורסה), ויום המסחר בחודש מההתחלה ומהסוף. ‏"By exchange" נקבע לפי הסימול (‏hook כללי `IndicatorSpec.for_symbol`), והתגובה שומרת "auto".
+  - **‏`eq` ו-`in`** ב-`conditions.py`.
+  - **מילוי באותו נר:** ‏`entry_fill` ו-`exit_fill` לכל צד. ‏`open` ו-`close` מותרים רק לכללי לוח שנה, כולל הפילטרים של הכניסות. המנוע מבצע יציאה ואז כניסה ב-open של הנר, ואחרי סוף ה-session ב-close. יציאה ב-open סוגרת רק פוזיציה שהוחזקה לפני אותו open.
+  - דוגמה חדשה: "Monday open to Wednesday close".
+- **‏Frontend:** עורך כללים בטאב Strategy ("New rules strategy", או "Edit rules" לכל אסטרטגיית כללים):
+  - שורות של אופרנד, אופרטור ואופרנד: מחיר, ‏output של אינדיקטור עם הפרמטרים והאינטרוול שלו, מספר, או "is one of".
+  - קבוצות and/or, ‏long ו-short, כניסות ויציאות.
+  - ימים וחודשים בשמות. בחירת המילוי מוצעת רק כשהכלל הוא כלל לוח שנה.
+  - הטקסט המתאר את הכללים מציג גם את זמן המילוי.
+- **בדיקות:**
+  - **לוח שנה:** ‏golden סקלרי (‏`datetime`, יום אחרי יום, הספרייה נשאלת לכל יום) על כל סט נתונים ושלושת הלוחות, ‏intraday, ‏`check_no_lookahead`, ‏hand vectors על תאריכים ידועים (MLK, ‏Thanksgiving, המעבר של TASE), ‏API.
+  - **‏eq ו-in:** ‏hand vectors וולידציה.
+  - **מילוי:** ה-golden model של המנוע הורחב לכללי המילוי. המקרים האקראיים מגרילים זמני מילוי, וארבע מוטציות חדשות נתפסות.
+  - **תרחישים ו-API:** שני ב-open עד רביעי ב-close, בחישוב ידני ועל AAPL אמיתי.
+  - **‏Frontend:** ‏Vitest לטיוטה (round trip, איחוד אינדיקטורים, כלל לוח שנה) ולעורך. ‏E2E שבונה את הכלל בעורך, מריץ backtest ושומר.
+- **ממצאים בדרך:**
+  - הוראה מה-close הקודם שנפתחה ב-open, ויציאה "ב-open של הנר" שסגרה אותה מיד באותו מחיר: עסקה בלי זמן, עם שתי עמלות וחלוקה באפס. הכלל תוקן גם במנוע וגם ב-golden.
+  - אזהרת numpy על חשבון החודשים (`months + 1`) תוקנה.
+- **צינור הניקוי:** ‏ponytail רץ (שורת כלל אחת כברירת מחדל, ואסטרטגיה חדשה נבנית מהטיוטה). ‏code-review ב-high על `f4a2c24..HEAD` מצא תשעה ממצאים, וכולם תוקנו:
+  - **מנוע:** אין כניסה חוזרת לאותו צד באותו מחיר שבו הוא בדיוק נסגר (ב-close, או ב-open אחרי הוראה מה-close הקודם).
+  - **מנוע:** ה-time stop סופר רק ברים שלמים, כך שכניסה ב-close מוחזקת מהבר הבא.
+  - **‏golden:** שני החוקים נוספו גם למודל, באישור המשתמש (2026-11-28). ביטול של כל אחד מהם במנוע נתפס גם ב-golden וגם בבדיקות מכוונות.
+  - **לוח שנה:** פרמטר `zone` לשעה ולדקה (‏By exchange, ‏New York, ‏Jerusalem, ‏UTC), שנקבע לפי הסימול גם כשבוחרים לוח אחר.
+  - **‏Learn lab:** על סימול אמיתי ה-lab מחבר את לוח השנה לסימול, כמו בגרף.
+  - **עורך:** ‏`ago` ("bars ago") נשמר ומוצג.
+  - **עורך:** החלפת output של אותו אינדיקטור שומרת את הפרמטרים.
+  - **עורך:** ‏`=` על יום או חודש מחזיר ערך בצד הימני.
+  - **עורך:** שדה "is one of" מציג את הקבוצה הנכונה אחרי שהשורה זזה.
+  - **בדיקות:** ‏hypothesis ללוח השנה (תאריכים ולוחות אקראיים, שוויון ל-golden, ‏`check_no_lookahead`). ‏Vitest לארבעת תיקוני העורך, וכל אחד מהם נתפס ב-mutation.
+  - ‏simplify לא רץ: התיקונים קטנים ומקומיים, ואין בהם כפילות שכדאי להסיר.
+
+### 2026-11-28 — ‏C1: אסטרטגיה במילים דרך Claude (‏ADR 0039)
+- **החלטות המשתמש לפני C1:** תשובה שנכשלת בבדיקות נשלחת ל-Claude לתיקון פעם אחת אוטומטית; תיקון ממשיך את אותה שיחה (רק בטאב הפתוח); ה-effort נבחר בטאב (‏low, ‏medium או high); ליד כל תשובה מוצגים הטוקנים והעלות המשוערת.
+- **‏Backend:**
+  - **תלות חדשה:** `anthropic` 2.14 (ה-SDK הרשמי, באישור המשתמש לפני C0).
+  - **המפתח:** `ANTHROPIC_API_KEY` ב-`.env` (`Settings.anthropic_api_key`, ‏`SecretStr`; ריק = אין). הלקוח נבנה רק כשיש מפתח. בלי מפתח `GET /api/assistant` מחזיר `enabled: false`, והטאב מסביר איך להפעיל.
+  - **הקריאה** (`app/assistant/translate.py`): בקשה אחת ל-Messages API עם adaptive thinking, ‏effort מהטאב, ‏structured output לפי `Draft` ו-`max_tokens` של 16,000. ל-Opus ול-Sonnet מופעל ה-fallback בצד השרת (`fallbacks: "default"`), ול-Haiku לא.
+  - **הפרומפט** (`app/assistant/prompt.py`): שני בלוקים שנשמרים ב-cache. הראשון כולל את מודל האסטרטגיה, הפרופילים, קטלוג האינדיקטורים עם ברירות המחדל והטווחים, ואת החוזה של `strategies/README.md`. השני הוא רשימת הסימבולים. ההקשר (היום, הסימבול והאינטרוול של הגרף, הפרופיל) נכנס להודעת המשתמש. לא נשלחים נרות.
+  - **ממצא:** ב-structured outputs שדה `dict` חוזר תמיד ריק (‏`additionalProperties: false` בלי properties), ולכן Claude ממלא את הפרמטרים כרשימה של זוגות שם וערך (`DraftRules`), והקוד ממיר אותם ל-`RulesStrategy`. המחלקה `_Common` שונתה ל-`StrategyBase`.
+  - **בדיקות התשובה:** ‏`RulesStrategy` מלא (כל הכללים של ADR 0036 ו-0038), סימבול מה-universe, אינטרוול החלטה של הפרופיל, ותאריך התחלה לפני הסוף. קובץ Python עובר רק `ast.parse` ולא רץ. תשובה שנכשלת נשלחת חזרה פעם אחת עם השגיאה.
+  - **שגיאות כ-problem+json:** ‏503 `claude_not_configured`, ‏502 `claude_key_rejected`, ‏429 `claude_rate_limited`, ‏502 `claude_unavailable`, ‏422 `claude_answer` (סירוב, תשובה שנקטעה, או שתי תשובות שנכשלו).
+  - **שמירת Python:** ‏`POST /api/strategies/python` עם `confirmed: true`. נכתב קובץ חדש בלבד (409 אם קיים), ורק אחרי בדיקת תחביר.
+- **‏Frontend** (טאב Strategy):
+  - **"Describe a strategy":** טקסט, ‏Model, ‏Effort, והכפתורים Translate, ‏Send correction ו-Start over.
+  - **התשובה:** מה Claude הבין, ההנחות, השאלות הפתוחות, הכללים כטקסט, ההרצה המוצעת, ושורת טוקנים ועלות. טקסט בעברית מוצג מימין לשמאל (`dir="auto"`).
+  - **"Use this strategy":** מכניס את האסטרטגיה כ-"From Claude", מעביר את הגרף לסימבול ולאינטרוול של ההרצה, וממלא את From ו-To של ה-backtest (שדות חדשים).
+  - **קובץ Python:** מוצג במלואו עם שם קובץ שאפשר לערוך. "Save to strategies/" נפתח רק אחרי "I have read this code".
+- **בדיקות:**
+  - **‏Backend:** לקוח `anthropic` אמיתי על `httpx2.MockTransport`, בלי socket. נבדקים: מה נשלח (מודל, ‏effort, סכמה, בלוקים ב-cache, ‏fallback רק ל-Opus ול-Sonnet, המפתח רק ב-header), תמחור, תיקון אחד, שתי דחיות, תיקון שממשיך את השיחה, סירוב, תשובה שנקטעה, שגיאות API, שהמפתח לא מופיע בלוג ה-debug של ה-SDK, ו-Python שנשמר רק באישור.
+  - **סכמה:** בדיקות יחידה לפרומפט ולסכמה (בלי מילות מפתח שה-API דוחה, והפרמטרים כמערך).
+  - **‏Frontend:** ‏Vitest לטאב (כולל mutation על שמירת ההיסטוריה), ו-E2E שבו התשובה של Claude מדומה בדפדפן וה-backtest אמיתי.
+- **סיכון פתוח:** הסכמה לא נשלחה ל-API האמיתי באף בדיקה, כי בדיקות לא יוצאות לרשת. הבקשה האמיתית הראשונה בדמו היא הבדיקה שה-API מקבל אותה.
+- **צינור הניקוי של C1:**
+  - **‏ponytail:** עברתי על ה-diff ולא מצאתי מה לקצץ.
+  - **‏code-review (high, ‏`5c52f12..HEAD`):** תשעה ממצאים, כולם תוקנו:
+    - ה-E2E מכבה את Claude (`ANTHROPIC_API_KEY` ריק ב-`serve-backend.mjs`).
+    - תשובה בלי טקסט מחזירה 422 ולא 500, ותשובה ארוכה (קובץ Python גדול) נכנסת להיסטוריה.
+    - כל קריאה מתומחרת לפי המודל שענה לה.
+    - הנחות ושאלות מקבלות key לפי אינדקס.
+    - שגיאה של `GET /api/assistant` מוצגת עם Retry.
+    - שיחה נעצרת אחרי 20 תשובות, עם הודעה.
+    - קובץ Python שנשמר נכנס לטאב עם הפרופיל וההרצה של Claude.
+    - התאריכים שייכים לאסטרטגיה.
+    - החוזה של Python בפרומפט נלקח מה-docstring של `python_loader`, ולא מנתיב קבוע בריפו.
+  - **‏simplify (רץ, כי היו כפילויות):**
+    - `errorText` אחד, ו-`list`/`strings` משותפים.
+    - הטיפוסים של ה-API הם כינויים לסכמה שנוצרה.
+    - `history` נגזר מהתשובה האחרונה.
+    - `switchProfile` אחד לכפתור הפרופיל ולאסטרטגיה מ-Claude.
+    - הטווח (From ו-To) עבר ל-`CurrentStrategy`, והאיפוסים הידניים נמחקו.
+    - כלל שם הקובץ ובדיקת התחביר עברו ל-`python_loader`, וה-API של האסטרטגיות כבר לא מייבא את מודול Claude.
+    - ה-SDK נטען רק כשיש מפתח או קריאה: ההפעלה ירדה מ-1.57 ל-1.07 שניות.
+    - הפרומפט עם הסימבולים הוא בלוק cache אחד, ונוסף `cache_control` לשיחה, כך שתיקון קורא את ההיסטוריה ממחיר ה-cache.
+    - נוספה בדיקה ש-`DraftRules` מכיל כל שדה של `RulesStrategy`.
+  - **ממצאים שלא תוקנו:**
+    - נעילת המודל וה-effort באמצע שיחה: זו התנהגות שנבחרה.
+    - `memo` על התשובה.
+    - החזרת שתי התורות החדשות בלבד: שינוי בחוזה ה-API, בשביל חיסכון על localhost.
+    - בדיקת אינטרוול משותפת ל-`evaluate`: סוגי שגיאה שונים.
+    - תיקון הסכמה של `RulesStrategy` לפי שם ה-def במקום `DraftRules`: הוחלף בבדיקה שמגינה מסטייה.
+
+
+### 2026-11-28 — מפתחות Alpaca ב-`.env`
+- המשתמש פתח חשבון paper בתוכנית Basic (נראה בדשבורד: "Apply for your Live account", ‏Basic מסומן Current Plan) ויצר מפתחות.
+- נוספו `ALPACA_API_KEY_ID` ו-`ALPACA_API_SECRET_KEY` (ריקים) ל-`.env.example`, ו-`scripts/alpaca-keys.ps1`: יוצר `.env` אם חסר, מוסיף את שתי השורות אם חסרות, מדפיס `set`/`empty` לכל מפתח (בלי הערך) ופותח את `.env` ב-Notepad. ה-backend עוד לא קורא אותם (`extra="ignore"`).
+- הבא: המשתמש מריץ את בדיקת ה-PowerShell (בצ'אט) ושולח את הפלט; אחר כך A0, אחרי אישור התיקון ל-§10.
+- נוסף `scripts/alpaca-probe.ps1`: הבדיקה שהייתה בצ'אט, כסקריפט. שבע שורות (עומק מ-2016 לכל feed, ‏IEX מול SIP על אותה חצי שעה, ‏SIP בתוך ומחוץ ל-15 הדקות, rate limit), פונה רק ל-`data.alpaca.markets`, ושומר את הדוח ב-`data/alpaca-probe.txt` (ב-gitignore). ב-A0 הוא יורחב (stream, ‏fixtures).
+- **תוצאות ה-probe (‏2026-11-28, חשבון paper בתוכנית Basic):** ‏SIP היסטורי עובד (מ-2016, עד 15 דקות אחורה; ‏403 בתוך 15 הדקות), ‏IEX רק מ-2020-07-27 ועם 4.7% מהנפח של SIP באותה חצי שעה, ‏200 קריאות לדקה. כלומר: נתונים מאוחדים בחינם, בלי מפתחות live ובלי תוכנית בתשלום. הכלל "paper = IEX בלבד" מהחיפוש הופרך. נרשם ב-`docs/ALPACA_PLAN.md` ("Probe results"). פתוח: אישור התיקון ל-§10, הרצה חוזרת בשעות מסחר (שורות 5 ו-7).
+- **התוכנית עודכנה אחרי ה-probe** (`docs/ALPACA_PLAN.md`): טבלת מקורות לפי זמן (‏15 הדקות האחרונות מ-IEX/snapshots/Yahoo כזנב זמני שלא נשמר; מ-15 דקות אחורה SIP, הסדרה השמורה), ‏IEX אף פעם לא היסטוריה, תקציב קריאות משותף, חלופות שנדחו (Finnhub, ‏IBKR, סקריפט נפרד עם ה-SDK), הסבבים A0–A4 מחדש (A0: ‏probe מלא עם trades, ‏quotes, ‏snapshots ו-streams כולל `delayed_sip`; ‏A3: ‏snapshots ל-watchlist ו-catch-up מ-SIP), טבלת מודל ו-effort לכל סבב (מומלץ וחסכוני), וחמש שאלות פתוחות (§10 חוסם את A0).
+
+### 2026-11-28 — ‏A0: כלל הבטיחות, הגדרות, probe מורחב והקלטות (ADR 0040)
+- **החלטות המשתמש לפני A0 ו-A1:** אישר את התיקון ל-§10; נרות ה-intraday שנאספו מ-Yahoo יימחקו כש-Alpaca מקבל סימבול; פתיחה ראשונה = חלון אחרון וגלילה אחורה עד 2016; ‏15 הדקות האחרונות מ-Yahoo בצבע חיוור; ‏backfill לסימבולים שהוא בוחר; נתוני בדיקה מדומים ב-repo (הוא ציבורי) והקלטות אמיתיות רק אצלו; ‏A1 ב-session הזה אחרי הדמו של A0; ה-streams נבדקים ב-A3.
+- **§10 ב-CLAUDE.md:** נוסף התיקון (נתוני שוק בלבד, שני שרתי הנתונים, בלי SDK ובלי endpoints של מסחר).
+- **`backend/tests/unit/test_alpaca_safety.py`:** סורק את `backend/app`, ‏`backend/tests`, ‏`pyproject.toml`, ‏`scripts` ו-`frontend/src`: שום שרת של Alpaca חוץ משני שרתי הנתונים, אין import של `alpaca`, אין `alpaca-py`, אין `/v2/orders` וכו'. בדיקת מוטציה ידנית: שורה עם `paper-api.alpaca.markets` בסקריפט הכשילה אותו. ‏`docs/` לא נסרק בכוונה.
+- **`Settings`:** ‏`alpaca_api_key_id` ו-`alpaca_api_secret_key` כ-`SecretStr`, ריק = אין מפתח; בדיקה עם ערכי sentinel שהם לא מופיעים ב-repr או ב-JSON.
+- **סקריפטים:** ‏`scripts/_alpaca.ps1` (קוד משותף: קריאת המפתחות, קריאה ל-`data.alpaca.markets` בלבד, ‏`Assert-NoAlpacaKeys`); ‏`alpaca-probe.ps1` גרסה 2 (21 שורות: יישור נרות 1Hour ו-30Min, נר שנחתך ב-`end`, חצי יום 27.11, דף של 10,000 ו-token, ‏NVDA ‏raw מול split, עסקאות, quotes, ‏snapshots, שעות מורחבות); ‏`record-alpaca.ps1` (תשובות אמיתיות ל-`data/alpaca-recordings/`, לא נכנס ל-git, מסרב לשמור אם מפתח מופיע).
+- **לא הורץ על Windows:** אין PowerShell בענן. ה-CI בודק שכל `.ps1` עובר parse ב-PowerShell 5.1.
+- **הבא:** המשתמש מריץ `alpaca-probe.ps1` ו-`record-alpaca.ps1` ושולח את הפלט של ה-probe; אחר כך A1.
+
+### 2026-11-28 — ‏C2: מחקר עמידות על backtest (‏ADR 0041)
+- **החלטות המשתמש לפני C2:**
+  - המחקר רץ מכפתור Research אחרי backtest.
+  - כל מספר זז ב-‎±10%, ‏‎±25% ו-‎±50%, אחד בכל פעם, וכל הווריאציות נספרות.
+  - בדיקת המזל רצה על 50 עותקים מעורבבים.
+  - ה-watchlist היא הפתוחה באפליקציה, רק מה-cache.
+  - ההסבר של Claude באנגלית.
+  - העלויות: 0, הבסיס, פי 2 ופי 4.
+  - המחקרים נשמרים ברשימה משלהם.
+  - בפרופיל Day אין בדיקת מזל, ומוצגת הודעה.
+- **‏Backend:**
+  - **ריצה אחת משותפת:** ‏`app/backtest/runs.py` (‏`trade`, ‏`hold`, ‏`start_of`) הוצא מ-`/api/backtest`, והתשובות שלו לא השתנו.
+  - **‏`evaluate`:** שומר את מקור האינדיקטורים, כך שנרות ה-context נטענים פעם אחת לכל הווריאציות, ומקבל `cached_only`.
+  - **‏`BarService.get_bars(cached_only=True)`:** קורא רק מה-cache ולא מוריד.
+  - **‏`app/backtest/research.py`, החלקים הטהורים:**
+    - שנים (מסגירת השנה הקודמת).
+    - עלות האיזון (אינטרפולציה לינארית).
+    - ווריאציות: פרמטרי אינדיקטורים שפעילים, ספים של gt, ‏lt וחציות, רמות יציאה, time stop, ה-cap ופרמטרים של Python. עיגול לשלמים, הגבלה לטווח, וכל ערך רץ פעם אחת. `eq`/`in` ואפסים לא זזים.
+    - משטר השוק בבר ההחלטה.
+    - חלק המזל (תיקו נספר חצי).
+    - תבנית הסיכום.
+  - **‏`app/api/research.py`:**
+    - `POST /api/research/run`, כולל 50 עותקים מעורבבים (‏seeds 0–49) שעוברים resample לאינטרוול ההחלטה ול-context.
+    - `POST /api/research/explain`: ‏Claude באנגלית, מהכללים ומהמספרים, בלי 50 התשואות.
+    - ‏CRUD של `/api/research` (‏`DocumentStore("research")`).
+  - **‏Claude:** החלקים הכלליים מ-C1 עברו ל-`app/assistant/claude.py`.
+- **‏Frontend:**
+  - **‏`StrategyResearch` (מתחת לתוצאות ה-backtest):**
+    - כפתור Research וסיכום.
+    - טבלאות לפי שנה, עלות, ווריאציות (בתוך `<details>`), ‏watchlist ומשטר שוק.
+    - ‏`LuckHistogram`: ‏SVG, סדרה אחת בצבע ה-accent (נבדק בסקריפט של dataviz בשני המצבים), עשרה bins, סימון של "this run", ‏tooltip לכל bin וטבלה.
+    - "Explain in words" עם מודל, ‏effort ועלות.
+    - "Save research".
+  - **‏`SavedResearch`:** פתיחה ומחיקה. הסבר שנוצר אחר כך נשמר עם המחקר.
+- **בדיקות:**
+  - **ידניות:** שנים, עלות איזון, ווריאציות (עיגול, הגבלה, ערך שנוסה פעם אחת, פרמטר כבוי, קובץ Python), משטר שוק ומזל.
+  - **כיול:** על random walk, החלק של המזל אחיד (ממוצע קרוב ל-1/2, בלי הצטברות בקצוות).
+  - **‏API:** הריצה שווה ל-backtest, השנים מצטברות לתוצאה הכוללת, ‏watchlist עם סימבול שמור, לא שמור ולא מוכר, 50 עותקים, תוצאה זהה בהרצה חוזרת, ‏Day, שמירה, והסבר דרך mock transport.
+  - **‏Frontend:** ‏Vitest ו-E2E.
+- **זמנים:** בנתונים היומיים של ה-E2E, אסטרטגיית MA לקחה כ-1.5 שניות ו-RSI כ-12 שניות (54 ווריאציות).
+- **צינור הניקוי של C2:**
+  - **‏ponytail:** עברתי על ה-diff ולא מצאתי מה לקצץ.
+  - **‏code-review (high, ‏`4dcdde5..HEAD`):** עשרה ממצאים, כולם תוקנו:
+    - המחקר נשמר ומוסבר עם הבקשה שאיתה רץ, וה-key מאפס אותו כשה-backtest משתנה.
+    - השנה הראשונה נמדדת מההון ההתחלתי.
+    - שנה אחרי ruin מוחזרת כ-null.
+    - סימבול שזורק `ValueError` מופיע כשורה עם הערה ולא מחזיר 500.
+    - הרשימה קוראת שני שדות, כך שמסמך ישן לא מסתיר את האחרים.
+    - כשעלות הבסיס היא 0 נבדקות עלויות קבועות.
+    - הסיכום כבר לא טוען "no cached bars" לכל סימבול שדולג.
+    - שמירה חוזרת מקבלת revision.
+    - הודעת "Deleted" נשארת, ו-`ResearchView` מקבל key.
+    - מילוי ב-close נבדק לפי משטר השוק של הבר שלו.
+  - **‏simplify (רץ, כי היו כפילויות):**
+    - **‏Backend:**
+      - `BarService.cache_only()` (עותק בלי providers) במקום דגל שעבר דרך שש חתימות.
+      - memo לאינדיקטורים על נרות ההחלטה ב-`IndicatorSource` (מוחזרים כעותקים): ‏RSI ירד מ-11.7 ל-7.1 שניות, ו-MA מ-1.5 ל-1.0.
+      - תוויות משטר השוק נלקחות מ-`app.analysis.regime.LABELS` (‏trend, ‏random, ‏reversion).
+      - `ERRORS` ו-`ClaudeChoice` משותפים ב-`claude.py`.
+      - `hold()` מקבל את הריצה.
+      - `partial` במקום קריאות ארוכות.
+      - `_scores` משותף לשורות.
+      - `DEFAULT_COST_PCT` משותף.
+      - פרמטרי Python עוברים דרך `resolve_values`.
+      - הטקסט של הצעדים נגזר מ-`STEPS`.
+      - ‏CAGR של 0 כבר לא נחשב כמו ‏-1.
+    - **‏Frontend:**
+      - `ClaudeOptions.tsx`, ‏`usageText` ו-`formatFraction` משותפים.
+      - ההיסטוגרמה משתמשת ב-`DistributionChart` עם prop חדש בשם `marker`.
+      - `records`/`activeWatchlist` משותפים.
+      - `fieldsOf` ב-parsers.
+      - מצב אחד ב-`StrategyResearch`.
+      - בדיקה שהשם פנוי.
+      - אישור לפני מחיקה (`ConfirmDialog`).
+  - **לא תוקן:**
+    - `Trade.at_close` במנוע: היה מחייב לגעת במודל ה-golden.
+    - דילוג על בדיקת ה-lookahead בעותקים: זו בדיקת בטיחות, וההחלטה שלך.
+    - `build_market` פעם אחת: חיסכון של כ-2%.
+    - factory ל-CRUD: נוגע בחמישה routers.
+    - `useQuery` למחקר.
+    - הסרת המשפטים שחוזרים על הסיכום: הם חלק מהתצוגה.
+  - **ממצא קיים מ-B1, לא תוקן:** `metrics.compute` מודד את התשואה הכוללת מ-`equity[0]` (אחרי הבר הראשון) ולא מההון. ב-buy-and-hold זה משמיט את עלות הכניסה ואת תנועת הבר הראשון. אציע לתקן ב-B3.
+
+
+### 2026-11-28 — ‏A1: נרות 1m, ‏5m ו-1h מ-SIP של Alpaca (ADR 0042)
+- **אישור A0:** המשתמש הריץ את ה-probe המורחב ואת ההקלטה (11 קבצים, ‏`git status` ריק) ואמר להתקדם.
+- **ממצאי ה-probe השני:** נרות `1Hour` מתחילים בשעה עגולה (לכן 1h נבנה מ-`30Min` מיושר ל-09:30); ‏`end` מסנן לפי שעת ההתחלה של הנר; בחצי היום יש 174 נרות after-hours אחרי 13:00; דף = 10,000 נרות (כ-12 ימי מסחר של 1m); ‏`split` מתאים מחיר ונפח (פי 10 בדיוק ב-NVDA); ‏snapshots של `delayed_sip` עובדים בחינם (ל-A3); עסקאות ו-quotes מגיעים עם condition codes (ל-A2).
+- **`app/data/providers/alpaca.py`:** ‏`feed=sip`, ‏`adjustment=split`, דפים עם token וניסיון חוזר לכל דף; כל בקשה נגמרת לפני 16 דקות ונשמרים רק נרות שהסתיימו; חיתוך לשעות המסחר לפי `trading_calendar.nyse_hours` (חדש, כולל סגירות מוקדמות); ‏1h מחצאי שעה; שגיאות: מפתח שגוי מול חסימת 15 הדקות, והמפתחות מוסתרים גם אם השרת מחזיר אותם.
+- **`bar_service`:** סדרת intraday מתרעננת רק מה-provider שמילא אותה; ‏Alpaca מחליף סדרה של Yahoo (הנרות שלה נמחקים, לפי בחירת המשתמש); סדרה של Alpaca בלי Alpaca מוצגת stale עם סיבה; חלון ראשון 60/365 יום ו-1h מ-2016; גלילה אחורה מורידה חלקים (30/180 יום, עד 4 לדף) עד 2016; ‏`backfill()`; זנב זמני מ-Yahoo בזמן המסחר (לא נשמר, פעם בדקה לכל סדרה) ו-`provisional_from` בתשובה.
+- **‏collector:** ‏`collect --backfill SINCE SYMBOL...` ו-`collect-intraday.ps1 -Backfill 2016-01-01 AAPL SPY`. ‏**scoreboard:** ‏`python -m app.data.scoreboard AAPL 1m`.
+- **frontend:** נרות ונפח זמניים ב-40% שקיפות (`fadeFrom` ב-`seriesData.ts`), הערה "Faded bars: provisional (Yahoo)", ושורת העומק אומרת "Alpaca SIP, older bars load as you scroll back (to 2016)".
+- **בדיקות:** 31 ל-provider, ‏17 לכללי השירות (עם בדיקות מוטציה: ביטול כלל המקור, ביטול ההחלפה וביטול סינון הזנב נתפסו), scoreboard, שרשרת ה-providers, ו-`test_alpaca_recordings.py` שרץ רק אצל המשתמש על ההקלטות האמיתיות (נבדק בענן על הקלטות סינתטיות זמניות שנמחקו).
+- **מיזוג:** ה-session השני החליף את `cached_only` בשירות `cache_only()` בלי providers; הקונפליקט נפתר (בשירות כזה אין גלילה אחורה ואין זנב).
+- **הפעלה אצל המשתמש:** ‏`DATA_PROVIDERS=alpaca,yahoo,tiingo` ב-`.env`.
+
+### 2026-11-28 — ‏C3: אזור Research ו-Ideas (‏ADR 0043)
+- **החלטות המשתמש לפני C3:**
+  - ‏Claude רואה רק את תוצאות ה-in-sample (70% הראשונים). ה-out-of-sample לא נשלח אליו אף פעם.
+  - כל רעיון נשמר מיד ונספר, גם רעיון שנכשל או נמחק.
+  - רעיונות הם כללים בלבד (בלי Python), ויכולים להיות גם אסטרטגיות חדשות.
+  - ‏Research deeper רץ רק על ה-in-sample.
+  - בוחרים 3, ‏4 או 5 רעיונות לבקשה (ברירת מחדל 3).
+  - פיצול קבוע 70/30, והתאריכים שלו מוצגים.
+  - הטקסט של רעיון בשפת המטרה, ושמות המדדים באנגלית.
+  - המונה מקובץ לפי מטרה + סימבול, לאורך sessions.
+- **‏Backend:**
+  - **‏`app/backtest/holdout.py`:** הפיצול (70% מהברים מהבר הראשון שנסחר, מוזז לתחילת יום חדש כדי שבכל צד יהיו ימים שלמים) והאזהרות מתבנית קבועה.
+  - **ריצת in-sample:** נטענת עם `until` של היום שלפני הפיצול, ולכן שום בר מאוחר יותר לא מגיע אליה (גם לא ההתאמה לדיבידנד מאוחר). היא שווה ל-backtest עם אותו `until`.
+  - **ריצת out-of-sample:** סוחרת מהפיצול על כל ההיסטוריה, והאינדיקטורים מתחממים על הברים שלפניו. היא שווה ל-backtest מאותו `start`.
+  - **‏`app/assistant/ideas.py`:** ה-prompt (פתיח קצר ועוד חלק הכללים של C1) וה-schema של הרעיונות.
+  - **‏`POST /api/ideas/propose`:**
+    - נשלחים: המטרה, מספר הרעיונות, הפרופיל, האינטרוול, מספר ברי ה-in-sample, ‏buy-and-hold ב-in-sample, והאסטרטגיה בטאב עם תוצאות ה-in-sample שלה (אם מסומן).
+    - לא נשלחים: הסימבול, תאריכים, ברים או משהו מה-out-of-sample. ‏Claude עשוי לדעת מהאימון שלו מה קרה בשוק אחרי תאריך מסוים, ולכן לא נאמר לו איזה שוק ומתי.
+    - כל רעיון נבדק כאסטרטגיה של הפרופיל ורץ ב-in-sample. מספר שגוי של רעיונות או רעיון שנכשל מחזירים את התשובה פעם אחת עם השגיאות. אחרי התיקון, רעיון שעדיין נכשל נשמר כ-failed עם השגיאה.
+  - **‏`GET /api/ideas`, ‏`DELETE /api/ideas/{id}`:** ‏`DocumentStore("ideas")`. מחיקה מסתירה את הרעיון, והוא נשאר נספר.
+  - **בדרך:** ‏`claude.checked` (סבב התיקון של C1, משותף), ‏`prompt.rules()`, ‏`source_of()`, ו-`hold()` בלי הריצה (אותם מספרים).
+- **‏Frontend:**
+  - **‏`ResearchArea`:** מטרה, מודל ו-effort, ‏3 עד 5 רעיונות, ‏"From <האסטרטגיה בטאב>", ‏Propose ideas ועלות התשובה.
+  - **‏`IdeaCard`:** המילים, הכללים, שתי טבלאות (‏in sample, ‏out of sample, מול buy-and-hold) עם התאריכים, האזהרות והמונה. כפתורים: ‏Show on chart, ‏Research deeper (in sample), ו-Delete idea (עם אישור).
+  - **‏`MetricsTable`:** טבלת התוצאות היא רכיב אחד, משותף ל-backtest ולרעיונות.
+- **בדיקות:**
+  - **ידניות:** הפיצול (יומי, דקות, מעט מדי ברים), ‏property שבכל צד יש ימים שלמים, והאזהרות.
+  - **‏API עם Claude מדומה:** ריצת ה-in-sample שווה ל-backtest עם `until`, וריצת ה-out-of-sample שווה ל-backtest עם `start`. ‏Claude לא קיבל סימבול, תאריך או מספר out-of-sample. רעיון שנכשל חוזר פעם אחת ואז נשמר כ-failed. מספר שגוי חוזר. המונה כולל רעיונות שנמחקו. אין מפתח: ‏503.
+  - **מוטציות:** הוספת מדד out-of-sample ל-facts, וריצת in-sample על כל ההיסטוריה. שתיהן נתפסו.
+  - **‏Frontend:** ‏Vitest ו-E2E (התשובה של Claude מדומה, והגרף, ה-backtest והמחקר אמיתיים).
+- **צינור הניקוי של C3:**
+  - **‏ponytail:** הוסרו `created_at` והטיפוס `Idea`, שאף אחד לא קרא, ולולאת ה-out-of-sample פושטה (בלי `_replace` כפול ובלי `default_name`).
+  - **‏code-review (high, ‏`93ae801..cb5ce54`):** תשעה ממצאים, כולם תוקנו:
+    - **חשוב:** ריצת ה-in-sample מוצאת את הבר הראשון שלה לפי זמן. כל טעינה שומרת את 20,000 הברים האחרונים שלה, כך שבהיסטוריה ארוכה הן התחילו בברים שונים.
+    - **חשוב:** התיאור ושם הקובץ של האסטרטגיה בטאב לא נשלחים ל-Claude, כי הם יכולים לכלול את הסימבול.
+    - **חשוב:** מהשגיאות שנשלחות ל-Claude בסבב התיקון מוסרים הסימבול והתאריכים.
+    - הרעיונות נבדקים בהון ובעלות של ה-backtest בטאב (עברו ל-store), והכרטיס מציג את העלות.
+    - הרשימה ממוינת לפי הבקשה החדשה, ובתוכה לפי הסדר של Claude.
+    - כש-CAGR חסר, האזהרות מבחינות בין ruin לרווח עצום לפי התשואה הכוללת.
+    - רעיונות מהתשובה הראשונה שהתיקון השמיט נשמרים מוסתרים ונספרים. יש מגבלה של 5 רעיונות במקום חיתוך שקט.
+    - כל שגיאה (לא רק של האפליקציה) נשמרת כרעיון failed, במקום 500 אחרי ש-Claude כבר שולם.
+    - תוקן ה-docstring: מחירים מותאמים כוללים דיבידנדים מאוחרים (פקטור קבוע, התשואות לא משתנות).
+  - **מוטציות:** הבדיקות החדשות (שש) נכשלו על הקוד הקודם ועוברות על המתוקן.
+
+### 2026-11-28 — ‏A1 אושר; ‏A2a שלב 1: הקלטת עסקאות ולמידת הכללים מהנרות של Alpaca
+- **אישור:** המשתמש אישר את A1 (בלי לשלוח עדיין את הפלט של `test_alpaca_recordings.py` ושל ה-scoreboard: מבוקש בשלב הזה).
+- **החלטות המשתמש ל-A2:** לפצל ל-A2a ו-A2b; ‏A2a: אינטרוולים 1s, ‏5s, ‏10s, ‏15s, ‏30s; גלילה לכל יום עד 2016; פתיחה ראשונה = יום המסחר האחרון.
+- **התיעוד של Alpaca חסום גם ל-WebFetch** (DNS), לכן כללי קודי התנאי נלמדים מהנרות של Alpaca עצמם ולא מהזיכרון.
+- **`app/data/seconds.py`:** בניית נרות מעסקאות דף אחרי דף (`partial` ואז `merge`, כך ששנייה שמתפצלת בין דפים יוצאת שלמה); כלל: עסקה קובעת מחיר/נפח רק אם כל התנאים שלה מתירים; תנאי לא מוכר = לא במחיר, כן בנפח; שנייה בלי עסקה שקובעת מחיר = אין נר (הנפח שלה נזרק). ‏`RULES` ריק עד שהאבחון ירוץ על הנתונים האמיתיים.
+- **`app/data/trade_rules.py`:** ‏coordinate ascent לכל tape בנפרד (צעדים בודדים ואחר כך זוגות) שממקסם התאמה מדויקת של O/H/L/C/V לנרות הדקה של Alpaca; אימון על חלונות הפתיחה והאמצע, בדיקה על הסגירה וחצי היום. נבדק על נתונים סינתטיים עם כלל ידוע: שוחזר בדיוק, כולל בחלונות שלא ראה.
+- **`record-alpaca.ps1`:** מקליט גם עסקאות של 3 דקות בפתיחה, אמצע וסגירה של 24.11 ל-AAPL ‏(C), ‏SPY ‏(B), ‏BRK.B ‏(A), סגירת חצי היום, נרות 1m של BRK.B, רשימת התנאים של Alpaca (אם קיימת), בדיקה אם עסקאות מקבלות `adjustment=split`, ומדידת זמן של יום שלם של AAPL.
+- **בדיקות:** ‏`test_seconds.py` (וקטורים ידניים, ‏golden model סקלרי, ‏hypothesis על כל חלוקה לדפים, 60 שניות = דקה, שחזור כלל ידוע).
+- **הבא:** המשתמש מריץ `record-alpaca.ps1` ו-`python -m app.data.trade_rules` ושולח פלט; במקביל שלב 2 (האינטרוולים, ה-cache, הגרף).
+
+### 2026-11-28 — ‏A2a שלב 2: אינטרוולי שניות מקצה לקצה (הכללים עוד ריקים)
+- **מודל:** ‏`Interval` קיבל `1s`, ‏`5s`, ‏`10s`, ‏`15s`, ‏`30s` (בסיס `1s`, ‏`is_seconds`); ‏`BLOCKS_PER_SESSION` הוגדל ל-2^17 (יום של שניות); בדיקה שכל אינטרוול ממופה לבסיס שהוא בנוי ממנו (אחרת היה נופל בשקט ל-1D).
+- **provider:** ‏`fetch_seconds` בונה נרות 1s מדפי עסקאות (`/v2/stocks/{s}/trades`, ‏`feed=sip`) דף אחרי דף, חותך לשעות המסחר ולנרות שהסתיימו לפני הפער של 16 דקות, ומתאים לפיצול לפי יחס הנפח של נרות היום raw מול split (נשמר לכל יום בזיכרון).
+- **`bar_service`:** מסלול נפרד `_ensure_seconds` (לא נוגע ב-`_ensure` של A1): פתיחה = הסשן החדש ביותר; רענון כל דקה רק מהשנייה שאחרי האחרונה ב-cache; אם ה-cache מפגר ביותר מסשן אחד הוא מתחיל מחדש; גלילה אחורה = סשן קודם אחד לכל דף; ‏`has_seconds()`.
+- **שינוי ב-A1 שנמצא בדרך:** ‏`get_bars` מוריד חלקים ישנים רק עם `load_older=True` (רק `/api/bars`); קודם בקשת אינדיקטורים עם `end` הייתה מורידה עד 4 חלקים.
+- **שניות רק לגרף ולאינדיקטורים:** ‏`get_bars(seconds=True)` רק מ-`/api/bars` ו-`/api/indicators`; כל ניתוח אחר מקבל 422 ברור.
+- **API:** ‏`has_seconds` בכל סימבול ב-`/api/symbols`.
+- **frontend:** אינטרוולי שניות בראש תפריט הדקות (רק לסימבול עם `hasSeconds`, רמז "SIP trades"); מעבר אוטומטי ל-1m לסימבול בלי שניות; ‏Compare בגרף שניות רק לסימבולים עם שניות; ציר זמן עם שניות; ‏`formatBarTime` מראה `:SS` מחוץ לדקה; רענון כל דקה גם לשניות.
+- **בדיקות:** backend ‏3,774, ‏frontend ‏750, הכל ירוק. ‏**חסר:** ‏`RULES` ב-`app/data/seconds.py` ריק עד שהמשתמש ישלח את הפלט של `trade_rules`; עד אז כל עסקה "לא מוכרת" ולא קובעת מחיר, כלומר אין נרות שניות בפועל. ‏ADR, ‏README, ‏ARCHITECTURE וצינור הניקוי אחרי שהכללים ייכנסו.
+
+### 2026-11-28 — ‏B2: תוצאות מתחת לגרף ועסקאות על הגרף (‏ADR 0044)
+- **החלטות המשתמש לפני B2:**
+  - פאנל תחתון מתחת לגרף, כמו strategy tester.
+  - כל עסקה על הגרף כסמנים וקופסה.
+  - בגרף ה-equity: האסטרטגיה, ‏buy-and-hold ושני ה-drawdowns.
+  - מפת החום מציגה רק את האסטרטגיה (‏buy-and-hold ב-tooltip).
+  - כפתור Results בכרטיס של רעיון, עם קו הפיצול.
+  - עמודות All, ‏Long ו-Short כבר עכשיו.
+  - הפאנל נפתח אחרי כל Run backtest.
+  - התוצאות לא נשמרות אחרי רענון.
+- **‏Backend:**
+  - **‏`metrics.trade_stats`:** מדדי העסקאות לכל צד: מספר, רווח נטו, אחוז הצלחה ו-profit factor (כמו ב-`compute`), תשואה ממוצעת, הטובה והגרועה, רווח והפסד ממוצעים, וברים בממוצע.
+  - **‏`research.by_month`:** חולק את הכלל של `by_year` דרך `_by_period` (מההון, ואין תשואה אחרי ruin).
+  - **‏`/api/backtest`:** מחזיר גם `sides` ו-`months`.
+- **‏Frontend:**
+  - **ריצה משותפת ב-store:** ה-backtest האחרון (ה-query, ולרעיון גם יום הפיצול) נמצא ב-store של הטאב. הטאב, הפאנל והגרף קוראים את אותה רשומה של react-query, וכלום לא רץ פעמיים.
+  - **‏`BacktestPanel`:** שורה ב-grid מתחת לגרף, רק כשהוא פתוח, עם ארבע לשוניות:
+    - **‏Overview:** ‏`EquityChart`, ‏SVG עם סקאלה לוגריתמית, קו פיצול, drawdowns וקריאה של הבר שמתחת לסמן. הדילול שומר את הנמוך והגבוה בכל עמודת פיקסלים.
+    - **‏Performance:** ‏`MetricsTable` ו-`TradeStatsTable`.
+    - **‏Trades:** ‏`TradesTable` עם רווח מצטבר. לחיצה עוברת לסימבול של הריצה וטוענת דפים ישנים עד שהעסקה בגרף.
+    - **‏Monthly:** ‏`MonthlyReturns`.
+  - **גובה:** ‏`ResizeHandle` קיבל קצה עליון, והגובה נשמר ב-`panelWidthStore`.
+  - **על הגרף:** ‏`chart/tradeLayer.ts`, קופסה מהכניסה ליציאה עם התשואה, וסמני כניסה ויציאה דרך המרקרים של הסדרה. כפתור בטאב מדליק ומכבה.
+  - **כרטיס רעיון:** כפתור Results.
+- **בדיקות:**
+  - **ידניות ב-backend:** ‏`trade_stats` (כולל התאמה ל-`compute`) ו-`by_month` (‏ruin וחודש אחריו).
+  - **‏API:** הצדדים מסתכמים, והחודשים מצטברים ל-equity הסופי מההון.
+  - **‏Vitest:** ‏drawdown, דילול (בלי לאבד קפיצה), רשת מפת החום והגוונים, הסמנים, הלשוניות של הפאנל, לחיצה על עסקה, הקופסאות בגרף, וטעינת דפים ישנים עד עסקה.
+  - **‏E2E:** הפאנל, ו-Results של רעיון.
+- **צינור הניקוי של B2:**
+  - **‏ponytail:** ‏`array` כפול הוחלף ב-`list` הקיים, וכ-20 שורות CSS של לשוניות הוחלפו בסגנון הלשוניות של חלון ההגדרות.
+  - **‏code-review (high, ‏`efb20c8..e307fd5`):** שמונה ממצאים, כולם תוקנו. ה-refactor של `by_year` לא שינה מספרים.
+    - **חשוב:** לחיצה על עסקה של סימבול אחר גללה את הברים הישנים, שנשמרים בזמן הטעינה. עכשיו היא מחכה לברים של הסימבול החדש.
+    - **חשוב:** בקשת גלילה לבר שלא קיים נשארה תלויה וקפצה מאוחר יותר. עכשיו היא מתבטלת, וגם החלפה שה-replay עוצר לא שולחת בקשה.
+    - **חשוב:** עסקאות של ריצה קודמת נשארו על הגרף אחרי שבחרת אסטרטגיה אחרת. עכשיו הן מוצגות רק לאסטרטגיה שבטאב.
+    - **חשוב:** הסקאלה הלוגריתמית קרסה כשהעלייה הייתה גדולה מפי 26 (ריפוד ליניארי מתחת לאפס, ונקודות NaN). עכשיו הריפוד הוא ביחס.
+    - **חשוב:** ‏`Math.min(...array)` על היסטוריה של דקות יכול להפיל את הפאנל. הוחלף בלולאה.
+    - גובה שנשמר במסך גבוה יותר כבר לא מעלים את הגרף: יש תקרה, והגרף שומר 200px.
+    - ניצחון הוא תשואה מעל אפס בכל מקום, כמו ב-backend: בסטטיסטיקה, בצבעי הטבלה ובקופסאות.
+    - תא מפת החום הוא פונקציה ולא רכיב שני בקובץ.
+  - **מוטציות:** שש הבדיקות החדשות נכשלו על הקוד הקודם ועוברות על המתוקן.
+  - **‏simplify:** לא רץ. החלקים המשותפים כבר נלקחו מהקוד הקיים (`MetricsTable`, ‏`ResizeHandle`, ‏`list`, סגנון הלשוניות, ‏`plotScale`, ‏`useChartWidth`, ‏`focusBar`), ולא נשארה כפילות שמצדיקה שינוי.
+
+### 2026-11-28 — ‏A4a: לשונית איכות נתונים ושעות מסחר מורחבות (ADR 0045)
+- **הקשר:** המשתמש ביקש לעבוד רק על סבבים שלא דורשים בדיקות במחשב שלו. ‏A4 פוצל: ‏A4a (איכות נתונים ו-ETH) עכשיו; ‏A4b (‏corporate actions, ‏Day ו-spread ל-Phase 4) מחכה להקלטות. ‏A2a נשאר פתוח עד שה-RULES ייכנסו.
+- **החלטות המשתמש:** הלשונית בסרגל הימני וגם לחיצה על שורת העומק; תוכן: מקור ועומק, והשוואה ל-Yahoo בלחיצה (בלי חוסרים); ‏ETH מ-1m עד 30m; כפתור ETH בסרגל התחתון עם הצללה.
+- **backend:** ‏`GET /api/data-quality` (רק מה-cache, ‏`BarCache.stats`) ו-`/api/data-quality/scoreboard` (מוריד מ-Yahoo רק כשמבקשים; סדרה שאינה של Alpaca = 422). ‏`/bars?extended=true` ו-`extended` בבקשת האינדיקטורים: סדרה נפרדת ב-cache (`1m+ext`, ‏`5m+ext`, ‏`series_key`), ‏`fetch_extended` ב-Alpaca (יום ניו יורק של סשן, 04:00–20:00, בלי חיתוך לשעות הרגילות) וב-Yahoo (`prepost=True`); הזנב הזמני גם בשעות המורחבות; ‏`regular_hours` בתשובה להצללה; ‏`has_extended_hours` בסימבולים; בקשה לא חוקית = 422.
+- **מצאתי בדרך:** import מעגלי (`scoreboard` ← `app.main`) נפתר בייבוא בתוך `main()` של ה-CLI; ‏20:00 בניו יורק נכנס בטעות לשעות המורחבות, תוקן (מסנן מפורש 04:00 ≤ שעה < 20:00).
+- **השניות מוסתרות:** ‏`has_seconds` שקר כל עוד `RULES` ריק, כדי שלא יוצע גרף שניות ריק.
+- **frontend:** ‏`DataQualityPanel` (לשונית "Data quality"), שורת העומק היא כפתור שפותח אותה; כפתור ETH ליד ADJ (פעיל רק במניה/ETF אמריקאי ו-1m–30m, ההגדרה נשמרת); הצללה בשכבת רקע נפרדת (`outsideRuns`); ‏Compare נשאר על הנרות הרגילים.
+- **בדיקות:** ‏backend ‏3,795 עוברות (ועוד הכישלון הקיים למטה), ‏frontend ‏778, ‏E2E ירוק; בדיקות חדשות לכל אלה.
+- **שרשרת הניקוי:**
+  - **‏ponytail:** שינוי אחד. כפתור ה-ETH חישב בעצמו מתי ETH זמין, ועכשיו הוא קורא לעזר הקיים `extendedHoursOn`, כמו הגרף.
+  - **‏code-review ‏(high), ‏7 ממצאים, כולם תוקנו:**
+    - **חשוב:** ההצללה נלקחה רק מהעמוד האחרון שנטען. עכשיו `regularHours` מתמזג על כל העמודים.
+    - **חשוב:** ‏`_sip_behind` בשעות המורחבות טעה אחרי חצות UTC (הזנב של אחרי הצהריים). עכשיו נבדקים גם היום הקודם.
+    - **חשוב:** בסימול דליל, בלוקים של ETH יכלו לחצות את 09:30. נוסף הפרמטר `grid` ל-resample, והבלוקים יושבים על רשת של 09:30.
+    - ההשוואה ל-Yahoo לא הייתה ניתנת לניסיון חוזר אחרי שגיאה; עכשיו Retry קורא ל-`refetch`.
+    - ה-scoreboard עקף את ה-circuit breaker; עכשיו הוא עובר דרך `BarService.yahoo_window`.
+    - ‏`outsideRuns` היה ריבועי; עכשיו לינארי בשני מצביעים.
+    - ההצללה שמרה את צבע ה-theme הישן; עכשיו היא נצבעת מחדש ב-`setTheme`.
+  - **‏E2E:** שורת העומק נהייתה כפתור עם הטקסט "(25 days)", והיא התנגשה עם ה-locator של `'5 days'`. ה-locators בטווחים עברו ל-`exact: true`.
+  - **‏simplify:** לא רץ. אין כפילות שמצדיקה שינוי: הפאנל משתמש בפונקציות הפרסור הקיימות, וה-ETH עובר באותו מסלול של הסדרה הרגילה.
+- **סטטוס:** ‏A4a הושלם ומחכה לדמו ולאישור. ‏A2a מחכה להקלטה ול-`trade_rules` אצל המשתמש; ‏A2b, ‏A3 ו-A4b מחכים לבדיקות אצלו.
+- **כישלון קיים שלא קשור לסבב:** ‏`tests/property/test_volatility_properties.py::test_regime_indicators_have_no_lookahead` נכשל גם בלי השינויים של A4a (‏`hurst_dfa` שונה ב-2e-12 מול tolerance של 1e-12, דוגמה ש-hypothesis מצא). לא נגעתי, כי זו סובלנות של בדיקת אינדיקטור (CLAUDE.md §6: רק עם סיבה כתובה). פתוח להחלטת המשתמש.
+
+### 2026-11-29 — ‏B3: גודל פוזיציה, מודל עלויות מלא וסגירות מוקדמות (‏ADR 0046)
+- **החלטות המשתמש לפני B3:**
+  - ה-sizing שייך לאסטרטגיה ונשמר איתה. העלויות שייכות ל-backtest.
+  - מודל עלויות מפורט, עם ברירות מחדל שלא משנות תוצאות קיימות.
+  - יחידות שלמות במניות ובתעודות סל, ושברים בשאר.
+  - בלי מינוף.
+  - ‏volatility targeting לפי HAR.
+  - תקרת VaR כאופציה, כבויה כברירת מחדל.
+  - תיקון המדדים מ-B1 עכשיו.
+  - סגירות מוקדמות ב-Day מלוח הבורסה.
+  - הרחבת ה-golden (אושר).
+  - ‏fixed risk בלי stop נחסם בשמירה.
+  - מזומן לא מושקע לא מרוויח ריבית.
+- **‏Backend:**
+  - **‏`Sizing`** באסטרטגיה (‏`kind`, ‏`value`, ‏`var_cap`): ‏equity, ‏units, ‏money, ‏risk ו-volatility. אף פעם לא יותר מההון, ועיגול כלפי מטה ליחידות שלמות. גודל שלא אפשר לחשב נספר ב-`decisions.unsized`.
+  - **‏`app/backtest/sizing.py`:** ‏`har_volatility` (‏HAR של V1 ב-walk-forward, ‏refit כל 20 ברים, שבוע קדימה) ו-`var99` (היסטורי, ‏250 תשואות). שניהם סיבתיים.
+  - **עלויות ב-`Settings`:** עמלה באחוזים, ליחידה ולמילוי; ‏slippage ב-bps ובאחוז מהטווח של הבר הקודם (ידוע בזמן המילוי); ושאילה לשורט בכל close.
+  - **תשואה של עסקה:** הרווח הנקי חלקי הערך שנסחר בכניסה. עם 100% מההון זה אותו דבר כמו ב-B1.
+  - **‏buy-and-hold:** משלם את אותן עלויות, ביחידות שלמות כשצריך.
+  - **‏`compute`:** מודד מההון. ‏`by_year` ו-`by_month` כבר עבדו כך.
+  - **סיום סשן ב-Day:** מ-`nyse_hours()` (‏13:00 בחצאי ימים), אלא אם ה-universe נותן שעות משלו.
+  - **סריקת העלויות של C2:** נשארה על העמלה בלבד, כדי ש-`break_even_cost_pct` ומחקרים שמורים לא ישתנו.
+  - **המדריך של Claude:** מתאר את `sizing`.
+- **‏Frontend:**
+  - **‏`SizingEditor`:** מתחת לתקרת העסקאות. ‏fixed risk מוצע רק כשיש stop.
+  - **טקסט הכללים:** ‏"Trades ...".
+  - **עלויות:** עמלה ו-slippage ליד ההון, והשאר ב-"More costs". ‏`DEFAULT_COSTS` ו-`CostSettings` משותפים ל-backtest, לרעיונות ול-store.
+  - **‏`toStrategy`:** שומר את ה-sizing.
+- **בדיקות:**
+  - **‏golden:** מורחב ל-sizing, עמלות, ‏slippage, שאילה ויחידות שלמות, ונבדק על 400 צירופים אקראיים. ארבע מוטציות נתפסו.
+  - **ידניות:** כל גודל וכל עלות.
+  - **תכונות:** עלות גבוהה יותר לא מעלה את ה-equity הסופי. ‏fixed risk מפסיד את האחוז שלו ב-stop, או את המרחק עד ה-stop על כל ההון כשהגודל היה עובר אותו.
+  - **סיבתיות:** ‏HAR ו-VaR.
+  - **נוסף:** סגירה ב-13:00, וקטורי המדדים מההון, ‏API, ‏Vitest ו-E2E.
+- **שימו לב:**
+  - תוצאות של מניות השתנו מעט, כי יחידות שלמות משאירות מזומן בצד.
+  - ה-buy-and-hold והמדדים כוללים עכשיו את עלות הכניסה ואת הבר הראשון.
+  - ‏ADR 0045 נלקח על ידי Alpaca, ולכן B3 הוא 0046.
+- **צינור הניקוי של B3:**
+  - **‏ponytail:** נוסחאות העמלה וה-slippage עברו למקום אחד (`Settings.fee` ו-`Settings.slipped`), ו-IdeaCard מעביר את `idea.settings` כמו שהוא.
+  - **‏code-review (high):** שבעה ממצאים, כולם תוקנו:
+    - **חשוב:** ה-drawdown בגרף ה-equity מתחיל עכשיו מההון, כמו ב-metrics. קודם הוצגו שני drawdowns שונים לאותה ריצה.
+    - **חשוב:** ‏VaR של אפס (אין בר מפסיד בחלון) כבר לא חוסם כניסה, כי התקרה לא יכולה לחול. גם המנוע וגם ה-golden מימשו את הכלל השגוי, ושניהם תוקנו.
+    - ההחלטות (היפוך, קונפליקט) וה-hindsight מתמחרים מילוי בעמלה ועוד ה-slippage במחיר. גם ה-golden תוקן.
+    - מכירה לא מתמלאת מתחת לאפס.
+    - התחזית וה-VaR מחושבים פעם אחת לכל frame (‏`lru_cache`). ‏HAR לוקח 0.14 שניות על 6,500 ברים ו-1.2 שניות על 20,000, ומחקר מריץ את המנוע כ-80 פעם.
+    - ה-buy-and-hold מדווח מחירים אחרי slippage ותשואה על מה שנקנה. כשאי אפשר לקנות יחידה שלמה, נשאר מזומן.
+    - כל העלויות שהוגדרו מופיעות בהערה של הריצה, בפאנל ובאזור Research, והסיכום של המחקר אומר כשיש עוד עלויות. נוספה הסיבה "אין עדיין היסטוריית VaR" לכניסות בלי גודל.
+  - **בדרך:** סדר הפעולות של המזומן במנוע יושר לזה של ה-golden (‏`cash + value - fee`). hypothesis מצא P&L של 0.001 שהעיגול שלו הבדיל ב-7e-12. התוצאות זהות עד כדי עיגול.
+  - **מוטציות:** ‏VaR אפס והרצפה למחיר נתפסו.
+  - **‏simplify:** לא רץ. החלקים המשותפים כבר נלקחו (‏`Settings.fee`/`slipped`, ‏`CostSettings`, ‏`DEFAULT_COSTS`, ‏`NumberField`, ‏`har_fit` של V1).
+
+### 2026-11-29 — ‏B4: הערכה כנה (‏ADR 0047)
+- **החלטות המשתמש לפני B4 (שלושה סבבי שאלות):**
+  - חלק Evaluate מתחת ל-backtest, והתוצאות בלשוניות חדשות בפאנל התחתון. הנקודה שנבחרה נשמרת כ-Idea עם מספר הניסיונות.
+  - המשתמש בוחר טווח וצעד לכל מספר. עד 400 נקודות ב-sweep, ועד 100 ב-walk-forward.
+  - מדד הבחירה לבחירת המשתמש: ‏Sharpe כברירת מחדל, וגם תשואה שנתית, ‏Calmar ורווח נקי.
+  - ‏walk-forward מתגלגל: שלוש שנים in-sample ושנה out-of-sample, ואפשר anchored. האורכים ניתנים לעריכה.
+  - מונה ניסיונות קבוע לכל אסטרטגיה וסימבול, בין sessions. נספרים בו נקודות sweep ו-walk-forward, הווריאציות של C2 והרעיונות של C3.
+  - ‏PBO לפי CSCV עם 10 בלוקים, ו-bootstrap של עסקאות ושל תשואות, ‏1,000 דגימות כל אחד.
+  - הפיצול 70/30 של C3 נשאר, ובכל כרטיס רעיון נוסף כפתור Walk-forward.
+  - "אותה אסטרטגיה" היא מבנה הכללים בלי המספרים. קובץ Python מזוהה לפי השם שלו.
+  - טבלה לפי שליש תנודתיות במחקר של C2.
+- **‏Backend:**
+  - **‏`app/backtest/evaluation.py`:** הסטטיסטיקה הטהורה: ‏PSR, ‏DSR, ‏PBO ושני ה-bootstraps (קומיט `f1a895d`).
+  - **‏`app/api/trials.py`:** מונה הניסיונות ב-`DocumentStore("trials")`. מסמך אחד לכל צירוף של מבנה וסימבול, ובו Sharpe שנתי לכל קונפיגורציה. נכתב מ-`/api/backtest`, מהמחקר של C2 (הריצה וכל וריאציה), מריצות ה-in-sample של C3, מכל נקודת sweep ומכל נקודה בכל חלון walk-forward.
+  - **‏`app/api/evaluate.py`:** ‏`/evaluate/numbers`, ‏`/sweep`, ‏`/walk-forward` ו-`/luck`.
+    - ב-walk-forward, ה-signals מחושבים פעם אחת על כל ההיסטוריה ונחתכים בכל חלון. ה-in-sample רץ רק על הברים שלפני הפיצול (`frame.take`).
+    - הנקודה הטובה ביותר נסחרת בחלון הבא מה-equity שהחלונות הקודמים השאירו. פוזיציה פתוחה נסגרת בסוף החלון.
+  - **רעיונות מ-B4:** ‏`Idea` קיבל את השדות `source`, ‏`first`, ‏`last`, ‏`trials` ו-`deflated_sharpe`. השדה `split` יכול להיות ריק (ב-sweep), והאסטרטגיה יכולה להיות קובץ Python. האזהרות נבנות מתבנית קבועה.
+  - **‏C2:** נוספה הטבלה `volatility`, שמחלקת את העסקאות לפי השליש של תחזית ה-HAR בבר שבו הוחלט על הכניסה. ה-regimes והשלישים משתמשים באותה פונקציה. הסיכום וה-prompt של Claude מפנים עכשיו ל-Evaluate.
+- **‏Frontend:**
+  - **‏`StrategyEvaluate`:** חלק Evaluate מתחת ל-backtest. בוחרים מספר ומספר שני, מ-עד-צעד, מדד, שנים ו-anchored. יש כפתורי Sweep, ‏Walk-forward ו-Luck & skill, ומספר הנקודות מוצג.
+  - **הפאנל התחתון:** שלוש לשוניות חדשות:
+    - ‏Sweep: מפת חום, והנקודה הטובה ביותר מסומנת.
+    - ‏Walk-forward: עקומת equity תפורה מול buy-and-hold, המדדים וטבלת החלונות.
+    - ‏Luck: שני ה-bootstraps.
+  - הלשונית הפעילה נשמרת ב-store. כל הערכה רצה פעם אחת לכל שאילתה ונשמרת לאורך ה-session (`gcTime: Infinity`), כי הרצה חוזרת הייתה שומרת את הרעיון שוב.
+  - **‏`IdeaCard`:** מציג רעיון מ-sweep (בלי פיצול), רעיון מ-walk-forward וקובץ Python, ונוסף לו כפתור Walk-forward. ב-C2 נוספה טבלת Volatility.
+- **בדיקות:**
+  - **‏API:** כל תא ב-sweep וכל חלון ב-walk-forward נבדקו מול `/api/backtest`, שהוא מסלול עצמאי דרך המנוע. נבדקו נקודות ה-in-sample, הבחירה, ה-out-of-sample וה-buy-and-hold.
+  - **בלי lookahead:** ‏walk-forward שנחתך בסוף חלון נותן את אותם חלונות.
+  - **מונה הניסיונות:** נבדק בין ה-endpoints. המבנה בלי המספרים זהה, ומבנה אחר או סימבול אחר מתחילים מאחד.
+  - **‏DSR ו-PSR:** נבדקו מתוך ה-equity עצמה.
+  - **גבולות:** 422 על חריגה מהתקרות או מהטווח.
+  - **חלונות:** וקטורים ידניים לחלונות, ובדיקת האזהרות.
+  - **מוטציות:** שלוש מוטציות נתפסו: כל ההיסטוריה ב-in-sample, בלי העברת equity בין חלונות, ובחירת הנקודה הגרועה ביותר.
+  - **‏Vitest ו-E2E:** ‏Vitest לחלק ה-Evaluate, ללשוניות, לכרטיסים ולטבלת התנודתיות. ‏E2E: ‏sweep, ‏walk-forward, ‏luck, ואחר כך walk-forward מכרטיס.
+- **מצאתי בדרך:**
+  - ‏`App.tsx` שמר שורה לפאנל רק כשהיה backtest, והפריסה נשברה כשהפאנל נפתח רק עם הערכה. תוקן.
+  - ברירת המחדל של walk-forward בחרה מספר שהבסיס שלו 0 (offset של SMA). עכשיו נבחרים רק מספרים שזזים.
+- **שימו לב:**
+  - ה-DSR שמרני בכוונה: אחרי מאות ניסיונות, ‏Sharpe צנוע נקרא מזל.
+  - חלון walk-forward סוגר פוזיציה בסופו, ולכן יש הלוך-חזור נוסף בכל חלון.
+- **צינור הניקוי של B4:**
+  - **‏ponytail:**
+    - ‏`evaluate.py` משתמש עכשיו ב-`ideas.why` וב-`holdout.pct`, שגם מנסח תשואה שנתית אינסופית במילים.
+    - ‏`_Stitch` הוחלף בשלוש רשימות.
+    - ‏`LuckResponse.strategy`, שלא הוצג בשום מקום, הוסר.
+    - לשוניות הפאנל מסוננות מרשימה אחת.
+    - ‏`metricOf` המיותר הוסר.
+  - **בדרך:**
+    - השדות From ו-To של Evaluate התנגשו עם התאריכים של ה-backtest ב-E2E של C1, ולכן נקראים עכשיו Min ו-Max.
+    - ל-mock של הרעיון ב-E2E של C3 נוסף `source`, כמו שה-backend שולח.
+    - שגיאות ruff בקובץ הבדיקות החדש תוקנו.
+  - **‏code-review (high, ‏`abfdd1e..HEAD`):** תשעה ממצאים, כולם תוקנו:
+    - **חשוב:** ציר ברירת המחדל של מספר שלילי (למשל `roc < -5`) יצא עם Min גדול מ-Max וצעד שלילי. עכשיו הערכים ממוינים.
+    - **חשוב:** נקודה אחת שנכשלה הפילה walk-forward שלם, לפעמים כשגיאת 500. עכשיו מדלגים עליה בחלון. כשהנקודה שנבחרה נכשלת out-of-sample מתקבלת 422 עם שם החלון, וחלון מתגלגל שומר שני ברים in-sample גם אחרי פער בנתונים.
+    - **חשוב:** ‏PBO דיווח 100% כשכל הנקודות זהות, למשל stop שלא נוגעים בו. עכשיו נספר רק λ < 0, ונקודות שנסחרו אותו דבר נספרות פעם אחת.
+    - **חשוב:** מונה הניסיונות ספר לא נכון: סף של 0 לא נחשב מספר, ו-`max_trades: null` או פרמטר שהושמט נספרו כקונפיגורציה אחרת. עכשיו ה-hash מחושב אחרי מילוי ברירות המחדל, וסף של 0 נחשב מספר (‏C2 לא מזיז אותו).
+    - **חשוב:** אחרי שלוש התנגשויות, ה-`record` יצא בלי לשמור. עכשיו הוא מנסה עד שהשמירה מצליחה.
+    - שדות השנים קיבלו 0.2 ו-0.09, וה-backend דחה אותם. עכשיו הגבולות זהים בשני הצדדים.
+    - אחרי ruin, חלונות שלא נסחרו חסרו בטבלה. עכשיו יש להם שורה עם "ruined before".
+    - שורת ה-roadmap ב-README מנתה את B4. עכשיו היא B5–B7.
+    - ‏`_rulenumbers` חזר להיות `_rule_numbers`.
+  - **מוטציות:** ארבע הבדיקות החדשות (‏PBO בתיקו, ‏cap קנוני, סף אפס, פער בחלונות) נכשלות על הקוד הקודם.
+  - **‏simplify:** לא רץ. ה-ponytail כבר איחד את הכפילויות שנשארו, והחלקים המשותפים כבר נלקחים מהקוד הקיים (‏`MetricsTable`, ‏`EquityChart`, ‏`shade`, ‏`NumberField`, ‏`with_number`, ‏`_grouped`).
+
+### 2026-11-29 — ‏B5: אסטרטגיה על ה-watchlist, תיק ו-screener (‏ADR 0048)
+- **החלטות המשתמש לפני B5 (שלושה סבבי שאלות):**
+  - חלק Watchlist בטאב Strategy, מתחת ל-Evaluate. התוצאות בלשוניות חדשות בפאנל.
+  - ההרצה על ה-watchlist הפתוחה. הנתונים מה-cache, ורק מה שישן מתרענן.
+  - הון משותף: כל כניסה לוקחת את המשקל שלה מה-equity של התיק באותו רגע.
+  - רמת הסיכון היא תנודתיות יעד שנתית. ‏risk parity לפי תחזית HAR. ההשוואה היא buy-and-hold במשקל שווה.
+  - התוצאות לא נשמרות, מריצים שוב.
+  - ‏screener: כניסות ויציאות בבר הסגור האחרון, וכמה ברים עברו מהכניסה האחרונה. משטר ותנודתיות תמיד, ו-P(up) רק בבקשה.
+  - כל ריצה של סימבול נספרת בניסיונות שלו.
+- **‏Backend:**
+  - **‏`app/backtest/portfolio.py` (טהור):** ה"תאים" (הריצה של כל סימבול) על רשת זמנים מאוחדת.
+    - כשתא שהיה שטוח נכנס, הוא מקבל `min(w × equity בסגירה הקודמת, מזומן)`, כלומר בלי מינוף.
+    - ההקצאה עוקבת אחרי ה-equity של התא, כולל עלויות והיפוכים, וחוזרת למזומן כשהתא שטוח.
+    - ‏`w = 1/N`, או `τ/(N·σ)` לפי HAR. כניסה בלי מזומן או בלי תחזית מדולגת ונספרת.
+    - ‏`held_equally` מחשב את ה-buy-and-hold במשקל שווה.
+  - **‏`app/api/watchlist_runs.py`:** ‏`/watchlist/run` מחזיר שורה לכל סימבול (מדדים, ‏buy-and-hold, ניסיונות ו-DSR) ושני תיקים בתשובה אחת. ‏`/watchlist/screen` עובד על הבר הסגור האחרון (`last_closed`): ארבעת הסיגנלים, הכניסה האחרונה, ‏`regime`, ‏`hv_percentile`, ו-P(up) של מודל C כשמבקשים.
+  - **‏`api.backtest.run_on`:** ריצה על סימבול אחד, משותפת לשורות ה-watchlist של C2.
+- **‏Frontend:**
+  - **‏`StrategyWatchlist`:** ה-watchlist הפתוחה, תנודתיות יעד, Run on watchlist, ו-Screen עם או בלי P(up).
+  - **לשוניות:** ‏Symbols (טבלה ממוינת לפי כל עמודה), ‏Portfolio (מעבר בין משקל שווה ל-risk parity, גרף ומדדים) ו-Screener (סינון לפי משטר, טווח תנודתיות, P(up) מינימלי וסיגנלים בלבד). לחיצה על סימבול פותחת את הגרף עם הסיגנלים.
+  - **‏`usePosted`:** ‏hook אחד שמריץ את בקשות ה-Evaluate וה-Watchlist פעם אחת לכל שאילתה.
+- **בדיקות:**
+  - **‏golden:** תיק עם סימבול אחד במשקל מלא זהה בדיוק לריצה שלו, על שלושה random walks (`rtol=1e-12`).
+  - **ידניות:** שני סימבולים על הון אחד, דילוג כשאין מזומן, היפוך ששומר את ההקצאה, גודל לפי הסגירה הקודמת, ו-buy-and-hold שמחזיק מזומן לפני שהסימבול מתחיל.
+  - **מוטציות:** ארבע נתפסו: גודל לפי ההון ההתחלתי, מינוף, שחרור מוקדם וכניסה באמצע אפיזודה.
+  - **‏API:** כל שורה ותיק של סימבול אחד זהים ל-`/api/backtest`. ה-screener נבדק מול `/strategies/signals`, וכלל הבר הסגור נבדק בוקטורים ידניים.
+  - **‏Vitest ו-E2E:** נבדקו החלק, הלשוניות והמיון. ב-E2E: הרצה, תיק, screener ולחיצה לגרף.
+- **שימו לב:**
+  - עמלה קבועה למילוי או ליחידה מוגדלת או מוקטנת יחד עם ההקצאה. זה מדויק רק לעמלה באחוזים, שהיא ברירת המחדל.
+  - בר שבועי או חודשי שמכיל את היום נחשב פתוח עד סוף התקופה.
+  - ‏P(up) מכוונן מודל לכל סימבול, וזה לוקח שניות לכל אחד.
+- **צינור הניקוי של B5:**
+  - **‏ponytail:** לא מצא מה להוריד. המנוע הוא פונקציה טהורה אחת, הריצה לכל סימבול משותפת עם C2 (`run_on`), וה-frontend כבר משתמש ב-hook אחד וברכיבים הקיימים.
+  - **‏code-review (high, ‏`76b2859..HEAD`):** שמונה ממצאים, כולם תוקנו:
+    - **חשוב:** לחיצה חוזרת על Screen החזירה תוצאה שמורה מהבוקר. עכשיו כל לחיצה מוחקת קודם את התוצאה השמורה ומריצה שוב, גם ב-Run on watchlist.
+    - **חשוב:** סגירת הבר היומי התעלמה משעות שישי (‏TASE ב-14:00), מחוזים עתידיים ומ-FX. עכשיו נלקחים `friday_hours`, ‏`cash_hours` ו-`session_start`.
+    - **חשוב:** זמן תוך-יומי הוצג כ-epoch. עכשיו הוא מוצג באזור הזמן של התצוגה, ו-`first` נשלח כמו ב-`/api/bars`.
+    - **חשוב:** כינוי של אותו מכשיר (`^GSPC` ו-`SPX`) רץ פעמיים, הכפיל את המשקל בתיק והוסיף ניסיונות. עכשיו כל מכשיר רץ פעם אחת.
+    - הבר האחרון של סשן תוך-יומי נסגר עכשיו בסוף הסשן.
+    - כניסה ויציאה על אותו בר: הסדר תועד. הכניסה נקבעת לפני שהיציאות מחזירות מזומן, כי מחיר היציאה יכול להגיע מאוחר יותר בבר. כך אין lookahead.
+    - ל-buy-and-hold של התיק יש עכשיו N עסקאות.
+    - המיון מחזיר 0 כששני הערכים ריקים.
+  - **מוטציות:** חמש הבדיקות החדשות (שישי, ‏`session_start`, סוף סשן, כינוי, רענון בלחיצה) נכשלות על הקוד הקודם.
+  - **‏simplify:** לא רץ. אין כפילות שמצדיקה אותו: הריצה לכל סימבול כבר משותפת, וה-hook משותף ל-B4 ול-B5.
+
+### 2026-11-29 — ‏B6: replay של backtest, תרגול ידני ודפי לימוד (‏ADR 0049)
+- **החלטות המשתמש לפני B6 (שלושה סבבי שאלות):**
+  - שני דפי הלימוד העיקריים ועוד דף לכל פרופיל, רק עם ה-labs הקיימים.
+  - ‏replay של backtest דרך ה-Bar Replay הקיים. הפאנל מציג רק מה שידוע עד הסמן.
+  - תרגול: כפתורים בשורת ה-replay, מילוי בפתיחה הבאה, וההון, העלויות וה-sizing של הטאב.
+  - הסשנים נשמרים. אפשר long ו-short, פוזיציה אחת, ו-stop לכל הוראה (הרחבה של המנוע ושל ה-golden).
+  - האסטרטגיה מוסתרת עד סוף התרגול. ההשוואה היא מתחילת התרגול עד הסמן, ולא נספרת בניסיונות.
+- **‏Backend:**
+  - **מנוע:** ‏`run(..., stops=)`, ‏stop באחוזים לכל כניסה לפי בר המילוי. ה-golden model מקבל אותו כלל, ושתי מוטציות נתפסו. בלי `stops` אין שום שינוי בתוצאות קיימות.
+  - **‏`/api/backtest` עם `cursor`:** הריצה כאילו הנתונים נגמרים בסמן. במילוי יומי היא זהה ל-`until`, ולא נספרת בניסיונות.
+  - **‏`app/api/practice.py`:** ההוראות הופכות לסיגנלים: ‏buy הוא כניסת long ויציאה מ-short, ‏sell הוא ההפך, ו-close הוא שתי היציאות. המנוע מטפל בהיפוך לבד. ה-stop של כל הוראה נכנס בבר המילוי.
+  - **התוצאה:** ‏buy-and-hold תמיד, והאסטרטגיה רק עם `compare`.
+  - **‏`/practice/sessions`:** שמירה, רשימה ומחיקה (`DocumentStore("practice")`).
+  - **עזרים:** ‏`Signals.head`, ‏`bar_index` ו-`trades_out` משותפים.
+- **‏Frontend:**
+  - **פאנל התוצאות:** עוקב אחרי ה-replay של הסימבול שלו (בקשה עם cursor, ‏debounce של 250ms, והתוצאה הקודמת מוצגת בינתיים). עסקה פתוחה מצוירת עד הסמן.
+  - **‏`PracticeControls`:** בשורת ה-replay: ‏Practice, ‏Buy, ‏Sell, ‏Close, ‏Stop %, התוצאה הרצה ו-End practice. השורה נשברת לשתי שורות במקום לצאת מהגרף.
+  - **בזמן תרגול:** הסיגנלים והעסקאות של האסטרטגיה יורדים מהגרף, ובפאנל נשארת רק לשונית Practice.
+  - **‏`PracticeResults`:** במהלך התרגול: ה-equity שלך מול buy-and-hold והעסקאות. בסוף: אתה מול האסטרטגיה ומול buy-and-hold, ורשימת הסשנים עם Show ו-Delete.
+  - **רכיבים משותפים:** ‏`MetricsTable` קיבל עמודת You ושם עמודה, ו-`EquityChart` קיבל תווית.
+- **דפי לימוד:**
+  - ‏`backtesting-honestly`, ‏`position-sizing` ו-`profile-day`, ‏`profile-swing`, ‏`profile-position`, ‏`profile-long-term`.
+  - חמישה מונחים חדשים במילון, ועדכון של הערך "Backtest".
+  - קישורים מהטאב: מהפרופיל, מה-sizing, מ-Research ומ-Evaluate.
+- **בדיקות:**
+  - **‏golden:** עם stops אקראיים.
+  - **‏API:** הוראות לפתיחה הבאה, היפוך, stop והסמן. ההשוואה מול `/api/backtest` עם start ו-cursor. ‏cursor מול until. שמירה, רשימה ומחיקה של סשנים. 422 כשההתחלה אחרי הסמן.
+  - **‏Vitest:** תרגול, השוואה, רשימה ופאנל שעוקב אחרי ה-replay.
+  - **‏E2E:** תרגול מלא, ופתיחה של דפי הלימוד מהטאב.
+- **שימו לב:**
+  - הוראה על הבר האחרון שמוצג עוד לא מתמלאת. היא תתמלא כשיופיע הבר הבא.
+  - כל צעד של replay (אחרי ה-debounce) מריץ backtest או תרגול מחדש, כ-0.1 שניות על היסטוריה יומית.
+- **צינור הניקוי של B6:**
+  - **‏ponytail:** פישוט אחד: הגרף קורא את שאילתת התרגול כמו שהיא, כי היא כבר null כשאין תרגול.
+  - **‏code-review (high, ‏`3b09237..HEAD`):** תשעה ממצאים, כולם תוקנו:
+    - **חשוב:** אפשר היה לרמות: לקפוץ אחורה ב-replay ולתת הוראה על בר שכבר ראית מה קרה אחריו. עכשיו הקפיצות מוסתרות בזמן תרגול, וה-backend דוחה הוראות שאינן בסדר כרונולוגי (422).
+    - **חשוב:** סשן תרגול נשאר אחרי יציאה מה-replay. עכשיו יציאה או התחלה של replay מבטלות אותו (`cancel`), וכפתור ה-Discard כבר לא נחוץ.
+    - **חשוב:** תרגול של בר אחד נפל ב-500. עכשיו נדרשים שני ברים, וה-frontend לא שולח בקשה לפני הבר השני.
+    - **חשוב:** זמן לא תקין החזיר 500. עכשיו השדות מוקלדים `date | int`, וערך לא תקין מחזיר 422.
+    - **חשוב:** ‏Buy בלי Stop %, כשה-sizing הוא risk, לא עשה כלום בלי הודעה. עכשיו מוחזר `unsized` ומוצגת התראה.
+    - **חשוב:** ‏replay לפני הבר הראשון של הריצה החליף את הלשוניות בשגיאה. עכשיו מוצגת הודעה "עוד לא נסחר", בלי לחשוף את הריצה המלאה.
+    - ‏End practice מושבת, עם הסבר, כשאין שאילתה.
+    - ‏Buy מושבת כשהפוזיציה long, ו-Sell כשהיא short.
+    - מחיקת סשן שנכשלה מציגה שגיאה ומרעננת את הרשימה.
+  - **‏simplify:** לא רץ. אין כפילות שמצדיקה אותו: התרגול עובר דרך `trade()`, ‏`hold()` ו-`trades_out` הקיימים, וה-frontend דרך `MetricsTable`, ‏`EquityChart` ו-`TradesTable`.
+
+### 2026-11-29 — ‏B7a: ה-leaderboard של כל פרופיל והמודלים הסופיים (‏ADR 0050)
+- **התשובות של המשתמש לפני B7:** ב-`docs/PHASE4_PLAN.md`. ‏B7 פוצל ל-B7a ול-B7b, והמשתמש ביקש לממש את שניהם ברצף.
+- **אינדיקטור חדש, Donchian Channels ‏(`donchian`):** ה-high הגבוה וה-low הנמוך של N הברים האחרונים, כשהבר הנוכחי בחלון (כמו ב-TradingView). כלל פריצה קורא את הערוץ של בר אחד אחורה (`ago: 1`). ה-harness מלא: וקטורי יד, ‏golden על כל בר, ‏TA-Lib MAX ו-MIN, ‏properties ודף לימוד עם ה-edge של ה-lab בתרחישים. סך הכול 37 אינדיקטורים.
+- **משפחות (`app/backtest/families.py`):**
+  - **‏Position:** חציית ממוצעים עם המגמה השבועית, פריצת ערוץ, ונסיגה בתוך מגמה. כולן עם יעד תנודתיות של 15% ו-stop של 3 ATR.
+  - **‏Long-term:** מגמה שבועית, חציית ממוצעים שבועית, פריצה שבועית והממוצע החודשי.
+  - כל משפחה רצה פעמיים: long בלבד, ו-long ו-short.
+- **ה-walk (`app/backtest/leaderboard.py`):**
+  - **‏holdout:** תאריך אחד לכל הסימבולים, ב-70% מהטווח שמתחיל בבר הראשון המוקדם ביותר בסט.
+  - **חלונות:** קלנדריים לפי הפרופיל. סימבול מצטרף כשההיסטוריה שלו מכסה את ה-in-sample.
+  - **בחירה משותפת:** בכל חלון נבחרת הנקודה עם חציון ה-Sharpe הטוב ביותר על כל הסימבולים, ולכן המודל הוא אסטרטגיה אחת עם סט מספרים אחד.
+- **שורות ודירוג (`app/api/leaderboard.py`):**
+  - **ניסיונות:** כל ריצת in-sample נרשמת גם במונה הכללים של B4 וגם במונה הפרופיל.
+  - **‏DSR:** כל שורה נמדדת מחדש בסוף הריצה מול הספירה הסופית, כדי שסדר המשפחות לא ישנה את התוצאה.
+  - **דירוג:** לפי חציון ה-DSR, שוויון נשבר לפי חציון ה-Sharpe, וצריך 30 עסקאות מחוץ למדגם.
+  - **‏holdout:** רץ לשורה העליונה, ולכל שורה שנשמרת.
+  - **שמירה:** ‏Save שומר את השורה כ-"<Profile> — vN". אם היא לא מנצחת buy-and-hold ברוב הסימבולים, גם מחוץ למדגם וגם ב-holdout, השם מסומן "(does not beat buy-and-hold)".
+- **משימת רקע:**
+  - ‏Run, ‏Stop, והמשך ריצה כשהבחירות זהות: אותו יום אחרון ואותו holdout, ורק מה שחסר רץ.
+  - רק leaderboard אחד רץ בכל רגע.
+  - ה-app עוצר את המשימה לפני שהוא סוגר את ה-stores.
+- **ממשק:** חלק Leaderboard באזור ה-Research, עם:
+  - פרופיל, ושדות לסימבולים, לעלויות ולחלונות.
+  - כפתורי Run או Resume, ‏Stop, ופס התקדמות.
+  - טבלה צרה שנכנסת לרוחב הטאב.
+  - פרטי השורה הנבחרת: מספרים, תוצאות מחוץ למדגם, holdout וסימבולים, עם Save as vN.
+  - רשימת המודלים השמורים, שנפתחים בטאב.
+- **בדיקות:**
+  - **יחידה:** תאריך ה-holdout, החלונות, הצטרפות של סימבול צעיר, בחירה לפי חציון עם `trade` מזויף, השרשור, ה-stop, והדירוג וה-DSR.
+  - **‏API על סימבולים סינתטיים:**
+    - ‏edge מושתל (תרחיש reversal, ‏40 שנה): ה-DSR של המשפחה המובילה הוא 0.95 ומעלה, והיא מנצחת buy-and-hold בשלושה מתוך שלושה. השמירות נקראות v1 ו-v2.
+    - משפחה נגד המגמה מדורגת מתחת למשפחת המגמה.
+    - ‏random walk: אף שורה לא מגיעה ל-0.95, ואף שורה לא מנצחת buy-and-hold ברוב הסימבולים. המודל שנשמר מסומן.
+    - המשך ריצה מריץ רק את החסר.
+    - ‏Stop, ‏409 כשמשהו רץ, סימבולים שלא נטענו, ו-422.
+  - **מוטציות שנתפסו:** ממוצע במקום חציון, ‏holdout של 20%, ושרשור בלי הון מצטבר.
+  - **‏Vitest:** ריצה והתקדמות, שמירה ופתיחה, המשך, ופרופיל בלי משפחות.
+  - **‏E2E:** ריצה על נתוני ה-e2e, שמירה ופתיחה.
+- **שימו לב:**
+  - ה-DSR קשוח. השונות בין הניסיונות כוללת את כל המשפחות, ולכן משפחה רחוקה מהאחרות מעלה את הסף לכולן. על נתונים אמיתיים צפוי שרוב השורות יהיו מתחת ל-0.95.
+  - עם היסטוריה קצרה רוב השורות יסומנו "Not enough trades". זו תשובה כנה, לא תקלה.
+  - ריצת Position על עשרה סימבולים לוקחת דקות. ‏Long-term לוקח שניות.
+- **צינור הניקוי של B7a:**
+  - **‏ponytail:** שלושה פישוטים:
+    - ‏`Family.at` בונה את האסטרטגיה של נקודה ישירות. השמירה כבר לא סורקת את כל הרשת, ו-GET סופר את הנקודות לפי הצירים במקום לבנות ולאמת כל אחת, בכל polling.
+    - חישוב ה-trials ושם המסמך שלהם במקום אחד.
+    - טיפוס הסטטוס הקיים במקום טיפוס עוקף.
+  - **‏code-review (high, ‏`3d92616..HEAD`):** תשעה ממצאים, כולם תוקנו:
+    - **חשוב:** ריצה שנעצרה או נכשלה דורגה לפי DSR חלקי. עכשיו כל השורות מנורמלות מחדש בכל סיום של המשימה.
+    - **חשוב:** המשך ריצה יכול היה לרוץ על סט סימבולים אחר. עכשיו נשמרת רשימת הסימבולים שנטענו, ו-resume ו-save משתמשים בדיוק בה, או נכשלים עם הסבר.
+    - **חשוב:** סימבול כפול (SPY ו-spy) נספר פעמיים. עכשיו הוא עובר לאותיות גדולות ונלקח פעם אחת.
+    - **חשוב:** כתיבות מקבילות יכלו לדרוס זו את זו. עכשיו כל כותב כותב על ה-revision שקרא, התנגשות מחזירה 409, והכתיבה האחרונה של ה-thread עטופה ונרשמת ללוג.
+    - מספר הגרסה בכפתור נגזר מהגרסה הגבוהה ששמורה, לא ממספר השמורים.
+    - ‏`windows()` מחזירה 200 חלונות לכל היותר, ולא 201.
+    - סימבול שפספס חלון בגלל חור בנתונים נשאר שטוח, והעקומה שלו מכסה את כל הברים.
+    - ריצה שנעצרה מדווחת את ההתקדמות האמיתית שלה.
+    - קומפוננטה אחת לקובץ: ‏`LeaderboardBoard`, ‏`LeaderboardStatus` ו-`LeaderboardDetail`.
+  - **‏simplify:** לא רץ. אין כפילות שמצדיקה אותו: ה-walk משתמש ב-`trade`, ‏`hold` ו-`compute` הקיימים, והטבלאות ב-`f.table` הקיים.
+
+### 2026-11-29 — ‏B7b: משפחות Swing ו-Day, אינדיקטורי opening range ותחזית, ומשפחות מ-Claude (‏ADR 0051)
+- **‏`opening_range`:** ה-high וה-low של הברים שמתחילים בדקות הראשונות של הסשן (30 כברירת מחדל). הערך מופיע רק בברים שאחרי הטווח, כי לפני כן הטווח עוד לא נסגר. על נרות יומיים אין סשן, ולכן אין ערך. יש לו harness מלא ודף לימוד.
+- **‏`forecast`:** מודל C של Phase 3 כקו על הגרף.
+  - **התאמה מחדש:** בבר הראשון של כל סשן, שבוע או חודש, רק על אימונים שהתוצאה שלהם כבר ידועה.
+  - **פלטים:** ‏`p_up` (באחוזים) והתשואה הצפויה.
+  - **עיגון ללוח השנה:** הערך לא תלוי במקום שבו החישוב מתחיל. לוח זמנים לפי אינדקס שבר את חוזה ה-lookback של הגרף, והבדיקה תפסה את זה.
+  - **‏golden:** מול המסלול של Phase 3, נקודה אחרי נקודה.
+- **משפחות:**
+  - **‏Swing (שעה):** נסיגה במגמה יומית, חזרה לרצועות מחוץ למגמה, ופריצה שעתית.
+  - **‏Day (5 דקות):** פריצת טווח הפתיחה, חזרה ל-VWAP, ופרץ מומנטום עם המגמה היומית.
+  - **משפחת תחזית לכל פרופיל:** כניסה כש-P(up) והתשואה הצפויה עוברים את הספים. הספים של צד ה-short קבועים.
+- **היסטוריות ארוכות:** מעל 20 אלף ברים, המסחר מתחיל 5000 ברים לפני כל חלון. בדיקה מראה שהתוצאה זהה לריצה בלי החיתוך. בלי זה, ריצת Day הייתה לוקחת שעות. נרות יומיים לא נחתכים, ולכן המספרים של B7a לא זזים.
+- **משפחות מ-Claude (`POST /leaderboard/{profile}/propose`):**
+  - **מה Claude רואה:** את הפרופיל, את המשפחות הקיימות ומטרה אופציונלית. בלי נתונים ובלי תוצאות.
+  - **מה Claude מחזיר:** כללים בלבד. הצירים הם שני המספרים הראשונים, ±50%.
+  - **אחרי ההצעה:** המשפחות נשמרות לפרופיל, והריצה האחרונה מסומנת להמשך, כך ש-Run מריץ רק אותן.
+  - **הסרה:** אפשר להסיר משפחה. השורות שלה יורדות, והניסיונות שלה נשארים בספירה.
+- **ממשק:** חלק של Claude ב-leaderboard: מספר משפחות, מודל ו-effort, עלות, ורשימה עם Remove. ב-Day וב-Swing מופיעה הערה על ה-backfill.
+- **בדיקות:**
+  - ‏harness מלא לשני האינדיקטורים.
+  - מומנטום תוך-יומי מושתל: הפריצה מנצחת, וה-reversion מפסידה. בלי מומנטום, לפריצה אין edge.
+  - כל משפחה מפיקה סיגנלים על הברים של הפרופיל שלה.
+  - החיתוך שומר על התוצאות.
+  - ‏API עם Claude מזויף: הצעה, מה נשלח (בלי סימבול ובלי תוצאות), המשך שמריץ רק את החדשות, הסרה, ותשובה שנכשלת פעמיים.
+  - ‏Vitest לחלק של Claude ולהערה.
+- **שימו לב:**
+  - על הסינתטיים, לפריצת טווח הפתיחה ולתחזית אין edge עקבי, ודפי הלימוד אומרים את זה. את הבדיקה האמיתית יעשה ה-leaderboard על נתוני Alpaca אצלך.
+  - כדי להריץ Day ו-Swing, צריך קודם `.\scripts\collect-intraday.ps1 -Backfill 2016-01-01` עם הסימבולים.
+- **צינור הניקוי של B7b:**
+  - **‏ponytail:** פישוט אחד: הפסקתי לשמור את הצירים של משפחת Claude. ה-review ביטל את זה, ראו בהמשך.
+  - **‏code-review (high, ‏`b7c5a85..HEAD`):** שישה ממצאים, כולם תוקנו:
+    - **חשוב:** משפחה של Claude שמספר הכיוונון שלה בצד ה-short שברה את גרסת ה-long בלבד, ואת כל ה-Run. עכשיו `axes_of` מדלג על צד ה-short, והבדיקה של ההצעה בונה את הנקודות של שני הצדדים.
+    - **חשוב:** ה-lookback של התחזית היה קצר מחודש של נרות דקה. עכשיו הוא `WHOLE_HISTORY`.
+    - הצעה בזמן Run לא נכנסה לריצה, והצעות מקבילות יכלו לאבד תשובה ששולמה. עכשיו ריצה עם משפחה שלא נבדקה נגמרת כ-stopped, והשמירה עושה merge בהתנגשות.
+    - הצירים של משפחת Claude נשמרים שוב, כמו שנבדקו.
+    - ‏GET מחזיר איזה פרופיל רץ, והכפתורים בכל הפרופילים מחכים עם הודעה. ההסרה מציגה את פרטי השגיאה.
+    - ה-golden של התחזית מוצא את נקודות ההתאמה בלולאה סקלרית עצמאית, ונוסף וקטור יד: צמיחה קבועה r נותנת P(up)=100 ותשואה צפויה ‎100·h·r בדיוק. מוטציה שמזיזה את לוח הזמנים ביום נתפסת.
+  - **‏simplify:** לא רץ. אין כפילות שמצדיקה אותו: המשפחות החדשות הן נתונים, והקוד עובר דרך ה-walk וה-API של B7a.
+
+### 2026-11-29 — ‏A2a: ההרצה הראשונה של למידת הכללים, וגרסה 2 של כלי האבחון
+- **הפלט של המשתמש:**
+  - **בחלונות הלמידה** (פתיחה ואמצע היום, שלושת ה-tapes): כל השדות תואמים בכל הדקות.
+  - **בחלונות הבדיקה** (סגירה ויום מקוצר): כמעט כל המחירים תואמים, ובכל חלון יש דקה אחת שהנפח שלה לא תואם. ההשערה: הדקה של 16:00 (‏13:00 ביום המקוצר), עם ה-closing cross ‏(`6`, ‏`M`), שמחוץ לשעות של גרף השניות.
+  - **יום מלא של AAPL:** ‏73 דפים, ‏722,167 עסקאות, ‏139 שניות ב-PowerShell.
+  - **‏NVDA:** עסקאות עם `adjustment=split` מחזירות 400, ולכן המקדם מחושב מהנפחים, כמו שתוכנן.
+- **למה `RULES` עוד לא מולא:**
+  - **כללים לא מוכרעים:** כלל שההיפוך שלו לא שינה את הציון נשאר (yes, yes) כברירת מחדל.
+  - **‏alias ב-tape B:** הנפח של `O` ושל `Q` ב-SPY נראה זהה. הכלי בחר לפי סדר אלפביתי, הפוך מ-A ומ-C, וזה משפיע על 09:30.
+  - **מדגם קטן:** רק 18 דקות למידה ו-12 דקות בדיקה.
+- **גרסה 2 של `app.data.trade_rules`:**
+  - **למידה:** על חלונות הפתיחה, האמצע והסגירה.
+  - **בדיקה בלבד:** היום המלא של AAPL, שעה של SPY ושל BRK.B, וסגירת היום המקוצר. דקות שחלון למידה כבר מכסה לא נספרות שוב.
+  - **סימונים בדוח:** כלל לא מוכרע מסומן `?` ומקבל את הערך של UNSEEN. כלל שבדיקה סותרת מסומן `!`. זוגות כללים שקולים מודפסים כ-aliases.
+  - **פירוט:** טבלה לפי צירוף תנאים, כל דקה שלא תואמת עם העסקאות שבה, והשמות של Alpaca מ-`meta_conditions_trade_*.json`.
+  - **קריטריון שנקבע מראש:** כל דקה בשעות הרגילות בבדיקה תואמת בכל חמשת השדות, ואין alias בין תנאים שנסחרים יחד בשעות הרגילות.
+  - **מהירות:** יום סינתטי בגודל של AAPL רץ ב-21 שניות.
+- **הסקריפט `record-alpaca.ps1`:** שומר עכשיו את היום המלא של AAPL (בערך 100MB, לא ב-git) ושעה של SPY ושל BRK.B, ומנסה שוב על 429.
+- **בעיה אצל המשתמש:** ב-`.env` שלו `DATA_PROVIDERS` היה עדיין הישן (עם `twelvedata` ובלי `alpaca`), ולכן הנרות הגיעו מ-Yahoo. ההנחיה: `DATA_PROVIDERS=alpaca,yahoo,tiingo` והפעלה מחדש.
+- **הבא:** המשתמש מריץ update, ‏record ו-`trade_rules` ומדביק את הפלט. אם יש PASS: מילוי `RULES`, ‏ADR, שרשרת הניקוי ודמו של A2a.
+- **ההרצה השנייה (גרסה 2):** ‏478 מתוך 504 דקות בדיקה תאמו, והתוצאה FAIL.
+  - **‏23 מ-26 הדקות שנכשלו:** מחיר שנקבע מעסקה מסוג שהחלונות הקצרים לא הכריעו, וכולם מסומנים `!`. ב-tape C אלה `W`, ‏`7`/`V`, ‏`P` ו-`C`; ב-tape A זה `B`. דוגמה: עסקת `@W` ב-344.29 כשהשוק עמד על 353.25.
+  - **‏3 דקות לא מוסברות:** נפח עודף ב-SPY ב-10:47 (‏17,500), ב-AAPL ב-15:44 (‏398, ועוד שפל מעסקת `@`) וב-AAPL ב-15:42 (‏2). החשוד: השדה `u`, שמופיע על 6 עסקאות והקוד התעלם ממנו.
+  - **‏aliases:** אחד אמיתי, `O`/`Q` בנפח של SPY. שניים מדומים: כלל שגוי וכלל נכון שקיזזו זה את זה בסכום.
+- **גרסה 3 (הסבב הזה):**
+  - **למידה:** על כל ה-24.11. **בדיקה:** על שעה של כל סימול ב-25.11, ועל סגירת היום המקוצר.
+  - **השדה `u`:** נכנס לחישוב כתנאי `u=<value>` גם במוצר (`Trades.from_rows`). הדוח מדפיס כל עסקה כזו.
+  - **פירוט בדוח:** לכל פער נפח, העסקאות שגודלן שווה לפער, עם הבורסה והמזהה. וגם: מזהי עסקאות שחוזרים בחלון.
+  - **‏aliases:** נספרים רק כשכל היפוך לבד מאבד שדות. ‏alias מקבל את הערכים של ה-tape השני באותה תוכנית (A ו-B ב-CTA), ומוצג כחריג בשורת התוצאה.
+  - **בשורת התוצאה:** דקות בדיקה עם תנאי שהלמידה לא ראתה נספרות בנפרד.
+  - **סקריפט ההקלטה:** מוריד גם נרות ושעת בדיקה של 25.11, ומדלג על חלון שנשמר במלואו (קובץ `.done`).
+- **‏`.env` של המשתמש:** עדיין בלי `alpaca`. ביקשתי את הפלט של `Select-String -Path .env -Pattern '^DATA_PROVIDERS'` ושל `$env:DATA_PROVIDERS`.
+- **ההרצה השלישית (גרסה 3):**
+  - **יום הלמידה (24.11):** כל הדקות תואמות, כולל 390 מתוך 390 ביום המלא של AAPL.
+  - **יום הבדיקה (25.11):** ‏181 מתוך 182 דקות תואמות.
+  - **השדה `u` הסביר את כל התעלומות:**
+    - **‏`u=canceled`:** ‏Alpaca לא סופרת עסקה שבוטלה. זה ההסבר ל-AAPL ב-15:42 וב-15:44.
+    - **‏`u=incorrect` ו-`u=corrected`:** אותו מזהה מופיע פעמיים, ו-Alpaca סופרת רק את הגרסה המתוקנת. זה ההסבר ל-17,500 ב-SPY.
+  - **מזהים כפולים ב-AAPL:** כולם על `D` (‏FINRA). כמה מערכות דיווח חולקות את הקוד, כל אחת עם מספור משלה. הנפחים תואמים, אז אין ספירה כפולה.
+  - **הדקה היחידה שנכשלה:** ‏SPY ב-10:38. ביטול ב-tape B ש-tape B לא פגש בלמידה, בזמן ש-tape C כבר למד שביטול לא נספר.
+- **גרסה 4:**
+  - **שיתוף של `u` בין ה-tapes:** ‏`u=...` הוא סימון של Alpaca, לא של הבורסה, ולכן מה שהוכרע ב-tape אחד חל על כולם.
+  - **כללים לא מוכרעים:** מקבלים את הערך של UNSEEN אחד אחד, וכל אחד רק אם אף נר לא משתנה. דוגמה לזוג שתלוי זה בזה: `O` ו-`Q` באותו מחיר ובאותו זמן.
+  - **כל ההחלטות נלקחות מחלונות הלמידה בלבד.**
+  - **למידה ובדיקה:** ‏25.11 וסגירת היום המקוצר עוברים ללמידה. הבדיקה העיוורת היא על שעה של כל סימול ב-23.11 (התווית `confirm`).
+- **‏`.env`:** בשורה 18 עדיין `DATA_PROVIDERS=yahoo,tiingo,twelvedata`, ו-`$env:DATA_PROVIDERS` ריק. נתתי פקודת החלפה (`-replace`, ‏`Set-Content -Encoding ascii`), כי הקובץ כולו ASCII.
+- **ההרצה הרביעית (גרסה 4): ‏PASS.**
+  - **הבדיקה העיוורת:** ב-23.11 תאמו 180 מתוך 180 דקות בכל חמשת השדות.
+  - **ימי הלמידה:** כל הדקות תואמות.
+  - **החריג היחיד:** הנפח של `O`/`Q` ב-SPY, שנקבע לפי tape A.
+  - **‏scoreboard של AAPL ‏5m מול Yahoo:** ‏3,143 נרות משותפים. הפרש הסגירה: חציון 0.00 נקודות בסיס, אחוזון 99 ‏1.29, מקסימום 16.14. יחס הנפח 1.003.
+  - **‏`.env` תוקן:** עכשיו `alpaca,yahoo,tiingo`.
+- **סגירת A2a (‏ADR 0052):**
+  - **הכללים:** ‏`RULES` מולא ב-54 הכללים שבשורה האחרונה של ההרצה, ליד כל קוד השם של Alpaca.
+  - **המנעול הוסר:** השער שהסתיר את השניות כל עוד `RULES` ריק, יחד עם הבדיקות שלו.
+- **בקשת המשתמש: "חשוב מאוד שהפעולה תהיה מהירה, ושהממשק לא ייתקע".**
+  - **למה לא יום שלם:** במגבלה של 200 קריאות בדקה, יום מלא של AAPL (‏73 דפים) לא יורד מהר מ-20 שניות.
+  - **הטעינה הראשונה:** חצי השעה האחרונה (`SECONDS_WINDOW_S`).
+  - **גלילה אחורה:** כל עמוד מוסיף חצי שעה. עמוד עובר על חצאי שעות ריקים, עד סשן אחד.
+  - **ה-provider:** מוריד שקפים של 5 דקות, ארבעה במקביל (`SLICE_S`, ‏`PARALLEL`). חצי שעה עמוסה יורדת בשנייה-שתיים.
+- **שרשרת הניקוי של A2a:**
+  - **‏ponytail:** דוח המזהים הכפולים הוסר, כי ההתאמה המדויקת של הנפח כבר שוללת ספירה כפולה. ב-`misses` התנאים של הדקות מחושבים פעם אחת.
+  - **‏code-review ברמת high, ‏4 ממצאים, כולם תוקנו:**
+    - **חשוב:** גרף שניות שנפתח שוב אחרי כמה שעות הוריד את כל הפער בבקשה אחת. עכשיו cache מסשן קודם, או כזה שלא רוענן יותר מחצי שעה, מתחיל מחדש מחצי השעה האחרונה.
+    - **חשוב:** בסימול שקט, חצי שעה אחרונה בלי עסקאות פתחה גרף ריק שאי אפשר לגלול ממנו אחורה. עכשיו הטעינה הראשונה הולכת אחורה, עד סשן אחד, לחצי השעה שיש בה עסקאות.
+    - **‏`record-alpaca.ps1`:** דף שחזר 200 אבל לא JSON סימן חלון כשמור. עכשיו הוא נחשב כישלון.
+    - **‏`trade_rules`:** חלון שלא נשמר עד הסוף (בלי `.done`) נשאר בחוץ, והדוח אומר את זה.
+  - **בדיקות מוטציה:** כל אחד משני התיקונים החשובים נתפס בבדיקה שלו.
+  - **‏simplify:** לא רץ. הקוד החדש משתמש בפונקציות הקיימות (`partial`, ‏`merge`, ‏`_extend_seconds_back`), ואין כפילות.
+- **בדיקות:** ‏backend ‏4,071 עוברות (ועוד הכישלון הקיים של `hurst_dfa`), ‏frontend ‏812, ‏E2E ‏65. ‏ruff, ‏pyright, ‏eslint, ‏tsc ו-prettier נקיים.
+- **סטטוס:** ‏A2a הושלם ומחכה לדמו ולאישור. הבא ב-Phase A: ‏A2b (‏quotes ו-spread), ‏A3 (מידע חי) ו-A4b.
+
+### 2026-11-29 — תוכנית Review 3
+- **הבקשה:** סקירה גדולה ורחבה של כל האפליקציה, שמוצאת בעיות ומתקנת אותן, לפני Phase 5.
+- **התוכנית:** ‏`docs/REVIEW3_PLAN.md`. שנים-עשר סבבים, לפי הסדר: ‏V0 (בסיס ומפה), ‏V1a (ליבת ה-backtest), ‏V4 (‏API ואבטחה), ‏V1b (ליבת ה-Planner), ‏V2 (אינדיקטורים), ‏V3 (נתונים), ‏V5a עד V5c (ה-frontend), ‏V6 (‏UX), ‏V7 (בדיקות ו-CI) ו-V8 (תיעוד וסקריפטים).
+- **מודלים:** לכל סבב יש אפשרות מומלצת ואפשרות חסכונית. הבחירה המעורבת: ‏Opus 5.5 ב-high ל-V1a, ‏V1b ו-V4, והעמודה החסכונית לשאר, עם code-review ברמת high.
+- **החלטות פתוחות, שיישאלו בתחילת V0:** כלי פיתוח חדשים, רמת ה-code-review, הממצאים הקלים, קיצור HANDOFF, ובחירת עמודת המודלים.
+- **‏ROADMAP:** נוספו שורה וסעיף עם תיבות סימון לכל סבב.
+
+### 2026-11-29 — ‏Review 3: ‏V0 ו-V1a (סקירה, לפני תיקונים)
+- **‏README:** קוצר מ-226 שורות (36K תווים) לכ-150 שורות (8.9K תווים). כל הקישורים נשמרו (נבדק בסקריפט). הפיצ'רים מקובצים: ‏Charting, ‏Learning, ‏Research tools, ‏Backtesting, ‏Planner ו-Data. פסקת הפרטיות של Claude מדויקת.
+- **‏V0:** כל ה-gates ירוקים.
+  - **בדיקות backend:** ‏4,067 עברו, ‏coverage של 97%.
+  - **בדיקות frontend:** ‏coverage של 79.9% בשורות (‏`@vitest/coverage-v8` הותקן בלי שמירה).
+  - **פגיעויות:** אין.
+  - **‏CI:** הריצות שבוטלו הן concurrency.
+  - **‏bundle:** ‏1.5 MB בחתיכה אחת.
+  - **זמני ריצה:** ‏backtest של 80 ms, צעד replay של 42 ms, ו-leaderboard של Position על 4 סימבולים ב-26 s.
+  - **ממצאים:** ‏V0-1 עד V0-7 ב-`docs/REVIEW3.md`. הבולט: ה-lifespan לא סוגר את ה-stores, ולכן יש 6,282 ‏`ResourceWarning`.
+- **‏V1a:** קראתי את ליבת ה-backtest ואת ה-API שלה. שני סוכנים סקרו את ה-leaderboard, ה-families, ה-research, ה-watchlist, ה-practice וה-ideas, ואימתתי את השחזורים שלהם. ‏15 ממצאים, ‏V1a-1 עד V1a-15 ב-`docs/REVIEW3.md`:
+  - **‏`HISTORY_LIMIT`:** חותך את 5m ל-20,000 ברים, כשנה אחת.
+  - **ה-luck check:** מוטה כש-`start` אינו בר 0 (1.0 במקום 0.28).
+  - **‏ruin:** משאיר הון שלילי, וה-metrics וה-DSR מחושבים על סדרות שונות.
+  - **‏`MIN_TRADES`:** סופר את סגירות ה-`end`.
+  - **‏`har_volatility`:** עלות ריבועית ו-cache שלא עובד מ-9 סימבולים.
+- **לא תוקן דבר:** המשתמש ביקש שאלות לפני מימוש. השאלות נשאלו בצ'אט: חמש ההחלטות הפתוחות של התוכנית, וההחלטות של V1a שמשנות מספרים (ADR).
+- **‏HANDOFF:** לא קוצר, עד ההחלטה הרביעית.
+
+### 2026-11-29 — ‏A2a אושר
+- **אישור:** המשתמש אישר את A2a (נרות שניות, ‏ADR 0052) אחרי הדמו.
+- **פתוח ב-Phase A:** ‏A2b (‏quotes ו-spread), ‏A3 (נתונים חיים), ‏A4b (‏corporate actions וקלטים ל-Phase 4). ‏A4a מחכה לאישור מפורש.
+- **פתוח אצל המשתמש:** ההחלטה על הסבולת של `hurst_dfa` (הפרש של 2e-12 מול 1e-12).
+
+### 2026-11-29 — ‏A4a אושר; ‏A2b שלב 1: הקלטת quotes וכלי מדידה
+- **אישור:** המשתמש אישר את A4a (‏Data quality ו-ETH, ‏ADR 0045).
+- **החלטות המשתמש ל-A2b:**
+  - **תצוגה:** ה-spread בחלונית נפרדת מתחת לגרף (‏spread ממוצע בזמן לכל נר, בסנטים וב-bps), כבוי כברירת מחדל ונדלק בכפתור.
+  - **חלוקה:** ‏A2b מודד ומציג ובונה טבלה לפי שעה ביום; ‏A4b מחבר אותה ל-backtester. ‏A2b לא נוגע ב-`app/backtest`.
+  - **סדר:** קודם מדידה, כמו ב-A2a.
+- **מה ידוע מה-SDK** (‏alpaca-py 0.45.0, קריאה בלבד): שדות `t, ax, ap, as, bx, bp, bs, c, z`; ‏`sort` ו-`asof` בבקשה; התיאור הוא רק "Level 1 ask/bid pair", בלי NBBO.
+- **הקלטה:** ‏`record-alpaca.ps1` קיבל פונקציה אחת `Save-Pages` לעסקאות ול-quotes. בכל חלון של quotes הוא שומר:
+  - את 1,000 ה-quotes שלפני החלון (`_prev.json`, ‏`sort=desc&limit=1000`): ההצעה האחרונה של כל בורסה, כדי לבנות את ה-NBBO כבר מתחילת החלון;
+  - את גבולות החלון בתוך `.done`;
+  - הדפסה של מספר הדפים והשניות, ושורת התקדמות כל 25 דפים.
+- **חלונות ה-quotes:** חלונות שלוש הדקות שיש להם עסקאות (‏open, ‏mid ו-close של 24.11 לשלושת הסימולים, ‏halfclose), ועוד שלוש דקות של AAPL ב-2016-01-05 לבדיקת עומק. בנוסף: ‏meta של quote conditions לכל tape. חלונות ארוכים (שעה) יבואו אחרי שנדע כמה quotes יש בדקה.
+- **כלי המדידה** `app/data/quote_rules.py`:
+  - **שתי קריאות:** "as is" (כל שורה היא NBBO) ו-"rebuilt" (כל שורה היא הצעה של בורסה אחת, וה-NBBO נבנה מההצעה האחרונה של כל בורסה).
+  - **הבחירה ביניהן:** לפי חלק השורות שבהן `bx != ax`. מ-5% ומעלה: "as is".
+  - **קריטריון, קבוע מראש:** לכל היותר 1% מהזמן crossed, ולפחות 95% מהעסקאות שקובעות מחיר (לפי `RULES`) בטווח של סנט מה-bid וה-ask.
+  - **עוד בדוח:** ‏spread ממוצע בזמן, ‏conditions עם שמות, ‏locked ו-one-sided, פרופיל לפי שעה, והערכה של מספר הדפים והשניות לחצי שעה.
+  - **זמן ריצה:** כ-2.6 שניות על 600 אלף שורות סינתטיות.
+- **בדיקות:** ‏`tests/unit/data/test_quote_rules.py` (8): ‏spread משוקלל בזמן (וקטור ידני), חיתוך אחרי הסגירה, ‏NBBO שנבנה מכמה בורסות ומה-quotes שלפני החלון, ‏PASS ל-"as is" ול-"rebuilt", ‏FAIL ל-crossed, וחלון בלי `.done`.
+- **שרשרת הניקוי** (ponytail, ‏code-review, ‏simplify): תרוץ בסגירה של A2b, כמו ב-A2a.
+- **הבא:** המשתמש מריץ את `record-alpaca.ps1` ואת `quote_rules`, ומדביק את הפלט ואת שורות 16–17 של `data/alpaca-probe.txt`. אחרי זה: החלטות על ימים, סימולים, עומק ואינטרוולים, ושלב 2 (הבנייה).
+- **תוצאות שלב 1** (הקלטה מ-2026-11-24, חלונות של 2–3 דקות; ההקלטות רק במחשב של המשתמש):
+  - **מה שורה היא:** ‏NBBO. ב-72% מהשורות `bx != ax` (‏51%–93% לפי חלון), וה-NBBO "שנבנה" מבורסות בודדות crossed כמעט 100% מהזמן, כצפוי מהצעות ישנות שלא עודכנו. לכן קוראים "as is".
+  - **הקריטריון:** ‏PASS. ‏crossed ‏0.01% מהזמן, ו-96.91% מ-58,745 העסקאות שקובעות מחיר בטווח סנט מה-bid וה-ask.
+  - **spread ממוצע בזמן (סנטים, bps):**
+
+    | חלון | ‏AAPL | ‏SPY | ‏BRK.B |
+    |---|---|---|---|
+    | ‏open ‏(9:30–9:33) | ‏13.66 (3.94) | ‏5.23 (0.73) | ‏124.08 (21.66) |
+    | ‏mid ‏(12:00–12:03) | ‏5.34 (1.52) | ‏3.10 (0.43) | ‏19.84 (3.44) |
+    | ‏close ‏(15:58–16:00) | ‏1.74 (0.49) | ‏1.64 (0.23) | ‏14.09 (2.44) |
+
+    ‏AAPL ב-2016-01-05 (10:00–10:03): ‏1.09 c ‏(1.05 bps). ‏AAPL ב-halfclose של 27.11: ‏3.11 c.
+  - **פתיחה:** ה-spread רחב בפתיחה ונסגר תוך דקות (‏AAPL ‏15.9 → 11.9 c, ‏BRK.B ‏197 → 78 c בשלוש דקות).
+  - **נפח:** שורות בדקה: ‏SPY ‏18–43 אלף, ‏AAPL ‏2–17 אלף, ‏BRK.B ‏100–1,400. חצי שעה של SPY היא 54–129 דפים, לפחות 17–41 שניות במגבלת 190 קריאות בדקה (בפועל כ-3 שניות לדף ב-PowerShell). ‏BRK.B: ‏1–5 דפים.
+  - **עומק:** יש quotes ב-2016 (‏3,714 בדקה ל-AAPL, ‏condition `?`). ‏AAPL ב-2026 מצוטט ב-40 מניות ל-round lot (‏bs=80, ‏as=40 ב-probe).
+  - **conditions:** כמעט הכול `R` ‏(Regular), ועוד שלוש שורות `O` ‏(Opening Quote) ב-tape A.
+- **השאלה על רוחב ה-spread נסגרה** (הרצה שנייה של `quote_rules` על אותן הקלטות, 2026-11-29):
+  - **הרוחב אמיתי:** בכל חלון החציון קרוב לממוצע. אין שורות עם כמות אפס ואין שורות שלא לפי סדר הזמן. השורות שתורמות הכי הרבה לממוצע הן הצעות `R` רגילות של 40 מניות ומעלה, כל אחת עד 2.4% מהממוצע. יוצאת דופן אחת היא BRK.B, שבו הצעות שקטות מחזיקות 7–23 שניות. לכן לא מסננים שורות.
+  - **סנטים או bps:** ‏AAPL עלה מ-104$ ל-351$, ולכן בסנטים נראה שה-spread גדל. ב-bps ‏AAPL באמצע היום הוא 1.05 ב-2016 מול 1.52 ב-2026, כלומר באותו סדר גודל. הטבלה תשמור bps.
+  - **מה שצוטט מול מה ששולם:** הטבלה משווה בין החציון של ה-spread המצוטט (משוקלל בזמן) לבין החציון של `2|p - mid|` בעסקאות שקובעות מחיר, בסנטים:
+
+    | סימול | ‏open | ‏mid | ‏close | עסקאות ב-bid או ב-ask |
+    |---|---|---|---|---|
+    | ‏SPY | ‏5 / 3 | ‏3 / 2 | ‏1 / 1 | ‏64%–70% |
+    | ‏AAPL | ‏13 / 5 | ‏5 / 2 | ‏2 / 1 | ‏42%–60% |
+    | ‏BRK.B | ‏105 / 32 | ‏19 / 11 | ‏12 / 5 | ‏23%–30% |
+
+    רוב העסקאות של AAPL ו-BRK.B מתבצעות בין ה-bid וה-ask, ולכן מה ששולם קטן ממה שצוטט. זה חציון לפי עסקה, מעסקאות מעורבות, מחלונות של שלוש דקות ביום אחד. לכן זה עוד לא קובע מה A4b יחייב.
+  - **החלונית:** מציגה את ה-spread המצוטט, משוקלל בזמן, כמו שהמשתמש בחר.
+  - **פתוח ל-A4b:** הטבלה לפי שעה ביום יכולה לשמור גם את מה ששולם.
+  - **בדיקה לפני הטבלה:** ב-BRK.B השורות הרחבות ביותר (184–262 c) הן בין 09:30:08 ל-09:30:41, וב-tape A יש שלוש שורות `O`. צריך לבדוק מתי נרשמת עסקת הפתיחה: אם ההצעות הרחבות קודמות לה, הנקודה של 9:30 מתארת הצעות של לפני הפתיחה ולא את מה שמשלם מילוי ראשון.
+
+### 2026-11-29 — ‏Review 3: תיקוני V1a-1 עד V1a-5 (‏ADR 0053)
+- **החלטות המשתמש** (שאלות לפני מימוש, כולן ההמלצה):
+  - **‏V1a-1:** היסטוריה מלאה בכל מקום, עם תקרה.
+  - **‏V1a-3:** החוב של ruin נשמר.
+  - **‏V1a-4:** סופרים רק יציאות אמיתיות.
+  - **‏V1a-5:** ‏cache ו-fit אינקרמנטלי, עם סבולת שכתובה ב-ADR.
+  - **‏V1a-2:** לא הייתה בו החלטה פתוחה, ומומש לפי ההמלצה.
+- **‏V1a-1:** ‏`HISTORY_LIMIT` עלה מ-20,000 ל-250,000 ברים לכל אינטרוול, בכל המסלולים. ‏Day על 5m מ-2016 רץ עכשיו על כל התקופה. החיתוך `LONG`/`WARM` של ה-leaderboard פועל סוף סוף.
+  - **הבדיקה:** לפני התיקון נטענו 20,000 ברים, אחריו 31,200.
+  - **המחיר:** ‏leaderboard של Day על 10 סימבולים, 8 שנים ו-20 נקודות לוקח 140 s ו-519 MB (במקום 13 s).
+- **‏V1a-2:** העותקים של בדיקת המזל מערבבים רק את הימים שנסחרו (`shuffled(..., first)`). ה-warm-up נשאר במקומו.
+  - **הבדיקה:** "תמיד long" על drift בשליש האחרון. הפיזור של העותקים היה 0.88 לפני התיקון, ופחות מ-0.05 אחריו.
+- **‏V1a-3:** פונקציית החזרים אחת, `metrics.bar_returns`, ל-metrics, ל-PSR, ל-DSR ול-bootstraps.
+  - **תיקון לממצא:** הסדרות היו שונות רק כשההון יורד בדיוק ל-0 (לפני התיקון: בלי volatility).
+- **‏V1a-4:** ‏`holdout.decided` סופר רק עסקאות שהכללים סגרו, בלי `end`.
+  - **איפה:** במינימום של ה-leaderboard (30), באזהרה של ה-walk-forward (שם עסקה פתוחה בבר האחרון נספרת), וב-`trades` החדש של כל סימבול.
+  - **הבדיקה:** 12 לפני התיקון, 6 אחריו.
+- **‏V1a-5:** ‏`har_volatility` מחושב מסכומים מצטברים של $X^\top X$ ו-$X^\top y$ על עמודות ממורכזות. אם ה-cond של $X^\top X$ הוא 1e4 ומעלה, הוא נופל ל-lstsq על השורות.
+  - **הדיוק:** עד ‎1.1e-13 מול הלולאה הישנה, שנשמרה כ-golden model, ב-rtol 1e-12.
+  - **המהירות:** פי 15 על 20k ברים; 3.5 s על 157k.
+  - **ה-leaderboard:** מריץ סימבולים בחוץ ונקודות בפנים, ולכן התחזית נבנית פעם אחת לכל סימבול וחלון. לפני התיקון: 108 חישובים ל-54 frames.
+  - **ה-watchlist:** קורא את `market.vol`.
+- **שרשרת הניקוי:**
+  - **‏ponytail:** הסיר כפילות של `SymbolInfo` ובדיקה מיותרת.
+  - **‏code-review ‏high**, ‏5 ממצאים:
+    - **תוקן:** ‏cache של 32 היה מחזיק 32 frames של 250k ברים בזיכרון, ולכן במקומו הלולאה הפוכה וה-cache נשאר 8.
+    - **תוקן:** ה-fallback לפי ה-cond, כדי שה-1e-12 יחזיק.
+    - **תוקן:** ‏`trades` לכל סימבול, כדי שטבלת הפירוט תסתכם לשורה.
+    - **לא שונה:** ה-JSON של backtest על 5m גדל פי 8, וזה המחיר של ההחלטה על היסטוריה מלאה. ה-commit המאוחד לא נכתב מחדש.
+  - **‏simplify:** לא רץ, כי אין כפילות או מורכבות ששווה להסיר.
+- **מיזוג:** ‏`origin/main` (‏A2b שלב 1 מה-session המקביל) מוזג בלי קונפליקטים.
+- **הבא:** דמו ואישור; אחר כך V1a-6 עד V1a-15 (‏V1a-6, ‏V1a-8 ו-V1a-15 מחכים להחלטה).

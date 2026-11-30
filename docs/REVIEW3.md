@@ -25,13 +25,13 @@
 ### Findings
 | Id | Sev | Round | Where | Finding | Status |
 |---|---|---|---|---|---|
-| V0-1 | medium | V4 | `app/main.py` (lifespan) | The app's lifespan never calls `close_stores`: 6,282 sqlite `ResourceWarning`s in one test run (connections left to the garbage collector). Only `openapi_export` and `test_synthetic` close them. | open |
+| V0-1 | medium | V4 | `app/main.py` (lifespan) | The app's lifespan never calls `close_stores`: 6,282 sqlite `ResourceWarning`s in one test run (connections left to the garbage collector). Only `openapi_export` and `test_synthetic` close them. | fixed in `97a4959` (V4) |
 | V0-2 | low | V2 | `app/analysis/forecast.py`, `app/indicators/hv.py` | `RuntimeWarning`s (divide / invalid value) in the tests: either expected and silenced locally, or a bug. | open |
 | V0-3 | low | V5a | `frontend/src` | One 1.5 MB chunk over Vite's 500 kB warning: the Planner, the learn pages (KaTeX) and the Phase 4 screens could load on demand. A local app, so first-load time is the only cost. | open |
 | V0-4 | low | V7 | `frontend/vite.config.ts` | jsdom is created 134 times, 37 % of the Vitest time (69 s of tracked time); `pool: 'vmThreads'` keeps per-file isolation and creates it once a worker. | open |
 | V0-5 | low | V5a | `frontend/src` (knip) | Unused exports (hooks and `parse*` helpers) and many exported types used only in their own file; one false positive (an unused file that is an entry). | open |
 | V0-6 | low | V7 | coverage | Backend: `app/data/scoreboard.py` 46 %, `app/analysis/risk.py` 90 %, `app/data/quality.py` and `collect.py` 91 %, the leaderboard (api and core) 92 %, `app/api/evaluate.py` 94 %. Frontend: `drawings/render.ts` 1 %, `components/AnimatedBackdrop.tsx` 3 %, `chart/forecastLayer.ts` 14 % (canvas code, covered by e2e only), `useWatchlistEditor.ts` 44 %, `DrawingSettingsPanel.tsx` 54 %, `StrategyPanel.tsx` 69 %, `ChartEngine.ts` 73 %. | open |
-| V0-7 | info | — | `HANDOFF.md` | 2,906 lines, read at the start of every session. Shortening it and moving the old logs to `docs/history/` waits for the user (open decision 4). | decision |
+| V0-7 | info | — | `HANDOFF.md` | 2,906 lines, read at the start of every session. Shortening it and moving the old logs to `docs/history/` waits for the user (open decision 4). | fixed in V4 (the user chose: shorten now): the logs before the last three sessions moved, as they were, to `docs/history/handoff-log.md` |
 
 ## V1a — the backtest core (2026-11-29)
 
@@ -75,3 +75,43 @@ strategies) and their ADRs (0036–0051). Each finding below was reproduced with
   time stops, reversals, same-bar trades); risk parity takes σ at the close before.
 - **Practice:** orders fill at the next open, the stop on that bar; a later order on the same bar wins.
 - **Storage:** `DocumentStore` revisions and the trials' retry loop.
+
+## V4 — the API, the storage and security (2026-11-29)
+
+Read: `app/main.py`, `app/api` (every router), `app/storage`, `app/config.py`, the scripts that start the servers,
+and the Alpaca and Claude clients. Fuzzed offline: every route of the OpenAPI schema with malformed values, then the
+386 valid requests the API tests make, mutated field by field (sockets blocked, no keys). Measured the memory with
+tracemalloc. The user's choices (2026-11-29): cap the memory only, at 2 GB; document the trials' cost and keep them;
+refuse removing a family while a run uses it. ADR 0056.
+
+### Findings
+| Id | Sev | Where | Finding | Fix | Status |
+|---|---|---|---|---|---|
+| V4-1 | high | `app/main.py` | The backend checked no `Host`: a page whose DNS name is pointed at 127.0.0.1 (DNS rebinding) could save a Python file through `/api/strategies/python` (`confirmed: true`) and run it through `/api/strategies/signals` (verified with a marker file). Two POSTs without a body (`/leaderboard/{profile}/stop`, `/spread/profile`) needed no CORS preflight (CSRF). | A Host allowlist (`CHARTLAB_ALLOWED_HOSTS`: `localhost`, `127.0.0.1`, `::1`) and an `Origin` check on unsafe methods. | fixed in `97a4959`, `df07cfa`; tests in `test_local_only.py` (`test_a_rebound_page_cannot_save_a_python_strategy`: the file was written before) |
+| V4-2 | high | `app/api/withdraw_study.py` (`_simulate`) | A withdraw simulation at the form's maximum (runs × months × assets; a symbol may repeat) took about 19 GB. | Refused over 2 GB, estimated before any world is drawn (400 B a world-month + 50 B an asset). | fixed in `6bbdfa2`; test `test_worlds_beyond_the_memory_limit_are_refused_before_any_is_drawn` |
+| V4-3 | medium | `app/api/planner.py`, `home.py` | A negative `seed` (fill, inflation, home value) was a 500. | `seed ≥ 0`. | fixed in `8829a75`; tests `test_fields_beyond_their_range_are_validation_errors`, `test_a_negative_seed_is_a_validation_error` |
+| V4-4 | medium | `app/api/planner.py`, `spread.py`, `models/synthetic.py` | A year past the calendar (a recurring deposit's start, the spread's `start`/`end`, a synthetic `first_date` of 9999) was a 500. (`MarketRequest.end` of 9999 was already a 422.) | `LAST_DAY` = 2200-12-31 on the dates that build a calendar. | fixed in `8829a75`; tests `test_fields_beyond_their_range_are_validation_errors`, `test_a_time_past_the_calendar_is_a_validation_error`, the synthetic `first_date` case |
+| V4-5 | medium | `app/data/synthetic_returns.py` (`targets`) | A strongly negative `memory` with a high `vol_pct` gave complex numbers: the preview was a 500 and a PUT saved a symbol that could not be drawn. | Refused when the memory's variance factor is ≤ 0; a stored definition a newer rule refuses is skipped (logged) at start. | fixed in `8829a75`; tests `test_memory_too_negative_for_its_sigma_is_a_422`, `test_a_definition_a_newer_rule_refuses_is_skipped_at_start` |
+| V4-6 | medium | every JSON body; `analysis/trade_plan.py`; `api/evaluate.py` (`_axes`); `indicators/registry.py` | `Infinity`, `NaN` or `1e308` in a body ran to an `IndexError` in `explain.lead`, `null` in fields that are not nullable, and 500s (e.g. 38 on `/planner/run`); `brownian_reference` overflowed under a strong drift down; a sweep's step too small for a float overflowed; a 400-digit integer parameter overflowed `float()` and escaped Claude's repair round. | Every number in a JSON body within ±1e15 and finite (a 422); the trade plan's levels within 1e15; the reference's ratio over $e^b$; the step's count checked as a float; an integer past the float reads as not finite. | fixed in `97a4959`, `2df9cac`, `032a65c`; tests `test_a_number_beyond_any_range_is_a_validation_error`, `test_large_numbers_the_screens_send_still_pass`, `test_brownian_reference_under_a_drift_too_strong_for_exp`, `test_extreme_levels`, the sweep and registry cases |
+| V4-7 | medium | `app/api/evaluate.py` and the planner | Heavy requests: a sweep on 5m bars took about 7 GB; at their maximums a planner simulation takes about 12 minutes, an anchored walk-forward on 5m bars about an hour, a research about 3,800 runs, a cold `indicators` 13.7 s. | The sweep refused over 2 GB (70 B a point × bar). Time is not capped (the user's choice). | fixed in `6bbdfa2` (memory); the times kept; test `test_a_sweep_beyond_the_memory_limit_is_refused` |
+| V4-8 | medium | `app/api/planner.py` (`_known_zone`) | A time zone the zone database cannot read (a name too long for a file) raised `OSError`: a 500, also through `plan.timezone`. | Any zone-database error is a 422. | fixed in `8829a75`; test `test_fields_beyond_their_range_are_validation_errors` (the long name) |
+| V4-9 | low | `app/api/spread.py` | No upper bound on the spread's `start`/`end`. | Within `LAST_TIME`. | fixed in `8829a75` (with V4-4) |
+| V4-10 | low | `app/api/synthetic.py` (`clean_up`) | Deleting a synthetic symbol was not atomic across the watchlists: one saved meanwhile kept the symbol (its write lost to a 409 the delete ignored). | Read it again and clean it. | fixed in `57f56bf`; test `test_a_watchlist_saved_while_deleting_still_loses_the_symbol` |
+| V4-11 | low | `app/storage/synthetic.py` (`all`) | `SyntheticSymbols.all()` read without the lock: a delete between sorting the keys and reading one was a `KeyError` (500). | Under the lock. | fixed in `d972647`; test `test_listing_waits_for_a_write_in_progress` |
+| V4-12 | low | `app/api/leaderboard.py` (`start_run`, `remove_family`) | The busy check and the writes after it were separate steps: two Runs at once both overwrote their documents and one then got a 409 (a finished leaderboard lost); removing a family while a run started made the job's next save a 409 (the run failed). | `Jobs.idle()`: the check and the writes under the jobs' lock; removing a family while a run is alive is a 409 "A leaderboard run is using this family; stop it first" (the user's choice). | fixed in `ef2fa66`; tests `test_a_run_refused_as_busy_leaves_the_last_run_as_it_was`, `test_a_family_is_not_removed_while_a_run_may_use_it` |
+| V4-13 | low | `app/assistant/translate.py` | A user turn in `history` carried 200,000 characters, past the text's 4,000. | At most 5,000 (the text and its context). | fixed in `0c174a5`; test `test_a_user_turn_in_the_history_keeps_the_texts_limit` |
+| V4-14 | low | `app/assistant/translate.py` | Claude's strategy name was not checked against the prompt's promise (no `/`, 60 characters): saving it under that name failed. | Made saveable as an idea's name is (`/` → `-`, 60 characters), without a second paid call. | fixed in `3c654c2`; `test_a_correction_continues_the_conversation` (the name) |
+| V4-15 | low | `app/storage/documents.py`, `drawings.py` | Eleven connections to `app.db` (one a store, a leaderboard thread writing) with the rollback journal and a 5 s busy timeout: "database is locked" under load. | WAL and 30 s, as the bar cache. | fixed in `9462974`; test `test_every_connection_to_app_db_shares_it_safely` |
+| V4-16 | low | `app/api/scenarios.py` | A scenario nested 255 levels deep was saved, then neither the answer nor a GET could serialize it (500). A body nested past the parser became a 500 through V4-6's middleware (FastAPI's 400 before). | At most 64 levels, checked level by level; the middleware leaves a `RecursionError` to the route. | fixed in `88da737`; tests `test_a_state_nested_too_deep_to_read_back_is_refused`, `test_a_body_nested_past_the_parsers_limit_is_a_bad_request` |
+| V4-17 | info | `app/api/trials.py` | One document per structure and symbol keeps every trial, so each write rereads and rewrites it: 2.5 ms at 1,000 trials, 21.5 ms at 10,000, 281 ms at 100,000 (22 MB). About 20 leaderboard runs on one profile reach 100,000 in its `leaderboard:<profile>` structure. | Kept (the user's choice). | won't fix: measured and documented (ADR 0056) |
+
+### Checked and clean
+- **Paths:** no route joins a request value to a file path. The names in URLs are sqlite keys (the saved documents'
+  are a `DocumentName`: no `/`, no control characters, not only dots), and a Python module must match `MODULE`.
+- **CORS:** one origin (`CHARTLAB_CORS_ORIGINS`), no credentials.
+- **Keys:** the Alpaca and Anthropic keys are never logged, recorded or sent to the frontend; errors from Claude
+  carry no key (`test_api_errors_are_problems_without_the_key`, `test_the_key_is_never_logged`).
+- **Responses:** no `NaN` or `Infinity` reaches JSON (every route's model or its own guard).
+- **What Claude receives:** ideas and families send no symbol, date or result, as their prompts promise.
+- **Revisions:** `DocumentStore`'s optimistic revisions, and every retry loop rereads before it writes.
+- **CSRF with a JSON body:** the browser preflights it, and CORS refuses another origin.

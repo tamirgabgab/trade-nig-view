@@ -15,7 +15,8 @@
   (e.g. "נוסיף את ה-EMA ל-registry"). Math as LaTeX/plain notation, not translated.
 - Code blocks and command output stay in English. Never translate code.
 - **Everything committed to the repo is English** (code, comments, docstrings, UI text, commit messages, README, docs,
-  this file). **Exception: `HANDOFF.md` is written in Hebrew** (technical terms, paths, commands in English).
+  this file). **Exception: `HANDOFF.md` is written in Hebrew** (technical terms, paths, commands in English), and so is
+  `docs/history/handoff-log.md` (its older logs, moved there as they were on 2026-11-30).
 - The app UI is English only.
 
 ## 2. Project

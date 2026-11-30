@@ -101,7 +101,8 @@ cp .env.example .env
 ```
 
 Then open http://localhost:5173 (app) and http://127.0.0.1:8000/api/docs (API docs). `OFFLINE=1` in `.env` serves
-committed fixtures only. End-to-end tests: `cd frontend; npx playwright install chromium; npm run e2e -- --trace off`.
+committed fixtures only. The backend answers this machine only: another host name, or a change sent from another
+site's page, is refused (`CHARTLAB_ALLOWED_HOSTS`, [ADR 0056](docs/adr/0056-review3-v4-fixes.md)). End-to-end tests: `cd frontend; npx playwright install chromium; npm run e2e -- --trace off`.
 
 On the chart: type any letter to search symbols, `/` to add an indicator, `?` for every shortcut. Indicator
 verification writes a scoreboard to `backend/.reports/indicator_scoreboard.csv`
