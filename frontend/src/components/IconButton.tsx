@@ -16,8 +16,11 @@ export interface IconButtonProps extends Omit<
   ButtonHTMLAttributes<HTMLButtonElement>,
   'aria-label' | 'aria-pressed' | 'children'
 > {
-  /** Accessible name; also the tooltip text. Required: every icon button needs one. */
+  /** Accessible name; also the tooltip text unless `tooltip` is given. Required. */
   label: string;
+  /** A longer tooltip than the name, for a button whose name is its visible word (WCAG 2.5.3:
+   *  "Indicators" is named so, its tooltip says "Add indicator"; V6-11). */
+  tooltip?: string;
   icon?: ReactNode;
   /** Visible text next to the icon (e.g. "Indicators"). */
   text?: string;
@@ -36,6 +39,7 @@ export interface IconButtonProps extends Omit<
  */
 export function IconButton({
   label,
+  tooltip = label,
   icon,
   text,
   shortcut,
@@ -65,7 +69,7 @@ export function IconButton({
       {text && <span className={styles.label}>{text}</span>}
       {/* Hidden from the a11y tree: the button's name is `label`, the shortcut is aria-keyshortcuts. */}
       <span className={styles.tooltip} aria-hidden="true" data-testid="tooltip">
-        {label}
+        {tooltip}
         {shortcut && <kbd className={styles.kbd}>{shortcut}</kbd>}
         {comingIn && <span className={styles.soon}>coming in {comingIn}</span>}
       </span>

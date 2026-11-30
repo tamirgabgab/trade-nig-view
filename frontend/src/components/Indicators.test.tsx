@@ -265,14 +265,14 @@ describe('indicators on the chart', () => {
   it('opens from the toolbar, filters, and says when nothing matches', async () => {
     const user = userEvent.setup();
     renderWithQuery(<App />);
-    await user.click(screen.getByRole('button', { name: 'Add indicator' }));
+    await user.click(screen.getByRole('button', { name: 'Indicators' }));
     const dialog = screen.getByRole('dialog', { name: 'Indicators' });
     expect(await within(dialog).findAllByRole('option')).toHaveLength(4);
     await user.keyboard('zzz');
     expect(within(dialog).getByRole('status')).toHaveTextContent('No indicator matches “zzz”.');
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog', { name: 'Indicators' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Add indicator' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Indicators' })).toHaveFocus();
   });
 
   it('shows a compute error on the legend row', async () => {

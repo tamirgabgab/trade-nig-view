@@ -494,7 +494,7 @@ test('B6: practice by hand in a replay, then the strategy and buy-and-hold besid
   await tab
     .getByRole('combobox', { name: 'Strategy' })
     .selectOption({ label: 'Example: MA 20/50 cross with the weekly trend' });
-  await page.getByRole('button', { name: 'Bar replay' }).click();
+  await page.getByRole('button', { name: 'Replay', exact: true }).click();
   const bar = page.getByRole('toolbar', { name: 'Bar replay' });
   await bar.getByRole('button', { name: 'Start at a random bar' }).click();
   await bar.getByRole('button', { name: 'Practice' }).click();

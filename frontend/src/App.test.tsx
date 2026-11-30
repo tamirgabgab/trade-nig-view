@@ -94,7 +94,7 @@ describe('App shell', () => {
     });
     await screen.findByRole('region', { name: 'Planner' });
     for (const el of hidden) expect(el?.closest('[inert]')).not.toBeNull();
-    expect(screen.getByRole('button', { name: 'Back to the chart' }).closest('[inert]')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Planner' }).closest('[inert]')).toBeNull();
     act(() => {
       useUiStore.getState().setView('chart');
     });
@@ -260,7 +260,7 @@ describe('App shell', () => {
 
     // A drawing tool stays active: the click that picks the start must not draw.
     useDrawingStore.getState().setTool('horizontal_line', 'lines');
-    await user.click(screen.getByRole('button', { name: 'Bar replay' }));
+    await user.click(screen.getByRole('button', { name: 'Replay' }));
     expect(screen.getByRole('toolbar', { name: 'Bar replay' })).toHaveTextContent('Click a bar');
     // The pointer on the first bar marks it; a click starts the replay there.
     act(() => {

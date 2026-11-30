@@ -13,6 +13,15 @@ describe('IconButton', () => {
     expect(button).toHaveAttribute('aria-keyshortcuts', 'Alt+T');
   });
 
+  it('is named by its visible word, the tooltip keeping the longer label (V6-11)', () => {
+    render(
+      <IconButton label="Indicators" tooltip="Add indicator" text="Indicators" icon={<span />} />,
+    );
+    const button = screen.getByRole('button', { name: 'Indicators' });
+    expect(screen.getByTestId('tooltip')).toHaveTextContent('Add indicator');
+    expect(button).toHaveTextContent(/^Indicators/);
+  });
+
   it('calls onClick when enabled', async () => {
     const onClick = vi.fn();
     render(<IconButton label="Save" onClick={onClick} />);
