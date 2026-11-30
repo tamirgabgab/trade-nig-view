@@ -1,7 +1,7 @@
 # Phase A — Market data from Alpaca (plan)
 
 - Status: **in progress.** A0 (ADR 0040) and A1 (ADR 0042) done 2026-11-28; A2a (ADR 0052) and A4a (ADR 0045) done
-  2026-11-29; A2b (ADR 0055) done and approved 2026-11-30. A3 in progress; A4b after it.
+  2026-11-29; A2b (ADR 0055) done and approved 2026-11-30; A3 (ADR 0059) done 2026-11-30. Next: A4b.
 - Rounds: A0 (gate) → A1 → A2 → A3 → A4. Sizes: A0 S, A1 M, A2 L, A3 L, A4 M.
 
 ## Goal
@@ -257,6 +257,13 @@ the forming bar's price; charts to the second stay 15 minutes behind, all SIP; t
 scope: IEX's quotes are one venue's, not the NBBO. **Stage 1 (the gate):** `scripts/alpaca_stream_probe.py` on the
 user's machine checks the websocket library under Smart App Control, the frames of a session, the 30-symbol cap, a
 second connection, `delayed_sip` on Basic, the multi-symbol snapshot and IEX bars ending now, and records them.
+
+**Done (2026-11-30, ADR 0059).** The probe passed on every line: the library loads, the cap is 30 (the 31st answers
+405), a second connection to `iex` answers 406 and the first lives on, `delayed_sip` streams on Basic exactly 900 s
+late (not used: the catch-up by REST already replaces the provisional minutes), and one snapshot call serves the
+whole watchlist. The user's clock runs 4.5 s ahead, so a trade is placed by its own time. Built: the feed
+(`app/data/live.py`), `GET /api/live` (server-sent events), the live minutes laid over Yahoo's tail in `/api/bars`,
+the chart engine's last-bar update, the watchlist's live price and a Live badge.
 
 ### A4 — Corporate actions, data quality and Phase 4 (M)
 **Split 2026-11-28.** A4a (done, ADR 0045): the data-quality tab and the extended hours, which need no new check of
