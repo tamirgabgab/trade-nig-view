@@ -32,7 +32,7 @@
 | PK | Synthetic symbols (a dwelling-price symbol, a parametric one, a shuffled copy of a real one) and the open completions of Phases H and J, rounds K0–K4 (below); after PJ, before P4 | L | K0 ✅, K1 ✅, K2 ✅ (2026-11-27), K3 ✅, K4 ✅ (2026-11-28, approved; ADR 0031 to 0035): Phase K closed; open for the user: the run on real data, regulation 5 |
 | PA | Market data from Alpaca (data only): years of minute bars, bars to the second from trades, quotes and spreads, live prices; rounds A0–A4 ([ALPACA_PLAN.md](ALPACA_PLAN.md)); recommended before P4 | XL | planned (2026-11-28); A0 is a gate: the probe decides the feed, the user approves the §10 amendment |
 | P4 | Strategies and backtesting by trader profile (Day, Swing, Position, Long-term), rounds B0–B7 ([PHASE4_PLAN.md](PHASE4_PLAN.md)) | XL | B0 ✅, B1 ✅ (2026-11-28, ADR 0036, 0037); C0 ✅ (ADR 0038); C1 ✅ (ADR 0039); C2 ✅ (ADR 0041); C3 ✅ (ADR 0043); B2 ✅ (ADR 0044); B3 ✅ (ADR 0046); B4 ✅ (ADR 0047); B5 ✅ (ADR 0048); B6 ✅ (ADR 0049); B7a ✅ (ADR 0050); B7b ✅ (ADR 0051): Phase 4 complete |
-| R3V | Review 3: a broad review of the whole app that finds problems and fixes them, rounds V0–V8 ([REVIEW3_PLAN.md](REVIEW3_PLAN.md)); before P5 | XL | in progress: V0 and V1a reviewed (2026-11-29, [REVIEW3.md](REVIEW3.md)); V1a-1 to V1a-5 fixed (ADR 0053), V1a-6 to V1a-15 next |
+| R3V | Review 3: a broad review of the whole app that finds problems and fixes them, rounds V0–V8 ([REVIEW3_PLAN.md](REVIEW3_PLAN.md)); before P5 | XL | in progress: V0 and V1a reviewed (2026-11-29, [REVIEW3.md](REVIEW3.md)); V1a's 15 findings closed (ADRs 0053, 0054) |
 
 ---
 
@@ -585,9 +585,11 @@ model and effort of each round, and what each round checks are in [REVIEW3_PLAN.
 - [ ] V0 — baseline and map: coverage, dependencies, dead code, slow and flaky tests, run times, `HANDOFF.md`
   shortened, the findings register `docs/REVIEW3.md` (measured and registered 2026-11-29; the fixes and
   `HANDOFF.md` wait for the user's decisions)
-- [ ] V1a — the backtest core (reviewed 2026-11-29: 15 findings in `docs/REVIEW3.md`; V1a-1 to V1a-5 fixed
-  2026-11-29, ADR 0053: the whole history, the luck window, a ruin's returns, the trades counted, a faster
-  forecast; V1a-6 to V1a-15 in the next session)
+- [x] V1a — the backtest core (reviewed 2026-11-29: 15 findings in `docs/REVIEW3.md`, all closed 2026-11-29:
+  V1a-1 to V1a-5 in ADR 0053, the whole history, the luck window, a ruin's returns, the trades counted, a faster
+  forecast; V1a-6 to V1a-15 in ADR 0054, the opening range's last bar, windows at midnight, the CAGR's last bar, a
+  week's year, a cursor refused, the costs' text, no idea without a metric, a golden PBO; V1a-13 and V1a-15 kept and
+  documented)
 - [ ] V4 — API, storage and security
 - [ ] V1b — the Planner core
 - [ ] V2 — indicators and analysis

@@ -100,6 +100,12 @@ export function SweepResults({ query }: { query: SweepQuery }) {
           {r.idea === null ? '' : ` Saved as the idea “${r.idea.idea.name}” in the Research area.`}
         </p>
       )}
+      {r.best === null && r.cells.some((c) => c.metrics !== null) && (
+        <p className={f.note} role="status">
+          No point has a {label} (no trades, or a flat run): there is no best point, and none was
+          saved as an idea.
+        </p>
+      )}
       <p className={f.note}>
         {r.cells.length} points on {r.symbol}, {r.first} to {r.last} ({r.bars} {r.interval} bars),
         all on the same bars: a sweep shows how fragile the numbers are, not how they would have

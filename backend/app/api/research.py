@@ -18,10 +18,10 @@ from typing import TYPE_CHECKING, Annotated, Any, cast
 
 import numpy as np
 from fastapi import APIRouter, Depends, Query, Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from app.api import trials as tr
-from app.api.backtest import BacktestRequest, engine_settings, run_on
+from app.api.backtest import WholeHistoryRequest, engine_settings, run_on
 from app.api.deps import (
     get_bar_service,
     get_claude,
@@ -33,6 +33,7 @@ from app.api.strategies import (
     HISTORY_LIMIT,
     Evaluated,
     evaluate,
+    row_days,
     signals_of,
 )
 from app.assistant.claude import ERRORS, ClaudeChoice, Tally, Turn, Usage, call, text_of
@@ -40,7 +41,7 @@ from app.backtest import research as rs
 from app.backtest.engine import Settings
 from app.backtest.python_loader import PythonStrategies
 from app.backtest.runs import DEFAULT_COST_PCT, Traded, fills_of, hold, start_of, trade
-from app.backtest.signals import IndicatorSource, bar_days
+from app.backtest.signals import IndicatorSource
 from app.backtest.sizing import har_volatility
 from app.backtest.strategy import Strategy
 from app.data.bar_service import BarService
@@ -62,7 +63,7 @@ class ResearchNotFoundError(ChartLabError):
     code = "research_not_found"
 
 
-class ResearchRequest(BacktestRequest):
+class ResearchRequest(WholeHistoryRequest):
     symbols: list[Annotated[str, Field(min_length=1, max_length=20)]] = Field(
         default_factory=list[str],
         max_length=200,
@@ -235,7 +236,7 @@ def run_research(
         strategy=main.metrics,
         buy_and_hold=held,
         years=rs.by_year(
-            bar_days(frame, ev.interval)[start:],
+            row_days(ev, body.until, service)[start:],
             main.result.equity,
             held_equity,
             [t.entry_index - start for t in trades],
@@ -314,6 +315,14 @@ class SavedResearch(BaseModel):
     request: ResearchRequest
     result: rs.ResearchResult
     explanation: str | None = None
+
+    @field_validator("request", mode="before")
+    @classmethod
+    def _without_cursor(cls, request: object) -> object:
+        """A research saved with a cursor (ignored before V1a-9, refused now) still opens."""
+        if isinstance(request, dict):
+            return {k: v for k, v in cast("dict[str, Any]", request).items() if k != "cursor"}
+        return request
 
 
 class ResearchSummary(BaseModel):

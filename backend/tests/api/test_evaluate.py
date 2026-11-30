@@ -111,6 +111,32 @@ def test_a_sweep_is_bounded(api: TestClient) -> None:
     assert status(axes=[{"path": LENGTH, "min": 10, "max": 20, "step": 5}]) == 200
 
 
+@pytest.mark.parametrize(
+    "path", ["/api/research/run", "/api/evaluate/sweep", "/api/evaluate/walk-forward",
+             "/api/evaluate/luck"],
+)  # fmt: skip
+def test_a_replay_cursor_is_refused_where_it_would_be_ignored(api: TestClient, path: str) -> None:
+    """V1a-9: these run on the whole history up to ``until``; only /backtest replays."""
+    axes = [{"path": LENGTH, "min": 10, "max": 20, "step": 5}]  # a sweep needs them
+    body = {"symbol": "AAPL", "strategy": SMA_CROSS, "axes": axes, "cursor": "2020-01-02"}
+    r = api.post(path, json=body)
+    assert r.status_code == 422
+    assert "use until" in r.text
+
+
+def test_a_sweep_where_no_point_has_the_metric_saves_no_idea(api: TestClient) -> None:
+    """V1a-12: a rule that never trades has no Sharpe anywhere: no best point, and no idea."""
+    never = copy.deepcopy(SMA_CROSS)
+    never["long"]["entry"][0][0]["right"] = {"value": 1e9}  # the close never crosses it
+    never["short"]["entry"][0][0]["right"] = {"value": 0}
+    body = _post(
+        api, "sweep", strategy=never, axes=[{"path": LENGTH, "min": 10, "max": 20, "step": 5}]
+    )
+    assert all(c["metrics"]["sharpe"] is None for c in body["cells"])
+    assert (body["best"], body["idea"], body["deflated_sharpe"]) == (None, None, None)
+    assert api.get("/api/ideas").json() == []
+
+
 def _day_before(day: str) -> str:
     return str(date.fromisoformat(day) - timedelta(days=1))
 
@@ -202,6 +228,42 @@ def test_walk_forward_windows_by_time() -> None:
     spans = windows(gap, 0, 1, 2, anchored=False)
     assert spans[1][0] == spans[1][1] - 2
     assert all(begin - first >= 2 and end - begin >= 2 for first, begin, end in spans)
+
+
+def test_walk_forward_windows_start_on_a_sessions_first_bar() -> None:
+    """V1a-7: on hourly bars whose sessions open at 18:00 UTC (futures, FX), a split by time falls
+    inside a session; each out-of-sample span starts on the next session's first bar instead."""
+    hour = 3_600
+    times = np.arange(0, int(2 * YEAR_SECONDS), hour, dtype=np.int64)
+    session = (times + 6 * hour) // 86_400
+    raw = windows(times, 0, 0.5, 0.25, anchored=False)
+    assert any(session[b] == session[b - 1] for _, b, _ in raw)  # the raw split: mid-session
+    spans = windows(times, 0, 0.5, 0.25, anchored=False, session=session)
+    assert len(spans) == len(raw)
+    assert all(session[b] != session[b - 1] for _, b, _ in spans)
+    assert all(a[2] == b[1] for a, b in itertools.pairwise(spans))
+
+
+def test_the_bootstraps_compound_over_the_years_the_cagr_reads(
+    api: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """V1a-8: a bootstrap path equal to the run compounds to the run's CAGR over the years both
+    bootstraps are given (one bar's length more than the first to the last bar)."""
+    given: list[float] = []
+    for name in ("bootstrap_bars", "bootstrap_trades"):
+        real = getattr(stats, name)
+
+        def spy(*args: Any, real: Any = real) -> Any:
+            given.append(args[1])
+            return real(*args)
+
+        monkeypatch.setattr(stats, name, spy)
+    _post(api, "luck")
+    run = _backtest(api, SMA_CROSS)
+    growth = run["equity"][-1] / 100_000
+    assert len(given) == 2
+    assert given[0] == given[1]
+    assert (1 + run["strategy"]["cagr"]) ** given[0] == pytest.approx(growth, rel=1e-9)
 
 
 def _m(**kw: Any) -> Metrics:

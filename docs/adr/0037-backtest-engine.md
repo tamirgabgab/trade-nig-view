@@ -45,7 +45,7 @@ equity in each trade, compounding; a simple cost per fill from now on; a minimal
   annual return are returned.
 - **End of the data:** a position still open is closed at the last close, with its cost, and flagged.
 - **Metrics** (`app/backtest/metrics.py`, net): net profit, total return, CAGR over calendar years (the net annual
-  return), volatility, Sharpe and Sortino (risk-free 0) with the bars a year of the data, max drawdown and its
+  return; over the N bars its returns span since ADR 0054), volatility, Sharpe and Sortino (risk-free 0) with the bars a year of the data, max drawdown and its
   longest run under water, Calmar, win rate, profit factor, expectancy, average R (trades with a stop), exposure.
   A deviation under 1e-12 is rounding, not risk: no Sharpe for a constant return. An annual return beyond a float's
   range (a big gain over a short span) is null, not an error.

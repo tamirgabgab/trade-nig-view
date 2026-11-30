@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import bisect
 from datetime import UTC, date, datetime
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -65,6 +66,25 @@ def test_the_trades_by_side_and_the_months(api: TestClient) -> None:
     assert growth == pytest.approx(body["equity"][-1] / 100_000)
     held = np.prod([1 + m["buy_and_hold"] for m in months])
     assert held == pytest.approx(body["buy_and_hold_equity"][-1] / 100_000)
+
+
+def test_a_weekly_runs_months_count_each_week_where_it_closes(api: TestClient) -> None:
+    """V1a-11: a week is stamped with its first trading day; a month row counts its last."""
+    body = _run(api, SMA_CROSS | {"profile": "long_term"}, interval="1W").json()
+    daily = api.get("/api/bars", params={"symbol": "AAPL", "interval": "1D", "limit": 50000})
+    days = [b["time"] for b in daily.json()["bars"]]
+    weeks = body["time"]
+    ends = [days[bisect.bisect_left(days, w) - 1] for w in weeks[1:]] + [days[-1]]
+    keys = [(int(d[:4]), int(d[5:7])) for d in ends]
+    assert keys != [(int(w[:4]), int(w[5:7])) for w in weeks]  # some week closes a month later
+    want: list[float] = []
+    before = 100_000.0
+    for key in dict.fromkeys(keys):
+        last = body["equity"][max(i for i, k in enumerate(keys) if k == key)]
+        want.append(last / before - 1)
+        before = last
+    assert [(m["year"], m["month"]) for m in body["months"]] == list(dict.fromkeys(keys))
+    assert [m["strategy"] for m in body["months"]] == pytest.approx(want)
 
 
 def test_sizing_and_every_cost_reach_the_engine(api: TestClient) -> None:

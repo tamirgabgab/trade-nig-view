@@ -5,7 +5,9 @@ capital, so the first bar's fills and move count), bar returns :math:`r_t = E_t 
 :math:`B` bars a year (from the data) and :math:`Y` years from the first to the last bar:
 
 * total return :math:`E_N / E_0 - 1`; net profit :math:`E_N - E_0`;
-  CAGR :math:`(E_N / E_0)^{1/Y} - 1` (the net annual return);
+  CAGR :math:`(E_N / E_0)^{1/Y_N} - 1` (the net annual return), over the :math:`N` bars the
+  returns span, :math:`Y_N = Y \cdot N / (N - 1)`: :math:`Y` spans only :math:`N - 1` of them
+  (one bar's length added, ADR 0054);
 * volatility :math:`\sigma \sqrt{B}`, :math:`\sigma` the sample deviation of :math:`r_t`;
 * Sharpe :math:`\bar r / \sigma \cdot \sqrt{B}` (risk-free rate 0, the user's choice);
   Sortino :math:`\bar r / \sqrt{\overline{\min(r_t, 0)^2}} \cdot \sqrt{B}`;
@@ -70,6 +72,12 @@ def _longest_run(mask: BoolArray) -> int:
     return best
 
 
+def span_years(years: float, n: int) -> float:
+    """The years :math:`Y_N = Y \\cdot N / (N - 1)` that ``n`` bar returns span: ``years`` (first to
+    last bar) spans only ``n - 1`` of them (ADR 0054). The CAGR and the bootstraps' CAGR read it."""
+    return years * n / (n - 1) if n > 1 else years
+
+
 def bar_returns(equity: FloatArray, capital: float) -> FloatArray:
     """The returns of an equity curve from the capital (B3); after a ruin (an equity at 0 or
     below: flat from there), 0. The metrics, the PSR, the DSR and the bootstraps all read these."""
@@ -96,8 +104,9 @@ def compute(
     root = math.sqrt(bars_per_year) if bars_per_year > 0 else math.nan
     dd = equity / np.maximum.accumulate(curve)[1:] - 1.0
     mdd = float(dd.min())
-    # (E_N / E_0)^(1/Y) - 1 through the log: a short span of a big gain is inf, not an error.
-    cagr = annual(math.log(en / e0) / years, 1.0) if years > 0 and en > 0 else math.nan
+    # (E_N / E_0)^(1/Y_N) - 1 through the log: a short span of a big gain is inf, not an error.
+    span = span_years(years, len(equity))
+    cagr = annual(math.log(en / e0) / span, 1.0) if span > 0 and en > 0 else math.nan
     rets = [t.ret for t in trades]
     wins = sum(t.pnl for t in trades if t.pnl > 0)
     losses = -sum(t.pnl for t in trades if t.pnl < 0)

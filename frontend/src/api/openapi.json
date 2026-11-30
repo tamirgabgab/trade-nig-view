@@ -3899,7 +3899,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/BacktestRequest"
+                "$ref": "#/components/schemas/WholeHistoryRequest"
               }
             }
           },
@@ -14218,7 +14218,7 @@
               }
             ],
             "title": "Break Even Cost Pct",
-            "description": "Per fill, % where the profit is gone; 0: not profitable even without costs; null: still profitable at the highest cost tried"
+            "description": "Per fill, % where the profit is gone; 0: not profitable even without commission (the run's other costs kept); null: still profitable at the highest cost tried"
           },
           "variations": {
             "items": {
@@ -18101,7 +18101,7 @@
               }
             ],
             "title": "Best",
-            "description": "The cell with the best metric; null: none ran"
+            "description": "The cell with the best metric; null: none ran, or none has the metric"
           },
           "neighbors": {
             "anyOf": [
@@ -20965,6 +20965,97 @@
         ],
         "title": "WatchlistUpdate",
         "description": "``PUT`` body: every section, and the revision it was based on (optimistic locking)."
+      },
+      "WholeHistoryRequest": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Symbol"
+          },
+          "strategy": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/RulesStrategy"
+              },
+              {
+                "$ref": "#/components/schemas/PythonStrategy"
+              }
+            ],
+            "title": "Strategy",
+            "discriminator": {
+              "propertyName": "kind",
+              "mapping": {
+                "python": "#/components/schemas/PythonStrategy",
+                "rules": "#/components/schemas/RulesStrategy"
+              }
+            }
+          },
+          "interval": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Interval"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A decision interval of the profile; null = its default"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Until",
+            "description": "Replay cursor (inclusive)"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start",
+            "description": "First bar traded (inclusive)"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/BacktestSettings"
+          },
+          "cursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cursor",
+            "description": "Replay (B6): the last bar shown, as /api/bars gives times: the run as if the data ended there (not counted among the trials)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "strategy"
+        ],
+        "title": "WholeHistoryRequest",
+        "description": "A run on the whole history up to ``until`` (a research, a sweep, a walk-forward, a luck\ncheck): a replay's ``cursor`` is ``/backtest``'s, refused here rather than ignored (V1a-9)."
       },
       "WinMap": {
         "properties": {

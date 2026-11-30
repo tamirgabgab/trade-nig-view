@@ -56,4 +56,5 @@ rewritten after acceptance — supersede with a new ADR instead.
 | [0049](0049-replay-practice-learn.md) | A backtest in replay, practice by hand, and the learn pages on backtesting (B6) | Accepted |
 | [0052](0052-bars-to-the-second.md) | Bars to the second from SIP trades, and the trade rules learned from Alpaca's bars (A2a) | Accepted |
 | [0053](0053-review3-v1a-fixes.md) | Review 3, V1a fixes: the whole history, the luck window, a ruin's returns, the trades counted, a faster forecast | Accepted |
+| [0054](0054-review3-v1a-fixes-part-two.md) | Review 3, V1a fixes (part two): the opening range's last bar, windows at midnight, the CAGR's last bar, a week's year | Accepted |
 | [0055](0055-quotes-and-the-spread.md) | The bid-ask spread from SIP quotes: the spread pane and the spread by time of day (A2b) | Accepted |

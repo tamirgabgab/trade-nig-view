@@ -102,7 +102,7 @@ export function ResearchView({
         {r.break_even_cost_pct === null
           ? 'Still profitable at the highest cost tried.'
           : r.break_even_cost_pct === 0
-            ? 'Not profitable even without costs.'
+            ? 'Not profitable even without commission.'
             : `The profit is gone at about ${formatPrice(r.break_even_cost_pct, 3)}% a fill.`}
       </p>
 

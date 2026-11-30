@@ -3,8 +3,10 @@ CSCV and the bootstrap, and the calibration of the tool itself on random walks."
 
 from __future__ import annotations
 
+import itertools
 import math
 import statistics
+from dataclasses import astuple
 
 import numpy as np
 import pytest
@@ -20,6 +22,7 @@ from app.backtest.evaluation import (
     moments,
     pbo,
     psr,
+    stationary_index,
 )
 from app.backtest.metrics import bar_returns
 from app.backtest.research import structure_key
@@ -70,6 +73,73 @@ def test_cscv_finds_no_overfitting_when_every_configuration_ties() -> None:
     prob, lambdas = pbo(np.column_stack([r, r, r]))  # a number that never changed the trades
     assert prob == 0
     assert set(lambdas) == {0.0}  # every best point at the median: no evidence either way
+
+
+def golden_pbo(returns: np.ndarray, blocks: int = 10) -> tuple[float, list[float]]:
+    """CSCV as a scalar loop: every split of the blocks in two halves, each configuration's
+    Sharpe from its own rows (``pbo`` sums the blocks), ties sharing their ranks."""
+    parts = np.array_split(np.arange(len(returns)), blocks)
+    configs = returns.shape[1]
+
+    def sharpe(rows: list[int], c: int) -> float:
+        x = [float(returns[i, c]) for i in rows]
+        sd = statistics.stdev(x)
+        return statistics.fmean(x) / sd if sd > 0 else 0.0
+
+    lambdas: list[float] = []
+    for inside in itertools.combinations(range(blocks), blocks // 2):
+        rows_in = [int(i) for b in inside for i in parts[b]]
+        rows_out = [int(i) for b in range(blocks) if b not in inside for i in parts[b]]
+        ins = [sharpe(rows_in, c) for c in range(configs)]
+        outs = [sharpe(rows_out, c) for c in range(configs)]
+        mine = outs[ins.index(max(ins))]
+        below, ties = sum(o < mine for o in outs), sum(o == mine for o in outs)
+        omega = (1 + below + 0.5 * (ties - 1)) / (configs + 1)
+        lambdas.append(math.log(omega / (1 - omega)))
+    return sum(x < 0 for x in lambdas) / len(lambdas), lambdas
+
+
+@pytest.mark.parametrize("bars", [1000, 997])  # 997: blocks of unequal length
+def test_cscv_matches_its_golden_model(bars: int) -> None:
+    """V1a-14: every one of the C(10, 5) splits, against a scalar loop; with a configuration that
+    never traded (no deviation) and one that traded as another (ties)."""
+    rng = np.random.default_rng(bars)
+    noise = rng.normal(0, 0.01, (bars, 5)) + rng.normal(0, 0.0005, 5)
+    returns = np.column_stack([noise, noise[:, 2], np.zeros(bars)])
+    prob, lambdas = pbo(returns)
+    want_prob, want = golden_pbo(returns)
+    assert prob == want_prob
+    np.testing.assert_allclose(lambdas, want, rtol=1e-12, atol=0)
+    assert 0 < prob < 1  # neither directed case: the golden model is what checks it
+
+
+def test_the_stationary_bootstrap_draws_blocks_of_the_mean_length_from_anywhere() -> None:
+    """V1a-14: a block goes on one bar at a time (wrapping) and ends with a chance of 1/21, so
+    blocks are 21 bars on average; every bar is as likely at every place (stationary)."""
+    t, block = 500, 21
+    index = stationary_index(np.random.default_rng(0), 400, t, block)
+    begins = index[:, 1:] != (index[:, :-1] + 1) % t  # a new block (1 in 500 hides one: +0.2 %)
+    assert 1 / begins.mean() == pytest.approx(block, rel=0.03)  # 3 standard errors
+    counts = np.bincount(index.ravel(), minlength=t) / (index.size / t)
+    assert counts.min() > 0.75
+    assert counts.max() < 1.25  # about 400 blocks over each bar: a 5 % deviation each
+
+
+def test_the_bootstraps_spread_as_the_sum_of_their_draws() -> None:
+    """V1a-14: a draw's log growth is a sum of draws from the returns, so its median is about the
+    sum of their mean and its 5-95 % spread 2 x 1.645 deviations of that sum."""
+    rng = np.random.default_rng(6)
+    trades, bars = rng.normal(0.002, 0.02, 60), rng.normal(0.0005, 0.01, 2000)
+    for returns, got in (
+        (trades, bootstrap_trades(trades, 2.0)),
+        (bars, bootstrap_bars(bars, 8.0, 21)),
+    ):
+        assert got is not None
+        g = np.log1p(returns)
+        mean, sd = len(g) * g.mean(), math.sqrt(len(g)) * g.std()  # the sample's own deviation
+        p5, p50, p95 = (math.log1p(x) for x in astuple(got.total_return))
+        assert p50 == pytest.approx(mean, abs=0.15 * sd)  # 4 standard errors of a median
+        assert (p95 - p5) / (2 * 1.645) == pytest.approx(sd, rel=0.12)
 
 
 def test_the_bootstraps_are_reproducible_and_bounded() -> None:

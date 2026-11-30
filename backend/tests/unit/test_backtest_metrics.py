@@ -25,10 +25,11 @@ def test_a_single_drawdown() -> None:
     m = compute(equity, [], np.zeros(5, dtype=np.bool_), 1.0, 4.0, capital=100)
     assert m.total_return == pytest.approx(0.3)
     assert m.net_profit == pytest.approx(30)
-    assert m.cagr == pytest.approx(0.3)  # one year
+    # Five bar returns at four a year span 1.25 years; the first to the last bar only 1 (V1a-8).
+    assert m.cagr == pytest.approx(1.3**0.8 - 1)
     assert m.max_drawdown == pytest.approx(90 / 120 - 1)
     assert m.max_drawdown_bars == 2  # 90 and 100 are under the peak of 120
-    assert m.calmar == pytest.approx(0.3 / 0.25)
+    assert m.calmar == pytest.approx((1.3**0.8 - 1) / 0.25)
     curve = np.concatenate(([100.0], equity))  # from the capital: the first bar's return too
     r = curve[1:] / curve[:-1] - 1
     assert m.sharpe == pytest.approx(r.mean() / r.std(ddof=1) * 2)
@@ -69,7 +70,8 @@ def test_an_equity_ruined_at_exactly_zero_has_its_returns() -> None:
 
 def test_a_constant_return_has_no_sharpe_and_two_years_compound() -> None:
     equity = 100 * 1.01 ** np.arange(9, dtype=np.float64)  # 1 % a bar from a capital of 100/1.01
-    m = compute(equity, [], np.ones(9, dtype=np.bool_), 2.25, 4.0, capital=100 / 1.01)
+    # Two years from the first bar to the last (8 steps at 4 a year): 9 returns over 2.25 years.
+    m = compute(equity, [], np.ones(9, dtype=np.bool_), 2.0, 4.0, capital=100 / 1.01)
     assert m.sharpe is None  # no deviation
     assert m.sortino is None  # no losing bar
     assert m.cagr == pytest.approx(1.01**4 - 1)

@@ -5901,7 +5901,7 @@ export interface components {
             costs: components["schemas"]["CostRow"][];
             /**
              * Break Even Cost Pct
-             * @description Per fill, % where the profit is gone; 0: not profitable even without costs; null: still profitable at the highest cost tried
+             * @description Per fill, % where the profit is gone; 0: not profitable even without commission (the run's other costs kept); null: still profitable at the highest cost tried
              */
             break_even_cost_pct: number | null;
             /** Variations */
@@ -7596,7 +7596,7 @@ export interface components {
             cells: components["schemas"]["Cell"][];
             /**
              * Best
-             * @description The cell with the best metric; null: none ran
+             * @description The cell with the best metric; null: none ran, or none has the metric
              */
             best: number | null;
             /**
@@ -8797,6 +8797,35 @@ export interface components {
             revision: number;
             /** Sections */
             sections: components["schemas"]["WatchlistSection"][];
+        };
+        /**
+         * WholeHistoryRequest
+         * @description A run on the whole history up to ``until`` (a research, a sweep, a walk-forward, a luck
+         *     check): a replay's ``cursor`` is ``/backtest``'s, refused here rather than ignored (V1a-9).
+         */
+        WholeHistoryRequest: {
+            /** Symbol */
+            symbol: string;
+            /** Strategy */
+            strategy: components["schemas"]["RulesStrategy"] | components["schemas"]["PythonStrategy"];
+            /** @description A decision interval of the profile; null = its default */
+            interval?: components["schemas"]["Interval"] | null;
+            /**
+             * Until
+             * @description Replay cursor (inclusive)
+             */
+            until?: string | null;
+            /**
+             * Start
+             * @description First bar traded (inclusive)
+             */
+            start?: string | null;
+            settings?: components["schemas"]["BacktestSettings"];
+            /**
+             * Cursor
+             * @description Replay (B6): the last bar shown, as /api/bars gives times: the run as if the data ended there (not counted among the trials)
+             */
+            cursor?: string | number | null;
         };
         /** WinMap */
         WinMap: {
@@ -11866,7 +11895,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["BacktestRequest"];
+                "application/json": components["schemas"]["WholeHistoryRequest"];
             };
         };
         responses: {

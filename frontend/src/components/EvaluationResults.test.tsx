@@ -221,6 +221,28 @@ describe('the Evaluate tabs of the results panel', () => {
     expect(posted).toEqual(['/api/evaluate/sweep']); // not run again
   });
 
+  it('says a sweep has no best point when no point has the metric', async () => {
+    const none = { ...metrics(null), trades: 0 };
+    stubApi({
+      '/api/evaluate/sweep': () =>
+        jsonResponse({
+          ...SWEPT,
+          cells: SWEPT.cells.map((c) => ({ ...c, metrics: c.metrics && none })),
+          best: null,
+          neighbors: null,
+          deflated_sharpe: null,
+          idea: null,
+        }),
+    });
+    useStrategyStore.getState().showSweep(SWEEP);
+    renderWithQuery(<BacktestPanel />);
+    const panel = screen.getByRole('region', { name: 'Results panel' });
+    expect(await within(panel).findByText(/No point has a Sharpe/)).toHaveTextContent(
+      'No point has a Sharpe (no trades, or a flat run): there is no best point, and none was saved as an idea.',
+    );
+    expect(panel).not.toHaveTextContent('Best Sharpe');
+  });
+
   it('says why an evaluation could not run', async () => {
     stubApi({
       '/api/evaluate/walk-forward': () =>

@@ -136,7 +136,8 @@ class ResearchResult(BaseModel):
     years: list[YearRow]
     costs: list[CostRow]
     break_even_cost_pct: float | None = Field(
-        description="Per fill, % where the profit is gone; 0: not profitable even without costs; "
+        description="Per fill, % where the profit is gone; 0: not profitable even without "
+        "commission (the run's other costs kept); "
         "null: still profitable at the highest cost tried"
     )
     variations: list[VariantRow]
@@ -163,6 +164,13 @@ def by_year(
         YearRow(year=y, strategy=s, buy_and_hold=h, trades=int(np.count_nonzero(entered == y)))
         for y, s, h in _by_period(years, equity, hold, capital)
     ]
+
+
+def last_days(days: IntArray, daily: IntArray) -> IntArray:
+    """The last day of each longer bar from its first ``days``: the last of the ``daily`` days it
+    aggregates, the one before the next bar's first. A year or month row counts a week where it
+    closes: the week of Mon 2024-12-30 closes on Fri 2025-01-03, in 2025 (V1a-11)."""
+    return np.append(daily[np.searchsorted(daily, days[1:]) - 1], daily[-1])
 
 
 def by_month(
@@ -471,8 +479,12 @@ def summary(r: ResearchResult, cost_pct: float, others: bool = False) -> str:
     top = r.costs[-1].cost_pct if r.costs else cost_pct
     if r.break_even_cost_pct is None:
         out.append(f"It stayed profitable up to {top:g}% a fill, the highest cost tried.")
-    elif r.break_even_cost_pct == 0:
-        out.append("It was not profitable even without costs.")
+    elif r.break_even_cost_pct == 0:  # the sweep moves only the commission (V1a-10)
+        out.append(
+            "It was not profitable even without commission (the other costs kept)."
+            if others
+            else "It was not profitable even without costs."
+        )
     else:
         out.append(f"Its profit was gone at about {r.break_even_cost_pct:.3f}% a fill.")
     if r.variations:

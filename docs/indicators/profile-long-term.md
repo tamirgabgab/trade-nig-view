@@ -8,7 +8,7 @@ The other profiles: [Day](learn:profile-day), [Swing](learn:profile-swing), [Pos
 | Setting | Value |
 |---|---|
 | Decision bars | 1W (default) or 1M |
-| Context | 1M, once its month has closed |
+| Context | 1M, once its month has closed: from the first week that starts after it (a week that spans a month's end still reads the month before) |
 | Overnight | held |
 | Trade cap | 12 a year by default (a parameter) |
 | Reversal window $H$ | 12 decision bars |

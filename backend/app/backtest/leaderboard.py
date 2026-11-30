@@ -41,7 +41,7 @@ from .market import YEAR_SECONDS
 from .metrics import Metrics, compute
 from .profiles import TraderProfile
 from .runs import hold, trade
-from .signals import SIGNAL_NAMES, IndicatorSource, Signals, rule_signals
+from .signals import SIGNAL_NAMES, IndicatorSource, Signals, rule_signals, session_opening
 from .strategy import RulesStrategy
 
 #: The share of the span kept for the final check (C3's 30 %).
@@ -79,21 +79,32 @@ def day_of(ts: float) -> date:
     return date.fromordinal(date(1970, 1, 1).toordinal() + int(ts // 86_400))
 
 
+def midnight(ts: int) -> int:
+    """``ts`` down to midnight UTC: between two sessions of intraday bars, so a window or the
+    holdout never starts inside one (V1a-7)."""
+    return ts // 86_400 * 86_400
+
+
 def holdout_start(listings: Sequence[Listing]) -> int:
     """:math:`T_h`, epoch seconds."""
     first = min(int(x.frame.time[0]) for x in listings)
     last = max(int(x.frame.time[-1]) for x in listings)
-    return first + round((1 - HOLDOUT_SHARE) * (last - first))
+    return midnight(first + round((1 - HOLDOUT_SHARE) * (last - first)))
 
 
 def windows(first: int, end: int, inside: float, outside: float) -> list[tuple[int, int, int]]:
-    """(in-sample start, out-of-sample start, out-of-sample end) of each window, epoch seconds."""
+    """(in-sample start, out-of-sample start, out-of-sample end) of each window, epoch seconds,
+    each at midnight UTC (the last ends at ``end``); a window ends where the next begins."""
+
+    def at(years: float) -> int:
+        return midnight(first + round(years * YEAR_SECONDS))
+
     out: list[tuple[int, int, int]] = []
-    while (begin := first + round((inside + len(out) * outside) * YEAR_SECONDS)) < end:
+    while (begin := at(inside + len(out) * outside)) < end:
         if len(out) == MAX_WINDOWS:
             raise ValueError(f"More than {MAX_WINDOWS} windows: lengthen the out-of-sample")
-        start = begin - round(inside * YEAR_SECONDS)
-        out.append((start, begin, min(begin + round(outside * YEAR_SECONDS), end)))
+        k = len(out)
+        out.append((at(k * outside), begin, min(at(inside + (k + 1) * outside), end)))
     return out
 
 
@@ -175,7 +186,10 @@ def walk(  # noqa: PLR0912, PLR0915 - one loop over the windows: choose, then tr
         taking: list[tuple[int, int, int, int, int, BarFrame]] = []
         for s, x in enumerate(listings):
             times = x.frame.time
-            a, b, e = (int(np.searchsorted(times, t)) for t in (t_in, t_begin, t_end))
+            a, b, e = (
+                session_opening(x.frame.session, int(np.searchsorted(times, t)))
+                for t in (t_in, t_begin, t_end)
+            )
             if int(times[0]) <= t_in + JOIN_SLACK and b - a >= 2 and e - b >= 2:  # noqa: PLR2004
                 a0 = _cut(x.frame, a)
                 taking.append((s, a, b, e, a0, x.frame.take(slice(a0, b))))
@@ -316,7 +330,7 @@ def on_holdout(
     the run's last day: causal), where it has two bars at least."""
     out: list[Held] = []
     for x in listings:
-        h = int(np.searchsorted(x.frame.time, holdout))
+        h = session_opening(x.frame.session, int(np.searchsorted(x.frame.time, holdout)))
         if len(x.frame) - h < 2:  # noqa: PLR2004
             continue
         try:

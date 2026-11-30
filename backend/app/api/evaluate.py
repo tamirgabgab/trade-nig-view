@@ -33,7 +33,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
 from app.api import trials as tr
-from app.api.backtest import BacktestRequest, engine_settings
+from app.api.backtest import WholeHistoryRequest, engine_settings
 from app.api.deps import get_bar_service, get_ideas, get_python_strategies, get_trials
 from app.api.ideas import Idea, IdeaOut, Outcome, Split, day_of, save, why
 from app.api.strategies import Evaluated, Times, bar_times, evaluate, signals_of
@@ -41,12 +41,12 @@ from app.backtest import evaluation as stats
 from app.backtest.engine import Trade
 from app.backtest.holdout import MIN_TRADES, annual_return, decided, pct
 from app.backtest.market import YEAR_SECONDS
-from app.backtest.metrics import Metrics, bar_returns, compute
+from app.backtest.metrics import Metrics, bar_returns, compute, span_years
 from app.backtest.profiles import PROFILES
 from app.backtest.python_loader import PythonStrategies
 from app.backtest.research import moved, numbers, with_number
 from app.backtest.runs import TooFewBarsError, Traded, hold, start_of, trade
-from app.backtest.signals import Signals, bar_days
+from app.backtest.signals import Signals, bar_days, session_opening
 from app.backtest.strategy import Strategy
 from app.data.bar_service import BarService
 from app.errors import ChartLabError
@@ -203,7 +203,7 @@ def _point_text(axes: Sequence[AxisOut], values: Sequence[float]) -> str:
 # --- Sweep ----------------------------------------------------------------------------------------
 
 
-class SweepRequest(BacktestRequest):
+class SweepRequest(WholeHistoryRequest):
     axes: list[Axis] = Field(min_length=1, max_length=2)
     metric: Metric = "sharpe"
     name: str = Field(default="Strategy", min_length=1, max_length=60, description="For its idea")
@@ -224,7 +224,9 @@ class SweepResponse(BaseModel):
     metric: Metric
     axes: list[AxisOut]
     cells: list[Cell] = Field(description="The first axis's values outer, the second's inner")
-    best: int | None = Field(description="The cell with the best metric; null: none ran")
+    best: int | None = Field(
+        description="The cell with the best metric; null: none ran, or none has the metric"
+    )
     neighbors: float | None = Field(description="The best cell's neighbours' mean metric")
     pbo: float | None = Field(description="Probability of backtest overfitting (CSCV)")
     buy_and_hold: Metrics
@@ -299,7 +301,8 @@ def sweep(
     structure = tr.config(body.strategy, interval, python)[0]
     tried = tr.record(trials, structure, info.symbol, sharpes)
     scores = [-math.inf if t is None else score(t.metrics, body.metric) for t in runs]
-    best = max(ran, key=lambda i: scores[i]) if ran else None
+    # No best when no point has the metric (a run that never traded): no idea saved (V1a-12).
+    best = max(ran, key=lambda i: scores[i]) if any(scores[i] > -math.inf for i in ran) else None
     shape = (len(axes[0].values), len(axes[1].values) if len(axes) > 1 else 1)
     near = None if best is None else _neighbors(best, shape, scores)
     pbo = None
@@ -370,7 +373,7 @@ def sweep(
 # --- Walk-forward ---------------------------------------------------------------------------------
 
 
-class WalkRequest(BacktestRequest):
+class WalkRequest(WholeHistoryRequest):
     axes: list[Axis] = Field(
         default_factory=list[Axis],
         max_length=2,
@@ -417,16 +420,22 @@ class WalkResponse(BaseModel):
 
 
 def windows(
-    times: IntArray, start: int, inside: float, outside: float, anchored: bool
+    times: IntArray,
+    start: int,
+    inside: float,
+    outside: float,
+    anchored: bool,
+    session: IntArray | None = None,
 ) -> list[tuple[int, int, int]]:
     """(in-sample start, out-of-sample start, end) bar indexes of each window, by time: the
     out-of-sample spans follow each other from ``inside`` years after bar ``start``, two bars at
-    least each (a shorter one joins the one before it), the last up to the last bar."""
+    least each (a shorter one joins the one before it), the last up to the last bar. With
+    intraday ``session`` days, an out-of-sample span starts on a session's first bar."""
     t0, n = float(times[start]), len(times)
     splits: list[tuple[float, int]] = []  # (the split's time, its first bar)
     for k in itertools.count():
         at = t0 + (inside + k * outside) * YEAR_SECONDS
-        begin = int(np.searchsorted(times, at))
+        begin = session_opening(session, int(np.searchsorted(times, at)))
         if begin > n - 2:
             break
         if not splits or begin >= splits[-1][1] + 2:
@@ -503,7 +512,12 @@ def walk_forward(  # noqa: PLR0915 - the windows in order: choose in sample, tra
     if not points:
         raise EvaluationError(f"No point of the grid can run: {grid[0].error}")
     spans = windows(
-        frame.time, start, body.in_sample_years, body.out_of_sample_years, body.anchored
+        frame.time,
+        start,
+        body.in_sample_years,
+        body.out_of_sample_years,
+        body.anchored,
+        frame.session,
     )
     python = tr.params_of(body.strategy, files)
     days = bar_days(frame, interval)
@@ -667,7 +681,7 @@ class LuckResponse(BaseModel):
 
 @router.post("/evaluate/luck", response_model=LuckResponse)
 def luck(
-    body: BacktestRequest,
+    body: WholeHistoryRequest,
     service: Annotated[BarService, Depends(get_bar_service)],
     files: Annotated[PythonStrategies, Depends(get_python_strategies)],
     trials: Annotated[DocumentStore, Depends(get_trials)],
@@ -695,8 +709,8 @@ def luck(
         symbol=info.symbol,
         interval=ev.interval,
         bars=len(frame) - start,
-        by_trade=stats.bootstrap_trades(rets, t.years),
-        by_bar=stats.bootstrap_bars(r, t.years, block),
+        by_trade=stats.bootstrap_trades(rets, span_years(t.years, len(r))),
+        by_bar=stats.bootstrap_bars(r, span_years(t.years, len(r)), block),
         block_bars=block,
         probabilistic_sharpe=psr if math.isfinite(psr) else None,
         deflated_sharpe=tr.deflated(equity, capital, tried, per_year),

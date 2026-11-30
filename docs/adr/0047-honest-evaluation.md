@@ -84,4 +84,15 @@ volatility-tercile table in C2's research; walk-forward capped at 100 points, ev
   zero Sharpe, PSR rejects about 5 % of them, and the best of ten passes the naive test far more often than the DSR.
 - The DSR is conservative by design: with hundreds of trials a modest Sharpe reads as luck. A walk-forward's
   windows add their points to the same count.
+- **The DSR is a lower bound** (Review 3 V1a-15; the user kept the count, 2026-11-29).
+  - **Why:** a walk-forward records each (point, window) as its own trial, and the leaderboard each (configuration,
+    window).
+    - Rolling in-sample spans overlap (3 years in, 1 out: a bar sits in up to three), so $N$ counts more trials than
+      the independent ones Bailey and López de Prado's $SR_0$ assumes.
+    - $V$ mixes the windows' regimes: a configuration's Sharpe moves between windows because the market did, not
+      only because the configurations differ.
+  - **The effect:** both raise $SR_0$. A row that passes the DSR passes the model; one that fails may still have
+    skill.
+  - **The declined alternative:** counting a configuration once per run, with its Sharpe over the windows. The only
+    choice made on out-of-sample data is between rows, and a lower bound errs on the safe side.
 - Closing at each window's end adds a round trip a window; a strategy holding for years is judged window by window.

@@ -34,6 +34,10 @@ profiles apart is the calendar period it counts over, and a higher cap that earn
   a week is known only once the next one exists, a holiday Friday moves it); for intraday context (1h for 5m), once
   the context bar has ended. A scalar golden model checks the alignment, and a property checks that a prefix of the
   bars, with the context bars rebuilt from that prefix, gives the prefix of the signals and of every operand.
+  - **On weekly decision bars** (Long-term, monthly context), the period is the decision bar's own: a month reaches
+    the first week that **starts** after it, so the week that spans a month's end still reads the month before, up
+    to a week late. Safe (no lookahead), only late; Review 3 V1a-13 found it, and the user chose to keep it and
+    document it (2026-11-29).
 - **The whole history.** `POST /strategies/signals` computes on all the bars up to `until` (20,000 at most;
   250,000 since ADR 0053): the signal of a bar does not depend on where a window would start (warm-up), and the chart
   shows the signals of the bars it has, so a replay shows those up to its cursor.
