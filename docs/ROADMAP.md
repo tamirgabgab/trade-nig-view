@@ -559,7 +559,7 @@ Compare, the Planner's mix and (later) the backtester use it with no change of t
   over); the first date is 1970-01-01 or later; a stored symbol keeps its name (Save as copy gives another); in the
   watchlist the SYN badge stands for the prefix, under a name cut to the column's width.
 
-### Phase A — Market data from Alpaca (planned)
+### Phase A — Market data from Alpaca (done)
 Asked for by the user on 2026-11-28: deeper and finer US data than Yahoo, historical and live. The plan, the facts
 with their sources and the questions are in [ALPACA_PLAN.md](ALPACA_PLAN.md). **Data only**: it needs the user's
 approval of an amendment to CLAUDE.md §10 ("no broker APIs or credentials") before A0.
