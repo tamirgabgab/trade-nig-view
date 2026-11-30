@@ -8,13 +8,16 @@ from __future__ import annotations
 
 import math
 from datetime import date
+from http import HTTPStatus
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, Field
 
-from app.api.deps import get_bar_service
+from app.api.deps import get_bar_service, get_corporate_actions
 from app.data.bar_service import BarService
+from app.data.corporate_actions import CorporateActions, Kind, Status
+from app.data.providers.alpaca import serves
 from app.data.scoreboard import compare
 from app.errors import IntervalUnavailableError
 from app.models.bars import Interval
@@ -53,6 +56,32 @@ class ScoreboardResponse(BaseModel):
     close_bp_p99: float | None
     close_bp_max: float | None
     volume_ratio_median: float | None = Field(description="Alpaca's volume over Yahoo's")
+
+
+class ActionRow(BaseModel):
+    kind: Kind
+    alpaca_date: date | None = Field(description="Ex date in Alpaca's list")
+    alpaca: float | None = Field(
+        description="Dividend per share of today (divided by Alpaca's later splits) or split ratio"
+    )
+    yahoo_date: date | None
+    yahoo: float | None
+    status: Status
+
+
+class OtherAction(BaseModel):
+    type: str = Field(description="Alpaca's type, e.g. 'spin_offs', 'name_changes'")
+    date: date | None
+    detail: str
+
+
+class ActionsResponse(BaseModel):
+    symbol: str
+    start: date
+    end: date = Field(description="Yahoo's last bar: later ex dates are not compared yet")
+    rows: list[ActionRow]
+    other: list[OtherAction] = Field(description="The symbol's other actions, listed only")
+    disagreements: int
 
 
 @router.get("/data-quality", response_model=QualityResponse)
@@ -114,4 +143,30 @@ def get_scoreboard(
         close_bp_p99=_finite(score.close_bp_p99),
         close_bp_max=_finite(score.close_bp_max),
         volume_ratio_median=_finite(score.volume_ratio_median),
+    )
+
+
+@router.get(
+    "/data-quality/actions",
+    response_model=ActionsResponse,
+    responses={204: {"description": "No check: no Alpaca, or not a US stock or ETF"}},
+)
+def get_actions(
+    service: Annotated[BarService, Depends(get_bar_service)],
+    actions: Annotated[CorporateActions | None, Depends(get_corporate_actions)],
+    symbol: Annotated[str, Query(min_length=1, max_length=20)],
+) -> ActionsResponse | Response:
+    """Alpaca's dividends and splits of ``symbol`` since 2016 against Yahoo's (checked once a day;
+    a disagreement is shown, never corrected), and its other corporate actions."""
+    info = service.resolve(symbol)
+    if actions is None or not serves(info):
+        return Response(status_code=HTTPStatus.NO_CONTENT)
+    check = actions.check(info)
+    return ActionsResponse(
+        symbol=info.symbol,
+        start=check.start,
+        end=check.end,
+        rows=[ActionRow.model_validate(r, from_attributes=True) for r in check.rows],
+        other=[OtherAction.model_validate(o, from_attributes=True) for o in check.other],
+        disagreements=check.disagreements,
     )

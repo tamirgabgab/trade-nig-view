@@ -3684,6 +3684,54 @@
         }
       }
     },
+    "/api/data-quality/actions": {
+      "get": {
+        "tags": [
+          "data quality"
+        ],
+        "summary": "Get Actions",
+        "description": "Alpaca's dividends and splits of ``symbol`` since 2016 against Yahoo's (checked once a day;\na disagreement is shown, never corrected), and its other corporate actions.",
+        "operationId": "get_actions_api_data_quality_actions_get",
+        "parameters": [
+          {
+            "name": "symbol",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 20,
+              "title": "Symbol"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionsResponse"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No check: no Alpaca, or not a US stock or ETF"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/ideas/propose": {
       "post": {
         "tags": [
@@ -4804,6 +4852,135 @@
         ],
         "title": "AccumulatedOut",
         "description": "What a Market plan handed over on the first day."
+      },
+      "ActionRow": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "dividend",
+              "split"
+            ],
+            "title": "Kind"
+          },
+          "alpaca_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alpaca Date",
+            "description": "Ex date in Alpaca's list"
+          },
+          "alpaca": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alpaca",
+            "description": "Dividend per share of today (divided by Alpaca's later splits) or split ratio"
+          },
+          "yahoo_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Yahoo Date"
+          },
+          "yahoo": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Yahoo"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "match",
+              "date",
+              "amount",
+              "only_alpaca",
+              "only_yahoo"
+            ],
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "alpaca_date",
+          "alpaca",
+          "yahoo_date",
+          "yahoo",
+          "status"
+        ],
+        "title": "ActionRow"
+      },
+      "ActionsResponse": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End",
+            "description": "Yahoo's last bar: later ex dates are not compared yet"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ActionRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "other": {
+            "items": {
+              "$ref": "#/components/schemas/OtherAction"
+            },
+            "type": "array",
+            "title": "Other",
+            "description": "The symbol's other actions, listed only"
+          },
+          "disagreements": {
+            "type": "integer",
+            "title": "Disagreements"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "start",
+          "end",
+          "rows",
+          "other",
+          "disagreements"
+        ],
+        "title": "ActionsResponse"
       },
       "AssetDepth": {
         "properties": {
@@ -11762,6 +11939,38 @@
           "action"
         ],
         "title": "Order"
+      },
+      "OtherAction": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "title": "Type",
+            "description": "Alpaca's type, e.g. 'spin_offs', 'name_changes'"
+          },
+          "date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "date",
+          "detail"
+        ],
+        "title": "OtherAction"
       },
       "Outcome": {
         "properties": {

@@ -17,6 +17,7 @@ from datetime import UTC, date, datetime, timedelta
 import numpy as np
 import pandas as pd
 
+from app.data.corporate_actions import Event, Kind
 from app.data.providers.base import ProviderError, RateLimitedError
 from app.data.ratelimit import TokenBucket
 from app.models.bars import SECONDS_PER_DAY, BarFrame, Interval, date_to_ts
@@ -40,8 +41,18 @@ def _yfinance_daily(ticker: str, start: date, end_exclusive: date) -> pd.DataFra
     return _yfinance_history(ticker, start, end_exclusive, "1d")
 
 
+def _yfinance_actions(ticker: str, start: date, end_exclusive: date) -> pd.DataFrame:
+    return _yfinance_history(ticker, start, end_exclusive, "1d", actions=True)
+
+
 def _yfinance_history(
-    ticker: str, start: date, end_exclusive: date, interval: str, *, prepost: bool = False
+    ticker: str,
+    start: date,
+    end_exclusive: date,
+    interval: str,
+    *,
+    prepost: bool = False,
+    actions: bool = False,
 ) -> pd.DataFrame:
     # Imported lazily: yfinance pulls in curl_cffi and is slow to import; tests never load it.
     # yfinance ships no type information: this function is the typed boundary around it.
@@ -58,7 +69,7 @@ def _yfinance_history(
             interval=interval,
             auto_adjust=False,
             prepost=prepost,
-            actions=False,
+            actions=actions,
             raise_errors=True,
         )
     except YFRateLimitError as exc:
@@ -98,6 +109,22 @@ def frame_from_history(history: pd.DataFrame) -> BarFrame:
         adj_close=adj_close,
         volume=volume,
     )
+
+
+def events_from_history(history: pd.DataFrame) -> tuple[list[Event], date | None]:
+    """The ``Dividends`` and ``Stock Splits`` of a daily ``Ticker.history(actions=True)``, and the
+    date of its last bar. Yahoo's dividends are per share of today (divided by later splits)."""
+    if history.empty:
+        return [], None
+    index = pd.DatetimeIndex(history.index)
+    days = (index.tz_localize(None) if index.tz is not None else index).date
+    events: list[Event] = []
+    columns: tuple[tuple[str, Kind], ...] = (("Dividends", "dividend"), ("Stock Splits", "split"))
+    for column, kind in columns:
+        if column in history:
+            values = history[column].to_numpy(dtype=np.float64)
+            events += [Event(kind, d, float(v)) for d, v in zip(days, values, strict=True) if v > 0]
+    return events, days[-1]
 
 
 def _yfinance_extended(
@@ -148,12 +175,14 @@ class YahooProvider:
         self,
         *,
         history: HistoryFn = _yfinance_daily,
+        actions_history: HistoryFn = _yfinance_actions,
         intraday_history: IntradayHistoryFn = _yfinance_history,
         extended_history: IntradayHistoryFn = _yfinance_extended,
         bucket: TokenBucket | None = None,
         today: Callable[[], date] = _utc_today,
     ) -> None:
         self._history = history
+        self._actions_history = actions_history
         self._intraday_history = intraday_history
         self._extended_history = extended_history
         self._today = today
@@ -167,6 +196,15 @@ class YahooProvider:
         self._bucket.acquire()
         history = self._history(symbol.symbol, start, end + timedelta(days=1))
         return frame_from_history(history)
+
+    def fetch_actions(
+        self, symbol: SymbolInfo, start: date, end: date
+    ) -> tuple[list[Event], date | None]:
+        """Yahoo's dividends and splits of ``symbol`` (one daily request with its actions)."""
+        self._bucket.acquire()
+        return events_from_history(
+            self._actions_history(symbol.symbol, start, end + timedelta(days=1))
+        )
 
     def supports_intraday(self, symbol: SymbolInfo, base: Interval) -> bool:
         return base in INTRADAY_MAX_DAYS

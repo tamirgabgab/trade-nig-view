@@ -365,6 +365,31 @@ class AlpacaProvider:
             if isinstance(row, dict) and isinstance(row.get("latestTrade"), dict)  # pyright: ignore[reportUnknownMemberType]
         }
 
+    def corporate_actions(
+        self, symbol: SymbolInfo, start: date, end: date
+    ) -> dict[str, list[dict[str, Any]]]:
+        """Alpaca's ``corporate_actions`` object for ``symbol`` (every type, every page joined),
+        ``start`` and ``end`` inclusive (without them Alpaca answers today only)."""
+        params = {
+            "symbols": symbol.symbol.replace("-", "."),
+            "start": start.isoformat(),
+            "end": end.isoformat(),
+            "limit": "1000",
+        }
+        found: dict[str, list[dict[str, Any]]] = {}
+        for page in self._pages("/v1/corporate-actions", params):
+            actions: Any = page.get("corporate_actions") or {}
+            if not isinstance(actions, dict):
+                raise ProviderError("Unexpected Alpaca corporate actions (not an object by type)")
+            for kind, rows in cast("dict[str, Any]", actions).items():
+                if isinstance(rows, list):
+                    found.setdefault(kind, []).extend(
+                        cast("dict[str, Any]", r)
+                        for r in cast("list[Any]", rows)
+                        if isinstance(r, dict)
+                    )
+        return found
+
     @contextmanager
     def _foreground(self) -> Generator[None]:
         """A chart load: the background calls wait until none runs."""

@@ -9,6 +9,7 @@ from fastapi import Request
 from app.assistant.claude import ClaudeNotConfiguredError
 from app.backtest.python_loader import PythonStrategies
 from app.data.bar_service import BarService
+from app.data.corporate_actions import CorporateActions
 from app.data.live import LiveFeed
 from app.data.spread_profile import SpreadProfiles
 from app.data.spread_service import SpreadService
@@ -49,6 +50,11 @@ def get_spread_profiles(request: Request) -> SpreadProfiles:
 def get_live_feed(request: Request) -> LiveFeed | None:
     """None when live prices are off (no Alpaca keys, or OFFLINE=1)."""
     return cast("LiveFeed | None", request.app.state.live_feed)
+
+
+def get_corporate_actions(request: Request) -> CorporateActions | None:
+    """None without both Alpaca and Yahoo among the providers (no keys, or OFFLINE=1)."""
+    return cast("CorporateActions | None", request.app.state.corporate_actions)
 
 
 def get_drawings(request: Request) -> DrawingsRepository:
