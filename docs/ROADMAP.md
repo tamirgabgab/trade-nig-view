@@ -570,8 +570,9 @@ approval of an amendment to CLAUDE.md §10 ("no broker APIs or credentials") bef
   minutes as a provisional tail, backfill, a scoreboard against Yahoo
 - [x] A2a (ADR 0052) — bars to the second (1s–30s) from SIP trades, by the trade rules learned from Alpaca's own 1m
   bars (every regular-hours minute of a blind check day rebuilt exactly)
-- [ ] A2b — SIP quotes: the spread line and Phase 4's spread by time of day (in progress: stage 1, the quotes recorder
-  and `quote_rules`; the spread in a separate pane, off by default; the backtester's defaults stay in A4b)
+- [x] A2b (ADR 0054) — SIP quotes: a spread pane on bars of 1s to 30s (time-weighted, in cents and bps, off by
+  default) and the spread by time of day per symbol (quoted and paid, the last 20 sessions and one a quarter since
+  2016) in the Data quality tab; the backtester's use of it stays in A4b
 - [ ] A3 — live: the IEX stream (30 symbols), snapshots for the rest of the watchlist, the SIP catch-up that replaces
   the provisional minutes
 - [x] A4a (ADR 0045) — a data-quality tab (source, depth, freshness of each cached series; the scoreboard against

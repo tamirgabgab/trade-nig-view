@@ -18,7 +18,8 @@ user's machine.
 
 **Charting**
 - Candles, hollow, bars, line, area and Heikin Ashi; log and % scales; intervals from 1s to monthly (seconds built
-  from the consolidated tape's trades), with extended hours for US stocks; compare up to three symbols; named
+  from the consolidated tape's trades, with a bid-ask spread pane), with extended hours for US stocks; compare up
+  to three symbols; named
   layouts, several watchlists, undo/redo, `Ctrl+K` palette.
 - **39 indicators**, each verified like a DUT: a scalar golden model on every bar, TA-Lib where it applies, and
   property tests including no lookahead.
@@ -55,8 +56,9 @@ user's machine.
   shuffled copies of real symbols.
 
 **Data**
-- Yahoo (default), Tiingo fallback, Alpaca SIP bars back to 2016 and bars to the second from SIP trades (market
-  data only), a SQLite cache, a Data quality tab, a daily intraday collector and an offline mode on fixtures.
+- Yahoo (default), Tiingo fallback, Alpaca SIP bars back to 2016, bars to the second from SIP trades and the
+  bid-ask spread from SIP quotes (market data only), a SQLite cache, a Data quality tab with the spread by time of
+  day, a daily intraday collector and an offline mode on fixtures.
 
 The full feature list, round by round, is in [docs/ROADMAP.md](docs/ROADMAP.md) and the
 [decision records](docs/adr/README.md).
