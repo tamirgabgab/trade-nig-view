@@ -17,7 +17,7 @@ def parse_session_start(value: str) -> int:
     if not sep or not hours.isdigit() or not minutes.isdigit() or len(minutes) != 2:  # noqa: PLR2004
         raise ValueError(f"session_start must look like 'HH:MM', got {value!r}")
     total = int(hours) * 60 + int(minutes)
-    if not 0 < total < MINUTES_PER_DAY:
+    if int(minutes) >= 60 or not 0 < total < MINUTES_PER_DAY:  # noqa: PLR2004
         raise ValueError(f"session_start must be between 00:01 and 23:59, got {value!r}")
     return total
 

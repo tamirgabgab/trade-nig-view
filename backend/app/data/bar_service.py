@@ -9,8 +9,8 @@ are resampled from ``1D``, ``4h`` from ``1h``, ``10m``/``15m``/``30m``/``90m`` f
 Freshness policy (docs/ARCHITECTURE.md section 8), per symbol and base interval:
 
 * First request downloads the full available history (one provider request).
-* Later requests are served from the cache for ``refresh_ttl_s`` (``minute_ttl_s`` for ``1m`` and
-  ``5m``); after that the last ``tail_days`` days (daily), ``hourly_tail_days`` (1h) or
+* Later requests are served from the cache for ``refresh_ttl_s`` (``minute_ttl_s`` for ``1s``,
+  ``1m`` and ``5m``); after that the last ``tail_days`` days (daily), ``hourly_tail_days`` (1h) or
   ``minute_tail_days`` (1m, 5m) are re-downloaded (late corrections, the still-forming bar).
 * If the refreshed overlap disagrees with the cache (a new split or dividend changed the adjusted
   history), the full history is downloaded again and replaces the cache. Intraday bars older than
@@ -315,7 +315,11 @@ class BarService:
         self._synthetic = synthetic
         self._clock = clock
         self._today = today
-        self._ttl_s = {Interval.MIN1: minute_ttl_s, Interval.MIN5: minute_ttl_s}
+        self._ttl_s: dict[Interval, float] = {
+            Interval.SEC1: minute_ttl_s,
+            Interval.MIN1: minute_ttl_s,
+            Interval.MIN5: minute_ttl_s,
+        }
         # Off for OFFLINE=1: a fixture snapshot has no "last N days" (they would age out).
         self._provider_limits = provider_limits
         self._refresh_ttl_s = refresh_ttl_s
@@ -450,7 +454,7 @@ class BarService:
         """
         coverage = self._cache.coverage(info.symbol, Interval.SEC1)
         now = self._clock()
-        if coverage is not None and now - coverage.fetched_at < self._ttl_s[Interval.MIN1]:
+        if coverage is not None and now - coverage.fetched_at < self._ttl_s[Interval.SEC1]:
             return CachedBars(
                 self._cache.read(info.symbol, Interval.SEC1),
                 coverage.source,
@@ -470,16 +474,19 @@ class BarService:
             or int(coverage.end_ts) // SECONDS_PER_DAY != day
             or now - coverage.fetched_at > SECONDS_WINDOW_S
         )
-        newest = max(open_, min(close, int(now) - SIP_DELAY_S) - SECONDS_WINDOW_S)
+        newest = min(close, int(now) - SIP_DELAY_S) - SECONDS_WINDOW_S
+        newest = max(open_, newest - newest % 30)  # on the 30 s grid: the first 5s-30s bar is whole
         since = int(cached.time[-1]) + 1 if not behind and len(cached) else newest
         breaker = self._breakers[source.id]
+        paused = not breaker.allow()
         try:
-            if not breaker.allow():
+            if paused:
                 raise ProviderError("paused after repeated failures")
             frame, _ = validate_bars(source.fetch_seconds(info, since, close), symbol=info.symbol)
             breaker.record_success()
         except ProviderError as exc:
-            breaker.record_failure()
+            if not paused:  # a skipped call is no new failure (it would re-open the breaker)
+                breaker.record_failure()
             if coverage is None:
                 raise DataUnavailableError(f"No 1s data for {info.symbol}: {exc}") from exc
             return self._stale_seconds(info, coverage, str(exc))
@@ -937,6 +944,11 @@ class BarService:
             tail = self._provisional_tail(info, interval.base, int(frame.time[-1]), extended)
             frame = BarFrame.concat([frame, tail])
         sessions = session_days(frame.time, info.timezone, info.session_start_minutes)
+        coverage = self._cache.coverage(info.symbol, series_key(interval.base, extended))
+        if extended and coverage is not None:
+            # Winter: the oldest UTC day opens at 19:00 New York, the day before's last hour.
+            keep = sessions >= int(coverage.start_ts) // SECONDS_PER_DAY
+            frame, sessions = frame.take(keep), sessions[keep]
         if until is not None:
             keep = sessions <= date_to_ts(until) // SECONDS_PER_DAY
             frame, sessions = frame.take(keep), sessions[keep]
@@ -947,8 +959,11 @@ class BarService:
         if interval is not interval.base:
             offsets = session_offsets(frame.time, info.timezone, info.session_start_minutes)
             # Extended hours: blocks on the 09:30 open's grid, not the first pre-market bar's.
-            grid = REGULAR_OPEN_S if extended else None
+            # Seconds: on the clock (the 09:30 grid), not the first cached second's (ADR 0059).
+            grid = REGULAR_OPEN_S if extended or interval.is_seconds else None
             frame = resample_intraday(frame, sessions, interval, offsets, grid)
+            if interval.is_seconds:  # a block's first trade may come after its start
+                frame = replace(frame, time=frame.time - frame.time % interval.seconds)
             frame_sessions = session_days(frame.time, info.timezone, info.session_start_minutes)
         frame = apply_transform(frame, transform).with_session(frame_sessions)
         history_start = int(frame.time[0]) if len(frame) else None
@@ -959,7 +974,6 @@ class BarService:
             holder = int(np.searchsorted(frame.time, first_tail, side="right")) - 1
             provisional_from = int(frame.time[max(0, holder)])
         frame, has_more_before = _window(frame, frame_sessions, start, end, limit, before)
-        coverage = self._cache.coverage(info.symbol, series_key(interval.base, extended))
         if alpaca and self._extendable(coverage):
             has_more_before = True  # older chunks load on demand, back to 2016
         return BarsResult(

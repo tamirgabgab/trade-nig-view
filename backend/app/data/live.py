@@ -1,4 +1,4 @@
-"""Live prices from Alpaca's IEX feed (A3, ADR 0059). Nothing here is stored.
+"""Live prices from Alpaca's IEX feed (A3, ADR 0060). Nothing here is stored.
 
 The free plan's consolidated (SIP) data is 15 minutes behind; IEX is one venue with about 5% of
 the volume, but its trades are live. So IEX only moves a **price**: the last trade of each watched

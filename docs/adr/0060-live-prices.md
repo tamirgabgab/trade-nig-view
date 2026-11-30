@@ -1,4 +1,4 @@
-# ADR 0059 — Live prices: the IEX stream moves the forming bar and the watchlist (A3)
+# ADR 0060 — Live prices: the IEX stream moves the forming bar and the watchlist (A3)
 
 - Status: Accepted (2026-11-30)
 

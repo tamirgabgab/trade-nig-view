@@ -1,4 +1,4 @@
-"""``GET /api/live`` - live prices as server-sent events (A3, ADR 0059).
+"""``GET /api/live`` - live prices as server-sent events (A3, ADR 0060).
 
 One stream per page. Its events:
 

@@ -1,4 +1,4 @@
-"""Alpaca's live trade stream on IEX (A3, ADR 0059): the protocol, nothing kept.
+"""Alpaca's live trade stream on IEX (A3, ADR 0060): the protocol, nothing kept.
 
 CLAUDE.md section 10 and ADR 0040: only ``wss://stream.data.alpaca.markets``, market data only, no
 SDK. The frames below were recorded on the user's machine (``scripts/alpaca_stream_probe.py``,

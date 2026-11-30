@@ -17,7 +17,9 @@ from app.data.cache.bar_cache import BarCache
 from app.data.collect import backfill as collect_backfill
 from app.data.live import Minute
 from app.data.providers.alpaca import HISTORY_START as ALPACA_START
+from app.data.providers.alpaca import first_start as alpaca_first_start
 from app.data.providers.base import ProviderError
+from app.data.ratelimit import CircuitBreaker
 from app.data.universe import Universe
 from app.errors import IntervalUnavailableError
 from app.models.bars import BASE_INTERVALS, BarFrame, Interval, date_to_ts, ts_to_date
@@ -544,6 +546,28 @@ def test_seconds_resample_and_are_kept_from_other_callers(make: Factory) -> None
         service.get_bars("AAA", Interval.SEC5)
 
 
+def test_seconds_bars_sit_on_the_clock_whatever_the_first_cached_second(make: Factory) -> None:
+    # The first trade of the cached half hour at 20:50:13: the 5s/30s bars still start on the
+    # clock (ADR 0059), where the spread pane looks their spread up.
+    fake = FakeSeconds(seconds(TODAY, 587, first=SESSION_S - 600 + 13))
+    service, _ = make(fake)
+    for interval in (Interval.SEC5, Interval.SEC10, Interval.SEC15, Interval.SEC30):
+        times = service.get_bars("AAA", interval, seconds=True).frame.time
+        assert (times % interval.seconds == 0).all(), interval
+    fives = service.get_bars("AAA", Interval.SEC5, seconds=True).frame
+    assert fives.volume[:2].tolist() == [200.0, 500.0]  # 20:50:10 holds :13 and :14 only
+
+
+def test_the_first_seconds_bar_is_whole_whatever_the_time_of_the_request(make: Factory) -> None:
+    # Asked at 12:30:13 the newest half hour would start at 11:44:13: it starts on the 30 s grid,
+    # so the first 5s-30s bar holds all its seconds (and stays whole when older ones load).
+    fake = FakeSeconds(seconds(TODAY, SESSION_S))
+    service, _ = make(fake, now=OPEN + 3 * 3600 + 13)
+    for interval in (Interval.SEC5, Interval.SEC30):
+        bars = service.get_bars("AAA", interval, seconds=True).frame
+        assert bars.volume[0] == 100.0 * interval.seconds, interval
+
+
 def test_seconds_need_alpaca(make: Factory) -> None:
     service, _ = make(yahoo(series(DAY1)))
     assert not service.has_seconds(AAA)
@@ -563,6 +587,36 @@ def test_a_failing_1s_refresh_serves_the_cache(make: Factory) -> None:
     result = service.history(AAA, Interval.SEC1)
     assert result.stale
     assert len(result.frame) == 100
+
+
+def test_a_paused_1s_refresh_lets_the_breaker_close(make: Factory) -> None:
+    # A call skipped while the breaker is open is no new failure: after the cooldown the
+    # next refresh reaches Alpaca again, while the chart keeps refreshing every minute.
+    fake = FakeSeconds(last(TODAY, 100))
+    service, clock = make(fake)
+    service._breakers["alpaca"] = CircuitBreaker(clock=clock)  # pyright: ignore[reportPrivateUsage]
+    service.history(AAA, Interval.SEC1)
+    fake.fail = ProviderError("down")
+    for _ in range(2):  # two failures open it for 600 s
+        clock.now += 60
+        service.history(AAA, Interval.SEC1)
+    fake.fail = None
+    asked = len(fake.calls)
+    for _ in range(9):  # paused until the 600 s are up
+        clock.now += 60
+        assert service.history(AAA, Interval.SEC1).stale
+    clock.now += 60
+    assert not service.history(AAA, Interval.SEC1).stale
+    assert len(fake.calls) == asked + 1
+
+
+def test_the_quality_tab_calls_1s_bars_stale_after_a_minute(make: Factory) -> None:
+    # 1s bars refresh every minute (like 1m), so the data-quality tab flags them after one.
+    service, clock = make(FakeSeconds(last(TODAY, 100)))
+    service.history(AAA, Interval.SEC1)
+    clock.now += 120
+    [status] = [s for s in service.series_status(AAA) if s.key == "1s"]
+    assert status.stale
 
 
 def test_every_interval_maps_to_a_base_it_is_built_from() -> None:
@@ -622,6 +676,20 @@ def make_us(tmp_path: Path) -> Callable[..., tuple[BarService, Clock]]:
         return service, clock
 
     return factory
+
+
+def test_the_oldest_utc_day_drops_the_after_hours_of_the_day_before(
+    make_us: Callable[..., tuple[BarService, Clock]],
+) -> None:
+    # In winter 00:00 UTC is 19:00 New York: the first download's first hour is the last hour of
+    # the day before's after-hours, a lone fragment of a session that is otherwise not there.
+    first = alpaca_first_start(Interval.MIN1, TODAY)
+    fragment = minutes(date_to_ts(first), 60)
+    a = FakeExtended("alpaca", series(DAY2), BarFrame.concat([fragment, with_extended(DAY2)]))
+    service, _ = make_us(a)
+    extended = service.get_bars("USA", Interval.MIN1, extended=True)
+    assert int(extended.frame.time[0]) == date_to_ts(DAY2) + 9 * 3600  # DAY2's 04:00
+    assert len(extended.frame) == 510
 
 
 def test_extended_hours_are_their_own_series(

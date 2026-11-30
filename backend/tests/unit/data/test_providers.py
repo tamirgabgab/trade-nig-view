@@ -295,6 +295,21 @@ def test_tiingo_rejects_non_list_payload() -> None:
         provider.fetch_daily(AAPL, date(2026, 1, 1), date(2026, 1, 2))
 
 
+@pytest.mark.parametrize(
+    "response",
+    [
+        httpx2.Response(200, text="<html>maintenance</html>"),
+        httpx2.Response(200, json=[{"date": "2026-01-02", "open": None}]),
+    ],
+    ids=["not-json", "a-null-field"],
+)
+def test_tiingo_malformed_responses_are_provider_errors(response: httpx2.Response) -> None:
+    # A provider failure (stale cache, next provider), not a 500.
+    provider = tiingo_with(httpx2.MockTransport(lambda _r: response))
+    with pytest.raises(ProviderError, match="Tiingo"):
+        provider.fetch_daily(AAPL, date(2026, 1, 1), date(2026, 1, 2))
+
+
 def test_tiingo_supports_only_stocks_and_etfs_and_needs_a_key() -> None:
     provider = tiingo_with(httpx2.MockTransport(lambda _r: httpx2.Response(200, json=[])))
     assert provider.supports(AAPL)

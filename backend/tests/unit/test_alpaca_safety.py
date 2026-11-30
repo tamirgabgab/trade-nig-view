@@ -21,10 +21,18 @@ SCANNED = (
     "backend/tests",
     "backend/pyproject.toml",
     "scripts",
+    "strategies",
     "frontend/src",
+    "frontend/e2e",
+    "frontend/package.json",
+    "frontend/vite.config.ts",
+    "frontend/playwright.config.ts",
+    "frontend/eslint.config.js",
     ".github",
 )
-SUFFIXES = frozenset({".py", ".ps1", ".sh", ".ts", ".tsx", ".toml", ".json", ".yml", ".yaml"})
+SUFFIXES = frozenset(
+    {".py", ".ps1", ".sh", ".ts", ".tsx", ".js", ".mjs", ".toml", ".json", ".yml", ".yaml"}
+)
 HOST = re.compile(r"[a-z0-9.-]*alpaca\.markets", re.IGNORECASE)
 WEBSOCKET = re.compile(r"wss?://([a-z0-9.-]+)", re.IGNORECASE)  # the keys go in a frame's body
 SDK_IMPORT = re.compile(r"^\s*(?:from|import)\s+alpaca\b", re.MULTILINE)
@@ -66,7 +74,10 @@ def _scanned_files() -> list[Path]:
 
 def test_code_and_scripts_reach_alpaca_market_data_only() -> None:
     files = _scanned_files()
-    assert any(f.name == "alpaca-probe.ps1" for f in files)  # the scan reaches the scripts
+    names = {f.name for f in files}
+    # The scan reaches the scripts, the strategies the backend runs and the e2e servers.
+    assert {"alpaca-probe.ps1", "serve-backend.mjs", "vite.config.ts", "eslint.config.js"} <= names
+    assert all((REPO_ROOT / root).exists() for root in SCANNED)  # no root renamed away
     bad = {
         str(f.relative_to(REPO_ROOT)): found
         for f in files

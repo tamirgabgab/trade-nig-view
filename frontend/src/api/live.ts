@@ -1,5 +1,5 @@
 /**
- * Live prices (A3, ADR 0059): one event stream per page, `GET /api/live`. A tick is the last
+ * Live prices (A3, ADR 0060): one event stream per page, `GET /api/live`. A tick is the last
  * price-setting trade of a symbol on IEX, one venue with about 5% of the volume: it moves the
  * chart's forming bar and the watchlist's price, and is never stored. The chart takes every batch
  * as it comes (`onTicks`); the store, which the watchlist reads, takes them at most once a second

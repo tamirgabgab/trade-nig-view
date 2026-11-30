@@ -1,7 +1,7 @@
 # Phase A — Market data from Alpaca (plan)
 
 - Status: **in progress.** A0 (ADR 0040) and A1 (ADR 0042) done 2026-11-28; A2a (ADR 0052) and A4a (ADR 0045) done
-  2026-11-29; A2b (ADR 0055) done and approved 2026-11-30; A3 (ADR 0059) done 2026-11-30. Next: A4b.
+  2026-11-29; A2b (ADR 0055) done and approved 2026-11-30; A3 (ADR 0060) done 2026-11-30. Next: A4b.
 - Rounds: A0 (gate) → A1 → A2 → A3 → A4. Sizes: A0 S, A1 M, A2 L, A3 L, A4 M.
 
 ## Goal
@@ -136,7 +136,7 @@ ChartLab), account or position reads.
 ## Data sources by time (decided 2026-11-28, after the probe)
 | Time range | Source | Quality |
 |---|---|---|
-| The newest 15 minutes | Yahoo's polled bars for the closed minutes; Alpaca's IEX stream (up to 30 symbols) moves the forming bar's price and the watchlist, Alpaca snapshots (`iex`) the rest of the watchlist (as built in A3, ADR 0059) | Prices close for liquid stocks, volume not real (IEX = 4.7 % of AAPL's volume in the probe). **Provisional:** labelled on the chart, never stored, replaced by SIP |
+| The newest 15 minutes | Yahoo's polled bars for the closed minutes; Alpaca's IEX stream (up to 30 symbols) moves the forming bar's price and the watchlist, Alpaca snapshots (`iex`) the rest of the watchlist (as built in A3, ADR 0060) | Prices close for liquid stocks, volume not real (IEX = 4.7 % of AAPL's volume in the probe). **Provisional:** labelled on the chart, never stored, replaced by SIP |
 | From 15 minutes ago back to 2016 | Alpaca SIP: bars, trades, quotes | Consolidated, all US venues. **The stored series** that the indicators, Replay and the backtester see |
 | Daily bars; indices, TASE, FX, futures | Yahoo, as today | Unchanged |
 
@@ -188,7 +188,7 @@ half day is cut at its early close. The user chose to drop the Yahoo-collected b
 - **The newest 15 minutes:** every SIP request ends at now − 15 minutes, clamped before it is sent, so the 403 never
   happens. The chart draws the minutes after it from Yahoo's polled bars as a labelled provisional tail, never written
   into the Alpaca series, replaced as the SIP minutes become readable (A3, by the user's choice, keeps Yahoo's minutes and moves only the
-  forming bar's price with IEX's trades, ADR 0059).
+  forming bar's price with IEX's trades, ADR 0060).
 - **The cache keeps one source per symbol and base:** source and feed recorded with the coverage, a change of source
   is a new series (the Yahoo-collected bars kept apart), and ADR 0017's late-print rule never splices sources.
 - History on demand (scrolling back fetches older pages) and `collect --backfill SINCE` for a chosen list; ~1 M rows a
@@ -259,7 +259,7 @@ scope: IEX's quotes are one venue's, not the NBBO. **Stage 1 (the gate):** `scri
 user's machine checks the websocket library under Smart App Control, the frames of a session, the 30-symbol cap, a
 second connection, `delayed_sip` on Basic, the multi-symbol snapshot and IEX bars ending now, and records them.
 
-**Done (2026-11-30, ADR 0059).** The probe passed on every line: the library loads, the cap is 30 (the 31st answers
+**Done (2026-11-30, ADR 0060).** The probe passed on every line: the library loads, the cap is 30 (the 31st answers
 405), a second connection to `iex` answers 406 and the first lives on, `delayed_sip` streams on Basic exactly 900 s
 late (not used: the catch-up by REST already replaces the provisional minutes), and one snapshot call serves the
 whole watchlist. The user's clock runs 4.5 s ahead, so a trade is placed by its own time. Built: the feed
