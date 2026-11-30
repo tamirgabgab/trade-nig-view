@@ -243,7 +243,8 @@ def timed_fills(
     time, and its own day."""
     session_t = np.full((len(deposits), len(assets)), np.nan)
     override = np.full((len(deposits), len(assets)), np.nan)
-    buy_days = np.repeat([[day_number(d.day)] for d in deposits], len(assets), axis=1)
+    own = np.array([day_number(d.day) for d in deposits], dtype=np.int64)
+    buy_days: IntArray = np.repeat(own[:, None], len(assets), axis=1)
     timed = [(j, d) for j, d in enumerate(deposits) if d.at is not None]
     if not timed:
         return session_t, override, buy_days
@@ -262,7 +263,7 @@ def timed_fills(
                 local = instant.astimezone(ZoneInfo(asset.info.timezone)).date()
                 buy_days[j, a] = day_number(local)
             days = asset.data.days
-            bar = int(np.searchsorted(days, buy_days[j, a], side="left"))
+            bar = int(np.searchsorted(days, int(buy_days[j, a]), side="left"))
             if bar >= len(days):
                 continue  # no bar to buy on: run_market reports it
             bar_day = date(1970, 1, 1) + timedelta(days=int(days[bar]))

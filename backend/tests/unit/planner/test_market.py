@@ -281,9 +281,10 @@ def golden(  # noqa: PLR0912, PLR0915 - a deliberately plain day-by-day loop
     fees: Fees,
     taxes: Taxes,
     cpi: CpiPath,
+    fill: FillMode = FillMode.MID,
 ) -> dict[str, float]:
     """The same account as a calendar-day loop over per-lot state, independent of
-    ``run_market``; a purchase fills at its bar's mid, (high + low) / 2."""
+    ``run_market``; a purchase fills at its bar's mid, (high + low) / 2, or its close."""
     total_weight = sum(a.weight for a in assets)
     lots: list[dict[str, float]] = []
     pending = [(j, a) for j in range(len(deposits)) for a in range(len(assets))]
@@ -322,8 +323,11 @@ def golden(  # noqa: PLR0912, PLR0915 - a deliberately plain day-by-day loop
                 if b == a and day_number(deposits[j].day) <= d:
                     pending.remove((j, b))
                     money = deposits[j].amount * (1 - fees.deposit) * asset_.weight / total_weight
-                    mid = (asset_.high[s] + asset_.low[s]) / 2
-                    units = money / (1 + fees.buy) / mid / asset_.fx[s]
+                    if fill is FillMode.CLOSE:
+                        price = asset_.close[s]
+                    else:
+                        price = (asset_.high[s] + asset_.low[s]) / 2
+                    units = money / (1 + fees.buy) / price / asset_.fx[s]
                     lots.append(
                         {"asset": a, "deposit": j, "bar": s, "units": units, "cost": money,
                          "reinvested": 0.0, "indexed": money / level(a, s), "fees": 0.0}

@@ -9,6 +9,7 @@ import numpy as np
 import pytest
 
 from app.planner.deposits import Deposit, add_months, day_number
+from app.planner.fills import FillMode
 from app.planner.home import Betterment, HomePlan, HomeSeries, RentMode, run_home
 from app.planner.inflation import CpiPath, assumed_cpi
 from app.planner.market import AssetData, Fees, PlanError, TaxBase, Taxes
@@ -254,13 +255,9 @@ def golden_pair(x: Side, y: Side, end: date, cpi: CpiPath) -> tuple[float, float
             used = side.account or other.account
             assert used is not None
             deposits = [Deposit(date(1970, 1, 1) + timedelta(days=d), a) for d, a in buys]
-            prices = [
-                [float(a.close[np.searchsorted(a.days, d, side="left")]) for a in used.assets]
-                for d, _ in buys
-            ]
-            value = golden(list(used.assets), deposits, end, used.fees, used.taxes, cpi, prices)[
-                "net_value"
-            ]
+            value = golden(
+                list(used.assets), deposits, end, used.fees, used.taxes, cpi, FillMode.CLOSE
+            )["net_value"]
         out.append(net + value - flows.get(end_day, 0.0))
     return out[0], out[1], budget
 
