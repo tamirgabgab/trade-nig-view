@@ -59,7 +59,7 @@ def stock_day(year: int, month: int, day: int) -> list[int]:
 def test_parse_session_start() -> None:
     assert parse_session_start("18:00") == 1080
     assert parse_session_start("9:30") == 570
-    for bad in ("18", "18:0", "24:00", "00:00", "ab:cd", "18:00:00"):
+    for bad in ("18", "18:0", "24:00", "00:00", "ab:cd", "18:00:00", "17:75", "00:60"):
         with pytest.raises(ValueError, match="session_start"):
             parse_session_start(bad)
 
