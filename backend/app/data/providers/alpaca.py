@@ -21,7 +21,7 @@ What ``scripts/alpaca-probe.ps1`` measured (2026-11-28), and what follows from i
   long (15:30-16:00), as Yahoo's.
 * Pages hold at most 10,000 bars and are linked by ``next_page_token``; a 429 retries that page.
 
-Quotes (A2b, ADR 0054) are the NBBO; they share the token bucket with everything else, so the
+Quotes (A2b, ADR 0055) are the NBBO; they share the token bucket with everything else, so the
 calls of the background spread table wait while the chart loads anything (``_foreground``).
 """
 

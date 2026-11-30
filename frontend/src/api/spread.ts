@@ -5,7 +5,7 @@ import { apiGet, apiPost, fieldsOf, isRecord, type Schemas } from './client.ts';
 import type { Interval } from './bars.ts';
 
 /**
- * The spread pane (A2b, ADR 0054): the time-weighted quoted spread of each bar to the second, from
+ * The spread pane (A2b, ADR 0055): the time-weighted quoted spread of each bar to the second, from
  * the SIP quotes. The backend downloads a five-minute chunk the first time it is asked, so the
  * chart asks one chunk at a time, the newest first, and the bars' own requests never wait behind
  * a queue of them.
@@ -134,7 +134,7 @@ export interface SpreadCell {
   paidBps: number | null;
 }
 
-/** The spread by time of day (ADR 0054): samples of past sessions, filled in the background. */
+/** The spread by time of day (ADR 0055): samples of past sessions, filled in the background. */
 export interface SpreadProfile {
   spanS: number;
   recentDays: number;

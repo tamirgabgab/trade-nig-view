@@ -1,7 +1,7 @@
 # Phase A — Market data from Alpaca (plan)
 
 - Status: **in progress.** A0 (ADR 0040) and A1 (ADR 0042) done 2026-11-28; A2a (ADR 0052) and A4a (ADR 0045) done
-  2026-11-29; A2b (ADR 0054) done 2026-11-30. Next: A3 and A4b.
+  2026-11-29; A2b (ADR 0055) done 2026-11-30. Next: A3 and A4b.
 - Rounds: A0 (gate) → A1 → A2 → A3 → A4. Sizes: A0 S, A1 M, A2 L, A3 L, A4 M.
 
 ## Goal
@@ -221,7 +221,7 @@ the median of `2|p - mid|`, is below the quoted median (cents, open / mid / clos
 2/1; BRK.B 105/32, 19/11, 12/5): most AAPL and BRK.B trades print between the bid and the ask. A per-trade median of
 mixed prints from three-minute windows of one day, so it does not decide what A4b charges; the pane shows the quoted
 spread. Before the table: when BRK.B's opening print lands against its widest quotes (184–262 c, 09:30:08–09:30:41).
-**Done (2026-11-30, ADR 0054).** The user's choices for stage 2: the pane on bars to the second only (on 1m and longer
+**Done (2026-11-30, ADR 0055).** The user's choices for stage 2: the pane on bars to the second only (on 1m and longer
 the button is off and points to the Data quality tab); the table's days are the last 20 sessions and one a quarter
 since 2016, 23 marks a full day (every 5 minutes in the first and last half hour, every 30 minutes between), a 10 s
 sample at each (provisional: `quote_rules` checks it against the minute); symbols on demand, the first time the pane is

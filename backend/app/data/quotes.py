@@ -1,4 +1,4 @@
-"""The bid-ask spread from SIP quotes (A2b, ADR 0054).
+"""The bid-ask spread from SIP quotes (A2b, ADR 0055).
 
 A SIP quote row is the national best bid and offer (NBBO): measured in A2b's first stage
 (``app.data.quote_rules``), 72% of the rows name two exchanges and a book rebuilt from them is

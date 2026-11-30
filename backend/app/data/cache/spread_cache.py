@@ -1,4 +1,4 @@
-"""SQLite cache of the spread (A2b, ADR 0054), in the bar cache's file.
+"""SQLite cache of the spread (A2b, ADR 0055), in the bar cache's file.
 
 Tables::
 

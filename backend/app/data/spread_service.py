@@ -1,4 +1,4 @@
-"""The spread pane's data (A2b, ADR 0054): the time-weighted spread of each bar to the second.
+"""The spread pane's data (A2b, ADR 0055): the time-weighted spread of each bar to the second.
 
 A chart asks for one five-minute chunk at a time (``CHUNK_S``, on the clock's grid, so a session's
 open and close are chunk edges). A chunk not stored whole is downloaded from the quotes

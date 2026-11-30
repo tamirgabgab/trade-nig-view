@@ -1,4 +1,4 @@
-"""The spread by time of day (A2b, ADR 0054): short samples of past sessions, for the Data quality
+"""The spread by time of day (A2b, ADR 0055): short samples of past sessions, for the Data quality
 tab now and the backtester's costs later (A4b).
 
 **Marks.** Every 5 minutes in a session's first and last half hour, every 30 minutes between: 23

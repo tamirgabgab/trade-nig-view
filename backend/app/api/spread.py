@@ -1,5 +1,5 @@
 """``GET /api/spread`` - the spread pane: the time-weighted bid-ask spread of each bar to the
-second (A2b, ADR 0054)."""
+second (A2b, ADR 0055)."""
 
 from __future__ import annotations
 
@@ -124,7 +124,7 @@ def get_spread_profile(
     profiles: Annotated[SpreadProfiles, Depends(get_spread_profiles)],
     symbol: Annotated[str, Query(min_length=1, max_length=20)],
 ) -> SpreadProfileResponse:
-    """The spread by time of day (ADR 0054): what is sampled so far, and the run's state."""
+    """The spread by time of day (ADR 0055): what is sampled so far, and the run's state."""
     info = bar_service.resolve(symbol)
     service.source(info)  # 422 without Alpaca's quotes
     return _profile(profiles, info.symbol)

@@ -47,7 +47,7 @@ function profileTable(label: string, first: string, rows: Row[]) {
 }
 
 /**
- * The spread by time of day (A2b, ADR 0054): samples of past sessions, filled in the background
+ * The spread by time of day (A2b, ADR 0055): samples of past sessions, filled in the background
  * once the spread pane is turned on for the symbol. Shown for symbols with Alpaca's quotes only.
  */
 export function SpreadProfileSection({ symbol }: { symbol: string }) {

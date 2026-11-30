@@ -1,4 +1,4 @@
-# ADR 0054 — The bid-ask spread from SIP quotes: the spread pane and the spread by time of day (A2b)
+# ADR 0055 — The bid-ask spread from SIP quotes: the spread pane and the spread by time of day (A2b)
 
 - Status: Accepted (2026-11-30)
 

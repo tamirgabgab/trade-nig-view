@@ -234,7 +234,7 @@ export interface paths {
         };
         /**
          * Get Spread Profile
-         * @description The spread by time of day (ADR 0054): what is sampled so far, and the run's state.
+         * @description The spread by time of day (ADR 0055): what is sampled so far, and the run's state.
          */
         get: operations["get_spread_profile_api_spread_profile_get"];
         put?: never;
