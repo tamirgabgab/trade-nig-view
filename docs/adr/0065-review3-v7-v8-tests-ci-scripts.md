@@ -39,14 +39,17 @@ good; directed tests for the mutations caught only end to end; tests for `useWat
 - **A wide formula is re-marked on each `loadingdone` of the document's fonts** (V7-7): KaTeX's fonts widen it after
   the first pass while the article keeps its size.
 - **The ADR index lists what amended each ADR** ("Accepted; amended by ADR …"); no ADR has been superseded whole.
+- **Whole-unit sizing no longer loses a unit to float rounding (V7-8):** `floor(money / price)` with a ratio within
+  1e-12 of a whole number counted as that number, in the engine and the golden model alike (the user left the
+  choice to the session). Before, about 4.6 % of prices bought a unit less than asked (`3p / p` is
+  2.9999999999999996 for some `p`), and the two sides disagreed on `--hypothesis-seed=1`.
 
 ## Consequences
+- A backtest in whole units can now buy one unit more than before on some prices: its results change there.
 - The first start after this update reinstalls the libraries once: no stamp exists yet. Offline at that moment,
   `npm ci` fails and the app waits for the network.
 - A random Vitest order can show a new order dependency on any run; the printed seed reproduces it
   (`npx vitest run --sequence.seed=<seed>`).
-- The golden backtest test still fails on `--hypothesis-seed=1` (V7-8, before this round too): which side is wrong
-  is a numeric decision for the user, left to a separate task.
 
 ## Alternatives considered
 - **`pytest-xdist`** (about 3× faster on CI's four cores): declined by the user; one new tool and a scoreboard file

@@ -653,7 +653,7 @@ model and effort of each round, and what each round checks are in [REVIEW3_PLAN.
   closed in ADR 0065: the Windows CI job red for 113 commits on two platform-bound tests, and a round now closes on
   the CI run of its pushed commit; Vitest shuffled every run; directed tests where 5 of 48 sampled mutations were
   caught only end to end; no Hypothesis deadline; a learn-page formula marked again once the fonts load; `test.ps1`
-  without coverage; V7-8, the golden backtest test failing on one Hypothesis seed, left to the user's decision)
+  without coverage; V7-8, whole-unit sizing losing a unit to float rounding in the engine and its golden model)
 - [x] V8 — docs and scripts (reviewed and fixed 2026-11-30: 8 findings, closed in ADR 0065: `ARCHITECTURE.md`
   refreshed against the code, the ADR index with what amended each ADR, `update` tries a failed install again, the
   collector's log in UTF-8 with its errors, `lint.ps1` fails on what it cannot fix, `CLAUDE.md`'s end of a round in
