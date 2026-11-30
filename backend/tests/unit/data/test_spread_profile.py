@@ -179,6 +179,83 @@ def wait_until(done: Callable[[], bool]) -> None:
     raise AssertionError("timed out")
 
 
+# ---------------------------------------------------------------- the curve a backtest charges
+
+RECENT_DAYS = [day_of(date(2026, 11, d)) for d in (17, 18, 19, 20, 23, 24)]  # six sessions
+
+
+def sampled(day: int, quoted_bps: float, paid_bps: float | None = 1.0) -> list[SpreadMark]:
+    """Every mark of a full day with ``quoted_bps`` at the open, falling 1 bps a mark."""
+    open_ = day * 86_400 + 14 * 3600 + 1800
+    return [
+        SpreadMark(at, day, slot, sp.SPAN_S, 1.0, quoted_bps - k, 1.0, paid_bps, 1)
+        for k, (slot, at) in enumerate(sp.session_marks(open_, open_ + sp.FULL_DAY_S))
+    ]
+
+
+def recent_marks(quoted_bps: float = 40.0) -> list[SpreadMark]:
+    return [m for day in RECENT_DAYS for m in sampled(day, quoted_bps)]
+
+
+def test_the_curve_is_the_recent_shape_of_the_day_linear_between_marks() -> None:
+    curve = sp.spread_curve(recent_marks(), set(RECENT_DAYS), "quoted")
+    assert curve is not None
+    assert (curve.sessions, curve.as_of) == (6, FULL[0])
+    open_, close = FULL[1], FULL[2]
+    at = np.array(
+        [
+            open_,  # the 09:30 mark: 40 bps
+            open_ + 150,  # halfway to 09:35: 39.5
+            open_ + 3600,  # the 10:30 mark, seven marks on (six to 09:55, then 10:00): 33
+            open_ + 4500,  # halfway to 11:00: 32.5
+            close - 300,  # the 15:55 mark, the last: 18
+            close,  # the close itself: the last mark's
+            open_ - 60,  # before the open
+            close + 1,  # after the close
+        ]
+    )
+    np.testing.assert_allclose(
+        curve.half(at) * 2e4, [40, 39.5, 33, 32.5, 18, 18, 0, 0], rtol=1e-12, atol=1e-12
+    )
+
+
+def test_a_half_days_last_half_hour_takes_the_closing_slots() -> None:
+    curve = sp.spread_curve(recent_marks(), set(RECENT_DAYS), "quoted")
+    assert curve is not None
+    close = HALF[2]  # 13:00 New York
+    np.testing.assert_allclose(
+        curve.half(np.array([close - 1800, close - 300, close])) * 2e4, [23, 18, 18], rtol=1e-12
+    )
+
+
+def test_an_earlier_year_is_scaled_by_its_median_over_the_recent_sessions() -> None:
+    # 2018's one sampled session was wider at every mark; 2016 was not sampled: the nearest
+    # year's ratio.
+    old = day_of(date(2018, 2, 15))
+    marks = recent_marks() + sampled(old, 58.0)  # 58 bps at the open, falling 1 bps a mark
+    curve = sp.spread_curve(marks, set(RECENT_DAYS), "quoted")
+    assert curve is not None
+    recent_median = float(np.median([40.0 - k for k in range(23)]))  # 29
+    ratio_2018 = float(np.median([58.0 - k for k in range(23)])) / recent_median
+    open_2018 = old * 86_400 + 14 * 3600 + 1800  # 09:30 in winter
+    open_2016 = day_of(date(2016, 2, 16)) * 86_400 + 14 * 3600 + 1800
+    got = curve.half(np.array([open_2018, open_2016, FULL[1]])) * 2e4
+    np.testing.assert_allclose(got, [40 * ratio_2018, 40 * ratio_2018, 40.0], rtol=1e-12)
+
+
+def test_the_curve_waits_for_every_mark_on_five_recent_sessions() -> None:
+    days = set(RECENT_DAYS)
+    four = [m for day in RECENT_DAYS[:4] for m in sampled(day, 40.0)]
+    assert sp.spread_curve(four, days, "quoted") is None
+    holed = [m for m in recent_marks() if m.slot != 3600 or m.day in RECENT_DAYS[:4]]
+    assert sp.spread_curve(holed, days, "quoted") is None  # 10:30 on four sessions only
+    assert sp.spread_curve(recent_marks(), days, "quoted") is not None
+    unpaid = [m for day in RECENT_DAYS for m in sampled(day, 40.0, paid_bps=None)]
+    assert sp.spread_curve(unpaid, days, "paid") is None  # judged by the column asked for
+    assert sp.spread_curve(unpaid, days, "quoted") is not None
+    assert sp.spread_curve([], days, "quoted") is None
+
+
 @pytest.mark.usefixtures("two_days")
 def test_the_worker_serves_the_latest_request_first(tmp_path: Path) -> None:
     sampler = Sampler()

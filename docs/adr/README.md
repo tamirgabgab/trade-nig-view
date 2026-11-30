@@ -63,4 +63,5 @@ rewritten after acceptance — supersede with a new ADR instead.
 | [0058](0058-review3-v2-fixes.md) | Review 3, V2 fixes: a year's intervals, a month of the chart's bars, an EMA after a gap, the regular open | Accepted |
 | [0059](0059-review3-v3-fixes.md) | Review 3, V3 fixes: seconds bars on the clock, a breaker that closes, malformed responses | Accepted |
 | [0060](0060-live-prices.md) | Live prices: the IEX stream moves the forming bar and the watchlist (A3) | Accepted |
-| [0061](0061-review3-v5-fixes.md) | Review 3, V5 fixes: indicator lines that stay, 1D/5D on the exchange's date, the Planner and the Strategy tab on demand | Accepted |
+| [0061](0061-measured-spread-in-backtests.md) | The measured spread in backtests, and indicators over the provisional bars (A4b) | Accepted |
+| [0062](0062-review3-v5-fixes.md) | Review 3, V5 fixes: indicator lines that stay, 1D/5D on the exchange's date, the Planner and the Strategy tab on demand | Accepted |

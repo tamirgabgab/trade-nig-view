@@ -78,7 +78,8 @@ def trade(
     """``strategy``'s ``signals`` traded on ``frame`` from bar ``start`` (``stops``: an entry's own
     stop %, by the bar it fills at: B6's practice)."""
     exits, sizing = strategy.exits, strategy.sizing
-    market = build_market(frame, interval, profile, info, exits.atr_length, start, sizing)
+    halves = None if settings.spread is None else settings.spread.halves(info, frame.time)
+    market = build_market(frame, interval, profile, info, exits.atr_length, start, sizing, halves)
     max_trades = strategy.max_trades or profile.default_max_trades
     result = run(
         market,
@@ -115,12 +116,17 @@ def hold(
     sold at the last close, each fill at the engine's costs; its equity and metrics (one trade)."""
     spread = frame.high - frame.low
     spreads = (float(spread[start - 1]) if start > 0 else 0.0, float(spread[-2]))
+    measured = None if settings.spread is None else settings.spread.halves(info, frame.time)
     equity, units, buy, sell = buy_and_hold(
         frame.open[start:],
         frame.close[start:],
         settings,
         whole_units=whole_units(info),
         spreads=spreads,
+        # The measured spread at the first open and at the last close.
+        halves=(0.0, 0.0)
+        if measured is None
+        else (float(measured[0][start]), float(measured[1][-1])),
     )
     pnl = float(equity[-1] - settings.capital)
     held = Trade(

@@ -1,4 +1,5 @@
 import type { CostSettings } from '../api/backtest.ts';
+import type { Schemas } from '../api/client.ts';
 import type { Condition, Operand, RulesStrategy, Strategy } from '../api/strategies.ts';
 import { MONTHS, WEEKDAYS } from './ruleDraft.ts';
 
@@ -103,4 +104,28 @@ export function costsText(s: CostSettings): string {
     ...(s.borrow_pct ? [`${String(s.borrow_pct)}% a year to borrow`] : []),
   ];
   return parts.join(', ');
+}
+
+/**
+ * What a run's fills paid of the measured spread (A4b): `asked` is the cost setting, `applied`
+ * what the backend charged. Empty when nothing was asked or the bars are daily.
+ */
+export function spreadText(
+  asked: CostSettings['spread'],
+  applied: Schemas['SpreadApplied'] | null,
+  symbol: string,
+  intraday: boolean,
+): string {
+  if (applied !== null) {
+    const what = applied.column === 'quoted' ? 'quoted bid-ask spread' : 'spread trades paid';
+    return (
+      `Each fill also paid half the measured ${what} of its time of day, scaled to its year ` +
+      `(${symbol}'s table of ${String(applied.sessions)} sessions to ${applied.as_of}).`
+    );
+  }
+  if (asked === 'off' || !intraday) return '';
+  return (
+    `No measured spread was charged: ${symbol}'s spread table is not sampled yet. Where Alpaca ` +
+    'serves its quotes the sampling has started (about 25 minutes); run again then.'
+  );
 }

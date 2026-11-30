@@ -29,6 +29,11 @@ export interface BacktestResult {
   time: (string | number)[];
   equity: number[];
   buyAndHoldEquity: number[];
+  /**
+   * The measured spread the fills paid (A4b); null: none (off, daily bars, or the symbol's table
+   * is not sampled yet).
+   */
+  spread: Schemas['SpreadApplied'] | null;
 }
 
 const num = (v: unknown) => (typeof v === 'number' ? v : Number.NaN);
@@ -98,6 +103,7 @@ export function parseBacktest(body: unknown): BacktestResult {
     time: list(f('time')) as (string | number)[],
     equity: list(f('equity')).map(num),
     buyAndHoldEquity: list(f('buy_and_hold_equity')).map(num),
+    spread: (f('spread') ?? null) as Schemas['SpreadApplied'] | null,
   };
 }
 
@@ -113,6 +119,11 @@ export interface CostSettings {
   slippage_range_pct: number;
   /** A short's borrow, % a year. */
   borrow_pct: number;
+  /**
+   * The measured bid-ask spread (A4b): an intraday fill pays half of the symbol's spread at its
+   * time of day, once its table is sampled. quoted: the bid-ask gap; paid: what trades paid.
+   */
+  spread: 'off' | 'quoted' | 'paid';
 }
 
 export const DEFAULT_COSTS: CostSettings = {
@@ -123,6 +134,7 @@ export const DEFAULT_COSTS: CostSettings = {
   slippage_bps: 0,
   slippage_range_pct: 0,
   borrow_pct: 0,
+  spread: 'quoted',
 };
 
 export interface BacktestQuery {

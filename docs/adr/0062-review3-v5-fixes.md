@@ -1,4 +1,4 @@
-# ADR 0061 — Review 3, V5 fixes: indicator lines that stay, 1D/5D on the exchange's date, the Planner and the Strategy tab on demand
+# ADR 0062 — Review 3, V5 fixes: indicator lines that stay, 1D/5D on the exchange's date, the Planner and the Strategy tab on demand
 
 - Status: Accepted (2026-11-30)
 

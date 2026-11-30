@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { isIntraday } from '../api/bars.ts';
 import { errorText } from '../api/client.ts';
 import { useWatchlistRun, type SymbolRun, type WatchlistQuery } from '../api/watchlistRuns.ts';
 import styles from './BacktestPanel.module.css';
@@ -117,59 +118,72 @@ export function WatchlistResults({
     if (y === null || y === undefined) return -1;
     return way * (x - y);
   });
+  // The measured spread (A4b) is charged where a symbol's table is sampled: say on how many.
+  const asked = query.settings.spread !== 'off' && isIntraday(r.interval);
+  const charged = ran.filter((s) => s.spread !== null && s.spread !== undefined).length;
   return (
-    <table className={`${f.table} ${styles.wide}`} aria-label="Symbols">
-      <thead>
-        <tr>
-          <th scope="col">Symbol</th>
-          <th scope="col">From</th>
-          {COLUMNS.map(([label], i) => (
-            <th
-              key={label}
-              scope="col"
-              aria-sort={i === by ? (way === 1 ? 'ascending' : 'descending') : undefined}
-            >
-              <button
-                type="button"
-                className={styles.pick}
-                onClick={() => {
-                  setSort([i, i === by ? (-way as 1 | -1) : -1]);
-                }}
-              >
-                {label}
-              </button>
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((s) => (
-          <tr key={s.symbol}>
-            <th scope="row">{s.symbol}</th>
-            <td>{typeof s.first === 'number' ? formatBarTime(s.first, zone) : s.first}</td>
-            {COLUMNS.map(([label, get, show]) => (
-              <td
+    <>
+      {asked && (
+        <p className={f.note}>
+          The measured spread was charged on {charged} of {ran.length} symbols
+          {charged < ran.length
+            ? ': the others have no sampled spread table yet (their sampling has started where Alpaca serves their quotes).'
+            : '.'}
+        </p>
+      )}
+      <table className={`${f.table} ${styles.wide}`} aria-label="Symbols">
+        <thead>
+          <tr>
+            <th scope="col">Symbol</th>
+            <th scope="col">From</th>
+            {COLUMNS.map(([label], i) => (
+              <th
                 key={label}
-                title={
-                  label === 'Deflated Sharpe'
-                    ? `${String(s.trials ?? 0)} configurations tried`
-                    : undefined
-                }
+                scope="col"
+                aria-sort={i === by ? (way === 1 ? 'ascending' : 'descending') : undefined}
               >
-                {show(get(s))}
-              </td>
+                <button
+                  type="button"
+                  className={styles.pick}
+                  onClick={() => {
+                    setSort([i, i === by ? (-way as 1 | -1) : -1]);
+                  }}
+                >
+                  {label}
+                </button>
+              </th>
             ))}
           </tr>
-        ))}
-        {r.symbols
-          .filter((s) => s.note !== null && s.note !== undefined)
-          .map((s) => (
+        </thead>
+        <tbody>
+          {rows.map((s) => (
             <tr key={s.symbol}>
               <th scope="row">{s.symbol}</th>
-              <td colSpan={COLUMNS.length + 1}>{s.note}</td>
+              <td>{typeof s.first === 'number' ? formatBarTime(s.first, zone) : s.first}</td>
+              {COLUMNS.map(([label, get, show]) => (
+                <td
+                  key={label}
+                  title={
+                    label === 'Deflated Sharpe'
+                      ? `${String(s.trials ?? 0)} configurations tried`
+                      : undefined
+                  }
+                >
+                  {show(get(s))}
+                </td>
+              ))}
             </tr>
           ))}
-      </tbody>
-    </table>
+          {r.symbols
+            .filter((s) => s.note !== null && s.note !== undefined)
+            .map((s) => (
+              <tr key={s.symbol}>
+                <th scope="row">{s.symbol}</th>
+                <td colSpan={COLUMNS.length + 1}>{s.note}</td>
+              </tr>
+            ))}
+        </tbody>
+      </table>
+    </>
   );
 }

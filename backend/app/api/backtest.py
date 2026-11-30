@@ -10,14 +10,19 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from datetime import date
-from typing import Annotated, Self
+from datetime import date, timedelta
+from typing import Annotated, Literal, Self
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field, model_validator
 
 from app.api import trials as tr
-from app.api.deps import get_bar_service, get_python_strategies, get_trials
+from app.api.deps import (
+    get_bar_service,
+    get_python_strategies,
+    get_spread_profiles,
+    get_trials,
+)
 from app.api.strategies import (
     Evaluated,
     SignalsRequest,
@@ -28,6 +33,7 @@ from app.api.strategies import (
     row_days,
 )
 from app.backtest.engine import Settings, Trade
+from app.backtest.measured import TableSpread
 from app.backtest.metrics import Metrics, TradeStats, trade_stats
 from app.backtest.profiles import TraderProfile
 from app.backtest.python_loader import PythonStrategies
@@ -35,7 +41,9 @@ from app.backtest.research import MonthRow, by_month
 from app.backtest.runs import DEFAULT_COST_PCT, Traded, hold, start_of, trade
 from app.backtest.strategy import Strategy
 from app.data.bar_service import BarService
+from app.data.spread_profile import SpreadProfiles
 from app.models.bars import FloatArray, Interval
+from app.models.symbols import SymbolInfo
 from app.storage.documents import DocumentStore
 
 router = APIRouter(tags=["backtest"])
@@ -65,6 +73,13 @@ class BacktestSettings(BaseModel):
     )
     borrow_pct: float = Field(
         default=0, ge=0, le=100, description="A short's borrow, % of its value a year"
+    )
+    spread: Literal["off", "quoted", "paid"] = Field(
+        default="off",
+        description="The measured bid-ask spread (A4b): each fill on an intraday bar pays half of "
+        "the symbol's spread at its time of day, scaled to its year, once the symbol's table is "
+        "sampled (`/spread/profile`). quoted: the bid-ask gap; paid: what trades paid against the "
+        "mid. Until the table is ready, and on daily bars, none is paid",
     )
     decide_after: int = Field(
         default=5,
@@ -147,6 +162,14 @@ class Hindsight(BaseModel):
     cagr: float | None
 
 
+class SpreadApplied(BaseModel):
+    """The measured spread a run's fills paid."""
+
+    column: Literal["quoted", "paid"]
+    sessions: int = Field(description="Recent sessions behind the table's shape of the day")
+    as_of: date = Field(description="The newest of them")
+
+
 class BacktestResponse(BaseModel):
     symbol: str
     interval: Interval
@@ -166,11 +189,33 @@ class BacktestResponse(BaseModel):
     time: Times
     equity: list[float]
     buy_and_hold_equity: list[float]
+    spread: SpreadApplied | None = Field(
+        default=None,
+        description="The measured spread the fills paid; null: none (off, daily bars, or the "
+        "symbol's table is not sampled yet: it is queued)",
+    )
 
 
-def engine_settings(s: BacktestSettings, profile: TraderProfile) -> Settings:
-    """The engine's settings from the request's (the cost from percent to a fraction)."""
+def spread_applied(
+    settings: Settings, info: SymbolInfo, interval: Interval
+) -> SpreadApplied | None:
+    """What ``info``'s fills paid of the measured spread; None: nothing (off, daily bars, or no
+    table for the symbol yet)."""
+    source = settings.spread
+    curve = source.curve(info) if isinstance(source, TableSpread) and interval.is_intraday else None
+    if curve is None:
+        return None
+    as_of = date(1970, 1, 1) + timedelta(days=curve.as_of)
+    return SpreadApplied(column=curve.column, sessions=curve.sessions, as_of=as_of)
+
+
+def engine_settings(
+    s: BacktestSettings, profile: TraderProfile, profiles: SpreadProfiles | None = None
+) -> Settings:
+    """The engine's settings from the request's (the cost from percent to a fraction);
+    ``profiles``: the tables the measured spread is read from, for this request."""
     return Settings(
+        spread=None if s.spread == "off" or profiles is None else TableSpread(profiles, s.spread),
         capital=s.capital,
         cost=s.cost_pct / 100,
         decide_after=s.decide_after,
@@ -242,6 +287,7 @@ def backtest(
     service: Annotated[BarService, Depends(get_bar_service)],
     files: Annotated[PythonStrategies, Depends(get_python_strategies)],
     trials: Annotated[DocumentStore, Depends(get_trials)],
+    profiles: Annotated[SpreadProfiles, Depends(get_spread_profiles)],
 ) -> BacktestResponse:
     """The run, counted among the trials of its rules on the symbol (B4)."""
     ev = evaluate(body, service, files)
@@ -250,7 +296,7 @@ def backtest(
         n = bar_index(frame.time, body.cursor) + 1
         frame, signals = frame.take(slice(0, n)), signals.head(n)
     start = start_of(frame, ev.interval, body.start)
-    settings = engine_settings(body.settings, profile)
+    settings = engine_settings(body.settings, profile, profiles)
     args = (frame, ev.interval, profile, ev.bars.symbol, signals, strategy, settings, start)
     main = trade(*args)
     if body.cursor is None:  # a replay's view is the same configuration, partly
@@ -301,4 +347,5 @@ def backtest(
         time=times[start:],
         equity=result.equity.tolist(),
         buy_and_hold_equity=hold_equity.tolist(),
+        spread=spread_applied(settings, ev.bars.symbol, ev.interval),
     )

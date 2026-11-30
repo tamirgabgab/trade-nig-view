@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 
 import { backtestKey, retryFailed, useBacktest, type CostSettings } from '../api/backtest.ts';
+import { isIntraday, type Interval } from '../api/bars.ts';
 import type { Strategy } from '../api/strategies.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
@@ -10,14 +11,14 @@ import { MetricsTable } from './MetricsTable.tsx';
 import { NumberField } from './NumberField.tsx';
 import styles from './StrategyPanel.module.css';
 import { StrategyResearch } from './StrategyResearch.tsx';
-import { costsText, sizingText } from './strategyText.ts';
+import { costsText, sizingText, spreadText } from './strategyText.ts';
 import { useChartSignals } from './useChartSignals.ts';
 
 const pct = formatFraction;
 
 /** Each fill's costs (B3), the first two shown, the rest under "More costs". */
 const COSTS: {
-  key: Exclude<keyof CostSettings, 'capital'>;
+  key: Exclude<keyof CostSettings, 'capital' | 'spread'>;
   label: string;
   max: number;
   step: number;
@@ -127,6 +128,23 @@ export function StrategyBacktest({ strategy }: { strategy: Strategy }) {
               }}
             />
           ))}
+          <label
+            className={f.field}
+            title="On intraday bars, once the symbol's spread table is sampled (the Data quality tab): each fill pays half the spread of its time of day. Quoted: the bid-ask gap, what a market order crosses. Paid: what trades paid against the mid, lower."
+          >
+            Measured spread
+            <select
+              className={f.select}
+              value={settings.spread}
+              onChange={(event) => {
+                setSettings({ ...settings, spread: event.target.value as CostSettings['spread'] });
+              }}
+            >
+              <option value="quoted">Quoted (bid-ask)</option>
+              <option value="paid">Paid by trades</option>
+              <option value="off">Off</option>
+            </select>
+          </label>
         </div>
       </details>
       {shown && result.isFetching && (
@@ -167,7 +185,14 @@ export function StrategyBacktest({ strategy }: { strategy: Strategy }) {
             {d.unsized > 0
               ? `; ${String(d.unsized)} entries had no size (no stop level, forecast or VaR history yet, or less than one share)`
               : ''}
-            .
+            .{' '}
+            {query !== null &&
+              spreadText(
+                query.settings.spread,
+                data.spread,
+                data.symbol,
+                isIntraday(data.interval as Interval),
+              )}
           </p>
           <div className={styles.actions}>
             {!resultsOpen && (

@@ -24,8 +24,15 @@ from pydantic import BaseModel, Field
 
 from app.analysis.regime import LABELS, Label
 from app.api import trials as tr
-from app.api.backtest import BacktestSettings, Ran, engine_settings, run_on
-from app.api.deps import get_bar_service, get_python_strategies, get_trials
+from app.api.backtest import (
+    BacktestSettings,
+    Ran,
+    SpreadApplied,
+    engine_settings,
+    run_on,
+    spread_applied,
+)
+from app.api.deps import get_bar_service, get_python_strategies, get_spread_profiles, get_trials
 from app.api.forecast import forecast_cache, forecast_frame
 from app.api.ideas import why
 from app.api.strategies import SignalsRequest, Times, bar_times, evaluate
@@ -38,6 +45,7 @@ from app.backtest.python_loader import PythonStrategies
 from app.backtest.sizing import har_volatility
 from app.backtest.strategy import Strategy
 from app.data.bar_service import BarService
+from app.data.spread_profile import SpreadProfiles
 from app.errors import ChartLabError
 from app.models.bars import IntArray, Interval
 from app.models.symbols import SymbolInfo, parse_session_start
@@ -81,6 +89,9 @@ class SymbolRun(BaseModel):
     trials: int | None = Field(default=None, description="Of these rules on this symbol")
     deflated_sharpe: float | None = None
     note: str | None = Field(default=None, description="Why the symbol was skipped")
+    spread: SpreadApplied | None = Field(
+        default=None, description="The measured spread its fills paid, as in /backtest"
+    )
 
 
 class PortfolioOut(BaseModel):
@@ -173,6 +184,7 @@ def _portfolio(
 def run_watchlist(
     body: WatchlistRequest,
     service: Annotated[BarService, Depends(get_bar_service)],
+    profiles: Annotated[SpreadProfiles, Depends(get_spread_profiles)],
     files: Annotated[PythonStrategies, Depends(get_python_strategies)],
     trials: Annotated[DocumentStore, Depends(get_trials)],
 ) -> WatchlistRunResponse:
@@ -180,7 +192,7 @@ def run_watchlist(
     ran: list[Ran] = []
     rows: list[SymbolRun] = []
     python = tr.params_of(body.strategy, files)
-    settings = engine_settings(body.settings, PROFILES[body.strategy.profile])
+    settings = engine_settings(body.settings, PROFILES[body.strategy.profile], profiles)
     interval, dates = body.interval, (body.start, body.until)
     seen: set[str] = set()
     for symbol in body.symbols:  # in order, each instrument once (an alias is the same one)
@@ -204,6 +216,7 @@ def run_watchlist(
                 buy_and_hold=r.held,
                 trials=tried.count,
                 deflated_sharpe=dsr,
+                spread=spread_applied(settings, info, interval),
             )
         )
         ran.append(r)

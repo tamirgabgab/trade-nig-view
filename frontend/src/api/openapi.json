@@ -5291,6 +5291,17 @@
             },
             "type": "array",
             "title": "Buy And Hold Equity"
+          },
+          "spread": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SpreadApplied"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The measured spread the fills paid; null: none (off, daily bars, or the symbol's table is not sampled yet: it is queued)"
           }
         },
         "type": "object",
@@ -5371,6 +5382,17 @@
             "title": "Borrow Pct",
             "description": "A short's borrow, % of its value a year",
             "default": 0
+          },
+          "spread": {
+            "type": "string",
+            "enum": [
+              "off",
+              "quoted",
+              "paid"
+            ],
+            "title": "Spread",
+            "description": "The measured bid-ask spread (A4b): each fill on an intraday bar pays half of the symbol's spread at its time of day, scaled to its year, once the symbol's table is sampled (`/spread/profile`). quoted: the bid-ask gap; paid: what trades paid against the mid. Until the table is ready, and on daily bars, none is paid",
+            "default": "off"
           },
           "decide_after": {
             "type": "integer",
@@ -17005,6 +17027,37 @@
         ],
         "title": "Spread"
       },
+      "SpreadApplied": {
+        "properties": {
+          "column": {
+            "type": "string",
+            "enum": [
+              "quoted",
+              "paid"
+            ],
+            "title": "Column"
+          },
+          "sessions": {
+            "type": "integer",
+            "title": "Sessions",
+            "description": "Recent sessions behind the table's shape of the day"
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date",
+            "title": "As Of",
+            "description": "The newest of them"
+          }
+        },
+        "type": "object",
+        "required": [
+          "column",
+          "sessions",
+          "as_of"
+        ],
+        "title": "SpreadApplied",
+        "description": "The measured spread a run's fills paid."
+      },
       "SpreadBar": {
         "properties": {
           "time": {
@@ -18640,6 +18693,17 @@
             ],
             "title": "Note",
             "description": "Why the symbol was skipped"
+          },
+          "spread": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SpreadApplied"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The measured spread its fills paid, as in /backtest"
           }
         },
         "type": "object",

@@ -21,8 +21,11 @@ cannot be computed (no stop level, no forecast yet) or rounds to nothing opens n
 
 **Costs:** each fill moves against the order by the slippage (a fraction of the price, and a
 fraction of the previous bar's range) and pays the commission: :math:`c` times its traded value,
-plus so much a unit and a fill. A short pays its borrow a year, a fraction of its value at each
-close it is held (:math:`b / B` a bar). The equity is :math:`\text{cash} + s\,u\,P` for side
+plus so much a unit and a fill. With a measured spread (``Market.half_spread``, A4b) a fill also
+moves by half the bid-ask spread of its instant, a fraction of the price: the bar's open, its
+close, or for a level hit inside the bar the wider of the two (when it was hit is not known). A
+short pays its borrow a year, a fraction of its value at each close it is held (:math:`b / B` a
+bar). The equity is :math:`\text{cash} + s\,u\,P` for side
 :math:`s = \pm 1`; with the defaults (all the equity, :math:`c` alone) a long round trip from
 :math:`p` to :math:`q` returns :math:`(1-c)\,q/p - c - 1` and a short one
 :math:`1 - c - (1+c)\,q/p`. A trade's return is its net profit over its entry's traded value.
@@ -65,17 +68,19 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field
-from typing import Literal
+from typing import Literal, Protocol
 
 import numpy as np
 import numpy.typing as npt
 
 from app.models.bars import BarFrame, FloatArray, IntArray
+from app.models.symbols import SymbolInfo
 
 from .signals import SIGNAL_NAMES, Signals
 from .strategy import Exits, Fill, Level, Sizing
 
 BoolArray = npt.NDArray[np.bool_]
+AT_OPEN, AT_CLOSE, INSIDE = 0, 1, 2  # where in its bar a fill happens
 Action = Literal["reverse", "close", "hold"]
 ACTIONS: tuple[Action, ...] = ("reverse", "close", "hold")  # ties go to the first
 
@@ -96,6 +101,12 @@ class Fills:
         )
 
 
+class MeasuredSpread(Protocol):
+    """Half the measured bid-ask spread of a symbol's bars (``app.backtest.measured``)."""
+
+    def halves(self, info: SymbolInfo, times: IntArray) -> tuple[FloatArray, FloatArray] | None: ...
+
+
 @dataclass(frozen=True, slots=True)
 class Settings:
     capital: float = 100_000.0
@@ -107,15 +118,18 @@ class Settings:
     slippage: float = 0.0  # a fraction of the price, against each fill
     slippage_range: float = 0.0  # a fraction of the previous bar's high - low, against each fill
     borrow: float = 0.0  # a short's borrow a year, a fraction of its value
+    # Half the measured spread, per symbol (A4b); None charges none. Set for intraday runs only.
+    spread: MeasuredSpread | None = field(default=None, compare=False)
 
     def fee(self, units: float, value: float) -> float:
         """The commission of a fill of ``units`` worth ``value``."""
         return self.cost * value + self.per_unit * units + self.per_fill
 
-    def slipped(self, price: float, buy: int, spread: float) -> float:
+    def slipped(self, price: float, buy: int, spread: float, half: float = 0.0) -> float:
         """``price`` moved against a buy (1) or a sale (-1); ``spread``: the previous bar's
-        high - low."""
-        moved = price * (1 + buy * self.slippage) + buy * self.slippage_range * spread
+        high - low; ``half``: half the measured bid-ask spread at the fill, a fraction of the
+        price."""
+        moved = price * (1 + buy * (self.slippage + half)) + buy * self.slippage_range * spread
         return max(moved, 0.0)  # a sale's slippage takes at most its whole price
 
 
@@ -134,6 +148,9 @@ class Market:
     vol: FloatArray | None = None  # the HAR volatility forecast a year at each close (sizing)
     var_long: FloatArray | None = None  # one-bar 99 % VaR of a long, a fraction, at each close
     var_short: FloatArray | None = None
+    # Half the measured bid-ask spread, a fraction of the price, at each bar's open and at its
+    # close (A4b); None charges none.
+    half_spread: tuple[FloatArray, FloatArray] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -275,17 +292,30 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
             return None
         return float(c[min(t + horizon, n - 1)] / o[t + 1])
 
-    def fill(t: int, buy: int, price: float) -> float:
-        return settings.slipped(price, buy, float(h[t - 1] - lo[t - 1]) if t > 0 else 0.0)
+    half_open, half_close = market.half_spread or (None, None)
+
+    def fill(t: int, buy: int, price: float, at: int = AT_OPEN) -> float:
+        """The fill of ``price`` at bar ``t``'s open, its close, or a level inside it (which
+        pays the wider of the bar's two ends: when it was hit is not known)."""
+        half = 0.0
+        if half_open is not None and half_close is not None:
+            ends = float(half_open[t]), float(half_close[t])
+            half = max(ends) if at == INSIDE else ends[at]
+        gap = float(h[t - 1] - lo[t - 1]) if t > 0 else 0.0
+        return settings.slipped(price, buy, gap, half)
 
     fee = settings.fee
 
-    def close_at(t: int, price: float, reason: str, include_bar: bool) -> None:
+    def close_at(
+        t: int, price: float, reason: str, include_bar: bool, at: int | None = None
+    ) -> None:
+        """Close at ``price`` in bar ``t``; ``at``: where in the bar (its close when the bar
+        counts, else its open)."""
         nonlocal cash, pos
         assert pos is not None  # noqa: S101 - callers check
         if include_bar:
             pos.low, pos.high = min(pos.low, float(lo[t])), max(pos.high, float(h[t]))
-        price = fill(t, -pos.side, price)
+        price = fill(t, -pos.side, price, int(include_bar) if at is None else at)
         value = pos.units * price
         cash = cash + pos.side * value - fee(pos.units, value)  # in the golden model's order
         ret = (cash - pos.equity_before) / pos.notional
@@ -340,7 +370,7 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
 
     def open_at(t: int, side: int, price: float, at_close: bool = False) -> None:
         nonlocal cash, pos
-        price = fill(t, side, price)
+        price = fill(t, side, price, int(at_close))
         atr = float(market.atr[t - 1]) if t > 0 else math.nan
         own = math.nan if stops is None else float(stops[t])
         stop = price * own / 100 if own > 0 else _distance(exits.stop, price, atr)
@@ -413,13 +443,13 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
         worst, best = (float(lo[t]), float(h[t])) if s == 1 else (float(h[t]), float(lo[t]))
         # s * (price - level) <= 0: the price is at or beyond the level against the position.
         if stop is not None and s * (first - stop) <= 0:
-            close_at(t, first, why, True)
+            close_at(t, first, why, True, AT_OPEN)  # a gap through the stop
         elif pos.target is not None and s * (first - pos.target) >= 0:
-            close_at(t, first, "target", True)
+            close_at(t, first, "target", True, AT_OPEN)
         elif stop is not None and s * (worst - stop) <= 0:
-            close_at(t, stop, why, True)
+            close_at(t, stop, why, True, INSIDE)
         elif pos.target is not None and s * (best - pos.target) >= 0:
-            close_at(t, pos.target, "target", True)
+            close_at(t, pos.target, "target", True, INSIDE)
 
     def score_ended(t: int) -> None:
         """Add the opposite entries whose window has ended by bar ``t``'s close to the sums."""

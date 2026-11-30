@@ -55,6 +55,10 @@ def cases(draw: st.DrawFn) -> dict[str, object]:
         vol=per_bar(0.05, 0.6),
         var_long=per_bar(0.005, 0.08),
         var_short=per_bar(0.005, 0.08),
+        # Half a measured spread at each bar's open and close, up to 30 bps (A4b), or none.
+        half_spread=draw(
+            st.one_of(st.none(), st.just((rng.uniform(0, 0.003, n), rng.uniform(0, 0.003, n))))
+        ),
     )
     kinds: list[SizingKind] = ["equity", "equity", "units", "money", "risk", "volatility"]
     kind = draw(st.sampled_from(kinds))

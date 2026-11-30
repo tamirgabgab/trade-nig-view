@@ -23,7 +23,7 @@ from app.data.resample import period_keys
 from app.data.sessions import local_wall_seconds
 from app.data.trading_calendar import calendar_for, nyse_hours
 from app.indicators.catalog import get_spec
-from app.models.bars import SECONDS_PER_DAY, BarFrame, Interval, date_to_ts
+from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, Interval, date_to_ts
 from app.models.symbols import SymbolInfo, parse_session_start
 
 from .engine import BoolArray, Market
@@ -99,8 +99,10 @@ def build_market(
     atr_length: int,
     start: int,
     sizing: Sizing | None = None,
+    half_spread: tuple[FloatArray, FloatArray] | None = None,
 ) -> Market:
-    """The engine's view of ``frame`` for ``profile`` (bars a year over the bars from ``start``)."""
+    """The engine's view of ``frame`` for ``profile`` (bars a year over the bars from ``start``);
+    ``half_spread``: the measured one at each bar's open and close, when its fills pay it."""
     end, no_entry, first = (
         session_flags(frame, interval, info, profile.no_entry_last_minutes)
         if not profile.overnight
@@ -122,4 +124,5 @@ def build_market(
         vol=har_volatility(frame, per_year) if size.kind == "volatility" else None,
         var_long=long_var,
         var_short=short_var,
+        half_spread=half_spread,
     )

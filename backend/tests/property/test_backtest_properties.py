@@ -32,6 +32,7 @@ def _prefix(case: dict[str, object], k: int) -> dict[str, object]:
         vol=None if m.vol is None else m.vol[:k],
         var_long=None if m.var_long is None else m.var_long[:k],
         var_short=None if m.var_short is None else m.var_short[:k],
+        half_spread=None if m.half_spread is None else (m.half_spread[0][:k], m.half_spread[1][:k]),
     )
     sig = Signals(s.long_entry[:k], s.long_exit[:k], s.short_entry[:k], s.short_exit[:k])
     return {**case, "market": cut, "signals": sig, "hindsight": False}

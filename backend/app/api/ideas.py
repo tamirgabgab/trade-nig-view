@@ -27,7 +27,14 @@ from pydantic import BaseModel, Field, ValidationError, model_validator
 
 from app.api import trials as tr
 from app.api.backtest import BacktestSettings, engine_settings
-from app.api.deps import get_bar_service, get_claude, get_ideas, get_python_strategies, get_trials
+from app.api.deps import (
+    get_bar_service,
+    get_claude,
+    get_ideas,
+    get_python_strategies,
+    get_spread_profiles,
+    get_trials,
+)
 from app.api.strategies import signals_of, source_of
 from app.assistant.claude import ERRORS, ClaudeChoice, Turn, Usage, checked
 from app.assistant.ideas import DraftIdea, DraftIdeas, ideas_schema, system
@@ -39,6 +46,7 @@ from app.backtest.runs import Traded, hold, start_of, trade
 from app.backtest.signals import bar_days
 from app.backtest.strategy import RulesStrategy, Strategy
 from app.data.bar_service import BarService
+from app.data.spread_profile import SpreadProfiles
 from app.errors import ChartLabError
 from app.models.bars import IntArray, Interval
 from app.models.layouts import DocumentName, saveable_name
@@ -251,6 +259,7 @@ def propose_ideas(  # noqa: PLR0915 - one request's steps in order: load, split,
     body: IdeasRequest,
     client: Annotated[object, Depends(get_claude)],
     service: Annotated[BarService, Depends(get_bar_service)],
+    profiles: Annotated[SpreadProfiles, Depends(get_spread_profiles)],
     files: Annotated[PythonStrategies, Depends(get_python_strategies)],
     store: Annotated[DocumentStore, Depends(get_ideas)],
     trials: Annotated[DocumentStore, Depends(get_trials)],
@@ -267,7 +276,7 @@ def propose_ideas(  # noqa: PLR0915 - one request's steps in order: load, split,
     # Each load keeps its newest bars (HISTORY_LIMIT): the first bar traded is found by its time.
     in_start = int(np.searchsorted(inside.frame.time, int(frame.time[start])))
     assert len(inside.frame) - in_start == split.in_sample_bars  # noqa: S101 - the same bars twice
-    settings = engine_settings(body.settings, profile)
+    settings = engine_settings(body.settings, profile, profiles)
     _, held_in = hold(inside.frame, in_start, settings, info)
     _, held_out = hold(frame, cut, settings, info)
 

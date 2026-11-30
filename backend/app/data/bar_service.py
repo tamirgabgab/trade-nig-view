@@ -940,7 +940,10 @@ class BarService:
         warnings = list(base.warnings)
         alpaca = base.source == AlpacaProvider.id and self._provider_limits
         tail = BarFrame.empty()
-        if alpaca and until is None and before is None and len(frame):
+        # A page of older bars needs no tail; a request that reaches past the stored bars does
+        # (an indicator names the chart's last bar as its end, and that bar is the tail's).
+        newest = len(frame) > 0 and (before is None or before > frame.time[-1])
+        if alpaca and until is None and newest:
             tail = self._provisional_tail(info, interval.base, int(frame.time[-1]), extended)
             frame = BarFrame.concat([frame, tail])
         sessions = session_days(frame.time, info.timezone, info.session_start_minutes)

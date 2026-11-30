@@ -23,7 +23,7 @@ from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, Field, ValidationError, model_validator
 
 from app.api.backtest import BacktestSettings, TradeOut, engine_settings, trades_out
-from app.api.deps import get_bar_service, get_practice, get_python_strategies
+from app.api.deps import get_bar_service, get_practice, get_python_strategies, get_spread_profiles
 from app.api.strategies import Times, bar_index, bar_times, signals_of, source_of
 from app.backtest.metrics import Metrics
 from app.backtest.profiles import PROFILES
@@ -32,6 +32,7 @@ from app.backtest.runs import TooFewBarsError, hold, trade
 from app.backtest.signals import Signals
 from app.backtest.strategy import Exits, PythonStrategy, Strategy
 from app.data.bar_service import BarService
+from app.data.spread_profile import SpreadProfiles
 from app.errors import ChartLabError
 from app.models.bars import Interval
 from app.models.layouts import DocumentName
@@ -100,7 +101,7 @@ class PracticeResult(BaseModel):
 
 
 def run_practice(
-    body: PracticeRequest, service: BarService, files: PythonStrategies
+    body: PracticeRequest, service: BarService, files: PythonStrategies, profiles: SpreadProfiles
 ) -> PracticeResult:
     """The user's orders through the engine (module docstring)."""
     profile = PROFILES[body.strategy.profile]
@@ -136,7 +137,7 @@ def run_practice(
         exits=Exits(on_opposite=False),
         max_trades=10_000,
     )
-    settings = engine_settings(body.settings, profile)
+    settings = engine_settings(body.settings, profile, profiles)
     you = trade(
         frame, interval, profile, info, Signals(**flags), by_hand, settings, first, stops=stops
     )
@@ -169,9 +170,10 @@ def practice_run(
     body: PracticeRequest,
     service: Annotated[BarService, Depends(get_bar_service)],
     files: Annotated[PythonStrategies, Depends(get_python_strategies)],
+    profiles: Annotated[SpreadProfiles, Depends(get_spread_profiles)],
 ) -> PracticeResult:
     """The practice so far (``compare``: against the strategy and buy-and-hold)."""
-    return run_practice(body, service, files)
+    return run_practice(body, service, files, profiles)
 
 
 # --- Sessions -------------------------------------------------------------------------------------
@@ -199,10 +201,11 @@ def save_session(
     service: Annotated[BarService, Depends(get_bar_service)],
     files: Annotated[PythonStrategies, Depends(get_python_strategies)],
     store: Annotated[DocumentStore, Depends(get_practice)],
+    profiles: Annotated[SpreadProfiles, Depends(get_spread_profiles)],
 ) -> SessionOut:
     """End a practice: compare it, and keep it."""
     request = body.model_copy(update={"compare": True})
-    r = run_practice(request, service, files)
+    r = run_practice(request, service, files, profiles)
     assert r.strategy is not None  # noqa: S101 - compare
     now = datetime.now(UTC)
     session = Session(
