@@ -1,6 +1,6 @@
-# ADR 0061 — The measured spread in backtests, and indicators over the provisional bars (A4b)
+# ADR 0061 — The measured spread in backtests, indicators over the provisional bars, and corporate actions (A4b)
 
-- Status: Accepted (2026-11-30); the corporate-actions part is added when the user's recording is in
+- Status: Accepted (2026-11-30)
 
 ## Context
 A2b measures each symbol's bid-ask spread by time of day (ADR 0055) and left the backtester alone; B3's cost model
@@ -8,7 +8,10 @@ charges a fixed slippage (ADR 0046), which is too little at the open and too muc
 The user chose (2026-11-30): which spread is charged is a setting of the run (quoted by default, or what trades
 paid); a fill in the session's first bar is a market order and pays the 09:30 slot (ADR 0055: the market right after
 the opening auction); an earlier year is charged the recent shape of the day scaled to that year; and indicators run
-over the provisional bars.
+over the provisional bars. Once the user's recording of Alpaca's corporate actions was in, the user chose (2026-11-30):
+Yahoo's own dividends and splits (`actions=True`) as the reference, a warning only (nothing corrected) past a cent or
+half a percent, a check when the symbol's chart opens, and the bars' span and source in a run's note (the Day history
+stays the user's to download).
 
 ## Decision
 **The measured spread**
@@ -49,6 +52,32 @@ over the provisional bars.
   since A1. Now a request that reaches past the stored bars gets the tail too; a page of older bars does not. The
   values on provisional bars are recomputed as SIP replaces them (each new bar is a new request).
 
+**Corporate actions** (`app/data/corporate_actions.py`, `GET /api/data-quality/actions`)
+- **What the recording showed** (`scripts/record-corporate-actions.ps1`, AAPL, NVDA, SPY and BRK.B since 2016, one
+  request, no second page): 128 cash dividends (three quarterly payers), 3 forward splits (AAPL 4:1 2020, NVDA 4:1 2021
+  and 10:1 2024), one cash merger (NVDA bought Mellanox), nothing for BRK.B; all as known. The object is keyed by type
+  (plural), a type without events is absent, and a request without dates answers nothing (today only).
+- **Read only what is reliable:** `ex_date` (the day the price moves), `rate`, `new_rate`/`old_rate`. `process_date`
+  is the ex date in old rows and the payable date in new ones; old rows lack `cusip`, `record_date` and
+  `payable_date`.
+- **Alpaca's dividend is per share of its day** (AAPL 0.52 in 2016), Yahoo's per share of today (0.13): Alpaca's is
+  divided by the product of Alpaca's later splits, :math:`D' = D / \prod_{ex_s > ex_D} new_s/old_s`.
+- **The symbol's events:** its `symbol`, or any `*symbol` field but `acquirer_symbol` (a merger the symbol made does not
+  touch its price). Dividends of one ex date are summed on each side.
+- **The comparison:** events of one kind within 5 calendar days pair up, the nearest pairs first. A pair disagrees when
+  the dates are more than one weekday apart, a dividend by more than max(1 c, 0.5 %), a split ratio by more than a
+  millionth; an event on one side only disagrees too. The window is 2016 to Yahoo's last bar (Alpaca is asked 60 days
+  wider on each side, then cut by ex date). Other types are listed, not compared.
+- **When:** once a day per US stock or ETF, when its chart opens (one Yahoo daily request with its actions, one Alpaca
+  request); 204 without Alpaca. A failure keeps nothing, so the next opening asks again.
+- **Shown, never corrected:** a triangle in the legend counts the disagreements and opens the Data quality tab, which
+  lists every pair (disagreements first) and the other actions.
+- **Verified:** hand vectors of the normalisation, the summing, the merger rule, each status at its tolerance and the
+  pairing; the providers' requests; and on the user's recording, the facts above.
+
+**A run's note** names the span of the bars it traded and their source (Alpaca SIP, Yahoo...). A Day run's depth
+stays what the cache holds (older SIP bars come by scrolling back or `collect-intraday.ps1 -Backfill`).
+
 ## Consequences
 - A Day backtest pays a spread that follows the day: wide at the open, narrow at midday. Results of intraday runs
   from the tab change once a symbol's table is sampled, and the run's note says what was charged.
@@ -59,3 +88,5 @@ over the provisional bars.
   two ends.
 - The leaderboard's own defaults stay as they were (a fixed slippage). Its configuration accepts the setting through
   the API; the board has no control for it yet.
+- **A corporate-actions check costs two calls** a symbol a day, made when its chart opens; it never changes the bars.
+  A disagreement asks the user to look, for example at a split Yahoo has not applied yet.
