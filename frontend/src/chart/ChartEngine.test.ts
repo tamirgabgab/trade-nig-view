@@ -367,6 +367,19 @@ describe('ChartEngine', () => {
     expect(chart.barAt(1)).toEqual(intraday[1]); // the bars before it are untouched
   });
 
+  it('colours a hollow live bar against the previous close, like the bars before it', () => {
+    const { engine: chart } = engine();
+    chart.setChartType('hollow');
+    const before = { time: 1_770_301_800, open: 101, high: 102, low: 99, close: 100, volume: 1 };
+    const last = { time: 1_770_301_860, open: 98, high: 99, low: 97.5, close: 98, volume: 1 };
+    chart.setBars([before, last], { decimals: 2, hasVolume: true, resetView: true });
+    chart.setLastPrice(99); // above its own open, below the previous close: still a down bar
+    // Whichever series is the main one now (the chart type made a new one).
+    const drawn = lwc.state.series.flatMap((s) => s.update.mock.calls.map((c) => c[0] as object));
+    expect(drawn).toHaveLength(1);
+    expect(drawn[0]).toMatchObject({ close: 99, borderColor: FALLBACK_THEME.down });
+  });
+
   it('has no last bar to move before any bars', () => {
     expect(engine().engine.setLastPrice(150)).toBeNull();
   });

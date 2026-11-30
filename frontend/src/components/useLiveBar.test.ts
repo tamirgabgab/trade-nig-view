@@ -3,7 +3,7 @@ import { act, renderHook } from '@testing-library/react';
 import type { Bar } from '../api/bars.ts';
 import { useLiveStore, type LiveTick } from '../api/live.ts';
 import type { ChartEngine } from '../chart/ChartEngine.ts';
-import { placeTick, useLiveBar, type LiveBarOptions } from './useLiveBar.ts';
+import { FRESH_S, placeTick, useLiveBar, type LiveBarOptions } from './useLiveBar.ts';
 
 const TEN = Date.parse('2026-11-24T15:00:00Z') / 1000; // 10:00 in New York
 const LAST: Bar = { time: TEN, open: 100, high: 101, low: 99, close: 100.5, volume: 10 };
@@ -61,6 +61,12 @@ async function setup(options: LiveBarOptions = OPTIONS, last: Bar | null = LAST)
 
 beforeEach(() => {
   useLiveStore.setState({ prices: {}, status: null });
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime((TEN + 10) * 1000); // the trades below are happening now
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe('placing a live trade on the chart', () => {
@@ -105,6 +111,13 @@ describe('the live bar', () => {
     });
     expect(refresh).toHaveBeenCalledTimes(2);
 
+    // The answer brought the same bar (Yahoo had nothing newer): not asked again for it.
+    hook.rerender({ last: { ...LAST } });
+    act(() => {
+      source.send(tick(TEN + 122, 102.2));
+    });
+    expect(refresh).toHaveBeenCalledTimes(2);
+
     // The new bar arrived: trades move it, and the bar drawn before is forgotten.
     const next = { ...LAST, time: TEN + 120 };
     hook.rerender({ last: next });
@@ -113,6 +126,20 @@ describe('the live bar', () => {
       source.send(tick(TEN + 125, 102.3));
     });
     expect(setLastPrice).toHaveBeenCalledExactlyOnceWith(102.3);
+  });
+
+  it('leaves the bar alone for an old trade, as a new page is sent first', async () => {
+    const { source, setLastPrice, refresh } = await setup();
+    vi.setSystemTime((TEN + FRESH_S + 6) * 1000); // hours later, in effect: the bar is final
+    act(() => {
+      source.send(tick(TEN + 5, 101.5));
+    });
+    expect(setLastPrice).not.toHaveBeenCalled();
+    expect(refresh).not.toHaveBeenCalled();
+    act(() => {
+      source.send(tick(TEN + 30, 101.7)); // within the minute: live
+    });
+    expect(setLastPrice).toHaveBeenCalledExactlyOnceWith(101.7);
   });
 
   it('keeps extended-hours trades off a regular-hours chart', async () => {

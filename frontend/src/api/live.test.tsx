@@ -136,6 +136,10 @@ describe('live prices', () => {
     });
     expect(useLiveStore.getState().status?.state).toBe('live');
     act(() => {
+      source?.emit('error', null); // the backend went away: the browser tries again
+    });
+    expect(useLiveStore.getState().status).toMatchObject({ state: 'connecting', streamed: [] });
+    act(() => {
       source?.close(); // a 204: the browser gives up
       source?.emit('error', null);
     });

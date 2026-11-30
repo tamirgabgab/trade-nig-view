@@ -245,7 +245,8 @@ class LiveFeed:
                     else str(exc)
                 )
             except Exception as exc:  # the network, a closed socket: the feed outlives it
-                detail = self._scrub(f"{type(exc).__name__}: {exc}")
+                detail = f"{type(exc).__name__}: {exc}"
+            detail = self._scrub(detail)  # whatever the text is, never the keys
             logger.warning("Alpaca's IEX stream stopped: %s", detail)
             self._show(Status("error" if held else "connecting", detail))
             wait = HELD_RETRY_S if held else self._retry_s * random.uniform(0.5, 1.0)  # noqa: S311
@@ -259,7 +260,8 @@ class LiveFeed:
         login(conn, self._key, self._secret)
         self._retry_s = FIRST_RETRY_S
         subscribed: set[str] = set()
-        shown: tuple[list[str], list[str]] | None = None
+        shown: tuple[tuple[list[str], list[str]], str] | None = None
+        note = ""
         idle_since: float | None = None
         while not self._stop.is_set():
             with self._lock:
@@ -270,9 +272,9 @@ class LiveFeed:
             if new := names.keys() - subscribed:
                 conn.send(subscription("subscribe", list(new)))
             subscribed = set(names)
-            if watched != shown:
-                shown = watched
-                self._show(Status("live", "", tuple(watched[0]), tuple(watched[1])))
+            if (watched, note) != shown:
+                shown = (watched, note)
+                self._show(Status("live", note, tuple(watched[0]), tuple(watched[1])))
             if names:
                 idle_since = None
             elif idle_since is None:
@@ -284,6 +286,10 @@ class LiveFeed:
             except TimeoutError:
                 continue
             raise_errors(frame, ignore=frozenset({SYMBOL_LIMIT}))
+            if not note and any(m.get("code") == SYMBOL_LIMIT for m in frame):
+                # The connection lives on, without the symbols the plan refused.
+                note = f"Alpaca refused some symbols: the plan streams fewer than {CAP}."
+                logger.warning(note)
             self._take(
                 [
                     Tick(names[t.symbol], t.time, t.price, nyse_session_at(t.time) is not None)

@@ -36,9 +36,16 @@ interface LiveState {
 
 export const useLiveStore = create<LiveState>(() => ({ prices: {}, status: null }));
 
-export const WATCHLIST_COMMIT_MS = 1000;
+const WATCHLIST_COMMIT_MS = 1000;
 /** A tick this much older than the polled quote no longer overrides it. */
 export const LIVE_MAX_AGE_S = 15 * 60;
+
+const LOST: LiveStatus = {
+  state: 'connecting',
+  detail: 'The live prices lost their connection to the backend; trying again',
+  streamed: [],
+  polled: [],
+};
 
 type TickListener = (ticks: readonly LiveTick[]) => void;
 const listeners = new Set<TickListener>();
@@ -92,7 +99,7 @@ export function parseStatus(data: string): LiveStatus | null {
 export function useLiveFeed(symbols: readonly string[]): void {
   const key = symbols.join(',');
   useEffect(() => {
-    if (key === '' || typeof EventSource === 'undefined') return;
+    if (key === '' || typeof EventSource === 'undefined') return; // jsdom has none
     const source = new EventSource(`/api/live?symbols=${encodeURIComponent(key)}`);
     let pending: Record<string, LiveTick> = {};
     let timer: ReturnType<typeof setTimeout> | null = null;
@@ -114,9 +121,9 @@ export function useLiveFeed(symbols: readonly string[]): void {
       useLiveStore.setState({ status: parseStatus(event.data) });
     });
     // A 204 (live prices are off) closes the stream for good; a lost connection is retried by
-    // the browser.
+    // the browser, and until it is back nothing is live.
     source.addEventListener('error', () => {
-      if (source.readyState === EventSource.CLOSED) useLiveStore.setState({ status: null });
+      useLiveStore.setState({ status: source.readyState === EventSource.CLOSED ? null : LOST });
     });
     return () => {
       if (timer !== null) clearTimeout(timer);

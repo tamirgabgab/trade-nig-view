@@ -41,7 +41,8 @@ first, then the list from its top) and takes a snapshot every 5 s for the rest; 
   names its symbols in order of importance; the ordered union is cut at 30: those are subscribed (the ones let go are
   unsubscribed first), the rest are read every 5 s from the multi-symbol snapshot (`feed=iex`) while a regular
   session is open, and only a trade of that session counts. A lost connection is opened again after 1 s, doubling to
-  30 s; another holder of the stream (406) is named and tried again every 30 s; a wrong key (402) ends it.
+  30 s; another holder of the stream (406) is named and tried again every 30 s; a wrong key (402) ends it; a symbol
+  past the plan's limit (405) is said in the status and the connection lives on.
 - **The keys** travel in the auth frame's body. The websocket library logs every frame at DEBUG, so its logger here
   never reaches DEBUG; an error or a status never quotes the frame, and the keys are scrubbed from any other text. The
   safety scan fails on a websocket to any host but the stream's (`test_alpaca_safety.py`).
@@ -78,6 +79,10 @@ first, then the list from its top) and takes a snapshot every 5 s for the rest; 
   can be minutes old, and then the polled quote stands.
 - **Prices are one venue's.** A live price can differ by a cent or two from the consolidated last trade; SIP replaces
   it in the stored series 15 minutes later.
+- **After the close** the watchlist can show IEX's last trade, not the closing auction's price, for up to 15 minutes:
+  the daily bars it is compared with are refreshed that often, and until then the last trade is the newer of the two.
+- **A trade older than a minute never moves a bar.** A new page is first sent every symbol's last known trade, which
+  can be hours old; the chart takes only fresh ones, so a final bar keeps its close.
 - **One stream a set of keys.** A second ChartLab on the same keys gets no stream and says why (the Live badge).
 - **Not done:** a live spread (IEX's quotes are one venue's, not the NBBO); a live tail on charts to the second;
   `delayed_sip`'s stream (the catch-up from SIP by REST already replaces the provisional minutes).

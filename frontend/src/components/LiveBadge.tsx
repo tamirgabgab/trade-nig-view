@@ -10,9 +10,10 @@ export function LiveBadge() {
   const count =
     `${String(status.streamed.length)} symbols trade by trade` +
     (status.polled.length > 0 ? `, ${String(status.polled.length)} every 5 s` : '');
+  const live = `Live prices from IEX, one venue: ${count}. The stored bars stay consolidated (SIP).`;
   const title =
     status.state === 'live'
-      ? `Live prices from IEX, one venue: ${count}. The stored bars stay consolidated (SIP).`
+      ? [live, status.detail].filter(Boolean).join(' ')
       : status.detail || 'Connecting to the live prices (IEX)';
   return (
     <span

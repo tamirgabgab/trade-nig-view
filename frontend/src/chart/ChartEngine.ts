@@ -1214,7 +1214,8 @@ export class ChartEngine {
       low: Math.min(last.low, price),
     };
     this.bars = [...this.bars.slice(0, index), bar];
-    const point = this.mainPoints(index)[0];
+    // From the bar before: a hollow candle takes its colour from the previous close.
+    const point = this.mainPoints(Math.max(0, index - 1)).at(-1);
     if (point !== undefined) this.main.update(point);
     return bar;
   }

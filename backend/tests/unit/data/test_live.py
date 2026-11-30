@@ -274,6 +274,24 @@ def test_another_holder_of_the_stream_is_named_and_the_feed_tries_again() -> Non
     assert "Another program holds" in errors[0].detail
 
 
+def test_a_refusal_that_quotes_a_key_is_scrubbed_before_it_is_shown_or_logged(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    echo = Wire(WELCOME, [{"T": "error", "code": 400, "msg": f"bad frame: {KEY} {SECRET}"}])
+    feed, _ = feed_on(echo, open_wire())
+    seen: list[Status] = []
+    with (
+        caplog.at_level(logging.DEBUG),
+        feed.subscribe(["AAPL"], lambda: seen.append(status(feed))),
+    ):
+        wait_until(lambda: status(feed).state == "live")
+    feed.stop()
+    shown = " ".join(s.detail for s in seen) + " ".join(r.getMessage() for r in caplog.records)
+    assert "bad frame: *** ***" in shown
+    assert KEY not in shown
+    assert SECRET not in shown
+
+
 def test_a_wrong_key_ends_the_stream() -> None:
     feed, connect = feed_on(Wire(WELCOME, [{"T": "error", "code": 402, "msg": "auth failed"}]))
     with feed.subscribe(["AAPL"], lambda: None):
@@ -319,6 +337,8 @@ def test_a_symbol_past_the_plans_limit_does_not_drop_the_connection() -> None:
     feed, connect = feed_on(wire)
     with feed.subscribe(["AAPL"], lambda: None):
         wait_until(lambda: bool(ticks(feed, "AAPL")))
+        wait_until(lambda: "refused some symbols" in status(feed).detail)  # and says so
+        assert status(feed).state == "live"
     feed.stop()
     assert connect.opened == 1
 

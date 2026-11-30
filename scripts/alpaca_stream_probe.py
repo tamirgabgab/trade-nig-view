@@ -135,7 +135,8 @@ class Probe:
 
     def open(self, feed: str, tape: Tape) -> ClientConnection:
         """Connect and read the welcome frame."""
-        ws = connect(f"{STREAM}/v2/{feed}", open_timeout=15)
+        # legacy: the connection itself, kept open across steps (not a `with` block).
+        ws = connect(f"{STREAM}/v2/{feed}", open_timeout=15, legacy=True)
         tape.note(f"connected to v2/{feed}")
         tape.note(f"welcome: {brief(receive(ws, tape, REPLY_S) or [])}")
         return ws
