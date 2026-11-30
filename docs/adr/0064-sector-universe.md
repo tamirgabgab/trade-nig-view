@@ -13,7 +13,8 @@ line in English; Tel Aviv prices in shekels; a "Sectors" watchlist created by it
   has only `about`. They come from `config/universe.toml`; nothing is fetched (fundamentals stay out, the plan).
 - **69 new symbols** (98 in all): the sector ETFs XLK…XLRE, five leading stocks per sector (the plan's table; the
   ones already there got their sector), the TA-35 index `TA35.TA` and twelve TA-35 shares. A sector's group is its
-  name; the Tel Aviv symbols are the group "Tel Aviv 35" (exchange TASE, `Asia/Jerusalem`, daily bars only).
+  name; the Tel Aviv symbols are the group "Tel Aviv 35" (exchange TASE, `Asia/Jerusalem`;
+  daily bars are the point, intraday only Yahoo's short window, as for TA125).
 - **The line** is `industry · sector: about` (`symbolLine`, `frontend/src/api/market.ts`): under the legend's OHLC,
   in the watchlist row's tooltip and in the search; a search word matches the sector or the industry last ("bank"
   finds the banks).
@@ -28,12 +29,15 @@ line in English; Tel Aviv prices in shekels; a "Sectors" watchlist created by it
   default watchlist leaves the sector and Tel Aviv groups to it, so the two do not repeat each other.
 - **Quotes of what is shown.** The watchlist, the symbol card and the tape ask for the quotes of the charted
   symbol and the shown watchlist (`useShownQuotes`), not of the whole universe: a symbol's first quote downloads
-  its history, and 69 at once would hit Yahoo's rate limit. `/api/quotes` takes a full watchlist (200) and the
-  chart's symbol.
+  its history. `/api/quotes` takes a full watchlist (200) and the chart's symbol. This only moves the cost: the
+  first opening of Sectors still downloads about 80 histories in one call (about 40 s at Yahoo's 2 requests a
+  second, once); E1's backfill queue is the cure.
 - **A check on the user's machine**, `scripts/check_universe.py`: every symbol's first and last daily bar on Yahoo,
   the last close, and whether Alpaca serves its 1h bars; a symbol that fails is dropped before the round closes.
 
 ## Consequences
+- The daily collector (`collect-intraday`) refreshes every saved watchlist's symbols, now Sectors' too: about 80
+  more symbols' 1m, 5m and 1h windows a weekday, until E1 decides what is collected.
 - The live snapshot every 5 s is one batched call for up to 100 symbols; the IEX stream stays at its 30.
 - The planner already converted agorot (`app/planner/data.py`); it now reads shekels as they come.
 - A wrong `about` or sector is a line in `universe.toml`, checked by `test_universe.py` (every stock has a sector,

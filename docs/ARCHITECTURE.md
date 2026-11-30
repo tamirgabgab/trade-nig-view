@@ -563,8 +563,9 @@ The backtest engine is verified the same way: a scalar golden model (`tests/gold
   CSV snapshots from `backend/fixtures/{daily,1h}/` (and `5m/`, `1m/` where present; the intraday window does not apply
   offline), which `scripts/make-fixtures.ps1` (`make_fixtures.py`) generates and commits on the user's machine; until
   that has run, only the small synthetic test fixtures in `backend/tests/fixtures/` are committed.
-- **Symbol universe**: `backend/config/universe.toml` (order = watchlist order; `group` = section; optional `sector`,
-  `industry`, `about`; ADR 0064), plus the user's synthetic symbols.
+- **Symbol universe**: `backend/config/universe.toml` (order = watchlist order; `group` = section of the unsaved
+  Default, except the sector and Tel Aviv groups, which make the Sectors watchlist saved once at start-up and
+  remembered in `app.db`'s `seeds` table, ADR 0064; each symbol may carry `sector`, `industry` and `about`).
 
 ## 9. Error handling
 
