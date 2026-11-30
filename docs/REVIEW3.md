@@ -432,3 +432,49 @@ Seen while fixing V5; V6's own pass (screens at two widths, keyboard, an automat
   borrows the older-page pill's place (bottom left).
 - **1D and 5D** do nothing, silently, in the moment before the symbol list arrives.
 - **The first opening** of the Planner and the Strategy tab shows a bare "Loading…" line (milliseconds locally).
+
+## V6 — UX and accessibility (2026-11-30)
+
+How: every screen at 1440 and 960 px (the chart, the 12 side tabs, the dialogs, settings, the learn index and a learn
+page, the planner's four tabs, the Strategy tab with a backtest, the results panel, practice running and ended): 31
+screens, 62 screenshots, each scanned by axe-core 4.14.1 (through `@axe-core/playwright`, WCAG 2.1 A and AA tags) on
+the E2E backend. Keyboard: a Tab walk of the chart, the planner and the Strategy tab with the focus ring of each stop,
+and a focus trap and restore check on five dialogs. Contrast of the text tokens computed for all six themes and four
+accents (axe only sees the default Dark and blue). The `ux-audit` skill against `.ux-profile.md`. Phones are out of
+scope (the profile). Fonts here are Linux's, not Segoe UI.
+
+### Findings
+Waiting for the user's decisions; each has a recommendation.
+
+| Id | Sev | Where | Finding | Recommendation | Status |
+|---|---|---|---|---|---|
+| V6-1 | medium | `styles/tokens.css`, every accent-coloured text (links, active tabs, `auto`/`ADJ`, the "Strategy" key, `aria-current` rows of the Volatility and Risk tables, the KaTeX accent, the replay and planner "back" labels) | The accent used as text fails AA 4.5:1: blue 3.9 on the Dark background (2.9 on a hover row, 3.1–3.4 on the soft accent), purple and teal 3.2–4.0 on every dark theme; the amber accent on Light and Paper is 2.3–2.4, and as the focus ring there it misses even the 3:1 for non-text. | A `--color-accent-text` token per theme and accent (a lighter tint on dark themes, a darker one on light), used wherever the accent colours text; fills, borders and the candles stay. The amber accent gets a darker focus ring on Light and Paper. | open |
+| V6-2 | low | `styles/tokens.css`, change numbers in the watchlist, legend, results | Up and down as text on the light themes: up 3.6 (Light) and 3.4 (Paper), down 3.9 and 3.7; down on Graphite 4.4. | `--color-up-text` and `--color-down-text`, darker on Light and Paper (and down on Graphite); the candles and fills keep their colours. | open |
+| V6-3 | low | `styles/tokens.css`, the selected row of lists (symbol search, command palette) | Muted text on the hover surface: 4.3 (Dark), 4.4 (Midnight), 4.0 (Graphite). | Raise `--color-text-muted` a little on those three themes (5.8 → about 6.3 on the background). | open |
+| V6-4 | low | the primary button's hover (Planner Run, Strategy) | White on the lighter hover blue `#497aff`: 3.8. | Darken on hover instead of lightening. | open |
+| V6-5 | medium | `App.tsx` with the planner open | Tab walks through about 70 controls hidden under the planner (the drawing rail, the watchlist, the bottom bar) before it reaches the planner, which is last in the page: the focus disappears for a long stretch. | `inert` on the chart, the rails, the side panel and the bottom bar while the planner is open (the top toolbar stays). | open |
+| V6-6 | medium | `PracticeResults.tsx` | Delete removes a practice session at once (V5 note). | Decided before the round: a `ConfirmDialog` naming the session (symbol and dates). | open (decided) |
+| V6-7 | low | `planner/PlannerPreset.tsx` ("Delete it", the saved tax tables) | Deletes a saved table at once, no confirmation, no undo. | The same `ConfirmDialog`, naming the table. | open |
+| V6-8 | low | `LazyBoundary.tsx` | The message "Could not load this panel: reload the page." has no Reload button; for the learn drawer it sits in the older-page pill's place (bottom left), far from where the drawer would be. | A "Reload page" button in the message; the drawer's message in the drawer's place (the right edge). | open |
+| V6-9 | info | `App.tsx`, `RightSidebar.tsx` (the first opening of the planner and the Strategy tab) | A bare "Loading…" line, shown for milliseconds locally: a flash. | Show it only after 300 ms (a CSS delay), so a fast load shows nothing. | open |
+| V6-10 | info | 1D and 5D before the symbol list arrives (V5 note) | Not silent: the click switches the interval and presses the button at once; only the zoom waits for the list (milliseconds, at start-up), then applies. | No change. | open |
+| V6-11 | low | top toolbar, range buttons, replay bar, planner "back" | Visible text missing from the accessible name (WCAG 2.5.3, for speech input): "Indicators" is named "Add indicator", "Structure" "Market structure", "Replay" "Bar replay", "Planner" "Planner: home vs market", "Alert" "Create alert", "min" "Minute intervals", "1h" "1 hour", "D" "1 day", "5D" "5 days", and others. | Worded buttons take their visible word as the name's start ("Indicators", "Structure", …; the tooltip keeps the longer text). The abbreviations (1h, D, 5D, …) keep the spoken names ("1 hour" reads better than "1h"), excluded from that axe rule with a written reason. | open |
+| V6-12 | low | `MarketStatus` (the dot in the watchlist and symbol card) | `aria-label` on a `span` with no role: screen readers ignore it, the market state is lost. | `role="img"`. | open |
+| V6-13 | low | the shortcuts dialog's body, wide KaTeX formulas in learn pages | Scrollable regions the keyboard cannot reach (the command palette's list is moved by the arrows from its input: fine). | `tabIndex={0}` with a label on those two. | open |
+| V6-14 | low | `ResizeHandle.tsx` | The side panel's and the learn drawer's resize handles take the focus but show no ring. | The 2 px `--color-focus` ring. | open |
+| V6-15 | low | `DrawingToolbar` (the tool groups' chevrons), `BottomBar` | Hit targets under the profile's 28 px: the chevrons are 12 × 14 px, the bottom bar's buttons 28 × 24 px. | The chevrons' hit area the height of their tool (32 px), the look unchanged; the bottom bar's buttons 28 px tall. | open |
+| V6-16 | low | the SVG charts' tick labels (`ForecastPanel`, `ReliabilityChart` 9 px; `VolatilityCone`, `StatisticsPanel` 10 px; `EquityChart` 11 px), `SyntheticBadge` 10 px, `TradePlanHeat` 11 px, the planner's handles 11 px | Text under the profile's 12 px floor. | Raise them to 12 px (the charts' margins follow). | open |
+| V6-17 | low | `DataQualityPanel.tsx` | A daily series' range shows a clock time: "Mon 24 Dec 2001 02:00 to Fri 20 Nov 2026 02:00" (UTC midnight in the display zone). | Daily and longer series show the date only. | open |
+| V6-18 | low | the Strategy tab | At 960 the profile switch breaks "Long-term" over two lines; the leaderboard's Symbols field is about 70 px ("SPY, QQQ,"); the backtest's From and To date fields are cut ("mm/dd/") at both widths. | A field width that fits a date and a symbol list; the profile buttons without the break. | open |
+| V6-19 | info | the side tabs | Opening a tab leaves the focus on its button in the widget bar; the panel comes before the bar, so it is reached with Shift+Tab. | No change (mouse-first; the Esc and the button close it). | open |
+| V6-20 | info | the chart | The chart takes no keyboard focus: panning and zooming need the mouse (typing a ticker, Alt+R and Shift+→ do work). | No change now; a note for later. | open |
+
+### Checked and clean
+- **Focus:** every control in the Tab walk shows the 2 px ring; the settings, shortcuts, indicators, learn index and a
+  confirmation dialog trap the focus and give it back to their opener on Esc.
+- **The profile's bans:** no gradients, glass, glow or emoji; Lucide only; weights 400/500/600 only; transitions on
+  tokens; `prefers-reduced-motion` honoured; no "OK", "Submit" or "Proceed".
+- **Layout:** no horizontal overflow at 960 (the existing E2E), the side panel floats below 1100 px, the top toolbar
+  drops its labels at 960 and keeps the icons with tooltips.
+- **Destructive actions** elsewhere: watchlists, strategies, research, ideas, layouts, synthetic symbols and planner
+  scenarios already confirm with the object named.
