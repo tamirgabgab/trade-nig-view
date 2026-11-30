@@ -37,6 +37,13 @@ def test_an_hour_a_request_at_most(client: TestClient) -> None:
     assert response.json()["code"] == "spread_range"
 
 
+@pytest.mark.parametrize("start", [2**62, 7_300_000_000])  # an int64 overflow (a 500), year 2201
+def test_a_time_past_the_calendar_is_a_validation_error(client: TestClient, start: int) -> None:
+    params = {"symbol": "AAA", "interval": "1s", "start": start, "end": start + 10}
+    response = client.get("/api/spread", params=params)
+    assert (response.status_code, response.json()["code"]) == (422, "validation_error")
+
+
 def test_no_spread_without_alpaca(client: TestClient) -> None:
     params = {"symbol": "AAA", "interval": "1s", "start": OPEN, "end": OPEN + 299}
     response = client.get("/api/spread", params=params)

@@ -6,10 +6,13 @@ curated universe), so reading a definition never touches SQLite; writes go to SQ
 
 from __future__ import annotations
 
+import logging
 import threading
 from collections.abc import Callable
 from http import HTTPStatus
 from pathlib import Path
+
+from pydantic import ValidationError
 
 from app.errors import ChartLabError, RevisionConflictError
 from app.models.symbols import SymbolInfo
@@ -17,6 +20,8 @@ from app.models.synthetic import DEFINITION, MAX_DEFINITIONS, SyntheticDefinitio
 from app.storage.documents import Document, DocumentStore
 
 SCHEMA_VERSION = 1
+
+logger = logging.getLogger(__name__)
 
 
 class SyntheticNotFoundError(ChartLabError):
@@ -35,10 +40,12 @@ class SyntheticSymbols:
     def __init__(self, path: Path) -> None:
         self._store = DocumentStore(path, "synthetic", SyntheticNotFoundError)
         self._lock = threading.Lock()
-        self._saved: dict[str, tuple[int, SyntheticDefinition]] = {
-            name: (revision, DEFINITION.validate_python(_body(document)))
-            for name, revision, _, document in self._store.list()
-        }
+        self._saved: dict[str, tuple[int, SyntheticDefinition]] = {}
+        for name, revision, _, document in self._store.list():
+            try:
+                self._saved[name] = (revision, DEFINITION.validate_python(_body(document)))
+            except ValidationError as exc:  # saved before a rule refused it: kept, not served
+                logger.warning("Synthetic symbol %s skipped: %s", name, exc)
 
     def get(self, symbol: str) -> tuple[int, SyntheticDefinition] | None:
         """``(revision, definition)`` of ``symbol`` (any case), or None."""

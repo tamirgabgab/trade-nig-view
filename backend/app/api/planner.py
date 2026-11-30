@@ -17,6 +17,7 @@ from app.data.bar_service import BarService
 from app.data.universe import Universe
 from app.errors import ChartLabError, DataUnavailableError
 from app.macro.service import MacroService
+from app.models.synthetic import LAST_DAY
 from app.planner.data import (
     AssetRequest,
     FxSeries,
@@ -74,7 +75,7 @@ class DepositIn(BaseModel):
 
 
 class RecurringIn(BaseModel):
-    start: dt.date
+    start: dt.date = Field(le=LAST_DAY)
     amount: float = Field(gt=0, description="Shekels per deposit")
     every_months: int = Field(default=1, ge=1, le=12)
     count: int = Field(default=12, ge=1, le=1200)
@@ -101,6 +102,7 @@ class FillIn(BaseModel):
     granularity: Granularity = Granularity.MEDIUM
     seed: int | None = Field(
         default=None,
+        ge=0,
         description="Draw the unknown times (and prices) with this seed; null: expected",
     )
 
@@ -112,7 +114,7 @@ class InflationIn(BaseModel):
     persistence: float = Field(
         default=0.0, ge=0, lt=1, description="AR(1) coefficient of the years"
     )
-    seed: int | None = Field(default=None, description="Draw a path; null: the mean path")
+    seed: int | None = Field(default=None, ge=0, description="Draw a path; null: the mean path")
 
 
 class AssetsRequest(BaseModel):
@@ -140,7 +142,7 @@ class MarketRequest(MarketOptionIn):
     def _known_zone(cls, value: str) -> str:
         try:
             zoneinfo.ZoneInfo(value)
-        except (zoneinfo.ZoneInfoNotFoundError, ValueError) as exc:
+        except (zoneinfo.ZoneInfoNotFoundError, ValueError, OSError) as exc:  # OSError: too long
             raise ValueError(f"unknown time zone {value!r}") from exc
         return value
 

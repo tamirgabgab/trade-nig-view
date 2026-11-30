@@ -15,11 +15,13 @@ from fastapi.testclient import TestClient
 from app.config import Settings
 from app.data.synthetic import daily_bars
 from app.data.universe import Universe
+from app.errors import ChartLabError
 from app.main import close_stores, create_app
 from app.models.bars import date_to_ts
 from app.models.synthetic import MAX_DEFINITIONS, ScenarioDefinition, ShuffleDefinition
 from app.planner.data import AssetRequest, asset_info
 from app.planner.market import PlanError
+from app.storage.documents import Document, DocumentStore
 
 URL = "/api/synthetic"
 WALK: dict[str, Any] = {
@@ -165,6 +167,7 @@ def test_a_taken_name_is_a_conflict(client: TestClient) -> None:
         ("SYN:OTHER", {}),  # the path does not match the name
         (SYMBOL, {"first_date": "2100-01-01"}),  # ends after today
         (SYMBOL, {"first_date": "1969-12-31"}),  # bars start in 1970
+        (SYMBOL, {"first_date": "9999-12-01"}),  # its last bar overflowed the calendar: a 500
         (SYMBOL, {"bars": 99}),
         (SYMBOL, {"bars": 10_001}),
         (SYMBOL, {"first_price": 0}),
@@ -295,6 +298,19 @@ def test_delete_cleans_watchlists_and_drawings_first(client: TestClient) -> None
     # Layouts keep their text (the page opens a missing symbol on the default one).
     assert client.get("/api/layouts/Chart").json()["symbol"] == SYMBOL
     assert client.delete(f"{URL}/SYN:NONE", params={"revision": 1}).status_code == 404
+
+
+def test_a_definition_a_newer_rule_refuses_is_skipped_at_start(settings: Settings) -> None:
+    # Saved before V4-5 refused it: the app still starts, without that symbol.
+    with TestClient(create_app(settings)) as client:
+        put_par(client)
+    store = DocumentStore(settings.chartlab_data_dir / "app.db", "synthetic", ChartLabError)
+    revision, document, _ = cast("tuple[int, Document, str]", store.get(PAR_SYMBOL))
+    store.put(PAR_SYMBOL, revision, {**document, "memory": -0.9, "vol_pct": 40})
+    store.close()
+    with TestClient(create_app(settings)) as client:
+        assert client.get(f"{URL}/{PAR_SYMBOL}").status_code == 404
+        assert client.get("/api/health").status_code == 200
 
 
 def test_the_planner_names_a_deleted_synthetic_symbol(client: TestClient) -> None:
@@ -488,6 +504,18 @@ def test_inconsistent_parametric_statistics_are_a_422(client: TestClient) -> Non
     assert put_par(client, garch_alpha=0.3, garch_beta=0.7).status_code == 422
     assert put_par(client, df=2).status_code == 422
     assert put_par(client, first_date="2100-01-01").status_code == 422
+
+
+def test_memory_too_negative_for_its_sigma_is_a_422(client: TestClient) -> None:
+    # phi = -0.9 with sigma = 40 %: the mean's correction is negative and m complex (V4-5); the
+    # preview was a 500 and the definition was saved.
+    shape: dict[str, Any] = {"memory": -0.9, "vol_pct": 40, "jumps_per_year": 0}
+    saved = put_par(client, **shape)
+    assert saved.status_code == 422
+    assert "memory" in saved.text
+    preview = client.post(f"{URL}/preview", json={"seed": 3, "bars": 500, **shape})
+    assert (preview.status_code, preview.json()["code"]) == (422, "validation_error")
+    assert put_par(client, memory=-0.9, vol_pct=30, jumps_per_year=0).status_code == 200
 
 
 def test_the_preview_draws_what_the_symbol_would(client: TestClient) -> None:

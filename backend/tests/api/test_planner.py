@@ -175,6 +175,23 @@ def test_an_unknown_time_zone_is_a_validation_error(client: TestClient) -> None:
     assert (bad.status_code, bad.json()["code"]) == (422, "validation_error")
 
 
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"fill": {"mode": "linear", "seed": -1}},
+        {"inflation": {"sd_pct": 1, "seed": -1}},
+        {"recurring": [{"start": "9999-12-01", "amount": 10}]},  # past the calendar's end
+        {"timezone": "a" * 300},  # too long a file name for the zone database
+    ],
+)
+def test_fields_beyond_their_range_are_validation_errors(
+    client: TestClient, changes: dict[str, Any]
+) -> None:
+    # Each was a 500 (V4-3, V4-4, V4-8).
+    bad = client.post("/api/planner/market", json={**BASE, **changes})
+    assert (bad.status_code, bad.json()["code"]) == (422, "validation_error")
+
+
 def test_bad_fields_and_missing_data(client: TestClient) -> None:
     bad = client.post("/api/planner/market", json={**BASE, "taxes": {"gains_pct": 150}})
     assert (bad.status_code, bad.json()["code"]) == (422, "validation_error")

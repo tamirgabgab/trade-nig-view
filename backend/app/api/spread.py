@@ -17,6 +17,7 @@ from app.data.spread_profile import RECENT, SPAN_S, SpreadProfiles
 from app.data.spread_service import SpreadService
 from app.errors import ChartLabError
 from app.models.bars import Interval
+from app.models.synthetic import LAST_TIME
 
 router = APIRouter(tags=["spread"])
 
@@ -49,8 +50,8 @@ def get_spread(
     service: Annotated[SpreadService, Depends(get_spread_service)],
     symbol: Annotated[str, Query(min_length=1, max_length=20)],
     interval: Interval,
-    start: Annotated[int, Query(ge=0, description="UTC epoch seconds, inclusive")],
-    end: Annotated[int, Query(ge=0, description="UTC epoch seconds, inclusive")],
+    start: Annotated[int, Query(ge=0, le=LAST_TIME, description="UTC epoch seconds, inclusive")],
+    end: Annotated[int, Query(ge=0, le=LAST_TIME, description="UTC epoch seconds, inclusive")],
 ) -> SpreadResponse:
     """The spread of each ``interval`` bar (1s to 30s) from ``start`` to ``end``, from the SIP
     quotes (Alpaca); the parts not cached yet are downloaded first."""

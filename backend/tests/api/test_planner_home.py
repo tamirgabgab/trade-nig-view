@@ -260,3 +260,9 @@ def test_fixed_tracks_have_nothing_to_stress(client: TestClient) -> None:
     # A variable track that never resets within its term is a fixed one.
     once = {"months": 60, "kind": "variable", "rate_pct": 4, "reset_years": 5}
     assert run(client, tracks=[once])["stress"] == []
+
+
+def test_a_negative_seed_is_a_validation_error(client: TestClient) -> None:
+    value = {"mean_pct": 0, "sd_pct": 5, "seed": -1}  # a 500 before (V4-3)
+    bad = client.post("/api/planner/home", json={**BASE, "value": value})
+    assert (bad.status_code, bad.json()["code"]) == (422, "validation_error")

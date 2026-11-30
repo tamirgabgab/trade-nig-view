@@ -83,7 +83,7 @@ class ValueIn(BaseModel):
     series: str = Field(default="dwelling", description="A dwelling price index of /macro")
     mean_pct: float = Field(default=3.0, ge=-20, le=50, description="Yearly mean growth")
     sd_pct: Percent = Field(default=0.0, description="Yearly volatility")
-    seed: int | None = Field(default=None, description="Draw a path; null: the mean path")
+    seed: int | None = Field(default=None, ge=0, description="Draw a path; null: the mean path")
     own_sd_pct: Percent = Field(
         default=0.0,
         description="This apartment's own yearly volatility on top of a historical index, "

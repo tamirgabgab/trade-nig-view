@@ -32,6 +32,10 @@ GROUP = "Synthetic"
 MAX_DEFINITIONS = 100
 #: Bars are day numbers since 1970-01-01, as the bar service keeps them.
 FIRST_DAY = date(1970, 1, 1)
+#: The last date a request may name: with 1,200 years of monthly deposits or 10,000 bars after it,
+#: still inside the calendar (year 9999) (V4-4).
+LAST_DAY = date(2200, 12, 31)
+LAST_TIME = (LAST_DAY - FIRST_DAY).days * 86_400  # its midnight, UTC epoch seconds
 #: The ticker-like part after the prefix: a letter, then letters, digits, ``.``, ``-`` or ``_``.
 NAME_PATTERN = r"^[A-Z][A-Z0-9._\-]{0,11}$"
 
@@ -98,7 +102,7 @@ class _Dated(BaseModel):
 
     model_config = ConfigDict(frozen=True)
 
-    first_date: Annotated[date, Field(ge=FIRST_DAY, description="From 1970-01-01")]
+    first_date: Annotated[date, Field(ge=FIRST_DAY, le=LAST_DAY, description="From 1970-01-01")]
     bars: Annotated[int, Field(ge=100, le=10_000)] = 2500
     currency: Literal["USD", "ILS"] = "ILS"
 
@@ -212,6 +216,9 @@ class ReturnShape(BaseModel):
                 "The jumps carry all of sigma's variance or more: fewer or smaller jumps, or a"
                 " larger sigma"
             )
+        from app.data.synthetic_returns import targets  # noqa: PLC0415 - it imports this module
+
+        targets(self)  # a memory too negative for sigma: a ValueError
         return self
 
 

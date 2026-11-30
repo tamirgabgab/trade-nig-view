@@ -150,7 +150,13 @@ def targets(shape: ReturnShape) -> Targets:
     cross = float(np.sum((n - lags) * phi**lags))
     gamma0 = (sigma**2 - shape.jump_variance) / (n + 2 * cross)
     m0 = (1 + mu) ** (1 / YEAR_BARS) - 1
-    m = ((1 + mu) / (1 + gamma0 * cross / (1 + m0) ** 2)) ** (1 / YEAR_BARS) - 1
+    lift = 1 + gamma0 * cross / (1 + m0) ** 2  # the memory's share of a year's growth
+    if lift <= 0:  # no daily mean reaches mu: m would be complex (V4-5)
+        raise ValueError(
+            "A memory this negative cannot carry sigma's variance: a memory nearer 0 or a smaller"
+            " sigma"
+        )
+    m = ((1 + mu) / lift) ** (1 / YEAR_BARS) - 1
     jump_rate = shape.jumps_per_year / YEAR_BARS
     mu_j, sd_j = shape.jump_mean_pct / 100, shape.jump_sd_pct / 100
     s = math.sqrt(gamma0 + jump_rate * (mu_j**2 + sd_j**2))
