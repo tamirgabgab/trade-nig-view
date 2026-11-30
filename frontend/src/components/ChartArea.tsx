@@ -70,6 +70,7 @@ import { useChartForecast } from './useChartForecast.ts';
 import { useChartSignals } from './useChartSignals.ts';
 import { usePracticeQuery } from './usePracticeQuery.ts';
 import { RemoveConfirm } from './RemoveConfirm.tsx';
+import { LazyBoundary } from './LazyBoundary.tsx';
 import { LegendOHLC } from './LegendOHLC.tsx';
 import { MarketStatus } from './MarketStatus.tsx';
 import { SpreadLegend } from './SpreadLegend.tsx';
@@ -1009,14 +1010,16 @@ export function ChartArea({ className }: ChartAreaProps) {
       <DrawingSettingsPanel />
       <Toast />
       {learn.shown !== null && (
-        <Suspense fallback={null}>
-          <LearnDrawer
-            key={learn.key}
-            views={indicators.views}
-            learnFor={learn.shown}
-            attrs={learn.attrs}
-          />
-        </Suspense>
+        <LazyBoundary className={styles.olderPill}>
+          <Suspense fallback={null}>
+            <LearnDrawer
+              key={learn.key}
+              views={indicators.views}
+              learnFor={learn.shown}
+              attrs={learn.attrs}
+            />
+          </Suspense>
+        </LazyBoundary>
       )}
       {history.isLoadingOlder && (
         <p className={styles.olderPill} role="status">

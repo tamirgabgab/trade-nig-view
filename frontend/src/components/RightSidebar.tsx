@@ -24,6 +24,7 @@ import { GapsPanel } from './GapsPanel.tsx';
 import { ObjectTree } from './ObjectTree.tsx';
 
 import { IconButton } from './IconButton.tsx';
+import { LazyBoundary } from './LazyBoundary.tsx';
 import styles from './RightSidebar.module.css';
 import { NARROW_QUERY, useMediaQuery } from './useMediaQuery.ts';
 import { usePresence } from './usePresence.ts';
@@ -131,9 +132,11 @@ export function RightSidebar({ className }: RightSidebarProps) {
             {panel.shown === 'risk' && <RiskPanel />}
             {panel.shown === 'regime' && <RegimePanel />}
             {panel.shown === 'strategy' && (
-              <Suspense fallback={<p role="status">Loading…</p>}>
-                <StrategyPanel />
-              </Suspense>
+              <LazyBoundary>
+                <Suspense fallback={<p role="status">Loading…</p>}>
+                  <StrategyPanel />
+                </Suspense>
+              </LazyBoundary>
             )}
             {panel.shown === 'quality' && <DataQualityPanel />}
           </div>

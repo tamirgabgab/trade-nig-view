@@ -8,6 +8,7 @@ import { CommandPalette } from './components/CommandPalette.tsx';
 import { DrawingToolbar } from './components/DrawingToolbar.tsx';
 import { IndicatorsDialog } from './components/IndicatorsDialog.tsx';
 import { LayoutDialogs } from './components/LayoutDialogs.tsx';
+import { LazyBoundary } from './components/LazyBoundary.tsx';
 import { LearnIndexDialog } from './components/LearnIndexDialog.tsx';
 import { RightSidebar } from './components/RightSidebar.tsx';
 import { SettingsDialog } from './components/SettingsDialog.tsx';
@@ -66,15 +67,17 @@ export function App() {
       <BottomBar className={styles.bottom} />
       {/* Over the chart, which stays mounted (its state and data survive the visit). */}
       {view === 'planner' && (
-        <Suspense
-          fallback={
-            <p className={`${styles.planner} ${styles.loading}`} role="status">
-              Loading the planner…
-            </p>
-          }
-        >
-          <PlannerPage className={styles.planner} />
-        </Suspense>
+        <LazyBoundary className={`${styles.planner} ${styles.loading}`}>
+          <Suspense
+            fallback={
+              <p className={`${styles.planner} ${styles.loading}`} role="status">
+                Loading the planner…
+              </p>
+            }
+          >
+            <PlannerPage className={styles.planner} />
+          </Suspense>
+        </LazyBoundary>
       )}
       <SymbolSearchDialog />
       <SyntheticSymbolDialog />
