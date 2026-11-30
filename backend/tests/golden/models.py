@@ -678,19 +678,15 @@ def golden_variance(
 
 
 def golden_bars_per_year(times: Sequence[int]) -> list[float]:
-    """Bars with an open in (t - 1 year, t]; before a year, the bar rate so far times a year."""
+    """The intervals since the oldest bar with an open in (t - 1 year, t], per year of their span
+    (ADR 0058: intervals, not bars); before a year, that bar is bar 0."""
     out: list[float] = []
     first = 0  # the oldest bar inside the year up to t
     for t, now in enumerate(times):
         while times[first] <= now - YEAR_SECONDS:
             first += 1
-        elapsed = now - times[0]
-        if elapsed >= YEAR_SECONDS:
-            out.append(float(t - first + 1))
-        elif elapsed > 0:
-            out.append(t / (elapsed / YEAR_SECONDS))
-        else:
-            out.append(NAN)
+        span = now - times[first]
+        out.append((t - first) / (span / YEAR_SECONDS) if span > 0 else NAN)
     return out
 
 

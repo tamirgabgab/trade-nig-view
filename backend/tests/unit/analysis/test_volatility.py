@@ -90,7 +90,7 @@ def test_too_short_history_has_no_cone() -> None:
 def test_random_walk_cone_is_calibrated_and_has_no_squeeze_edge() -> None:
     c = vol.cone(synthetic_bars(Scenario.RANDOM_WALK, 1, 2000))
     assert c is not None
-    assert c.bars_per_year == 262  # business days
+    assert c.bars_per_year == pytest.approx(261.18, abs=0.01)  # business days: intervals a year
     assert [h.label for h in c.horizons] == ["week", "month", "quarter", "half", "year"]
     month = c.main
     assert month.label == "month"

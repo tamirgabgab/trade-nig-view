@@ -97,7 +97,12 @@ def test_bars_per_year_counts_the_trading_time() -> None:
     assert np.isnan(daily[0])
     assert 260 <= daily[-1] <= 262  # 52 weeks x 5 days (no holidays here)
     weekly = hv.bars_per_year(np.arange(200) * 7.0 * DAY)
-    assert weekly[-1] == 53  # (t - 365.25 d, t] holds 53 weekly opens
+    # (t - 365.25 d, t] holds 53 weekly opens, 52 weeks apart: 52.18 a year, not 53.
+    np.testing.assert_allclose(weekly[60:], 365.25 / 7, rtol=1e-12)
+    months = [date_to_ts(date(2000 + m // 12, m % 12 + 1, 1)) for m in range(120)]
+    monthly = hv.bars_per_year(np.array(months, dtype=np.float64))
+    # 12 months over 365 days, or 11 over 334 to 337 when the 12th is 366 days back (13 before)
+    np.testing.assert_allclose(monthly[13:], 12, rtol=1e-2)
     hourly = np.array(
         [d + 3600 * h for d in business_days(date(2020, 1, 1), 300) for h in range(7)]
     )

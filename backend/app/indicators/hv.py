@@ -126,20 +126,22 @@ def rolling_variance(frame: BarFrame, estimator: str, n: int) -> FloatArray:
 
 
 def bars_per_year(time: FloatArray | np.ndarray) -> FloatArray:
-    """:math:`N_t`: the bars in the calendar year up to bar t, :math:`(t_{open} - 1\\,y,
-    t_{open}]`; before a year of history, the bar rate so far scaled to a year (NaN on bar 0).
+    """:math:`N_t`: the bar rate over the calendar year up to bar t, scaled to a year,
 
-    Only bars up to t are used, and a daily stock gets about 252, a weekly series 52, hourly
+    .. math:: N_t = \\frac{t - f_t}{(\\tau_t - \\tau_{f_t}) / 1\\,y}
+
+    where :math:`f_t` is the first bar with an open in :math:`(\\tau_t - 1\\,y, \\tau_t]`
+    (bar 0 before a year of history; NaN on bar 0). Intervals, not bars: the 53 weekly
+    opens of a year are 52 weeks apart, 52.18 a year (as the backtest's rate).
+
+    Only bars up to t are used, and a daily stock gets about 252, a weekly series 52.18, hourly
     stock bars about 1,764, crypto hours 8,766: the trading time, not the calendar.
     """
     t = np.asarray(time, dtype=np.float64)
     first = np.searchsorted(t, t - YEAR_SECONDS, side="right")
-    index = np.arange(len(t), dtype=np.float64)
-    elapsed = t - t[0] if len(t) else t
+    span = t - t[first] if len(t) else t
     with np.errstate(divide="ignore", invalid="ignore"):
-        partial = np.where(elapsed > 0, index / (elapsed / YEAR_SECONDS), np.nan)
-    full = index - first + 1
-    return np.where(elapsed >= YEAR_SECONDS, full, partial)
+        return np.where(span > 0, (np.arange(len(t)) - first) / (span / YEAR_SECONDS), np.nan)
 
 
 def warmup(estimator: str, n: int) -> int:
