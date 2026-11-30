@@ -10,6 +10,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from app.backtest.measured import TableSpread
 from app.data import spread_profile as sp
 from app.data.cache.spread_cache import SpreadCache, SpreadMark
 from app.data.providers.alpaca import SIP_DELAY_S
@@ -241,6 +242,34 @@ def test_an_earlier_year_is_scaled_by_its_median_over_the_recent_sessions() -> N
     open_2016 = day_of(date(2016, 2, 16)) * 86_400 + 14 * 3600 + 1800
     got = curve.half(np.array([open_2018, open_2016, FULL[1]])) * 2e4
     np.testing.assert_allclose(got, [40 * ratio_2018, 40 * ratio_2018, 40.0], rtol=1e-12)
+
+
+def test_a_backtests_last_hour_bar_closes_at_the_sessions_close() -> None:
+    # 1h bars of a full day start at 09:30..15:30: the last one ends at 16:00, not 16:30, and
+    # its close pays the close's spread (it paid none). A half day's 12:30 bar ends at 13:00.
+    curve = sp.spread_curve(recent_marks(), set(RECENT_DAYS), "quoted")
+
+    class Profiles:
+        def request(self, info: SymbolInfo) -> None: ...
+
+        def curve(self, symbol: str, column: sp.Column) -> sp.SpreadCurve | None:
+            return curve
+
+    spread = TableSpread(Profiles(), "quoted")  # pyright: ignore[reportArgumentType]
+    full = FULL[1] + 3600 * np.arange(7)
+    half = HALF[1] + 3600 * np.arange(4)
+    halves = spread.halves(AAPL, np.concatenate([full, half]))
+    assert halves is not None
+    at_close = halves[1] * 2e4
+    np.testing.assert_allclose(at_close[[6, 10]], [18, 18], rtol=1e-12)  # the closing slot
+    np.testing.assert_allclose(at_close[:6], halves[0][1:7] * 2e4, rtol=1e-12)  # the next open
+
+
+def test_a_curve_paid_at_the_mid_charges_nothing_rather_than_nan() -> None:
+    marks = [m for day in RECENT_DAYS for m in sampled(day, 40.0, paid_bps=0.0)]
+    curve = sp.spread_curve(marks, set(RECENT_DAYS), "paid")
+    assert curve is not None
+    np.testing.assert_array_equal(curve.half(np.array([FULL[1], FULL[2]])), [0.0, 0.0])
 
 
 def test_the_curve_waits_for_every_mark_on_five_recent_sessions() -> None:

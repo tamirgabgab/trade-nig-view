@@ -270,6 +270,32 @@ def test_a_request_up_to_the_charts_last_bar_gets_the_tail_and_an_older_page_doe
     assert older.provisional_from is None
 
 
+def test_a_resampled_charts_last_bar_gets_the_tail_when_it_holds_sip_bars(make: Factory) -> None:
+    # SIP's 5m bars to 14:35 and Yahoo's to 14:40: the chart's last 15m bar starts at 14:30,
+    # before SIP's last bar, and the indicators' request up to it must still carry Yahoo's.
+    def fives(count: int) -> BarFrame:
+        m = minutes(OPEN, count)
+        return BarFrame.from_columns(
+            time=OPEN + 300 * np.arange(count),
+            open=m.open,
+            high=m.high,
+            low=m.low,
+            close=m.close,
+            volume=m.volume,
+        )
+
+    sip = FakeProvider("alpaca", BarFrame.empty(), minutes={Interval.MIN5: fives(2)})
+    yh = FakeProvider("yahoo", BarFrame.empty(), minutes={Interval.MIN5: fives(3)})
+    service, _ = make(sip, yh, now=OPEN + 46 * 60)
+    chart = service.get_bars("AAA", Interval.MIN15)
+    assert chart.provisional_from == OPEN
+    upto = service.get_bars(
+        "AAA", Interval.MIN15, limit=10**9, before=int(chart.frame.time[-1]) + 1
+    )
+    assert upto.frame.close[-1] == chart.frame.close[-1]
+    assert upto.provisional_from == OPEN
+
+
 def test_a_resampled_bar_that_mixes_sip_and_yahoo_is_provisional(make: Factory) -> None:
     now = OPEN + 50 * 60
     a = alpaca(minutes(OPEN, 31))  # 14:30-15:00
