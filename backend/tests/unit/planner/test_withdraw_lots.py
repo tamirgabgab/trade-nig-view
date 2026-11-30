@@ -19,6 +19,7 @@ from app.planner.withdraw import (
     Plan,
     Rule,
     Sale,
+    _leaves,  # pyright: ignore[reportPrivateUsage]
     handover,
     run,
     run_many,
@@ -356,3 +357,10 @@ def test_a_handover_of_two_assets_keeps_each_lot_on_its_own_asset() -> None:
     assert result.balance[0] == pytest.approx(at_handover.value)
     assert result.balance[-1] == pytest.approx(whole.value)
     assert result.liquidation == pytest.approx(whole.net_value)
+
+
+def test_a_sale_is_taxed_only_on_the_gain_past_the_carried_loss() -> None:
+    # Half of an account worth 100 with a gain of 40 realizes 20: no tax against a carried loss of
+    # 30, a quarter of 15 against a loss of 5 (V7-3).
+    left = _leaves(0.5, np.full(2, 100.0), np.full(2, 40.0), np.array([30.0, 5.0]), 0.25)
+    assert left.tolist() == [50.0, 50.0 - 0.25 * 15]

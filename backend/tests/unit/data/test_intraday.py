@@ -364,3 +364,9 @@ def test_a_session_missing_its_opening_bars_keeps_the_grid() -> None:
         (shifted.time >= second_open) & (shifted.time < ny(2026, 1, 6, 16, 0))
     ]
     assert np.all((jan6_shifted - second_open) % 120 == 60)
+
+
+def test_session_offsets_are_read_in_the_exchange_zone() -> None:
+    # 09:30 New York is 13:30 UTC in summer and 14:30 UTC in winter: 34,200 s either way (V7-3).
+    times = np.array([ny(2026, 7, 6, 9, 30), ny(2026, 1, 5, 9, 30)])
+    assert session_offsets(times, NEW_YORK).tolist() == [34_200, 34_200]
