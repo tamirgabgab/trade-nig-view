@@ -205,7 +205,7 @@ def run_on_regular_hours(
     i = np.searchsorted(opens, frame.time, side="right")  # the next open
     ahead = opens[np.minimum(i, len(opens) - 1)] - frame.time
     keep = (i == len(opens)) | (ahead > PRE_MARKET_S)
-    out = {name: core.nan_like(frame.close) for name in (o.name for o in spec.outputs)}
+    out = {o.name: core.nan_like(frame.close) for o in spec.outputs}
     for name, values in spec.run(frame.take(keep), params).items():
         out[name][keep] = values
     return out
