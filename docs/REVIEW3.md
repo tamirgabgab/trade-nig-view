@@ -382,3 +382,29 @@ test: TanStack does not run a failed query again when the same key is asked agai
 - **Watchlist runs:** each click runs again (`resetQueries`), the Evaluate runs once per query (an idea saved once).
 - **Empty and error states:** every result view has its loading, error and empty text; Claude off says how to turn
   it on.
+
+## V5c — the planner, the learn drawer and the labs, settings and appearance (2026-11-30)
+
+Read: `src/planner` (the page and its four tabs, the option switch, the saved scenarios, the stores
+`plannerStore` and `plannerHomeStore`), the learn drawer and page, the labs (`components/lab`, `api/lab.ts`,
+`api/learn.ts`), the settings dialog and the appearance settings with their stores (`settingsStore`, `themeStore`,
+`backdropImageStore`). The code review at `high` ran on these paths.
+
+### Findings
+| Id | Sev | Where | Finding | Proposed fix | Status |
+|---|---|---|---|---|---|
+| V5c-1 | low | `src/api/lab.ts` (`useLabs`), `src/components/lab/ComboLab.tsx` | The Combine rules lab's "Edge alone" column reads "—" (its text for no edge) on every rule each time the data source changes, until the new runs land: `keepPreviousData` keeps nothing in `useQueries` (as V5a-1), though the comment says it does. | Keep each rule's last result while its next one loads, as V5a-1. | open |
+
+### Checked and clean
+- **Planner results and the option switch:** the Market and Apartment tabs are keyed by the option on screen and the
+  scenario loads, so results never sit under the other option's forms; Withdraw names the option its results are of;
+  Compare runs a loaded scenario once its forms and tax tables are in, never alongside a run still going. Every tab
+  clears its results on an error ("never an error above the results of an earlier, different plan").
+- **Scenarios:** a save on a stale revision fails and refreshes the list; the buttons wait while a request runs.
+- **Stored settings:** every persisted store (settings, theme, image, planner) keeps only well-formed values; an
+  image too large for `localStorage` is refused with a message, the old one kept.
+- **Learn drawer and page:** focus goes to the tab on open and back to the opener on close; a heading is followed
+  while the labs above it grow, and the observer and listeners are removed on the next navigation. Loading and error
+  states on every page; `useLab` keeps the last result while a slider settles (debounced).
+- **Replay exercise:** ends a running replay first (the interval is locked), then switches the symbol and interval,
+  adds only the indicators not on yet, and starts the replay.
