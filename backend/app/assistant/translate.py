@@ -197,7 +197,7 @@ def _accept(text: str, universe: Universe) -> Translation:
         understood=draft.understood,
         assumptions=draft.assumptions,
         questions=draft.questions,
-        name=draft.name,
+        name=(draft.name.replace("/", "-").strip() or "Strategy")[:60],  # saveable, as ideas
         strategy=strategy,
         python=draft.python,
         run=run,

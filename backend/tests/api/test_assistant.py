@@ -249,7 +249,7 @@ def test_a_correction_continues_the_conversation(api: TestClient, claude: Claude
     assert [m["content"] for m in sent[:2]] == [t["text"] for t in history]
     assert sent[2]["content"].startswith("לא, תשתמש")
     assert len(r.json()["history"]) == 4
-    assert r.json()["translation"]["name"] == "RSI 25/75"
+    assert r.json()["translation"]["name"] == "RSI 25-75"  # a name it can be saved under (V4)
     bad = ask(api, history=history[:1])  # must end with an answer
     assert bad.status_code == 422
 
