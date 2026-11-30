@@ -6,6 +6,7 @@ interface FakeSeries {
   kind: string;
   options: Record<string, unknown>;
   setData: ReturnType<typeof vi.fn>;
+  update: ReturnType<typeof vi.fn>;
   applyOptions: ReturnType<typeof vi.fn>;
   coordinateToPrice: (y: number) => number;
   pane: FakePane;
@@ -80,6 +81,7 @@ const lwc = vi.hoisted(() => {
         kind: definition.kind,
         options,
         setData: vi.fn(),
+        update: vi.fn(),
         applyOptions: vi.fn(),
         coordinateToPrice: (y: number) => 1000 - y,
         pane: target,
@@ -339,6 +341,47 @@ describe('ChartEngine', () => {
     const bars = volume.setData.mock.calls[0]?.[0] as { color: string }[];
     expect(bars[0]?.color).toMatch(/, 0\.2\)$/);
     expect(bars[1]?.color).toMatch(/, 0\.08\d*\)$/); // 0.2 * 0.4
+  });
+
+  it('moves only the last bar with a live price, faded while it is provisional', () => {
+    const { engine: chart, candles } = engine();
+    const intraday = BARS.slice(0, 3).map((bar, i) => ({ ...bar, time: 1_770_301_800 + 60 * i }));
+    chart.setBars(intraday, {
+      decimals: 2,
+      hasVolume: true,
+      resetView: true,
+      provisionalFrom: 1_770_301_920,
+    });
+    const last = intraday[2];
+    expect(chart.setLastPrice(150)).toEqual({ ...last, close: 150, high: 150 });
+    expect(chart.setLastPrice(90)).toEqual({ ...last, close: 90, high: 150, low: 90 });
+    expect(candles.setData).toHaveBeenCalledTimes(1); // no reload
+    expect(candles.update).toHaveBeenCalledTimes(2);
+    expect(candles.update.mock.calls[1]?.[0]).toMatchObject({
+      open: last?.open,
+      high: 150,
+      low: 90,
+      close: 90,
+      color: expect.stringMatching(/, 0\.4\)$/) as string,
+    });
+    expect(chart.barAt(1)).toEqual(intraday[1]); // the bars before it are untouched
+  });
+
+  it('colours a hollow live bar against the previous close, like the bars before it', () => {
+    const { engine: chart } = engine();
+    chart.setChartType('hollow');
+    const before = { time: 1_770_301_800, open: 101, high: 102, low: 99, close: 100, volume: 1 };
+    const last = { time: 1_770_301_860, open: 98, high: 99, low: 97.5, close: 98, volume: 1 };
+    chart.setBars([before, last], { decimals: 2, hasVolume: true, resetView: true });
+    chart.setLastPrice(99); // above its own open, below the previous close: still a down bar
+    // Whichever series is the main one now (the chart type made a new one).
+    const drawn = lwc.state.series.flatMap((s) => s.update.mock.calls.map((c) => c[0] as object));
+    expect(drawn).toHaveLength(1);
+    expect(drawn[0]).toMatchObject({ close: 99, borderColor: FALLBACK_THEME.down });
+  });
+
+  it('has no last bar to move before any bars', () => {
+    expect(engine().engine.setLastPrice(150)).toBeNull();
   });
 
   it('shows the seconds on the axis for bars to the second', () => {

@@ -75,6 +75,13 @@ def nyse_hours() -> tuple[IntArray, IntArray, IntArray]:
     return days, seconds("open"), seconds("close")
 
 
+def nyse_session_at(ts: float) -> tuple[int, int] | None:
+    """(open, close) of the NYSE regular session holding the instant ``ts`` (UTC s), or None."""
+    _, opens, closes = nyse_hours()
+    i = int(np.searchsorted(opens, ts, side="right")) - 1
+    return (int(opens[i]), int(closes[i])) if i >= 0 and ts < closes[i] else None
+
+
 @cache
 def sessions(name: str) -> tuple[IntArray, int, int]:
     """(session day numbers, first known day, last known day) of a calendar."""

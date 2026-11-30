@@ -17,6 +17,7 @@ import { SyntheticSymbolDialog } from './components/SyntheticSymbolDialog.tsx';
 import { TopToolbar } from './components/TopToolbar.tsx';
 import { PlannerPage } from './planner/PlannerPage.tsx';
 import { useAppHotkeys } from './components/useAppHotkeys.ts';
+import { useLivePrices } from './components/useLivePrices.ts';
 import { recordHistory } from './store/historyStore.ts';
 import { startLayoutSync } from './store/layoutSync.ts';
 import { useSettingsStore } from './store/settingsStore.ts';
@@ -46,6 +47,7 @@ export function App() {
     root.style.setProperty('--text-scale', String(textScale));
   }, [theme, accent, textScale]);
   useAppHotkeys();
+  useLivePrices();
   // Undo/redo records every chart change from here on.
   useEffect(() => recordHistory(), []);
   // The open layout is loaded from the backend, then saved after every change.

@@ -11,6 +11,7 @@ import {
 } from '../api/bars.ts';
 import { useBacktest } from '../api/backtest.ts';
 import { usePractice } from '../api/practice.ts';
+import { useLiveStore } from '../api/live.ts';
 import { useSymbols } from '../api/market.ts';
 import {
   CHUNK_S,
@@ -79,6 +80,7 @@ import { Toast } from './Toast.tsx';
 import { usePresence } from './usePresence.ts';
 import { useChartIndicators } from './useChartIndicators.ts';
 import { useChartSnapshot } from './useChartSnapshot.ts';
+import { useLiveBar } from './useLiveBar.ts';
 import { useDrawingManager, useDrawingsSync } from './useDrawings.ts';
 import { useDelayedFlag } from './useDelayedFlag.ts';
 import { altKey, stepsReplay } from './keyTarget.ts';
@@ -269,6 +271,21 @@ export function ChartArea({ className }: ChartAreaProps) {
   });
   const shownSymbol = data?.symbol ?? symbol;
   const shownInterval = data?.interval ?? interval;
+  // Live trades move the last bar (A3); the legend shows it as drawn.
+  const liveBar = useLiveBar(
+    engineRef,
+    bars.at(-1),
+    {
+      symbol: shownSymbol,
+      interval: shownInterval,
+      extended: data?.regularHours != null,
+      enabled: live && !replayOn && transform === 'none',
+    },
+    history.refreshNewest,
+  );
+  const streamed = useLiveStore(
+    (s) => s.status?.state === 'live' && s.status.streamed.includes(shownSymbol),
+  );
   const info = symbols?.find((s) => s.symbol === shownSymbol);
   const watermark = showWatermark ? `${info?.display ?? shownSymbol} · ${shownInterval}` : null;
   const display = useMemo(
@@ -799,7 +816,7 @@ export function ChartArea({ className }: ChartAreaProps) {
         title={info?.name ?? shownSymbol}
         interval={shownInterval}
         exchange={info?.exchange ?? ''}
-        values={legendValues(bars, hoverIndex)}
+        values={legendValues(bars, hoverIndex, liveBar)}
         decimals={decimals}
         hasVolume={hasVolume}
         status={status}
@@ -865,10 +882,10 @@ export function ChartArea({ className }: ChartAreaProps) {
         {data !== undefined && data.provisionalFrom !== null && (
           <p
             className={styles.hint}
-            title="The free consolidated (SIP) data is 15 minutes behind: the newest bars come from Yahoo until SIP serves them."
+            title="The free consolidated (SIP) data is 15 minutes behind: the newest bars come from Yahoo until SIP serves them. With live prices on, the forming bar follows IEX's trades (one venue), and a minute Yahoo has not served yet is drawn from them alone, without volume."
           >
-            From {formatBarTime(data.provisionalFrom, timeZone).slice(-5)}: provisional (Yahoo), SIP
-            is 15 min behind
+            From {formatBarTime(data.provisionalFrom, timeZone).slice(-5)}: provisional (
+            {streamed ? 'Yahoo, live price IEX' : 'Yahoo'}), SIP is 15 min behind
           </p>
         )}
         {firstRun && bars.length > 0 && (

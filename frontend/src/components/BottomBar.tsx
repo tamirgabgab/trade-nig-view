@@ -7,6 +7,7 @@ import styles from './BottomBar.module.css';
 import { Clock } from './Clock.tsx';
 import { GoToDate } from './GoToDate.tsx';
 import { HealthBadge } from './HealthBadge.tsx';
+import { LiveBadge } from './LiveBadge.tsx';
 import { SlidingPill } from './SlidingPill.tsx';
 
 interface BottomBarProps {
@@ -144,6 +145,7 @@ export function BottomBar({ className }: BottomBarProps) {
         SPR
       </button>
       <span className={styles.separator} aria-hidden="true" />
+      <LiveBadge />
       <HealthBadge />
     </footer>
   );

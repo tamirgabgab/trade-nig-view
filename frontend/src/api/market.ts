@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import { apiGet, fieldsOf, isRecord, type Schemas } from './client.ts';
+import { useLiveStore, withLivePrice } from './live.ts';
 
 /** One symbol of the curated universe (GET /api/symbols). */
 export interface SymbolInfo {
@@ -150,10 +151,21 @@ export function useQuotes(symbols: readonly string[]) {
   });
 }
 
-/** Quotes of every symbol in the universe (one shared query for the watchlist and the card). */
+/**
+ * Quotes of every symbol in the universe (one shared query for the watchlist and the card), each
+ * with its live price where one is streaming (A3).
+ */
 export function useUniverseQuotes() {
   const symbols = useSymbols().data;
-  return useQuotes(useMemo(() => (symbols ?? []).map((s) => s.symbol), [symbols]));
+  const query = useQuotes(useMemo(() => (symbols ?? []).map((s) => s.symbol), [symbols]));
+  const prices = useLiveStore((s) => s.prices);
+  // A live price holds against the poll it is compared with: by the poll's own time.
+  const { data: polled, dataUpdatedAt } = query;
+  const data = useMemo(
+    () => polled?.map((q) => withLivePrice(q, prices[q.symbol], dataUpdatedAt / 1000)),
+    [polled, prices, dataUpdatedAt],
+  );
+  return { ...query, data };
 }
 
 /** Group symbols into watchlist sections, keeping universe order. */

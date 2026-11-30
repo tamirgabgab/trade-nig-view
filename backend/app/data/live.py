@@ -1,0 +1,329 @@
+"""Live prices from Alpaca's IEX feed (A3, ADR 0060). Nothing here is stored.
+
+The free plan's consolidated (SIP) data is 15 minutes behind; IEX is one venue with about 5% of
+the volume, but its trades are live. So IEX only moves a **price**: the last trade of each watched
+symbol, and the bars of the newest minutes built from them, which
+:class:`~app.data.bar_service.BarService` lays over Yahoo's provisional tail.
+
+- **Who is watched:** every subscriber (a page's event stream) names its symbols in order of
+  importance; the ordered union is split at the stream's cap (30): the first are subscribed on the
+  one websocket, the rest are read every ``POLL_S`` seconds from the multi-symbol snapshot, while
+  a regular session is open.
+- **A tick** is a trade whose conditions all let it set the price (``app.data.seconds.RULES``).
+  It is placed in its minute by **its own** time, never this machine's clock (the user's runs
+  seconds ahead); what arrived when is compared on this machine's clock only.
+- **The connection** is opened by the first subscriber and kept ``LINGER_S`` after the last one
+  (a page reload must not reconnect: a second connection is refused with 406 while the first
+  still counts). It reconnects with a doubling delay; a wrong key ends it.
+"""
+
+from __future__ import annotations
+
+import logging
+import random
+import threading
+import time
+from collections.abc import Callable, Collection, Generator, Mapping, Sequence
+from contextlib import contextmanager
+from dataclasses import dataclass, replace
+from typing import Any
+
+from app.data.providers.alpaca_stream import (
+    AUTH_FAILED,
+    CAP,
+    CONNECTION_LIMIT,
+    SYMBOL_LIMIT,
+    Connect,
+    Connection,
+    StreamError,
+    alpaca_symbol,
+    login,
+    messages,
+    open_iex,
+    price_trade,
+    price_trades,
+    raise_errors,
+    subscription,
+)
+from app.data.providers.base import ProviderError
+from app.data.trading_calendar import nyse_session_at
+
+logger = logging.getLogger(__name__)
+
+LINGER_S = 45.0
+POLL_S = 5.0
+RECV_S = 1.0
+KEEP_S = 20 * 60
+"""How far back the minutes built from the stream are kept (SIP serves what is older)."""
+FIRST_RETRY_S, LAST_RETRY_S = 1.0, 30.0
+HELD_RETRY_S = 30.0
+MINUTE_S = 60
+
+LatestTrades = Callable[[Sequence[str]], Mapping[str, Mapping[str, Any]]]
+"""Alpaca's symbols -> each one's latest IEX trade (``AlpacaProvider.latest_trades``)."""
+
+
+@dataclass(frozen=True, slots=True)
+class Tick:
+    symbol: str
+    time: float  # the trade's own time, UTC epoch seconds
+    price: float
+    regular: bool  # inside an NYSE regular session
+
+
+@dataclass(frozen=True, slots=True)
+class Minute:
+    """A minute's price-setting IEX trades; ``arrived`` is this machine's clock at the last."""
+
+    time: int
+    open: float
+    high: float
+    low: float
+    close: float
+    arrived: float
+    regular: bool
+
+
+@dataclass(frozen=True, slots=True)
+class Status:
+    state: str  # connecting | live | error
+    detail: str = ""
+    streamed: tuple[str, ...] = ()
+    polled: tuple[str, ...] = ()
+
+
+class LiveFeed:
+    def __init__(
+        self,
+        key: str,
+        secret: str,
+        latest_trades: LatestTrades,
+        *,
+        connect: Connect = open_iex,
+        clock: Callable[[], float] = time.time,
+    ) -> None:
+        self._key, self._secret = key, secret
+        self._latest_trades = latest_trades
+        self._connect = connect
+        self._clock = clock
+        self._lock = threading.Lock()
+        self._subs: dict[int, tuple[tuple[str, ...], Callable[[], None]]] = {}
+        self._next_sub = 0
+        self._seq = 0
+        self._ticks: dict[str, tuple[int, Tick]] = {}
+        self._minutes: dict[str, dict[int, Minute]] = {}
+        self._status = Status("connecting")
+        self._threads: dict[str, threading.Thread] = {}
+        self._stop = threading.Event()
+        self._retry_s = FIRST_RETRY_S
+
+    # ------------------------------------------------------------------ subscribers
+
+    @contextmanager
+    def subscribe(self, symbols: Sequence[str], listener: Callable[[], None]) -> Generator[None]:
+        """Watch ``symbols`` (most important first) while the block runs; ``listener`` is called,
+        from the feed's threads, whenever :meth:`since` has something new."""
+        with self._lock:
+            sub = self._next_sub
+            self._next_sub += 1
+            self._subs[sub] = (tuple(symbols), listener)
+            streamed, polled = self._split()
+            for name, run, wanted in (
+                ("stream", self._run_stream, streamed),
+                ("snapshots", self._run_snapshots, polled),
+            ):
+                if wanted and name not in self._threads and not self._stop.is_set():
+                    thread = threading.Thread(target=run, daemon=True, name=f"live-{name}")
+                    self._threads[name] = thread
+                    thread.start()
+        try:
+            yield
+        finally:
+            with self._lock:
+                del self._subs[sub]
+
+    def since(self, seq: int, symbols: Collection[str]) -> tuple[int, list[Tick], Status]:
+        """(the newest sequence number, the last tick of each of ``symbols`` that came after
+        ``seq``, the status). Start from 0 for every symbol's last known tick."""
+        with self._lock:
+            held = (self._ticks.get(s) for s in symbols)
+            return self._seq, [h[1] for h in held if h and h[0] > seq], self._status
+
+    def minutes(self, symbol: str) -> list[Minute]:
+        """The minutes built from ``symbol``'s streamed trades, oldest first."""
+        with self._lock:
+            return sorted(self._minutes.get(symbol, {}).values(), key=lambda m: m.time)
+
+    def stop(self, timeout: float = 5.0) -> None:
+        self._stop.set()
+        with self._lock:
+            threads = list(self._threads.values())
+        for thread in threads:
+            thread.join(timeout)
+
+    # ------------------------------------------------------------------ shared state
+
+    def _split(self) -> tuple[list[str], list[str]]:
+        """(streamed, polled): the ordered union of what the subscribers watch, cut at the cap.
+        Call with the lock held."""
+        wanted = list(dict.fromkeys(s for symbols, _ in self._subs.values() for s in symbols))
+        return wanted[:CAP], wanted[CAP:]
+
+    def _retire(self, name: str, part: int) -> bool:
+        """End the worker ``name`` when no subscriber needs it (a later one starts it again)."""
+        with self._lock:
+            if self._stop.is_set() or not self._split()[part]:
+                self._threads.pop(name, None)
+                if name == "stream":  # the next subscriber waits for a new connection
+                    self._status = Status("connecting")
+                return True
+            return False
+
+    def _notify(self) -> None:
+        with self._lock:
+            listeners = [listener for _, listener in self._subs.values()]
+        for listener in listeners:
+            listener()
+
+    def _show(self, status: Status) -> None:
+        with self._lock:
+            changed, self._status = status != self._status, status
+        if changed:
+            self._notify()
+
+    def _take(self, ticks: Sequence[Tick], *, bars: bool) -> None:
+        if not ticks:
+            return
+        now = self._clock()
+        with self._lock:
+            for t in ticks:
+                held = self._ticks.get(t.symbol)
+                if held is None or t.time > held[1].time:
+                    self._seq += 1
+                    self._ticks[t.symbol] = (self._seq, t)
+                if bars:
+                    self._into_minute(t, now)
+        self._notify()
+
+    def _into_minute(self, t: Tick, now: float) -> None:
+        start = int(t.time) // MINUTE_S * MINUTE_S
+        minutes = self._minutes.setdefault(t.symbol, {})
+        m = minutes.get(start)
+        minutes[start] = (
+            Minute(start, t.price, t.price, t.price, t.price, now, t.regular)
+            if m is None
+            else replace(
+                m, high=max(m.high, t.price), low=min(m.low, t.price), close=t.price, arrived=now
+            )
+        )
+        for old in [k for k in minutes if k < start - KEEP_S]:
+            del minutes[old]
+
+    def _scrub(self, text: str) -> str:
+        return text.replace(self._key, "***").replace(self._secret, "***")
+
+    # ------------------------------------------------------------------ the stream
+
+    def _run_stream(self) -> None:
+        while not self._retire("stream", 0):
+            held = False
+            try:
+                with self._connect() as conn:
+                    self._session(conn)
+                continue  # nobody watched for LINGER_S: retire, or connect again for a newcomer
+            except StreamError as exc:
+                if exc.code == AUTH_FAILED:
+                    self._show(Status("error", "Alpaca rejected the keys (check them in .env)"))
+                    with self._lock:
+                        self._threads.pop("stream", None)
+                    return
+                held = exc.code == CONNECTION_LIMIT
+                detail = (
+                    "Another program holds Alpaca's IEX stream with these keys"
+                    " (a second ChartLab?); trying again"
+                    if held
+                    else str(exc)
+                )
+            except Exception as exc:  # the network, a closed socket: the feed outlives it
+                detail = f"{type(exc).__name__}: {exc}"
+            detail = self._scrub(detail)  # whatever the text is, never the keys
+            logger.warning("Alpaca's IEX stream stopped: %s", detail)
+            self._show(Status("error" if held else "connecting", detail))
+            wait = HELD_RETRY_S if held else self._retry_s * random.uniform(0.5, 1.0)  # noqa: S311
+            self._retry_s = min(2 * self._retry_s, LAST_RETRY_S)
+            if self._stop.wait(wait):
+                return
+
+    def _session(self, conn: Connection) -> None:
+        """One connection's life: follow what the subscribers watch, pass the trades on. Returns
+        once nobody has watched for ``LINGER_S``; raises when the connection fails."""
+        login(conn, self._key, self._secret)
+        self._retry_s = FIRST_RETRY_S
+        subscribed: set[str] = set()
+        shown: tuple[tuple[list[str], list[str]], str] | None = None
+        note = ""
+        idle_since: float | None = None
+        while not self._stop.is_set():
+            with self._lock:
+                watched = self._split()
+            names = {alpaca_symbol(s): s for s in watched[0]}
+            if gone := subscribed - names.keys():  # first, so the cap is never passed
+                conn.send(subscription("unsubscribe", list(gone)))
+            if new := names.keys() - subscribed:
+                conn.send(subscription("subscribe", list(new)))
+            subscribed = set(names)
+            if (watched, note) != shown:
+                shown = (watched, note)
+                self._show(Status("live", note, tuple(watched[0]), tuple(watched[1])))
+            if names:
+                idle_since = None
+            elif idle_since is None:
+                idle_since = self._clock()
+            elif self._clock() - idle_since >= LINGER_S:
+                return
+            try:
+                frame = messages(conn.recv(RECV_S))
+            except TimeoutError:
+                continue
+            raise_errors(frame, ignore=frozenset({SYMBOL_LIMIT}))
+            if not note and any(m.get("code") == SYMBOL_LIMIT for m in frame):
+                # The connection lives on, without the symbols the plan refused.
+                note = f"Alpaca refused some symbols: the plan streams fewer than {CAP}."
+                logger.warning(note)
+            self._take(
+                [
+                    Tick(names[t.symbol], t.time, t.price, nyse_session_at(t.time) is not None)
+                    for t in price_trades(frame)
+                    if t.symbol in names
+                ],
+                bars=True,
+            )
+
+    # ------------------------------------------------------------------ the snapshots
+
+    def _run_snapshots(self) -> None:
+        said = ""
+        while not self._retire("snapshots", 1):
+            session = nyse_session_at(self._clock())
+            if session is not None:
+                with self._lock:
+                    names = {alpaca_symbol(s): s for s in self._split()[1]}
+                try:
+                    rows = self._latest_trades(sorted(names))
+                except ProviderError as exc:
+                    if str(exc) != said:  # once per cause, not every five seconds
+                        said = str(exc)
+                        logger.warning("The watchlist's snapshot failed: %s", said)
+                else:
+                    said = ""
+                    trades = (price_trade(a, rows[a]) for a in names if a in rows)
+                    self._take(
+                        [  # of the session open now: a quiet name's last trade can be days old
+                            Tick(names[t.symbol], t.time, t.price, regular=True)
+                            for t in trades
+                            if t is not None and session[0] <= t.time < session[1]
+                        ],
+                        bars=False,
+                    )
+            if self._stop.wait(POLL_S):
+                return

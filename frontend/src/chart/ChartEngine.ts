@@ -1171,25 +1171,53 @@ export class ChartEngine {
 
   private renderMain(): void {
     this.main.applyOptions({ priceFormat: { type: 'price', ...priceFormat(this.decimals) } });
+    this.main.setData(this.mainPoints(0));
+  }
+
+  /** The main series' points of the bars from index `from` on. */
+  private mainPoints(from: number) {
+    const bars = this.bars.slice(from);
+    const times = this.times.slice(from);
     const { up, down } = this.theme;
     switch (this.chartType) {
       case 'line':
       case 'area':
-        this.main.setData(withTime(toLine(this.bars, this.times)));
-        return;
+        return withTime(toLine(bars, times));
       case 'hollow':
-        this.main.setData(withTime(this.faded(toHollowCandles(this.bars, this.times, up, down))));
-        return;
+        return withTime(this.faded(toHollowCandles(bars, times, up, down), from));
       case 'candles':
       case 'bars':
       case 'heikin_ashi':
-        this.main.setData(withTime(this.faded(toCandles(this.bars, this.times))));
+        return withTime(this.faded(toCandles(bars, times), from));
     }
   }
 
-  private faded<T extends CandlePoint>(points: T[]): (T | ColoredCandlePoint)[] {
+  /** `points` of the bars from index `from` on, the provisional ones faded. */
+  private faded<T extends CandlePoint>(points: T[], from: number): (T | ColoredCandlePoint)[] {
     const fade = (color: string): string => withAlpha(color, PROVISIONAL_ALPHA);
-    return fadeFrom(points, this.provisionalIndex, this.theme.up, this.theme.down, fade);
+    const first = Math.max(0, this.provisionalIndex - from);
+    return fadeFrom(points, first, this.theme.up, this.theme.down, fade);
+  }
+
+  /**
+   * A live price (A3): the last bar closes at it and its high and low stretch to hold it. Only
+   * that bar is redrawn; the next `setBars` replaces it. Returns the bar as drawn (null: no bars).
+   */
+  setLastPrice(price: number): Bar | null {
+    const index = this.bars.length - 1;
+    const last = this.bars[index];
+    if (last === undefined) return null;
+    const bar = {
+      ...last,
+      close: price,
+      high: Math.max(last.high, price),
+      low: Math.min(last.low, price),
+    };
+    this.bars = [...this.bars.slice(0, index), bar];
+    // From the bar before: a hollow candle takes its colour from the previous close.
+    const point = this.mainPoints(Math.max(0, index - 1)).at(-1);
+    if (point !== undefined) this.main.update(point);
+    return bar;
   }
 
   private readonly handleCrosshairMove = (param: MouseEventParams): void => {

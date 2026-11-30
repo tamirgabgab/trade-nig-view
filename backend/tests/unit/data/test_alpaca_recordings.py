@@ -12,7 +12,10 @@ Each checks a fact the provider relies on, on the real tape:
 * ``adjustment=split`` divides NVDA's prices by 10 before 2024-06-10 (to the cent: Alpaca rounds
   the adjusted price) and multiplies the volume by exactly 10;
 * two pages of 400 bars are the first 800 bars of the whole day;
-* the 403 inside the 15 minutes is told apart from a rejected key.
+* the 403 inside the 15 minutes is told apart from a rejected key;
+* the stream (``scripts/alpaca_stream_probe.py``): the rules decide every condition IEX sent, a
+  trade is placed by its own time, the saved auth frame holds no key, and the multi-symbol
+  snapshot gives a latest trade the same code reads.
 """
 
 from __future__ import annotations
@@ -27,10 +30,18 @@ import numpy as np
 import pytest
 
 from app.config import REPO_ROOT
-from app.data.providers.alpaca import error_text, frame_from_bars, hours_from_halves, regular_hours
+from app.data.providers.alpaca import (
+    AlpacaProvider,
+    error_text,
+    frame_from_bars,
+    hours_from_halves,
+    regular_hours,
+)
+from app.data.providers.alpaca_stream import price_trade, price_trades
 from app.data.quote_rules import as_is, measure, windows
 from app.data.quotes import Quotes, spread_sums
 from app.data.resample import aggregate
+from app.data.seconds import RULES
 from app.models.bars import BarFrame, date_to_ts
 
 RECORDINGS = REPO_ROOT / "data" / "alpaca-recordings"
@@ -137,3 +148,43 @@ def test_the_spread_module_matches_the_first_stage_on_the_recorded_quotes() -> N
         assert held == pytest.approx(m.seconds - m.crossed - m.one_sided, rel=1e-9), w.name
         assert 100 * float(sums.quoted.sum()) / held == pytest.approx(m.spread, rel=1e-9), w.name
         assert 1e4 * float(sums.rel.sum()) / held == pytest.approx(m.bps, rel=1e-9), w.name
+
+
+def stream(name: str) -> list[dict[str, Any]]:
+    """The lines of a recorded connection (``{"at", "sent" | "received" | "note"}``)."""
+    path = RECORDINGS / name
+    if not path.is_file():
+        pytest.skip(f"{name} was not recorded (scripts/alpaca_stream_probe.py)")
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
+
+
+def test_the_recorded_iex_stream_reads_as_the_live_feed_expects() -> None:
+    lines = stream("stream-iex.jsonl")
+    auth = [x["sent"] for x in lines if x.get("sent", {}).get("action") == "auth"]
+    assert auth == [{"action": "auth", "key": "<key>", "secret": "<secret>"}]  # never the keys
+    frames = [(x["at"], x["received"]) for x in lines if "received" in x]
+    trades = [(at, m) for at, frame in frames for m in frame if m.get("T") == "t"]
+    if not trades:
+        pytest.skip("recorded while the market was closed")
+    # Every condition IEX sent is one A2a's rules decide (an unseen one would be kept out of the
+    # price without anybody having looked at it).
+    sent = {(str(m["z"]), str(c)) for _, m in trades for c in m["c"]}
+    assert sent <= RULES.keys(), sorted(sent - RULES.keys())
+    ticks = [t for _, frame in frames for t in price_trades(frame)]
+    assert 0 < len(ticks) <= len(trades)
+    # A trade carries its own time: within a minute of when it arrived, whatever this clock says.
+    arrived = {(str(m["S"]), float(m["p"])): at for at, m in trades}
+    assert all(abs(arrived[t.symbol, t.price] - t.time) < 60 for t in ticks)
+
+
+def test_the_recorded_snapshot_gives_each_symbols_latest_trade() -> None:
+    body = load("snapshots-iex.json")
+    client = httpx2.Client(
+        base_url="https://data.alpaca.markets",
+        transport=httpx2.MockTransport(lambda _request: httpx2.Response(200, json=body)),
+    )
+    rows = AlpacaProvider("key-id", "secret", client=client).latest_trades(["AAPL", "SPY"])
+    assert rows
+    assert all({"t", "p"} <= row.keys() for row in rows.values())
+    read = [price_trade(symbol, row) for symbol, row in rows.items()]
+    assert any(t is not None and t.price > 0 for t in read)

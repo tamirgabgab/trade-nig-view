@@ -798,6 +798,54 @@
         }
       }
     },
+    "/api/live": {
+      "get": {
+        "tags": [
+          "live"
+        ],
+        "summary": "Get Live",
+        "description": "Live prices of ``symbols`` (US stocks and ETFs; the rest are left out): the first 30 over\nall the open pages come trade by trade, the others every 5 s.",
+        "operationId": "get_live_api_live_get",
+        "parameters": [
+          {
+            "name": "symbols",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 2000,
+              "description": "Comma-separated, the most important first",
+              "title": "Symbols"
+            },
+            "description": "Comma-separated, the most important first"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Server-sent events: `status` and `ticks` (see the module's text)",
+            "content": {
+              "application/json": {
+                "schema": {}
+              },
+              "text/event-stream": {}
+            }
+          },
+          "204": {
+            "description": "Live prices are off: no Alpaca keys, or OFFLINE=1"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/indicators": {
       "get": {
         "tags": [

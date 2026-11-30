@@ -605,3 +605,21 @@ def test_extended_hours_come_as_minutes_only() -> None:
         provider(serve()[0]).fetch_extended(
             AAPL, Interval.H1, date(2026, 11, 24), date(2026, 11, 24)
         )
+
+
+@pytest.mark.parametrize("wrapped", [False, True])
+def test_the_snapshot_gives_each_symbols_latest_iex_trade_in_one_call(wrapped: bool) -> None:
+    seen: list[httpx2.Request] = []
+    last = {"t": "2026-11-24T15:00:01.5Z", "p": 190.5, "s": 100, "c": ["@"], "z": "C"}
+    body = {"AAPL": {"latestTrade": last, "minuteBar": {}}, "BRK.B": {"latestTrade": None}}
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        seen.append(request)
+        return httpx2.Response(200, json={"snapshots": body} if wrapped else body)
+
+    p = provider(handler)
+    assert p.latest_trades(["AAPL", "BRK.B"]) == {"AAPL": last}  # BRK.B has not traded
+    assert seen[0].url.path == "/v2/stocks/snapshots"
+    assert dict(seen[0].url.params) == {"symbols": "AAPL,BRK.B", "feed": "iex"}
+    assert p.latest_trades([]) == {}
+    assert len(seen) == 1

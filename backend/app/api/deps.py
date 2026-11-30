@@ -9,6 +9,7 @@ from fastapi import Request
 from app.assistant.claude import ClaudeNotConfiguredError
 from app.backtest.python_loader import PythonStrategies
 from app.data.bar_service import BarService
+from app.data.live import LiveFeed
 from app.data.spread_profile import SpreadProfiles
 from app.data.spread_service import SpreadService
 from app.data.universe import Universe
@@ -43,6 +44,11 @@ def get_spread_service(request: Request) -> SpreadService:
 
 def get_spread_profiles(request: Request) -> SpreadProfiles:
     return cast("SpreadProfiles", request.app.state.spread_profiles)
+
+
+def get_live_feed(request: Request) -> LiveFeed | None:
+    """None when live prices are off (no Alpaca keys, or OFFLINE=1)."""
+    return cast("LiveFeed | None", request.app.state.live_feed)
 
 
 def get_drawings(request: Request) -> DrawingsRepository:

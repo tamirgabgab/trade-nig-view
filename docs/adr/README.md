@@ -62,3 +62,4 @@ rewritten after acceptance — supersede with a new ADR instead.
 | [0057](0057-review3-v1b-fixes.md) | Review 3, V1b fixes: a timed deposit on the exchange's date, whole months for a horizon | Accepted |
 | [0058](0058-review3-v2-fixes.md) | Review 3, V2 fixes: a year's intervals, a month of the chart's bars, an EMA after a gap, the regular open | Accepted |
 | [0059](0059-review3-v3-fixes.md) | Review 3, V3 fixes: seconds bars on the clock, a breaker that closes, malformed responses | Accepted |
+| [0060](0060-live-prices.md) | Live prices: the IEX stream moves the forming bar and the watchlist (A3) | Accepted |

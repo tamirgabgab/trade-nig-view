@@ -573,8 +573,9 @@ approval of an amendment to CLAUDE.md §10 ("no broker APIs or credentials") bef
 - [x] A2b (ADR 0055) — SIP quotes: a spread pane on bars of 1s to 30s (time-weighted, in cents and bps, off by
   default) and the spread by time of day per symbol (quoted and paid, the last 20 sessions and one a quarter since
   2016) in the Data quality tab; the backtester's use of it stays in A4b
-- [ ] A3 — live: the IEX stream (30 symbols), snapshots for the rest of the watchlist, the SIP catch-up that replaces
-  the provisional minutes
+- [x] A3 (ADR 0060) — live prices: one IEX stream (30 symbols, the chart's first) and a 5 s snapshot for the rest
+  of the watchlist, over server-sent events; a trade moves the chart's forming bar and the watchlist's price, the
+  closed minutes of the newest 15 stay Yahoo's, and nothing live is stored (SIP replaces it 15 minutes later)
 - [x] A4a (ADR 0045) — a data-quality tab (source, depth, freshness of each cached series; the scoreboard against
   Yahoo on request) and extended trading hours (ETH, 1m to 30m, shaded)
 - [ ] A4b — corporate actions against Yahoo, Phase 4's Day data and spread
