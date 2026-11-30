@@ -32,15 +32,19 @@ The user decided (2026-11-30), all four recommendations:
   - **Now:** N_t = (t − f_t) / ((τ_t − τ_{f_t}) / 1 y), where f_t is the first bar inside the year. This is the intervals over their span, the backtest's rate. Before a year of history, f_t = 0, so the old partial-year branch is the same formula.
   - **The golden model** (`golden_bars_per_year`) moved with the definition: an independent scalar loop of the new one.
   - **What moves:** the annualised HV, the cone, the trade plan's and risk's horizons, and the regime's window. A year of business days is 261 intervals where it was 262 bars.
+  - **A bar alone in its year** (after a halt of over a year) takes its rate from the bar before it: one interval over its span. Without that it would be NaN, and the cone and the regime would fail on it (the code review's V2-R1).
+  - **HV is version 2.**
 - **The regime map's month is a month of the chart's bars (V2-7).**
   - **Before:** the "month" volatility behind `high_volatility` and the 3 × 2 map was 21 bars on every interval, three days of 24-hour hourly bars.
   - **Now:** it is `horizon_bars(N)["month"]`, as the cone's. That is 21 on daily bars, which do not change.
 - **An EMA starts again after a gap (V2-6).**
   - **Before:** `core.ema_recursive` carried a NaN to the end of the series. A VWMA oscillator over bars without volume (Yahoo's intraday zero-volume bars) left MACD's signal and histogram empty for the rest of the chart.
-  - **Now:** a NaN input is NaN out, and the recursion restarts on the values after it from the same SMA seed of n values. This is Pine's: an EMA whose last value is na restarts from an SMA. Bars without a NaN give the same values, bit for bit.
+  - **Now:** a NaN or infinite input is NaN out, and the recursion restarts on the values after it from the same SMA seed of n values. This is Pine's: an EMA whose last value is na restarts from an SMA. It runs in one pass.
+  - **No version bump:** a series without a gap gives the same values, bit for bit, and validated bars have none.
 - **On extended hours the opening range is the regular open's (V2-8).**
   - **The flag:** an indicator with `regular_session` (only `opening_range`) runs on extended-hours bars without the pre-market ones, the 5.5 hours before a regular open (`app.api.indicators.run_on_regular_hours`, from the `regular_hours` the bar service returns).
   - **The pre-market bars** get NaN: the range is not known yet.
+  - **The opening range is version 3.**
   - **Unchanged:** VWAP keeps the session's first bar (04:00), as TradingView's does on extended hours.
 - **Fixes that change no number:**
   - **VWAP's lookback is the whole history (V2-2).** It was 250 bars, under a minute session (390 bars, 960 with extended hours). A chart that starts inside a session cut that session's sums.

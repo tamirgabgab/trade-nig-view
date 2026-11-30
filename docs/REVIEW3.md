@@ -209,6 +209,17 @@ The user's choices (2026-11-30): all four recommendations. ADR 0058.
 | V2-11 | low | `docs/indicators/*.md` | 19 pages quoted a rule's edge as a log return, four as the lab shows it ((e^r − 1) · 100); stale counts (six or seven scenarios, eight now) and values. | One convention, the lab's (the user's choice); the numbers recomputed. | in progress |
 | V2-12 | info | `app/indicators/forecast_signal.py` | The declared warm-up (65) is about 20 bars before the first value. | Kept: a data-dependent warm-up is a lower bound by contract (`DATA_DEPENDENT_WARMUP`). | won't fix |
 
+### The cleanup pipeline's review (2026-11-30)
+The ponytail pass changed one comprehension (`c2f34e1`). The code review at `high` on `0442c7c..HEAD` found five:
+
+| Id | Sev | Where | Finding | Fix | Status |
+|---|---|---|---|---|---|
+| V2-R1 | important | `app/indicators/hv.py` (`bars_per_year`) | V2-1's rate was NaN on a bar alone in its year (a halt of over a year): the cone, the trade plan's unit and the regime failed on `round(NaN)`. | Such a bar takes its rate from the bar before it. | fixed in `2ba4066`; test `test_bars_per_year_after_a_halt_longer_than_a_year` |
+| V2-R2 | nit | `app/indicators/hv.py`, `opening_range.py` | Outputs whose meaning changed kept their version (ARCHITECTURE: bump when output semantics change). | HV 2, the opening range 3. The EMA after a gap is not bumped: a series without one is the same bits. | fixed in `2ba4066`, `11a2e1c` |
+| V2-R3 | nit | `docs/adr/0058-review3-v2-fixes.md` | The ADR described V2-11 as done while the pages were still being updated. | Committed with the pages. | fixed with V2-11 |
+| V2-R4 | nit | `app/indicators/core.py` (`ema_recursive`) | An infinite first value made the whole EMA NaN: the gaps were NaN only, where the old seed skipped any non-finite value. | A non-finite value is a gap. | fixed in `11a2e1c`; `test_ema_reseeds_after_a_gap` (an infinite first value) |
+| V2-R5 | nit | `app/indicators/core.py` (`ema_recursive`) | A Python loop per gap: about ten times slower on dense gaps. | One pass that restarts at a gap: 0.16 s for 200,000 values with a gap in five (0.41 s per gap before, 0.05 s without gaps); clean series the same bits. | fixed in `11a2e1c` |
+
 ### Checked and clean
 - **Golden independence:** `tests/golden/models.py` imports nothing from `app`; the harness takes only the spec.
 - **Lookahead:** every indicator has `check_no_lookahead` (dema, tema and zlema through the `ma` types).
