@@ -19,4 +19,9 @@ it('says a panel could not load and keeps the rest of the app', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Show strategy' }));
   expect(await screen.findByRole('alert')).toHaveTextContent('Could not load this panel');
   expect(screen.getByRole('toolbar', { name: 'Sidebar widgets' })).toBeInTheDocument();
+  // V6-8: the way out is a button, not only a sentence.
+  const reload = vi.fn();
+  vi.stubGlobal('location', { ...window.location, reload });
+  fireEvent.click(screen.getByRole('button', { name: 'Reload page' }));
+  expect(reload).toHaveBeenCalledOnce();
 });

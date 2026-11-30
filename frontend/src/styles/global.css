@@ -79,6 +79,22 @@ kbd {
   }
 }
 
+/* A loading note that shows only if the load takes longer than 300 ms (a fast one shows nothing,
+   no flash). Not motion: the note appears at once, only later. */
+[data-late] {
+  animation: late-appear 0s 300ms both;
+}
+
+@keyframes late-appear {
+  from {
+    visibility: hidden;
+  }
+
+  to {
+    visibility: visible;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   [data-flash] {
     animation: none;

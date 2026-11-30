@@ -133,7 +133,13 @@ export function RightSidebar({ className }: RightSidebarProps) {
             {panel.shown === 'regime' && <RegimePanel />}
             {panel.shown === 'strategy' && (
               <LazyBoundary>
-                <Suspense fallback={<p role="status">Loading…</p>}>
+                <Suspense
+                  fallback={
+                    <p role="status" data-late="">
+                      Loading…
+                    </p>
+                  }
+                >
                   <StrategyPanel />
                 </Suspense>
               </LazyBoundary>

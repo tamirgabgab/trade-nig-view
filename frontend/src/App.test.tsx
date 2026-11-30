@@ -75,7 +75,30 @@ describe('App shell', () => {
       useUiStore.getState().setView('planner');
     });
     expect(screen.getByText('Loading the planner…')).toHaveAttribute('role', 'status');
+    // V6-9: shown only after 300 ms (global.css), so a fast load does not flash it.
+    expect(screen.getByText('Loading the planner…')).toHaveAttribute('data-late');
     expect(await screen.findByRole('region', { name: 'Planner' })).toBeInTheDocument();
+  });
+
+  it('takes the controls under the planner out of the Tab order (V6-5)', async () => {
+    renderWithQuery(<App />);
+    const hidden = [
+      screen.getByRole('button', { name: 'Cross cursor' }),
+      screen.getByRole('button', { name: 'Show object tree' }),
+      screen.getByRole('button', { name: 'Logarithmic scale' }),
+      screen.getByRole('main', { name: 'Chart' }).firstElementChild,
+    ];
+    for (const el of hidden) expect(el?.closest('[inert]')).toBeNull();
+    act(() => {
+      useUiStore.getState().setView('planner');
+    });
+    await screen.findByRole('region', { name: 'Planner' });
+    for (const el of hidden) expect(el?.closest('[inert]')).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'Back to the chart' }).closest('[inert]')).toBeNull();
+    act(() => {
+      useUiStore.getState().setView('chart');
+    });
+    for (const el of hidden) expect(el?.closest('[inert]')).toBeNull();
   });
 
   it('gives every button an accessible name', () => {
