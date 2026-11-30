@@ -3109,5 +3109,6 @@
     - **‏CLAUDE.md:** ‏component אחד לקובץ (`profileTable` היא פונקציה רגילה).
     - **docstring:** ‏`day_factors` נקרא פעם אחת לכל process.
   - **‏simplify:** לא רץ, כי אחרי ponytail לא נשארה כפילות או מורכבות ששווה להסיר.
-- **בדיקות בסגירה:** ‏backend ‏4148 עברו (בלי `hurst_dfa`), ‏frontend ‏821, ‏E2E ‏66, ‏ruff, ‏pyright, ‏eslint, ‏tsc ו-prettier נקיים.
+- **בדיקות בסגירה** (אחרי המיזוג עם V1a-6 עד V1a-15 מה-session המקביל): ‏backend ‏4166 עברו (בלי `hurst_dfa`), ‏frontend ‏822, ‏E2E ‏66, ‏ruff, ‏pyright, ‏eslint, ‏tsc ו-prettier נקיים.
+- **מיזוג:** ‏`origin/main` (‏Review 3, ‏V1a-6 עד V1a-15, ‏ADR 0054) מוזג; ה-ADR של A2b עבר ל-0055, והקונפליקטים היו רק ב-HANDOFF ובאינדקס של ה-ADR.
 - **פתוח:** ההחלטה של המשתמש על הסבולת של `hurst_dfa` (‏`test_regime_indicators_have_no_lookahead`: ‏2e-12 מול 1e-12; נכשלה לפני A2b ונשארה כך).
