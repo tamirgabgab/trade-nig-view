@@ -129,7 +129,8 @@ Next = Callable[[Request], Awaitable[Response]]
 async def _numbers_in_range(request: Request, call_next: Next) -> Response:
     """Refuse a JSON body with a number beyond ``LARGEST`` or not finite: it would overflow into
     infinities, ``NaN`` and 500s deep in a computation (V4-6)."""
-    if request.headers.get("content-type", "").startswith("application/json"):
+    kind = request.headers.get("content-type", "").split(";")[0].strip().lower()
+    if kind == "application/json" or (kind.startswith("application/") and kind.endswith("+json")):
         try:
             hook = _in_range
             json.loads(await request.body(), parse_float=hook, parse_int=hook, parse_constant=hook)
@@ -147,7 +148,11 @@ async def _local_only(request: Request, call_next: Next) -> Response:
     at 127.0.0.1 (rebinding); a change with another Origin is another site's page (CSRF: a POST
     without a body needs no CORS preflight). Tools that send no Origin pass."""
     hosts: list[str] = request.app.state.allowed_hosts
-    if request.url.hostname not in hosts:
+    try:  # the raw header: Starlette reads one it cannot parse as the server's own address
+        host = urlsplit(f"//{request.headers.get('host', '')}").hostname
+    except ValueError:  # an unclosed "[" of an IPv6 address
+        host = None
+    if host not in hosts:
         return problem(request, HTTPStatus.BAD_REQUEST, "Invalid host header", "invalid_host")
     origin = request.headers.get("origin")
     unsafe = request.method not in ("GET", "HEAD", "OPTIONS")

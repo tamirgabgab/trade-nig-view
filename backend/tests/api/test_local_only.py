@@ -19,6 +19,13 @@ def test_a_request_for_another_host_name_is_refused(client: TestClient) -> None:
     assert r.json()["code"] == "invalid_host"
 
 
+@pytest.mark.parametrize("host", ['a"b.evil.example:8000', "evil.example:99999", "[::1", ""])
+def test_a_host_header_starlette_cannot_parse_is_refused(client: TestClient, host: str) -> None:
+    # Starlette reads such a Host as the server's own address (127.0.0.1): fail closed (V4).
+    r = client.get("/api/health", headers={"host": host})
+    assert r.status_code == 400
+
+
 def test_a_rebound_page_cannot_save_a_python_strategy(api: TestClient, tmp_path: Path) -> None:
     body = {"module": "planted", "code": CODE, "confirmed": True}
     r = api.post("/api/strategies/python", json=body, headers={"host": "evil.example:8000"})

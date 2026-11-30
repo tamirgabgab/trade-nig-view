@@ -98,6 +98,15 @@ def test_a_number_beyond_any_range_is_a_validation_error(client: TestClient, num
     assert (r.status_code, r.json()["code"]) == (422, "validation_error")
 
 
+@pytest.mark.parametrize("kind", ["Application/JSON", "application/merge-patch+json"])
+def test_every_json_type_fastapi_reads_is_checked(client: TestClient, kind: str) -> None:
+    # FastAPI parses these as JSON too: the number check must see them (V4).
+    body = json.dumps(PLAN).replace("1010", "1e308")
+    r = client.post("/api/planner/market", content=body, headers={"content-type": kind})
+    assert (r.status_code, r.json()["code"]) == (422, "validation_error")
+    assert "1e15" in r.json()["detail"]
+
+
 def test_a_body_nested_past_the_parsers_limit_is_a_bad_request(client: TestClient) -> None:
     # The number check's json.loads raised RecursionError past it: a 500, not FastAPI's 400 (V4).
     body = "[" * 100_000 + "]" * 100_000
