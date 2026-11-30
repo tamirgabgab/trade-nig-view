@@ -15,7 +15,7 @@ from app.macro.service import CachedSeries
 from app.planner.data import InflationSpec
 from app.planner.deposits import Deposit, Recurring, add_months, day_number
 from app.planner.fills import FillMode
-from app.planner.home import Betterment, HomePlan, RentMode
+from app.planner.home import Betterment, Bracket, HomePlan, RentMode
 from app.planner.home_data import HomeSpec
 from app.planner.market import AssetData, FillSpec, PlanError, Taxes
 from app.planner.mortgage import RateKind, Track
@@ -138,6 +138,17 @@ def test_another_horizon_moves_the_sale_and_drops_the_deposits_after_it() -> Non
     alone = ScenarioSpec(spec.y, OptionSpec(), date(2015, 3, 15))
     assert term_months(alone) == 60
     assert build(alone, MACRO, Change(shift=2, months=24))[2] == date(2012, 5, 15)
+    # The term is whole months from the first deposit, the day of the month counted: from the
+    # 20th to the 10th, 12 months and not 13; a horizon of N months ends N months after it, and
+    # the whole term on the end itself.
+    uneven = ScenarioSpec(
+        OptionSpec(account=MARKET, one_off=[Deposit(date(2011, 1, 20), 100.0)]),
+        OptionSpec(),
+        date(2012, 2, 10),
+    )
+    assert term_months(uneven) == 12
+    assert build(uneven, MACRO, Change(months=6))[2] == date(2011, 7, 20)
+    assert build(uneven, MACRO, Change(months=12))[2] == date(2012, 2, 10)
 
 
 # ---------------------------------------------------------------- a window of history
@@ -336,6 +347,19 @@ def test_a_tax_shift_moves_the_gains_tax_and_the_betterment_tax() -> None:
     assert home_base is not None
     assert home_up is not None
     assert home_up.betterment[-1] == pytest.approx(home_base.betterment[-1] * 0.30 / 0.25)
+    # A bracket table moves too: each slice by the shift (within 0 .. 100 %).
+    table = Betterment(brackets=(Bracket(50_000.0, 0.0), Bracket(None, 0.98)))
+    plain = scenario()
+    assert plain.x.home is not None
+    owned = replace(plain.x.home, plan=replace(plain.x.home.plan, betterment=table))
+    bracketed = replace(plain, x=replace(plain.x, home=owned))
+    low = run(bracketed, MACRO, Change(historical=True)).x.home
+    high = run(bracketed, MACRO, Change(historical=True, tax_shift=0.05)).x.home
+    assert low is not None
+    assert high is not None
+    assert low.betterment[-1] > 0
+    above = low.betterment[-1] / 0.98  # the gain above the first slice
+    assert high.betterment[-1] == pytest.approx(0.05 * 50_000.0 + 1.0 * above)
 
 
 def test_the_sensitivity_moves_each_input_both_ways() -> None:

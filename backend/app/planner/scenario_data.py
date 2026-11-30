@@ -122,13 +122,14 @@ def _homes(spec: ScenarioSpec) -> list[HomeSpec]:
 
 def term_months(spec: ScenarioSpec) -> int:
     """The scenario's term: the months held by the apartment sold last (the one that ends the
-    comparison; the first one's when both sell on one day), or the months from the first deposit
-    to the end."""
+    comparison; the first one's when both sell on one day), or the whole months from the first
+    deposit to the end."""
     homes = _homes(spec)
     if homes:
         return max(homes, key=lambda h: add_months(h.plan.start, h.plan.months)).plan.months
     first = first_day(spec)
-    return (spec.end.year - first.year) * 12 + spec.end.month - first.month
+    months = (spec.end.year - first.year) * 12 + spec.end.month - first.month
+    return months - (add_months(first, months) > spec.end)  # whole months: the day counts
 
 
 def growing_asset(rate: float, first: int, last: int) -> AssetData:
@@ -190,8 +191,10 @@ def _moved_home(spec: HomeSpec, change: Change, delta: int, macro: Macro) -> Hom
     if change.historical or world is not None:
         plan = replace(plan, betterment=replace(plan.betterment, linear=False))
     if change.tax_shift:
-        rate = _rate(plan.betterment.rate + change.tax_shift)
-        plan = replace(plan, betterment=replace(plan.betterment, rate=rate))
+        better = plan.betterment
+        brackets = tuple(replace(b, rate=_rate(b.rate + change.tax_shift)) for b in better.brackets)
+        rate = _rate(better.rate + change.tax_shift)
+        plan = replace(plan, betterment=replace(better, rate=rate, brackets=brackets))
     if change.appreciation is not None:
         return replace(
             spec,
@@ -311,13 +314,19 @@ def build(
     spec: ScenarioSpec, macro: Macro, change: Change = Change()
 ) -> tuple[Side, Side, date, CpiPath, list[str]]:
     """The two options of one realization, its end date, its CPI and warnings."""
-    delta = 0 if change.months is None else change.months - term_months(spec)
+    term = term_months(spec)
+    delta = 0 if change.months is None else change.months - term
     homes = [
         None if o.home is None else _moved_home(o.home, change, delta, macro)
         for o in (spec.x, spec.y)
     ]
     sold = [add_months(h.plan.start, h.plan.months) for h in homes if h is not None]
-    end = max(sold) if sold else add_months(spec.end, change.shift + delta)
+    if sold:
+        end = max(sold)
+    elif delta == 0:  # the whole term: the plan's own end
+        end = add_months(spec.end, change.shift)
+    else:  # a horizon of N months ends N months after the first day
+        end = add_months(first_day(spec), change.shift + term + delta)
     first = day_number(add_months(first_day(spec), change.shift))
     end_day = day_number(end)
     if end_day <= first:
