@@ -122,11 +122,17 @@ export function LearnPage({
       }
     };
     mark();
-    if (typeof ResizeObserver === 'undefined') return;
-    const resize = new ResizeObserver(mark);
-    resize.observe(root);
+    // KaTeX's fonts load after this first pass and widen a formula, not the article (V7-7).
+    let live = true;
+    const fonts = document.fonts as FontFaceSet | undefined; // jsdom has none
+    void fonts?.ready.then(() => {
+      if (live) mark();
+    });
+    const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(mark);
+    resize?.observe(root);
     return () => {
-      resize.disconnect();
+      live = false;
+      resize?.disconnect();
     };
   }, [loaded, slug]);
   if (page.isError) {
