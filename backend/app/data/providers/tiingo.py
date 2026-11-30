@@ -19,7 +19,7 @@ from typing import Any
 import httpx2
 import numpy as np
 
-from app.data.providers.base import ProviderError, RateLimitedError
+from app.data.providers.base import ProviderError, RateLimitedError, parses
 from app.data.ratelimit import TokenBucket
 from app.models.bars import SECONDS_PER_DAY, BarFrame, Interval
 from app.models.symbols import SymbolInfo
@@ -31,6 +31,7 @@ HTTP_FORBIDDEN = 403
 HTTP_NOT_FOUND = 404
 
 
+@parses("Tiingo")
 def frame_from_prices(rows: list[dict[str, Any]]) -> BarFrame:
     """Convert Tiingo ``/tiingo/daily/<ticker>/prices`` JSON rows to a split-adjusted frame."""
     if not rows:
@@ -95,7 +96,10 @@ class TiingoProvider:
             raise ProviderError(f"Tiingo does not know {symbol.symbol}")
         if response.is_error:
             raise ProviderError(f"Tiingo returned HTTP {response.status_code}")
-        payload: Any = response.json()
+        try:
+            payload: Any = response.json()
+        except ValueError:
+            raise ProviderError("Tiingo returned a body that is not JSON") from None
         if not isinstance(payload, list):
             raise ProviderError(f"Unexpected Tiingo response for {symbol.symbol}")
         return frame_from_prices(payload)  # pyright: ignore[reportUnknownArgumentType]

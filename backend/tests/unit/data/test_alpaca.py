@@ -114,6 +114,21 @@ def test_pages_are_followed_and_joined() -> None:
     assert frame.time.tolist() == [utc("2026-11-24T14:30:00") + 60 * i for i in range(3)]
 
 
+def test_malformed_bars_and_trades_are_provider_errors() -> None:
+    # A null price or a missing field: a provider failure (stale cache, next provider), not a 500.
+    handler, _ = serve([{**bar("2026-11-24T14:30:00"), "c": None}])
+    with pytest.raises(ProviderError, match="Alpaca"):
+        provider(handler).fetch_intraday(
+            AAPL, Interval.MIN1, date(2026, 11, 24), date(2026, 11, 24)
+        )
+    broken = {k: v for k, v in trade("2026-11-24T14:30:00.1", 100.0).items() if k != "p"}
+    handler, _ = seconds_server([[broken]], raw_volume=1000, split_volume=1000)
+    with pytest.raises(ProviderError, match="Alpaca"):
+        provider(handler, now=utc("2026-11-24T15:30:00")).fetch_seconds(
+            AAPL, utc("2026-11-24T14:30:00"), utc("2026-11-24T14:31:00")
+        )
+
+
 def test_hourly_bars_are_asked_as_30_minute_bars() -> None:
     handler, seen = serve([])
     provider(handler).fetch_intraday(AAPL, Interval.H1, date(2026, 11, 24), date(2026, 11, 24))

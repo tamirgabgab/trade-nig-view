@@ -13,6 +13,8 @@ Validation, caching and resampling happen elsewhere.
 
 from __future__ import annotations
 
+import functools
+from collections.abc import Callable
 from datetime import date
 from typing import Protocol
 
@@ -26,6 +28,23 @@ class ProviderError(Exception):
 
 class RateLimitedError(ProviderError):
     """The provider refused the request because of rate limiting (HTTP 429 or equivalent)."""
+
+
+def parses[**P, R](source: str) -> Callable[[Callable[P, R]], Callable[P, R]]:
+    """A parser of ``source``'s response: a body that does not parse (a null price, a missing
+    field, not JSON) is the provider's failure, a ProviderError, not a server error."""
+
+    def wrap(parse: Callable[P, R]) -> Callable[P, R]:
+        @functools.wraps(parse)
+        def parsed(*args: P.args, **kwargs: P.kwargs) -> R:
+            try:
+                return parse(*args, **kwargs)
+            except (KeyError, TypeError, ValueError) as exc:
+                raise ProviderError(f"{source} sent a malformed response ({exc!r})") from None
+
+        return parsed
+
+    return wrap
 
 
 class DataProvider(Protocol):

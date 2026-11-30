@@ -40,7 +40,7 @@ from urllib.parse import quote
 import httpx2
 import numpy as np
 
-from app.data.providers.base import ProviderError, RateLimitedError
+from app.data.providers.base import ProviderError, RateLimitedError, parses
 from app.data.quotes import Quotes, SpreadSample, SpreadSums, paid, spread_sums
 from app.data.ratelimit import TokenBucket, retry_with_backoff
 from app.data.resample import aggregate
@@ -85,6 +85,7 @@ def first_start(base: Interval, today: date) -> date:
     return HISTORY_START if days is None else max(HISTORY_START, today - timedelta(days=days))
 
 
+@parses("Alpaca")
 def frame_from_bars(rows: list[dict[str, Any]]) -> BarFrame:
     """Alpaca bar objects (``t, o, h, l, c, v``) as a frame, times in UTC epoch seconds."""
     if not rows:

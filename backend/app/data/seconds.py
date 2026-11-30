@@ -35,6 +35,7 @@ from typing import Any
 
 import numpy as np
 
+from app.data.providers.base import parses
 from app.data.resample import aggregate
 from app.models.bars import BarFrame, FloatArray, IntArray
 
@@ -128,6 +129,7 @@ class Trades:
     combos: tuple[Combo, ...]
 
     @classmethod
+    @parses("Alpaca")
     def from_rows(cls, rows: Sequence[Mapping[str, Any]]) -> Trades:
         # "2026-11-24T15:00:00.005760953Z": numpy reads the nanoseconds without the zone letter.
         stamps = np.array([str(r["t"]).rstrip("Z") for r in rows], dtype="datetime64[ns]")
