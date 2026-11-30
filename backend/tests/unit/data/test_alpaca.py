@@ -507,6 +507,32 @@ def test_the_spread_stops_at_the_cut() -> None:
     np.testing.assert_allclose(spread_bars(sums, 30)[1], [2.0, 4.0, 4.0])
 
 
+def test_a_sample_pays_the_price_setting_trades_against_the_quote_in_force() -> None:
+    quotes, seen = quote_server(SPREAD_QUOTES)
+    trades = [
+        trade("2026-11-24T15:00:01", 100.01),  # 2|100.01 - 100.00| = 2 c
+        trade("2026-11-24T15:00:02", 100.05, 40, ("@", "I")),  # an odd lot sets no price
+        trade("2026-11-24T15:00:20", 100.00),  # after the span
+    ]
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        if not request.url.path.endswith("/trades"):
+            return quotes(request)
+        seen.append(request)
+        lo, hi = request.url.params["start"].rstrip("Z"), request.url.params["end"].rstrip("Z")
+        mine = [t for t in trades if lo <= str(t["t"]).rstrip("Z") <= hi]
+        return httpx2.Response(200, json={"trades": mine, "next_page_token": None})
+
+    at = utc("2026-11-24T15:00:00")
+    sample = provider(handler).spread_sample(AAPL, at, 10)
+    np.testing.assert_allclose(sample.paid, [0.02], atol=1e-12)
+    np.testing.assert_allclose(spread_bars(sample.sums, 10)[1], [2.0])
+    assert sample.rows == 1  # the quote in force; none inside the span
+    assert len(seen) == 3
+    unquoted = provider(quote_server([])[0]).spread_sample(AAPL, at, 10)
+    assert unquoted.rows == 0
+
+
 def test_background_calls_wait_while_the_chart_loads() -> None:
     entered, release = threading.Event(), threading.Event()
     order: list[str] = []

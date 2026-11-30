@@ -22,12 +22,13 @@ export const SPREAD_COLOR = '#26A69A';
 /** Seconds of a chunk: the backend's CHUNK_S. */
 export const CHUNK_S = 300;
 const REFRESH_MS = 60_000;
-/** The backend stores a chunk whole once it ends 16 minutes (the SIP cut) before now: until then
- *  (and a refresh after) it is asked again every REFRESH_MS. */
-const RECENT_S = CHUNK_S + 16 * 60 + REFRESH_MS / 1000;
 /** The clock's tick while a chunk is recent: a refresh is due REFRESH_MS to REFRESH_MS + TICK_MS
  *  after a load. */
 const TICK_MS = 15_000;
+/** The backend stores a chunk whole once it ends 16 minutes (the SIP cut) before now. A load just
+ *  before that is still partial, so its refresh (up to REFRESH_MS + TICK_MS later, and a minute
+ *  for the download and the clocks) must still find the chunk recent. */
+const RECENT_S = CHUNK_S + 16 * 60 + (REFRESH_MS + TICK_MS) / 1000 + 60;
 
 export function parseSpread(body: unknown): SpreadBar[] {
   if (!isRecord(body) || !Array.isArray(body['bars'])) {

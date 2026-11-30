@@ -42,7 +42,8 @@ A2b measures, shows and builds the table by time of day, and **A4b** connects it
 - **Five-minute chunks** (`app/data/spread_service.py`, `CHUNK_S`), on the clock's grid and only inside regular
   sessions (a half day ends at its early close), so the session's edges are chunk edges.
   - **The browser** asks the chunks of the visible span one at a time, newest first, so bar requests never queue
-    behind them; a chunk younger than 20 minutes is asked again after a minute.
+    behind them; a chunk is asked again 60 to 75 s after each load until the backend can have stored it whole
+    (its five minutes, the 16-minute cut, that refresh and a minute's margin: about 23 minutes after its start).
   - **The backend** downloads a chunk not cached whole once per symbol at a time (the quote in force, then 60 s
     slices in parallel within the token bucket) and stores its per-second sums in `bars.db`. A chunk that reaches the
     free plan's cut (the quotes are 16 minutes behind) is stored but not marked whole, so the next request takes it

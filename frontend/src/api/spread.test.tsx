@@ -1,7 +1,7 @@
 import { screen, waitFor } from '@testing-library/react';
 
 import { renderWithQuery } from '../test/render.tsx';
-import { chunksOf, parseSpread, useSpread } from './spread.ts';
+import { CHUNK_S, chunksOf, parseSpread, useSpread } from './spread.ts';
 
 const DAY = Date.parse('2026-11-24T14:30:00Z') / 1000; // a session's open, long past
 
@@ -50,6 +50,35 @@ describe('spread pane data', () => {
     expect(await screen.findByText('3/3: 0,300,600')).toBeInTheDocument();
     expect(asked).toEqual([600, 300, 0]);
     expect(most).toBe(1);
+  });
+
+  it('asks a chunk loaded just before the backend stores it whole once more', async () => {
+    const chunk = DAY + 600;
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime((chunk + CHUNK_S + 16 * 60 - 1) * 1000); // one second before it is whole
+    const answer = vi.fn(() =>
+      Promise.resolve(
+        new Response(
+          JSON.stringify({
+            symbol: 'AAPL',
+            interval: '5s',
+            bars: [{ time: chunk, cents: 2, bps: 2 }],
+          }),
+          { headers: { 'Content-Type': 'application/json' } },
+        ),
+      ),
+    );
+    vi.stubGlobal('fetch', answer);
+    try {
+      renderWithQuery(<Pane chunks={[chunk]} />);
+      expect(await screen.findByText('1/1: 600')).toBeInTheDocument();
+      await vi.advanceTimersByTimeAsync(75_000); // the refresh and a tick
+      await waitFor(() => {
+        expect(answer).toHaveBeenCalledTimes(2);
+      });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('stops at a chunk that fails and says why', async () => {
