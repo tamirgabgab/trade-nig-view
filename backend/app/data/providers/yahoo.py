@@ -12,6 +12,7 @@ requests into :data:`INTRADAY_REQUEST_DAYS` chunks.
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 
 import numpy as np
@@ -176,8 +177,13 @@ def _in_shekels(symbol: SymbolInfo, frame: BarFrame) -> BarFrame:
     if not in_agorot(symbol):
         return frame
     f = frame
-    return BarFrame(
-        f.time, f.open / 100, f.high / 100, f.low / 100, f.close / 100, f.adj_close / 100, f.volume
+    return replace(
+        f,
+        open=f.open / 100,
+        high=f.high / 100,
+        low=f.low / 100,
+        close=f.close / 100,
+        adj_close=f.adj_close / 100,
     )
 
 
