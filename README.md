@@ -60,6 +60,9 @@ user's machine.
   shuffled copies of real symbols.
 
 **Data**
+- 98 symbols: the 11 sector ETFs with five leading stocks each, the TA-35 index and twelve of its shares (in
+  shekels), futures and currencies; each with a one-line description (what it is, its industry and sector) in the
+  legend, the search and the watchlist, and a "Sectors" watchlist.
 - Yahoo (default), Tiingo fallback, Alpaca SIP bars back to 2016, bars to the second from SIP trades, the
   bid-ask spread from SIP quotes and live prices from the IEX stream (market data only), a SQLite cache, a Data
   quality tab with the spread by time of day and Alpaca's dividends and splits checked against Yahoo's (a legend

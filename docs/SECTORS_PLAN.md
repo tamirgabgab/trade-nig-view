@@ -1,6 +1,6 @@
 # Phase E — Equities by sector (plan)
 
-- Status: **planned** (asked for by the user on 2026-11-30, after Phase A).
+- Status: **in progress**: E0 done (ADR 0064). Asked for by the user on 2026-11-30, after Phase A.
 - Rounds: E0 → E1 → E2 → E3 → E4. Sizes: E0 S, E1 M, E2 M, E3 M, E4 M. One round per session.
 
 ## Goal
@@ -36,8 +36,8 @@ and four broad ETFs.
 | Real estate | XLRE | PLD, AMT, EQIX, SPG, O |
 | Tel Aviv (TA-35) | TA35.TA (index) | TEVA.TA, LUMI.TA, POLI.TA, DSCT.TA, MZTF.TA, NICE.TA, ESLT.TA, ICL.TA, BEZQ.TA, TSEM.TA, NVMI.TA, AZRG.TA |
 
-Sectors follow GICS as the sector ETFs hold them. Yahoo quotes Tel Aviv shares in agorot; E0 decides how they are
-shown (the planner already converts them, `app/planner/data.py`).
+Sectors follow GICS as the sector ETFs hold them. Yahoo quotes Tel Aviv shares in agorot; E0 shows them in shekels
+(ADR 0064).
 
 ## Rounds
 
@@ -62,7 +62,7 @@ context again. Prices and the effort notes are as in [REVIEW3_PLAN.md](REVIEW3_P
   `config/universe.toml`; the existing ten stocks get their sectors.
 - A "Sectors" watchlist with one section per sector (the user's own watchlists are left alone); the search and the
   legend show the sector.
-- `scripts/check-universe.ps1` (the user's machine): for every symbol, Yahoo's first date, last close, currency and
+- `scripts/check_universe.py` (the user's machine): for every symbol, Yahoo's first date, last close, currency and
   whether Alpaca serves it; a symbol that fails is dropped before the round closes.
 - Tests: every stock has a known sector, every sector has its ETF, no duplicate; no network.
 - Risks: the agorot unit; TASE's holidays and hours for intraday bars (daily only here); the live snapshot covers
