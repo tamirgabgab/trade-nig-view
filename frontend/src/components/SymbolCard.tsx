@@ -1,7 +1,7 @@
 import { ChevronDown } from 'lucide-react';
 import { useState } from 'react';
 
-import { useSymbols, useUniverseQuotes } from '../api/market.ts';
+import { useSymbols, useShownQuotes } from '../api/market.ts';
 import { isSynthetic } from '../api/synthetic.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { direction, formatChange, formatPrice } from './formatNumber.ts';
@@ -15,7 +15,7 @@ import { usePriceFlash } from './usePriceFlash.ts';
 export function SymbolCard() {
   const symbol = useChartStore((s) => s.symbol);
   const info = useSymbols().data?.find((s) => s.symbol === symbol);
-  const quote = useUniverseQuotes().data?.find((q) => q.symbol === symbol);
+  const quote = useShownQuotes().data?.find((q) => q.symbol === symbol);
   const [open, setOpen] = useState(true);
   const flash = usePriceFlash(quote?.last ?? null, symbol);
   if (info === undefined) return null;

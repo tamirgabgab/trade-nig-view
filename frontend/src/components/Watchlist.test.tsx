@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { groupSymbols, parseQuotes, parseSymbols, symbolLine } from '../api/market.ts';
+import { useChartStore } from '../store/chartStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { useWatchlistStore } from '../store/watchlistStore.ts';
@@ -55,6 +56,38 @@ describe('Watchlist', () => {
     expect(na).toHaveTextContent('—');
     expect(na).toHaveAttribute('title', 'No data for TSLA: yahoo: rate limited');
     expect(await within(await rowFor('AAPL')).findByText('342.56')).toBeInTheDocument();
+  });
+
+  it('asks for the quotes of the chart and the shown list only, not the whole universe (E0)', async () => {
+    useWatchlistStore.setState({ active: 'Mine' });
+    useChartStore.setState({ symbol: 'NVDA' });
+    const asked: string[] = [];
+    stubApi({
+      '/api/symbols': { body: SYMBOLS },
+      '/api/watchlists': {
+        body: {
+          watchlists: [
+            {
+              name: 'Mine',
+              revision: 1,
+              updated_at: '',
+              schema_version: 1,
+              sections: [{ title: 'A', symbols: ['AAPL', 'NVDA', 'TSLA'] }],
+            },
+          ],
+        },
+      },
+      '/api/quotes': (url) => {
+        asked.push(url.searchParams.get('symbols') ?? '');
+        return jsonResponse(QUOTES);
+      },
+    });
+    renderWithQuery(<Watchlist />);
+
+    await rowFor('TSLA');
+    await waitFor(() => {
+      expect(asked).toEqual(['NVDA,AAPL,TSLA']);
+    });
   });
 
   it('shows dashes while prices are loading', async () => {

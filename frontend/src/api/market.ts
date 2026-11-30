@@ -1,8 +1,11 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
+import { useChartStore } from '../store/chartStore.ts';
+import { useWatchlistStore } from '../store/watchlistStore.ts';
 import { apiGet, fieldsOf, isRecord, type Schemas } from './client.ts';
 import { useLiveStore, withLivePrice } from './live.ts';
+import { activeWatchlist, useWatchlists } from './watchlists.ts';
 
 /** One symbol of the curated universe (GET /api/symbols). */
 export interface SymbolInfo {
@@ -161,18 +164,27 @@ function useQuotes(symbols: readonly string[]) {
     queryFn: ({ signal }) =>
       apiGet(`/quotes?symbols=${encodeURIComponent(symbols.join(','))}`, parseQuotes, { signal }),
     enabled: symbols.length > 0,
+    placeholderData: keepPreviousData,
     refetchInterval: QUOTES_POLL_MS,
     staleTime: 30_000,
   });
 }
 
 /**
- * Quotes of every symbol in the universe (one shared query for the watchlist and the card), each
- * with its live price where one is streaming (A3).
+ * Quotes of the charted symbol and the shown watchlist (one shared query for the watchlist, the
+ * card and the tape), each with its live price where one is streaming (A3). Not the whole
+ * universe: a symbol's first quote downloads its history (E0).
  */
-export function useUniverseQuotes() {
-  const symbols = useSymbols().data;
-  const query = useQuotes(useMemo(() => (symbols ?? []).map((s) => s.symbol), [symbols]));
+export function useShownQuotes() {
+  const chartSymbol = useChartStore((s) => s.symbol);
+  const lists = useWatchlists().data;
+  const activeName = useWatchlistStore((s) => s.active);
+  const symbols = useMemo(() => {
+    if (lists === undefined) return []; // one request once the lists are in, not two
+    const listed = activeWatchlist(lists, activeName)?.sections.flatMap((s) => s.symbols);
+    return [...new Set([chartSymbol, ...(listed ?? [])])];
+  }, [chartSymbol, lists, activeName]);
+  const query = useQuotes(symbols);
   const prices = useLiveStore((s) => s.prices);
   // A live price holds against the poll it is compared with: by the poll's own time.
   const { data: polled, dataUpdatedAt } = query;

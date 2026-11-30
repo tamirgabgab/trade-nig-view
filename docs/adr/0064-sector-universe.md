@@ -18,17 +18,23 @@ line in English; Tel Aviv prices in shekels; a "Sectors" watchlist created by it
   in the watchlist row's tooltip and in the search; a search word matches the sector or the industry last ("bank"
   finds the banks).
 - **Tel Aviv shares in shekels.** Yahoo quotes a `.TA` share in agorot; the Yahoo provider divides its prices by 100
-  (volume unchanged), so the chart, the indicators and the backtests see shekels. A `.TA` index stays in points. The
+  (volume unchanged) and its dividends, so the chart, the indicators and the backtests see shekels. A `.TA` index
+  stays in points (an ad-hoc Planner ticker starting with `^` is an index). The
   cache heals by itself: the overlap check sees a 100× jump and downloads the daily bars again (ADR 0005) or
   rescales the intraday ones (ADR 0017).
 - **The Sectors watchlist** is built from the universe (one section per sector, its ETF first, then "Tel Aviv 35")
   and saved once at start-up. A `seeds` document in `app.db` remembers it, so a user who deletes or edits it keeps
-  their choice; when nothing is saved yet, the default watchlist is saved first so it does not disappear.
+  their choice; when nothing is saved yet, the default watchlist is saved first so it does not disappear. The
+  default watchlist leaves the sector and Tel Aviv groups to it, so the two do not repeat each other.
+- **Quotes of what is shown.** The watchlist, the symbol card and the tape ask for the quotes of the charted
+  symbol and the shown watchlist (`useShownQuotes`), not of the whole universe: a symbol's first quote downloads
+  its history, and 69 at once would hit Yahoo's rate limit. `/api/quotes` takes a full watchlist (200) and the
+  chart's symbol.
 - **A check on the user's machine**, `scripts/check_universe.py`: every symbol's first and last daily bar on Yahoo,
   the last close, and whether Alpaca serves its 1h bars; a symbol that fails is dropped before the round closes.
 
 ## Consequences
-- 98 symbols in the watchlist snapshot every 5 s is one batched call; the IEX stream stays at its 30 symbols.
+- The live snapshot every 5 s is one batched call for up to 100 symbols; the IEX stream stays at its 30.
 - The planner already converted agorot (`app/planner/data.py`); it now reads shekels as they come.
 - A wrong `about` or sector is a line in `universe.toml`, checked by `test_universe.py` (every stock has a sector,
   every sector its ETF, every symbol a line).

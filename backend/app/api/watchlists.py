@@ -49,21 +49,24 @@ def _document(name: str, revision: int, updated_at: str, document: Document) -> 
     )
 
 
+SECTORS_WATCHLIST = "Sectors"
+TEL_AVIV_GROUP = "Tel Aviv 35"
+_SECTORS_GROUPS = {*get_args(Sector), TEL_AVIV_GROUP}
+
+
 def default_watchlist(universe: Universe) -> WatchlistDocument:
-    """The universe's groups as sections, in universe order (never saved until a ``PUT``)."""
+    """The universe's groups as sections, in universe order (never saved until a ``PUT``), but
+    for the sector and Tel Aviv groups: those are the Sectors watchlist's (E0)."""
     groups: dict[str, list[str]] = {}
     for info in universe.symbols:
-        groups.setdefault(info.group, []).append(info.symbol)
+        if info.group not in _SECTORS_GROUPS:
+            groups.setdefault(info.group, []).append(info.symbol)
     return WatchlistDocument(
         name=DEFAULT_WATCHLIST,
         revision=0,
         updated_at="",
         sections=[WatchlistSection(title=t, symbols=s) for t, s in groups.items()],
     )
-
-
-SECTORS_WATCHLIST = "Sectors"
-TEL_AVIV_GROUP = "Tel Aviv 35"
 
 
 def sectors_watchlist(universe: Universe) -> list[WatchlistSection]:

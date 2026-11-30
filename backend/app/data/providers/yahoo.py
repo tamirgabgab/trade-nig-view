@@ -221,11 +221,17 @@ class YahooProvider:
     def fetch_actions(
         self, symbol: SymbolInfo, start: date, end: date
     ) -> tuple[list[Event], date | None]:
-        """Yahoo's dividends and splits of ``symbol`` (one daily request with its actions)."""
+        """Yahoo's dividends and splits of ``symbol`` (one daily request with its actions); a Tel
+        Aviv share's dividends in shekels, like its bars."""
         self._bucket.acquire()
-        return events_from_history(
+        events, last = events_from_history(
             self._actions_history(symbol.symbol, start, end + timedelta(days=1))
         )
+        if in_agorot(symbol):
+            events = [
+                replace(e, value=e.value / 100) if e.kind == "dividend" else e for e in events
+            ]
+        return events, last
 
     def supports_intraday(self, symbol: SymbolInfo, base: Interval) -> bool:
         return base in INTRADAY_MAX_DAYS

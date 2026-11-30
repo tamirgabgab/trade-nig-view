@@ -10,10 +10,11 @@ from pydantic import BaseModel, Field
 from app.api.deps import get_bar_service
 from app.data.bar_service import BarService
 from app.models.bars import ts_to_date
+from app.models.watchlists import MAX_SYMBOLS as WATCHLIST_MAX
 
 router = APIRouter(tags=["quotes"])
 
-MAX_SYMBOLS = 100
+MAX_SYMBOLS = WATCHLIST_MAX + 1  # a full watchlist and the chart's symbol (E0)
 
 
 class QuoteOut(BaseModel):

@@ -3,7 +3,7 @@ import { Fragment, useCallback, useMemo, useRef, useState } from 'react';
 import {
   symbolLine,
   useSymbols,
-  useUniverseQuotes,
+  useShownQuotes,
   type Quote,
   type SymbolInfo,
 } from '../api/market.ts';
@@ -90,7 +90,7 @@ export function Watchlist() {
     [symbolsQuery.data],
   );
   const heatmap = useSettingsStore((s) => s.heatmap);
-  const quotesQuery = useUniverseQuotes();
+  const quotesQuery = useShownQuotes();
   const quotes = useMemo(
     () => new Map((quotesQuery.data ?? []).map((q) => [q.symbol, q])),
     [quotesQuery.data],

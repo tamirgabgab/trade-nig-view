@@ -125,6 +125,10 @@ def test_the_sectors_watchlist_is_saved_once_and_stays_deleted(tmp_path: Path) -
     seed_sectors(store, seeds, universe)
     names = [name for name, *_ in store.list()]
     assert sorted(names) == ["Default", "Sectors"]  # the Default the user saw is kept
+    default = store.get("Default")
+    assert default is not None
+    # The sector and Tel Aviv groups are the Sectors watchlist's, not repeated in Default.
+    assert default[1]["sections"] == [{"title": "Indices", "symbols": ["^IDX"]}]
     stored = store.get("Sectors")
     assert stored is not None
     assert stored[1]["sections"] == [

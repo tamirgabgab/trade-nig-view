@@ -34,6 +34,9 @@ def test_a_free_ticker_takes_the_stated_currency_and_tel_aviv_is_always_shekels(
     ta = asset_info(EMPTY, AssetRequest("teva.ta", currency="USD"))
     assert (ta.symbol, ta.currency, ta.timezone) == ("TEVA.TA", "ILS", "Asia/Jerusalem")
     assert (ta.cash_hours, ta.friday_hours) == ("09:59-17:14", "10:00-14:00")
+    assert ta.type == "stock"
+    # Yahoo's index tickers start with '^': points, not agorot (E0).
+    assert asset_info(EMPTY, AssetRequest("^TA90.TA")).type == "index"
     with pytest.raises(PlanError, match="not a ticker"):
         asset_info(EMPTY, AssetRequest("A B"))
 

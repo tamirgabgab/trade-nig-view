@@ -137,7 +137,7 @@ def asset_info(universe: Universe, request: AssetRequest) -> SymbolInfo:
         symbol=symbol,
         display=symbol,
         name=symbol,
-        type="stock",
+        type="index" if symbol.startswith("^") else "stock",  # Yahoo's index tickers
         group="",
         exchange="",
         currency=request.currency,
