@@ -1,0 +1,139 @@
+/**
+ * axe-core (WCAG 2.1 A and AA) on every screen of the app (Review 3, V6). Two allowances, each a
+ * pattern axe cannot see through:
+ * - label-content-name-mismatch on an abbreviation: the interval and range buttons show "1h", "D",
+ *   "5D", "min" and are named in words ("1 hour", "1 day"); a screen reader says the words, and the
+ *   tooltip shows them to the eye.
+ * - scrollable-region-focusable on a search list: its options are reached with the arrow keys from
+ *   the combobox (aria-activedescendant), which scrolls the active one into view.
+ */
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+
+import { freshStart } from './fixtures.ts';
+
+test.use({ viewport: { width: 1440, height: 900 } });
+
+async function expectAccessible(page: Page, screen: string): Promise<void> {
+  // A hover tooltip covers what is under it, which axe would report as low contrast.
+  await page.mouse.move(1, 899);
+  await page.waitForTimeout(300); // the tooltip's fade-out
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  const found: string[] = [];
+  for (const v of violations) {
+    for (const n of v.nodes) {
+      const target = n.target.join(' ');
+      if (!(await allowed(page, v.id, target))) found.push(`${v.id}: ${target}`);
+    }
+  }
+  expect(found, screen).toEqual([]);
+}
+
+function allowed(page: Page, rule: string, selector: string): Promise<boolean> {
+  return page.locator(selector).evaluate((el, id) => {
+    if (id === 'label-content-name-mismatch') {
+      // Without the aria-hidden tooltip and the ▾ of a menu: three characters at most.
+      const copy = el.cloneNode(true) as Element;
+      for (const hidden of copy.querySelectorAll('[aria-hidden="true"]')) hidden.remove();
+      return copy.textContent.replace('▾', '').trim().length <= 3;
+    }
+    if (id === 'scrollable-region-focusable') {
+      const list = el.querySelector('[role="listbox"]');
+      return list !== null && document.querySelector(`[aria-controls="${list.id}"]`) !== null;
+    }
+    return false;
+  }, rule);
+}
+
+test.beforeEach(async ({ page }) => {
+  await freshStart(page);
+  await expect(page.getByLabel('Price legend')).toContainText('Apple Inc.');
+});
+
+test('the chart and every sidebar tab', async ({ page }) => {
+  test.setTimeout(120_000);
+  await expectAccessible(page, 'chart');
+  const names = await page
+    .getByRole('toolbar', { name: 'Sidebar widgets' })
+    .getByRole('button')
+    .evaluateAll((buttons) =>
+      buttons.map((b) => b.getAttribute('aria-label') ?? '').filter((n) => n.startsWith('Show ')),
+    );
+  expect(names.length).toBeGreaterThan(8);
+  for (const name of names) {
+    await page.getByRole('button', { name }).click();
+    await page.waitForTimeout(500);
+    await expectAccessible(page, name);
+  }
+});
+
+test('the dialogs', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.getByTestId('chart-canvas').click();
+  for (const [key, screen] of [
+    ['a', 'symbol search'],
+    ['/', 'indicators'],
+    ['?', 'shortcuts'],
+    ['Control+k', 'command palette'],
+  ] as const) {
+    await page.keyboard.press(key);
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await expectAccessible(page, screen);
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  }
+  await page.getByRole('button', { name: 'Settings' }).click();
+  const settings = page.getByRole('dialog');
+  for (const tab of await settings.getByRole('tab').all()) {
+    await tab.click();
+    await expectAccessible(page, `settings: ${(await tab.textContent()) ?? ''}`);
+  }
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Learn pages' }).click();
+  await page.keyboard.type('Simple Moving Average');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: /Simple Moving Average/ }).first()).toBeVisible();
+  await expectAccessible(page, 'learn drawer');
+});
+
+test('the planner', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.getByRole('button', { name: 'Planner', exact: true }).click();
+  const planner = page.getByRole('region', { name: 'Planner' });
+  await planner.getByRole('button', { name: 'Run' }).click();
+  await expect(planner.getByRole('button', { name: 'Run' })).toBeEnabled({ timeout: 30_000 });
+  await expectAccessible(page, 'planner: market');
+  for (const tab of ['Apartment', 'Compare', 'Withdraw']) {
+    await planner.getByRole('tab', { name: tab }).click();
+    await expectAccessible(page, `planner: ${tab}`);
+  }
+});
+
+test('a backtest, its results and a practice session', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.getByRole('button', { name: 'Show strategy' }).click();
+  const strategy = page.getByRole('region', { name: 'Strategy' });
+  await strategy
+    .getByRole('combobox', { name: 'Strategy' })
+    .selectOption({ label: 'Example: MA 20/50 cross with the weekly trend' });
+  await strategy.getByRole('button', { name: 'Run backtest' }).click();
+  await expect(strategy.getByRole('table', { name: 'Backtest results' })).toBeVisible({
+    timeout: 30_000,
+  });
+  await expectAccessible(page, 'backtest results');
+
+  await page.getByRole('button', { name: 'Replay', exact: true }).click();
+  const bar = page.getByRole('toolbar', { name: 'Bar replay' });
+  await bar.getByRole('button', { name: 'Start at a random bar' }).click();
+  await bar.getByRole('button', { name: 'Practice' }).click();
+  await bar.getByRole('button', { name: 'Buy' }).click();
+  await bar.getByRole('button', { name: 'Next bar' }).click();
+  await expectAccessible(page, 'practice');
+  await bar.getByRole('button', { name: 'End practice' }).click();
+  await expect(page.getByRole('table', { name: 'Practice sessions' })).toContainText('AAPL', {
+    timeout: 30_000,
+  });
+  await expectAccessible(page, 'practice results');
+});
