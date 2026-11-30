@@ -26,7 +26,7 @@
 | Id | Sev | Round | Where | Finding | Status |
 |---|---|---|---|---|---|
 | V0-1 | medium | V4 | `app/main.py` (lifespan) | The app's lifespan never calls `close_stores`: 6,282 sqlite `ResourceWarning`s in one test run (connections left to the garbage collector). Only `openapi_export` and `test_synthetic` close them. | fixed in `97a4959` (V4) |
-| V0-2 | low | V2 | `app/analysis/forecast.py`, `app/indicators/hv.py` | `RuntimeWarning`s (divide / invalid value) in the tests: either expected and silenced locally, or a bug. | open |
+| V0-2 | low | V2 | `app/analysis/forecast.py`, `app/indicators/hv.py` | `RuntimeWarning`s (divide / invalid value) in the tests: either expected and silenced locally, or a bug. | fixed in V2 (V2-9): intended inputs; pytest now fails on any `RuntimeWarning` |
 | V0-3 | low | V5a | `frontend/src` | One 1.5 MB chunk over Vite's 500 kB warning: the Planner, the learn pages (KaTeX) and the Phase 4 screens could load on demand. A local app, so first-load time is the only cost. | open |
 | V0-4 | low | V7 | `frontend/vite.config.ts` | jsdom is created 134 times, 37 % of the Vitest time (69 s of tracked time); `pool: 'vmThreads'` keeps per-file isolation and creates it once a worker. | open |
 | V0-5 | low | V5a | `frontend/src` (knip) | Unused exports (hooks and `parse*` helpers) and many exported types used only in their own file; one false positive (an unused file that is an entry). | open |
@@ -179,3 +179,42 @@ The ponytail pass made V1b-6's warning one fixed text, as the scenario's (`ba5e5
 - **The withdrawal's fraction:** the closed form through the carried loss's kink matches the golden bisection.
 - **The handover:** a market account handed to a withdrawal plan pays the same tax on the first day.
 - **The assumed CPI:** a stationary AR(1), each year of mean $\mu$ and deviation $\sigma$.
+
+## V2 — indicators and analysis (2026-11-30)
+
+Read: `app/indicators` (39 indicators, `core`, the registry), `app/analysis` (the forecast, volatility, risk, the regime,
+the filter view, conditions and events, synthetic bars), their golden models, property tests and learn pages. The code
+review at `high` ran on both paths. Scripted checks:
+- every indicator's lookback against the full history;
+- the TradingView defaults and warm-ups (§5);
+- each looser tolerance;
+- the whole backend with `-W error::RuntimeWarning`;
+- about 620 numbers of the learn pages recomputed.
+
+The user's choices (2026-11-30): all four recommendations. ADR 0058.
+
+### Findings
+| Id | Sev | Where | Finding | Fix | Status |
+|---|---|---|---|---|---|
+| V2-1 | medium | `app/indicators/hv.py` (`bars_per_year`) | It counted the opens in (t − 1 y, t], one more than the intervals: weekly 53 for 52.18, monthly 12.7 for 12. Annualised volatility was high by 0.2 % (daily), 0.8 % (weekly), about 3 % (monthly); the cone, risk's horizons and the regime's window took the same N. | Intervals over their span, as the backtest's rate (the user's choice); the golden model with it. | fixed in `0ddc086`; test `test_bars_per_year_counts_the_trading_time` (53 before) |
+| V2-2 | medium | `app/indicators/vwap.py` | A lookback of 250 bars, under a minute session (390 bars, 960 with extended hours): a chart starting inside a session cut its sums (0.24 % off in the test). | The whole history, as the opening range. | fixed in `59e758c`; test `test_lookback_reaches_the_start_of_a_long_session` |
+| V2-3 | medium | `app/indicators/hv_percentile.py` (`percent_rank`) | An (n − m) × m comparison at once: m is a year of bars in the cone's squeeze and the regime, about 0.8 GB on 5m bars, gigabytes on 1m. | Blocks of about 10^6 values. | fixed in `56ebb5d`; test `test_percent_rank_of_a_long_window_works_in_blocks` (288 MB before) |
+| V2-4 | medium | `app/analysis/regime.py` (`wild_bootstrap`) | 999 × window at once: 336 MB on a year of 1h forex bars, gigabytes on minute bars. | Chunks that draw the same signs (the p-value unchanged). | fixed in `56ebb5d`; test `test_the_bootstrap_of_a_long_window_works_in_chunks` |
+| V2-5 | low | `app/analysis/response.py` | The filter view ran the forecast (refit every session) eight times on 50,000 bars, over a minute, all thrown away. | The flat bars decide first which outputs follow the price. | fixed in `7aaa3a9`; test `test_an_indicator_that_does_not_follow_the_price_is_not_run_on_long_bars` |
+| V2-6 | low | `app/indicators/core.py` (`ema_recursive`) | A NaN inside a series stayed to its end: MACD with a VWMA oscillator over bars without volume lost its signal and histogram for the rest of the chart. | The recursion restarts after a gap from an SMA seed, as Pine's (the user's choice); clean bars unchanged. | fixed in `3f54bff`; tests `test_ema_reseeds_after_a_gap`, `test_signal_returns_after_a_gap_in_the_line` |
+| V2-7 | low | `app/analysis/regime.py` (`report`) | The map's "month" volatility was 21 bars on every interval: three days of 24-hour hourly bars. | A month of the chart's bars (`horizon_bars`), 21 on daily (the user's choice). | fixed in `f13b3e7`; test `test_the_volatility_map_takes_a_month_of_the_charts_bars` |
+| V2-8 | low | `app/indicators/opening_range.py`, `app/api/indicators.py` | With extended hours the range was measured from the 04:00 pre-market bar. | `regular_session`: the range from the regular open, the pre-market bars NaN (the user's choice). | fixed in `10868c6`; test `test_on_extended_hours_the_range_starts_at_the_regular_open` |
+| V2-9 | low | `app/analysis/forecast.py`, `app/analysis/response.py` | V0-2: the `RuntimeWarning`s came from intended inputs only: the filter view's zero prices and a price of 0 in a forecast property. | Gone with V2-5; silenced in `forecast.design`; pytest fails on any `RuntimeWarning`. | fixed in `7aaa3a9`, `3d1bb11` |
+| V2-10 | low | `app/indicators/hurst.py` | The open `hurst_dfa` tolerance: H moved by up to 2e-12 when later bars arrived, as a matrix product rounds by its shape. | Row and column sums: the same bits on a prefix; the tolerance stays 1e-12. | fixed in `22a9a21`; test `test_dfa_does_not_depend_on_the_bars_after_it` (18 prefixes differed) |
+| V2-11 | low | `docs/indicators/*.md` | 19 pages quoted a rule's edge as a log return, four as the lab shows it ((e^r − 1) · 100); stale counts (six or seven scenarios, eight now) and values. | One convention, the lab's (the user's choice); the numbers recomputed. | in progress |
+| V2-12 | info | `app/indicators/forecast_signal.py` | The declared warm-up (65) is about 20 bars before the first value. | Kept: a data-dependent warm-up is a lower bound by contract (`DATA_DEPENDENT_WARMUP`). | won't fix |
+
+### Checked and clean
+- **Golden independence:** `tests/golden/models.py` imports nothing from `app`; the harness takes only the spec.
+- **Lookahead:** every indicator has `check_no_lookahead` (dema, tema and zlema through the `ma` types).
+- **Lookback:**
+  - All 39 on 12,000 daily bars: a value from the declared lookback matches the full history to 2.3e-12 at most, inside the e^-25 contract.
+  - VWAP was the exception (V2-2).
+- **TradingView conventions (§5):** the defaults, levels and warm-ups of SMA, EMA, WMA, SMMA, MA Cross, BB, RSI, MACD, Stochastic, ATR, OBV, VWAP and Volume SMA.
+- **Tolerances:** every one looser than 1e-9 / 1e-12 scales with its inputs (an offset, a scale) or is a statistical bound with its reason.
+- **The learn pages:** about 620 numbers reproduce. The rest are V2-11.
