@@ -124,6 +124,16 @@ def test_a_deposit_with_a_time_fills_from_the_hourly_bar(client: TestClient) -> 
     assert early["price"] == pytest.approx(101.0 + (0.5 / 6.5) * (102.0 - 101.0))
 
 
+def test_a_timed_deposit_buys_on_the_exchanges_date_of_that_moment(client: TestClient) -> None:
+    # 23:00 on 2026-01-27 in Honolulu is 04:00 on the 28th in New York: before the 28th's open,
+    # not after the 27th's close (the bar of the request's own date, a price from before it).
+    late = [{"date": "2026-01-27", "amount": 1000, "time": "23:00"}]
+    lot = run(client, deposits=late, timezone="Pacific/Honolulu", fill={"mode": "linear"})
+    opened = run(client, deposits=[{"date": "2026-01-28", "amount": 1000}], fill={"mode": "open"})
+    got, want = lot["deposits"][0]["lots"][0], opened["deposits"][0]["lots"][0]
+    assert (got["date"], got["price"]) == ("2026-01-28", want["price"])
+
+
 @pytest.mark.parametrize(
     ("changes", "detail"),
     [

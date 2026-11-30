@@ -8,8 +8,9 @@ CPI, and fills from intraday bars when a deposit has a time of day.
 * **USD/ILS.** Yahoo's market rate (``ILS=X``, daily closes); before its first bar, or when it
   cannot be loaded, the Bank of Israel's official rate. A bar's rate is the last one on or before
   its day.
-* **A deposit with a time** is filled from the finest intraday bar that contains that instant
-  (1m, then 5m, then 1h; the fill model runs inside that bar). Without such a bar, the time
+* **A deposit with a time** is bought on the exchange's date of that instant (23:00 in
+  Honolulu is the next day in New York), and filled from the finest intraday bar that contains
+  it (1m, then 5m, then 1h; the fill model runs inside that bar). Without such a bar, the time
   becomes a position inside the daily bar: the fraction of the exchange's cash session that has
   passed (0 before the open, 1 after the close). A deposit on a day without trading buys at the
   next bar's open.
@@ -237,13 +238,15 @@ def timed_fills(
     deposits: Sequence[Deposit],
     timezone: str,
     fill: FillSpec,
-) -> tuple[FloatArray, FloatArray]:
-    """``(session_t, fill_override)`` for ``run_market``: NaN where a deposit has no time."""
+) -> tuple[FloatArray, FloatArray, IntArray]:
+    """``(session_t, fill_override, buy_days)`` for ``run_market``: NaN where a deposit has no
+    time, and its own day."""
     session_t = np.full((len(deposits), len(assets)), np.nan)
     override = np.full((len(deposits), len(assets)), np.nan)
+    buy_days = np.repeat([[day_number(d.day)] for d in deposits], len(assets), axis=1)
     timed = [(j, d) for j, d in enumerate(deposits) if d.at is not None]
     if not timed:
-        return session_t, override
+        return session_t, override, buy_days
     zone = ZoneInfo(timezone)
     for a, asset in enumerate(assets):
         frames: list[tuple[Interval, BarFrame]] = []
@@ -255,8 +258,11 @@ def timed_fills(
         for j, deposit in timed:
             assert deposit.at is not None  # noqa: S101 - filtered above
             instant = datetime.combine(deposit.day, deposit.at, zone)
+            if asset.info.session_start is None:  # a cash session: the exchange's own date
+                local = instant.astimezone(ZoneInfo(asset.info.timezone)).date()
+                buy_days[j, a] = day_number(local)
             days = asset.data.days
-            bar = int(np.searchsorted(days, day_number(deposit.day), side="left"))
+            bar = int(np.searchsorted(days, buy_days[j, a], side="left"))
             if bar >= len(days):
                 continue  # no bar to buy on: run_market reports it
             bar_day = date(1970, 1, 1) + timedelta(days=int(days[bar]))
@@ -271,7 +277,7 @@ def timed_fills(
                         *bar, frame.close[k : k + 1], fill.mode, t=at, granularity=fill.granularity
                     )[0]
                     break
-    return session_t, override
+    return session_t, override, buy_days
 
 
 def first_day(asset: LoadedAsset) -> date:

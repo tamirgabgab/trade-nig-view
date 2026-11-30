@@ -193,11 +193,13 @@ def run_market(  # noqa: PLR0912, PLR0915 - one account, one pass; the docstring
     cpi: CpiPath,
     session_t: FloatArray | None = None,
     fill_override: FloatArray | None = None,
+    buy_days: IntArray | None = None,
 ) -> MarketResult:
     """Run the account (see the module docstring).
 
     ``session_t[j, a]`` is the known time of deposit ``j`` inside asset ``a``'s daily bar (NaN:
-    unknown); ``fill_override[j, a]`` a fill price already taken from a finer bar (NaN: none).
+    unknown); ``fill_override[j, a]`` a fill price already taken from a finer bar (NaN: none);
+    ``buy_days[j, a]`` the exchange's date of a timed deposit (default: the deposit's day).
     """
     if not assets or not deposits:
         raise PlanError("A plan needs at least one asset and one deposit")
@@ -248,7 +250,8 @@ def run_market(  # noqa: PLR0912, PLR0915 - one account, one pass; the docstring
             fx=whole.fx[cut],
         )
         used.append(asset)
-        i = np.searchsorted(asset.days, dep_days, side="left")
+        reaches = dep_days if buy_days is None else buy_days[:, a]
+        i = np.searchsorted(asset.days, reaches, side="left")
         t_last = int(np.searchsorted(asset.days, end_day, side="right")) - 1
         if np.any(i > t_last):
             raise PlanError(f"{asset.symbol} has no bar between a deposit and the end date")

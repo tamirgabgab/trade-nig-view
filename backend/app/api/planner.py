@@ -374,7 +374,7 @@ def accumulate(
     assets, fx, warnings = load_mix(body, service, macro, universe, first)
     rng = None if body.fill.seed is None else np.random.default_rng(body.fill.seed)
     fill = FillSpec(body.fill.mode, body.fill.granularity, rng)
-    session_t, override = timed_fills(service, assets, deposits, body.timezone, fill)
+    session_t, override, buy_days = timed_fills(service, assets, deposits, body.timezone, fill)
     result = run_market(
         [a.data for a in assets],
         deposits,
@@ -385,6 +385,7 @@ def accumulate(
         cpi=cpi,
         session_t=session_t,
         fill_override=override,
+        buy_days=buy_days,
     )
     return Accumulated(result, assets, fx, warnings, cpi, first, last)
 
