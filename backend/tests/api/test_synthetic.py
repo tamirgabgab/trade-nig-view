@@ -289,7 +289,8 @@ def test_a_watchlist_saved_while_deleting_still_loses_the_symbol(
         assert client.delete(f"{URL}/{SYMBOL}", params={"revision": 1}).status_code == 204
     for watchlist in client.get("/api/watchlists").json()["watchlists"]:
         assert SYMBOL not in str(watchlist["sections"]), watchlist["name"]
-    assert len(store.get("B")[1]["sections"]) == 2  # pyright: ignore[reportOptionalSubscript]
+    saved = cast("tuple[int, Document, str]", store.get("B"))
+    assert len(cast("list[Any]", saved[1]["sections"])) == 2
 
 
 def test_references_list_what_points_at_it(client: TestClient) -> None:
@@ -341,6 +342,9 @@ def test_a_definition_a_newer_rule_refuses_is_skipped_at_start(settings: Setting
     with TestClient(create_app(settings)) as client:
         assert client.get(f"{URL}/{PAR_SYMBOL}").status_code == 404
         assert client.get("/api/health").status_code == 200
+        # Its name is free again: a create replaces the stored row (it was a 409, revision 1).
+        assert put_par(client).status_code == 200
+        assert client.get(f"{URL}/{PAR_SYMBOL}").json()["revision"] == 3
 
 
 def test_the_planner_names_a_deleted_synthetic_symbol(client: TestClient) -> None:

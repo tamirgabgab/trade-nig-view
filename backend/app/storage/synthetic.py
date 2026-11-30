@@ -68,13 +68,17 @@ class SyntheticSymbols:
         return [definition.info() for _, definition in self.all()]
 
     def put(self, definition: SyntheticDefinition, revision: int) -> int:
-        """Create (``revision`` 0) or replace; returns the new revision (409 when stale)."""
+        """Create (``revision`` 0) or replace; returns the new revision (409 when stale). A create
+        replaces a definition skipped at start, which nothing else can reach."""
         symbol = definition.symbol
         with self._lock:
             if revision == 0 and symbol not in self._saved and len(self._saved) >= MAX_DEFINITIONS:
                 raise TooManySyntheticError(
                     f"At most {MAX_DEFINITIONS} synthetic symbols: delete one first"
                 )
+            if revision == 0 and symbol not in self._saved:  # skipped at start: replaced
+                stored = self._store.get(symbol)
+                revision = 0 if stored is None else stored[0]
             document: Document = {
                 "schema_version": SCHEMA_VERSION,
                 **definition.model_dump(mode="json"),
