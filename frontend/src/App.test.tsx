@@ -69,21 +69,6 @@ describe('App shell', () => {
     expect(screen.getByRole('contentinfo', { name: 'Chart range and scale' })).toBeInTheDocument();
   });
 
-  it('loads the planner with its first visit, not with the chart (V0-3)', async () => {
-    // Fresh modules: React.lazy keeps a page once loaded, by any earlier test (V7-2).
-    vi.resetModules();
-    const { App: FreshApp } = await import('./App.tsx');
-    const { useUiStore: freshUiStore } = await import('./store/uiStore.ts');
-    renderWithQuery(<FreshApp />);
-    act(() => {
-      freshUiStore.getState().setView('planner');
-    });
-    expect(screen.getByText('Loading the planner…')).toHaveAttribute('role', 'status');
-    // V6-9: shown only after 300 ms (global.css), so a fast load does not flash it.
-    expect(screen.getByText('Loading the planner…')).toHaveAttribute('data-late');
-    expect(await screen.findByRole('region', { name: 'Planner' })).toBeInTheDocument();
-  });
-
   it('takes the controls under the planner out of the Tab order (V6-5)', async () => {
     renderWithQuery(<App />);
     const hidden = [

@@ -147,6 +147,7 @@ jobs:
           foreach ($want in '=== ', 'Usage: collect', 'Invalid -W option') {
             if (-not $text.Contains($want)) { throw "the log lacks '$want'" }
           }
+          $global:LASTEXITCODE = 0  # the collector's expected 2 would fail the step
 
       - name: Setup + all gates (bash)
         if: runner.os != 'Windows'

@@ -30,9 +30,9 @@
 | PH | Home vs Market: apartment (mortgage tracks, rent, dwelling index) vs the stock market, A/B and A+B, history and statistics, rounds H0–H5 ([HOME_VS_MARKET_PLAN.md](HOME_VS_MARKET_PLAN.md)); before P4 | XL | H0–H5 ✅ (2026-11-26) |
 | PJ | Withdrawals: a starting capital (an account, an apartment or both), a fixed or a percent withdrawal rule, what is left over time, the unknown-basis tax bounds, history and simulated worlds, rounds J0–J4 ([WITHDRAWAL_PLAN.md](WITHDRAWAL_PLAN.md)) | L | ✅ J0–J4 (2026-11-27): Phase J closed |
 | PK | Synthetic symbols (a dwelling-price symbol, a parametric one, a shuffled copy of a real one) and the open completions of Phases H and J, rounds K0–K4 (below); after PJ, before P4 | L | K0 ✅, K1 ✅, K2 ✅ (2026-11-27), K3 ✅, K4 ✅ (2026-11-28, approved; ADR 0031 to 0035): Phase K closed; open for the user: the run on real data, regulation 5 |
-| PA | Market data from Alpaca (data only): years of minute bars, bars to the second from trades, quotes and spreads, live prices; rounds A0–A4 ([ALPACA_PLAN.md](ALPACA_PLAN.md)); recommended before P4 | XL | planned (2026-11-28); A0 is a gate: the probe decides the feed, the user approves the §10 amendment |
+| PA | Market data from Alpaca (data only): years of minute bars, bars to the second from trades, quotes and spreads, live prices; rounds A0–A4 ([ALPACA_PLAN.md](ALPACA_PLAN.md)); recommended before P4 | XL | ✅ A0–A4 (2026-11-28 – 2026-11-30; ADR 0040, 0042, 0052, 0055, 0060, 0045, 0061): Phase A complete |
 | P4 | Strategies and backtesting by trader profile (Day, Swing, Position, Long-term), rounds B0–B7 ([PHASE4_PLAN.md](PHASE4_PLAN.md)) | XL | B0 ✅, B1 ✅ (2026-11-28, ADR 0036, 0037); C0 ✅ (ADR 0038); C1 ✅ (ADR 0039); C2 ✅ (ADR 0041); C3 ✅ (ADR 0043); B2 ✅ (ADR 0044); B3 ✅ (ADR 0046); B4 ✅ (ADR 0047); B5 ✅ (ADR 0048); B6 ✅ (ADR 0049); B7a ✅ (ADR 0050); B7b ✅ (ADR 0051): Phase 4 complete |
-| R3V | Review 3: a broad review of the whole app that finds problems and fixes them, rounds V0–V8 ([REVIEW3_PLAN.md](REVIEW3_PLAN.md)); before P5 | XL | in progress: V0 and V1a reviewed (2026-11-29, [REVIEW3.md](REVIEW3.md)); V1a's 15 findings closed (ADRs 0053, 0054) and approved (2026-11-30); V4's 17 findings and V0-1 closed (ADR 0056) and approved (2026-11-30); V1b reviewed, fixed (ADR 0057) and approved (2026-11-30); V2 reviewed, fixed (ADR 0058) and approved (2026-11-30); V3 reviewed, fixed (ADR 0059) and approved (2026-11-30); V5a, V5b and V5c reviewed, fixed (ADR 0062) and approved (2026-11-30); V6 reviewed, fixed (ADR 0063) and approved (2026-11-30); next: V7 |
+| R3V | Review 3: a broad review of the whole app that finds problems and fixes them, rounds V0–V8 ([REVIEW3_PLAN.md](REVIEW3_PLAN.md)); before P5 | XL | in progress: V0 and V1a reviewed (2026-11-29, [REVIEW3.md](REVIEW3.md)); V1a's 15 findings closed (ADRs 0053, 0054) and approved (2026-11-30); V4's 17 findings and V0-1 closed (ADR 0056) and approved (2026-11-30); V1b reviewed, fixed (ADR 0057) and approved (2026-11-30); V2 reviewed, fixed (ADR 0058) and approved (2026-11-30); V3 reviewed, fixed (ADR 0059) and approved (2026-11-30); V5a, V5b and V5c reviewed, fixed (ADR 0062) and approved (2026-11-30); V6 reviewed, fixed (ADR 0063) and approved (2026-11-30); V7 and V8 reviewed and fixed in one session (ADR 0065, 2026-11-30), waiting for approval |
 
 ---
 
@@ -593,7 +593,7 @@ proposed symbols are in [SECTORS_PLAN.md](SECTORS_PLAN.md).
 - [ ] E3 — sector research II: correlation, rotation and breadth
 - [ ] E4 — backtests by sector: watchlist runs and the leaderboard split by sector
 
-### Review 3 — a broad review of the whole app (in progress)
+### Review 3 — a broad review of the whole app (V0–V8 done; V7 and V8 wait for approval)
 Asked for by the user on 2026-11-29, after Phase 4 and before Phase 5. The plan, the recommended and the economical
 model and effort of each round, and what each round checks are in [REVIEW3_PLAN.md](REVIEW3_PLAN.md).
 - [x] V0 — baseline and map: coverage, dependencies, dead code, slow and flaky tests, run times, `HANDOFF.md`
@@ -640,8 +640,15 @@ model and effort of each round, and what each round checks are in [REVIEW3_PLAN.
   nothing under the planner in the Tab order; confirmed deletes of a practice session and a saved tax table; a Reload
   button for a panel that cannot load; no text under 12 px; an axe-core scan of every screen in E2E; the cleanup
   pipeline's review closed five nits; approved by the user 2026-11-30)
-- [ ] V7 — tests and CI
-- [ ] V8 — docs and scripts
+- [x] V7 — tests and CI (reviewed and fixed 2026-11-30, with V8 in one session: 8 findings in `docs/REVIEW3.md`,
+  closed in ADR 0065: the Windows CI job red for 113 commits on two platform-bound tests, and a round now closes on
+  the CI run of its pushed commit; Vitest shuffled every run; directed tests where 5 of 48 sampled mutations were
+  caught only end to end; no Hypothesis deadline; a learn-page formula marked again once the fonts load; `test.ps1`
+  without coverage; V7-8, the golden backtest test failing on one Hypothesis seed, left to the user's decision)
+- [x] V8 — docs and scripts (reviewed and fixed 2026-11-30: 8 findings, closed in ADR 0065: `ARCHITECTURE.md`
+  refreshed against the code, the ADR index with what amended each ADR, `update` tries a failed install again, the
+  collector's log in UTF-8 with its errors, `lint.ps1` fails on what it cannot fix, `CLAUDE.md`'s end of a round in
+  one ordered list)
 
 ### Phase 5 — Paper trading agent
 - Rule-based agent first (strategies from P4) running on replay windows and delayed data; later ML/LLM-assisted
