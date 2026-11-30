@@ -23,6 +23,27 @@ backtests rest on more than daily bars.
 | What to build | Sector research views, and backtests by sector |
 | Not now | Adding any ticker from a search; fundamentals (market cap, P/E) |
 
+## The user's answers for E1, E2 and E3 (2026-11-30, one session)
+
+| Question | Answer |
+|---|---|
+| A quote of a symbol with no cached daily bars (E1) | `/api/quotes` reads the cache only and downloads nothing: the row shows "loading" until the queue reaches it, a stale series is shown as it is and refreshed in the background |
+| When the queue starts by itself (E1) | Daily bars of every symbol at every start of the app; 1h, 5m and 1m only after Start, resumed after a restart unless paused |
+| What the daily collector collects (E1) | Only what cannot be recovered later: Yahoo's short windows (1m, 5m, 1h of symbols Alpaca does not serve) and every symbol's daily bars; Alpaca's symbols are left to the queue |
+| Where the backfill runs (E1) | In the app (the buttons) and in `scripts/backfill.ps1` without the app; a lock file in `data/` keeps two queues from running at once |
+| Extended hours (E1) | Not backfilled: the `+ext` series keep loading as the chart scrolls back |
+| The corporate-actions table (E1) | One row per US symbol (checked when, events compared, disagreements, error), disagreements first; the queue checks each symbol once a day and stores it; Tel Aviv, indices and futures are "not checked" |
+| Where the Sectors view lives (E2) | A full-window "Research" view next to the Planner; the Research area of ideas stays in the Strategy tab |
+| Tel Aviv (E2) | Its own row "Tel Aviv 35" against `TA35.TA`, not inside the 11 US sectors; against the index both sides are price returns (the index pays no dividends) |
+| A Tel Aviv share's relative strength (E2) | Against `TA35.TA` in shekels, and also against SPY in dollars (converted by `ILS=X` of the same day; the result carries the shekel's move, said in the view) |
+| Periods and the return shown (E2) | By calendar date from the last bar (1W = 7 days, 1M/3M/1Y/3Y the same day of the month, YTD from the last bar of the year before); total return by default, a switch to price return |
+| The rotation formula (E3) | The ratio over its EMA, centred at 100: `X = 100 R / EMA63(R)`, `Y = 100 X / EMA21(X)` with `R` the price over SPY's; a trail of 8 weekly points; the lengths can be chosen |
+| The price each measure reads (E2, E3) | `adj_close` (total return) for returns, relative strength, correlation and rotation; `close` for breadth |
+| Breadth groups (E3) | All 55 US stocks by default; one sector (5 members) or Tel Aviv (12) on choice; one year shown by default, with the survivorship warning |
+| The correlation matrix (E3) | A 63-session window by default (21, 126, 252 on choice); the 11 ETFs and SPY, `TA35.TA` can be added with a note that the closes are hours apart; by member: the ETF and its five members |
+| Git | `main`, pushed after each round; the session's branch kept in sync |
+| ADRs | 0066 (E1), 0067 (E2), 0068 (E3) |
+
 ## The proposed symbols (confirmed in E0, each checked on the user's machine)
 
 | Sector | ETF | Stocks (existing ones in bold) |
