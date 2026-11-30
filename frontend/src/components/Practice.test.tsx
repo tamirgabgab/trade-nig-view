@@ -65,6 +65,20 @@ const result = (compared: boolean) => ({
   strategy_equity: compared ? [100_000, 99_000, 98_000] : null,
 });
 
+const saved = (id: string) => ({
+  id,
+  revision: 1,
+  session: {
+    request: { symbol: 'AAPL', interval: '1D', start: '2024-03-04', cursor: '2024-03-07' },
+    saved_at: '2026-11-29T10:00:00+00:00',
+    you: metrics(0.03, 1),
+    strategy: metrics(-0.02, 2),
+    buy_and_hold: metrics(0.01, 1),
+    first: '2024-03-04',
+    last: '2024-03-07',
+  },
+});
+
 describe('practice mode', () => {
   beforeEach(() => {
     useChartStore.setState({ symbol: 'AAPL', interval: '1D' });
@@ -240,25 +254,14 @@ describe('practice mode', () => {
     const list = await screen.findByRole('table', { name: 'Practice sessions' });
     const remove = within(list).getByRole('button', { name: 'Delete' });
     await user.click(remove);
+    await user.click(screen.getByRole('button', { name: 'Delete session' }));
     expect(remove).toBeDisabled();
     await user.click(remove);
+    expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(deletes).toBe(1);
   });
 
   it('keeps each Delete held while its own request runs', async () => {
-    const saved = (id: string) => ({
-      id,
-      revision: 1,
-      session: {
-        request: { symbol: 'AAPL', interval: '1D', start: '2024-03-04', cursor: '2024-03-07' },
-        saved_at: '2026-11-29T10:00:00+00:00',
-        you: metrics(0.03, 1),
-        strategy: metrics(-0.02, 2),
-        buy_and_hold: metrics(0.01, 1),
-        first: '2024-03-04',
-        last: '2024-03-07',
-      },
-    });
     const never = () => new Promise<Response>(() => undefined);
     stubApi({
       '/api/practice/sessions': () => jsonResponse([saved('s1'), saved('s2')]),
@@ -269,9 +272,38 @@ describe('practice mode', () => {
     renderWithQuery(<PracticeResults height={400} zone="UTC" />);
     const list = await screen.findByRole('table', { name: 'Practice sessions' });
     const buttons = within(list).getAllByRole('button', { name: 'Delete' });
-    for (const button of buttons) await user.click(button);
+    for (const button of buttons) {
+      await user.click(button);
+      await user.click(screen.getByRole('button', { name: 'Delete session' }));
+    }
     expect(buttons).toHaveLength(2);
     for (const button of buttons) expect(button).toBeDisabled();
+  });
+
+  it('asks before it deletes a session, naming it (V6-6)', async () => {
+    let deletes = 0;
+    stubApi({
+      '/api/practice/sessions': () => jsonResponse([saved('s1')]),
+      '/api/practice/sessions/s1': () => {
+        deletes += 1;
+        return Promise.resolve(new Response(null, { status: 204 }));
+      },
+    });
+    const user = userEvent.setup();
+    renderWithQuery(<PracticeResults height={400} zone="UTC" />);
+    const list = await screen.findByRole('table', { name: 'Practice sessions' });
+    await user.click(within(list).getByRole('button', { name: 'Delete' }));
+    const ask = screen.getByRole('alertdialog', { name: 'Delete practice session' });
+    expect(ask).toHaveTextContent('AAPL · 1D, 2024-03-04 to 2024-03-07');
+    await user.click(within(ask).getByRole('button', { name: 'Cancel' }));
+    expect(deletes).toBe(0);
+    await user.click(within(list).getByRole('button', { name: 'Delete' }));
+    await user.click(screen.getByRole('button', { name: 'Delete session' }));
+    // The Delete button is held while its request runs: the focus goes to the list, not the page.
+    expect(list).toHaveFocus();
+    await waitFor(() => {
+      expect(deletes).toBe(1);
+    });
   });
 
   it('ends with its replay, and hides the jumps while it runs', () => {

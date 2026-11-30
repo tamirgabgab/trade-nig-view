@@ -25,6 +25,11 @@
   grid-area: results;
 }
 
+/* A wrapper that adds no box (its children stay grid items), only `inert`. */
+.contents {
+  display: contents;
+}
+
 .top {
   grid-area: top;
 }

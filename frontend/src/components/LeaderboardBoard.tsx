@@ -114,7 +114,7 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
       <label className={styles.stack}>
         Symbols
         <input
-          className={f.input}
+          className={`${f.input} ${styles.wideInput}`}
           defaultValue={config.symbols.join(', ')}
           key={config.symbols.join()}
           aria-label="Symbols"

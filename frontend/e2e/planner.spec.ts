@@ -9,7 +9,7 @@ test.beforeEach(async ({ page }) => {
 test('planner: deposits into AAPL give a row per deposit, the totals and the data history', async ({
   page,
 }) => {
-  await page.getByRole('button', { name: 'Planner: home vs market' }).click();
+  await page.getByRole('button', { name: 'Planner', exact: true }).click();
   const planner = page.getByRole('region', { name: 'Planner' });
   await expect(planner.getByRole('heading', { name: 'Planner: market account' })).toBeVisible();
 
@@ -45,12 +45,12 @@ test('planner: deposits into AAPL give a row per deposit, the totals and the dat
   // The earlier run's results are gone: never an error above someone else's numbers.
   await expect(deposits).toBeHidden();
   await page.reload();
-  await page.getByRole('button', { name: 'Planner: home vs market' }).click();
+  await page.getByRole('button', { name: 'Planner', exact: true }).click();
   await expect(planner.getByLabel('Ticker 1')).toHaveValue('AAPL');
   await expect(planner.getByLabel('Deposit date 1')).toHaveValue('1990-01-02');
 
   // Back to the chart, which kept its state; typing there opens symbol search again.
-  await page.getByRole('button', { name: 'Back to the chart' }).click();
+  await page.getByRole('button', { name: 'Planner', exact: true }).click();
   await expect(planner).toBeHidden();
   await expect(page.getByLabel('Price legend')).toContainText('Apple Inc.');
 });
@@ -58,7 +58,7 @@ test('planner: deposits into AAPL give a row per deposit, the totals and the dat
 test('planner: an apartment with one fixed track, a saved purchase-tax table and a plan that cannot run', async ({
   page,
 }) => {
-  await page.getByRole('button', { name: 'Planner: home vs market' }).click();
+  await page.getByRole('button', { name: 'Planner', exact: true }).click();
   const planner = page.getByRole('region', { name: 'Planner' });
   await planner.getByRole('tab', { name: 'Apartment' }).click();
   const home = planner.getByRole('tabpanel', { name: 'Apartment' });
@@ -112,7 +112,7 @@ test('planner: an apartment with one fixed track, a saved purchase-tax table and
 
   // The inputs and the saved table survive a reload; the market tab is still the first one.
   await page.reload();
-  await page.getByRole('button', { name: 'Planner: home vs market' }).click();
+  await page.getByRole('button', { name: 'Planner', exact: true }).click();
   await expect(planner.getByRole('heading', { name: 'Planner: market account' })).toBeVisible();
   await planner.getByRole('tab', { name: 'Apartment' }).click();
   await expect(table).toHaveValue('saved:Mine');
@@ -123,7 +123,7 @@ test('planner: an apartment with one fixed track, a saved purchase-tax table and
 test('planner: the apartment against the same money in the market, for one plan and over history', async ({
   page,
 }) => {
-  await page.getByRole('button', { name: 'Planner: home vs market' }).click();
+  await page.getByRole('button', { name: 'Planner', exact: true }).click();
   const planner = page.getByRole('region', { name: 'Planner' });
   // The market side: AAPL in shekels as they are (offline, the USD/ILS rate starts in 2015).
   await planner.getByLabel('Ticker 1').fill('aapl');
@@ -216,7 +216,7 @@ test('planner: the apartment against the same money in the market, for one plan 
 test('planner: a simulation of the comparison, its distribution and the handles a and b', async ({
   page,
 }) => {
-  await page.getByRole('button', { name: 'Planner: home vs market' }).click();
+  await page.getByRole('button', { name: 'Planner', exact: true }).click();
   const planner = page.getByRole('region', { name: 'Planner' });
   await planner.getByLabel('Ticker 1').fill('aapl');
   await planner.getByLabel('Convert dollar assets by the USD/ILS rate').uncheck();
@@ -306,7 +306,7 @@ test('planner: a simulation of the comparison, its distribution and the handles 
 });
 
 test('planner: two options of their own, a saved scenario and a CSV file', async ({ page }) => {
-  await page.getByRole('button', { name: 'Planner: home vs market' }).click();
+  await page.getByRole('button', { name: 'Planner', exact: true }).click();
   const planner = page.getByRole('region', { name: 'Planner' });
   const market = planner.getByRole('tabpanel', { name: 'Market' });
   await market.getByLabel('Ticker 1').fill('aapl');
@@ -352,7 +352,7 @@ test('planner: two options of their own, a saved scenario and a CSV file', async
   await expect(home.getByLabel('Price ₪')).toHaveValue('3000000');
   // It survives a reload: it is kept by the backend, not by the browser.
   await page.reload();
-  await page.getByRole('button', { name: 'Planner: home vs market' }).click();
+  await page.getByRole('button', { name: 'Planner', exact: true }).click();
   await planner.getByRole('tab', { name: 'Compare' }).click();
   await expect(compare.getByLabel('Saved scenario').getByRole('option')).toHaveText([
     'Choose…',
@@ -386,7 +386,7 @@ test('planner: two options of their own, a saved scenario and a CSV file', async
 test('planner: a learn page opens over the planner, from the section it explains', async ({
   page,
 }) => {
-  await page.getByRole('button', { name: 'Planner: home vs market' }).click();
+  await page.getByRole('button', { name: 'Planner', exact: true }).click();
   const planner = page.getByRole('region', { name: 'Planner' });
   await planner.getByRole('tab', { name: 'Apartment' }).click();
   const home = planner.getByRole('tabpanel', { name: 'Apartment' });
@@ -410,7 +410,7 @@ test('planner: a learn page opens over the planner, from the section it explains
 test('planner: withdrawals from a capital, on an assumed return and on the mix', async ({
   page,
 }) => {
-  await page.getByRole('button', { name: 'Planner: home vs market' }).click();
+  await page.getByRole('button', { name: 'Planner', exact: true }).click();
   const planner = page.getByRole('region', { name: 'Planner' });
   await planner.getByRole('tab', { name: 'Withdraw' }).click();
   const withdraw = planner.getByRole('tabpanel', { name: 'Withdraw' });
@@ -463,7 +463,7 @@ test('planner: withdrawals from a capital, on an assumed return and on the mix',
   await expect(withdraw.getByRole('img', { name: /^Balance and monthly income/ })).toBeVisible();
   // The settings are kept: a reload shows the percent rule again.
   await page.reload();
-  await page.getByRole('button', { name: 'Planner: home vs market' }).click();
+  await page.getByRole('button', { name: 'Planner', exact: true }).click();
   await planner.getByRole('tab', { name: 'Withdraw' }).click();
   await expect(withdraw.getByLabel('Withdrawal rule')).toHaveValue('percent');
 });
@@ -471,7 +471,7 @@ test('planner: withdrawals from a capital, on an assumed return and on the mix',
 test('planner: withdrawals with an apartment, kept and then sold when the account runs out', async ({
   page,
 }) => {
-  await page.getByRole('button', { name: 'Planner: home vs market' }).click();
+  await page.getByRole('button', { name: 'Planner', exact: true }).click();
   const planner = page.getByRole('region', { name: 'Planner' });
   await planner.getByRole('tab', { name: 'Withdraw' }).click();
   const withdraw = planner.getByRole('tabpanel', { name: 'Withdraw' });
@@ -509,7 +509,7 @@ test('planner: withdrawals with an apartment, kept and then sold when the accoun
 test('planner: a withdrawal plan over every start of history, and over simulated worlds', async ({
   page,
 }) => {
-  await page.getByRole('button', { name: 'Planner: home vs market' }).click();
+  await page.getByRole('button', { name: 'Planner', exact: true }).click();
   const planner = page.getByRole('region', { name: 'Planner' });
   await planner.getByRole('tab', { name: 'Market' }).click();
   await planner.getByLabel('Ticker 1').fill('aapl');
@@ -558,7 +558,7 @@ test('planner: a withdrawal plan over every start of history, and over simulated
 test('planner: withdrawals from the Market plan’s own lots, and two plans side by side', async ({
   page,
 }) => {
-  await page.getByRole('button', { name: 'Planner: home vs market' }).click();
+  await page.getByRole('button', { name: 'Planner', exact: true }).click();
   const planner = page.getByRole('region', { name: 'Planner' });
   await planner.getByRole('tab', { name: 'Market' }).click();
   await planner.getByLabel('Ticker 1').fill('aapl');
@@ -592,7 +592,7 @@ test('planner: the charts draw their text at its own size in the narrow column a
   page,
 }) => {
   await page.setViewportSize({ width: 960, height: 800 });
-  await page.getByRole('button', { name: 'Planner: home vs market' }).click();
+  await page.getByRole('button', { name: 'Planner', exact: true }).click();
   const planner = page.getByRole('region', { name: 'Planner' });
   await planner.getByLabel('Ticker 1').fill('aapl');
   await planner.getByLabel('Convert dollar assets by the USD/ILS rate').uncheck();

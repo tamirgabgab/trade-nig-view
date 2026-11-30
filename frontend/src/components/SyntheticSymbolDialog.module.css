@@ -50,7 +50,7 @@
 .error {
   margin: 0;
   padding: 0 var(--space-4);
-  color: var(--color-down);
+  color: var(--color-down-text);
   font-size: var(--font-size-sm);
 }
 
@@ -103,7 +103,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   font: inherit;
   text-decoration: underline;
   cursor: pointer;
@@ -178,6 +178,6 @@
 }
 
 .copyKey {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   font-weight: 600;
 }

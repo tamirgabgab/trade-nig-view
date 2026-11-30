@@ -17,7 +17,7 @@ test('replay AAPL from 2024-01-02: step 5 bars, the legend shows bar 5 and nothi
   const start = rows.findIndex((r) => r.date === '2024-01-02');
   expect(start).toBeGreaterThan(0);
 
-  await page.getByRole('button', { name: 'Bar replay' }).click();
+  await page.getByRole('button', { name: 'Replay', exact: true }).click();
   const bar = page.getByRole('toolbar', { name: 'Bar replay' });
   // The calendar: only days with bars can be picked (6 Jan 2024 was a Saturday).
   await bar.getByRole('button', { name: /^Start date/ }).click();

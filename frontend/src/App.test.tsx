@@ -75,7 +75,30 @@ describe('App shell', () => {
       useUiStore.getState().setView('planner');
     });
     expect(screen.getByText('Loading the planner…')).toHaveAttribute('role', 'status');
+    // V6-9: shown only after 300 ms (global.css), so a fast load does not flash it.
+    expect(screen.getByText('Loading the planner…')).toHaveAttribute('data-late');
     expect(await screen.findByRole('region', { name: 'Planner' })).toBeInTheDocument();
+  });
+
+  it('takes the controls under the planner out of the Tab order (V6-5)', async () => {
+    renderWithQuery(<App />);
+    const hidden = [
+      screen.getByRole('button', { name: 'Cross cursor' }),
+      screen.getByRole('button', { name: 'Show object tree' }),
+      screen.getByRole('button', { name: 'Logarithmic scale' }),
+      screen.getByRole('main', { name: 'Chart' }).firstElementChild,
+    ];
+    for (const el of hidden) expect(el?.closest('[inert]')).toBeNull();
+    act(() => {
+      useUiStore.getState().setView('planner');
+    });
+    await screen.findByRole('region', { name: 'Planner' });
+    for (const el of hidden) expect(el?.closest('[inert]')).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'Planner' }).closest('[inert]')).toBeNull();
+    act(() => {
+      useUiStore.getState().setView('chart');
+    });
+    for (const el of hidden) expect(el?.closest('[inert]')).toBeNull();
   });
 
   it('gives every button an accessible name', () => {
@@ -237,7 +260,7 @@ describe('App shell', () => {
 
     // A drawing tool stays active: the click that picks the start must not draw.
     useDrawingStore.getState().setTool('horizontal_line', 'lines');
-    await user.click(screen.getByRole('button', { name: 'Bar replay' }));
+    await user.click(screen.getByRole('button', { name: 'Replay' }));
     expect(screen.getByRole('toolbar', { name: 'Bar replay' })).toHaveTextContent('Click a bar');
     // The pointer on the first bar marks it; a click starts the replay there.
     act(() => {

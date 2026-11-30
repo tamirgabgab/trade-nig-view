@@ -54,7 +54,8 @@ export function StructureMenu() {
   return (
     <div ref={wrapperRef} className={styles.wrapper}>
       <IconButton
-        label="Market structure"
+        label="Structure"
+        tooltip="Market structure"
         text="Structure"
         icon={<ChartColumnBig size={18} />}
         aria-haspopup="menu"

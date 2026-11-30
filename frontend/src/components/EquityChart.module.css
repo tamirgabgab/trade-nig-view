@@ -26,7 +26,7 @@
 }
 
 .strategyKey {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 .heldKey {
@@ -42,7 +42,7 @@
 .date,
 .splitLabel {
   fill: var(--color-text-muted);
-  font-size: 11px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 

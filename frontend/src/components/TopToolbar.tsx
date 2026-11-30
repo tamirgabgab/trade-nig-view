@@ -82,7 +82,8 @@ export function TopToolbar({ className }: TopToolbarProps) {
       <span className={styles.separator} aria-hidden="true" />
       <ChartTypeMenu />
       <IconButton
-        label="Add indicator"
+        label="Indicators"
+        tooltip="Add indicator"
         text="Indicators"
         shortcut="/"
         icon={<ChartSpline size={ICON_SIZE} />}
@@ -94,13 +95,15 @@ export function TopToolbar({ className }: TopToolbarProps) {
       <StructureMenu />
       <span className={styles.separator} aria-hidden="true" />
       <IconButton
-        label="Create alert"
+        label="Alert"
+        tooltip="Create alert"
         text="Alert"
         icon={<BellPlus size={ICON_SIZE} />}
         comingIn="a later phase"
       />
       <IconButton
-        label={replaying ? 'Exit bar replay' : 'Bar replay'}
+        label="Replay"
+        tooltip={replaying ? 'Exit bar replay' : 'Bar replay'}
         text="Replay"
         icon={<Rewind size={ICON_SIZE} />}
         pressed={replaying}
@@ -126,7 +129,8 @@ export function TopToolbar({ className }: TopToolbarProps) {
       />
       <span className={styles.spacer} />
       <IconButton
-        label={planner ? 'Back to the chart' : 'Planner: home vs market'}
+        label="Planner"
+        tooltip={planner ? 'Back to the chart' : 'Planner: home vs market'}
         text="Planner"
         icon={<Scale size={ICON_SIZE} />}
         pressed={planner}

@@ -1,5 +1,7 @@
 import { Component, type ReactNode } from 'react';
 
+import styles from './LazyBoundary.module.css';
+
 interface Props {
   children: ReactNode;
   className?: string | undefined;
@@ -20,7 +22,16 @@ export class LazyBoundary extends Component<Props, { failed: boolean }> {
     if (!this.state.failed) return this.props.children;
     return (
       <p className={this.props.className} role="alert">
-        Could not load this panel: reload the page.
+        Could not load this panel.
+        <button
+          type="button"
+          className={styles.reload}
+          onClick={() => {
+            window.location.reload();
+          }}
+        >
+          Reload page
+        </button>
       </p>
     );
   }

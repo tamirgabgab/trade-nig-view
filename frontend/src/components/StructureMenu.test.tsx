@@ -59,7 +59,7 @@ describe('StructureMenu', () => {
   it('turns the gaps and a previous-period level on and off', async () => {
     const user = userEvent.setup();
     renderWithQuery(<StructureMenu />);
-    const open = () => user.click(screen.getByRole('button', { name: 'Market structure' }));
+    const open = () => user.click(screen.getByRole('button', { name: 'Structure' }));
 
     await open();
     // Pivots are left out: the registry here has no such indicator.

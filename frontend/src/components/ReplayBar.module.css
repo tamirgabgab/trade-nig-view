@@ -114,6 +114,6 @@
 }
 
 .error {
-  color: var(--color-down);
+  color: var(--color-down-text);
   font-size: var(--font-size-sm);
 }

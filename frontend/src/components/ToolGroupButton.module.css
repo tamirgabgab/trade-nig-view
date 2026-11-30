@@ -20,6 +20,17 @@
   cursor: pointer;
 }
 
+/* Its hit area also takes the rail's strip right of the tool, the tool's full height (V6-15): the
+   12 x 14 px arrow alone was hard to hit. Wider would take clicks from the tool itself. */
+.more::before {
+  position: absolute;
+  top: -18px;
+  bottom: 0;
+  left: 8px;
+  width: 10px;
+  content: '';
+}
+
 .more:hover,
 .more[aria-expanded='true'] {
   background: var(--color-hover);

@@ -38,7 +38,7 @@
 
 .segment button[aria-pressed='true'] {
   background: var(--color-accent-soft);
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 .select {
@@ -61,7 +61,7 @@
   border: 1px solid var(--color-accent);
   border-radius: var(--radius-sm);
   background: var(--color-accent-soft);
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   font: inherit;
   cursor: pointer;
 }
@@ -157,7 +157,7 @@
 }
 
 .verdict[data-decided] {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 .histogram {
@@ -186,7 +186,7 @@
 }
 
 .keyEvent {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 .zero {
@@ -211,7 +211,7 @@
 
 .error {
   margin: 0;
-  color: var(--color-down);
+  color: var(--color-down-text);
 }
 
 .steps {
@@ -221,7 +221,7 @@
 }
 
 .reveal summary {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   cursor: pointer;
 }
 

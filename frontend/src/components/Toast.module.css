@@ -41,7 +41,7 @@
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   font-weight: 600;
   cursor: pointer;
 }

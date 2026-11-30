@@ -60,17 +60,22 @@ export function App() {
   return (
     <div className={results ? `${styles.shell} ${styles.withResults}` : styles.shell}>
       <TopToolbar className={styles.top} />
-      <DrawingToolbar className={styles.left} />
+      {/* Under the planner: out of the Tab order and the accessibility tree while it is open. */}
+      <div className={styles.contents} inert={view === 'planner'}>
+        <DrawingToolbar className={styles.left} />
+      </div>
       <ChartArea className={styles.chart} />
-      <BacktestPanel className={styles.results} />
-      <RightSidebar className={styles.right} />
-      <BottomBar className={styles.bottom} />
+      <div className={styles.contents} inert={view === 'planner'}>
+        <BacktestPanel className={styles.results} />
+        <RightSidebar className={styles.right} />
+        <BottomBar className={styles.bottom} />
+      </div>
       {/* Over the chart, which stays mounted (its state and data survive the visit). */}
       {view === 'planner' && (
         <LazyBoundary className={`${styles.planner} ${styles.loading}`}>
           <Suspense
             fallback={
-              <p className={`${styles.planner} ${styles.loading}`} role="status">
+              <p className={`${styles.planner} ${styles.loading}`} role="status" data-late="">
                 Loading the planner…
               </p>
             }

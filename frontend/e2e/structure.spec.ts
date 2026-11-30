@@ -10,7 +10,7 @@ test.beforeEach(async ({ page }) => {
 test('gaps, previous-week levels and pivots from the Structure menu; Data window and Gaps tabs', async ({
   page,
 }) => {
-  const structure = page.getByRole('button', { name: 'Market structure' });
+  const structure = page.getByRole('button', { name: 'Structure', exact: true });
   await structure.click();
   await page.getByRole('menuitemcheckbox', { name: 'Gaps' }).click();
   await structure.click();
@@ -47,7 +47,7 @@ test('gaps, previous-week levels and pivots from the Structure menu; Data window
 test('forecast: the next bars on the chart and the Forecast tab with its validation', async ({
   page,
 }) => {
-  await page.getByRole('button', { name: 'Market structure' }).click();
+  await page.getByRole('button', { name: 'Structure', exact: true }).click();
   await page.getByRole('menuitemcheckbox', { name: 'Forecast (next bars)' }).click();
   await page.getByRole('button', { name: 'Show forecast' }).click();
   const perBar = page.getByRole('table', { name: 'Forecast per bar ahead' });
@@ -235,7 +235,7 @@ test('U3: compare two symbols, the forecast tooltip and click, Go to date, palet
   const forecastIn = page.waitForResponse((r) => r.url().includes('/api/forecast'), {
     timeout: 30_000,
   });
-  await page.getByRole('button', { name: 'Market structure' }).click();
+  await page.getByRole('button', { name: 'Structure', exact: true }).click();
   await page.getByRole('menuitemcheckbox', { name: 'Forecast (next bars)' }).click();
   await forecastIn;
   await page.waitForTimeout(300); // drawn on the next frame

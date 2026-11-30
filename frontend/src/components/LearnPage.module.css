@@ -86,6 +86,11 @@
   padding: var(--space-1) 0;
 }
 
+.page :global(.katex-display:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
 .page :global(.katex) {
   font-size: 1.05em;
 }

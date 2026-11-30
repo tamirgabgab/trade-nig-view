@@ -7,6 +7,7 @@ import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 
 import { useLearnPage } from '../api/learn.ts';
+import { readableKatexColours } from './katexColours.ts';
 import { GlossaryTerm } from './GlossaryTerm.tsx';
 import { LabBlock } from './lab/LabBlock.tsx';
 import { LearnLink } from './LearnLink.tsx';
@@ -14,7 +15,7 @@ import { anchorOf, GLOSSARY_SCHEME, headingDomId, LEARN_SCHEME, nodeText } from 
 import styles from './LearnPage.module.css';
 
 const REMARK = [remarkGfm, remarkMath];
-const REHYPE = [rehypeKatex];
+const REHYPE = [rehypeKatex, readableKatexColours];
 /** The text of a ```lab fenced block (its JSON), or null for any other block. */
 function labSource(node: ExtraProps['node']): string | null {
   const code = node?.children[0];
@@ -103,6 +104,31 @@ export function LearnPage({
       body?.removeEventListener('keydown', stop);
     };
   }, [loaded, slug, anchor, nav]);
+  // A display formula wider than the page scrolls sideways: the keyboard reaches it (V6-13).
+  useEffect(() => {
+    const root = article.current;
+    if (!loaded || root === null) return;
+    const mark = () => {
+      for (const formula of root.querySelectorAll<HTMLElement>('.katex-display')) {
+        if (formula.scrollWidth > formula.clientWidth) {
+          formula.tabIndex = 0;
+          formula.setAttribute('role', 'group'); // a bare span may not carry a name
+          formula.setAttribute('aria-label', 'Formula, scrolls sideways');
+        } else {
+          formula.removeAttribute('tabindex');
+          formula.removeAttribute('role');
+          formula.removeAttribute('aria-label');
+        }
+      }
+    };
+    mark();
+    if (typeof ResizeObserver === 'undefined') return;
+    const resize = new ResizeObserver(mark);
+    resize.observe(root);
+    return () => {
+      resize.disconnect();
+    };
+  }, [loaded, slug]);
   if (page.isError) {
     return (
       <p className={styles.status} role="alert">

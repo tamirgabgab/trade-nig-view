@@ -114,7 +114,7 @@
 .error {
   grid-column: 1 / -1;
   margin: 0;
-  color: var(--color-down);
+  color: var(--color-down-text);
   font-size: var(--font-size-sm);
 }
 
@@ -181,7 +181,7 @@
 }
 
 .primary:hover {
-  background: color-mix(in srgb, var(--color-accent) 85%, #ffffff);
+  background: var(--color-accent-hover);
 }
 
 .iconButton:focus-visible,

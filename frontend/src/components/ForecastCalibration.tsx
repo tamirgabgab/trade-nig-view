@@ -10,11 +10,11 @@ const MODELS: readonly { model: Validation['model']; name: string; className: st
 ];
 const W = 300;
 const LABEL = 40;
-const ROW = 10;
+const ROW = 14;
 const GROUP = 3 * ROW + 10;
 const PIT_H = 90;
 /** The right column with each bar's model and share. */
-const VALUES = 64;
+const VALUES = 76;
 
 /**
  * Calibration out of sample at one horizon: the share of closes inside the 50 / 80 / 95 %

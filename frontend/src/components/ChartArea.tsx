@@ -141,6 +141,7 @@ export function ChartArea({ className }: ChartAreaProps) {
   const [spreadSpan, setSpreadSpan] = useState<readonly [number, number] | null>(null);
   const setAutoScale = useChartStore((s) => s.setAutoScale);
   const learn = usePresence(useUiStore((s) => s.learnFor));
+  const covered = useUiStore((s) => s.view === 'planner');
   // The chart engine, for one-shot actions (jump to latest, reset view, snapshot).
   const engineRef = useRef<ChartEngine | null>(null);
   const attachDrawings = useDrawingManager();
@@ -822,199 +823,230 @@ export function ChartArea({ className }: ChartAreaProps) {
       aria-label="Chart"
       aria-busy={history.isLoading}
     >
-      {showProgress && (
-        <div
-          className={styles.progress}
-          role="progressbar"
-          aria-label={history.isLoadingOlder ? 'Loading older bars' : `Loading ${name}`}
-        />
-      )}
-      <LegendOHLC
-        title={info?.name ?? shownSymbol}
-        interval={shownInterval}
-        exchange={info?.exchange ?? ''}
-        values={legendValues(bars, hoverIndex, liveBar)}
-        decimals={decimals}
-        hasVolume={hasVolume}
-        status={status}
-        badge={
-          info &&
-          (isSynthetic(info) ? (
-            <>
-              <SyntheticBadge />
-              <IconButton
-                className={styles.legendAction}
-                label={`Edit ${info.display}`}
-                icon={<Pencil size={12} />}
-                onClick={() => {
-                  useUiStore.getState().openModal('synthetic', info.symbol);
-                }}
-              />
-            </>
-          ) : (
-            <>
-              <MarketStatus info={info} compact />
-              <CorporateActionsBadge symbol={info.symbol} className={styles.legendAction} />
-            </>
-          ))
-        }
-        flashKey={
-          // Not while another data set loads (the old bars are still shown): no false flash.
-          hoverIndex === null && !history.isLoading
-            ? `${shownSymbol}|${shownInterval}|${String(adjusted)}|${chartType}`
-            : null
-        }
-      >
-        <CompareLegend compare={compared} time={bars[hoverIndex ?? bars.length - 1]?.time} />
-        <IndicatorLegend
-          views={priceViews}
-          hoverIndex={hoverIndex}
-          barCount={bars.length}
-          decimals={decimals}
-        />
-        {data !== undefined && isIntraday(data.interval) && !isSynthetic(info) && (
-          <p
-            className={styles.hint}
-            title={
-              data.source === 'alpaca'
-                ? 'Consolidated (SIP) bars from Alpaca, back to 2016: older ones download as you scroll back (collect-intraday.ps1 -Backfill gets them ahead of time).'
-                : 'Older bars stay in the local cache once downloaded, so this history grows (scripts/install-collector.ps1 collects it daily).'
-            }
-          >
-            <button
-              type="button"
-              className={styles.hintLink}
-              onClick={() => {
-                useUiStore.getState().openSidebar('quality');
-              }}
-            >
-              {historyDepth(
-                data.interval,
-                data.historyStart,
-                data.providerWindowDays,
-                bars.at(-1)?.time,
-                timeZone,
-                data.source,
-              )}
-            </button>
-          </p>
-        )}
-        {data !== undefined && data.provisionalFrom !== null && (
-          <p
-            className={styles.hint}
-            title="The free consolidated (SIP) data is 15 minutes behind: the newest bars come from Yahoo until SIP serves them. With live prices on, the forming bar follows IEX's trades (one venue), and a minute Yahoo has not served yet is drawn from them alone, without volume."
-          >
-            From {formatBarTime(data.provisionalFrom, timeZone).slice(-5)}: provisional (
-            {streamed ? 'Yahoo, live price IEX' : 'Yahoo'}), SIP is 15 min behind
-          </p>
-        )}
-        {firstRun && bars.length > 0 && (
-          <p className={styles.hint}>
-            Press <kbd>/</kbd> to add an indicator
-          </p>
-        )}
-      </LegendOHLC>
-      {paneViews.map((view) => {
-        const top = paneLayout[view.instance.uid];
-        return top === undefined ? null : (
-          <div key={view.instance.uid} className={styles.paneLegend} style={{ top }}>
-            <IndicatorLegend
-              views={[view]}
-              hoverIndex={hoverIndex}
-              barCount={bars.length}
-              decimals={decimals}
-              label={`${view.label} pane`}
-            />
-          </div>
-        );
-      })}
-      {spreadOn && paneLayout['spread'] !== undefined && (
-        <div className={styles.paneLegend} style={{ top: paneLayout['spread'] }}>
-          <SpreadLegend
-            bar={spreadBars[hoverIndex ?? bars.length - 1]}
-            loaded={spread.loaded}
-            total={spread.total}
-            error={spread.error}
+      {/* Under the planner: out of the Tab order (the learn drawer opens over the planner). */}
+      <div className={styles.contents} inert={covered}>
+        {showProgress && (
+          <div
+            className={styles.progress}
+            role="progressbar"
+            aria-label={history.isLoadingOlder ? 'Loading older bars' : `Loading ${name}`}
           />
-        </div>
-      )}
-      <ChartView
-        bars={bars}
-        decimals={decimals}
-        hasVolume={hasVolume}
-        provisionalFrom={data?.provisionalFrom ?? null}
-        regularHours={history.regularHours}
-        viewKey={`${shownSymbol}|${shownInterval}`}
-        display={display}
-        timeZone={timeZone}
-        chartType={chartType}
-        scaleMode={scaleMode}
-        autoScale={autoScale}
-        focus={focus}
-        lines={lines}
-        onHover={setHoverIndex}
-        onVisibleRangeChange={onVisibleRangeChange}
-        onPaneLayout={setPaneLayout}
-        onAutoScaleChange={setAutoScale}
-        onEngine={onEngine}
-        onContextMenu={(at) => {
-          const i = engineRef.current?.barIndexAtClientX(at.x) ?? -1;
-          setMenuAt({ ...at, bar: bars[i] ?? null, index: i });
-        }}
-        theme={`${theme}/${accent}`}
-        backdrop={backdrop}
-      />
-      {forecastHover !== null && structure.forecast && forecast.data !== undefined && (
-        <ForecastTooltip
-          forecast={forecast.data}
-          h={forecastHover.h}
-          x={forecastHover.x}
-          y={forecastHover.y}
-          left={forecastHover.left}
-          up={forecastHover.up}
+        )}
+        <LegendOHLC
+          title={info?.name ?? shownSymbol}
+          interval={shownInterval}
+          exchange={info?.exchange ?? ''}
+          values={legendValues(bars, hoverIndex, liveBar)}
           decimals={decimals}
-        />
-      )}
-      {offLatest && (
-        <IconButton
-          className={styles.latest}
-          label="Scroll to the latest bar"
-          icon={<ChevronsRight size={18} />}
-          tooltipSide="left"
-          onClick={() => {
-            engineRef.current?.scrollToLatest();
-          }}
-        />
-      )}
-      {contextMenu.shown !== null && (
-        <ChartContextMenu
-          at={contextMenu.shown}
-          decimals={decimals}
-          forecastBar={
-            replay.mode === 'off' &&
-            contextMenu.shown.bar !== null &&
-            contextMenu.shown.index >= MIN_FORECAST_BARS + structure.forecastSettings.k &&
-            contextMenu.shown.bar.time !== bars.at(-1)?.time
-              ? contextMenu.shown.bar.time
+          hasVolume={hasVolume}
+          status={status}
+          badge={
+            info &&
+            (isSynthetic(info) ? (
+              <>
+                <SyntheticBadge />
+                <IconButton
+                  className={styles.legendAction}
+                  label={`Edit ${info.display}`}
+                  icon={<Pencil size={12} />}
+                  onClick={() => {
+                    useUiStore.getState().openModal('synthetic', info.symbol);
+                  }}
+                />
+              </>
+            ) : (
+              <>
+                <MarketStatus info={info} compact />
+                <CorporateActionsBadge symbol={info.symbol} className={styles.legendAction} />
+              </>
+            ))
+          }
+          flashKey={
+            // Not while another data set loads (the old bars are still shown): no false flash.
+            hoverIndex === null && !history.isLoading
+              ? `${shownSymbol}|${shownInterval}|${String(adjusted)}|${chartType}`
               : null
           }
-          attrs={contextMenu.attrs}
-          onClose={closeContextMenu}
-          onResetView={() => {
-            engineRef.current?.resetView();
+        >
+          <CompareLegend compare={compared} time={bars[hoverIndex ?? bars.length - 1]?.time} />
+          <IndicatorLegend
+            views={priceViews}
+            hoverIndex={hoverIndex}
+            barCount={bars.length}
+            decimals={decimals}
+          />
+          {data !== undefined && isIntraday(data.interval) && !isSynthetic(info) && (
+            <p
+              className={styles.hint}
+              title={
+                data.source === 'alpaca'
+                  ? 'Consolidated (SIP) bars from Alpaca, back to 2016: older ones download as you scroll back (collect-intraday.ps1 -Backfill gets them ahead of time).'
+                  : 'Older bars stay in the local cache once downloaded, so this history grows (scripts/install-collector.ps1 collects it daily).'
+              }
+            >
+              <button
+                type="button"
+                className={styles.hintLink}
+                onClick={() => {
+                  useUiStore.getState().openSidebar('quality');
+                }}
+              >
+                {historyDepth(
+                  data.interval,
+                  data.historyStart,
+                  data.providerWindowDays,
+                  bars.at(-1)?.time,
+                  timeZone,
+                  data.source,
+                )}
+              </button>
+            </p>
+          )}
+          {data !== undefined && data.provisionalFrom !== null && (
+            <p
+              className={styles.hint}
+              title="The free consolidated (SIP) data is 15 minutes behind: the newest bars come from Yahoo until SIP serves them. With live prices on, the forming bar follows IEX's trades (one venue), and a minute Yahoo has not served yet is drawn from them alone, without volume."
+            >
+              From {formatBarTime(data.provisionalFrom, timeZone).slice(-5)}: provisional (
+              {streamed ? 'Yahoo, live price IEX' : 'Yahoo'}), SIP is 15 min behind
+            </p>
+          )}
+          {firstRun && bars.length > 0 && (
+            <p className={styles.hint}>
+              Press <kbd>/</kbd> to add an indicator
+            </p>
+          )}
+        </LegendOHLC>
+        {paneViews.map((view) => {
+          const top = paneLayout[view.instance.uid];
+          return top === undefined ? null : (
+            <div key={view.instance.uid} className={styles.paneLegend} style={{ top }}>
+              <IndicatorLegend
+                views={[view]}
+                hoverIndex={hoverIndex}
+                barCount={bars.length}
+                decimals={decimals}
+                label={`${view.label} pane`}
+              />
+            </div>
+          );
+        })}
+        {spreadOn && paneLayout['spread'] !== undefined && (
+          <div className={styles.paneLegend} style={{ top: paneLayout['spread'] }}>
+            <SpreadLegend
+              bar={spreadBars[hoverIndex ?? bars.length - 1]}
+              loaded={spread.loaded}
+              total={spread.total}
+              error={spread.error}
+            />
+          </div>
+        )}
+        <ChartView
+          bars={bars}
+          decimals={decimals}
+          hasVolume={hasVolume}
+          provisionalFrom={data?.provisionalFrom ?? null}
+          regularHours={history.regularHours}
+          viewKey={`${shownSymbol}|${shownInterval}`}
+          display={display}
+          timeZone={timeZone}
+          chartType={chartType}
+          scaleMode={scaleMode}
+          autoScale={autoScale}
+          focus={focus}
+          lines={lines}
+          onHover={setHoverIndex}
+          onVisibleRangeChange={onVisibleRangeChange}
+          onPaneLayout={setPaneLayout}
+          onAutoScaleChange={setAutoScale}
+          onEngine={onEngine}
+          onContextMenu={(at) => {
+            const i = engineRef.current?.barIndexAtClientX(at.x) ?? -1;
+            setMenuAt({ ...at, bar: bars[i] ?? null, index: i });
           }}
+          theme={`${theme}/${accent}`}
+          backdrop={backdrop}
         />
-      )}
-      <RemoveConfirm views={indicators.views} />
-      {replay.mode !== 'off' && replay.symbol === symbol && (
-        <ReplayBar bars={allBars} cursorIndex={cursorIndex} onStep={step} />
-      )}
-      <DrawingFloatToolbar />
-      <IndicatorSettingsPanel views={indicators.views} />
-      <DrawingSettingsPanel />
+        {forecastHover !== null && structure.forecast && forecast.data !== undefined && (
+          <ForecastTooltip
+            forecast={forecast.data}
+            h={forecastHover.h}
+            x={forecastHover.x}
+            y={forecastHover.y}
+            left={forecastHover.left}
+            up={forecastHover.up}
+            decimals={decimals}
+          />
+        )}
+        {offLatest && (
+          <IconButton
+            className={styles.latest}
+            label="Scroll to the latest bar"
+            icon={<ChevronsRight size={18} />}
+            tooltipSide="left"
+            onClick={() => {
+              engineRef.current?.scrollToLatest();
+            }}
+          />
+        )}
+        {contextMenu.shown !== null && (
+          <ChartContextMenu
+            at={contextMenu.shown}
+            decimals={decimals}
+            forecastBar={
+              replay.mode === 'off' &&
+              contextMenu.shown.bar !== null &&
+              contextMenu.shown.index >= MIN_FORECAST_BARS + structure.forecastSettings.k &&
+              contextMenu.shown.bar.time !== bars.at(-1)?.time
+                ? contextMenu.shown.bar.time
+                : null
+            }
+            attrs={contextMenu.attrs}
+            onClose={closeContextMenu}
+            onResetView={() => {
+              engineRef.current?.resetView();
+            }}
+          />
+        )}
+        <RemoveConfirm views={indicators.views} />
+        {replay.mode !== 'off' && replay.symbol === symbol && (
+          <ReplayBar bars={allBars} cursorIndex={cursorIndex} onStep={step} />
+        )}
+        <DrawingFloatToolbar />
+        <IndicatorSettingsPanel views={indicators.views} />
+        <DrawingSettingsPanel />
+        {history.isLoadingOlder && (
+          <p className={styles.olderPill} role="status">
+            Loading older bars…
+          </p>
+        )}
+        {showSkeleton && (
+          <div className={styles.skeleton} aria-hidden="true">
+            {Array.from({ length: 24 }, (_, i) => (
+              <span key={i} style={{ height: `${String(30 + ((i * 37) % 45))}%` }} />
+            ))}
+          </div>
+        )}
+        {history.isError && (
+          <div className={styles.overlay} role="alert">
+            <p className={styles.overlayTitle}>
+              Could not load {name} ({interval})
+            </p>
+            <p className={styles.overlayText}>{history.error?.message}</p>
+            <button type="button" className={styles.retry} onClick={history.refetch}>
+              Try again
+            </button>
+          </div>
+        )}
+        {data !== undefined && bars.length === 0 && !history.isError && !history.isLoading && (
+          <div className={styles.overlay}>
+            <p className={styles.overlayTitle}>No bars for {name}</p>
+          </div>
+        )}
+      </div>
       <Toast />
       {learn.shown !== null && (
-        <LazyBoundary className={styles.olderPill}>
+        <LazyBoundary className={styles.drawerFailed}>
           <Suspense fallback={null}>
             <LearnDrawer
               key={learn.key}
@@ -1024,34 +1056,6 @@ export function ChartArea({ className }: ChartAreaProps) {
             />
           </Suspense>
         </LazyBoundary>
-      )}
-      {history.isLoadingOlder && (
-        <p className={styles.olderPill} role="status">
-          Loading older bars…
-        </p>
-      )}
-      {showSkeleton && (
-        <div className={styles.skeleton} aria-hidden="true">
-          {Array.from({ length: 24 }, (_, i) => (
-            <span key={i} style={{ height: `${String(30 + ((i * 37) % 45))}%` }} />
-          ))}
-        </div>
-      )}
-      {history.isError && (
-        <div className={styles.overlay} role="alert">
-          <p className={styles.overlayTitle}>
-            Could not load {name} ({interval})
-          </p>
-          <p className={styles.overlayText}>{history.error?.message}</p>
-          <button type="button" className={styles.retry} onClick={history.refetch}>
-            Try again
-          </button>
-        </div>
-      )}
-      {data !== undefined && bars.length === 0 && !history.isError && !history.isLoading && (
-        <div className={styles.overlay}>
-          <p className={styles.overlayTitle}>No bars for {name}</p>
-        </div>
       )}
     </main>
   );

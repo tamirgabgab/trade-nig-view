@@ -47,7 +47,7 @@
 .tickEnd,
 .label {
   fill: var(--color-text-muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .tickEnd {
