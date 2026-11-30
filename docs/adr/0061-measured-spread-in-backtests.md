@@ -61,15 +61,22 @@ stays the user's to download).
   is the ex date in old rows and the payable date in new ones; old rows lack `cusip`, `record_date` and
   `payable_date`.
 - **Alpaca's dividend is per share of its day** (AAPL 0.52 in 2016), Yahoo's per share of today (0.13): Alpaca's is
-  divided by the product of Alpaca's later splits, :math:`D' = D / \prod_{ex_s > ex_D} new_s/old_s`.
+  divided by the product of Alpaca's later splits up to Yahoo's last bar,
+  :math:`D' = D / \prod_{ex_D < ex_s \le end} new_s/old_s` (a split announced for later is not in Yahoo's prices yet).
 - **The symbol's events:** its `symbol`, or any `*symbol` field but `acquirer_symbol` (a merger the symbol made does not
   touch its price). Dividends of one ex date are summed on each side.
 - **The comparison:** events of one kind within 5 calendar days pair up, the nearest pairs first. A pair disagrees when
   the dates are more than one weekday apart, a dividend by more than max(1 c, 0.5 %), a split ratio by more than a
   millionth; an event on one side only disagrees too. The window is 2016 to Yahoo's last bar (Alpaca is asked 60 days
   wider on each side, then cut by ex date). Other types are listed, not compared.
-- **When:** once a day per US stock or ETF, when its chart opens (one Yahoo daily request with its actions, one Alpaca
-  request); 204 without Alpaca. A failure keeps nothing, so the next opening asks again.
+- **When:** once a day per US stock or ETF, when its chart opens: one more Yahoo daily request (with its actions,
+  through Yahoo's breaker and backoff; the bars' own requests are incremental, so they cannot carry the whole list) and
+  one Alpaca request; 204 without Alpaca. A failure on either side is a 503 and keeps nothing, so the next opening asks
+  again.
+- **Not yet seen on the real API** (the recording had none): a reverse split (read as `new_rate`/`old_rate`, like a
+  forward one), a stock dividend (listed only, while Yahoo may count it as a split: a false disagreement), and a
+  request that starts before 2016 or ends after today (the check asks 60 days on each side). The first run on the
+  user's machine settles them.
 - **Shown, never corrected:** a triangle in the legend counts the disagreements and opens the Data quality tab, which
   lists every pair (disagreements first) and the other actions.
 - **Verified:** hand vectors of the normalisation, the summing, the merger rule, each status at its tolerance and the
