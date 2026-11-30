@@ -28,9 +28,10 @@ The user chose (2026-11-30): the closed minutes of the newest 15 stay Yahoo's an
 price; charts to the second stay 15 minutes behind, all SIP; the watchlist streams up to 30 symbols (the chart's
 first, then the list from its top) and takes a snapshot every 5 s for the rest; one round.
 
-- **Why not an IEX tail:** IEX's volume is about 5% of the market's, so VWAP, OBV and Volume SMA would be wrong over
-  the newest 15 minutes, and a thin symbol would have minutes without a bar. Yahoo's closed minutes carry the
-  consolidated volume.
+- **Why not an IEX tail:** IEX's volume is about 5% of the market's, so the volume bars of the newest 15 minutes
+  would be a twentieth of their neighbours' (and VWAP, OBV and Volume SMA wrong, wherever they are computed over
+  those minutes), and a thin symbol would have minutes without a bar. Yahoo's closed minutes carry the consolidated
+  volume.
 - **A tick** is a trade whose conditions all let it set the price, by A2a's `RULES` (ADR 0052): an odd lot or an
   average-price trade never moves a live price either. It is placed in its minute by **its own** time; what arrived
   when is compared on this machine's clock only. Trades after the close carry `regular=false` and move only an
@@ -59,7 +60,7 @@ first, then the list from its top) and takes a snapshot every 5 s for the rest; 
 - **The chart:** a tick inside the last bar moves it in the chart engine (`setLastPrice`: close, and the high and low
   stretch), without reloading the bars; the legend shows the bar as drawn. The first tick past the last bar asks
   `/api/bars` for the newest page once: the backend builds the new bar, the frontend never invents one. Indicators
-  are computed by the backend as before, when a bar arrives. Ticks are ignored on bars to the second, on a week or a
+  are untouched: the backend computes them as before. Ticks are ignored on bars to the second, on a week or a
   month, on Heikin Ashi (its close is not a trade price) and in a replay; a daily bar moves only when it is the
   tick's New York date.
 - **The watchlist** takes the prices once a second. A live price overrides the polled quote only for a
@@ -84,5 +85,9 @@ first, then the list from its top) and takes a snapshot every 5 s for the rest; 
 - **A trade older than a minute never moves a bar.** A new page is first sent every symbol's last known trade, which
   can be hours old; the chart takes only fresh ones, so a final bar keeps its close.
 - **One stream a set of keys.** A second ChartLab on the same keys gets no stream and says why (the Live badge).
+- **Indicators stop at SIP's last bar on an Alpaca minute chart**, as they have since A1 (ADR 0042): a compute
+  request names its last bar (`before`), and the provisional tail is attached only to a request without one. The
+  lines end where the faded bars begin, about 15 minutes back; whether they should run over the provisional bars is
+  the user's to decide (found while closing A3, not changed here).
 - **Not done:** a live spread (IEX's quotes are one venue's, not the NBBO); a live tail on charts to the second;
   `delayed_sip`'s stream (the catch-up from SIP by REST already replaces the provisional minutes).
