@@ -109,6 +109,14 @@ def test_bars_per_year_counts_the_trading_time() -> None:
     assert 1820 <= hv.bars_per_year(hourly)[-1] <= 1834  # 7 bars x ~261 days
 
 
+def test_bars_per_year_after_a_halt_longer_than_a_year() -> None:
+    """A bar alone in its year (a halt of 400 days) still has a rate: from the bar before it."""
+    days = np.concatenate((business_days(date(2020, 1, 1), 600), [0.0]))
+    days[-1] = days[-2] + 400 * DAY
+    n = hv.bars_per_year(days)
+    assert n[-1] == pytest.approx(365.25 / 400)
+
+
 def test_percent_rank_is_pines() -> None:
     np.testing.assert_allclose(
         percent_rank(arr(1, 2, 3, 2, NAN, 5, 6), 2),

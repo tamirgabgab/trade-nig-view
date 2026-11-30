@@ -131,17 +131,19 @@ def bars_per_year(time: FloatArray | np.ndarray) -> FloatArray:
     .. math:: N_t = \\frac{t - f_t}{(\\tau_t - \\tau_{f_t}) / 1\\,y}
 
     where :math:`f_t` is the first bar with an open in :math:`(\\tau_t - 1\\,y, \\tau_t]`
-    (bar 0 before a year of history; NaN on bar 0). Intervals, not bars: the 53 weekly
-    opens of a year are 52 weeks apart, 52.18 a year (as the backtest's rate).
+    (bar 0 before a year of history, the bar before t when t is alone in its year; NaN on bar 0).
+    Intervals, not bars: the 53 weekly opens of a year are 52 weeks apart, 52.18 a year (as the
+    backtest's rate).
 
     Only bars up to t are used, and a daily stock gets about 252, a weekly series 52.18, hourly
     stock bars about 1,764, crypto hours 8,766: the trading time, not the calendar.
     """
     t = np.asarray(time, dtype=np.float64)
-    first = np.searchsorted(t, t - YEAR_SECONDS, side="right")
+    index = np.arange(len(t))
+    first = np.minimum(np.searchsorted(t, t - YEAR_SECONDS, side="right"), np.maximum(index - 1, 0))
     span = t - t[first] if len(t) else t
     with np.errstate(divide="ignore", invalid="ignore"):
-        return np.where(span > 0, (np.arange(len(t)) - first) / (span / YEAR_SECONDS), np.nan)
+        return np.where(span > 0, (index - first) / (span / YEAR_SECONDS), np.nan)
 
 
 def warmup(estimator: str, n: int) -> int:
@@ -182,7 +184,7 @@ def lookback(params: Params) -> int:
 
 SPEC = IndicatorSpec(
     id="hv",
-    version=1,
+    version=2,  # 2: a year is intervals, not opens (ADR 0058)
     name="Historical Volatility (OHLC)",
     short_name="HV",
     category="volatility",

@@ -685,8 +685,9 @@ def golden_bars_per_year(times: Sequence[int]) -> list[float]:
     for t, now in enumerate(times):
         while times[first] <= now - YEAR_SECONDS:
             first += 1
-        span = now - times[first]
-        out.append((t - first) / (span / YEAR_SECONDS) if span > 0 else NAN)
+        f = min(first, max(t - 1, 0))  # alone in its year: from the bar before
+        span = now - times[f]
+        out.append((t - f) / (span / YEAR_SECONDS) if span > 0 else NAN)
     return out
 
 
