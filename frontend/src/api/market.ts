@@ -27,6 +27,18 @@ export interface SymbolInfo {
   hasSeconds: boolean;
   /** Extended-hours bars exist (a US stock or ETF, 1m to 30m). */
   hasExtendedHours: boolean;
+  /** GICS sector of a stock, or the sector a sector ETF holds (E0). */
+  sector: string | null;
+  /** Industry of a stock, e.g. 'Semiconductors'. */
+  industry: string | null;
+  /** One line on what the symbol is. */
+  about: string | null;
+}
+
+/** "Semiconductors · Information Technology: GPUs and AI accelerators…", or null. */
+export function symbolLine(info: SymbolInfo): string | null {
+  const where = [info.industry, info.sector].filter(Boolean).join(' · ');
+  return [where, info.about].filter(Boolean).join(': ') || null;
 }
 
 /** Last close vs previous close (GET /api/quotes). */
@@ -102,6 +114,9 @@ export function parseSymbols(body: unknown): SymbolInfo[] {
           : null,
       hasSeconds: field('has_seconds') === true,
       hasExtendedHours: field('has_extended_hours') === true,
+      sector: typeof field('sector') === 'string' ? str(field('sector'), 'sector') : null,
+      industry: typeof field('industry') === 'string' ? str(field('industry'), 'industry') : null,
+      about: typeof field('about') === 'string' ? str(field('about'), 'about') : null,
     };
   });
 }

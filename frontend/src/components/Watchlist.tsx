@@ -1,6 +1,12 @@
 import { Fragment, useCallback, useMemo, useRef, useState } from 'react';
 
-import { useSymbols, useUniverseQuotes, type Quote, type SymbolInfo } from '../api/market.ts';
+import {
+  symbolLine,
+  useSymbols,
+  useUniverseQuotes,
+  type Quote,
+  type SymbolInfo,
+} from '../api/market.ts';
 import { isSynthetic, SYNTHETIC_PREFIX } from '../api/synthetic.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
@@ -242,7 +248,13 @@ export function Watchlist() {
                     className={[styles.row, symbol === activeSymbol ? styles.active : '']
                       .filter(Boolean)
                       .join(' ')}
-                    title={`${info.name} · ${info.exchange} (click to chart, drag to move)`}
+                    title={[
+                      `${info.name} · ${info.exchange}`,
+                      symbolLine(info),
+                      '(click to chart, drag to move)',
+                    ]
+                      .filter(Boolean)
+                      .join('\n')}
                     data-symbol={symbol}
                     aria-current={symbol === activeSymbol ? 'true' : undefined}
                     tabIndex={0}

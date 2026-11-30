@@ -8,7 +8,8 @@ export interface SymbolGroup {
 
 /**
  * Match rank of `info` for an upper-cased query (lower is better, null = no match):
- * 0 exact ticker, 1 ticker prefix, 2 name word prefix, 3 substring of ticker or name.
+ * 0 exact ticker, 1 ticker prefix, 2 name word prefix, 3 substring of ticker or name, 4 a word
+ * of the sector or industry ("bank" finds the banks).
  */
 export function matchRank(info: SymbolInfo, query: string): number | null {
   if (query === '') return 3;
@@ -18,6 +19,8 @@ export function matchRank(info: SymbolInfo, query: string): number | null {
   if (tickers.some((t) => t.startsWith(query))) return 1;
   if (name.split(/[\s.,/&-]+/).some((word) => word.startsWith(query))) return 2;
   if (tickers.some((t) => t.includes(query)) || name.includes(query)) return 3;
+  const where = `${info.sector ?? ''} ${info.industry ?? ''}`.toUpperCase();
+  if (where.split(/[\s.,/&-]+/).some((word) => word !== '' && word.startsWith(query))) return 4;
   return null;
 }
 

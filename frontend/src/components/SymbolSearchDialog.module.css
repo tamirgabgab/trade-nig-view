@@ -28,6 +28,10 @@ li.option[aria-current='true'] .ticker {
   white-space: nowrap;
 }
 
+.sector {
+  font-size: var(--font-size-sm);
+}
+
 .exchange {
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);

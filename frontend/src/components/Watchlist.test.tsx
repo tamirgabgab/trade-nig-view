@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import { groupSymbols, parseQuotes, parseSymbols } from '../api/market.ts';
+import { groupSymbols, parseQuotes, parseSymbols, symbolLine } from '../api/market.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { useWatchlistStore } from '../store/watchlistStore.ts';
@@ -89,6 +89,17 @@ describe('market parsers', () => {
       ['Stocks', ['AAPL', 'TSLA']],
       ['Forex', ['GBPUSD']],
     ]);
+  });
+
+  it('reads what a symbol is, and says it in one line (E0)', () => {
+    const [spx, aapl] = parseSymbols(SYMBOLS);
+    expect(aapl && symbolLine(aapl)).toBe(
+      'Technology Hardware · Information Technology: iPhone, Mac and services',
+    );
+    expect(spx && symbolLine(spx)).toBeNull();
+    expect(spx && symbolLine({ ...spx, about: '500 large US companies' })).toBe(
+      '500 large US companies',
+    );
   });
 
   it('rejects malformed responses', () => {

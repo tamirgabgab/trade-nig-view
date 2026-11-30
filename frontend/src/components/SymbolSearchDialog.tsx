@@ -1,7 +1,7 @@
 import { Search } from 'lucide-react';
 import { useCallback, useMemo } from 'react';
 
-import { useSymbols } from '../api/market.ts';
+import { symbolLine, useSymbols } from '../api/market.ts';
 import { isSynthetic } from '../api/synthetic.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
@@ -80,7 +80,10 @@ export function SymbolSearchDialog() {
             {info.display}
             {isSynthetic(info) && <SyntheticBadge />}
           </span>
-          <span className={styles.name}>{info.name}</span>
+          <span className={styles.name} title={symbolLine(info) ?? undefined}>
+            {info.name}
+            {info.sector !== null && <span className={styles.sector}> · {info.sector}</span>}
+          </span>
           <span className={styles.exchange}>{info.exchange}</span>
         </>
       )}
