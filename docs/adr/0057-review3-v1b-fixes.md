@@ -71,6 +71,6 @@ The user decided (2026-11-30):
   - **The mid fill:** moving the mid to 0.51 of the bar fails 9 cases.
   - **The grace:** cutting the grace to one month fails the mortgage property.
 - **No numeric result on the usual path changes.** What changes:
-  - a timed deposit in a time zone west of the exchange;
+  - a timed deposit in a time zone west of the exchange, or after the exchange's close;
   - the horizons of a scenario without an apartment, when the days of the month differ;
   - the tax sensitivity of an apartment with a custom bracket table.
