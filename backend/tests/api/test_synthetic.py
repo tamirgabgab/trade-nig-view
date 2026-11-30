@@ -262,6 +262,36 @@ def seed_references(client: TestClient) -> None:
     )
 
 
+def test_a_watchlist_saved_while_deleting_still_loses_the_symbol(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Before (V4): watchlist A was cleaned, then B's save meanwhile was a 409, and the symbol
+    # stayed in B and in the app, out of A only.
+    put(client)
+    for name in ("A", "B"):
+        sections = [{"title": "Mine", "symbols": ["AAA", SYMBOL]}]
+        body = {"revision": 0, "sections": sections}
+        assert client.put(f"/api/watchlists/{name}", json=body).status_code == 200
+    store = cast("DocumentStore", cast("FastAPI", client.app).state.watchlists)
+    listed = store.list
+
+    def listed_then_b_saved() -> list[tuple[str, int, str, Document]]:
+        rows = listed()
+        revision, document, _ = cast("tuple[int, Document, str]", store.get("B"))
+        sections = cast("list[dict[str, Any]]", document["sections"])
+        store.put(
+            "B", revision, {**document, "sections": [*sections, {"title": "New", "symbols": []}]}
+        )
+        return rows
+
+    with monkeypatch.context() as m:
+        m.setattr(store, "list", listed_then_b_saved)
+        assert client.delete(f"{URL}/{SYMBOL}", params={"revision": 1}).status_code == 204
+    for watchlist in client.get("/api/watchlists").json()["watchlists"]:
+        assert SYMBOL not in str(watchlist["sections"]), watchlist["name"]
+    assert len(store.get("B")[1]["sections"]) == 2  # pyright: ignore[reportOptionalSubscript]
+
+
 def test_references_list_what_points_at_it(client: TestClient) -> None:
     put(client)
     seed_references(client)

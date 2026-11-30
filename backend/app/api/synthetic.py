@@ -30,7 +30,7 @@ from app.data.bar_service import BarService
 from app.data.synthetic_returns import preview
 from app.data.synthetic_shuffle import chart_points, measures, shuffled, source_slice
 from app.data.universe import Universe
-from app.errors import ChartLabError
+from app.errors import ChartLabError, RevisionConflictError
 from app.models.bars import BarFrame, date_to_ts, ts_to_date
 from app.models.symbols import SymbolInfo
 from app.models.synthetic import (
@@ -370,16 +370,22 @@ def delete_synthetic(
 ) -> None:
     """Delete a synthetic symbol: out of every watchlist, its drawings, then the definition.
 
-    The clean-up runs under the store's lock after the revision check, so no edit can slip in
-    between; a watchlist saved meanwhile elsewhere is a 409 that leaves the symbol in place.
+    The clean-up runs under the store's lock after the revision check, so no edit of the symbol
+    can slip in between; a watchlist saved meanwhile elsewhere is read again and cleaned too.
     """
     key = _found(store, symbol)[1].symbol
 
     def clean_up() -> None:
-        for name, watchlist_revision, _, document in watchlists.list():
-            cleaned = _without(document, key)
-            if cleaned is not None:
-                watchlists.put(name, watchlist_revision, cleaned)
+        for name, *_ in watchlists.list():
+            while (found := watchlists.get(name)) is not None:
+                cleaned = _without(found[1], key)
+                if cleaned is None:
+                    break
+                try:
+                    watchlists.put(name, found[0], cleaned)
+                    break
+                except RevisionConflictError:  # saved meanwhile: read it again (V4)
+                    continue
         drawings.delete(key)
 
     store.delete(key, revision, before=clean_up)
