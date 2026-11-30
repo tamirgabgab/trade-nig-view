@@ -135,3 +135,35 @@ and 1.18 at 0.67. A tighter bound or an exact correction changes which shapes ar
 - **What Claude receives:** ideas and families send no symbol, date or result, as their prompts promise.
 - **Revisions:** `DocumentStore`'s optimistic revisions, and every retry loop rereads before it writes.
 - **CSRF with a JSON body:** the browser preflights it, and CORS refuses another origin.
+
+## V1b — the Planner core (2026-11-30)
+
+Read: `app/planner` (market, mortgage, home, withdraw, deposits, inflation, xirr, fills, explain, scenario, study,
+risk, the data loaders), `app/macro`, the synthetic symbols (`app/data/synthetic*.py`, `app/models/synthetic.py`)
+and their routes, with their ADRs (0018–0035). The code review at `high` ran on all these paths. No number on the
+usual path was wrong. The user's choices (2026-11-30): all four recommendations. ADR 0057.
+
+### Findings
+| Id | Sev | Where | Finding | Fix | Status |
+|---|---|---|---|---|---|
+| V1b-1 | low | `app/planner/data.py` (`timed_fills`), `market.run_market` | A timed deposit chose its daily bar by its date in the request's time zone: 23:00 on Monday in Honolulu is 04:00 on Tuesday in New York, and it bought at Monday's close, a price from before the deposit. Only a zone west of the exchange (the default, Asia/Jerusalem, is not). | `buy_days`: the exchange's date of the moment, for an asset with a cash session. | fixed in `567d146`, `37c9c03`; test `test_a_timed_deposit_buys_on_the_exchanges_date_of_that_moment` (bought on the 27th before) |
+| V1b-2 | low | `app/api/planner.py` (`load_mix`) | A mix of shekel assets loaded the USD/ILS rate whenever `use_fx` was on: with neither the Bank of Israel nor Yahoo available it failed, for a rate it never uses. | The rate only when some asset is in dollars. | fixed in `a9a8634`; test `test_a_shekel_mix_needs_no_dollar_rate` |
+| V1b-3 | low | `app/planner/explain.py` (`forced_sale`) | The forced sale taxed the price plus the purchase costs from the plan's start, ignoring an apartment owned before (`cost`, `bought`), unlike `run_home`. Latent: only scenarios call it, and they never set them. | One `home.basis()` for both. | fixed in `954a982`; test `test_a_forced_sale_of_an_apartment_owned_before_taxes_its_own_cost` (142,000 apart before) |
+| V1b-4 | low | `app/planner/scenario_data.py` (`term_months`, `build`) | Without an apartment the term counted calendar months, ignoring the day: a horizon moved the end by N minus the term, so a 12-month cell from the 20th to the 10th covered 11.7 months. | The term is whole months; a horizon of N months ends N months after the first day, the whole term on the plan's end (the user's choice). | fixed in `b9f703a`; test `test_another_horizon_moves_the_sale_and_drops_the_deposits_after_it` |
+| V1b-5 | low | `app/planner/scenario_data.py` (`_moved_home`) | The sensitivity's tax move shifted only the betterment rate, which a custom bracket table ignores: that half of the move was always zero. | Every bracket moves by the shift, within 0..100 % (the user's choice). | fixed in `b9f703a`; test `test_a_tax_shift_moves_the_gains_tax_and_the_betterment_tax` |
+| V1b-6 | low | `app/api/planner.py` (`accumulate`) | The Market tab dropped deposits on or after the end date without a word (the scenario warns). | "Deposits on or after the end date are left out", as the scenario says. | fixed in `6acb9a9`; test `test_recurring_deposits_and_the_real_result` |
+| V1b-7 | info | `app/planner/home_data.py` (`held_flat`) | A window of history may hold the daily Bank of Israel rate for up to 31 days past its data, as it holds a monthly index. | Kept: the rate moves only at its decisions (about eight a year). | kept and documented in `d389647` (the user's choice) |
+| V1b-8 | info | `app/planner/xirr.py` | XIRR's year is 365.25 days; Excel's is 365. Microsoft's example reads 37.366 % here, 37.336 % in Excel. | Kept, as everywhere in the planner; the example as a hand vector on both years. | kept and documented in `d389647` (the user's choice); test `test_xirr_reproduces_excels_published_example` |
+| V1b-9 | low | `tests/unit/planner/test_market.py` (`golden`) | The market golden model took the fill prices from the engine's own lots: a wrong fill price passed it. | It prices each purchase at its bar's mid or close itself. | fixed in `d35cfe3`, `37c9c03`; a mid moved to 0.51 fails 9 cases (passed before) |
+| V1b-10 | low | `tests/unit/planner/test_mortgage.py` | The mortgage property drew a grace of 0 or 1 month only. | Any grace shorter than the term. | fixed in `d35cfe3`; a grace cut to one month fails the property (passed before) |
+
+### Checked and clean
+- **Golden independence:** the mortgage and withdrawal golden models are plain loops of their own; the market one
+  now prices its purchases itself (V1b-9).
+- **Closed forms:** Spitzer against the textbook annuity and balance; equal principal; full and partial grace;
+  balloon; a linked track scales the unlinked table by the index.
+- **Purchase tax:** the brackets of directive 1/2026, by hand.
+- **The assumed dwelling index:** its yearly mean growth is exactly $1 + \mu$ (the step's drift less $\sigma^2/24$).
+- **The withdrawal's fraction:** the closed form through the carried loss's kink matches the golden bisection.
+- **The handover:** a market account handed to a withdrawal plan pays the same tax on the first day.
+- **The assumed CPI:** a stationary AR(1), each year of mean $\mu$ and deviation $\sigma$.
