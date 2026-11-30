@@ -4,14 +4,15 @@ second (A2b, ADR 0054)."""
 from __future__ import annotations
 
 from http import HTTPStatus
-from typing import Annotated
+from typing import Annotated, Any
 
 import numpy as np
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 
-from app.api.deps import get_bar_service, get_spread_service
+from app.api.deps import get_bar_service, get_spread_profiles, get_spread_service
 from app.data.bar_service import BarService
+from app.data.spread_profile import RECENT, SPAN_S, Cell, SpreadProfiles
 from app.data.spread_service import SpreadService
 from app.errors import ChartLabError
 from app.models.bars import Interval
@@ -62,3 +63,89 @@ def get_spread(
         for t, c, b in zip(time[keep], cents[keep], bps[keep], strict=True)
     ]
     return SpreadResponse(symbol=info.symbol, interval=interval, bars=bars)
+
+
+class SpreadCell(BaseModel):
+    n: int = Field(description="Samples with a quote")
+    quoted_cents: float | None = Field(
+        description="Median time-weighted quoted spread, in cents at the day's own prices"
+    )
+    quoted_bps: float | None = Field(description="Median quoted spread over the mid, in bps")
+    paid_cents: float | None = Field(
+        description="Median of what the price-setting trades paid, 2|p - mid|, in cents"
+    )
+    paid_bps: float | None = Field(description="The same over the mid, in bps")
+
+
+class SpreadSlot(SpreadCell):
+    slot: int = Field(description="Seconds from 09:30 New York of a full day")
+
+
+class SpreadYear(SpreadCell):
+    year: int
+
+
+class SpreadProfileResponse(BaseModel):
+    symbol: str
+    span_s: int = Field(description="Seconds each sample spans from its mark")
+    recent_days: int = Field(description="Sessions behind by_slot")
+    done: int = Field(description="Marks sampled")
+    planned: int = Field(description="Marks to sample (the recent sessions and one a quarter)")
+    running: bool
+    queued: bool
+    error: str | None = Field(description="Why the last run stopped; null when it did not fail")
+    by_slot: list[SpreadSlot] = Field(description="Medians over the recent sessions, by mark")
+    by_year: list[SpreadYear] = Field(description="Medians over every sample of each year")
+
+
+def _cell(c: Cell) -> dict[str, Any]:
+    return SpreadCell(
+        n=c.n,
+        quoted_cents=c.quoted,
+        quoted_bps=c.quoted_bps,
+        paid_cents=c.paid,
+        paid_bps=c.paid_bps,
+    ).model_dump()
+
+
+def _profile(profiles: SpreadProfiles, symbol: str) -> SpreadProfileResponse:
+    running, queued, error = profiles.state(symbol)
+    done, planned = profiles.progress(symbol)
+    by_slot, by_year = profiles.table(symbol)
+    return SpreadProfileResponse(
+        symbol=symbol,
+        span_s=SPAN_S,
+        recent_days=RECENT,
+        done=done,
+        planned=planned,
+        running=running,
+        queued=queued,
+        error=error,
+        by_slot=[SpreadSlot(slot=slot, **_cell(c)) for slot, c in by_slot],
+        by_year=[SpreadYear(year=year, **_cell(c)) for year, c in by_year],
+    )
+
+
+@router.get("/spread/profile", response_model=SpreadProfileResponse)
+def get_spread_profile(
+    bar_service: Annotated[BarService, Depends(get_bar_service)],
+    service: Annotated[SpreadService, Depends(get_spread_service)],
+    profiles: Annotated[SpreadProfiles, Depends(get_spread_profiles)],
+    symbol: Annotated[str, Query(min_length=1, max_length=20)],
+) -> SpreadProfileResponse:
+    """The spread by time of day (ADR 0054): what is sampled so far, and the run's state."""
+    info = bar_service.resolve(symbol)
+    service.source(info)  # 422 without Alpaca's quotes
+    return _profile(profiles, info.symbol)
+
+
+@router.post("/spread/profile", response_model=SpreadProfileResponse)
+def post_spread_profile(
+    bar_service: Annotated[BarService, Depends(get_bar_service)],
+    profiles: Annotated[SpreadProfiles, Depends(get_spread_profiles)],
+    symbol: Annotated[str, Query(min_length=1, max_length=20)],
+) -> SpreadProfileResponse:
+    """Sample the marks not sampled yet, in the background, before any symbol asked earlier."""
+    info = bar_service.resolve(symbol)
+    profiles.request(info)
+    return _profile(profiles, info.symbol)

@@ -105,6 +105,18 @@ class SpreadSums:
         )
 
 
+@dataclass(frozen=True, slots=True)
+class SpreadSample:
+    """A short span of a session: its spread sums, what each price-setting trade paid
+    (:func:`paid`: dollars and a share of the mid), and the quote rows read (the one in force
+    included)."""
+
+    sums: SpreadSums
+    paid: FloatArray
+    paid_share: FloatArray
+    rows: int
+
+
 def spread_sums(quotes: Quotes, lo_ns: int, hi_ns: int) -> SpreadSums:
     """:math:`Q_k, R_k, D_k` of every second of ``[lo_ns, hi_ns)`` (the formulas above).
 

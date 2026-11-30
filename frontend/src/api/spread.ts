@@ -1,7 +1,7 @@
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 
-import { apiGet, fieldsOf, isRecord, type Schemas } from './client.ts';
+import { apiGet, apiPost, fieldsOf, isRecord, type Schemas } from './client.ts';
 import type { Interval } from './bars.ts';
 
 /**
@@ -119,4 +119,83 @@ export function useSpread(
     total: chunks.length,
     error: loader.error,
   };
+}
+
+/** Medians of the samples with a value (cents at the day's own prices). */
+export interface SpreadCell {
+  n: number;
+  quotedCents: number | null;
+  quotedBps: number | null;
+  paidCents: number | null;
+  paidBps: number | null;
+}
+
+/** The spread by time of day (ADR 0054): samples of past sessions, filled in the background. */
+export interface SpreadProfile {
+  spanS: number;
+  recentDays: number;
+  done: number;
+  planned: number;
+  running: boolean;
+  queued: boolean;
+  error: string | null;
+  /** By mark: seconds from 09:30 New York of a full day; medians over the recent sessions. */
+  bySlot: (SpreadCell & { slot: number })[];
+  byYear: (SpreadCell & { year: number })[];
+}
+
+const numOrNull = (v: unknown): number | null => (typeof v === 'number' ? v : null);
+
+function cellOf(item: Record<string, unknown>): SpreadCell {
+  const field = fieldsOf<Schemas['SpreadSlot']>(item);
+  return {
+    n: Number(field('n')),
+    quotedCents: numOrNull(field('quoted_cents')),
+    quotedBps: numOrNull(field('quoted_bps')),
+    paidCents: numOrNull(field('paid_cents')),
+    paidBps: numOrNull(field('paid_bps')),
+  };
+}
+
+export function parseSpreadProfile(body: unknown): SpreadProfile {
+  if (!isRecord(body) || !Array.isArray(body['by_slot']) || !Array.isArray(body['by_year'])) {
+    throw new Error('Unexpected /api/spread/profile response');
+  }
+  const field = fieldsOf<Schemas['SpreadProfileResponse']>(body);
+  const error = field('error');
+  return {
+    spanS: Number(field('span_s')),
+    recentDays: Number(field('recent_days')),
+    done: Number(field('done')),
+    planned: Number(field('planned')),
+    running: field('running') === true,
+    queued: field('queued') === true,
+    error: typeof error === 'string' ? error : null,
+    bySlot: (body['by_slot'] as unknown[])
+      .filter(isRecord)
+      .map((item) => ({ ...cellOf(item), slot: Number(item['slot']) })),
+    byYear: (body['by_year'] as unknown[])
+      .filter(isRecord)
+      .map((item) => ({ ...cellOf(item), year: Number(item['year']) })),
+  };
+}
+
+const profilePath = (symbol: string) =>
+  `/spread/profile?${new URLSearchParams({ symbol }).toString()}`;
+
+/** The table of `symbol`, read again every few seconds while it fills. */
+export function useSpreadProfile(symbol: string) {
+  return useQuery({
+    queryKey: ['spread-profile', symbol],
+    queryFn: ({ signal }) => apiGet(profilePath(symbol), parseSpreadProfile, { signal }),
+    enabled: symbol !== '',
+    retry: false,
+    refetchInterval: (query) =>
+      query.state.data?.running === true || query.state.data?.queued === true ? 5_000 : false,
+  });
+}
+
+/** Start (or go on with) the table of `symbol`, before any symbol asked earlier. */
+export function requestSpreadProfile(symbol: string): Promise<SpreadProfile> {
+  return apiPost(profilePath(symbol), null, parseSpreadProfile);
 }

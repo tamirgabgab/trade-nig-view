@@ -225,6 +225,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/spread/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Spread Profile
+         * @description The spread by time of day (ADR 0054): what is sampled so far, and the run's state.
+         */
+        get: operations["get_spread_profile_api_spread_profile_get"];
+        put?: never;
+        /**
+         * Post Spread Profile
+         * @description Sample the marks not sampled yet, in the background, before any symbol asked earlier.
+         */
+        post: operations["post_spread_profile_api_spread_profile_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/indicators": {
         parameters: {
             query?: never;
@@ -7113,6 +7137,50 @@ export interface components {
              */
             bps: number;
         };
+        /** SpreadProfileResponse */
+        SpreadProfileResponse: {
+            /** Symbol */
+            symbol: string;
+            /**
+             * Span S
+             * @description Seconds each sample spans from its mark
+             */
+            span_s: number;
+            /**
+             * Recent Days
+             * @description Sessions behind by_slot
+             */
+            recent_days: number;
+            /**
+             * Done
+             * @description Marks sampled
+             */
+            done: number;
+            /**
+             * Planned
+             * @description Marks to sample (the recent sessions and one a quarter)
+             */
+            planned: number;
+            /** Running */
+            running: boolean;
+            /** Queued */
+            queued: boolean;
+            /**
+             * Error
+             * @description Why the last run stopped; null when it did not fail
+             */
+            error: string | null;
+            /**
+             * By Slot
+             * @description Medians over the recent sessions, by mark
+             */
+            by_slot: components["schemas"]["SpreadSlot"][];
+            /**
+             * By Year
+             * @description Medians over every sample of each year
+             */
+            by_year: components["schemas"]["SpreadYear"][];
+        };
         /** SpreadResponse */
         SpreadResponse: {
             /** Symbol */
@@ -7123,6 +7191,69 @@ export interface components {
              * @description The bars inside regular sessions that had a two-sided quote
              */
             bars: components["schemas"]["SpreadBar"][];
+        };
+        /** SpreadSlot */
+        SpreadSlot: {
+            /**
+             * N
+             * @description Samples with a quote
+             */
+            n: number;
+            /**
+             * Quoted Cents
+             * @description Median time-weighted quoted spread, in cents at the day's own prices
+             */
+            quoted_cents: number | null;
+            /**
+             * Quoted Bps
+             * @description Median quoted spread over the mid, in bps
+             */
+            quoted_bps: number | null;
+            /**
+             * Paid Cents
+             * @description Median of what the price-setting trades paid, 2|p - mid|, in cents
+             */
+            paid_cents: number | null;
+            /**
+             * Paid Bps
+             * @description The same over the mid, in bps
+             */
+            paid_bps: number | null;
+            /**
+             * Slot
+             * @description Seconds from 09:30 New York of a full day
+             */
+            slot: number;
+        };
+        /** SpreadYear */
+        SpreadYear: {
+            /**
+             * N
+             * @description Samples with a quote
+             */
+            n: number;
+            /**
+             * Quoted Cents
+             * @description Median time-weighted quoted spread, in cents at the day's own prices
+             */
+            quoted_cents: number | null;
+            /**
+             * Quoted Bps
+             * @description Median quoted spread over the mid, in bps
+             */
+            quoted_bps: number | null;
+            /**
+             * Paid Cents
+             * @description Median of what the price-setting trades paid, 2|p - mid|, in cents
+             */
+            paid_cents: number | null;
+            /**
+             * Paid Bps
+             * @description The same over the mid, in bps
+             */
+            paid_bps: number | null;
+            /** Year */
+            year: number;
         };
         /** StatsBlock */
         StatsBlock: {
@@ -9541,6 +9672,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SpreadResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_spread_profile_api_spread_profile_get: {
+        parameters: {
+            query: {
+                symbol: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpreadProfileResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_spread_profile_api_spread_profile_post: {
+        parameters: {
+            query: {
+                symbol: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpreadProfileResponse"];
                 };
             };
             /** @description Validation Error */

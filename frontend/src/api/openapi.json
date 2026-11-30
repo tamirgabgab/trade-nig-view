@@ -708,6 +708,94 @@
         }
       }
     },
+    "/api/spread/profile": {
+      "get": {
+        "tags": [
+          "spread"
+        ],
+        "summary": "Get Spread Profile",
+        "description": "The spread by time of day (ADR 0054): what is sampled so far, and the run's state.",
+        "operationId": "get_spread_profile_api_spread_profile_get",
+        "parameters": [
+          {
+            "name": "symbol",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 20,
+              "title": "Symbol"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpreadProfileResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "spread"
+        ],
+        "summary": "Post Spread Profile",
+        "description": "Sample the marks not sampled yet, in the background, before any symbol asked earlier.",
+        "operationId": "post_spread_profile_api_spread_profile_post",
+        "parameters": [
+          {
+            "name": "symbol",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 20,
+              "title": "Symbol"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpreadProfileResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/indicators": {
       "get": {
         "tags": [
@@ -16888,6 +16976,84 @@
         ],
         "title": "SpreadBar"
       },
+      "SpreadProfileResponse": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "span_s": {
+            "type": "integer",
+            "title": "Span S",
+            "description": "Seconds each sample spans from its mark"
+          },
+          "recent_days": {
+            "type": "integer",
+            "title": "Recent Days",
+            "description": "Sessions behind by_slot"
+          },
+          "done": {
+            "type": "integer",
+            "title": "Done",
+            "description": "Marks sampled"
+          },
+          "planned": {
+            "type": "integer",
+            "title": "Planned",
+            "description": "Marks to sample (the recent sessions and one a quarter)"
+          },
+          "running": {
+            "type": "boolean",
+            "title": "Running"
+          },
+          "queued": {
+            "type": "boolean",
+            "title": "Queued"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error",
+            "description": "Why the last run stopped; null when it did not fail"
+          },
+          "by_slot": {
+            "items": {
+              "$ref": "#/components/schemas/SpreadSlot"
+            },
+            "type": "array",
+            "title": "By Slot",
+            "description": "Medians over the recent sessions, by mark"
+          },
+          "by_year": {
+            "items": {
+              "$ref": "#/components/schemas/SpreadYear"
+            },
+            "type": "array",
+            "title": "By Year",
+            "description": "Medians over every sample of each year"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "span_s",
+          "recent_days",
+          "done",
+          "planned",
+          "running",
+          "queued",
+          "error",
+          "by_slot",
+          "by_year"
+        ],
+        "title": "SpreadProfileResponse"
+      },
       "SpreadResponse": {
         "properties": {
           "symbol": {
@@ -16913,6 +17079,149 @@
           "bars"
         ],
         "title": "SpreadResponse"
+      },
+      "SpreadSlot": {
+        "properties": {
+          "n": {
+            "type": "integer",
+            "title": "N",
+            "description": "Samples with a quote"
+          },
+          "quoted_cents": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quoted Cents",
+            "description": "Median time-weighted quoted spread, in cents at the day's own prices"
+          },
+          "quoted_bps": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quoted Bps",
+            "description": "Median quoted spread over the mid, in bps"
+          },
+          "paid_cents": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid Cents",
+            "description": "Median of what the price-setting trades paid, 2|p - mid|, in cents"
+          },
+          "paid_bps": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid Bps",
+            "description": "The same over the mid, in bps"
+          },
+          "slot": {
+            "type": "integer",
+            "title": "Slot",
+            "description": "Seconds from 09:30 New York of a full day"
+          }
+        },
+        "type": "object",
+        "required": [
+          "n",
+          "quoted_cents",
+          "quoted_bps",
+          "paid_cents",
+          "paid_bps",
+          "slot"
+        ],
+        "title": "SpreadSlot"
+      },
+      "SpreadYear": {
+        "properties": {
+          "n": {
+            "type": "integer",
+            "title": "N",
+            "description": "Samples with a quote"
+          },
+          "quoted_cents": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quoted Cents",
+            "description": "Median time-weighted quoted spread, in cents at the day's own prices"
+          },
+          "quoted_bps": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quoted Bps",
+            "description": "Median quoted spread over the mid, in bps"
+          },
+          "paid_cents": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid Cents",
+            "description": "Median of what the price-setting trades paid, 2|p - mid|, in cents"
+          },
+          "paid_bps": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid Bps",
+            "description": "The same over the mid, in bps"
+          },
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          }
+        },
+        "type": "object",
+        "required": [
+          "n",
+          "quoted_cents",
+          "quoted_bps",
+          "paid_cents",
+          "paid_bps",
+          "year"
+        ],
+        "title": "SpreadYear"
       },
       "StatsBlock": {
         "properties": {

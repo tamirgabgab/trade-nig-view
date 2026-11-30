@@ -12,7 +12,7 @@ import {
 import { useBacktest } from '../api/backtest.ts';
 import { usePractice } from '../api/practice.ts';
 import { useSymbols } from '../api/market.ts';
-import { CHUNK_S, chunksOf, SPREAD_COLOR, useSpread } from '../api/spread.ts';
+import { CHUNK_S, chunksOf, requestSpreadProfile, SPREAD_COLOR, useSpread } from '../api/spread.ts';
 import { isSynthetic, PLACEHOLDER_PREFIX } from '../api/synthetic.ts';
 import { SIGNAL_KINDS } from '../api/strategies.ts';
 import { transformFor } from '../chart/chartTypes.ts';
@@ -644,6 +644,10 @@ export function ChartArea({ className }: ChartAreaProps) {
     );
   }, [spreadOn, spreadSpan, bars]);
   const spread = useSpread(shownSymbol, shownInterval, spreadChunks, spreadOn);
+  // The pane on samples the symbol's spread by time of day in the background (Data quality).
+  useEffect(() => {
+    if (spreadOn) requestSpreadProfile(shownSymbol).catch(() => undefined);
+  }, [spreadOn, shownSymbol]);
   // The spread of each bar: a 5s to 30s bar starts its block of the session's grid, floor(t / Δ) Δ.
   const spreadBars = useMemo(() => {
     if (!spreadOn) return [];

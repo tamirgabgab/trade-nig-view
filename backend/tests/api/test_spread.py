@@ -2,15 +2,19 @@
 
 from __future__ import annotations
 
+import threading
 from pathlib import Path
-from typing import cast
+from typing import Any, cast
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from app.data import spread_profile as sp
 from app.data.cache.spread_cache import SpreadCache
+from app.data.spread_profile import SpreadProfiles
 from app.data.spread_service import SpreadService
+from tests.unit.data.test_spread_profile import FULL, HALF
 from tests.unit.data.test_spread_service import OPEN, Source
 
 
@@ -38,3 +42,45 @@ def test_no_spread_without_alpaca(client: TestClient) -> None:
     response = client.get("/api/spread", params=params)
     assert response.status_code == 422
     assert "Alpaca" in response.json()["detail"]
+
+
+def test_the_table_is_refused_without_alpaca_and_starts_no_thread(client: TestClient) -> None:
+    for method in ("GET", "POST"):
+        response = client.request(method, "/api/spread/profile", params={"symbol": "AAA"})
+        assert response.status_code == 422
+        assert "Alpaca" in response.json()["detail"]
+    profiles = cast("FastAPI", client.app).state.spread_profiles
+    assert profiles._thread is None
+
+
+def test_the_table_is_filled_in_the_background_and_read_by_mark(
+    client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def days(now: float) -> list[tuple[int, int, int]]:
+        return [HALF, FULL]
+
+    monkeypatch.setattr(sp, "profile_days", days)
+    now = OPEN + 5 * 86_400
+    cache = SpreadCache(tmp_path / "spread.db")
+    service = SpreadService([Source(now=now)], cache)
+    state = cast("FastAPI", client.app).state
+    state.spread_service = service
+    state.spread_profiles = profiles = SpreadProfiles(service.source, cache, clock=lambda: now)
+    try:
+        started = client.post("/api/spread/profile", params={"symbol": "AAA"}).json()
+        assert started["planned"] == 40
+        body: dict[str, Any] = {}
+        for _ in range(500):
+            body = client.get("/api/spread/profile", params={"symbol": "AAA"}).json()
+            if body["done"] == 40 and not body["running"]:
+                break
+            threading.Event().wait(0.01)
+        assert (body["done"], body["error"], body["span_s"]) == (40, None, 10)
+        first = body["by_slot"][0]
+        assert (first["slot"], first["n"]) == (0, 2)
+        assert first["quoted_cents"] == pytest.approx(2.0)
+        assert first["paid_cents"] == pytest.approx(1.0)
+        assert [y["year"] for y in body["by_year"]] == [2026]
+        assert len(body["by_slot"]) == 23
+    finally:
+        profiles.stop()

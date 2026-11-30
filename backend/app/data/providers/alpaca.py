@@ -41,7 +41,7 @@ import httpx2
 import numpy as np
 
 from app.data.providers.base import ProviderError, RateLimitedError
-from app.data.quotes import Quotes, SpreadSums, spread_sums
+from app.data.quotes import Quotes, SpreadSample, SpreadSums, paid, spread_sums
 from app.data.ratelimit import TokenBucket, retry_with_backoff
 from app.data.resample import aggregate
 from app.data.seconds import NS, Partial, Trades, flags, merge, partial
@@ -319,6 +319,38 @@ class AlpacaProvider:
         }
         payload = self._one(_path(symbol, "quotes"), params, background=background)
         return Quotes.from_rows(payload.get("quotes") or [])
+
+    def trades(
+        self, symbol: SymbolInfo, first: int, last: int, *, background: bool = False
+    ) -> Trades:
+        """Every trade of ``first..last`` (whole seconds, inclusive)."""
+        params = {
+            "start": _rfc3339(first),
+            "end": _last_ns(last),
+            "limit": str(PAGE_LIMIT),
+            "feed": "sip",
+        }
+        rows: list[dict[str, Any]] = []
+        for page in self._pages(_path(symbol, "trades"), params, background=background):
+            rows += page.get("trades") or []
+        return Trades.from_rows(rows)
+
+    def spread_sample(self, symbol: SymbolInfo, at: int, span: int) -> SpreadSample:
+        """The spread of ``at..at + span - 1`` (whole seconds) at the day's prices, for the
+        time-of-day table: three background calls (the quote in force, the quotes, the trades),
+        each waiting while the chart loads."""
+        last = at + span - 1
+        quotes = Quotes.concat(
+            [
+                self.quote_before(symbol, at, background=True),
+                self.quotes(symbol, at, last, background=True),
+            ]
+        )
+        trades = self.trades(symbol, at, last, background=True)
+        sets_price, _ = flags(trades)
+        off, share = paid(quotes, trades.time_ns[sets_price], trades.price[sets_price])
+        sums = spread_sums(quotes, at * NS, (last + 1) * NS)
+        return SpreadSample(sums, off, share, len(quotes))
 
     @contextmanager
     def _foreground(self) -> Generator[None]:

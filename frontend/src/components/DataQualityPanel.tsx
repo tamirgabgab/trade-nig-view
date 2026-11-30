@@ -10,6 +10,7 @@ import {
 import { useChartStore } from '../store/chartStore.ts';
 import styles from './DataQualityPanel.module.css';
 import { formatBarTime } from './formatClock.ts';
+import { SpreadProfileSection } from './SpreadProfileSection.tsx';
 import { useDisplayTimeZone } from './useDisplayTimeZone.ts';
 
 const SERIES_LABEL: Record<string, string> = {
@@ -34,8 +35,8 @@ const fixed = (x: number | null, digits: number) => (x === null ? 'n/a' : x.toFi
 
 /**
  * Data quality (ADR 0045): every cached series of the chart's symbol (where it came from, its
- * span, bars, freshness and depth), read from the cache only; and on request an Alpaca series
- * against Yahoo's bars of the same days (the A1 scoreboard).
+ * span, bars, freshness and depth), read from the cache only; on request an Alpaca series
+ * against Yahoo's bars of the same days (the A1 scoreboard); and the spread by time of day.
  */
 export function DataQualityPanel() {
   const symbol = useChartStore((s) => s.symbol);
@@ -130,6 +131,7 @@ export function DataQualityPanel() {
           </p>
         )
       )}
+      <SpreadProfileSection symbol={symbol} />
     </div>
   );
 }

@@ -22,7 +22,7 @@ import numpy as np
 from app.data.cache.spread_cache import SpreadCache
 from app.data.providers.alpaca import SIP_DELAY_S
 from app.data.providers.base import ProviderError
-from app.data.quotes import SpreadSums, spread_bars
+from app.data.quotes import SpreadSample, SpreadSums, spread_bars
 from app.data.trading_calendar import nyse_hours
 from app.errors import DataUnavailableError, IntervalUnavailableError
 from app.models.bars import SECONDS_PER_DAY, FloatArray, IntArray, Interval
@@ -40,6 +40,8 @@ class SpreadSource(Protocol):
     def fetch_spread(self, symbol: SymbolInfo, start: int, end: int) -> SpreadSums: ...
 
     def day_factors(self, symbol: SymbolInfo, days: IntArray) -> FloatArray: ...
+
+    def spread_sample(self, symbol: SymbolInfo, at: int, span: int) -> SpreadSample: ...
 
 
 class SpreadService:

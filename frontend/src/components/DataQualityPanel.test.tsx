@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { useChartStore } from '../store/chartStore.ts';
@@ -83,5 +83,65 @@ describe('DataQualityPanel', () => {
     expect(await screen.findByText(/the provider keeps ~30 days/)).toBeInTheDocument();
     expect(screen.getByText(/needs an Alpaca series/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Compare with Yahoo' })).not.toBeInTheDocument();
+  });
+
+  it('shows the spread by time of day of the recent sessions and by year', async () => {
+    const cell = { n: 20, quoted_cents: 2.5, quoted_bps: 1.1, paid_cents: 1, paid_bps: 0.4 };
+    stubApi({
+      '/api/data-quality': { body: { symbol: 'AAPL', series: [SERIES('alpaca')] } },
+      '/api/spread/profile': {
+        body: {
+          symbol: 'AAPL',
+          span_s: 10,
+          recent_days: 20,
+          done: 40,
+          planned: 1449,
+          running: true,
+          queued: false,
+          error: null,
+          by_slot: [
+            { ...cell, slot: 300 },
+            { ...cell, slot: 23_100 },
+          ],
+          by_year: [{ ...cell, year: 2016, paid_cents: null, paid_bps: null }],
+        },
+      },
+    });
+    render(<DataQualityPanel />);
+    const byTime = await screen.findByRole('table', {
+      name: 'Spread by time of day, recent sessions',
+    });
+    expect(screen.getByText(/40 of 1449 samples of 10 s/)).toHaveTextContent(/sampling$/);
+    const rows = within(byTime).getAllByRole('row');
+    expect(rows.map((r) => r.textContent)).toEqual([
+      'New YorkQuoted cbpsPaid cbpsn',
+      '09:352.501.101.000.4020',
+      '15:552.501.101.000.4020',
+    ]);
+    const byYear = screen.getByRole('table', { name: 'Spread by year' });
+    expect(within(byYear).getAllByRole('row')[1]).toHaveTextContent('20162.501.10——20');
+  });
+
+  it('says how to sample the spread of a symbol not sampled yet', async () => {
+    stubApi({
+      '/api/data-quality': { body: { symbol: 'AAPL', series: [] } },
+      '/api/spread/profile': {
+        body: {
+          symbol: 'AAPL',
+          span_s: 10,
+          recent_days: 20,
+          done: 0,
+          planned: 1449,
+          running: false,
+          queued: false,
+          error: null,
+          by_slot: [],
+          by_year: [],
+        },
+      },
+    });
+    render(<DataQualityPanel />);
+    expect(await screen.findByText(/Turn on SPR on a chart to the second/)).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 });

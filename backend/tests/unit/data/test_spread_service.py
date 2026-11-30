@@ -10,7 +10,7 @@ import pytest
 from app.data.cache.spread_cache import SpreadCache
 from app.data.providers.alpaca import SIP_DELAY_S
 from app.data.providers.base import ProviderError
-from app.data.quotes import SpreadSums
+from app.data.quotes import SpreadSample, SpreadSums
 from app.data.spread_service import SpreadService
 from app.errors import DataUnavailableError, IntervalUnavailableError
 from app.models.bars import FloatArray, IntArray, Interval
@@ -45,6 +45,11 @@ class Source:
         second = np.arange(start, min(end, self.now - SIP_DELAY_S - 1) + 1, dtype=np.int64)
         ones = np.ones(len(second))
         return SpreadSums(second, 0.02 * ones, 0.0002 * ones, ones)
+
+    def spread_sample(self, symbol: SymbolInfo, at: int, span: int) -> SpreadSample:
+        """The same 2 c, and one trade that paid 1 c."""
+        sums = self.fetch_spread(symbol, at, at + span - 1)
+        return SpreadSample(sums, np.array([0.01]), np.array([0.0001]), len(sums.second))
 
     def day_factors(self, symbol: SymbolInfo, days: IntArray) -> FloatArray:
         if self.fail:

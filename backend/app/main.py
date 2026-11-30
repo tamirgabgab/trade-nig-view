@@ -61,6 +61,7 @@ from app.data.providers.fixtures import FixtureProvider
 from app.data.providers.synthetic import SyntheticProvider
 from app.data.providers.tiingo import TiingoProvider
 from app.data.providers.yahoo import YahooProvider
+from app.data.spread_profile import SpreadProfiles
 from app.data.spread_service import SpreadService
 from app.data.universe import Universe
 from app.errors import ChartLabError, register_error_handlers
@@ -108,6 +109,7 @@ def close_stores(app: FastAPI) -> None:
     """Close the connections to ``app.db`` an app opened (a throw-away app, before its data
     directory is deleted)."""
     app.state.leaderboard_jobs.stop_all()  # its thread writes to the stores
+    app.state.spread_profiles.stop()  # and this one to bars.db
     stores = (
         "drawings",
         "layouts",
@@ -173,9 +175,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         provider_limits=not settings.offline,
         synthetic=SyntheticProvider(synthetic_symbols.definition, macro_service.get, source_daily),
     )
-    app.state.spread_service = SpreadService(
-        providers, SpreadCache(settings.chartlab_data_dir / "bars.db")
-    )
+    spread_cache = SpreadCache(settings.chartlab_data_dir / "bars.db")
+    app.state.spread_service = spread_service = SpreadService(providers, spread_cache)
+    app.state.spread_profiles = SpreadProfiles(spread_service.source, spread_cache)
     app.state.drawings = DrawingsRepository(app_db)
     app.state.layouts = DocumentStore(app_db, "layouts", layouts.LayoutNotFoundError)
     app.state.watchlists = DocumentStore(app_db, "watchlists", watchlists.WatchlistNotFoundError)

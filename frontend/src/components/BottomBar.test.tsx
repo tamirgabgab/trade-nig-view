@@ -70,7 +70,7 @@ describe('BottomBar SPR', () => {
     await vi.waitFor(() => {
       expect(spr).toHaveAttribute(
         'title',
-        'Bid-ask spread pane: 1s to 30s bars of US stocks and ETFs',
+        'Bid-ask spread pane: 1s to 30s bars of US stocks and ETFs (by time of day: Data quality)',
       );
     });
     expect(spr).toBeDisabled();

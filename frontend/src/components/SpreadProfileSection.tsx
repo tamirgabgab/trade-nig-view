@@ -1,0 +1,85 @@
+import { type SpreadCell, useSpreadProfile } from '../api/spread.ts';
+import styles from './DataQualityPanel.module.css';
+
+const OPEN_MINUTES = 9 * 60 + 30;
+
+/** "09:35" for a slot of 300 s (New York). */
+function slotTime(slot: number): string {
+  const minutes = OPEN_MINUTES + Math.floor(slot / 60);
+  return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+}
+
+const fixed = (x: number | null) => (x === null ? '—' : x.toFixed(2));
+
+interface Row {
+  name: string;
+  cell: SpreadCell;
+}
+
+function ProfileTable({ label, first, rows }: { label: string; first: string; rows: Row[] }) {
+  return (
+    <table className={styles.table} aria-label={label}>
+      <thead>
+        <tr>
+          {[first, 'Quoted c', 'bps', 'Paid c', 'bps', 'n'].map((h, k) => (
+            <th key={k} scope="col">
+              {h}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map(({ name, cell }) => (
+          <tr key={name}>
+            <th scope="row">{name}</th>
+            <td>{fixed(cell.quotedCents)}</td>
+            <td>{fixed(cell.quotedBps)}</td>
+            <td>{fixed(cell.paidCents)}</td>
+            <td>{fixed(cell.paidBps)}</td>
+            <td>{cell.n}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+/**
+ * The spread by time of day (A2b, ADR 0054): samples of past sessions, filled in the background
+ * once the spread pane is turned on for the symbol. Shown for symbols with Alpaca's quotes only.
+ */
+export function SpreadProfileSection({ symbol }: { symbol: string }) {
+  const profile = useSpreadProfile(symbol);
+  const p = profile.data;
+  if (p === undefined) return null;
+  const state = p.running ? 'sampling' : p.queued ? 'queued' : null;
+  return (
+    <section aria-label="Spread by time of day">
+      <h3 className={styles.heading}>Spread by time of day</h3>
+      <p className={styles.note}>
+        {p.done} of {p.planned} samples of {p.spanS} s (the last {p.recentDays} sessions and one a
+        quarter since 2016){state === null ? '' : `, ${state}`}
+        {p.error !== null && `; stopped: ${p.error}`}
+        {p.done === 0 && state === null && '. Turn on SPR on a chart to the second to sample it.'}
+      </p>
+      {p.bySlot.length > 0 && (
+        <>
+          <ProfileTable
+            label="Spread by time of day, recent sessions"
+            first="New York"
+            rows={p.bySlot.map((row) => ({ name: slotTime(row.slot), cell: row }))}
+          />
+          <ProfileTable
+            label="Spread by year"
+            first="Year"
+            rows={p.byYear.map((row) => ({ name: String(row.year), cell: row }))}
+          />
+          <p className={styles.note}>
+            Medians: quoted is the time-weighted spread, paid is 2|price − mid| of the trades; cents
+            at each day&apos;s own prices (before later splits), bps of the mid.
+          </p>
+        </>
+      )}
+    </section>
+  );
+}
