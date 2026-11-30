@@ -31,6 +31,10 @@ function depth(s: SeriesQuality): string {
   return 'all the history there is';
 }
 
+/** A bar's time as the chart shows it: a daily bar (UTC midnight) by its date, no clock time. */
+const barTime = (s: SeriesQuality, t: number, zone: string) =>
+  formatBarTime(s.series === '1D' ? new Date(t * 1000).toISOString().slice(0, 10) : t, zone);
+
 const fixed = (x: number | null, digits: number) => (x === null ? 'n/a' : x.toFixed(digits));
 
 /**
@@ -66,7 +70,7 @@ export function DataQualityPanel() {
             <span className={styles.detail}>
               {s.first === null || s.last === null
                 ? 'no bars'
-                : `${String(s.bars)} bars, ${formatBarTime(s.first, zone)} to ${formatBarTime(s.last, zone)}`}
+                : `${String(s.bars)} bars, ${barTime(s, s.first, zone)} to ${barTime(s, s.last, zone)}`}
             </span>
             <span className={styles.detail}>
               {depth(s)}; refreshed {formatBarTime(s.fetchedAt, zone)}

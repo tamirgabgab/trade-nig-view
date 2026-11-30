@@ -59,6 +59,29 @@ describe('DataQualityPanel', () => {
     expect(compared).toBe(1);
   });
 
+  it('shows a daily series by its dates, with no clock time (V6-17)', async () => {
+    stubApi({
+      '/api/data-quality': {
+        body: {
+          symbol: 'AAPL',
+          series: [
+            {
+              ...SERIES('yahoo'),
+              series: '1D',
+              first: Date.UTC(2001, 11, 24) / 1000,
+              last: Date.UTC(2026, 10, 20) / 1000,
+              window_days: null,
+            },
+          ],
+        },
+      },
+    });
+    render(<DataQualityPanel />);
+    expect(
+      await screen.findByText('390 bars, Mon 24 Dec 2001 to Fri 20 Nov 2026'),
+    ).toBeInTheDocument();
+  });
+
   it('asks Yahoo again when the comparison is clicked after a failure', async () => {
     const user = userEvent.setup();
     let calls = 0;
