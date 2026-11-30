@@ -15,8 +15,9 @@ the first bar after the range closes it; with a gap before any step of one bar (
 session), :math:`\ell_k` is too long and the range closes a bar early. Publishing the range on its
 own last bar (version 2, ADR 0054) lets a close above it on the very next bar cross it. The
 session is the bar's trading session (``BarFrame.session``); on daily and longer bars there is none,
-and every value is ``NaN``. A bar longer than the range (a 1h bar, a 30-minute range) is the range
-on its own.
+and every value is ``NaN``. On extended-hours bars the range is the regular open's (09:30), and the
+pre-market bars are ``NaN`` (``regular_session``, ADR 0058). A bar longer than the range (a 1h bar,
+a 30-minute range) is the range on its own.
 """
 
 from __future__ import annotations
@@ -68,6 +69,7 @@ SPEC = IndicatorSpec(
     ),
     warmup=lambda _p: 0,
     compute=compute,
+    regular_session=True,
     learn_slug="opening-range",
     description="The high and low of each session's first minutes, from the bar that closes "
     "them (intraday bars only).",

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import date
 from typing import Annotated
 
@@ -12,7 +13,8 @@ from pydantic import BaseModel, Field
 from app.analysis.response import OutputResponse, filter_response
 from app.analysis.transforms import Transform
 from app.api.deps import get_bar_service
-from app.data.bar_service import BarService
+from app.data.bar_service import PRE_MARKET_S, BarService
+from app.indicators import core
 from app.indicators.catalog import CATALOG, get_spec
 from app.indicators.registry import (
     Category,
@@ -23,7 +25,7 @@ from app.indicators.registry import (
     bind_symbol,
     resolve_params,
 )
-from app.models.bars import FloatArray, Interval, ts_to_iso_dates
+from app.models.bars import BarFrame, FloatArray, Interval, ts_to_iso_dates
 
 router = APIRouter(tags=["indicators"])
 
@@ -191,6 +193,24 @@ def _values(y: FloatArray) -> list[float | None]:
     return [float(v) if np.isfinite(v) else None for v in y.tolist()]
 
 
+def run_on_regular_hours(
+    spec: IndicatorSpec,
+    frame: BarFrame,
+    params: Mapping[str, object],
+    hours: list[tuple[int, int]],
+) -> dict[str, FloatArray]:
+    """``spec`` on the bars after each regular open (``hours``: (open, close) per session) and
+    NaN on the pre-market ones, the 5.5 hours before an open."""
+    opens = np.array([o for o, _ in hours], dtype=np.int64)
+    i = np.searchsorted(opens, frame.time, side="right")  # the next open
+    ahead = opens[np.minimum(i, len(opens) - 1)] - frame.time
+    keep = (i == len(opens)) | (ahead > PRE_MARKET_S)
+    out = {name: core.nan_like(frame.close) for name in (o.name for o in spec.outputs)}
+    for name, values in spec.run(frame.take(keep), params).items():
+        out[name][keep] = values
+    return out
+
+
 @router.post("/indicators/compute", response_model=ComputeResponse)
 def compute_indicator(
     request: ComputeRequest,
@@ -220,7 +240,11 @@ def compute_indicator(
     lookback = spec.total_lookback(params)
     lo = max(first - lookback, 0)
     # The response keeps the parameters as asked ("auto"); the computation takes the symbol's.
-    outputs = spec.run(frame.take(slice(lo, None)), bind_symbol(spec, params, result.symbol))
+    part, bound = frame.take(slice(lo, None)), bind_symbol(spec, params, result.symbol)
+    if spec.regular_session and result.regular_hours:  # extended hours
+        outputs = run_on_regular_hours(spec, part, bound, result.regular_hours)
+    else:
+        outputs = spec.run(part, bound)
     shown = frame.take(slice(first, None))
     times: list[str] | list[int] = (
         [int(t) for t in shown.time]

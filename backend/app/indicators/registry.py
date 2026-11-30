@@ -119,6 +119,9 @@ class IndicatorSpec:
     display_shift: CountFn = no_shift
     #: Values only on intraday bars (session-anchored, e.g. VWAP); all NaN on daily and longer.
     intraday_only: bool = False
+    #: Anchored to the regular open: on extended-hours bars it runs without the pre-market ones,
+    #: which get NaN (``app.api.indicators.run_on_regular_hours``).
+    regular_session: bool = False
     #: Parameters taken from the chart's symbol (the calendar's exchange); see ``bind_symbol``.
     for_symbol: Callable[[dict[str, ParamValue], SymbolInfo], dict[str, ParamValue]] | None = None
 

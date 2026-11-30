@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 
 import numpy as np
 
+from app.api.indicators import run_on_regular_hours
 from app.indicators.catalog import CATALOG
 from app.models.bars import BarFrame
 from tests.unit.indicators.test_composites import arr
@@ -65,3 +66,20 @@ def test_daily_bars_have_no_session_and_no_range() -> None:
     out = OR.run(bars, {"minutes": 30})
     assert np.isnan(out["high"]).all()
     assert np.isnan(out["low"]).all()
+
+
+def test_on_extended_hours_the_range_starts_at_the_regular_open() -> None:
+    """04:00 to 20:00 New York on minute bars: the range is the 09:30 open's, not 04:00's, and
+    the pre-market bars have none yet (ADR 0058)."""
+    day = 20_000 * 86_400  # a day number at 00:00 UTC; New York in winter is UTC-5
+    t = day + 9 * 3600 + 60 * np.arange(16 * 60)  # 04:00 to 19:59 New York
+    close = np.where(t < day + 14 * 3600 + 1800, 50.0, 100 + np.arange(len(t)) % 7)
+    bars = BarFrame.from_columns(
+        time=t, open=close, high=close + 1, low=close - 1, close=close, volume=np.ones(len(t))
+    ).with_session(np.full(len(t), 20_000))
+    hours = [(day + 14 * 3600 + 1800, day + 21 * 3600)]  # 09:30 to 16:00
+    out = run_on_regular_hours(OR, bars, {"minutes": 30}, hours)
+    open_at = 330  # the 09:30 bar
+    assert np.isnan(out["high"][:open_at]).all()
+    assert out["high"][-1] == (100 + np.arange(open_at, open_at + 30) % 7).max() + 1
+    assert out["low"][-1] == 99

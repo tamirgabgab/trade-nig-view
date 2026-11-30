@@ -64,6 +64,7 @@ def test_signal_returns_after_a_gap_in_the_line() -> None:
         time=np.arange(200) * 86_400, open=close, high=close, low=close, close=close, volume=volume
     )
     out = MACD.run(bars, {"osc_ma_type": "vwma"})
-    assert np.isnan(out["macd"][119]) and np.isfinite(out["macd"][150:]).all()
+    assert np.isnan(out["macd"][119])
+    assert np.isfinite(out["macd"][150:]).all()
     assert np.isfinite(out["signal"][150:]).all()
     assert np.isfinite(out["hist"][150:]).all()
