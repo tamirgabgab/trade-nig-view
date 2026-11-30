@@ -121,7 +121,7 @@ has a test that failed before it:
 | V4-R8 | nit | `app/main.py` | V4-1's Origin check compared the host only: a page of another server on localhost (a notebook) passed. | The host and a port of `CHARTLAB_CORS_ORIGINS` (the frontend's), or this backend's own page (`/api/docs`). | fixed in `ff6f97f`; `test_a_change_from_another_sites_page_is_refused` (`localhost:8888`) |
 | V4-R9 | nit | `backend/tests/conftest.py` | The test settings read `CHARTLAB_ALLOWED_HOSTS` as JSON: the comma-separated form `.env` uses failed every test. | `NoDecode`, as `Settings`. | fixed in `6be857d`; `test_the_test_settings_read_the_hosts_as_env_writes_them` |
 
-**Open (the user's):** V4-R3's bound stops the runaway, but a negative memory biases the mean below it too. The mean's
+**Decided (the user, 2026-11-30): `MIN_LIFT` stays 0.5.** The aim is to keep strange numbers out, not to tune the model. V4-R3's bound stops the runaway, but a negative memory biases the mean below it too. The mean's
 correction is second order. Measured on 400 years at 8 %, a year's mean growth was 1.085 at lift 0.92, 1.108 at 0.81
 and 1.18 at 0.67. A tighter bound or an exact correction changes which shapes are accepted, or the numbers.
 

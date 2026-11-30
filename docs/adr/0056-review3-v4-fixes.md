@@ -58,8 +58,8 @@ The user decided (2026-11-29):
     - **Just above 0:** the daily mean ran off. With phi -0.9 and sigma 33.98 %, closes reached about 1e281, then
       infinities.
     - **Why 0.5:** the correction is second order. Measured on 400 years at 8 %, a year's mean growth was 1.39 at
-      $\ell$ = 0.48 and 7.4 at 0.09. It is already 1.108 at 0.81. A tighter bound is the user's decision
-      (`docs/REVIEW3.md`).
+      $\ell$ = 0.48 and 7.4 at 0.09. It is already 1.108 at 0.81. The user kept 0.5 (2026-11-30): the aim is to keep strange
+      numbers out, not to tune the model.
   - **Definitions already saved:** a definition a newer rule refuses is skipped when the app starts. It is logged and
     kept in `app.db`, not served, until a new definition under its name replaces it.
 - **2 GB of memory at most (V4-2, V4-7).** `MEMORY = 2e9` in `app/api/deps.py`. Each estimate below comes from
