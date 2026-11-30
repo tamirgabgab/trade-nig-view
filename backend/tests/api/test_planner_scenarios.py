@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+import httpx2
 import pytest
 from fastapi.testclient import TestClient
 
@@ -69,14 +70,27 @@ def test_what_is_not_a_scenario_is_refused(client: TestClient) -> None:
     assert client.get(URL).json() == {"scenarios": []}
 
 
-@pytest.mark.parametrize("depth", [255, 5_000])
-def test_a_state_nested_too_deep_to_read_back_is_refused(client: TestClient, depth: int) -> None:
-    # 255 levels were saved, then neither the answer nor a GET could serialize them: a 500 (V4).
+def put_nested(client: TestClient, depth: int) -> httpx2.Response:
     state = "{}"
     for _ in range(depth):
         state = '{"x": ' + state + "}"
     body = '{"revision": 0, "state": ' + state + "}"
-    r = client.put(f"{URL}/Deep", content=body, headers={"content-type": "application/json"})
+    return client.put(f"{URL}/Deep", content=body, headers={"content-type": "application/json"})
+
+
+# 1,000 levels parse on every platform: CPython 3.13's C recursion limit is about 3,000 on
+# Windows, 10,000 on Linux (V7-1: 5,000 was a 400 on Windows).
+@pytest.mark.parametrize("depth", [255, 1_000])
+def test_a_state_nested_too_deep_to_read_back_is_refused(client: TestClient, depth: int) -> None:
+    # 255 levels were saved, then neither the answer nor a GET could serialize them: a 500 (V4).
+    r = put_nested(client, depth)
     assert r.status_code == 422
     assert "levels deep" in r.text
+    assert client.get(URL).json() == {"scenarios": []}
+
+
+def test_a_body_too_deep_for_the_json_parser_is_a_400(client: TestClient) -> None:
+    # Past the parser's own limit on every platform: a bad request, not a 500.
+    r = put_nested(client, 100_000)
+    assert r.status_code == 400
     assert client.get(URL).json() == {"scenarios": []}

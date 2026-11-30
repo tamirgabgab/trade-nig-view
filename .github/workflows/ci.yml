@@ -94,6 +94,9 @@ jobs:
             if (Test-Path "$t\user") { Remove-Item -Recurse -Force "$t\user" }
             git clone -q -b claude/old "$t\remote.git" "$t\user" 2>$null
             New-Item -ItemType Directory "$t\user\backend\.venv", "$t\user\frontend\node_modules" | Out-Null
+            # Installed (_common.ps1's stamp; this repo has no lock files, so each hash is '-').
+            Set-Content "$t\user\backend\.venv\.chartlab-lock" '- - -'
+            Set-Content "$t\user\frontend\node_modules\.chartlab-lock" '- -'
             Push-Location "$t\user"; & $Setup; Pop-Location
             & powershell -NoProfile -ExecutionPolicy Bypass -File "$t\user\scripts\update.ps1"
             if ($LASTEXITCODE -ne 0) { throw "${Name}: update.ps1 exit $LASTEXITCODE" }
@@ -107,12 +110,69 @@ jobs:
           Test-Case 'local changes stay' { Set-Content app.txt 'dirty' } 'claude/old' 'dirty'
           Test-Case 'unpushed commit stays' { Set-Content b.txt 'x'; git add b.txt; git commit -qm local } 'claude/old' 'v2'
 
+      # An install that failed (or was interrupted) is tried again on the next start, until it
+      # succeeds: uv and npm are stand-ins that log their calls, uv failing while 'fail' exists.
+      - name: Update script retries a failed install (Windows PowerShell)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $t = Join-Path $env:RUNNER_TEMP 'retry'
+          New-Item -ItemType Directory "$t\repo\scripts", "$t\repo\backend\.venv", "$t\repo\frontend\node_modules", "$t\bin" | Out-Null
+          Copy-Item scripts\update.ps1, scripts\_common.ps1 "$t\repo\scripts\"
+          Set-Content "$t\repo\backend\uv.lock" 'lock'
+          Set-Content "$t\bin\uv.cmd" "@echo uv %*>>`"$t\calls`"`r`n@if exist `"$t\fail`" exit /b 1"
+          Set-Content "$t\bin\npm.cmd" "@echo npm %*>>`"$t\calls`""
+          $env:PATH = "$t\bin;$env:PATH"
+          function Update { & powershell -NoProfile -ExecutionPolicy Bypass -File "$t\repo\scripts\update.ps1" | Out-Host; return $LASTEXITCODE }
+          Set-Content "$t\fail" 'x'
+          if ((Update) -ne 1) { throw 'a failed uv sync must exit 1' }
+          Remove-Item "$t\fail"
+          if ((Update) -ne 0) { throw 'the install tried again must succeed' }
+          if ((Update) -ne 0) { throw 'an installed checkout must exit 0' }
+          $syncs = @(Get-Content "$t\calls" | Where-Object { $_ -match '^uv sync' }).Count
+          if ($syncs -ne 2) { throw "uv sync ran $syncs time(s), expected 2: the failed one, then once more" }
+
+      # The scheduled collector shows no window: its log must keep stderr, in one encoding.
+      # An unknown PYTHONWARNINGS action makes Python write a line to stderr.
+      - name: Collector log keeps errors in UTF-8 (Windows PowerShell)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $env:PYTHONWARNINGS = 'bogus'
+          .\scripts\collect-intraday.ps1 -Backfill not-a-date
+          if ($LASTEXITCODE -ne 2) { throw "expected the usage error's exit 2, got $LASTEXITCODE" }
+          $bytes = [IO.File]::ReadAllBytes('data\collect-intraday.log')
+          if ($bytes -contains 0) { throw 'the log is not UTF-8 (a NUL byte: UTF-16)' }
+          $text = [Text.Encoding]::UTF8.GetString($bytes)
+          foreach ($want in '=== ', 'Usage: collect', 'Invalid -W option') {
+            if (-not $text.Contains($want)) { throw "the log lacks '$want'" }
+          }
+
       - name: Setup + all gates (bash)
         if: runner.os != 'Windows'
         run: |
           ./scripts/setup.sh
           ./scripts/test.sh
           ./scripts/update.sh
+
+      # update.sh's twin of the Windows step above.
+      - name: Update script retries a failed install (bash)
+        if: runner.os != 'Windows'
+        run: |
+          t="$RUNNER_TEMP/retry"
+          mkdir -p "$t/repo/scripts" "$t/repo/backend/.venv" "$t/repo/frontend/node_modules" "$t/bin"
+          cp scripts/update.sh scripts/_common.sh "$t/repo/scripts/"
+          echo lock >"$t/repo/backend/uv.lock"
+          printf '#!/bin/sh\necho "uv $*" >>"%s/calls"; [ ! -f "%s/fail" ]\n' "$t" "$t" >"$t/bin/uv"
+          printf '#!/bin/sh\necho "npm $*" >>"%s/calls"\n' "$t" >"$t/bin/npm"
+          chmod +x "$t/bin/uv" "$t/bin/npm"
+          export PATH="$t/bin:$PATH"
+          touch "$t/fail"
+          if bash "$t/repo/scripts/update.sh"; then echo "a failed uv sync must exit 1"; exit 1; fi
+          rm "$t/fail"
+          bash "$t/repo/scripts/update.sh"
+          bash "$t/repo/scripts/update.sh"
+          test "$(grep -c '^uv sync' "$t/calls")" = 2 || { cat "$t/calls"; echo "expected 2 uv syncs"; exit 1; }
 
       - name: Frontend production build
         working-directory: frontend

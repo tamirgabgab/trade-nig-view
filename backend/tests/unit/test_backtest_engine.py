@@ -361,3 +361,31 @@ def test_the_time_stop_of_an_entry_at_the_close_counts_whole_bars() -> None:
     (t,) = r.trades
     # Held through bars 2 and 3 (bar 1 only at its close): out at bar 4's open.
     assert (t.entry_index, t.exit_index, t.reason) == (1, 4, "time")
+
+
+# ---------------------------------------------------------------- boundaries (V7-3)
+
+
+def test_a_sale_slipped_past_zero_fills_at_zero() -> None:
+    # A range slippage wider than the price takes at most the sale's whole price.
+    assert Settings(slippage_range=1.0).slipped(1.0, -1, 5.0) == 0.0
+    assert Settings(slippage_range=1.0).slipped(1.0, 1, 5.0) == 6.0
+
+
+def test_an_open_exactly_at_the_stop_is_a_gap_filled_at_the_open() -> None:
+    # A fill at the open pays the open's half spread (0), not the wider end of a fill inside the
+    # bar (1 %): 95, not 94.05.
+    m = market([flat(100), flat(100), (95, 96, 90, 91), flat(91)])
+    m = replace(m, half_spread=(np.zeros(4), np.full(4, 0.01)))
+    exits = Exits(stop=Level(kind="percent", value=5))
+    r = run(m, signals(4, long_entry=[0]), exits, 10, Settings(cost=0))
+    (t,) = r.trades
+    assert (t.exit_index, t.exit_price, t.reason) == (2, 95, "stop")
+
+
+def test_equity_of_exactly_zero_is_ruin() -> None:
+    # Short 10,000 units at 10 with 100,000: at 20 the equity is exactly 0. Nothing trades after.
+    m = market([flat(10), flat(10), flat(20), flat(20), flat(10), flat(10)])
+    r = run(m, signals(6, short_entry=[0], long_entry=[3]), Exits(), 10, Settings(cost=0))
+    assert [(t.reason, t.exit_price) for t in r.trades] == [("ruin", 20)]
+    assert r.equity[2:].tolist() == [0.0] * 4

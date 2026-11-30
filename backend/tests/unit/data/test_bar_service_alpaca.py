@@ -657,9 +657,15 @@ def test_the_quality_tab_calls_1s_bars_stale_after_a_minute(make: Factory) -> No
     # 1s bars refresh every minute (like 1m), so the data-quality tab flags them after one.
     service, clock = make(FakeSeconds(last(TODAY, 100)))
     service.history(AAA, Interval.SEC1)
-    clock.now += 120
-    [status] = [s for s in service.series_status(AAA) if s.key == "1s"]
-    assert status.stale
+
+    def stale() -> bool:
+        [status] = [s for s in service.series_status(AAA) if s.key == "1s"]
+        return status.stale
+
+    clock.now += 30
+    assert not stale()  # fresh within the minute (V7-5)
+    clock.now += 90
+    assert stale()
 
 
 def test_every_interval_maps_to_a_base_it_is_built_from() -> None:

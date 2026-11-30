@@ -18,8 +18,10 @@ if (-not (Test-Path $envFile)) {
 
 $ok = Invoke-Step 'Backend: uv sync' $BackendDir { uv sync }
 if (-not $ok) { throw 'uv sync failed' }
+Save-Installed $BackendDir '.venv' $BackendLocks
 
 $ok = Invoke-Step 'Frontend: npm ci' $FrontendDir { npm ci }
 if (-not $ok) { throw 'npm ci failed' }
+Save-Installed $FrontendDir 'node_modules' $FrontendLocks
 
 Write-Host "`nSetup complete. Next: .\scripts\dev.ps1" -ForegroundColor Green

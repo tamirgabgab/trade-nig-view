@@ -11,7 +11,8 @@ $steps = @(
     @{ Name = 'backend: ruff check'; Dir = $BackendDir; Cmd = { uv run python -m ruff check . } },
     @{ Name = 'backend: ruff format --check'; Dir = $BackendDir; Cmd = { uv run python -m ruff format --check . } },
     @{ Name = 'backend: pyright'; Dir = $BackendDir; Cmd = { uv run python -m pyright } },
-    @{ Name = 'backend: pytest'; Dir = $BackendDir; Cmd = { uv run python -m pytest --cov --cov-report=term-missing:skip-covered } },
+    # No coverage here: it costs a third of pytest's time; test.sh (the Ubuntu CI job) reports it.
+    @{ Name = 'backend: pytest'; Dir = $BackendDir; Cmd = { uv run python -m pytest } },
     @{ Name = 'frontend: eslint'; Dir = $FrontendDir; Cmd = { npm run --silent lint } },
     @{ Name = 'frontend: prettier'; Dir = $FrontendDir; Cmd = { npm run --silent format:check } },
     @{ Name = 'frontend: api types'; Dir = $FrontendDir; Cmd = { npm run --silent check:api } },
