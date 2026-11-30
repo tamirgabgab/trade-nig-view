@@ -90,6 +90,7 @@ def frame_from_history(history: pd.DataFrame) -> BarFrame:
     """Convert a ``Ticker.history`` DataFrame (tz-aware daily index) to a :class:`BarFrame`."""
     if history.empty:
         return BarFrame.empty()
+    history = _priced(history)
     index = pd.DatetimeIndex(history.index)
     # The index is midnight in the exchange time zone; the session date is its local date.
     local_dates = index.tz_localize(None) if index.tz is not None else index
@@ -135,6 +136,12 @@ def _yfinance_extended(
     return _yfinance_history(ticker, start, end_exclusive, interval, prepost=True)
 
 
+def _priced(history: pd.DataFrame) -> pd.DataFrame:
+    """``history`` without the rows Yahoo has not priced: a Tel Aviv day's close is NaN until it
+    settles (E0), and a NaN bar would turn every indicator after it into NaN."""
+    return history.dropna(subset=["Open", "High", "Low", "Close"])
+
+
 def frame_from_intraday_history(history: pd.DataFrame) -> BarFrame:
     """An intraday ``Ticker.history`` DataFrame (tz-aware bar starts) as a :class:`BarFrame`.
 
@@ -142,6 +149,7 @@ def frame_from_intraday_history(history: pd.DataFrame) -> BarFrame:
     """
     if history.empty:
         return BarFrame.empty()
+    history = _priced(history)
     index = pd.DatetimeIndex(history.index)
     if index.tz is None:
         raise ProviderError("Intraday history without a time zone: cannot place bars in UTC")

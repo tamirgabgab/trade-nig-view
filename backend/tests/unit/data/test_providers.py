@@ -63,6 +63,17 @@ def yahoo_history_frame() -> pd.DataFrame:
     )
 
 
+def test_a_day_yahoo_has_not_priced_yet_is_left_out() -> None:
+    # Yahoo's Tel Aviv rows of today carry open, high, low and volume but a NaN close (E0).
+    history = yahoo_history_frame()
+    history.loc[history.index[-1], "Close"] = float("nan")
+    frame = frame_from_history(history)
+    assert ts_to_iso_dates(frame.time) == ["2026-11-19"]
+    hourly = yahoo_hourly_frame()
+    hourly.loc[hourly.index[0], "Open"] = float("nan")
+    assert len(frame_from_intraday_history(hourly)) == len(hourly) - 1
+
+
 def test_yahoo_frame_uses_exchange_session_date() -> None:
     frame = frame_from_history(yahoo_history_frame())
     assert ts_to_iso_dates(frame.time) == ["2026-11-19", "2026-11-20"]

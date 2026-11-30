@@ -586,7 +586,7 @@ approval of an amendment to CLAUDE.md §10 ("no broker APIs or credentials") bef
 Asked for by the user on 2026-11-30, after Phase A: the 11 sector ETFs, about five leading stocks in each and the
 leading Tel Aviv shares, with the data and the research views to compare them. The plan, the user's answers and the
 proposed symbols are in [SECTORS_PLAN.md](SECTORS_PLAN.md).
-- [x] E0 — the sector universe: `sector`, `industry` and a one-line description on each symbol (98 in all, the TA-35
+- [x] E0 — the sector universe: `sector`, `industry` and a one-line description on each symbol (97 in all, the TA-35
   shares in shekels), a "Sectors" watchlist, a check script (ADR 0064)
 - [ ] E1 — data at scale: a resumable backfill queue (daily for all, 1h and 5m from 2016, 1m for marked symbols)
 - [ ] E2 — sector research I: returns by sector and period, relative strength against SPY

@@ -19,7 +19,7 @@ def test_real_universe_loads_with_expected_sections() -> None:
     assert groups[6:] == [*get_args(Sector), "Tel Aviv 35"]  # E0: one group a sector
     assert universe.resolve("SPX") == universe.resolve("^gspc")
     # Phase H: total-return benchmarks, Israel, and the shekel.
-    assert [i.display for i in universe.search(group="Benchmarks")] == ["SPXTR", "XNDX", "TA125"]
+    assert [i.display for i in universe.search(group="Benchmarks")] == ["SPXTR", "TA125"]
     ta125, usd_ils = universe.resolve("TA125"), universe.resolve("USDILS")
     assert ta125 is not None
     assert (ta125.timezone, ta125.friday_hours) == ("Asia/Jerusalem", "10:00-14:00")

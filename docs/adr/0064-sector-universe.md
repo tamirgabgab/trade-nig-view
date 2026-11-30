@@ -11,7 +11,7 @@ line in English; Tel Aviv prices in shekels; a "Sectors" watchlist created by it
 - **Three fields on `SymbolInfo`**, all optional: `sector` (one of the 11 GICS sectors, a `Literal`), `industry`
   (free text) and `about` (one line). A stock has a sector and an industry; an ETF, an index, a future or a currency
   has only `about`. They come from `config/universe.toml`; nothing is fetched (fundamentals stay out, the plan).
-- **69 new symbols** (98 in all): the sector ETFs XLK…XLRE, five leading stocks per sector (the plan's table; the
+- **69 new symbols** (97 in all, after the check dropped `^XNDX`): the sector ETFs XLK…XLRE, five leading stocks per sector (the plan's table; the
   ones already there got their sector), the TA-35 index `TA35.TA` and twelve TA-35 shares. A sector's group is its
   name; the Tel Aviv symbols are the group "Tel Aviv 35" (exchange TASE, `Asia/Jerusalem`;
   daily bars are the point, intraday only Yahoo's short window, as for TA125).
@@ -34,6 +34,10 @@ line in English; Tel Aviv prices in shekels; a "Sectors" watchlist created by it
   second, once); E1's backfill queue is the cure.
 - **A check on the user's machine**, `scripts/check_universe.py`: every symbol's first and last daily bar on Yahoo,
   the last close, and whether Alpaca serves its 1h bars; a symbol that fails is dropped before the round closes.
+  The user's run (2026-11-30): every new symbol is there and Alpaca serves every US stock and ETF. Two findings:
+  `^XNDX` (in the universe since H0) has one daily bar on Yahoo, so it is dropped and the script now fails a
+  series shorter than a year; and Yahoo's Tel Aviv row of today has a NaN close until it settles, so the Yahoo
+  provider leaves out a row without an open, high, low or close (a NaN bar turns every indicator after it NaN).
 
 ## Consequences
 - The daily collector (`collect-intraday`) refreshes every saved watchlist's symbols, now Sectors' too: about 80

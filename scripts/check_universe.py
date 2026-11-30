@@ -4,11 +4,11 @@ Run on the user's machine from ``backend/`` (network; never in the tests)::
 
     uv run python ../scripts/check_universe.py
 
-For each symbol: Yahoo's first and last daily bar, the last close (Tel Aviv shares in shekels, as
-ChartLab reads them), and, for a US stock or ETF with Alpaca keys in ``.env``, whether Alpaca
-serves its 1h bars of the last week. Market data only; the keys are never printed. A symbol that
-fails is dropped from ``config/universe.toml`` before E0 closes. The report is also saved to
-``data/universe-check.txt``.
+For each symbol: Yahoo's first and last daily bar (fewer than a year of bars fails), the last
+close (Tel Aviv shares in shekels, as ChartLab reads them), and, for a US stock or ETF with Alpaca
+keys in ``.env``, whether Alpaca serves its 1h bars of the last week. Market data only; the keys
+are never printed. A symbol that fails is dropped from ``config/universe.toml`` before E0 closes.
+The report is also saved to ``data/universe-check.txt``.
 """
 
 from __future__ import annotations
@@ -26,6 +26,7 @@ from app.models.bars import Interval, ts_to_iso_dates
 OUT = REPO_ROOT / "data" / "universe-check.txt"
 FIRST = date(1970, 1, 1)
 STALE_DAYS = 6
+MIN_BARS = 250  # a year of sessions: less is a series Yahoo does not really keep
 
 
 def main() -> int:
@@ -63,6 +64,9 @@ def main() -> int:
         if date.fromisoformat(last) < today - timedelta(days=STALE_DAYS):
             failures += 1
             notes.append("FAIL last bar is old")
+        if len(frame) < MIN_BARS:
+            failures += 1
+            notes.append(f"FAIL only {len(frame)} daily bars")
         if in_agorot(info):
             notes.append("ILS (read from agorot)")
         served = "-"

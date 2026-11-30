@@ -71,16 +71,6 @@ exchange = "SNP"
 has_volume = false
 
 [[symbols]]
-symbol = "^XNDX"
-display = "XNDX"
-name = "Nasdaq-100 Total Return"
-about = "The Nasdaq-100 with its dividends reinvested (total return)"
-type = "index"
-group = "Benchmarks"
-exchange = "NASDAQ"
-has_volume = false
-
-[[symbols]]
 symbol = "^TA125.TA"
 display = "TA125"
 name = "Tel Aviv 125"
