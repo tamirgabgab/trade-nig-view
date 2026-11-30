@@ -452,7 +452,9 @@ A shared `check_no_lookahead(spec, bars, k)` helper (`tests/golden/harness.py`) 
 - **Macro series** (ADR 0018): `MacroService` keeps Bank of Israel series in `bars.db` (`macro`, `macro_fetch`), serves
   them for 6 h, then downloads the whole series again; the same rate limit, backoff, circuit breaker and
   stale-while-error rules as the bars; `OFFLINE=1` reads `backend/fixtures/macro/` (`scripts/make_macro_fixtures.py`).
-- **Symbol universe**: `backend/config/universe.toml` (order = watchlist order; `group` = section).
+- **Symbol universe**: `backend/config/universe.toml` (order = watchlist order; `group` = section of the unsaved
+  Default, except the sector and Tel Aviv groups, which make the Sectors watchlist saved once at start-up and
+  remembered in `app.db`'s `seeds` table, ADR 0064; each symbol may carry `sector`, `industry` and `about`).
 
 ## 9. Error handling
 
