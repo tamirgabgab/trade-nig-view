@@ -5460,7 +5460,7 @@ export interface components {
             name: string;
             /**
              * Day
-             * @description Its newest session: what the day's numbers are of
+             * @description Its stocks' newest session
              */
             day: string | null;
             /**
@@ -5475,15 +5475,6 @@ export interface components {
             above50: number | null;
             /** Above200 */
             above200: number | null;
-            /**
-             * Advancing
-             * @description Stocks up on the day (of those with a bar that day)
-             */
-            advancing: number;
-            /** Declining */
-            declining: number;
-            /** Unchanged */
-            unchanged: number;
         };
         /** MarketGroup */
         MarketGroup: {
@@ -9002,11 +8993,6 @@ export interface components {
              * @description The last bar's volume over the mean of the 20 bars before it; a bar still forming counts its volume so far
              */
             volume_ratio: number | null;
-            /**
-             * Current
-             * @description Its last bar is its market's newest session
-             */
-            current: boolean;
         };
         /** StrategyCatalog */
         StrategyCatalog: {

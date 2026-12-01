@@ -13434,7 +13434,7 @@
               }
             ],
             "title": "Day",
-            "description": "Its newest session: what the day's numbers are of"
+            "description": "Its stocks' newest session"
           },
           "members": {
             "type": "integer",
@@ -13463,19 +13463,6 @@
               }
             ],
             "title": "Above200"
-          },
-          "advancing": {
-            "type": "integer",
-            "title": "Advancing",
-            "description": "Stocks up on the day (of those with a bar that day)"
-          },
-          "declining": {
-            "type": "integer",
-            "title": "Declining"
-          },
-          "unchanged": {
-            "type": "integer",
-            "title": "Unchanged"
           }
         },
         "type": "object",
@@ -13484,10 +13471,7 @@
           "day",
           "members",
           "above50",
-          "above200",
-          "advancing",
-          "declining",
-          "unchanged"
+          "above200"
         ],
         "title": "MarketBreadth"
       },
@@ -21660,11 +21644,6 @@
             ],
             "title": "Volume Ratio",
             "description": "The last bar's volume over the mean of the 20 bars before it; a bar still forming counts its volume so far"
-          },
-          "current": {
-            "type": "boolean",
-            "title": "Current",
-            "description": "Its last bar is its market's newest session"
           }
         },
         "type": "object",
@@ -21678,8 +21657,7 @@
           "change",
           "returns",
           "sector",
-          "volume_ratio",
-          "current"
+          "volume_ratio"
         ],
         "title": "StockRow"
       },

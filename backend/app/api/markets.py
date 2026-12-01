@@ -11,8 +11,9 @@ headlines of the US stocks' last session (by the News indicator's rule, E9).
 (``MacroService``), and one slow answer must not hold the rest of the page.
 
 A market is the currency of a group's benchmark: the sectors' ETFs trade in dollars (US), the
-Tel Aviv index in shekels. Each market is ranked on its own: their sessions keep other hours, so
-a part day of one is never set against a full day of the other.
+Tel Aviv index in shekels. The page ranks each market's day on its own, with the live prices of
+the US stocks: their sessions keep other hours, so a part day of one is never set against a full
+day of the other.
 """
 
 from __future__ import annotations
@@ -92,7 +93,6 @@ class StockRow(Returns):
         description=f"The last bar's volume over the mean of the {VOLUME_WINDOW} bars before "
         "it; a bar still forming counts its volume so far"
     )
-    current: bool = Field(description="Its last bar is its market's newest session")
 
 
 class MarketGroup(BaseModel):
@@ -104,13 +104,10 @@ class MarketGroup(BaseModel):
 
 class MarketBreadth(BaseModel):
     name: str
-    day: date | None = Field(description="Its newest session: what the day's numbers are of")
+    day: date | None = Field(description="Its stocks' newest session")
     members: int = Field(description="Its stocks with bars")
     above50: float | None = Field(description="Percent above their 50-day average (/breadth)")
     above200: float | None
-    advancing: int = Field(description="Stocks up on the day (of those with a bar that day)")
-    declining: int
-    unchanged: int
 
 
 class NewsRow(BaseModel):
@@ -226,7 +223,6 @@ def get_overview(
                 **_returns(info, frame, basis).model_dump(),
                 sector=group.name,
                 volume_ratio=None if frame is None else volume_ratio(frame.volume),
-                current=False,
             )
             rows.append(row)
             if frame is not None:
@@ -244,9 +240,6 @@ def get_overview(
     us_day: date | None = None
     for name, held in frames.items():
         day = max(r.time for r, _, _ in held if r.time is not None)
-        for row, _, _ in held:
-            row.current = row.time == day
-        today = [r.change for r, _, _ in held if r.current and r.change is not None]
         wide = breadth_of([f for _, f, _ in held], 1, [], [])
         markets.append(
             MarketBreadth(
@@ -255,9 +248,6 @@ def get_overview(
                 members=wide.members,
                 above50=wide.above50[-1] if wide.above50 else None,
                 above200=wide.above200[-1] if wide.above200 else None,
-                advancing=sum(c > 0 for c in today),
-                declining=sum(c < 0 for c in today),
-                unchanged=sum(c == 0 for c in today),
             )
         )
         if name == MARKET_NAMES["USD"]:
@@ -283,7 +273,7 @@ def _news(
     length, factor, least = int(params["length"]), float(params["factor"]), int(params["min_count"])
     rows: list[NewsRow] = []
     for row, frame, info in held:
-        if not row.current:
+        if row.time != day:  # behind the session: its last bar's headlines are of another day
             continue
         n = news.attach(info, Interval.D1, frame).news  # cached headlines, offline too
         if n is None or not math.isfinite(n[-1]):  # not downloaded that far: unknown, not 0

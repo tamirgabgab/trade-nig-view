@@ -83,7 +83,7 @@ def test_a_stock_has_its_day_and_its_volume_against_the_sessions_before(overview
     volumes = np.array([float(r["volume"]) for r in data])
     assert msft["change"] == pytest.approx(closes[-1] / closes[-2] - 1, rel=1e-12)
     assert msft["volume_ratio"] == pytest.approx(volumes[-1] / volumes[-21:-1].mean(), rel=1e-12)
-    assert (msft["sector"], msft["current"]) == ("Information Technology", True)
+    assert msft["sector"] == "Information Technology"
 
 
 def test_each_market_has_the_breadth_of_the_sectors_page(
@@ -93,8 +93,6 @@ def test_each_market_has_the_breadth_of_the_sectors_page(
     us = market(overview, "US")
     assert (us["above50"], us["above200"]) == (breadth["above50"][-1], breadth["above200"][-1])
     assert (us["members"], us["day"]) == (breadth["members"], LAST.isoformat())
-    ups = [member(overview, s)["change"] > 0 for s in ("AAPL", "NVDA", "MSFT", "JPM")]
-    assert (us["advancing"], us["declining"], us["unchanged"]) == (sum(ups), 4 - sum(ups), 0)
     tel_aviv = market(overview, "Tel Aviv")
     assert tel_aviv["members"] == 1
 
@@ -120,13 +118,11 @@ def behind(tmp_path: Path) -> Iterator[TestClient]:
         yield client
 
 
-def test_a_stock_behind_its_market_is_not_counted_in_the_day(behind: TestClient) -> None:
+def test_a_stock_behind_its_market_keeps_its_own_last_bar(behind: TestClient) -> None:
     body = behind.get("/api/markets/overview").json()
     jpm = member(body, "JPM")
-    assert (jpm["time"], jpm["current"]) == ("2026-11-19", False)
-    us = market(body, "US")
-    assert us["day"] == LAST.isoformat()
-    assert us["advancing"] + us["declining"] + us["unchanged"] == 3
+    assert jpm["time"] == "2026-11-19"
+    assert market(body, "US")["day"] == LAST.isoformat()  # the newest of its stocks
 
 
 def headline(when: datetime, k: int) -> Headline:
