@@ -1383,6 +1383,72 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sectors/correlation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Correlation
+         * @description The correlation of daily log returns over the last ``window`` days every symbol has: the
+         *     sector ETFs with the market (and, on request, the other markets' indices), or one group's
+         *     benchmark with its members; with ``a`` and ``b``, that pair's value at every day.
+         */
+        get: operations["get_correlation_api_sectors_correlation_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sectors/rotation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Rotation
+         * @description Where each sector's ETF stands against the market (or each member of ``group`` against
+         *     its benchmark): relative strength :math:`X` and relative momentum :math:`Y` around 100,
+         *     with a trail of its last ``points`` positions, ``step`` bars apart.
+         */
+        get: operations["get_rotation_api_sectors_rotation_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sectors/breadth": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Breadth
+         * @description The breadth of a group's members (every US stock of the sectors by default): the percent
+         *     above their own 50- and 200-day averages and the advance/decline line, on their closes. The
+         *     members are today's: over past years this looks better than it was.
+         */
+        get: operations["get_breadth_api_sectors_breadth_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ideas/propose": {
         parameters: {
             query?: never;
@@ -2469,6 +2535,44 @@ export interface components {
             /** Rate Pct */
             rate_pct: number;
         };
+        /** BreadthResponse */
+        BreadthResponse: {
+            /**
+             * Group
+             * @description Null: every US stock of the sectors
+             */
+            group: string | null;
+            /**
+             * Members
+             * @description Members with bars
+             */
+            members: number;
+            /**
+             * Counted50
+             * @description Members that have a 50-day average on the last day
+             */
+            counted50: number;
+            /** Counted200 */
+            counted200: number;
+            /** Time */
+            time: string[];
+            /**
+             * Above50
+             * @description Percent of the counted members above it
+             */
+            above50: (number | null)[];
+            /** Above200 */
+            above200: (number | null)[];
+            /**
+             * Advance Decline
+             * @description 0 on the first day shown
+             */
+            advance_decline: number[];
+            /** Missing */
+            missing: string[];
+            /** Failed */
+            failed: string[];
+        };
         /**
          * BreakevenOut
          * @description The value of one input at which the options end equal (null: none in its range).
@@ -2658,6 +2762,56 @@ export interface components {
             low: number;
             /** High */
             high: number;
+        };
+        /** CorrelationResponse */
+        CorrelationResponse: {
+            /**
+             * Group
+             * @description Null: the sector ETFs and the market
+             */
+            group: string | null;
+            /** Window */
+            window: number;
+            /**
+             * Basis
+             * @enum {string}
+             */
+            basis: "total" | "price";
+            /**
+             * Symbols
+             * @description The rows and columns, in order
+             */
+            symbols: components["schemas"]["Named"][];
+            /**
+             * Days
+             * @description Days every symbol has, of those read: the returns' rows
+             */
+            days: number;
+            /**
+             * As Of
+             * @description The last of those days
+             */
+            as_of: string | null;
+            /**
+             * Matrix
+             * @description Null without a full window, or for a series that did not move in it
+             */
+            matrix: (number | null)[][];
+            /**
+             * Asynchronous
+             * @description The set mixes exchanges whose closes are hours apart (Tel Aviv with New York): a daily correlation between them reads low
+             */
+            asynchronous: boolean;
+            /**
+             * Survivorship
+             * @description The set holds members chosen today: their past looks better than it was
+             */
+            survivorship: boolean;
+            pair: components["schemas"]["PairSeries"] | null;
+            /** Missing */
+            missing: string[];
+            /** Failed */
+            failed: string[];
         };
         /** CostRow */
         CostRow: {
@@ -5007,6 +5161,13 @@ export interface components {
             /** Up */
             up: number | null;
         };
+        /** Named */
+        Named: {
+            /** Symbol */
+            symbol: string;
+            /** Display */
+            display: string;
+        };
         /** NumberOut */
         NumberOut: {
             /**
@@ -5310,6 +5471,23 @@ export interface components {
              * @default 0
              */
             insurance: number;
+        };
+        /** PairSeries */
+        PairSeries: {
+            /** A */
+            a: string;
+            /** B */
+            b: string;
+            /**
+             * Time
+             * @description The days every symbol of the set has, 'YYYY-MM-DD'
+             */
+            time: string[];
+            /**
+             * Rho
+             * @description Null during the window's warm-up
+             */
+            rho: (number | null)[];
         };
         /** ParamInfo */
         ParamInfo: {
@@ -6578,6 +6756,62 @@ export interface components {
             beta: number;
             /** Exceedances */
             exceedances: number;
+        };
+        /** RotationPoint */
+        RotationPoint: {
+            /** Symbol */
+            symbol: string;
+            /** Display */
+            display: string;
+            /**
+             * X
+             * @description Relative strength, around 100
+             */
+            x: number | null;
+            /**
+             * Y
+             * @description Relative momentum, around 100
+             */
+            y: number | null;
+            /** Quadrant */
+            quadrant: ("leading" | "weakening" | "lagging" | "improving") | null;
+            /**
+             * Trail
+             * @description Oldest first, ending at the last bar
+             */
+            trail: components["schemas"]["TrailPoint"][];
+        };
+        /** RotationResponse */
+        RotationResponse: {
+            /**
+             * Group
+             * @description Null: the sector ETFs against the market
+             */
+            group: string | null;
+            benchmark: components["schemas"]["Named"] | null;
+            /**
+             * Basis
+             * @description 'price' whatever was asked against an index
+             * @enum {string}
+             */
+            basis: "total" | "price";
+            /** Strength */
+            strength: number;
+            /** Momentum */
+            momentum: number;
+            /**
+             * Step
+             * @description Bars between two points of a trail
+             */
+            step: number;
+            /** Points */
+            points: components["schemas"]["RotationPoint"][];
+            /** Survivorship */
+            survivorship: boolean;
+            /** Missing */
+            missing: string[];
+            /** Failed */
+            failed: string[];
         };
         /** RowOut */
         RowOut: {
@@ -8732,6 +8966,15 @@ export interface components {
              * @description H: decision bars after an opposite entry over which reversing, closing and holding are scored (the profile's long horizon)
              */
             reversal_window: number;
+        };
+        /** TrailPoint */
+        TrailPoint: {
+            /** Time */
+            time: string;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
         };
         /**
          * Transform
@@ -12502,6 +12745,112 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StrengthResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_correlation_api_sectors_correlation_get: {
+        parameters: {
+            query?: {
+                group?: string | null;
+                window?: number;
+                basis?: "total" | "price";
+                /** @description Add the other markets' indices */
+                tel_aviv?: boolean;
+                a?: string | null;
+                b?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorrelationResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_rotation_api_sectors_rotation_get: {
+        parameters: {
+            query?: {
+                group?: string | null;
+                strength?: number;
+                momentum?: number;
+                points?: number;
+                step?: number;
+                basis?: "total" | "price";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RotationResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_breadth_api_sectors_breadth_get: {
+        parameters: {
+            query?: {
+                group?: string | null;
+                /** @description A year before the last day by default */
+                since?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BreadthResponse"];
                 };
             };
             /** @description Validation Error */

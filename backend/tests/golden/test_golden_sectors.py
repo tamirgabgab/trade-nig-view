@@ -1,4 +1,4 @@
-"""Golden models vs ``app.analysis.sectors`` (E2): every bar of every golden data set, each
+"""Golden models vs ``app.analysis.sectors`` (E2, E3): every bar of every golden data set, each
 against SPY on the days both have, ``rtol=1e-9, atol=1e-12``."""
 
 from __future__ import annotations
@@ -8,17 +8,31 @@ import pytest
 
 from app.analysis.sectors import (
     PERIODS,
+    advance_decline,
+    breadth_above,
+    common_all,
     common_days,
+    correlation,
+    log_returns,
     period_return,
     relative_strength,
+    rolling_correlation,
+    rotation,
     trend,
 )
 from app.models.bars import SECONDS_PER_DAY
 from tests.golden.harness import compare, golden_frames
 from tests.golden.sector_models import (
+    golden_advance_decline,
+    golden_breadth_above,
+    golden_common_all,
     golden_common_days,
+    golden_correlation,
+    golden_log_returns,
     golden_period_return,
     golden_relative_strength,
+    golden_rolling_correlation,
+    golden_rotation,
     golden_trend,
 )
 
@@ -69,3 +83,86 @@ def test_tel_aviv_and_new_york_share_no_sunday_and_no_friday_before_2026() -> No
     assert set(weekday[days[ia] < switch].tolist()) == {0, 1, 2, 3}  # Monday to Thursday
     assert set(weekday[days[ia] >= switch].tolist()) == {0, 1, 2, 3, 4}
     assert len(ia) < len(days)  # the Sundays are Tel Aviv's alone
+
+
+# ---------------------------------------------------------------- E3
+
+US = ["data/AAPL", "data/MSFT", "data/NVDA", "data/JPM", "data/XLK", "data/XLF", "data/SPY"]
+"""The New York series of the e2e data: one calendar, different first days."""
+
+
+def _aligned(names: list[str], column: str) -> np.ndarray:
+    """The series of ``names`` on the days all of them have, a column each."""
+    days = [FRAMES[n].time // SECONDS_PER_DAY for n in names]
+    indices = common_all(days)
+    assert [i.tolist() for i in indices] == golden_common_all([d.tolist() for d in days])
+    return np.column_stack(
+        [getattr(FRAMES[n], column)[i] for n, i in zip(names, indices, strict=True)]
+    )
+
+
+@pytest.mark.parametrize("names", [US, ["data/TEVA.TA", "data/TA35.TA", "data/SPY"]])
+@pytest.mark.parametrize("window", [2, 21, 63, 252])
+def test_the_correlation_matrix_matches_the_golden_model(names: list[str], window: int) -> None:
+    prices = _aligned(names, "adj_close")
+    returns = log_returns(prices)
+    columns = [golden_log_returns(prices[:, i].tolist()) for i in range(len(names))]
+    for i, column in enumerate(columns):
+        compare(returns[:, i], column)
+    matrix = correlation(returns, window)
+    want = golden_correlation(columns, window)
+    for i in range(len(names)):
+        compare(matrix[i], want[i])
+    # A correlation matrix: symmetric, 1 on its diagonal, nothing outside [-1, 1].
+    np.testing.assert_array_equal(matrix, matrix.T)
+    np.testing.assert_allclose(np.diag(matrix), 1.0, rtol=1e-12)
+    assert np.abs(matrix).max() <= 1.0
+
+
+@pytest.mark.parametrize("data", [d for d in DATA if d != MARKET])
+@pytest.mark.parametrize("window", [21, 63])
+def test_the_rolling_correlation_matches_the_golden_model_at_every_bar(
+    data: str, window: int
+) -> None:
+    prices = _aligned([data, MARKET], "adj_close")
+    a, b = log_returns(prices[:, 0]), log_returns(prices[:, 1])
+    rolling = rolling_correlation(a, b, window)
+    compare(rolling, golden_rolling_correlation(a.tolist(), b.tolist(), window))
+    # The matrix is the rolling value of the last bar.
+    last = correlation(np.column_stack([a, b]), window)[0, 1]
+    np.testing.assert_allclose(rolling[-1], last, rtol=1e-9, atol=1e-12)
+
+
+@pytest.mark.parametrize("data", [d for d in DATA if d != MARKET])
+@pytest.mark.parametrize(("strength", "momentum"), [(63, 21), (21, 10), (126, 21)])
+def test_the_rotation_matches_the_golden_model_at_every_bar(
+    data: str, strength: int, momentum: int
+) -> None:
+    prices = _aligned([data, MARKET], "adj_close")
+    x, y = rotation(prices[:, 0], prices[:, 1], strength, momentum)
+    want_x, want_y = golden_rotation(
+        prices[:, 0].tolist(), prices[:, 1].tolist(), strength, momentum
+    )
+    compare(x, want_x)
+    compare(y, want_y)
+    # X is there from bar n - 1 and Y from bar n + m - 2: never earlier.
+    assert np.isnan(x[: strength - 1]).all()
+    assert not np.isnan(x[strength - 1])
+    assert np.isnan(y[: strength + momentum - 2]).all()
+    assert not np.isnan(y[strength + momentum - 2])
+
+
+@pytest.mark.parametrize("length", [50, 200])
+def test_breadth_matches_the_golden_model_on_the_union_of_the_members_days(length: int) -> None:
+    members = ["data/AAPL", "data/MSFT", "data/NVDA", "data/JPM"]
+    days = [FRAMES[m].time // SECONDS_PER_DAY for m in members]
+    union = np.unique(np.concatenate(days))
+    closes = np.full((len(union), len(members)), np.nan)
+    for i, (member, own) in enumerate(zip(members, days, strict=True)):
+        closes[np.searchsorted(union, own), i] = FRAMES[member].close
+    columns = [closes[:, i].tolist() for i in range(len(members))]
+    compare(breadth_above(closes, length), golden_breadth_above(columns, length))
+    compare(advance_decline(closes), golden_advance_decline(columns))
+    # AAPL alone trades for years before the others: the share then counts one member.
+    alone = breadth_above(closes, length)[length - 1 : 1000]
+    assert set(np.unique(alone).tolist()) <= {0.0, 100.0}

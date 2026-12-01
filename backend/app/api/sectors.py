@@ -1,9 +1,13 @@
-"""``/api/sectors``: sector research (E2, ADR 0067).
+"""``/api/sectors``: sector research (E2 and E3, ADR 0067 and 0068).
 
 ``/sectors/returns`` is the heatmap: each sector's ETF and members with their returns over the
 periods, each against its reference (a member against its sector's ETF, an ETF against the
 market, SPY), and the trend of that relative strength. ``/sectors/strength`` is one symbol's
-relative strength against a benchmark, bar by bar.
+relative strength against a benchmark, bar by bar. ``/sectors/correlation`` is the matrix of
+daily log returns of a set (the sector ETFs, or one sector's members) and one pair's rolling
+value; ``/sectors/rotation`` each one's relative strength and momentum against the benchmark
+with its recent trail; ``/sectors/breadth`` the share of a group's members above their 50- and
+200-day averages and their advance/decline line.
 
 The groups come from the universe (``SymbolInfo.sector``; the Tel Aviv shares are their own group
 against the TA-35 index), so the frontend holds no list. Daily bars are read from the cache and
@@ -23,21 +27,35 @@ from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 
 from app.analysis.sectors import (
+    MOMENTUM_LENGTH,
     PERIODS,
+    STRENGTH_LENGTH,
     TREND_WINDOW,
     Direction,
     Period,
+    Quadrant,
+    advance_decline,
+    breadth_above,
+    common_all,
     common_days,
+    correlation,
     direction,
+    log_returns,
+    months_back,
     period_return,
+    quadrant,
     rebased,
     relative_strength,
+    rolling_correlation,
+    rotation,
+    trail,
     trend,
 )
 from app.api.deps import get_backfill, get_bar_service, get_universe
 from app.api.watchlists import sectors_watchlist
 from app.data.backfill import BackfillQueue
 from app.data.bar_service import BarService
+from app.data.trading_calendar import calendar_for
 from app.data.universe import Universe
 from app.errors import ChartLabError, DataUnavailableError
 from app.models.bars import (
@@ -66,6 +84,11 @@ Basis = Literal["total", "price"]
 class InvalidPairError(ChartLabError):
     status = HTTPStatus.UNPROCESSABLE_ENTITY
     code = "invalid_pair"
+
+
+class UnknownGroupError(ChartLabError):
+    status = HTTPStatus.NOT_FOUND
+    code = "unknown_group"
 
 
 class ReturnRow(BaseModel):
@@ -378,3 +401,294 @@ def get_strength(
         trend=[_number(x) for x in fitted],
         direction=direction(float(fitted[-1])) if len(fitted) else None,
     )
+
+
+# ------------------------------------------------- E3: correlation, rotation, breadth
+
+
+class Named(BaseModel):
+    symbol: str
+    display: str
+
+
+class PairSeries(BaseModel):
+    a: str
+    b: str
+    time: list[str] = Field(description="The days every symbol of the set has, 'YYYY-MM-DD'")
+    rho: list[float | None] = Field(description="Null during the window's warm-up")
+
+
+class CorrelationResponse(BaseModel):
+    group: str | None = Field(description="Null: the sector ETFs and the market")
+    window: int
+    basis: Basis
+    symbols: list[Named] = Field(description="The rows and columns, in order")
+    days: int = Field(description="Days every symbol has, of those read: the returns' rows")
+    as_of: date | None = Field(description="The last of those days")
+    matrix: list[list[float | None]] = Field(
+        description="Null without a full window, or for a series that did not move in it"
+    )
+    asynchronous: bool = Field(
+        description="The set mixes exchanges whose closes are hours apart (Tel Aviv with New "
+        "York): a daily correlation between them reads low"
+    )
+    survivorship: bool = Field(
+        description="The set holds members chosen today: their past looks better than it was"
+    )
+    pair: PairSeries | None
+    missing: list[str]
+    failed: list[str]
+
+
+class TrailPoint(BaseModel):
+    time: str
+    x: float
+    y: float
+
+
+class RotationPoint(BaseModel):
+    symbol: str
+    display: str
+    x: float | None = Field(description="Relative strength, around 100")
+    y: float | None = Field(description="Relative momentum, around 100")
+    quadrant: Quadrant | None
+    trail: list[TrailPoint] = Field(description="Oldest first, ending at the last bar")
+
+
+class RotationResponse(BaseModel):
+    group: str | None = Field(description="Null: the sector ETFs against the market")
+    benchmark: Named | None
+    basis: Basis = Field(description="'price' whatever was asked against an index")
+    strength: int
+    momentum: int
+    step: int = Field(description="Bars between two points of a trail")
+    points: list[RotationPoint]
+    survivorship: bool
+    missing: list[str]
+    failed: list[str]
+
+
+class BreadthResponse(BaseModel):
+    group: str | None = Field(description="Null: every US stock of the sectors")
+    members: int = Field(description="Members with bars")
+    counted50: int = Field(description="Members that have a 50-day average on the last day")
+    counted200: int
+    time: list[str]
+    above50: list[float | None] = Field(description="Percent of the counted members above it")
+    above200: list[float | None]
+    advance_decline: list[float] = Field(description="0 on the first day shown")
+    missing: list[str]
+    failed: list[str]
+
+
+def _group(universe: Universe, name: str) -> Group:
+    found = next((g for g in groups(universe) if g.name == name), None)
+    if found is None:
+        raise UnknownGroupError(f"No group named {name!r}")
+    return found
+
+
+def _market_groups(universe: Universe) -> tuple[SymbolInfo | None, list[Group], list[Group]]:
+    """(the market, the groups whose benchmark trades in its currency, the other groups)."""
+    market = universe.resolve(MARKET)
+    home: list[Group] = []
+    away: list[Group] = []
+    for g in groups(universe):
+        (home if _same_currency(g.benchmark, market) else away).append(g)
+    return market, home, away
+
+
+def _iso(days: IntArray) -> list[str]:
+    return ts_to_iso_dates(days * SECONDS_PER_DAY)
+
+
+def _numbers(values: FloatArray) -> list[float | None]:
+    return [_number(v) for v in values]
+
+
+GroupName = Annotated[str | None, Query(min_length=1, max_length=60)]
+Window = Annotated[int, Query(ge=5, le=252)]
+
+
+@router.get("/sectors/correlation", response_model=CorrelationResponse)
+def get_correlation(
+    service: Annotated[BarService, Depends(get_bar_service)],
+    queue: Annotated[BackfillQueue, Depends(get_backfill)],
+    universe: Annotated[Universe, Depends(get_universe)],
+    group: GroupName = None,
+    window: Window = TREND_WINDOW,
+    basis: Basis = "total",
+    tel_aviv: Annotated[bool, Query(description="Add the other markets' indices")] = False,
+    a: Annotated[str | None, Query(max_length=20)] = None,
+    b: Annotated[str | None, Query(max_length=20)] = None,
+) -> CorrelationResponse:
+    """The correlation of daily log returns over the last ``window`` days every symbol has: the
+    sector ETFs with the market (and, on request, the other markets' indices), or one group's
+    benchmark with its members; with ``a`` and ``b``, that pair's value at every day."""
+    if group is None:
+        market, home, away = _market_groups(universe)
+        chosen = [market, *(g.benchmark for g in home)]
+        if tel_aviv:
+            chosen += [g.benchmark for g in away]
+        infos = [i for i in chosen if i is not None]
+    else:
+        picked = _group(universe, group)
+        infos = [i for i in (picked.benchmark, *picked.members) if i is not None]
+    daily = Daily(service, queue, TAIL)
+    held = [(i, f) for i in infos if (f := daily.get(i)) is not None]
+    symbols = [Named(symbol=i.symbol, display=i.display) for i, _ in held]
+    answer = CorrelationResponse(
+        group=group,
+        window=window,
+        basis=basis,
+        symbols=symbols,
+        days=0,
+        as_of=None,
+        matrix=[[None] * len(held) for _ in held],
+        asynchronous=len({calendar_for(i) for i, _ in held}) > 1,
+        survivorship=group is not None,
+        pair=None,
+        missing=daily.missing,
+        failed=daily.failed,
+    )
+    if len(held) < 2:  # noqa: PLR2004 - a correlation needs two
+        return answer
+    days = [_days(f) for _, f in held]
+    indices = common_all(days)
+    shared = days[0][indices[0]]
+    if len(shared) == 0:
+        return answer
+    prices = np.column_stack(
+        [_prices(f, basis)[i] for (_, f), i in zip(held, indices, strict=True)]
+    )
+    returns = log_returns(prices)
+    answer.days = len(shared)
+    answer.as_of = ts_to_date(int(shared[-1]) * SECONDS_PER_DAY)
+    answer.matrix = [_numbers(row) for row in correlation(returns, window)]
+    if a is not None and b is not None:
+        names = [s.symbol for s in symbols]
+        first, second = service.resolve(a).symbol, service.resolve(b).symbol
+        if first not in names or second not in names or first == second:
+            raise InvalidPairError(f"{a} and {b} are not two symbols of this set")
+        rho = rolling_correlation(
+            returns[:, names.index(first)], returns[:, names.index(second)], window
+        )
+        answer.pair = PairSeries(a=first, b=second, time=_iso(shared), rho=_numbers(rho))
+    return answer
+
+
+@router.get("/sectors/rotation", response_model=RotationResponse)
+def get_rotation(
+    service: Annotated[BarService, Depends(get_bar_service)],
+    queue: Annotated[BackfillQueue, Depends(get_backfill)],
+    universe: Annotated[Universe, Depends(get_universe)],
+    group: GroupName = None,
+    strength: Annotated[int, Query(ge=5, le=252)] = STRENGTH_LENGTH,
+    momentum: Annotated[int, Query(ge=2, le=126)] = MOMENTUM_LENGTH,
+    points: Annotated[int, Query(ge=1, le=26)] = 8,
+    step: Annotated[int, Query(ge=1, le=21)] = 5,
+    basis: Basis = "total",
+) -> RotationResponse:
+    """Where each sector's ETF stands against the market (or each member of ``group`` against
+    its benchmark): relative strength :math:`X` and relative momentum :math:`Y` around 100,
+    with a trail of its last ``points`` positions, ``step`` bars apart."""
+    if group is None:
+        bench, home, _ = _market_groups(universe)
+        infos = [g.benchmark for g in home if g.benchmark is not None]
+    else:
+        picked = _group(universe, group)
+        bench, infos = picked.benchmark, list(picked.members)
+    if bench is not None and bench.type == "index":
+        basis = "price"  # an index pays no dividends
+    daily = Daily(service, queue, TAIL)
+    reference = None if bench is None else daily.get(bench)
+    out: list[RotationPoint] = []
+    for info in infos:
+        frame = daily.get(info)
+        point = RotationPoint(
+            symbol=info.symbol, display=info.display, x=None, y=None, quadrant=None, trail=[]
+        )
+        out.append(point)
+        if frame is None or reference is None:
+            continue
+        days = _days(frame)
+        ia, ib = common_days(days, _days(reference))
+        if len(ia) == 0:
+            continue
+        x, y = rotation(
+            _prices(frame, basis)[ia], _prices(reference, basis)[ib], strength, momentum
+        )
+        shared = _iso(days[ia])
+        point.x, point.y = _number(float(x[-1])), _number(float(y[-1]))
+        point.quadrant = quadrant(float(x[-1]), float(y[-1]))
+        point.trail = [
+            TrailPoint(time=shared[k], x=float(x[k]), y=float(y[k]))
+            for k in (int(i) for i in trail(len(x), points, step))
+            if not np.isnan(y[k])
+        ]
+    return RotationResponse(
+        group=group,
+        benchmark=None if bench is None else Named(symbol=bench.symbol, display=bench.display),
+        basis=basis,
+        strength=strength,
+        momentum=momentum,
+        step=step,
+        points=out,
+        survivorship=group is not None,
+        missing=daily.missing,
+        failed=daily.failed,
+    )
+
+
+@router.get("/sectors/breadth", response_model=BreadthResponse)
+def get_breadth(
+    service: Annotated[BarService, Depends(get_bar_service)],
+    queue: Annotated[BackfillQueue, Depends(get_backfill)],
+    universe: Annotated[Universe, Depends(get_universe)],
+    group: GroupName = None,
+    since: Annotated[
+        date | None, Query(description="A year before the last day by default")
+    ] = None,
+) -> BreadthResponse:
+    """The breadth of a group's members (every US stock of the sectors by default): the percent
+    above their own 50- and 200-day averages and the advance/decline line, on their closes. The
+    members are today's: over past years this looks better than it was."""
+    if group is None:
+        _, home, _ = _market_groups(universe)
+        infos = [m for g in home for m in g.members]
+    else:
+        infos = list(_group(universe, group).members)
+    daily = Daily(service, queue, TAIL)
+    frames = [f for i in infos if (f := daily.get(i)) is not None]
+    answer = BreadthResponse(
+        group=group,
+        members=len(frames),
+        counted50=0,
+        counted200=0,
+        time=[],
+        above50=[],
+        above200=[],
+        advance_decline=[],
+        missing=daily.missing,
+        failed=daily.failed,
+    )
+    if not frames:
+        return answer
+    # One calendar for the group: every day a member traded; a member without that day (not
+    # listed yet, halted) has no close there.
+    days = [_days(f) for f in frames]
+    union = np.unique(np.concatenate(days))
+    closes = np.full((len(union), len(frames)), np.nan)
+    for k, (frame, own) in enumerate(zip(frames, days, strict=True)):
+        closes[np.searchsorted(union, own), k] = frame.close
+    last = ts_to_date(int(union[-1]) * SECONDS_PER_DAY)
+    start = months_back(last, 12) if since is None else since
+    first = int(np.searchsorted(union, (start - date(1970, 1, 1)).days))
+    line = advance_decline(closes)[first:]
+    bars = (~np.isnan(closes)).sum(axis=0)
+    answer.counted50, answer.counted200 = int((bars >= 50).sum()), int((bars >= 200).sum())  # noqa: PLR2004
+    answer.time = _iso(union[first:])
+    answer.above50 = _numbers(breadth_above(closes, 50)[first:])
+    answer.above200 = _numbers(breadth_above(closes, 200)[first:])
+    answer.advance_decline = [float(v) for v in line - line[:1]]
+    return answer

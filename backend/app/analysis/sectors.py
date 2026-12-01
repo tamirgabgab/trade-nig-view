@@ -43,17 +43,68 @@ relative strength rose 3 % over the window along its fitted line. It does not de
 :math:`RS` was rebased at. NaN for the first :math:`W-1` bars. ``direction`` calls it up or down
 past ``FLAT`` (1 %), flat inside.
 
+**Correlation** (E3, ADR 0068) of daily log returns :math:`r_t = \ln(P_t / P_{t-1})`
+(``log_returns``), every series cut first to the days all of them have (``common_all``; a matrix
+of pairs on different days need not be a correlation matrix at all). Over the last :math:`W` bars
+(``correlation``; ``rolling_correlation`` is one pair at every bar):
+
+.. math::
+
+    \rho_{ab} = \frac{\sum_k (a_k - \bar a)(b_k - \bar b)}
+                      {\sqrt{\sum_k (a_k - \bar a)^2 \; \sum_k (b_k - \bar b)^2}}
+
+NaN while the window is not full, where it holds a missing return, or where a series has no
+spread in it (the same return on every bar, to a billionth of its size, ``NO_SPREAD``: the ratio
+is 0/0, or rounding noise over rounding noise).
+
+**Rotation** (``rotation``): where a price stands against a benchmark and which way it is going.
+With the relative price :math:`R_t = P_t / B_t` on their common days, and the exponential moving
+average of ``app.indicators.core.ema`` (the chart's own EMA, an SMA seed, NaN during warm-up):
+
+.. math::
+
+    X_t = 100 \cdot \frac{R_t}{\mathrm{EMA}_n(R)_t}, \qquad
+    Y_t = 100 \cdot \frac{X_t}{\mathrm{EMA}_m(X)_t}
+
+:math:`X` is the **relative strength** (above 100: the relative price is above its own average
+of the last :math:`n` bars, 63 by default); :math:`Y` is the **relative momentum** (above 100:
+:math:`X` is above its own average of the last :math:`m` bars, 21 by default: the strength is
+growing). The four quadrants around (100, 100) are ``quadrant``'s: leading
+(:math:`X \ge 100, Y \ge 100`), weakening (:math:`X \ge 100, Y < 100`), lagging (both below) and
+improving (:math:`X < 100, Y \ge 100`). :math:`X` is defined from bar :math:`n-1` and :math:`Y`
+from bar :math:`n+m-2`. This is ChartLab's own formula, not the published Relative Rotation
+Graph's, which is proprietary.
+
+**Breadth** of a group of members on one calendar (``breadth_above``, ``advance_decline``), on
+their closes :math:`C_{i,t}` (the price, as "above its 200-day average" is defined):
+
+.. math::
+
+    A_N(t) = 100 \cdot \frac{\#\{i : C_{i,t} > \mathrm{SMA}_N(C_i)_t\}}
+                             {\#\{i : \mathrm{SMA}_N(C_i)_t \text{ exists}\}}, \qquad
+    AD_t = \sum_{s \le t} \big(\#\{i : C_{i,s} > C_{i,s-1}\} - \#\{i : C_{i,s} < C_{i,s-1}\}\big)
+
+The share counts only the members that have the average on that day (a member listed later joins
+when it has :math:`N` bars), and is NaN while none has. "Above" is above by more than a
+billionth of the average (``TIE``): a close exactly on its average is not above it. The SMA is
+``app.indicators.core.sma``. A member with no close on a day or on the day before neither
+advances nor declines that day.
+
 Every value at bar :math:`t` uses bars :math:`\le t` only.
 """
 
 from __future__ import annotations
 
 import calendar
+from collections.abc import Sequence
 from datetime import date, timedelta
+from functools import reduce
 from typing import Literal
 
 import numpy as np
+from numpy.lib.stride_tricks import sliding_window_view
 
+from app.indicators.core import ema, sma
 from app.models.bars import FloatArray, IntArray
 
 Period = Literal["1W", "1M", "3M", "YTD", "1Y", "3Y"]
@@ -64,6 +115,16 @@ TREND_WINDOW = 63
 FLAT = 0.01
 """A trend within one percent over its window is flat."""
 Direction = Literal["up", "down", "flat"]
+TIE = 1e-9
+"""A close within this (relative) of its average is on it, not above: prices rounded to cents sit
+exactly on an average now and then, and the sum's rounding must not decide the side."""
+NO_SPREAD = 1e-18
+"""A window's returns have no spread when their sum of squares about the mean is within this of
+their plain sum of squares (a billionth, squared): equal returns bar after bar leave only the
+rounding of the mean, and a correlation of that is noise."""
+STRENGTH_LENGTH, MOMENTUM_LENGTH = 63, 21
+"""The rotation's two averages by default: a quarter of sessions, and a month."""
+Quadrant = Literal["leading", "weakening", "lagging", "improving"]
 _EPOCH = date(1970, 1, 1).toordinal()
 
 
@@ -141,7 +202,7 @@ def trend(x: FloatArray, window: int = TREND_WINDOW) -> FloatArray:
     np.log(x, out=logs, where=x > 0)
     k = np.arange(window, dtype=np.float64) - (window - 1) / 2.0
     weights = k / float(k @ k)
-    slope = np.lib.stride_tricks.sliding_window_view(logs, window) @ weights
+    slope = sliding_window_view(logs, window) @ weights
     out[window - 1 :] = np.expm1(slope * (window - 1))
     return out
 
@@ -151,3 +212,116 @@ def direction(value: float, flat: float = FLAT) -> Direction | None:
     if np.isnan(value):
         return None
     return "up" if value > flat else "down" if value < -flat else "flat"
+
+
+# ---------------------------------------------------------------- correlation (E3)
+
+
+def common_all(days: Sequence[IntArray]) -> list[IntArray]:
+    """For each series, the indices of the days every series has, in order."""
+    shared = reduce(lambda a, b: np.intersect1d(a, b, assume_unique=True), days)
+    return [np.searchsorted(d, shared).astype(np.int64) for d in days]
+
+
+def log_returns(prices: FloatArray) -> FloatArray:
+    """:math:`r_t = \\ln(P_t / P_{t-1})` along the first axis (one series, or a column each);
+    NaN on the first bar and wherever either price is not positive."""
+    out = np.full(prices.shape, np.nan)
+    if len(prices) > 1:
+        now, before = prices[1:], prices[:-1]
+        ok = (now > 0) & (before > 0)
+        np.log(np.divide(now, before, out=np.ones_like(now), where=ok), out=out[1:], where=ok)
+    return out
+
+
+def correlation(returns: FloatArray, window: int) -> FloatArray:
+    """The correlation matrix of the columns of ``returns`` over its last ``window`` rows; NaN
+    everywhere while there are fewer rows, and for a column with a missing return or no
+    variance there (its row and column; its diagonal too: it has no correlation, even with
+    itself)."""
+    n = returns.shape[1]
+    if window < 2 or len(returns) < window:  # noqa: PLR2004 - a variance needs two points
+        return np.full((n, n), np.nan)
+    last = returns[-window:]
+    centred = last - last.mean(axis=0)
+    squares = (centred * centred).sum(axis=0)
+    usable = squares > NO_SPREAD * (last * last).sum(axis=0)  # False for a NaN column too
+    out = np.full((n, n), np.nan)
+    unit = centred[:, usable] / np.sqrt(squares[usable])
+    out[np.ix_(usable, usable)] = np.clip(unit.T @ unit, -1.0, 1.0)
+    return out
+
+
+def rolling_correlation(a: FloatArray, b: FloatArray, window: int) -> FloatArray:
+    """:math:`\\rho_{ab}` of two aligned return series over the last ``window`` bars, at every
+    bar: NaN during warm-up and as ``correlation`` says."""
+    out = np.full(len(a), np.nan)
+    if window < 2 or len(a) < window:  # noqa: PLR2004
+        return out
+    wa, wb = sliding_window_view(a, window), sliding_window_view(b, window)
+    ca = wa - wa.mean(axis=1, keepdims=True)
+    cb = wb - wb.mean(axis=1, keepdims=True)
+    saa, sbb = (ca * ca).sum(axis=1), (cb * cb).sum(axis=1)
+    moved = (saa > NO_SPREAD * (wa * wa).sum(axis=1)) & (sbb > NO_SPREAD * (wb * wb).sum(axis=1))
+    rho = np.full(len(saa), np.nan)
+    np.divide((ca * cb).sum(axis=1), np.sqrt(saa * sbb), out=rho, where=moved)
+    out[window - 1 :] = np.clip(rho, -1.0, 1.0)
+    return out
+
+
+# ---------------------------------------------------------------- rotation (E3)
+
+
+def rotation(
+    price: FloatArray,
+    benchmark: FloatArray,
+    strength: int = STRENGTH_LENGTH,
+    momentum: int = MOMENTUM_LENGTH,
+) -> tuple[FloatArray, FloatArray]:
+    """(:math:`X`, :math:`Y`) of two aligned series: the relative strength and the relative
+    momentum, both around 100. NaN during each one's warm-up and where a price is not positive."""
+    ok = (price > 0) & (benchmark > 0)
+    relative = np.full(len(price), np.nan)
+    np.divide(price, benchmark, out=relative, where=ok)
+    x = 100.0 * relative / ema(relative, strength)
+    y = 100.0 * x / ema(x, momentum)
+    return x, y
+
+
+def quadrant(x: float, y: float) -> Quadrant | None:
+    """The quadrant of a point around (100, 100); None while either value is NaN."""
+    if np.isnan(x) or np.isnan(y):
+        return None
+    if x >= 100.0:  # noqa: PLR2004 - the centre
+        return "leading" if y >= 100.0 else "weakening"  # noqa: PLR2004
+    return "improving" if y >= 100.0 else "lagging"  # noqa: PLR2004
+
+
+def trail(length: int, points: int, step: int) -> IntArray:
+    """The bars of a trail ending at the last one: ``points`` bars ``step`` apart, oldest first
+    (fewer when the series is shorter)."""
+    back = np.arange(points - 1, -1, -1, dtype=np.int64) * step
+    return (length - 1 - back)[back < length]
+
+
+# ---------------------------------------------------------------- breadth (E3)
+
+
+def breadth_above(closes: FloatArray, length: int) -> FloatArray:
+    """:math:`A_N(t)`: the percent of the members (the columns of ``closes``, one calendar, NaN
+    where a member has no bar) whose close is above their own ``length``-bar SMA, among those
+    that have one that day; NaN while none has."""
+    averages = np.column_stack([sma(closes[:, i], length) for i in range(closes.shape[1])])
+    counted = ~np.isnan(averages)
+    above = (closes > averages * (1.0 + TIE)) & counted
+    out = np.full(len(closes), np.nan)
+    np.divide(100.0 * above.sum(axis=1), counted.sum(axis=1), out=out, where=counted.any(axis=1))
+    return out
+
+
+def advance_decline(closes: FloatArray) -> FloatArray:
+    """:math:`AD_t`: the running sum of the members that closed up less those that closed down;
+    0 on the first bar."""
+    change = np.diff(closes, axis=0)  # NaN where either close is missing: counts as neither
+    net = (change > 0).sum(axis=1) - (change < 0).sum(axis=1)
+    return np.concatenate(([0.0], np.cumsum(net, dtype=np.float64)))

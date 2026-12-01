@@ -4030,6 +4030,315 @@
         }
       }
     },
+    "/api/sectors/correlation": {
+      "get": {
+        "tags": [
+          "sectors"
+        ],
+        "summary": "Get Correlation",
+        "description": "The correlation of daily log returns over the last ``window`` days every symbol has: the\nsector ETFs with the market (and, on request, the other markets' indices), or one group's\nbenchmark with its members; with ``a`` and ``b``, that pair's value at every day.",
+        "operationId": "get_correlation_api_sectors_correlation_get",
+        "parameters": [
+          {
+            "name": "group",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Group"
+            }
+          },
+          {
+            "name": "window",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 252,
+              "minimum": 5,
+              "default": 63,
+              "title": "Window"
+            }
+          },
+          {
+            "name": "basis",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "total",
+                "price"
+              ],
+              "type": "string",
+              "default": "total",
+              "title": "Basis"
+            }
+          },
+          {
+            "name": "tel_aviv",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Add the other markets' indices",
+              "default": false,
+              "title": "Tel Aviv"
+            },
+            "description": "Add the other markets' indices"
+          },
+          {
+            "name": "a",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 20
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "A"
+            }
+          },
+          {
+            "name": "b",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 20
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorrelationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sectors/rotation": {
+      "get": {
+        "tags": [
+          "sectors"
+        ],
+        "summary": "Get Rotation",
+        "description": "Where each sector's ETF stands against the market (or each member of ``group`` against\nits benchmark): relative strength :math:`X` and relative momentum :math:`Y` around 100,\nwith a trail of its last ``points`` positions, ``step`` bars apart.",
+        "operationId": "get_rotation_api_sectors_rotation_get",
+        "parameters": [
+          {
+            "name": "group",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Group"
+            }
+          },
+          {
+            "name": "strength",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 252,
+              "minimum": 5,
+              "default": 63,
+              "title": "Strength"
+            }
+          },
+          {
+            "name": "momentum",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 126,
+              "minimum": 2,
+              "default": 21,
+              "title": "Momentum"
+            }
+          },
+          {
+            "name": "points",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 26,
+              "minimum": 1,
+              "default": 8,
+              "title": "Points"
+            }
+          },
+          {
+            "name": "step",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 21,
+              "minimum": 1,
+              "default": 5,
+              "title": "Step"
+            }
+          },
+          {
+            "name": "basis",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "total",
+                "price"
+              ],
+              "type": "string",
+              "default": "total",
+              "title": "Basis"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RotationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sectors/breadth": {
+      "get": {
+        "tags": [
+          "sectors"
+        ],
+        "summary": "Get Breadth",
+        "description": "The breadth of a group's members (every US stock of the sectors by default): the percent\nabove their own 50- and 200-day averages and the advance/decline line, on their closes. The\nmembers are today's: over past years this looks better than it was.",
+        "operationId": "get_breadth_api_sectors_breadth_get",
+        "parameters": [
+          {
+            "name": "group",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Group"
+            }
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A year before the last day by default",
+              "title": "Since"
+            },
+            "description": "A year before the last day by default"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BreadthResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/ideas/propose": {
       "post": {
         "tags": [
@@ -6459,6 +6768,108 @@
         ],
         "title": "BracketIn"
       },
+      "BreadthResponse": {
+        "properties": {
+          "group": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group",
+            "description": "Null: every US stock of the sectors"
+          },
+          "members": {
+            "type": "integer",
+            "title": "Members",
+            "description": "Members with bars"
+          },
+          "counted50": {
+            "type": "integer",
+            "title": "Counted50",
+            "description": "Members that have a 50-day average on the last day"
+          },
+          "counted200": {
+            "type": "integer",
+            "title": "Counted200"
+          },
+          "time": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Time"
+          },
+          "above50": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Above50",
+            "description": "Percent of the counted members above it"
+          },
+          "above200": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Above200"
+          },
+          "advance_decline": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Advance Decline",
+            "description": "0 on the first day shown"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing"
+          },
+          "failed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Failed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "group",
+          "members",
+          "counted50",
+          "counted200",
+          "time",
+          "above50",
+          "above200",
+          "advance_decline",
+          "missing",
+          "failed"
+        ],
+        "title": "BreadthResponse"
+      },
       "BreakevenOut": {
         "properties": {
           "appreciation": {
@@ -6907,6 +7318,128 @@
         ],
         "title": "CorrelationOut",
         "description": "Between the yearly returns of the dwelling index and of the mix, in shekels."
+      },
+      "CorrelationResponse": {
+        "properties": {
+          "group": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group",
+            "description": "Null: the sector ETFs and the market"
+          },
+          "window": {
+            "type": "integer",
+            "title": "Window"
+          },
+          "basis": {
+            "type": "string",
+            "enum": [
+              "total",
+              "price"
+            ],
+            "title": "Basis"
+          },
+          "symbols": {
+            "items": {
+              "$ref": "#/components/schemas/Named"
+            },
+            "type": "array",
+            "title": "Symbols",
+            "description": "The rows and columns, in order"
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days",
+            "description": "Days every symbol has, of those read: the returns' rows"
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of",
+            "description": "The last of those days"
+          },
+          "matrix": {
+            "items": {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Matrix",
+            "description": "Null without a full window, or for a series that did not move in it"
+          },
+          "asynchronous": {
+            "type": "boolean",
+            "title": "Asynchronous",
+            "description": "The set mixes exchanges whose closes are hours apart (Tel Aviv with New York): a daily correlation between them reads low"
+          },
+          "survivorship": {
+            "type": "boolean",
+            "title": "Survivorship",
+            "description": "The set holds members chosen today: their past looks better than it was"
+          },
+          "pair": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PairSeries"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing"
+          },
+          "failed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Failed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "group",
+          "window",
+          "basis",
+          "symbols",
+          "days",
+          "as_of",
+          "matrix",
+          "asynchronous",
+          "survivorship",
+          "pair",
+          "missing",
+          "failed"
+        ],
+        "title": "CorrelationResponse"
       },
       "CostRow": {
         "properties": {
@@ -12044,6 +12577,24 @@
         "title": "MoveOut",
         "description": "One input moved by ``step`` each way: the change of x's end value minus y's."
       },
+      "Named": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "display": {
+            "type": "string",
+            "title": "Display"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "display"
+        ],
+        "title": "Named"
+      },
       "NumberOut": {
         "properties": {
           "path": {
@@ -12834,6 +13385,49 @@
         },
         "type": "object",
         "title": "OwnerIn"
+      },
+      "PairSeries": {
+        "properties": {
+          "a": {
+            "type": "string",
+            "title": "A"
+          },
+          "b": {
+            "type": "string",
+            "title": "B"
+          },
+          "time": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Time",
+            "description": "The days every symbol of the set has, 'YYYY-MM-DD'"
+          },
+          "rho": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Rho",
+            "description": "Null during the window's warm-up"
+          }
+        },
+        "type": "object",
+        "required": [
+          "a",
+          "b",
+          "time",
+          "rho"
+        ],
+        "title": "PairSeries"
       },
       "ParamInfo": {
         "properties": {
@@ -15764,6 +16358,164 @@
           "exceedances"
         ],
         "title": "RiskTail"
+      },
+      "RotationPoint": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "display": {
+            "type": "string",
+            "title": "Display"
+          },
+          "x": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X",
+            "description": "Relative strength, around 100"
+          },
+          "y": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Y",
+            "description": "Relative momentum, around 100"
+          },
+          "quadrant": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "leading",
+                  "weakening",
+                  "lagging",
+                  "improving"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quadrant"
+          },
+          "trail": {
+            "items": {
+              "$ref": "#/components/schemas/TrailPoint"
+            },
+            "type": "array",
+            "title": "Trail",
+            "description": "Oldest first, ending at the last bar"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "display",
+          "x",
+          "y",
+          "quadrant",
+          "trail"
+        ],
+        "title": "RotationPoint"
+      },
+      "RotationResponse": {
+        "properties": {
+          "group": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group",
+            "description": "Null: the sector ETFs against the market"
+          },
+          "benchmark": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Named"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "basis": {
+            "type": "string",
+            "enum": [
+              "total",
+              "price"
+            ],
+            "title": "Basis",
+            "description": "'price' whatever was asked against an index"
+          },
+          "strength": {
+            "type": "integer",
+            "title": "Strength"
+          },
+          "momentum": {
+            "type": "integer",
+            "title": "Momentum"
+          },
+          "step": {
+            "type": "integer",
+            "title": "Step",
+            "description": "Bars between two points of a trail"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/RotationPoint"
+            },
+            "type": "array",
+            "title": "Points"
+          },
+          "survivorship": {
+            "type": "boolean",
+            "title": "Survivorship"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing"
+          },
+          "failed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Failed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "group",
+          "benchmark",
+          "basis",
+          "strength",
+          "momentum",
+          "step",
+          "points",
+          "survivorship",
+          "missing",
+          "failed"
+        ],
+        "title": "RotationResponse"
       },
       "RowOut": {
         "properties": {
@@ -20776,6 +21528,29 @@
           "reversal_window"
         ],
         "title": "TraderProfile"
+      },
+      "TrailPoint": {
+        "properties": {
+          "time": {
+            "type": "string",
+            "title": "Time"
+          },
+          "x": {
+            "type": "number",
+            "title": "X"
+          },
+          "y": {
+            "type": "number",
+            "title": "Y"
+          }
+        },
+        "type": "object",
+        "required": [
+          "time",
+          "x",
+          "y"
+        ],
+        "title": "TrailPoint"
       },
       "Transform": {
         "type": "string",

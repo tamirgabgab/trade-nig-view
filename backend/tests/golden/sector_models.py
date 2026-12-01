@@ -1,12 +1,15 @@
-"""Golden models of the sector research (E2): scalar loops written from the definitions in
+"""Golden models of the sector research (E2, E3): scalar loops written from the definitions in
 ``app/analysis/sectors.py``'s docstring, sharing no code with it (dates by the calendar, the
-line by its sums)."""
+line and the correlation by their sums; the averages are the golden EMA and SMA of the
+indicators' own models)."""
 
 from __future__ import annotations
 
 import math
 from collections.abc import Sequence
 from datetime import date, timedelta
+
+from tests.golden.models import golden_ema_of, golden_sma
 
 NAN = math.nan
 EPOCH = date(1970, 1, 1)
@@ -82,4 +85,96 @@ def golden_trend(x: Sequence[float], window: int) -> list[float]:
         sxy = sum((k - k_mean) * (logs[k] - y_mean) for k in range(window))
         sxx = sum((k - k_mean) ** 2 for k in range(window))
         out.append(math.exp(sxy / sxx * (window - 1)) - 1.0)
+    return out
+
+
+# ---------------------------------------------------------------- E3
+
+
+def golden_common_all(days: Sequence[Sequence[int]]) -> list[list[int]]:
+    """For each list, the indices of the days every list has."""
+    shared = [d for d in days[0] if all(d in set(other) for other in days[1:])]
+    return [[list(series).index(d) for d in shared] for series in days]
+
+
+def golden_log_returns(prices: Sequence[float]) -> list[float]:
+    out = [NAN] * len(prices)
+    for t in range(1, len(prices)):
+        if prices[t] > 0 and prices[t - 1] > 0:
+            out[t] = math.log(prices[t] / prices[t - 1])
+    return out
+
+
+def golden_rho(a: Sequence[float], b: Sequence[float]) -> float:
+    """Pearson's correlation of two equally long lists; NaN with a missing value or no spread."""
+    if any(math.isnan(v) for v in (*a, *b)):
+        return NAN
+    mean_a, mean_b = sum(a) / len(a), sum(b) / len(b)
+    saa = sum((x - mean_a) ** 2 for x in a)
+    sbb = sum((y - mean_b) ** 2 for y in b)
+    # No spread: the same return on every bar, to a billionth of its size (squared: 1e-18).
+    if not saa > 1e-18 * sum(x * x for x in a) or not sbb > 1e-18 * sum(y * y for y in b):
+        return NAN
+    sab = sum((x - mean_a) * (y - mean_b) for x, y in zip(a, b, strict=True))
+    return max(-1.0, min(1.0, sab / math.sqrt(saa * sbb)))
+
+
+def golden_correlation(columns: Sequence[Sequence[float]], window: int) -> list[list[float]]:
+    """The matrix of ``columns`` (a list of return series) over their last ``window`` values."""
+    n = len(columns)
+    if window < 2 or len(columns[0]) < window:
+        return [[NAN] * n for _ in range(n)]
+    last = [list(c[-window:]) for c in columns]
+    return [[golden_rho(last[i], last[j]) for j in range(n)] for i in range(n)]
+
+
+def golden_rolling_correlation(a: Sequence[float], b: Sequence[float], window: int) -> list[float]:
+    out: list[float] = []
+    for t in range(len(a)):
+        if window < 2 or t < window - 1:
+            out.append(NAN)
+        else:
+            out.append(golden_rho(a[t - window + 1 : t + 1], b[t - window + 1 : t + 1]))
+    return out
+
+
+def golden_rotation(
+    price: Sequence[float], benchmark: Sequence[float], strength: int, momentum: int
+) -> tuple[list[float], list[float]]:
+    relative = [p / b if p > 0 and b > 0 else NAN for p, b in zip(price, benchmark, strict=True)]
+    average = golden_ema_of(relative, strength)
+    x = [100.0 * r / a for r, a in zip(relative, average, strict=True)]
+    smoothed = golden_ema_of(x, momentum)
+    y = [100.0 * v / s for v, s in zip(x, smoothed, strict=True)]
+    return x, y
+
+
+def golden_breadth_above(columns: Sequence[Sequence[float]], length: int) -> list[float]:
+    """Percent of the members above their own SMA, among those that have one, bar by bar."""
+    averages = [golden_sma(c, length) for c in columns]
+    out: list[float] = []
+    for t in range(len(columns[0])):
+        counted = above = 0
+        for close, average in zip(columns, averages, strict=True):
+            if math.isnan(average[t]):
+                continue
+            counted += 1
+            # Above by more than a billionth: a close on its average (a tie, but for the
+            # rounding of the sum) is not above it.
+            if close[t] - average[t] > 1e-9 * average[t]:
+                above += 1
+        out.append(100.0 * above / counted if counted else NAN)
+    return out
+
+
+def golden_advance_decline(columns: Sequence[Sequence[float]]) -> list[float]:
+    out = [0.0]
+    for t in range(1, len(columns[0])):
+        net = 0
+        for close in columns:
+            if close[t] > close[t - 1]:
+                net += 1
+            elif close[t] < close[t - 1]:
+                net -= 1
+        out.append(out[-1] + net)
     return out
