@@ -82,6 +82,13 @@ class BacktestSettings(BaseModel):
         "sampled (`/spread/profile`). quoted: the bid-ask gap; paid: what trades paid against the "
         "mid. Until the table is ready, and on daily bars, none is paid",
     )
+    auction_fills: bool = Field(
+        default=False,
+        description="E7: every fill at a session's open takes the listing exchange's official "
+        "opening auction price, and every fill at its close the official closing one, with no "
+        "half spread (US stocks and ETFs, from 2016, once the backfill has the days); a session "
+        "without a stored auction fills at the bar's own price, counted in `auction_note`",
+    )
     decide_after: int = Field(
         default=5,
         ge=1,
@@ -205,10 +212,47 @@ class BacktestResponse(BaseModel):
         description="Why the HAR-RV forecast the sizing reads has no value on this symbol (its "
         "entries are unsized); null when it has, or when the sizing does not read it",
     )
+    auction_note: str | None = Field(
+        default=None,
+        description="With the auction fills: how many fills at a session's open or close took "
+        "the bar's own price for want of its auction, and why; null when none did",
+    )
+    halt_note: str | None = Field(
+        default=None,
+        description="How many fills a recorded trading halt moved to the first price after it "
+        "(nothing fills during a halt); null when none did",
+    )
 
 
 def volatility_note(settings: Settings, info: SymbolInfo) -> str | None:
     return None if settings.realized is None else settings.realized.note(info)
+
+
+def auction_note(fell_back: dict[str, int], info: SymbolInfo) -> str | None:
+    """Why fills at a session's open or close took the bar's price (E7); None: none did."""
+    n = sum(fell_back.values())
+    if not n:
+        return None
+    fills = f"{n} fill{'s' if n > 1 else ''} at a session's open or close"
+    if fell_back.get("market"):
+        return (
+            f"{info.symbol} has no auction prices (US stocks and ETFs only): its {fills} took "
+            "the bar's own price"
+        )
+    why = {
+        "before_2016": "before 2016, where Alpaca's auctions begin",
+        "not_downloaded": "on days not downloaded yet (the backfill queue fetches them)",
+    }
+    parts = [f"{k} {why[reason]}" for reason, k in fell_back.items() if k]
+    return f"{fills} took the bar's own price for want of its auction: {'; '.join(parts)}"
+
+
+def halt_note(halted: int) -> str | None:
+    """How many fills a trading halt moved (E8); None: none did."""
+    if not halted:
+        return None
+    fills = f"{halted} fill{'s' if halted > 1 else ''}"
+    return f"{fills} moved by a trading halt to the first price after it (none fills during one)"
 
 
 def require_forecast(
@@ -259,6 +303,7 @@ def engine_settings(
         slippage=s.slippage_bps / 10_000,
         slippage_range=s.slippage_range_pct / 100,
         borrow=s.borrow_pct / 100,
+        auction_fills=s.auction_fills,
     )
 
 
@@ -381,4 +426,6 @@ def backtest(
         buy_and_hold_equity=hold_equity.tolist(),
         spread=spread_applied(settings, ev.bars.symbol, ev.interval),
         volatility_note=volatility_note(settings, ev.bars.symbol),
+        auction_note=auction_note(d.fell_back, ev.bars.symbol),
+        halt_note=halt_note(d.halted),
     )

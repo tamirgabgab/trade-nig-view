@@ -26,6 +26,7 @@ from app.api.backtest import (
     BacktestSettings,
     TradeOut,
     engine_settings,
+    halt_note,
     require_forecast,
     trades_out,
 )
@@ -98,6 +99,9 @@ class PracticeResult(BaseModel):
         description="Entries with no size: a fixed risk without a stop %, or a volatility target "
         "or a VaR cap before its history"
     )
+    halt_note: str | None = Field(
+        default=None, description="Your fills a trading halt moved, as in /backtest"
+    )
     time: Times
     equity: list[float]
     buy_and_hold: Metrics = Field(description="Over the same bars: no strategy in it")
@@ -158,6 +162,7 @@ def run_practice(
         trades=trades_out(you.result.trades, times),
         open_at_end=you.result.open_at_end,
         unsized=you.result.decisions.unsized,
+        halt_note=halt_note(you.result.decisions.halted),
         time=times[first:],
         equity=you.result.equity.tolist(),
         buy_and_hold=held,

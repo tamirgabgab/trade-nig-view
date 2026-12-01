@@ -79,6 +79,25 @@ backtests rest on more than daily bars.
 | Git | `main` only, pushed after each round; the branch that holds E5's work in progress is left alone |
 | ADRs | 0071 (E6), 0072 (E10); 0070 stays reserved for E5 |
 
+## The user's answers for E7 and E8 (2026-12-01, one session)
+
+| Question | Answer |
+|---|---|
+| The order of work | A probe script first (`scripts/alpaca_auctions_probe.py`, the user runs it and pastes its output), then E7, then E8 |
+| Which auctions, at which intervals (E7) | The opening and the closing auction, at every interval: a daily bar's open and close, an intraday bar's where it starts at the open or ends at the close |
+| How a backtest uses them (E7) | A cost setting, "Auction fills", whose default leaves every run as it was |
+| Which price is the auction's (E7) | The listing exchange's official price (its official open or close, else its auction print) |
+| A session without its auction (E7) | The bar's own price, as without the setting, counted with its reason in the run's note |
+| The auction volume (E7) | An indicator, "Auction volume": the opening and closing auctions' share of the day's volume, with the full DUT harness |
+| How far back (E7) | Every US stock and ETF back to 2016, in the backfill queue, with a column in its table |
+| The source of the statuses (E8) | Alpaca only: IEX if it sends statuses, else the delayed SIP feed with the badge saying it is 15 minutes late |
+| The history (E8) | What is recorded from now on (there is none to download) |
+| The rule (E8) | No fill during a halt, always on, in backtests and practice: orders, stops and targets fill at the first price after it, counted in the run's note |
+| The display (E8) | A badge only: "Halted" or "LULD pause" with the reason and the time (and the delay) in the watchlist row and the chart's legend; "Resumed" for a few minutes |
+| Which symbols (E8) | Every US symbol of the universe, on a connection of its own for the statuses |
+| Git | `main` only, pushed after the session; the session's branch kept in sync |
+| ADRs | 0077 (E7), 0078 (E8) |
+
 ## The proposed symbols (confirmed in E0, each checked on the user's machine)
 
 | Sector | ETF | Stocks (existing ones in bold) |

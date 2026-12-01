@@ -28,6 +28,7 @@ const ROWS = [
     flow_marked: false,
     flow_done: 0,
     flow_bytes: 499_200,
+    auctions: depth('2025-11-21', '2025-11-21', false),
     state: 'queued',
     error: null,
     error_series: null,
@@ -42,6 +43,7 @@ const ROWS = [
     flow_marked: false,
     flow_done: null,
     flow_bytes: null,
+    auctions: null,
     state: 'error',
     error: 'Yahoo rate limit for ^GSPC',
     error_series: '1D',
@@ -73,17 +75,22 @@ describe('BackfillSection', () => {
 
     const table = await screen.findByRole('table', { name: 'Backfill by symbol' });
     const aapl = within(table).getByRole('row', { name: /AAPL/ });
-    // Daily and 1h are complete (the year of the first bar); 5m reached 2024; 1m: nothing.
+    const index = within(table).getByRole('row', { name: /^SPX —/ });
+    // Daily and 1h are complete (the year of the first bar); the auctions reached 2025 (the
+    // newest year first); 5m reached 2024; 1m: nothing.
     expect(
       within(aapl)
         .getAllByRole('cell')
         .map((c) => c.textContent),
-    ).toEqual(['1980', '2016', '2024…', '—', '', '']); // the two marks: boxes, no text yet
+    ).toEqual(['1980', '2025…', '2016', '2024…', '—', '', '']); // the two marks: boxes, no text
+    expect(within(index).getAllByRole('cell')[1]).toHaveAttribute(
+      'title',
+      'None: not a US stock or ETF, or nothing downloaded yet',
+    );
     expect(within(aapl).getByText('2016')).toHaveAttribute(
       'title',
       'Asked from 2016-01-01, first bar 2016-01-04, Alpaca SIP, complete',
     );
-    const index = within(table).getByRole('row', { name: /^SPX —/ });
     expect(within(table).getByText('SPX 1D: Yahoo rate limit for ^GSPC')).toBeInTheDocument();
     // An index has no 1m history to mark.
     expect(within(index).queryByRole('checkbox')).not.toBeInTheDocument();
@@ -217,6 +224,16 @@ describe('BackfillSection', () => {
     render(<BackfillSection />);
     expect(await screen.findByRole('status')).toHaveTextContent(
       'Downloading the order flow of AAPL.',
+    );
+  });
+
+  it('names a year of auctions as one', async () => {
+    stubApi({
+      '/api/backfill': { body: status({ current: { symbol: 'AAPL', series: 'auctions' } }) },
+    });
+    render(<BackfillSection />);
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Downloading the auctions of AAPL.',
     );
   });
 

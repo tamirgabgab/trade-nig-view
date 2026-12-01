@@ -11,6 +11,9 @@
   (futures, forex: a ``session_start``) have no session end.
 * **Sizing** (B3): whole units for stocks and ETFs; the HAR volatility forecast and the 99 % VaR
   (``app.backtest.sizing``) only when the strategy's sizing reads them.
+* **Auction fills** (E7, ``auction_fills``): each session's official open and close from the bars'
+  auctions (``BarFrame.auction``), and why a session's end has none: not a market with auctions,
+  a day before Alpaca's first (2016), or not downloaded yet.
 """
 
 from __future__ import annotations
@@ -19,14 +22,16 @@ from datetime import date
 
 import numpy as np
 
+from app.data.auction_service import FIRST_DAY
+from app.data.auctions import CLOSE_PRICE, OPEN_PRICE, ends, has_auctions
 from app.data.resample import period_keys
 from app.data.sessions import local_wall_seconds
 from app.data.trading_calendar import calendar_for, nyse_hours
 from app.indicators.catalog import get_spec
-from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, Interval, date_to_ts
+from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, IntArray, Interval, date_to_ts
 from app.models.symbols import SymbolInfo, parse_session_start
 
-from .engine import BoolArray, Market
+from .engine import AuctionFills, BoolArray, Market
 from .profiles import TraderProfile
 from .signals import bar_days
 from .sizing import har_volatility, var99
@@ -91,6 +96,24 @@ def whole_units(info: SymbolInfo) -> bool:
     return info.type in ("stock", "etf")
 
 
+def auction_fills(frame: BarFrame, interval: Interval, info: SymbolInfo) -> AuctionFills:
+    """The prices of fills at a session's open and close with the auction fills on."""
+    stored = frame.auction if frame.auction is not None else np.full((len(frame), 4), np.nan)
+    offered = has_auctions(info)
+
+    def side(
+        day: IntArray, price: FloatArray, bar: FloatArray
+    ) -> tuple[FloatArray, BoolArray, IntArray]:
+        official = (day >= 0) & np.isfinite(price)
+        why = np.where(day < FIRST_DAY, 2, 3) if offered else np.ones_like(day)
+        return np.where(official, price, bar), official, np.where(official | (day < 0), 0, why)
+
+    open_day, close_day = ends(frame, interval)
+    o, o_ok, o_miss = side(open_day, stored[:, OPEN_PRICE], frame.open)
+    c, c_ok, c_miss = side(close_day, stored[:, CLOSE_PRICE], frame.close)
+    return AuctionFills(o, c, (o_ok, c_ok), (o_miss, c_miss))
+
+
 def build_market(
     frame: BarFrame,
     interval: Interval,
@@ -101,11 +124,13 @@ def build_market(
     sizing: Sizing | None = None,
     half_spread: tuple[FloatArray, FloatArray] | None = None,
     realized: FloatArray | None = None,
+    auctions: bool = False,
 ) -> Market:
     """The engine's view of ``frame`` for ``profile`` (bars a year over the bars from ``start``);
     ``half_spread``: the measured one at each bar's open and close, when its fills pay it;
     ``realized``: the HAR-RV forecast of the variance of a bar, known at each close, for a sizing
-    that reads it (without it such a sizing has no forecast and opens nothing)."""
+    that reads it (without it such a sizing has no forecast and opens nothing); ``auctions``: a
+    session's open and close fill at its official auctions."""
     end, no_entry, first = (
         session_flags(frame, interval, info, profile.no_entry_last_minutes)
         if not profile.overnight
@@ -133,4 +158,5 @@ def build_market(
         var_long=long_var,
         var_short=short_var,
         half_spread=half_spread,
+        auction=auction_fills(frame, interval, info) if auctions else None,
     )

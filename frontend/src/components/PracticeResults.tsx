@@ -98,6 +98,11 @@ export function PracticeResults({ height, zone }: { height: number; zone: string
               risk needs a Stop %; a volatility target or a VaR cap needs its history first).
             </p>
           )}
+          {typeof r.halt_note === 'string' && (
+            <p className={f.note} role="status">
+              Trading halts: {r.halt_note}.
+            </p>
+          )}
           <p className={f.note}>
             {r.symbol} · {r.interval} · {r.bars} bars from {when(query.start, zone)}
             {session !== null

@@ -67,6 +67,14 @@ def recent_sessions(now: float) -> list[tuple[int, int]]:
     )
 
 
+def next_session(now: float) -> float:
+    """When the next session's trades and auctions can be downloaded: its close, the delay
+    behind."""
+    _, _, closes = nyse_hours()
+    ready = closes + SIP_DELAY_S
+    return float(ready[min(int(np.searchsorted(ready, now, side="right")), len(ready) - 1)])
+
+
 def _missing(done: IntArray, sessions: list[tuple[int, int]]) -> list[int]:
     """How many chunks of each session are not among ``done`` (the stored chunks' starts)."""
     return [
@@ -91,14 +99,6 @@ class FlowService:
 
     def _source(self, info: SymbolInfo) -> FlowSource | None:
         return next((s for s in self._sources if s.supports_intraday(info, Interval.SEC1)), None)
-
-    def next_session(self) -> float:
-        """When the next session's order flow can be downloaded: its close, the delay behind."""
-        _, _, closes = nyse_hours()
-        ready = closes + SIP_DELAY_S
-        return float(
-            ready[min(int(np.searchsorted(ready, self._clock(), side="right")), len(ready) - 1)]
-        )
 
     def offered(self, info: SymbolInfo) -> bool:
         """Whether ``info``'s order flow can be downloaded (a provider serves its trades)."""

@@ -20,6 +20,7 @@ LEARN_DIR: Path = REPO_ROOT / "docs" / "indicators"  # Settings.learn_dir's defa
 V2_PAGES: set[str] = {
     "alma",
     "atr",
+    "auction-volume",
     "bollinger-bands",
     "dema",
     "donchian-channels",

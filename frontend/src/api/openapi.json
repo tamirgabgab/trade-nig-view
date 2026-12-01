@@ -4800,6 +4800,28 @@
         }
       }
     },
+    "/api/halts": {
+      "get": {
+        "tags": [
+          "halts"
+        ],
+        "summary": "Get Halts",
+        "description": "Each symbol still halted (begun in the last 16 hours) and each resumed in the last 5\nminutes since its resumption came, in the order they began.",
+        "operationId": "get_halts_api_halts_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HaltsOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/practice/run": {
       "post": {
         "tags": [
@@ -6185,6 +6207,17 @@
             "title": "Flow Bytes",
             "description": "Disk the rest of its order flow would take"
           },
+          "auctions": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DepthOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its official opening and closing auctions (E7), back to 2016: null for a symbol without them (not a US stock or ETF) and while none are asked"
+          },
           "state": {
             "type": "string",
             "enum": [
@@ -6231,6 +6264,7 @@
           "flow_marked",
           "flow_done",
           "flow_bytes",
+          "auctions",
           "state",
           "error",
           "error_series"
@@ -6524,6 +6558,30 @@
             ],
             "title": "Volatility Note",
             "description": "Why the HAR-RV forecast the sizing reads has no value on this symbol (its entries are unsized); null when it has, or when the sizing does not read it"
+          },
+          "auction_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auction Note",
+            "description": "With the auction fills: how many fills at a session's open or close took the bar's own price for want of its auction, and why; null when none did"
+          },
+          "halt_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Halt Note",
+            "description": "How many fills a recorded trading halt moved to the first price after it (nothing fills during a halt); null when none did"
           }
         },
         "type": "object",
@@ -6617,6 +6675,12 @@
             "title": "Spread",
             "description": "The measured bid-ask spread (A4b): each fill on an intraday bar pays half of the symbol's spread at its time of day, scaled to its year, once the symbol's table is sampled (`/spread/profile`). quoted: the bid-ask gap; paid: what trades paid against the mid. Until the table is ready, and on daily bars, none is paid",
             "default": "off"
+          },
+          "auction_fills": {
+            "type": "boolean",
+            "title": "Auction Fills",
+            "description": "E7: every fill at a session's open takes the listing exchange's official opening auction price, and every fill at its close the official closing one, with no half spread (US stocks and ETFs, from 2016, once the backfill has the days); a session without a stored auction fills at the bar's own price, counted in `auction_note`",
+            "default": false
           },
           "decide_after": {
             "type": "integer",
@@ -7642,7 +7706,7 @@
           "series": {
             "type": "string",
             "title": "Series",
-            "description": "'1D', '1h', '5m', '1m', 'actions' for a check, or 'flow' for a chunk of order flow"
+            "description": "'1D', '1h', '5m', '1m', 'actions' for a check, 'auctions' for a year of auctions, or 'flow' for a chunk of order flow"
           }
         },
         "type": "object",
@@ -9197,6 +9261,93 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "HaltOut": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "halt",
+              "luld"
+            ],
+            "title": "Kind",
+            "description": "A halt, or a LULD volatility pause"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "description": "The exchange's reason, as it gave it"
+          },
+          "start": {
+            "type": "number",
+            "title": "Start",
+            "description": "UTC epoch seconds, the SIP's time"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End",
+            "description": "Its resumption, the SIP's time (null: still halted)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "kind",
+          "reason",
+          "start",
+          "end"
+        ],
+        "title": "HaltOut"
+      },
+      "HaltsOut": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "off",
+              "connecting",
+              "live",
+              "error"
+            ],
+            "title": "State",
+            "description": "The recording: off without Alpaca's keys (or offline)"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "delay_s": {
+            "type": "integer",
+            "title": "Delay S",
+            "description": "How late the statuses come (the delayed feed's minutes)"
+          },
+          "halts": {
+            "items": {
+              "$ref": "#/components/schemas/HaltOut"
+            },
+            "type": "array",
+            "title": "Halts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "detail",
+          "delay_s",
+          "halts"
+        ],
+        "title": "HaltsOut"
       },
       "HealthResponse": {
         "properties": {
@@ -14216,6 +14367,18 @@
             "type": "integer",
             "title": "Unsized",
             "description": "Entries with no size: a fixed risk without a stop %, or a volatility target or a VaR cap before its history"
+          },
+          "halt_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Halt Note",
+            "description": "Your fills a trading halt moved, as in /backtest"
           },
           "time": {
             "anyOf": [
@@ -20980,6 +21143,30 @@
             ],
             "title": "Volatility Note",
             "description": "Why its sizing's HAR-RV forecast has no value, as in /backtest"
+          },
+          "auction_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auction Note",
+            "description": "Its fills at the bar's price for want of an auction, as in /backtest"
+          },
+          "halt_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Halt Note",
+            "description": "Its fills a trading halt moved, as in /backtest"
           }
         },
         "type": "object",

@@ -5,6 +5,7 @@ from __future__ import annotations
 from app.indicators import (
     alma,
     atr,
+    auction_volume,
     bb,
     calendar,
     dema,
@@ -83,6 +84,7 @@ CATALOG: dict[str, IndicatorSpec] = {
         vwap.SPEC,
         vol_sma.SPEC,
         order_flow.SPEC,
+        auction_volume.SPEC,
         prev_hlc.SPEC,
         pivots.SPEC,
         opening_range.SPEC,

@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 
 from app.data import backfill
+from app.data.auction_service import AuctionService
 from app.data.backfill import (
     BYTES_PER_BAR,
     MAX_FAILS,
@@ -103,6 +104,7 @@ class World:
         always: bool = False,
         lock: FileLock | None = None,
         flow: FlowService | None = None,
+        auctions: AuctionService | None = None,
     ) -> BackfillQueue:
         providers = [self.yahoo, *([self.alpaca] if alpaca else [])]
         self.service = BarService(
@@ -127,6 +129,7 @@ class World:
             if actions
             else None,
             flow=flow,
+            auctions=auctions,
             background=self._background,
             always=always,
             clock=self.clock,

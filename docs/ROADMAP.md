@@ -604,8 +604,10 @@ data only (ADR 0040).
 - [ ] E5 — crypto: 24/7 bars, quotes and live prices from Alpaca, a calendar without a close
 - [x] E6 — realized volatility from the 5m bars and a HAR-RV forecast, a choice in the Volatility, Risk and Trade
   plan tabs and in a strategy's volatility size; every default as it was (ADR 0071)
-- [ ] E7 — opening and closing auctions: a fill at the auction price, the closing volume
-- [ ] E8 — trading halts and LULD: no fill during a halt, shown live
+- [x] E7 — opening and closing auctions: each session's official open and close back to 2016 in the backfill queue,
+  fills there as a cost setting (off by default), the Auction Volume indicator (ADR 0077)
+- [x] E8 — trading halts and LULD: recorded from Alpaca's delayed statuses while the app runs, no fill during a halt
+  in backtests and practice, a badge in the watchlist and the legend (ADR 0078)
 - [ ] E9 — news: marks on the chart, an event study, a "news today" rule, a news count
 - [x] E10 — order flow: each trade a buy or a sell against the quote in force, buy and sell volume and their
   imbalance per bar as an indicator, for the symbols marked in the Backfill table (ADR 0072)

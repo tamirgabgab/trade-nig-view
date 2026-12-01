@@ -1663,6 +1663,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/halts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Halts
+         * @description Each symbol still halted (begun in the last 16 hours) and each resumed in the last 5
+         *     minutes since its resumption came, in the order they began.
+         */
+        get: operations["get_halts_api_halts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/practice/run": {
         parameters: {
             query?: never;
@@ -2277,6 +2298,8 @@ export interface components {
              * @description Disk the rest of its order flow would take
              */
             flow_bytes: number | null;
+            /** @description Its official opening and closing auctions (E7), back to 2016: null for a symbol without them (not a US stock or ETF) and while none are asked */
+            auctions: components["schemas"]["DepthOut"] | null;
             /**
              * State
              * @enum {string}
@@ -2410,6 +2433,16 @@ export interface components {
              * @description Why the HAR-RV forecast the sizing reads has no value on this symbol (its entries are unsized); null when it has, or when the sizing does not read it
              */
             volatility_note?: string | null;
+            /**
+             * Auction Note
+             * @description With the auction fills: how many fills at a session's open or close took the bar's own price for want of its auction, and why; null when none did
+             */
+            auction_note?: string | null;
+            /**
+             * Halt Note
+             * @description How many fills a recorded trading halt moved to the first price after it (nothing fills during a halt); null when none did
+             */
+            halt_note?: string | null;
         };
         /** BacktestSettings */
         BacktestSettings: {
@@ -2462,6 +2495,12 @@ export interface components {
              * @enum {string}
              */
             spread: "off" | "quoted" | "paid";
+            /**
+             * Auction Fills
+             * @description E7: every fill at a session's open takes the listing exchange's official opening auction price, and every fill at its close the official closing one, with no half spread (US stocks and ETFs, from 2016, once the backfill has the days); a session without a stored auction fills at the bar's own price, counted in `auction_note`
+             * @default false
+             */
+            auction_fills: boolean;
             /**
              * Decide After
              * @description Ended reversal windows, and closed trades on each side for a conflict, before the past decides
@@ -2902,7 +2941,7 @@ export interface components {
             symbol: string;
             /**
              * Series
-             * @description '1D', '1h', '5m', '1m', 'actions' for a check, or 'flow' for a chunk of order flow
+             * @description '1D', '1h', '5m', '1m', 'actions' for a check, 'auctions' for a year of auctions, or 'flow' for a chunk of order flow
              */
             series: string;
         };
@@ -3628,6 +3667,50 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HaltOut */
+        HaltOut: {
+            /** Symbol */
+            symbol: string;
+            /**
+             * Kind
+             * @description A halt, or a LULD volatility pause
+             * @enum {string}
+             */
+            kind: "halt" | "luld";
+            /**
+             * Reason
+             * @description The exchange's reason, as it gave it
+             */
+            reason: string;
+            /**
+             * Start
+             * @description UTC epoch seconds, the SIP's time
+             */
+            start: number;
+            /**
+             * End
+             * @description Its resumption, the SIP's time (null: still halted)
+             */
+            end: number | null;
+        };
+        /** HaltsOut */
+        HaltsOut: {
+            /**
+             * State
+             * @description The recording: off without Alpaca's keys (or offline)
+             * @enum {string}
+             */
+            state: "off" | "connecting" | "live" | "error";
+            /** Detail */
+            detail: string;
+            /**
+             * Delay S
+             * @description How late the statuses come (the delayed feed's minutes)
+             */
+            delay_s: number;
+            /** Halts */
+            halts: components["schemas"]["HaltOut"][];
         };
         /**
          * HealthResponse
@@ -5878,6 +5961,11 @@ export interface components {
              * @description Entries with no size: a fixed risk without a stop %, or a volatility target or a VaR cap before its history
              */
             unsized: number;
+            /**
+             * Halt Note
+             * @description Your fills a trading halt moved, as in /backtest
+             */
+            halt_note?: string | null;
             /** Time */
             time: string[] | number[];
             /** Equity */
@@ -8748,6 +8836,16 @@ export interface components {
              * @description Why its sizing's HAR-RV forecast has no value, as in /backtest
              */
             volatility_note?: string | null;
+            /**
+             * Auction Note
+             * @description Its fills at the bar's price for want of an auction, as in /backtest
+             */
+            auction_note?: string | null;
+            /**
+             * Halt Note
+             * @description Its fills a trading halt moved, as in /backtest
+             */
+            halt_note?: string | null;
         };
         /** SymbolSource */
         SymbolSource: {
@@ -13357,6 +13455,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_halts_api_halts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HaltsOut"];
                 };
             };
         };

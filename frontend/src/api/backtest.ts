@@ -43,6 +43,16 @@ export interface BacktestResult {
    * nothing. Null when it has one, or when the sizing does not read it.
    */
   volatilityNote: string | null;
+  /**
+   * With the auction fills (E7): how many fills at a session's open or close took the bar's own
+   * price for want of its auction, and why. Null when none did.
+   */
+  auctionNote: string | null;
+  /**
+   * With a recorded trading halt (E8): how many fills a halt moved to the first price after it.
+   * Null when none did.
+   */
+  haltNote: string | null;
 }
 
 const num = (v: unknown) => (typeof v === 'number' ? v : Number.NaN);
@@ -116,6 +126,8 @@ export function parseBacktest(body: unknown): BacktestResult {
     buyAndHoldEquity: list(f('buy_and_hold_equity')).map(num),
     spread: (f('spread') ?? null) as Schemas['SpreadApplied'] | null,
     volatilityNote: typeof f('volatility_note') === 'string' ? String(f('volatility_note')) : null,
+    auctionNote: typeof f('auction_note') === 'string' ? String(f('auction_note')) : null,
+    haltNote: typeof f('halt_note') === 'string' ? String(f('halt_note')) : null,
   };
 }
 
@@ -136,6 +148,11 @@ export interface CostSettings {
    * time of day, once its table is sampled. quoted: the bid-ask gap; paid: what trades paid.
    */
   spread: 'off' | 'quoted' | 'paid';
+  /**
+   * E7: a fill at a session's open or close takes its official auction price, with no half
+   * spread (US stocks and ETFs, from 2016, once the backfill has the days).
+   */
+  auction_fills: boolean;
 }
 
 export const DEFAULT_COSTS: CostSettings = {
@@ -147,6 +164,7 @@ export const DEFAULT_COSTS: CostSettings = {
   slippage_range_pct: 0,
   borrow_pct: 0,
   spread: 'quoted',
+  auction_fills: false,
 };
 
 export interface BacktestQuery {

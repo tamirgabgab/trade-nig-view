@@ -28,8 +28,8 @@ const STATE_LABEL: Record<BackfillRow['state'], string> = {
   idle: 'not started',
 };
 
-/** Symbol, 1D, the intraday series, the 1m mark and the order flow. */
-const COLUMNS = INTRADAY.length + 4;
+/** Symbol, 1D, the auctions, the intraday series, the 1m mark and the order flow. */
+const COLUMNS = INTRADAY.length + 5;
 type Mark = 'minute' | 'flow';
 
 /** A series' depth in a narrow cell: the year its bars start, or the year reached so far. */
@@ -65,7 +65,9 @@ function summary(s: BackfillStatus): string {
         ? `Checking the corporate actions of ${symbol}`
         : series === 'flow'
           ? `Downloading the order flow of ${symbol}`
-          : `Downloading ${symbol} ${series}`;
+          : series === 'auctions'
+            ? `Downloading the auctions of ${symbol}`
+            : `Downloading ${symbol} ${series}`;
     return `${doing}.${reached}`;
   }
   if (s.running) return `Running: nothing is left to download right now.${reached}`;
@@ -136,6 +138,12 @@ export function BackfillSection() {
                   <tr>
                     <th scope="col">Symbol</th>
                     <th scope="col">1D</th>
+                    <th
+                      scope="col"
+                      title="The official opening and closing auctions (US stocks and ETFs), back to 2016"
+                    >
+                      Auctions
+                    </th>
                     {INTRADAY.map((s) => (
                       <th key={s} scope="col">
                         {s}
@@ -170,6 +178,15 @@ export function BackfillSection() {
                           {row.state === 'running' && <span aria-label="downloading"> ↓</span>}
                         </th>
                         <td title={depthTitle(row.daily)}>{depthText(row.daily)}</td>
+                        <td
+                          title={
+                            row.auctions === null
+                              ? 'None: not a US stock or ETF, or nothing downloaded yet'
+                              : depthTitle(row.auctions)
+                          }
+                        >
+                          {depthText(row.auctions)}
+                        </td>
                         {INTRADAY.map((s) => (
                           <td key={s} title={depthTitle(row.intraday[s])}>
                             {depthText(row.intraday[s])}
@@ -226,9 +243,11 @@ export function BackfillSection() {
               </table>
               <p className={styles.note}>
                 A year: the series is complete from its first bar. A year and …: reached so far.
-                Hover a cell for its source and dates. +1m marks a symbol's 1m bars for 2016 too.
-                Order flow marks its trades and quotes for the Order Flow indicator: the sessions
-                stored whole are counted, and a session is downloaded after it closes.
+                Hover a cell for its source and dates. Auctions: the official open and close of each
+                session, downloaded with the daily bars for the auction fills and the Auction Volume
+                indicator. +1m marks a symbol's 1m bars for 2016 too. Order flow marks its trades
+                and quotes for the Order Flow indicator: the sessions stored whole are counted, and
+                a session is downloaded after it closes.
               </p>
             </>
           )}

@@ -27,6 +27,7 @@ calls of the background spread table wait while the chart loads anything (``_for
 
 from __future__ import annotations
 
+import math
 import threading
 import time
 from collections.abc import Callable, Generator, Iterator, Sequence
@@ -40,6 +41,7 @@ from urllib.parse import quote
 import httpx2
 import numpy as np
 
+from app.data.auctions import VENUES, DayAuction, parse_day
 from app.data.order_flow import Carry, FlowSums, flow_sums
 from app.data.providers.base import ProviderError, RateLimitedError, parses
 from app.data.quotes import Quotes, SpreadSample, SpreadSums, paid, spread_sums
@@ -57,6 +59,8 @@ HISTORY_START = date(2016, 1, 1)
 SIP_DELAY_S = 16 * 60
 """The free plan's 15 minutes, plus a minute against clock skew."""
 PAGE_LIMIT = 10_000
+HALT_PAGE = 100
+"""Trades asked around a halt: enough to pass a burst of odd lots to a price-setting trade."""
 SLICE_S = 5 * 60
 """Trades are asked in slices of this many seconds, each paged on its own, ``PARALLEL`` at once:
 a busy symbol's half hour is several pages, and the token bucket (the free plan's 200 calls a
@@ -336,6 +340,32 @@ class AlpacaProvider:
             rows += page.get("trades") or []
         return Trades.from_rows(rows)
 
+    def halt_prices(self, symbol: SymbolInfo, start: float, end: float) -> tuple[float, float]:
+        """The last price-setting trade before a halt begun at ``start`` (since its UTC day
+        began) and the first after it ended at ``end`` (to its UTC day's end), ``NaN`` where none:
+        two background calls of a page each (E8). At the day's shares. The whole seconds around
+        the halt add no trade: none prints during one."""
+
+        def first(params: dict[str, str]) -> float:
+            params |= {"limit": str(HALT_PAGE), "feed": "sip"}
+            payload = self._one(_path(symbol, "trades"), params, background=True)
+            trades = Trades.from_rows(payload.get("trades") or [])
+            sets_price, _ = flags(trades)
+            return float(trades.price[sets_price][0]) if sets_price.any() else math.nan
+
+        a, b = int(start), int(end)
+        day = b // SECONDS_PER_DAY * SECONDS_PER_DAY
+        return (
+            first(
+                {
+                    "start": _rfc3339(a // SECONDS_PER_DAY * SECONDS_PER_DAY),
+                    "end": _last_ns(a),
+                    "sort": "desc",
+                }
+            ),
+            first({"start": _rfc3339(b), "end": _last_ns(day + SECONDS_PER_DAY - 1)}),
+        )
+
     def spread_sample(self, symbol: SymbolInfo, at: int, span: int) -> SpreadSample:
         """The spread of ``at..at + span - 1`` (whole seconds) at the day's prices, for the
         time-of-day table: three background calls (the quote in force, the quotes, the trades),
@@ -409,6 +439,32 @@ class AlpacaProvider:
                         if isinstance(r, dict)
                     )
         return found
+
+    def auctions(self, symbol: SymbolInfo, start: date, end: date) -> list[DayAuction]:
+        """The official opening and closing auctions (``app.data.auctions``) of ``symbol``'s
+        sessions ``start..end`` (inclusive), at the prices of their own day; a day without any
+        is missing. Background calls: each page waits while a chart loads."""
+        venue = VENUES.get(symbol.exchange)
+        if venue is None:
+            raise ProviderError(f"The listing exchange of {symbol.symbol} has no auctions here")
+        name = symbol.symbol.replace("-", ".")
+        params = {
+            "symbols": name,
+            "start": start.isoformat(),
+            "end": end.isoformat(),
+            "limit": str(PAGE_LIMIT),
+            "feed": "sip",
+        }
+        days: list[DayAuction] = []
+        for page in self._pages("/v2/stocks/auctions", params, background=True):
+            found: Any = page.get("auctions") or {}
+            rows: object = (  # a symbol without any auction in the span is not listed
+                cast("dict[str, Any]", found).get(name, []) if isinstance(found, dict) else found
+            )
+            if not isinstance(rows, list):
+                raise ProviderError("Unexpected Alpaca auctions (not a list of days)")
+            days += [parse_day(r, venue) for r in cast("list[dict[str, Any]]", rows)]
+        return days
 
     @contextmanager
     def background(self) -> Generator[None]:

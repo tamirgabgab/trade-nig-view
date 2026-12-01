@@ -26,7 +26,8 @@ SPECS = sorted(CATALOG.values(), key=lambda s: s.id)
 
 def clean_frame(n: int = 600) -> BarFrame:
     """Hourly-like bars, 7 per session (so session-anchored indicators have values), each with
-    its order flow (buy, sell and unclassified volume: the order-flow indicator has values)."""
+    its order flow (buy, sell and unclassified volume: the order-flow indicator has values) and
+    its auctions (the auction-volume indicator's sizes)."""
     rng = np.random.default_rng(3)
     close = 100 + np.cumsum(rng.normal(0, 1, n))
     frame = BarFrame.from_columns(
@@ -37,7 +38,11 @@ def clean_frame(n: int = 600) -> BarFrame:
         close=close,
         volume=np.full(n, 1000.0),
     ).with_session(np.arange(n, dtype=np.int64) // 7)
-    return replace(frame, flow=rng.integers(1, 400, (n, 3)).astype(np.float64))
+    return replace(
+        frame,
+        flow=rng.integers(1, 400, (n, 3)).astype(np.float64),
+        auction=rng.integers(1, 400, (n, 4)).astype(np.float64),
+    )
 
 
 #: Outputs that are all ``NaN`` while their switch is off (the defaults): RSI smoothing and bands.
