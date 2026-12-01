@@ -10,7 +10,7 @@ backtester and a future **paper-only** agent.
 > research, backtests by sector, realized volatility from the 5m bars, official auctions, trading halts and order
 > flow; E5, crypto, is in progress);
 > Phase G (look and feel, [DESIGN_PLAN.md](docs/DESIGN_PLAN.md)) is in progress (G0 to G3 done: the foundations,
-> the shell, the verdict cards and the backtest results); after them comes Phase 5, the paper-only agent.
+> the shell, the verdict cards and the backtest results; dates as DD/MM/YYYY with a calendar field); after them comes Phase 5, the paper-only agent.
 > Live status: [HANDOFF.md](HANDOFF.md) (Hebrew) · sequencing: [PLAN.md](PLAN.md) · rounds:
 > [docs/ROADMAP.md](docs/ROADMAP.md) · Phase 4: [docs/PHASE4_PLAN.md](docs/PHASE4_PLAN.md).
 
@@ -39,6 +39,9 @@ user's machine.
 - Consistent controls: every select, number and date field styled once from the theme's tokens; number fields
   show thousands separators and their unit (₪, %, $); a headline size for panel titles and key numbers; empty
   panels say what to do with a button that does it; one fixed colour per sector wherever sectors are drawn.
+- Dates read DD/MM/YYYY everywhere. A date field is typed (the slashes come by themselves) or picked on a small
+  calendar with month and year selects, which offers only the days the field takes: the symbol's trading days on
+  fields that read data, every day on the Planner's.
 - Accessible: text keeps WCAG AA contrast in every theme and accent (a unit test checks each one), every control
   is reachable from the keyboard with a visible focus ring, and an axe-core scan of every screen runs in the E2E tests.
 

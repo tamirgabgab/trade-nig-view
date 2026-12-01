@@ -82,3 +82,4 @@ earlier one is listed in the earlier one's status ("amended by"); none has been 
 | [0075](0075-backtest-results.md) | Look and feel III: the backtest results open on a KPI strip against buy-and-hold, the equity on a log axis by a stated rule (Auto / Linear / Log), a thin drawdown strip, and Monthly becomes Calendar with the days for runs up to 504 sessions (G3) | Accepted |
 | [0077](0077-official-auctions.md) | Official auctions: each session's official open and close, fills there as an option, and their share of the day (E7) | Accepted |
 | [0078](0078-trading-halts.md) | Trading halts and LULD pauses: recorded from Alpaca's statuses, no fill during one, a badge while it lasts (E8) | Accepted |
+| [0079](0079-date-field.md) | Dates as DD/MM/YYYY everywhere, and one date field: typed, or picked on a small calendar of the days it offers (the user's request, between G3 and G7) | Accepted |

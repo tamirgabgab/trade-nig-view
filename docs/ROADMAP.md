@@ -681,6 +681,8 @@ the models per round are in [DESIGN_PLAN.md](DESIGN_PLAN.md). G0 first; G0 and G
 - [x] G2 — verdict cards for Regime, Forecast, Risk, Volatility and Trade plan (2026-12-01, ADR 0074)
 - [x] G3 — backtest results: a KPI strip, equity and drawdown redrawn, a calendar heatmap of returns
   (2026-12-01, ADR 0075)
+- [x] Dates — DD/MM/YYYY everywhere, and one date field: typed, or picked on a calendar of the days it offers
+  (the user's request between G3 and G7, 2026-12-01, ADR 0079)
 - [ ] G4 — Research at full width: colour per sector, quadrant tints, an animated rotation trail, a sector treemap
 - [ ] G5 — Market overview, a fourth view (after G4)
 - [ ] G6 — Planner: result cards, an error beside its field with a one-click fix
