@@ -305,13 +305,18 @@ def _news(
 
 MACRO = ("boi_rate", "inflation", "usd_ils_boi")
 INFLATION = "inflation"
+DECIDED = "boi_rate"
+"""A rate set by decisions: its daily series repeats the rate, so its date is the decision's and
+the value before is the rate before it."""
 
 
 class MacroValue(BaseModel):
     id: str
     name: str
     unit: str
-    time: date | None = Field(description="Its last value's date (a monthly one is the 1st)")
+    time: date | None = Field(
+        description="Its last value's date (a monthly one is the 1st; the rate's, its decision's)"
+    )
     value: float | None
     previous_time: date | None
     previous: float | None = Field(description="The value before it")
@@ -330,6 +335,13 @@ def yearly_change(series: MacroSeries) -> MacroSeries:
         if back is not None and back > 0:
             pairs[d] = 100.0 * (v / back - 1.0)
     return MacroSeries.from_pairs(pairs)
+
+
+def decisions(series: MacroSeries) -> MacroSeries:
+    """A step series at the days it changed: the first day of each run of one value."""
+    keep = np.ones(len(series), dtype=bool)
+    keep[1:] = series.values[1:] != series.values[:-1]
+    return MacroSeries(series.days[keep], series.values[keep])
 
 
 def _macro(service: MacroService, wanted: str) -> MacroValue:
@@ -355,7 +367,11 @@ def _macro(service: MacroService, wanted: str) -> MacroValue:
         cached = service.get(source)
     except ChartLabError as exc:
         return empty.model_copy(update={"error": exc.detail})
-    data = yearly_change(cached.data) if wanted == INFLATION else cached.data
+    data = cached.data
+    if wanted == INFLATION:
+        data = yearly_change(data)
+    elif wanted == DECIDED:
+        data = decisions(data)
     if not len(data):
         return empty.model_copy(update={"error": "No values yet", "stale": cached.stale})
     days = [ts_to_date(int(d) * SECONDS_PER_DAY) for d in data.days[-2:]]

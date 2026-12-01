@@ -15,7 +15,7 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
-from app.api.markets import volume_ratio, yearly_change
+from app.api.markets import decisions, volume_ratio, yearly_change
 from app.data.cache.news_cache import NewsCache
 from app.data.news import Headline
 from app.errors import DataUnavailableError
@@ -184,6 +184,10 @@ def test_the_macro_values_each_with_the_one_before(e2e_client: TestClient) -> No
     assert inflation["value"] == pytest.approx(100 * (cpi["2026-08-01"] / cpi["2025-08-01"] - 1))
     assert inflation["previous"] == pytest.approx(100 * (cpi["2026-07-01"] / cpi["2025-07-01"] - 1))
     assert inflation["unit"] == "%"
+    # The rate repeats daily: its date is the decision's, the value before the rate before it.
+    rate = body["boi_rate"]
+    assert (rate["time"], rate["value"]) == ("2015-01-01", 0.25)
+    assert (rate["previous_time"], rate["previous"]) == ("2005-01-01", 4.0)
     assert all(v["error"] is None for v in body.values())
 
 
@@ -221,6 +225,13 @@ def test_the_yearly_change_matches_the_month_a_year_back_by_date() -> None:
         date(2026, 3, 1).toordinal(),
     ]
     assert out.values.tolist() == pytest.approx([3.0, 1.0])
+
+
+def test_a_decided_rate_is_its_decisions() -> None:
+    series = MacroSeries.from_pairs({1: 3.0, 2: 3.0, 3: 3.25, 4: 3.25, 5: 3.25, 6: 3.0})
+    out = decisions(series)
+    assert (out.days.tolist(), out.values.tolist()) == ([1, 3, 6], [3.0, 3.25, 3.0])
+    assert len(decisions(MacroSeries.from_pairs({}))) == 0
 
 
 def test_the_volume_ratio_needs_the_window_and_a_volume_before() -> None:

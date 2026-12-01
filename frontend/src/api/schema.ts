@@ -5360,7 +5360,7 @@ export interface components {
             unit: string;
             /**
              * Time
-             * @description Its last value's date (a monthly one is the 1st)
+             * @description Its last value's date (a monthly one is the 1st; the rate's, its decision's)
              */
             time: string | null;
             /** Value */
