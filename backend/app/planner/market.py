@@ -156,7 +156,16 @@ class MarketResult:
 
 
 class PlanError(ValueError):
-    """The plan cannot run on this data (a 422 for the API)."""
+    """The plan cannot run on this data (a 422 for the API).
+
+    ``field`` names the input the error is about (``deposits``, ``sell``, ``withdraw_start``,
+    ``withdraw_years``) and ``fix`` the one date that input can take to clear it, when there is
+    one. Only the endpoints whose form has that input send them on (ADR 0081)."""
+
+    def __init__(self, message: str, field: str | None = None, fix: date | None = None) -> None:
+        super().__init__(message)
+        self.field = field
+        self.fix = fix
 
 
 def month_ends(first: int, last: int) -> IntArray:
@@ -212,7 +221,7 @@ def run_market(  # noqa: PLR0912, PLR0915 - one account, one pass; the docstring
         raise PlanError("Every deposit must be positive")
     end_day = day_number(end)
     if end_day <= dep_days.max():
-        raise PlanError("The end date must be after the last deposit")
+        raise PlanError("The end date must be after the last deposit", "sell")
     n = len(deposits)
     # A timed deposit may reach its exchange on the day before its own (Tokyo's morning).
     start = int(dep_days.min() if buy_days is None else min(dep_days.min(), buy_days.min()))
@@ -234,10 +243,23 @@ def run_market(  # noqa: PLR0912, PLR0915 - one account, one pass; the docstring
     event_index: list[IntArray] = []
     last_index: list[int] = []
     used: list[AssetData] = []
+    # The fixes: the first deposit on the day every asset has data, kept late enough for the
+    # earliest purchase of any timed deposit moved there, and the sale on the last bar every
+    # asset has before the end, offered only when it still falls after the last deposit.
+    lead = np.zeros(len(assets), dtype=np.int64)
+    if buy_days is not None:
+        lead = np.maximum(lead, (dep_days[:, None] - buy_days).max(axis=0))
+    can_start = max(int(a.days[0]) + int(lead[k]) for k, a in enumerate(assets))
+    can_end = min(int(a.days[np.searchsorted(a.days, end_day, side="right") - 1]) for a in assets)
+    sell_fix = date(1970, 1, 1) + timedelta(days=can_end) if can_end > dep_days.max() else None
     for a, whole in enumerate(assets):
         first = date(1970, 1, 1) + timedelta(days=int(whole.days[0]))
         if start < whole.days[0]:
-            raise PlanError(f"{whole.symbol} has no data before {first}: start the plan later")
+            raise PlanError(
+                f"{whole.symbol} has no data before {first}: start the plan later",
+                "deposits",
+                date(1970, 1, 1) + timedelta(days=can_start),
+            )
         # Only the bars from the first purchase on: earlier ones (and a rate missing there)
         # must not reach the running sums.
         cut = slice(int(np.searchsorted(whole.days, start, side="left")), None)
@@ -259,7 +281,11 @@ def run_market(  # noqa: PLR0912, PLR0915 - one account, one pass; the docstring
             raise PlanError(f"{asset.symbol} has no bar between a deposit and the end date")
         if end_day - asset.days[t_last] > MAX_STALE_DAYS:
             last = date(1970, 1, 1) + timedelta(days=int(asset.days[t_last]))
-            raise PlanError(f"{asset.symbol} has no data after {last}: end the plan by then")
+            raise PlanError(
+                f"{asset.symbol} has no data after {last}: end the plan by then",
+                "sell",
+                sell_fix,
+            )
         invested_day = np.maximum(invested_day, asset.days[i])
         o, h, lo, c = (x[i] for x in (asset.open, asset.high, asset.low, asset.close))
         if not np.all(np.isfinite(asset.fx[i])):

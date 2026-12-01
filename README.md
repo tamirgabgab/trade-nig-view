@@ -83,6 +83,9 @@ user's machine.
 - A market account with Israeli taxes and fees (XIRR, nominal and real), an apartment with up to three mortgage
   tracks, their comparison over history and over a thousand simulated worlds, withdrawals, and what the answer
   depends on; every engine with its own learn page.
+- Every Planner tab says what it answers before a run; a date the data cannot reach is marked under its field
+  with a button that moves it to the first date that works; the results lead with the net value on the sale day,
+  three numbers beside it and three groups.
 - Synthetic `SYN:` symbols: scenarios, the CBS dwelling index, parametric draws (Student-t, jumps, GARCH) and
   shuffled copies of real symbols.
 

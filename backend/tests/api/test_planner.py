@@ -220,3 +220,32 @@ def test_bad_fields_and_missing_data(client: TestClient) -> None:
     assert (bad.status_code, bad.json()["code"]) == (422, "validation_error")
     missing = client.post("/api/planner/market", json={**BASE, "assets": [{"symbol": "NOPE"}]})
     assert (missing.status_code, missing.json()["code"]) == (503, "data_unavailable")
+
+
+def test_a_date_error_names_its_input_and_a_fix_that_clears_it(client: TestClient) -> None:
+    """The fix (ADR 0081): applied as the form would, the run goes through."""
+
+    def refused(**changes: Any) -> dict[str, Any]:
+        response = client.post("/api/planner/market", json={**BASE, **changes})
+        assert response.status_code == 422, response.text
+        return response.json()
+
+    early = refused(deposits=[{"date": "2026-01-05", "amount": 1000}])
+    assert (early["field"], early["fix"]) == ("deposits", "2026-01-26")
+    run(client, deposits=[{"date": early["fix"], "amount": 1000}])
+    # A timed deposit bought the day before its date keeps that day inside the data.
+    tokyo = {"timezone": "Asia/Tokyo", "fill": {"mode": "linear"}}
+    timed = refused(deposits=[{"date": "2026-01-26", "amount": 1000, "time": "05:00"}], **tokyo)
+    assert (timed["field"], timed["fix"]) == ("deposits", "2026-01-27")
+    run(client, deposits=[{"date": timed["fix"], "amount": 1000, "time": "05:00"}], **tokyo)
+    # Too late: the sale moves to the last bar (in a mix, the last bar every asset has: the unit
+    # tests).
+    late = refused(end="2031-02-20")
+    assert (late["field"], late["fix"]) == ("sell", "2026-02-20")
+    run(client, end=late["fix"])
+    # An error about an input with no single answer names the input only.
+    before = refused(end="2026-01-26")
+    assert before["field"] == "sell"
+    assert "fix" not in before
+    # An error about no input carries neither.
+    assert {"field", "fix"}.isdisjoint(refused(deposits=[]))

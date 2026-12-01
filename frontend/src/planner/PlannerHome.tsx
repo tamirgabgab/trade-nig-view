@@ -11,6 +11,7 @@ import { PlannerHomeResults } from './PlannerHomeResults.tsx';
 import { PlannerHomeTaxes } from './PlannerHomeTaxes.tsx';
 import { PlannerHomeTracks } from './PlannerHomeTracks.tsx';
 import { PlannerInflation } from './PlannerInflation.tsx';
+import { PlannerGuide } from './PlannerGuide.tsx';
 import { PlannerSlot } from './PlannerSlot.tsx';
 import { useHomeTaxes } from './useHomeTaxes.ts';
 
@@ -47,6 +48,7 @@ export function PlannerHome({ hidden }: { hidden: boolean }) {
   return (
     <div className={styles.page} role="tabpanel" aria-label="Apartment" hidden={hidden}>
       <form
+        id="planner-home"
         className={styles.form}
         // The number fields check their own range; the browser's step check would block Run.
         noValidate
@@ -77,11 +79,25 @@ export function PlannerHome({ hidden }: { hidden: boolean }) {
             {error}
           </p>
         )}
-        {result === null && error === null && (
-          <p className={styles.note}>
-            Set the apartment, the mortgage tracks and the costs, then press Run. The numbers are a
-            model: compare a track with your bank’s offer before relying on it.
-          </p>
+        {result === null && (
+          <PlannerGuide
+            answers="What an apartment bought with a mortgage costs while it is held, and what it nets when it is sold."
+            steps={[
+              'Set the apartment: its price, the equity, and the days it is bought and sold.',
+              'Add the mortgage tracks, the owner costs and the taxes.',
+              'Run: the net worth at the sale, its yearly return, each track and every month.',
+            ]}
+            note="The numbers are a model: compare a track with your bank’s offer before relying on it."
+          >
+            <button
+              type="submit"
+              form="planner-home"
+              className={panel.primary}
+              disabled={running || !ready}
+            >
+              Run with these inputs
+            </button>
+          </PlannerGuide>
         )}
         {result !== null && <PlannerHomeResults result={result} />}
       </div>

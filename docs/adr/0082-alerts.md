@@ -1,4 +1,4 @@
-# ADR 0081 — Alerts: a price crossing a level, or an indicator condition at a bar's close, checked on the server (G8)
+# ADR 0082 — Alerts: a price crossing a level, or an indicator condition at a bar's close, checked on the server (G8)
 
 - Status: Accepted (2026-12-01)
 

@@ -475,7 +475,7 @@ def withdraw(
     try:
         return _run(body, service, macro, universe)
     except PlanError as exc:
-        raise InvalidPlanError(str(exc)) from exc
+        raise InvalidPlanError.at_field(exc) from exc
 
 
 def _run(

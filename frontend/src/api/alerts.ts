@@ -5,7 +5,7 @@ import { useUiStore } from '../store/uiStore.ts';
 import { apiDelete, apiGet, apiPost, apiPut, fieldsOf, isRecord, type Schemas } from './client.ts';
 
 /**
- * Alerts (G8, ADR 0081), `/api/alerts`: a price crossing a level, or a condition on the chart's
+ * Alerts (G8, ADR 0082), `/api/alerts`: a price crossing a level, or a condition on the chart's
  * indicators at a bar's close, checked on the server while the app runs. The page polls the list;
  * each new firing (`seq`) shows a toast, and a browser notification while the page is hidden.
  */

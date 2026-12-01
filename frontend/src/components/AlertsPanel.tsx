@@ -24,7 +24,7 @@ const permissionNow = (): Permission =>
   'Notification' in window ? Notification.permission : 'unsupported';
 
 /**
- * The Alerts tab (G8, ADR 0081): each alert with its state (a click on it shows its symbol),
+ * The Alerts tab (G8, ADR 0082): each alert with its state (a click on it shows its symbol),
  * pause or resume and delete (Undo in the toast), then the log of firings, newest first.
  */
 export function AlertsPanel() {

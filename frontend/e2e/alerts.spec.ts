@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 import { freshStart } from './fixtures.ts';
 
-// G8 (ADR 0081). The e2e backend is offline: its prices never move, so a real alert never fires
+// G8 (ADR 0082). The e2e backend is offline: its prices never move, so a real alert never fires
 // here (the backend's tests fire them); the second test answers /api/alerts itself.
 test('G8: Alt+A creates a price alert at the last close; the Alerts tab pauses and deletes it', async ({
   page,

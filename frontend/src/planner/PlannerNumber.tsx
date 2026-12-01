@@ -16,6 +16,9 @@ export interface PlannerNumberProps {
   disabled?: boolean;
   /** Shown inside the field (₪, %): see NumberInput. */
   unit?: string | undefined;
+  id?: string | undefined;
+  /** The id of an error shown about the field: it is then marked invalid. */
+  describedBy?: string | undefined;
   onChange: (value: number) => void;
 }
 
@@ -32,6 +35,8 @@ export function PlannerNumber({
   step = 1,
   disabled = false,
   unit,
+  id,
+  describedBy,
   onChange,
 }: PlannerNumberProps) {
   const [draft, setDraft] = useState<string | null>(null);
@@ -43,6 +48,9 @@ export function PlannerNumber({
       boxClassName={panel.control}
       unit={unit}
       aria-label={label}
+      id={id}
+      aria-invalid={describedBy !== undefined || undefined}
+      aria-describedby={describedBy}
       min={min}
       max={max}
       step={step}

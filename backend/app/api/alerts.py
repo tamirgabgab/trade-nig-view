@@ -1,4 +1,4 @@
-"""``/api/alerts`` - price and indicator alerts (G8, ADR 0081), checked on the server while the app
+"""``/api/alerts`` - price and indicator alerts (G8, ADR 0082), checked on the server while the app
 runs (``app.data.alerts``): list them with the log of their firings, create one, pause or resume
 it, delete it, clear the log. The page polls the list and shows each new firing (``seq``).
 """

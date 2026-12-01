@@ -125,6 +125,12 @@ def test_scenarios_that_cannot_run_say_why(client: TestClient) -> None:
     assert "AAPL has no data before 2001-12-24" in refused(
         x={"home": {**HOME, "start": "2000-01-15"}}, end="2010-01-15"
     )
+    # Its dates are derived from both tabs: no input or fix is named (ADR 0081).
+    body = client.post(
+        "/api/planner/run",
+        json={**BASE, "x": {"home": {**HOME, "start": "2000-01-15"}}, "end": "2010-01-15"},
+    ).json()
+    assert {"field", "fix"}.isdisjoint(body)
     # Sold before the end with no mix on either side: its money has nowhere to wait.
     early = {"home": HOME, "sold_on": "2015-01-15"}
     assert "sold before the end needs an asset mix" in refused(x={"home": HOME}, y=early)

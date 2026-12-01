@@ -7,6 +7,19 @@
   min-width: 0;
 }
 
+/* The input and its calendar button stay on one line; the input gives way in a narrow cell. */
+.box {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.box > .input {
+  flex: 1 1 auto;
+}
+
 .input {
   width: 13ch;
   min-width: 0;

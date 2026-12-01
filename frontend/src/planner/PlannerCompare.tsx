@@ -23,6 +23,7 @@ import { PlannerSimulationForm } from './PlannerSimulationForm.tsx';
 import { PlannerStudy } from './PlannerStudy.tsx';
 import { toSimulation } from './simulation.ts';
 import { useHomeTaxes } from './useHomeTaxes.ts';
+import { PlannerGuide } from './PlannerGuide.tsx';
 import { PlannerLearn } from './PlannerLearn.tsx';
 import { DateField } from '../components/DateField.tsx';
 
@@ -176,6 +177,7 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
   return (
     <div className={styles.page} role="tabpanel" aria-label="Compare" hidden={hidden}>
       <form
+        id="planner-compare"
         className={styles.form}
         noValidate
         onSubmit={(event) => {
@@ -321,12 +323,25 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
             {error}
           </p>
         )}
-        {scenario === null && error === null && (
-          <p className={styles.note}>
-            Set each option in the Market and the Apartment tabs, then press Compare for the plan as
-            entered, Run history for every start the data allows, or Simulate for many possible
-            worlds. The numbers are a model, not advice.
-          </p>
+        {scenario === null && study === null && simulation === null && (
+          <PlannerGuide
+            answers="Two options side by side, spending the same money on the same days: an apartment, a market account, or both."
+            steps={[
+              'Set each option in the Market and the Apartment tabs.',
+              'Choose what each option holds here, and the history or the worlds to try.',
+              'Compare the plan as entered, Run history for every start the data allows, or Simulate many possible worlds.',
+            ]}
+            note="The numbers are a model, not advice."
+          >
+            <button
+              type="submit"
+              form="planner-compare"
+              className={panel.primary}
+              disabled={status !== 'idle' || !ready}
+            >
+              Compare these options
+            </button>
+          </PlannerGuide>
         )}
         {scenario !== null && (
           <PlannerScenario result={scenario} names={shown.names} rents={shown.rents} />

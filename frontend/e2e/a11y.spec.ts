@@ -136,8 +136,10 @@ test('the planner', async ({ page }) => {
   test.setTimeout(120_000);
   await page.getByRole('button', { name: 'Planner', exact: true }).click();
   const planner = page.getByRole('region', { name: 'Planner' });
-  await planner.getByRole('button', { name: 'Run' }).click();
-  await expect(planner.getByRole('button', { name: 'Run' })).toBeEnabled({ timeout: 30_000 });
+  await planner.getByRole('button', { name: 'Run', exact: true }).click();
+  await expect(planner.getByRole('button', { name: 'Run', exact: true })).toBeEnabled({
+    timeout: 30_000,
+  });
   await expectAccessible(page, 'planner: market');
   for (const tab of ['Apartment', 'Compare', 'Withdraw']) {
     await planner.getByRole('tab', { name: tab }).click();

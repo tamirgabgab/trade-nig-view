@@ -27,6 +27,15 @@ import {
   toWithdrawStudy,
 } from './withdraw.ts';
 import { DateField } from '../components/DateField.tsx';
+import { PlannerError } from './PlannerError.tsx';
+import { PlannerGuide } from './PlannerGuide.tsx';
+import {
+  PROBLEM_FIELDS,
+  fieldError,
+  fieldProblem,
+  problemOf,
+  type PlannerProblem,
+} from './plannerProblem.tsx';
 import { datesIn } from '../components/calendar.ts';
 
 const RETURNS = [
@@ -71,7 +80,19 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
     /** The option on screen when it ran: its results stay while the other one is shown. */
     slot: Slot;
   } | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  // The error, with the inputs it was for (the Market tab's too, for a plan run from it): an
+  // edit or the other option clears it.
+  const [failed, setFailed] = useState<{
+    problem: PlannerProblem;
+    settings: typeof settings;
+    form: typeof form;
+  } | null>(null);
+  const error = failed?.settings === settings && failed.form === form ? failed.problem : null;
+  const apply = (field: string, day: string) => {
+    if (field === 'withdraw_start') set({ start: day });
+  };
+  const [startId] = PROBLEM_FIELDS['withdraw_start'] ?? [];
+  const startProblem = fieldProblem(error, 'withdraw_start', apply);
 
   // From the Market tab's plan: the capital, its cost and the first day follow from it.
   const fromPlan = settings.source === 'plan';
@@ -81,18 +102,23 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
   const start = (next: typeof status, many: Promise<WithdrawManyResult | null>) => {
     if (!ready) return;
     setStatus(next);
-    setError(null);
+    setFailed(null);
     // The plan itself is run with every study, so the two always belong together. A study
     // stands without it: worlds for a plan that ends after the mix's last bar, say.
     const reason = (cause: unknown) =>
       cause instanceof Error ? cause.message : 'The request failed';
-    const own = runWithdraw(toWithdraw(settings, form)).catch(reason);
+    // The plan's own error is kept whole: it may name its input and a fix (ADR 0081).
+    let ownCause: unknown = null;
+    const own = runWithdraw(toWithdraw(settings, form)).catch((cause: unknown) => {
+      ownCause = cause;
+      return reason(cause);
+    });
     const other = same ? null : runWithdraw(toWithdraw(otherSettings, otherForm)).catch(reason);
     Promise.all([own, many, other])
       .then(([result, more, aside]) => {
         // Nothing ran: the plan failed, there was no study, and the other option has no result.
         if (typeof result === 'string' && more === null && typeof (aside ?? '') === 'string') {
-          throw new Error(result);
+          throw ownCause instanceof Error ? ownCause : new Error(result);
         }
         const mine = { label: ruleLabel(settings), result };
         const theirs = aside === null ? null : { label: ruleLabel(otherSettings), result: aside };
@@ -113,7 +139,7 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
         });
       })
       .catch((cause: unknown) => {
-        setError(cause instanceof Error ? cause.message : 'The request failed');
+        setFailed({ problem: problemOf(cause), settings, form });
         // Never an error above the results of an earlier, different plan.
         setShown(null);
       })
@@ -133,6 +159,7 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
   return (
     <div className={styles.page} role="tabpanel" aria-label="Withdraw" hidden={hidden}>
       <form
+        id="planner-withdraw"
         className={styles.form}
         // The number fields check their own range; the browser's step check would block Run.
         noValidate
@@ -232,6 +259,8 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
               <label>
                 Starts on
                 <DateField
+                  id={startId}
+                  describedBy={startProblem === null ? undefined : `${startId ?? ''}-error`}
                   label="Starts on"
                   className={panel.control}
                   value={settings.start}
@@ -239,9 +268,12 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
                     set({ start: day });
                   }}
                 />
+                {fieldError(startId, startProblem)}
               </label>
             )}
             <PlannerField
+              id={PROBLEM_FIELDS['withdraw_years']?.[0]}
+              problem={fieldProblem(error, 'withdraw_years', apply)}
               label="Years"
               value={settings.years}
               min={1}
@@ -340,16 +372,29 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
       </form>
       <div className={styles.results} aria-live="polite" aria-busy={running}>
         {error !== null && (
-          <p className={styles.error} role="alert">
-            {error}
-          </p>
+          <PlannerError
+            problem={error}
+            shown={fromPlan ? ['withdraw_years'] : ['withdraw_start', 'withdraw_years']}
+          />
         )}
-        {shown === null && error === null && (
-          <p className={styles.note}>
-            Set the capital and the rule, then press Run: how long a fixed amount lasts, or what a
-            percent pays, with the tax between its two bounds. Run history tries every start the
-            data allows, and Simulate many possible worlds.
-          </p>
+        {shown === null && (
+          <PlannerGuide
+            answers="How long a fixed monthly amount lasts, or what a percent of the account pays, with the tax between its two bounds."
+            steps={[
+              'Choose the account: the Market tab’s plan, or a capital of its own.',
+              'Set the start, the years and the withdrawal rule.',
+              'Run the plan as entered, Run history for every start the data allows, or Simulate many possible worlds.',
+            ]}
+          >
+            <button
+              type="submit"
+              form="planner-withdraw"
+              className={panel.primary}
+              disabled={running || !ready}
+            >
+              Run with these inputs
+            </button>
+          </PlannerGuide>
         )}
         {/* The study a button ran leads; the plan it was run with follows. */}
         {shown !== null && shown.many !== null && (

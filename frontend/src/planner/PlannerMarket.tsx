@@ -15,8 +15,20 @@ import { PlannerLearn } from './PlannerLearn.tsx';
 import { PlannerOptions } from './PlannerOptions.tsx';
 import { PlannerSlot } from './PlannerSlot.tsx';
 import { PlannerSummary } from './PlannerSummary.tsx';
+import { PlannerError } from './PlannerError.tsx';
+import { PlannerGuide } from './PlannerGuide.tsx';
+import { ProblemContext, problemOf, type PlannerProblem } from './plannerProblem.tsx';
 
 type Status = 'idle' | 'running' | 'checking';
+
+/** `day` moved by `months` calendar months, clamped to the month's last day (as the backend). */
+function sameDayLater(day: string, months: number): string {
+  const [year = 0, month = 1, date = 1] = day.split('-').map(Number);
+  const last = new Date(Date.UTC(year, month + months, 0)).getUTCDate();
+  return new Date(Date.UTC(year, month - 1 + months, Math.min(date, last)))
+    .toISOString()
+    .slice(0, 10);
+}
 
 /**
  * The planner's market side: deposits into a mix of assets, sold on one day. The inputs on the
@@ -25,17 +37,20 @@ type Status = 'idle' | 'running' | 'checking';
 export function PlannerMarket({ hidden }: { hidden: boolean }) {
   const form = usePlannerStore((s) => s.form);
   const reset = usePlannerStore((s) => s.reset);
+  const update = usePlannerStore((s) => s.update);
   const [status, setStatus] = useState<Status>('idle');
   const [result, setResult] = useState<MarketResult | null>(null);
   const [depths, setDepths] = useState<AssetDepth[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  // The error, with the inputs it was for: an edit, a reset or the other option clears it.
+  const [failed, setFailed] = useState<{ problem: PlannerProblem; form: typeof form } | null>(null);
+  const error = failed?.form === form ? failed.problem : null;
 
   const start = (next: Status, work: () => Promise<void>) => {
     setStatus(next);
-    setError(null);
+    setFailed(null);
     work()
       .catch((cause: unknown) => {
-        setError(cause instanceof Error ? cause.message : 'The request failed');
+        setFailed({ problem: problemOf(cause), form });
         // Never an error above the results of an earlier, different request.
         setResult(null);
         setDepths(null);
@@ -56,56 +71,89 @@ export function PlannerMarket({ hidden }: { hidden: boolean }) {
     });
   };
 
+  // A fix moves the date(s) and waits for Run: the user sees what changed first.
+  const apply = (field: string, day: string) => {
+    if (field === 'sell') update({ end: day });
+    if (field === 'deposits') {
+      update({
+        deposits: form.deposits.map((d) =>
+          d.date !== '' && d.date < day ? { ...d, date: day } : d,
+        ),
+        // A moved series drops the payments before the fix, so it still ends when it did.
+        recurring: form.recurring.map((r) => {
+          if (r.start === '' || r.start >= day) return r;
+          let skipped = 0;
+          while (skipped < r.count && sameDayLater(r.start, skipped * r.everyMonths) < day) {
+            skipped += 1;
+          }
+          return { ...r, start: day, count: Math.max(1, r.count - skipped) };
+        }),
+      });
+    }
+  };
+
   const assets = depths ?? result?.assets ?? null;
   return (
     <div className={styles.page} role="tabpanel" aria-label="Market" hidden={hidden}>
-      <form
-        className={styles.form}
-        // The number fields check their own range; the browser's step check would block Run.
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
-          run();
-        }}
-      >
-        <h1 className={styles.title}>Planner: market account</h1>
-        <PlannerSlot />
-        <PlannerAssets />
-        <PlannerDeposits />
-        <PlannerOptions />
-        <PlannerInflation />
-        <div className={styles.actions}>
-          <button type="submit" className={panel.primary} disabled={status !== 'idle'}>
-            {status === 'running' ? 'Running…' : 'Run'}
-          </button>
-          <button
-            type="button"
-            className={panel.secondary}
-            disabled={status !== 'idle'}
-            onClick={check}
-          >
-            {status === 'checking' ? 'Checking…' : 'Check data history'}
-          </button>
-          <button type="button" className={panel.secondary} onClick={reset}>
-            Reset inputs
-          </button>
-        </div>
-      </form>
+      <ProblemContext value={{ problem: error, apply }}>
+        <form
+          id="planner-market"
+          className={styles.form}
+          // The number fields check their own range; the browser's step check would block Run.
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            run();
+          }}
+        >
+          <h1 className={styles.title}>Planner: market account</h1>
+          <PlannerSlot />
+          <PlannerAssets />
+          <PlannerDeposits />
+          <PlannerOptions />
+          <PlannerInflation />
+          <div className={styles.actions}>
+            <button type="submit" className={panel.primary} disabled={status !== 'idle'}>
+              {status === 'running' ? 'Running…' : 'Run'}
+            </button>
+            <button
+              type="button"
+              className={panel.secondary}
+              disabled={status !== 'idle'}
+              onClick={check}
+            >
+              {status === 'checking' ? 'Checking…' : 'Check data history'}
+            </button>
+            <button type="button" className={panel.secondary} onClick={reset}>
+              Reset inputs
+            </button>
+          </div>
+        </form>
+      </ProblemContext>
       <div className={styles.results} aria-live="polite" aria-busy={status !== 'idle'}>
-        {error !== null && (
-          <p className={styles.error} role="alert">
-            {error}
-          </p>
-        )}
-        {assets === null && error === null && (
-          <p className={styles.note}>
-            Set the assets and the deposits, then press Run. “Check data history” shows how far back
-            each ticker goes before you choose the dates.
-          </p>
+        {error !== null && <PlannerError problem={error} shown={['deposits', 'sell']} />}
+        {assets === null && (
+          <PlannerGuide
+            answers="What the deposits on the left would be worth on the day everything is sold, after fees and tax, in shekels."
+            steps={[
+              'Pick the assets and their weights. “Check data history” shows how far back each ticker goes.',
+              'Enter the deposits, one-off, recurring or both, and the day everything is sold.',
+              'Run: the net value, its yearly return, and what each deposit became.',
+            ]}
+          >
+            <button
+              type="submit"
+              form="planner-market"
+              className={panel.primary}
+              disabled={status !== 'idle'}
+            >
+              Run with these inputs
+            </button>
+          </PlannerGuide>
         )}
         {result !== null && depths === null && (
           <>
-            <PlannerSummary summary={result.summary} />
+            <PlannerSummary summary={result.summary} end={result.path.at(-1)?.date} />
             <PlannerLearn page="xirr">Yearly return (XIRR)</PlannerLearn>
             {result.warnings.map((warning) => (
               <p key={warning} className={styles.warning}>
@@ -136,7 +184,8 @@ export function PlannerMarket({ hidden }: { hidden: boolean }) {
             >
               Deposits ({result.deposits.length})
             </PlannerHeading>
-            <div className={styles.scroll}>
+            {/* Reached from the keyboard, to scroll it with the arrows (WCAG 2.1.1). */}
+            <div className={styles.scroll} tabIndex={0} role="region" aria-label="Deposits">
               <PlannerDepositsTable deposits={result.deposits} />
             </div>
           </>

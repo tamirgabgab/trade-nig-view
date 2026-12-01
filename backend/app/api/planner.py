@@ -57,6 +57,25 @@ class InvalidPlanError(ChartLabError):
     status = HTTPStatus.UNPROCESSABLE_ENTITY
     code = "invalid_plan"
 
+    def __init__(self, detail: str, field: str | None = None, fix: dt.date | None = None) -> None:
+        super().__init__(detail)
+        self.field = field
+        self.fix = fix
+
+    @classmethod
+    def at_field(cls, exc: PlanError) -> InvalidPlanError:
+        """The error with the input it is about and its fix, for an endpoint whose form has the
+        inputs a ``PlanError`` names (the others drop them: their dates are derived)."""
+        return cls(str(exc), exc.field, exc.fix)
+
+    def extra(self) -> dict[str, object]:
+        out: dict[str, object] = {}
+        if self.field is not None:
+            out["field"] = self.field
+        if self.fix is not None:
+            out["fix"] = self.fix.isoformat()
+        return out
+
 
 class AssetIn(BaseModel):
     symbol: str = Field(min_length=1, max_length=20, description="Any Yahoo ticker")
@@ -342,7 +361,7 @@ def run_market_plan(
     try:
         return _run(body, service, macro, universe)
     except PlanError as exc:
-        raise InvalidPlanError(str(exc)) from exc
+        raise InvalidPlanError.at_field(exc) from exc
 
 
 @dataclass(frozen=True, slots=True)
@@ -367,7 +386,7 @@ def accumulate(
         raise PlanError("A plan needs at least one deposit")
     starts = [d.day for d in one_off] + [r.start for r in recurring]
     if body.end <= min(starts):
-        raise PlanError("The end date must be after the first deposit")
+        raise PlanError("The end date must be after the first deposit", "sell")
     first, last = day_number(min(starts)), day_number(body.end)
     cpi = cpi_path(inflation_spec(body.inflation), first, last, macro)
     every = expand(one_off, recurring, cpi)

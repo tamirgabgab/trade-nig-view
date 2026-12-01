@@ -1,4 +1,4 @@
-"""Alerts (G8, ADR 0081): a price crossing a level, or one rule condition on a chart's indicators at
+"""Alerts (G8, ADR 0082): a price crossing a level, or one rule condition on a chart's indicators at
 a bar's close, checked by one background thread while the app runs.
 
 * **Price**: the symbol's latest price: for a US stock or ETF the live feed streams (A3), its last

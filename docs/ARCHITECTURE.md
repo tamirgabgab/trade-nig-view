@@ -121,7 +121,7 @@ reads its index from `MacroService` (ADR 0032).
 | `data/auctions.py`, `data/auction_service.py`, `data/cache/auction_cache.py` | Official auctions (ADR 0077): each session's official open and close at its listing exchange, split-adjusted, downloaded by the backfill queue a year a job back to 2016 for every US stock and ETF; `BarFrame.auction` gives a bar the official open and close it opens and closes at (dividend-adjusted with the bars), for the auction fills and the Auction Volume indicator |
 | `data/halts.py`, `data/halt_feed.py`, `data/cache/halt_cache.py` | Trading halts (ADR 0078): Alpaca's delayed-SIP statuses of the universe's US symbols on a connection of their own while the app runs, each halt and resumption stored with the prices around it; `BarFrame.halt` says where a halt froze a bar, held its close or jumped inside it, for the engine's no-fill rule |
 | `data/news.py`, `data/news_service.py`, `data/cache/news_cache.py` | News (ADR 0080): Alpaca's headlines of every US stock and ETF, downloaded by the backfill queue a year a job back to 2015 (the newest year first) and polled every five minutes while the app runs; each headline counted in the bar whose close first follows it, `NaN` where its window was not downloaded (`BarFrame.news`), for the News indicator, the marks, the News tab and the event study |
-| `data/alerts.py` | Alerts (ADR 0081): a price crossing a level, or a rule-editor condition on the chart's indicators at a bar's close (`last_closed`), checked by one thread while the app runs (live trades of a streamed US symbol, else the newest 1m close); the alerts, their state and the last 200 firings are one document in `app.db` |
+| `data/alerts.py` | Alerts (ADR 0082): a price crossing a level, or a rule-editor condition on the chart's indicators at a bar's close (`last_closed`), checked by one thread while the app runs (live trades of a streamed US symbol, else the newest 1m close); the alerts, their state and the last 200 firings are one document in `app.db` |
 | `data/backfill.py` | The backfill queue: one job at a time (asked daily bars, every symbol's daily bars, corporate-actions checks, the official auctions, the news, then intraday bars back to 2016), resumable by the cache's coverage, behind a lock file; `python -m app.data.backfill` runs it without the app (ADR 0066, 0077) |
 | `data/synthetic.py`, `data/synthetic_returns.py`, `data/synthetic_shuffle.py`, `storage/synthetic.py` | Synthetic symbols (ADR 0031 to 0034): definitions in `app.db` (a lab scenario, a dwelling price index, a parametric symbol, a shuffled copy of a market symbol), attached to the `Universe` (`with_extra`) so every `resolve` sees them; hourly bars that aggregate to each kind's daily bars |
 | `data/cache/` | `BarCache` (SQLite `bars.db`) and its coverage bookkeeping (ADR 0005); `SpreadCache` in the same file |
@@ -294,7 +294,7 @@ committed file is stale (ADR 0008). This section gives the rules and the map of 
 | `backfill` | `/backfill` | The backfill queue's table (each symbol's depth, its auctions' and its news' depth, state and last error), `start`, `pause`, the 1m mark of a symbol (ADR 0066) and its order-flow mark, `flow` (ADR 0072, 0077) |
 | `halts` | `/halts` | The recorder's state and delay, and each halt still open and each just resumed, for the badges (ADR 0078) |
 | `news` | `/news` | A symbol's headlines by bar (the newest bars, or one `at`) and its unusual bars for the marks, on the chart's interval and `extended` hours, cut at a replay `origin`; the event study (`/news/study`) on its daily bars (ADR 0080) |
-| `alerts` | `/alerts` | The alerts and the log of firings (`seq` counts them); create, pause or resume (`PUT {active}`), delete, clear the log (`/alerts/log`) (ADR 0081) |
+| `alerts` | `/alerts` | The alerts and the log of firings (`seq` counts them); create, pause or resume (`PUT {active}`), delete, clear the log (`/alerts/log`) (ADR 0082) |
 | `live` | `/live` | Live prices as server-sent events; 204 without Alpaca or offline (ADR 0060) |
 | `spread` | `/spread` | The spread pane per bar to the second, and the spread by time of day (`/spread/profile`) (ADR 0055) |
 | `quality` | `/data-quality` | Cached series of a symbol, the Alpaca-vs-Yahoo scoreboard, corporate actions, and the stored check of every US symbol (`/actions/all`) (ADR 0045, 0061, 0066) |
@@ -592,7 +592,8 @@ The backtest engine is verified the same way: a scalar golden model (`tests/gold
   e.g. `LayoutNotFoundError`, `InvalidStrategyError`), each with an HTTP status and a `code` (`symbol_not_found`,
   `revision_conflict`, `interval_unavailable`, `data_unavailable`, `invalid_params`, `invalid_plan`,
   `not_enough_history`, ...). One handler maps them to problem+json (`type`, `title`, `status`, `detail`, `instance`,
-  plus `code`). Provider failures (`ProviderError`, `RateLimitedError`) stay inside `BarService`. Unexpected errors →
+  plus `code`; a planner date error also names its input, `field`, and the date that clears it, `fix`, ADR 0081).
+  Provider failures (`ProviderError`, `RateLimitedError`) stay inside `BarService`. Unexpected errors →
   500 `internal_error` with a correlation id logged.
 - Validation errors from pydantic → 422 problem+json `validation_error` with the field errors; the number-range
   middleware answers the same way. The Host/Origin middleware answers 400 `invalid_host` / 403 `foreign_origin`.
@@ -601,7 +602,7 @@ The backtest engine is verified the same way: a scalar golden model (`tests/gold
 - Data validation (R1): bars are sorted by time; duplicates (the last one is kept), non-finite or non-positive prices,
   `high < max(open, close)`, `low > min(open, close)`, negative volume → bar dropped; the number of dropped duplicate/invalid bars is reported in the response's `warnings`
   (`app/data/validate.py`). Calendar-gap warnings (missing sessions) are not implemented (backlog).
-- Frontend: `api/client.ts` turns a problem+json into an `ApiError` (`status`, `code`, `detail`); load errors (chart,
+- Frontend: `api/client.ts` turns a problem+json into an `ApiError` (`status`, `code`, `detail`, `field`, `fix`); load errors (chart,
   watchlist, panels) are shown as inline states with a Retry button; toasts are used for undo, confirmations and save
   failures. Lazy-loaded parts (planner, Strategy tab, learn drawer) sit behind a `LazyBoundary`.
 

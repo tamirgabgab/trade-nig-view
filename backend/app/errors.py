@@ -32,6 +32,10 @@ class ChartLabError(Exception):
         super().__init__(detail)
         self.detail = detail
 
+    def extra(self) -> dict[str, object]:
+        """More members of the problem body (none by default)."""
+        return {}
+
 
 class SymbolNotFoundError(ChartLabError):
     status = HTTPStatus.NOT_FOUND
@@ -90,7 +94,7 @@ def _code_for_status(status: int) -> str:
 
 async def _handle_domain(request: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, ChartLabError)  # noqa: S101 - registered for this type only
-    return problem(request, exc.status, exc.detail, exc.code)
+    return problem(request, exc.status, exc.detail, exc.code, **exc.extra())
 
 
 async def _handle_http(request: Request, exc: Exception) -> JSONResponse:
