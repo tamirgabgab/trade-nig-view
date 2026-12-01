@@ -1,7 +1,6 @@
 import type { HomeResult } from '../api/planner.ts';
 import { datesIn, formatDay } from '../components/calendar.ts';
 import styles from './Planner.module.css';
-import type { PlannerCard } from './PlannerCards.tsx';
 import { PlannerHeadline } from './PlannerHeadline.tsx';
 import { PlannerHeading } from './PlannerHeading.tsx';
 import { percent, shekels, signedShekels } from './plannerFormat.ts';
@@ -53,78 +52,65 @@ export function PlannerHomeResults({ result }: { result: HomeResult }) {
   const s = result.summary;
   // The stress rows are over the loan's whole term, so they are set against its highest payment.
   const highest = Math.max(0, ...result.schedule.map((row) => row.payment));
-  const cards: PlannerCard[] = [
-    ['Loan', shekels(s.loan), `With ${shekels(s.equity)} of equity`],
-    ['Purchase tax', shekels(s.purchase_tax)],
-    [
-      'Purchase costs',
-      shekels(s.purchase_costs),
-      'The tax, the lawyer, the broker, the renovation',
-    ],
-    ['First payment', shekels(s.first_payment)],
-    ['Highest payment', shekels(s.highest_payment), 'Until the sale'],
-    [
-      'Paid to the bank',
-      shekels(s.paid),
-      `Until the sale. Interest charged: ${shekels(s.interest)}; linkage added to the balance: ${shekels(s.linkage)}`,
-    ],
-    ['Owner costs', shekels(s.owner_costs), 'Maintenance and insurance until the sale'],
-    ['Rent', shekels(s.rent), 'Saved or received until the sale'],
-    ['Value at the sale', shekels(s.value)],
-    ['Mortgage balance at the sale', shekels(s.balance)],
-    [
-      'Selling costs',
-      shekels(s.selling_costs + s.early_repayment_fee),
-      `Of it ${shekels(s.early_repayment_fee)} for repaying the mortgage early`,
-    ],
-    ['Betterment tax', shekels(s.betterment_tax)],
-    [
-      'Net worth at the sale',
-      shekels(s.net_worth),
-      'The value less the costs, the balance and the tax',
-    ],
-    ['Net worth, real', shekels(s.net_worth_real), 'In shekels of the purchase day'],
-    [
-      'Yearly return',
-      percent(s.xirr),
-      'XIRR on the cash put in: the equity, the costs and the payments, against the rent and the net worth',
-    ],
-    ['Yearly return, real', percent(s.xirr_real), 'After inflation'],
-  ];
-  const card = (label: string): PlannerCard => {
-    const found = cards.find(([name]) => name === label);
-    if (found === undefined) throw new Error(label);
-    return found;
-  };
   const sold = result.path.at(-1)?.date;
   return (
     <>
       <PlannerHeadline
-        lead={
+        lead={[
+          sold === undefined
+            ? 'Net worth at the sale'
+            : `Net worth at the sale on ${formatDay(sold)}`,
+          shekels(s.net_worth),
+          'The value less the costs, the balance and the tax',
+        ]}
+        beside={[
           [
-            sold === undefined
-              ? 'Net worth at the sale'
-              : `Net worth at the sale on ${formatDay(sold)}`,
-            ...card('Net worth at the sale').slice(1),
-          ] as PlannerCard
-        }
-        beside={['Yearly return', 'Net worth, real', 'Yearly return, real'].map(card)}
+            'Yearly return',
+            percent(s.xirr),
+            'XIRR on the cash put in: the equity, the costs and the payments, against the rent and the net worth',
+          ],
+          ['Net worth, real', shekels(s.net_worth_real), 'In shekels of the purchase day'],
+          ['Yearly return, real', percent(s.xirr_real), 'After inflation'],
+        ]}
         groups={[
-          ['Purchase', ['Loan', 'Purchase tax', 'Purchase costs'].map(card)],
+          [
+            'Purchase',
+            [
+              ['Loan', shekels(s.loan), `With ${shekels(s.equity)} of equity`],
+              ['Purchase tax', shekels(s.purchase_tax)],
+              [
+                'Purchase costs',
+                shekels(s.purchase_costs),
+                'The tax, the lawyer, the broker, the renovation',
+              ],
+            ],
+          ],
           [
             'Until the sale',
-            ['First payment', 'Highest payment', 'Paid to the bank', 'Owner costs', 'Rent'].map(
-              card,
-            ),
+            [
+              ['First payment', shekels(s.first_payment)],
+              ['Highest payment', shekels(s.highest_payment), 'Until the sale'],
+              [
+                'Paid to the bank',
+                shekels(s.paid),
+                `Until the sale. Interest charged: ${shekels(s.interest)}; linkage added to the balance: ${shekels(s.linkage)}`,
+              ],
+              ['Owner costs', shekels(s.owner_costs), 'Maintenance and insurance until the sale'],
+              ['Rent', shekels(s.rent), 'Saved or received until the sale'],
+            ],
           ],
           [
             'The sale',
             [
-              'Value at the sale',
-              'Mortgage balance at the sale',
-              'Selling costs',
-              'Betterment tax',
-            ].map(card),
+              ['Value at the sale', shekels(s.value)],
+              ['Mortgage balance at the sale', shekels(s.balance)],
+              [
+                'Selling costs',
+                shekels(s.selling_costs + s.early_repayment_fee),
+                `Of it ${shekels(s.early_repayment_fee)} for repaying the mortgage early`,
+              ],
+              ['Betterment tax', shekels(s.betterment_tax)],
+            ],
           ],
         ]}
       />
