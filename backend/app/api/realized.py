@@ -1,0 +1,131 @@
+"""The realized variance of a symbol's daily bars for the tools that can read it (E6, ADR 0071):
+the Volatility tab, VaR and ES, the trade plan and a backtest's volatility sizing.
+
+It exists only on daily bars of a symbol on the NYSE calendar that has regular 5m bars (in
+practice Alpaca's SIP bars, the backfill queue's): Tel Aviv shares, futures and currencies have
+none. A tool that asked for it and cannot have it answers with the reason, never with another
+estimator's number.
+"""
+
+from __future__ import annotations
+
+import threading
+from http import HTTPStatus
+from typing import Literal
+
+import numpy as np
+
+from app.analysis import realized
+from app.analysis.volatility import horizon_bars
+from app.backtest.sizing import H as SIZING_H
+from app.data.bar_service import BarService
+from app.data.trading_calendar import calendar_for, nyse_hours
+from app.errors import ChartLabError
+from app.indicators import hv
+from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, Interval
+from app.models.symbols import SymbolInfo
+
+UnitVolatility = Literal["yang_zhang", "realized_5m", "har_rv"]
+"""What VaR, ES and the trade plan measure a bar's volatility by: Yang-Zhang over a month (the
+default), the realized volatility of the last month, or the HAR-RV forecast of the next day."""
+
+
+class RealizedUnavailableError(ChartLabError):
+    status = HTTPStatus.UNPROCESSABLE_ENTITY
+    code = "realized_unavailable"
+
+
+def five_minute_bars(
+    service: BarService, info: SymbolInfo, interval: Interval, adjusted: bool
+) -> BarFrame:
+    """The symbol's regular 5m bars for the realized variance of its ``interval`` bars;
+    ``RealizedUnavailableError`` with the reason when it has none."""
+    name = info.symbol
+    if interval is not Interval.D1:
+        raise RealizedUnavailableError(
+            f"The realized volatility is measured per daily bar: not on {interval} bars"
+        )
+    if calendar_for(info) != "nyse":
+        raise RealizedUnavailableError(
+            f"{name}: the realized volatility needs 5m bars of a US stock or ETF"
+        )
+    if not service.has_intraday(info, Interval.MIN5):
+        raise RealizedUnavailableError(f"{name}: no 5m bars, which the realized volatility needs")
+    return service.get_bars(name, Interval.MIN5, adjusted=adjusted, limit=1_000_000_000).frame
+
+
+def variance_of(five: BarFrame, frame: BarFrame, name: str) -> FloatArray:
+    """:math:`RV` of each bar of the daily ``frame`` from the 5m bars up to its last day (so a
+    replay, or a run cut at a date, reads nothing after it)."""
+    days = frame.time // SECONDS_PER_DAY
+    if five.session is not None and len(days):
+        five = five.take(five.session <= days[-1])
+    rv = realized.daily_rv(five, days, nyse_hours())
+    if not np.isfinite(rv).any():
+        raise RealizedUnavailableError(
+            f"{name}: no complete session of 5m bars (the backfill downloads them)"
+        )
+    return rv
+
+
+def realized_variance(
+    service: BarService, info: SymbolInfo, frame: BarFrame, interval: Interval, adjusted: bool
+) -> FloatArray:
+    """``variance_of`` the symbol's own 5m bars."""
+    return variance_of(five_minute_bars(service, info, interval, adjusted), frame, info.symbol)
+
+
+def unit_volatility(rv: FloatArray, frame: BarFrame, source: UnitVolatility) -> FloatArray:
+    """The per-bar volatility known at each bar of ``frame`` by ``source`` (not Yang-Zhang's)."""
+    if source == "har_rv":
+        return realized.known(np.sqrt(realized.har_series(rv, 1)))
+    per_year = float(hv.bars_per_year(frame.time)[-1]) if len(frame) > 1 else 252.0
+    return realized.known(realized.sigma_window(rv, horizon_bars(per_year).get("month", 21)))
+
+
+def sessions(rv: FloatArray) -> int:
+    """The complete sessions behind ``rv`` (for a message)."""
+    return int(np.isfinite(rv).sum())
+
+
+class RealizedSizing:
+    """One request's HAR-RV forecasts for a volatility sizing (``Settings.realized``): a symbol's
+    5m bars are read once, and a frame's forecast is computed once (a research reruns one frame
+    tens of times). A symbol or an interval without a realized variance gets ``NaN`` on every bar,
+    so its entries are unsized, and ``note`` says why."""
+
+    def __init__(self, service: BarService) -> None:
+        self._service = service
+        self._five: dict[str, BarFrame] = {}
+        self._notes: dict[str, str] = {}
+        self._done: dict[int, tuple[BarFrame, FloatArray]] = {}
+        self._lock = threading.Lock()
+
+    def variance(self, info: SymbolInfo, frame: BarFrame, interval: Interval) -> FloatArray:
+        """The forecast of the mean variance of the next ``SIZING_H`` bars, known at each close
+        of ``frame`` (walk-forward); ``NaN`` where there is none."""
+        name = info.symbol
+        with self._lock:
+            held = self._done.get(id(frame))
+            if held is not None and held[0] is frame:
+                return held[1]
+            out = np.full(len(frame), np.nan)
+            try:
+                if name not in self._five:
+                    self._five[name] = five_minute_bars(self._service, info, interval, True)
+                rv = variance_of(self._five[name], frame, name)
+                out = realized.known(realized.har_series(rv, SIZING_H))
+                if not np.isfinite(out).any():
+                    self._notes[name] = (
+                        f"{name}: {sessions(rv)} complete sessions of 5m bars are too few for "
+                        "the HAR-RV forecast"
+                    )
+            except RealizedUnavailableError as exc:
+                self._notes[name] = exc.detail
+            self._done[id(frame)] = (frame, out)
+            return out
+
+    def note(self, info: SymbolInfo) -> str | None:
+        """Why ``info`` has no forecast, when a run asked for it and it has none."""
+        with self._lock:
+            return self._notes.get(info.symbol)

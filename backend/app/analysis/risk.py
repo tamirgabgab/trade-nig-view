@@ -430,12 +430,14 @@ def _horizons(frame: BarFrame) -> list[tuple[Horizon, int]]:
     return out
 
 
-def report(frame: BarFrame) -> Report | None:
+def report(frame: BarFrame, sigma: FloatArray | None = None) -> Report | None:
     """VaR and ES at the last bar for 1 bar, a week and a month, every method, level and tail;
-    the 1-bar backtests. None if the history is too short."""
+    the 1-bar backtests. None if the history is too short. ``sigma``: the per-bar volatility
+    known at each bar, in place of Yang-Zhang's over a month (``app.analysis.realized``)."""
     if len(frame) < MIN_SAMPLE:
         return None
-    sigma = unit_volatility(frame)
+    if sigma is None:
+        sigma = unit_volatility(frame)
     now = float(sigma[-1])
     if not math.isfinite(now) or now <= 0:
         return None

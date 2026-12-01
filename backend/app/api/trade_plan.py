@@ -7,11 +7,13 @@ import math
 from http import HTTPStatus
 from typing import Annotated, Literal
 
+import numpy as np
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 
 from app.analysis import trade_plan as tp
 from app.api.deps import LARGEST, get_bar_service
+from app.api.realized import UnitVolatility, realized_variance, sessions, unit_volatility
 from app.data.bar_service import BarService
 from app.errors import ChartLabError
 from app.models.bars import Interval, ts_to_iso_dates
@@ -98,9 +100,15 @@ def get_trade_plan(
     cursor: Annotated[
         int | None, Query(description="Replay cursor (a bar's open, UTC seconds): no later bar")
     ] = None,
+    volatility: Annotated[
+        UnitVolatility, Query(description="What a bar's volatility is measured by")
+    ] = "yang_zhang",
 ) -> TradePlanResponse:
     """The plan made at the bar of ``time`` from the history up to it; long when the target is
-    above the entry, short when below; the stop must be on the other side."""
+    above the entry, short when below; the stop must be on the other side.
+
+    ``volatility``: Yang-Zhang over a month, or (daily bars of a symbol with 5m bars) the realized
+    volatility of the last month or the HAR-RV forecast of the next day."""
     if not (min(target, stop) < entry < max(target, stop)):
         raise InvalidPlanError("the entry must lie between the target and the stop")
     result = service.get_bars(symbol, interval, adjusted=adjusted, limit=1_000_000_000)
@@ -112,10 +120,18 @@ def get_trade_plan(
     origin = int((frame.time <= time).sum()) - 1
     if origin < 0:
         raise NotEnoughHistoryError(f"{symbol}: no bar at or before the entry")
-    p = tp.plan(frame, origin, entry, target, stop, h)
+    sigma, held = None, "past paths"
+    if volatility != "yang_zhang":
+        # The 5m bars up to the plan's bar only: what was known when the plan was made.
+        known = frame.take(slice(0, origin + 1))
+        rv = realized_variance(service, result.symbol, known, interval, adjusted)
+        sigma = np.full(len(frame), np.nan)
+        sigma[: origin + 1] = unit_volatility(rv, known, volatility)
+        held = f"paths from {sessions(rv)} complete sessions of 5m bars"
+    p = tp.plan(frame, origin, entry, target, stop, h, sigma)
     if p is None:
         raise NotEnoughHistoryError(
-            f"{symbol}: too few past paths of {h} bars before the entry for a plan"
+            f"{symbol}: too few {held} of {h} bars before the entry for a plan"
         )
     s, cal = p.summary, p.calibration
     times = frame.time[origin : origin + 1]

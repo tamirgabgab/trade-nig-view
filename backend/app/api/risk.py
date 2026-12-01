@@ -13,9 +13,10 @@ from pydantic import BaseModel, Field
 
 from app.analysis import risk as rk
 from app.api.deps import get_bar_service
+from app.api.realized import UnitVolatility, realized_variance, sessions, unit_volatility
 from app.data.bar_service import BarService
 from app.errors import ChartLabError
-from app.models.bars import BarFrame, Interval, ts_to_iso_dates
+from app.models.bars import BarFrame, FloatArray, Interval, ts_to_iso_dates
 
 router = APIRouter(tags=["risk"])
 
@@ -74,10 +75,19 @@ class RiskResponse(BaseModel):
     backtests: list[RiskBacktest]
 
 
-def risk_response(frame: BarFrame, interval: Interval, symbol: str) -> RiskResponse:
-    r = rk.report(frame)
+def risk_response(
+    frame: BarFrame,
+    interval: Interval,
+    symbol: str,
+    sigma: FloatArray | None = None,
+    held: str | None = None,
+) -> RiskResponse:
+    """``sigma``: the per-bar volatility in place of Yang-Zhang's; ``held``: what the history
+    holds then, for the message when it is too short."""
+    r = rk.report(frame, sigma)
     if r is None:
-        raise NotEnoughHistoryError(f"{symbol}: {len(frame)} bars are too few for VaR and ES")
+        held = held or f"{len(frame)} bars"
+        raise NotEnoughHistoryError(f"{symbol}: {held} are too few for VaR and ES")
 
     last = frame.time[-1:]
     return RiskResponse(
@@ -129,10 +139,21 @@ def get_risk(
     origin: Annotated[
         int | None, Query(description="At this bar (UTC epoch seconds of its open; replay)")
     ] = None,
+    volatility: Annotated[
+        UnitVolatility, Query(description="What a bar's volatility is measured by")
+    ] = "yang_zhang",
 ) -> RiskResponse:
-    """VaR and ES at the last bar (``origin`` in replay) from the whole history up to it."""
+    """VaR and ES at the last bar (``origin`` in replay) from the whole history up to it.
+
+    ``volatility``: Yang-Zhang over a month, or (daily bars of a symbol with 5m bars) the realized
+    volatility of the last month or the HAR-RV forecast of the next day."""
     result = service.get_bars(symbol, interval, adjusted=adjusted, limit=1_000_000_000)
     frame = result.frame
     if origin is not None:
         frame = frame.take(frame.time <= origin)
-    return risk_response(frame, interval, result.symbol.symbol)
+    sigma, held = None, None
+    if volatility != "yang_zhang":
+        rv = realized_variance(service, result.symbol, frame, interval, adjusted)
+        sigma = unit_volatility(rv, frame, volatility)
+        held = f"{sessions(rv)} complete sessions of 5m bars"
+    return risk_response(frame, interval, result.symbol.symbol, sigma, held)

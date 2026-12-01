@@ -451,13 +451,22 @@ def _actual(
 
 
 def plan(
-    frame: BarFrame, origin: int, entry: float, target: float, stop: float, h: int
+    frame: BarFrame,
+    origin: int,
+    entry: float,
+    target: float,
+    stop: float,
+    h: int,
+    volatility: FloatArray | None = None,
 ) -> Plan | None:
     """The plan made at bar ``origin`` (prices; side from the target), from the bars up to it;
-    bars after it (if any) give the actual outcome. None if there are too few paths."""
+    bars after it (if any) give the actual outcome. None if there are too few paths.
+    ``volatility``: the per-bar volatility known at each bar of ``frame``, in place of
+    Yang-Zhang's over a month (``app.analysis.realized``); only the bars up to ``origin`` are
+    read."""
     side: Side = "long" if target > entry else "short"
     past = frame.take(slice(0, origin + 1))
-    sigma_all = unit_volatility(past)
+    sigma_all = unit_volatility(past) if volatility is None else volatility[: origin + 1]
     sigma = float(sigma_all[-1])
     if not math.isfinite(sigma) or sigma <= 0:
         return None
