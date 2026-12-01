@@ -29,7 +29,7 @@ export interface IconButtonProps extends Omit<
   /** Toggle state; omit for plain buttons. */
   pressed?: boolean;
   /** Round in which the feature lands; renders the button inert but focusable. */
-  comingIn?: string;
+  comingIn?: string | undefined;
   tooltipSide?: TooltipSide;
 }
 

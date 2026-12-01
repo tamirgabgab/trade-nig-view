@@ -210,6 +210,25 @@ export function usePaletteCommands(): Command[] {
         ui().openLearn(`${PAGE_PREFIX}${page.slug}`);
       },
     })),
+    // The palette opens on the chart only, so it leads away from it; the view switch leads back.
+    {
+      id: 'go-research',
+      group: 'View',
+      label: 'Go to research',
+      keywords: 'sectors rotation correlation breadth relative strength page',
+      run: () => {
+        ui().setView('research');
+      },
+    },
+    {
+      id: 'go-planner',
+      group: 'View',
+      label: 'Go to planner',
+      keywords: 'home apartment mortgage market compare withdraw page',
+      run: () => {
+        ui().setView('planner');
+      },
+    },
     {
       id: 'shortcuts',
       group: 'View',

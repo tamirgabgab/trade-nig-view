@@ -1,0 +1,39 @@
+.switch {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+}
+
+.switch .item {
+  height: 26px;
+  padding: 0 var(--space-2);
+}
+
+.item[aria-current='page'] {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-text);
+}
+
+.word {
+  font-size: var(--font-size-md);
+}
+
+/* Below 1440px the views are icons; the tooltip names them. */
+@media (max-width: 1439px) {
+  .switch .item {
+    padding: 0 var(--space-1);
+  }
+
+  .word {
+    display: none;
+  }
+}
+
+@media (max-width: 999px) {
+  .switch .item {
+    min-width: 28px;
+  }
+}
