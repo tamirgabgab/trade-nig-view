@@ -32,7 +32,7 @@
 | PK | Synthetic symbols (a dwelling-price symbol, a parametric one, a shuffled copy of a real one) and the open completions of Phases H and J, rounds K0–K4 (below); after PJ, before P4 | L | K0 ✅, K1 ✅, K2 ✅ (2026-11-27), K3 ✅, K4 ✅ (2026-11-28, approved; ADR 0031 to 0035): Phase K closed; open for the user: the run on real data, regulation 5 |
 | PA | Market data from Alpaca (data only): years of minute bars, bars to the second from trades, quotes and spreads, live prices; rounds A0–A4 ([ALPACA_PLAN.md](ALPACA_PLAN.md)); recommended before P4 | XL | ✅ A0–A4 (2026-11-28 – 2026-11-30; ADR 0040, 0042, 0052, 0055, 0060, 0045, 0061): Phase A complete |
 | P4 | Strategies and backtesting by trader profile (Day, Swing, Position, Long-term), rounds B0–B7 ([PHASE4_PLAN.md](PHASE4_PLAN.md)) | XL | B0 ✅, B1 ✅ (2026-11-28, ADR 0036, 0037); C0 ✅ (ADR 0038); C1 ✅ (ADR 0039); C2 ✅ (ADR 0041); C3 ✅ (ADR 0043); B2 ✅ (ADR 0044); B3 ✅ (ADR 0046); B4 ✅ (ADR 0047); B5 ✅ (ADR 0048); B6 ✅ (ADR 0049); B7a ✅ (ADR 0050); B7b ✅ (ADR 0051): Phase 4 complete |
-| R3V | Review 3: a broad review of the whole app that finds problems and fixes them, rounds V0–V8 ([REVIEW3_PLAN.md](REVIEW3_PLAN.md)); before P5 | XL | in progress: V0 and V1a reviewed (2026-11-29, [REVIEW3.md](REVIEW3.md)); V1a's 15 findings closed (ADRs 0053, 0054) and approved (2026-11-30); V4's 17 findings and V0-1 closed (ADR 0056) and approved (2026-11-30); V1b reviewed, fixed (ADR 0057) and approved (2026-11-30); V2 reviewed, fixed (ADR 0058) and approved (2026-11-30); V3 reviewed, fixed (ADR 0059) and approved (2026-11-30); V5a, V5b and V5c reviewed, fixed (ADR 0062) and approved (2026-11-30); V6 reviewed, fixed (ADR 0063) and approved (2026-11-30); V7 and V8 reviewed and fixed in one session (ADR 0065, 2026-11-30), waiting for approval |
+| R3V | Review 3: a broad review of the whole app that finds problems and fixes them, rounds V0–V8 ([REVIEW3_PLAN.md](REVIEW3_PLAN.md)); before P5 | XL | done (2026-12-01): V0 and V1a reviewed (2026-11-29, [REVIEW3.md](REVIEW3.md)); V1a's 15 findings closed (ADRs 0053, 0054) and approved (2026-11-30); V4's 17 findings and V0-1 closed (ADR 0056) and approved (2026-11-30); V1b reviewed, fixed (ADR 0057) and approved (2026-11-30); V2 reviewed, fixed (ADR 0058) and approved (2026-11-30); V3 reviewed, fixed (ADR 0059) and approved (2026-11-30); V5a, V5b and V5c reviewed, fixed (ADR 0062) and approved (2026-11-30); V6 reviewed, fixed (ADR 0063) and approved (2026-11-30); V7 and V8 reviewed and fixed in one session (ADR 0065, 2026-11-30) and approved (2026-12-01) |
 
 ---
 
@@ -606,7 +606,7 @@ data only (ADR 0040).
 - [ ] E10 — order flow: buy against sell volume per bar from the trades and quotes
 - [ ] E11 — implied volatility from options: the market's forecast against ours, the skew
 
-### Review 3 — a broad review of the whole app (V0–V8 done; V7 and V8 wait for approval)
+### Review 3 — a broad review of the whole app (done: V0–V8 approved by the user, 2026-12-01)
 Asked for by the user on 2026-11-29, after Phase 4 and before Phase 5. The plan, the recommended and the economical
 model and effort of each round, and what each round checks are in [REVIEW3_PLAN.md](REVIEW3_PLAN.md).
 - [x] V0 — baseline and map: coverage, dependencies, dead code, slow and flaky tests, run times, `HANDOFF.md`
@@ -661,7 +661,7 @@ model and effort of each round, and what each round checks are in [REVIEW3_PLAN.
 - [x] V8 — docs and scripts (reviewed and fixed 2026-11-30: 8 findings, closed in ADR 0065: `ARCHITECTURE.md`
   refreshed against the code, the ADR index with what amended each ADR, `update` tries a failed install again, the
   collector's log in UTF-8 with its errors, `lint.ps1` fails on what it cannot fix, `CLAUDE.md`'s end of a round in
-  one ordered list)
+  one ordered list; V7 and V8 approved by the user 2026-12-01)
 
 ### Phase 5 — Paper trading agent
 - Rule-based agent first (strategies from P4) running on replay windows and delayed data; later ML/LLM-assisted
