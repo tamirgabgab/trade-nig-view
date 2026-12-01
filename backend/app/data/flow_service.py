@@ -9,8 +9,10 @@ the tick test of a chunk starts from the state the chunk before ended in, and fr
 session's open. The newest session comes first. One chunk is one step of the backfill queue
 (``app.data.backfill``), which calls ``step`` in the background, behind the charts.
 
-**What is stored** is the per-minute sums of ``app.data.order_flow``, split-adjusted like the
-bars' volume, and which chunks are whole. Never a trade or a quote.
+**What is stored** is the per-minute sums of ``app.data.order_flow``, and which chunks are whole.
+Never a trade or a quote. The sums are split-adjusted like the bars' volume: multiplied by the
+split factor of their day, which is stored with them, and once a run of the app each stored day's
+factor is read again, so a split since the download rescales what is stored.
 
 **What a bar reads.** ``attach`` gives the intraday bars (a minute and longer) of a symbol with
 stored order flow their buy, sell and unclassified volume: the sums of the minutes in
@@ -32,7 +34,7 @@ from app.data.cache.flow_cache import FlowCache
 from app.data.order_flow import Carry, FlowSums, flow_bars
 from app.data.providers.alpaca import SIP_DELAY_S
 from app.data.trading_calendar import nyse_hours
-from app.models.bars import BarFrame, IntArray, Interval
+from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, IntArray, Interval
 from app.models.symbols import SymbolInfo
 
 CHUNK_S = 300
@@ -51,6 +53,8 @@ class FlowSource(Protocol):
     def fetch_flow(
         self, symbol: SymbolInfo, start: int, end: int, carry: Carry
     ) -> tuple[FlowSums, Carry]: ...
+
+    def day_factors(self, symbol: SymbolInfo, days: IntArray) -> FloatArray: ...
 
 
 def recent_sessions(now: float) -> list[tuple[int, int]]:
@@ -83,9 +87,18 @@ class FlowService:
         self._sources = [p for p in providers if isinstance(p, FlowSource)]
         self._cache = cache
         self._clock = clock
+        self._rescaled: set[str] = set()  # the symbols whose stored days were checked this run
 
     def _source(self, info: SymbolInfo) -> FlowSource | None:
         return next((s for s in self._sources if s.supports_intraday(info, Interval.SEC1)), None)
+
+    def next_session(self) -> float:
+        """When the next session's order flow can be downloaded: its close, the delay behind."""
+        _, _, closes = nyse_hours()
+        ready = closes + SIP_DELAY_S
+        return float(
+            ready[min(int(np.searchsorted(ready, self._clock(), side="right")), len(ready) - 1)]
+        )
 
     def offered(self, info: SymbolInfo) -> bool:
         """Whether ``info``'s order flow can be downloaded (a provider serves its trades)."""
@@ -124,10 +137,27 @@ class FlowService:
         source, pending = self._source(info), self.pending(info.symbol)
         if source is None or pending is None:
             return False
+        self._rescale(source, info)
         chunk, carry = pending
         sums, carry = source.fetch_flow(info, chunk, chunk + CHUNK_S - 1, carry)
-        self._cache.store(info.symbol, sums, chunk, carry)
+        factor = float(source.day_factors(info, np.array([chunk // SECONDS_PER_DAY]))[0])
+        scaled = replace(
+            sums, buy=sums.buy * factor, sell=sums.sell * factor, other=sums.other * factor
+        )
+        self._cache.store(info.symbol, scaled, chunk, carry, factor)
         return True
+
+    def _rescale(self, source: FlowSource, info: SymbolInfo) -> None:
+        """Once a run: a stored day whose split factor has changed since it was downloaded (a
+        split after it) is brought to today's shares, as the bars' volume is."""
+        if info.symbol in self._rescaled:
+            return
+        stored = self._cache.factors(info.symbol)
+        days = np.array(sorted(stored), dtype=np.int64)
+        for day, factor in zip(days.tolist(), source.day_factors(info, days).tolist(), strict=True):
+            if factor != stored[day]:
+                self._cache.rescale(info.symbol, day, factor / stored[day], factor)
+        self._rescaled.add(info.symbol)
 
     def attach(self, info: SymbolInfo, interval: Interval, frame: BarFrame) -> BarFrame:
         """``frame`` (bars of ``interval``, in time order) with its order flow, when the symbol

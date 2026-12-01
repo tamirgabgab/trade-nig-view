@@ -549,9 +549,10 @@ def test_a_sample_pays_the_price_setting_trades_against_the_quote_in_force() -> 
     assert unquoted.rows == 0
 
 
-def test_the_order_flow_of_a_chunk_from_the_quote_in_force_split_adjusted() -> None:
-    """E10: three background calls (the quote in force, the quotes, the trades) and the day's
-    split factor; the tick test starts from the state given and its state after comes back."""
+def test_the_order_flow_of_a_chunk_from_the_quote_in_force() -> None:
+    """E10: three background calls (the quote in force, the quotes, the trades); the tick test
+    starts from the state given and its state after comes back. The sums are in shares of their
+    day, and the day's split factor is the one the seconds use."""
     quotes, seen = quote_server(SPREAD_QUOTES)  # 99.99 / 100.01 until 15:00:30, then 99.98 / 100.02
     trades = [
         trade("2026-11-24T15:00:01", 100.01, 300),  # at the ask: a buy
@@ -577,18 +578,20 @@ def test_the_order_flow_of_a_chunk_from_the_quote_in_force_split_adjusted() -> N
         return httpx2.Response(200, json={"trades": mine, "next_page_token": None})
 
     start = utc("2026-11-24T15:00:00")
-    sums, carry = provider(handler).fetch_flow(AAPL, start, start + 299, Carry())
+    p = provider(handler)
+    sums, carry = p.fetch_flow(AAPL, start, start + 299, Carry())
     assert sums.minute.tolist() == [start, start + 60]
-    assert sums.buy.tolist() == [4 * 350, 4 * 10]  # shares of today, as the bars' volume
-    assert sums.sell.tolist() == [4 * 200, 0]
-    assert sums.other.tolist() == [4 * 40, 0]
+    assert sums.buy.tolist() == [350, 10]  # shares of their day: the service applies the factor
+    assert sums.sell.tolist() == [200, 0]
+    assert sums.other.tolist() == [40, 0]
     assert carry == Carry(100.00, 1)  # at the day's own prices: the next chunk compares with it
     kinds = [r.url.path.rsplit("/", 1)[-1] for r in seen]
-    assert sorted(kinds) == ["bars", "bars", "quotes", "quotes", "trades"]
+    assert sorted(kinds) == ["quotes", "quotes", "trades"]
+    assert p.day_factors(AAPL, np.array([start // 86_400])).tolist() == [4.0]
     assert {r.url.host for r in seen} == {"data.alpaca.markets"}
     # The state carried in decides a first trade at the midpoint.
     first, _ = provider(handler).fetch_flow(AAPL, start + 60, start + 119, Carry(100.05, 1))
-    assert (first.buy.tolist(), first.sell.tolist()) == ([0], [4 * 10])  # a downtick from 100.05
+    assert (first.buy.tolist(), first.sell.tolist()) == ([0], [10])  # a downtick from 100.05
 
 
 def test_background_calls_wait_while_the_chart_loads() -> None:

@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from app.data import flow_service
+from app.data import backfill, flow_service
 from app.data.backfill import FileLock, Job, NotBackfillableError
 from app.data.cache.flow_cache import FlowCache
 from app.data.flow_service import CHUNK_S, FlowService, recent_sessions
@@ -35,9 +35,14 @@ class FakeFlow:
     def __init__(self) -> None:
         self.calls: list[tuple[str, int, int, Carry]] = []
         self.fail = False
+        self.factor = 1.0  # the split factor of every day, as Alpaca's daily bars give it
+        self.offers = True
 
     def supports_intraday(self, symbol: SymbolInfo, base: Interval) -> bool:
-        return serves(symbol)
+        return self.offers and serves(symbol)
+
+    def day_factors(self, symbol: SymbolInfo, days: np.ndarray) -> np.ndarray:
+        return np.full(len(days), self.factor)
 
     def fetch_flow(
         self, symbol: SymbolInfo, start: int, end: int, carry: Carry
@@ -96,8 +101,8 @@ def test_the_cache_keeps_the_minutes_the_chunks_and_the_state(tmp_path: Path) ->
     cache = FlowCache(tmp_path / "bars.db")
     minute = np.array([OPEN, OPEN + 60], dtype=np.int64)
     sums = FlowSums(minute, np.array([1.0, 2.0]), np.array([3.0, 4.0]), np.array([5.0, 6.0]))
-    cache.store("US1", sums, OPEN, Carry(101.5, -1))
-    cache.store("US1", FlowSums.empty(), OPEN + CHUNK_S, Carry())  # a chunk without a trade
+    cache.store("US1", sums, OPEN, Carry(101.5, -1), 1.0)
+    cache.store("US1", FlowSums.empty(), OPEN + CHUNK_S, Carry(), 1.0)  # a chunk without a trade
     assert cache.done("US1", OPEN, CLOSE).tolist() == [OPEN, OPEN + CHUNK_S]
     assert cache.done("US2", OPEN, CLOSE).tolist() == []
     assert cache.carry("US1", OPEN) == Carry(101.5, -1)
@@ -306,3 +311,122 @@ def test_a_failed_chunk_backs_off_with_its_error_and_holds_the_lock_like_a_bar_j
     assert queue.step() == 0
     row = next(r for r in queue.status().rows if r.info.symbol == "US1")
     assert row.error is None
+
+
+# --- the review's findings ----------------------------------------------------------------------
+
+
+def test_an_error_of_the_order_flow_goes_with_the_mark(world: World, source: FakeFlow) -> None:
+    queue = world.queue(flow=service(world.path, source))
+    queue.start()
+    drain(queue)
+    queue.mark_flow("US1", True)
+    source.fail = True
+    queue.step()
+    queue.mark_flow("US1", False)
+    row = next(r for r in queue.status().rows if r.info.symbol == "US1")
+    assert (row.error, row.state) == (None, "done")  # nothing of it is wanted any more
+
+
+def test_a_marked_symbol_no_longer_served_is_left_alone_not_spun_on(
+    world: World, source: FakeFlow, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    flow = service(world.path, source)
+    queue = world.queue(flow=flow)
+    queue.start()
+    drain(queue)
+    queue.mark_flow("US1", True)
+    source.offers = False  # e.g. its type changed in the universe
+    world.done.clear()
+    assert drain(queue) != 0
+    assert flow_jobs(world) == []
+    row = next(r for r in queue.status().rows if r.info.symbol == "US1")
+    assert (row.flow_marked, row.flow_done) == (True, None)
+    # And a job that downloads nothing is a failure with a wait, never a success to repeat.
+    source.offers = True
+
+    def nothing(_info: SymbolInfo) -> bool:
+        return False
+
+    monkeypatch.setattr(flow, "step", nothing)
+    delay = queue.step()
+    assert delay is not None
+    assert delay > 0
+    row = next(r for r in queue.status().rows if r.info.symbol == "US1")
+    assert (row.error, row.error_series) == ("no chunk of order flow came", "flow")
+
+
+def test_a_split_since_the_download_rescales_what_is_stored(
+    tmp_path: Path, source: FakeFlow
+) -> None:
+    flow = service(tmp_path, source)
+    for _ in range(2):
+        flow.step(US1)
+    before = flow.attach(US1, Interval.MIN5, bars(OPEN, 3, 300)).flow
+    assert before is not None
+    assert before[:2].tolist() == [[500, 200, 50]] * 2
+    # The next run of the app, after a 10:1 split: Alpaca's daily bars give the day a factor 10.
+    source.factor = 10.0
+    later = service(tmp_path, source)
+    later.step(US1)
+    after = later.attach(US1, Interval.MIN5, bars(OPEN, 3, 300)).flow
+    assert after is not None
+    assert after.tolist() == [[5000, 2000, 500]] * 3  # the two stored chunks, and the new one
+    # Checked once a run: the factor is read for the stored days, then only for each new chunk.
+    cache = FlowCache(tmp_path / "bars.db")
+    assert cache.factors("US1") == {OPEN // 86_400: 10.0}
+    later.step(US1)
+    assert cache.read("US1", OPEN, OPEN + 59).buy.tolist() == [1000]  # not rescaled twice
+
+
+def test_a_marked_symbol_is_queued_until_its_order_flow_is_in(
+    world: World, source: FakeFlow, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(flow_service, "SESSIONS", 1)
+    queue = world.queue(flow=service(world.path, source))
+    monkeypatch.setattr(type(queue), "live", property(lambda _self: True))  # as in the app
+    queue.start()
+    for _ in range(500):
+        if all(r.state == "done" for r in queue.status().rows if r.info.symbol == "US1"):
+            break
+        queue.step()
+    queue.mark_flow("US1", True)
+    row = next(r for r in queue.status().rows if r.info.symbol == "US1")
+    assert (row.state, row.flow_done) == ("queued", 0)  # its bars are complete, its flow is not
+    drain(queue, limit=5000)
+    row = next(r for r in queue.status().rows if r.info.symbol == "US1")
+    assert (row.state, row.flow_done) == ("done", 1)
+
+
+def test_the_queue_wakes_for_the_next_session_of_a_marked_symbol(
+    world: World, source: FakeFlow, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(flow_service, "SESSIONS", 1)
+    flow = service(world.path, source, now=NOW)
+    queue = world.queue(flow=flow)
+    queue.start()
+    assert drain(queue) is None  # no symbol marked: nothing until something is asked
+    queue.mark_flow("US1", True)
+    delay = drain(queue, limit=5000)
+    # Friday's session is in. The next one closes on Tuesday (Monday is a holiday): the queue
+    # sleeps until its order flow can be asked for, not for ever.
+    tuesday_close = date_to_ts(date(2026, 1, 20)) + 21 * 3600
+    assert delay == pytest.approx(tuesday_close + SIP_DELAY_S - NOW)
+    assert flow.next_session() == tuesday_close + SIP_DELAY_S
+    # The script ends when nothing is left: it does not wait for a session.
+    script = world.queue(flow=flow, always=True)
+    assert drain(script, limit=5000) is None
+
+
+def test_the_script_says_what_the_order_flow_takes_before_it_downloads(
+    world: World, source: FakeFlow, capsys: pytest.CaptureFixture[str]
+) -> None:
+    queue = world.queue(flow=service(world.path, source))
+    backfill.announce_flow(queue)
+    assert capsys.readouterr().out == ""  # nothing marked: nothing to say
+    queue.mark_flow("US1", True)
+    backfill.announce_flow(queue)
+    out = capsys.readouterr().out
+    assert "Order flow of US1: 20 sessions to download, about 0.5 MB on disk" in out
+    assert "an estimate" in out
+    assert source.calls == []  # said before anything is asked of the provider

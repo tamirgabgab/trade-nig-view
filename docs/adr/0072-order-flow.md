@@ -49,9 +49,19 @@ test; and the outputs buy volume, sell volume and the imbalance in percent, the 
 - **A job of the backfill queue** (ADR 0066), kind `flow`, one chunk a job: while the backfill runs, after every
   bar job, as background calls behind the charts, under the lock that keeps the app and `scripts/backfill` apart,
   with the queue's back-off and its error on the symbol's row.
-- **Only sums are stored**, split-adjusted like the bars' volume (the day's factor, as A2a's seconds), in the
-  bar cache's file: `flow` (a row a minute) and `flow_chunks` (the chunks stored whole, each with the state at
-  its end). Never a trade or a quote.
+- **Only sums are stored**, in the bar cache's file: `flow` (a row a minute) and `flow_chunks` (the chunks
+  stored whole, each with the state at its end). Never a trade or a quote.
+- **Split-adjusted like the bars' volume, and kept so.** The sums are multiplied by their day's split factor
+  (Alpaca's daily bars, as A2a's seconds), and the factor is stored with each chunk. Once a run of the app the
+  factor of every stored day is read again before a symbol's next chunk: a day whose factor changed (a split
+  since the download) is rescaled in place. So a window of several bars across a split stays in one unit.
+- **The queue wakes for the next session.** With a symbol marked and nothing left to do, the app's queue sleeps
+  until the next session's close plus the SIP delay, not until something is asked; `scripts/backfill` ends when
+  nothing is left.
+- **A marked symbol no longer served** (its type changed in the universe) gets no job, and its mark can still
+  be taken back in the table; a job that downloads nothing is a failure with the queue's wait, never a success
+  that repeats. A row is "queued" until its marked order flow is in, and an order-flow error leaves with the
+  mark.
 
 **How a bar reads it**
 - **One optional column on the frame:** `BarFrame.flow`, a row a bar (buy, sell, unclassified), like
@@ -100,9 +110,9 @@ test; and the outputs buy volume, sell volume and the imbalance in percent, the 
   (`test_alpaca_recordings.py` prints it for every recorded window) and shown as the indicator's fourth line.
 - − **It lags a session**, and covers 20 sessions: enough to look at, short for a backtest. A longer window is a
   constant (`SESSIONS`) and hours of download.
-- − **A split inside the window** needs the day's factor at download time; a split announced later leaves the
-  stored volumes of earlier days at the old share count (the imbalance, a ratio, is unaffected), as with A2a's
-  seconds.
+- − **A split announced while the app runs** reaches the stored volumes at the next start (the provider reads
+  a day's factor once a run, as for A2a's seconds), and only for a symbol still marked while the backfill runs.
+  Until then a window across the split mixes two share counts.
 - − The frame's order flow is lost by code that builds a new frame from columns (a transform applied after the
   bars are read); none does today.
 

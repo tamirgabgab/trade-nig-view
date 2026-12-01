@@ -359,7 +359,9 @@ class BackfillQueue:
             # An error of a series no longer wanted (unmarked, or complete since) is not shown.
             offered = self._flow is not None and self._flow.offered(info)
             flow_done = flow_whole.get(info.symbol, 0) if offered else None
-            open_series = {"1D", "actions", "flow"} | {
+            wanted_flow = info.symbol in flows and flow_done is not None
+            flow_left = wanted_flow and flow_done != flow_sessions
+            open_series = {"1D", "actions", *(["flow"] if wanted_flow else [])} | {
                 b.value for b in targets if not ((d := intraday[b]) is not None and d.complete)
             }
             error = errors.get(info.symbol)
@@ -371,9 +373,9 @@ class BackfillQueue:
                 else "error"
                 if error is not None
                 else "done"
-                if reached_all
+                if reached_all and not flow_left
                 else "queued"
-                if self.live and (daily is None or (running and bool(targets)))
+                if self.live and (daily is None or (running and (bool(targets) or flow_left)))
                 else "idle"
             )
             left: int | None = None
@@ -473,7 +475,8 @@ class BackfillQueue:
         now = self._clock()
         if now < self._not_before:  # a wait after a failure holds, whatever is asked meanwhile
             return self._not_before - now
-        job, wake_at = self._next(self._state(), now)
+        state = self._state()
+        job, wake_at = self._next(state, now)
         # The lock is held only while intraday bars download: asked, daily and actions jobs
         # need none, and a paused or finished queue lets the other process in.
         if job is None or job.kind not in LOCKED:
@@ -484,6 +487,12 @@ class BackfillQueue:
             if self._blocked:
                 return PAUSED_WAIT_S
         if job is None:
+            # Nothing to do now: until a waiting job may run, or the next session's order flow
+            # can be downloaded (the app; the script ends when nothing is left).
+            flows = self._flow is not None and not self._always and bool(state.get("running"))
+            if flows and _strings(state.get("flow")) and self._flow is not None:
+                due = self._flow.next_session()
+                wake_at = due if wake_at is None else min(wake_at, due)
             return None if wake_at is None else max(wake_at - now, 0.0)
         self._current = job
         try:
@@ -547,7 +556,9 @@ class BackfillQueue:
             yield from self._intraday(set(_strings(state.get("minute"))))
             if self._flow is not None:
                 for symbol in _strings(state.get("flow")):
-                    if symbol in self._by_symbol and self._flow.pending(symbol) is not None:
+                    info = self._by_symbol.get(symbol)  # (still in the universe, still served)
+                    offered = info is not None and self._flow.offered(info)
+                    if offered and self._flow.pending(symbol) is not None:
                         yield Job("flow", symbol, Interval.MIN1)
 
     def _intraday(self, marked: set[str]) -> Iterator[Job]:
@@ -579,8 +590,8 @@ class BackfillQueue:
                 return self._check_actions(self._actions, info)
             with self._background():
                 if job.kind == "flow" and self._flow is not None:
-                    self._flow.step(info)
-                    return None
+                    # A job that downloads nothing is an error, so the queue does not spin on it.
+                    return None if self._flow.step(info) else "no chunk of order flow came"
                 if job.kind == "refresh":
                     return self._refresh(job, info)
                 # Not grown and still extendable never comes: an error, so it is not spun on.
@@ -724,6 +735,20 @@ def script_marks(args: Sequence[str]) -> dict[str, list[str]] | None:
     return marks
 
 
+def announce_flow(queue: BackfillQueue) -> None:
+    """What the marked symbols' order flow takes, before any of it downloads (the app's dialog
+    says the same)."""
+    for row in queue.status().rows:
+        if row.flow_marked and row.flow_bytes:
+            left = row.flow_bytes // flow_bytes(1)
+            print(
+                f"Order flow of {row.info.symbol}: {left} sessions to download, about "
+                f"{row.flow_bytes / 1e6:.1f} MB on disk (sums a minute, never the trades); "
+                "roughly 2 to 10 minutes of Alpaca calls a session (an estimate), after the bars.",
+                flush=True,
+            )
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """``python -m app.data.backfill [--minute SYMBOL ...] [--flow SYMBOL ...]``
     (``scripts/backfill``): the queue without the app, until nothing is left. ``--minute`` adds
@@ -759,7 +784,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             return
         info = universe.resolve(job.symbol)
         since = ""
-        if info is not None and job.kind != "actions":
+        if info is not None and job.kind not in ("actions", "flow"):
             coverage = service.coverage(info, job.base)
             since = "" if coverage is None else f" back to {ts_to_date(coverage.start_ts)}"
         print(f"OK   {job.symbol:10} {job.series:7}{since}", flush=True)
@@ -786,6 +811,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         elif not lock.acquire():
             print("Another backfill is running (the app?): pause it there, then run this again.")
             return 1
+        announce_flow(queue)
         queue.run()
         status = queue.status()
     except NotBackfillableError as exc:

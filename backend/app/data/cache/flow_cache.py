@@ -4,8 +4,9 @@ Tables::
 
     flow(symbol, ts, buy, sell, other)          primary key (symbol, ts)
         app.data.order_flow's sums of one minute (its start): B, S and U, split-adjusted
-    flow_chunks(symbol, start, price, sign)     primary key (symbol, start)
-        the five-minute chunks stored whole, each with the tick test's state at its end
+    flow_chunks(symbol, start, price, sign, factor)   primary key (symbol, start)
+        the five-minute chunks stored whole, each with the tick test's state at its end and the
+        split factor of its day the sums were multiplied by (a later split rescales them)
 
 Only sums are stored, never a trade or a quote. Trade history does not change, so nothing
 expires; like the bar cache, the file is disposable.
@@ -21,7 +22,7 @@ from pathlib import Path
 import numpy as np
 
 from app.data.order_flow import Carry, FlowSums
-from app.models.bars import IntArray
+from app.models.bars import SECONDS_PER_DAY, IntArray
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS flow (
@@ -31,6 +32,7 @@ CREATE TABLE IF NOT EXISTS flow (
 ) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS flow_chunks (
     symbol TEXT NOT NULL, start INTEGER NOT NULL, price REAL, sign INTEGER NOT NULL,
+    factor REAL NOT NULL,
     PRIMARY KEY (symbol, start)
 ) WITHOUT ROWID;
 """
@@ -88,8 +90,9 @@ class FlowCache:
             ).fetchone()
         return None if row is None else Carry(row[0], row[1])
 
-    def store(self, symbol: str, sums: FlowSums, chunk: int, carry: Carry) -> None:
-        """The minutes of the chunk starting at ``chunk``, which is then stored whole."""
+    def store(self, symbol: str, sums: FlowSums, chunk: int, carry: Carry, factor: float) -> None:
+        """The minutes of the chunk starting at ``chunk`` (``sums`` already times ``factor``, the
+        split factor of its day), which is then stored whole."""
         rows = [
             (symbol, int(t), float(b), float(s), float(u))
             for t, b, s, u in zip(sums.minute, sums.buy, sums.sell, sums.other, strict=True)
@@ -97,8 +100,31 @@ class FlowCache:
         with self._connect() as conn:
             conn.executemany("INSERT OR REPLACE INTO flow VALUES (?, ?, ?, ?, ?)", rows)
             conn.execute(
-                "INSERT OR REPLACE INTO flow_chunks VALUES (?, ?, ?, ?)",
-                (symbol, chunk, carry.price, carry.sign),
+                "INSERT OR REPLACE INTO flow_chunks VALUES (?, ?, ?, ?, ?)",
+                (symbol, chunk, carry.price, carry.sign, factor),
+            )
+
+    def factors(self, symbol: str) -> dict[int, float]:
+        """UTC day number -> the split factor its stored chunks were multiplied by."""
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT start / ?, MIN(factor) FROM flow_chunks WHERE symbol = ? GROUP BY 1",
+                (SECONDS_PER_DAY, symbol),
+            ).fetchall()
+        return {int(day): float(factor) for day, factor in rows}
+
+    def rescale(self, symbol: str, day: int, ratio: float, factor: float) -> None:
+        """The stored sums of ``day`` times ``ratio``, now at the split factor ``factor``."""
+        first, last = day * SECONDS_PER_DAY, (day + 1) * SECONDS_PER_DAY - 1
+        with self._connect() as conn:
+            conn.execute(
+                "UPDATE flow SET buy = buy * ?, sell = sell * ?, other = other * ?"
+                " WHERE symbol = ? AND ts BETWEEN ? AND ?",
+                (ratio, ratio, ratio, symbol, first, last),
+            )
+            conn.execute(
+                "UPDATE flow_chunks SET factor = ? WHERE symbol = ? AND start BETWEEN ? AND ?",
+                (factor, symbol, first, last),
             )
 
     def read(self, symbol: str, start: int, end: int) -> FlowSums:

@@ -195,6 +195,23 @@ describe('BackfillSection', () => {
     ]);
   });
 
+  it('lets a mark be taken back from a symbol whose trades are no longer served', async () => {
+    const orphan = { ...ROWS[0], flow_marked: true, flow_done: null, flow_bytes: null };
+    const sent: unknown[] = [];
+    stubApi({
+      '/api/backfill': { body: status({ rows: [orphan, ROWS[1]] }) },
+      '/api/backfill/flow': (_url, init) => {
+        sent.push(JSON.parse(init?.body as string));
+        return jsonResponse(status());
+      },
+    });
+    render(<BackfillSection />);
+    const box = await screen.findByRole('checkbox', { name: 'Download the order flow of AAPL' });
+    expect(box).toBeChecked();
+    await userEvent.setup().click(box);
+    expect(sent).toEqual([{ symbol: 'AAPL', marked: false }]);
+  });
+
   it('names a chunk of order flow as one', async () => {
     stubApi({ '/api/backfill': { body: status({ current: { symbol: 'AAPL', series: 'flow' } }) } });
     render(<BackfillSection />);

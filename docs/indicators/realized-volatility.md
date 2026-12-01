@@ -148,6 +148,7 @@ QLIKE as the loss that ranks variance forecasts correctly even against a noisy o
   filling a hole.
 - **The night is one squared return.** A sizeable part of a stock's variance happens overnight, and it is measured
   from a single move, so $RV$ is noisier than its intraday part alone.
-- **Split-adjusted, not dividend-adjusted.** An ex-dividend night holds the dividend's drop, as it does in the
-  OHLC estimators.
+- **Adjusted as the chart is.** With ADJ on (the default) the bars are dividend-adjusted and an ex-dividend
+  night holds no drop; with ADJ off it does. The same holds for the OHLC estimators, so the two are compared on
+  the same prices.
 - **Not advice.** A better measurement of the past is still the past.

@@ -189,9 +189,13 @@ export function BackfillSection() {
                           )}
                         </td>
                         <td>
-                          {row.flowDone !== null && (
+                          {(row.flowDone !== null || row.flowMarked) && (
                             <label
-                              title={`${String(row.flowDone)} of its ${String(status.flowSessions)} recent sessions are stored`}
+                              title={
+                                row.flowDone === null
+                                  ? 'No provider has its trades and quotes any more: unmark it'
+                                  : `${String(row.flowDone)} of its ${String(status.flowSessions)} recent sessions are stored`
+                              }
                             >
                               <input
                                 type="checkbox"
@@ -202,7 +206,8 @@ export function BackfillSection() {
                                   else mark(row, 'flow', false);
                                 }}
                               />
-                              {(row.flowMarked || row.flowDone > 0) &&
+                              {row.flowDone !== null &&
+                                (row.flowMarked || row.flowDone > 0) &&
                                 ` ${String(row.flowDone)}/${String(status.flowSessions)}`}
                             </label>
                           )}

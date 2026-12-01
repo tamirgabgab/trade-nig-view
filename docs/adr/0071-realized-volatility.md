@@ -18,7 +18,9 @@ round.
   $RV_d = o_d^2 + \sum_i r_i^2$, the squared 5m close-to-close log returns of the regular session (the first from
   its own open) plus the squared overnight return from the last 5m close of the session before. The returns
   telescope to the day's close-to-close return, so $RV_d$ is the variance of one daily bar: the OHLC estimators'
-  unit. Computed from the 5m bars alone (their open and close), split-adjusted as the bars are.
+  unit. Computed from the 5m bars alone (their open and close), adjusted as the tool's own bars are (the
+  chart's ADJ; a backtest's bars are dividend-adjusted), so an ex-dividend night holds the dividend's drop only
+  with ADJ off, as in the OHLC estimators.
 - **A session counts only when it is complete:** at least $\lceil 0.9 N \rceil$ of its $N$ slots in the exchange
   calendar, the first bar in the first two slots, the last in the last two, and the calendar's session before
   with its closing bar (so the night is one night). Every other day is `NaN`: a session still trading, missing

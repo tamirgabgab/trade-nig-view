@@ -32,7 +32,6 @@ import time
 from collections.abc import Callable, Generator, Iterator, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
-from dataclasses import replace
 from datetime import date, timedelta
 from itertools import repeat
 from typing import Any, cast
@@ -359,20 +358,16 @@ class AlpacaProvider:
     ) -> tuple[FlowSums, Carry]:
         """The buy, sell and unclassified volume (``app.data.order_flow``) of every minute of
         ``start..end`` (whole seconds inside one regular session, ended before the cut), and the
-        tick test's state after them, from ``carry`` at ``start``. Split-adjusted like the bars'
-        volume. Background calls (the quote in force, the quotes, the trades): each waits while
-        a chart loads."""
+        tick test's state after them, from ``carry`` at ``start``. In shares of their day
+        (``day_factors`` brings them to the bars' volume). Background calls (the quote in force,
+        the quotes, the trades): each waits while a chart loads."""
         quotes = Quotes.concat(
             [
                 self.quote_before(symbol, start, background=True),
                 self.quotes(symbol, start, end, background=True),
             ]
         )
-        sums, carry = flow_sums(self.trades(symbol, start, end, background=True), quotes, carry)
-        factor = float(self.day_factors(symbol, np.array([start // SECONDS_PER_DAY]))[0])
-        return replace(
-            sums, buy=sums.buy * factor, sell=sums.sell * factor, other=sums.other * factor
-        ), carry
+        return flow_sums(self.trades(symbol, start, end, background=True), quotes, carry)
 
     def latest_trades(self, symbols: Sequence[str]) -> dict[str, dict[str, Any]]:
         """Each of ``symbols``' (Alpaca's spelling) latest trade on IEX, in one call: the

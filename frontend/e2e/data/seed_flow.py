@@ -5,15 +5,17 @@ be empty there. This writes synthetic sums into the run's cache (``bars.db`` in 
 directory given): each 5m bar's volume split over its minutes into buy, sell and unclassified
 shares by a seeded generator. Synthetic like every e2e file: not real order flow.
 
-Run by ``e2e/serve-backend.mjs`` before the server starts::
+Run by ``e2e/serve-backend.mjs`` before the server starts, from ``backend/`` with this folder on
+``PYTHONPATH`` and the run's data directory in ``CHARTLAB_DATA_DIR`` (no path is an argument: a
+space in one would split it under the Windows shell)::
 
-    uv run python ../frontend/e2e/data/seed_flow.py <data dir>     (from backend/)
+    uv run python -m seed_flow
 """
 
 from __future__ import annotations
 
 import csv
-import sys
+import os
 from datetime import datetime
 from pathlib import Path
 
@@ -39,8 +41,8 @@ def main(data_dir: Path) -> None:
         buy = rng.uniform(0.25, 0.65, len(minute))
         other = 0.1
         sums = FlowSums(minute, volume * buy, volume * (1 - other - buy), volume * other)
-        cache.store("AAPL", sums, start, Carry(float(row["close"]), 1))
+        cache.store("AAPL", sums, start, Carry(float(row["close"]), 1), 1.0)
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]))
+    main(Path(os.environ["CHARTLAB_DATA_DIR"]))

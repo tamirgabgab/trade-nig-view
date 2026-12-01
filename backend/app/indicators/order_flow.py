@@ -53,7 +53,8 @@ def compute(frame: BarFrame, params: Params) -> dict[str, FloatArray]:
         imbalance = np.where(buy + sell > 0, 100 * (buy - sell) / (buy + sell), np.nan)
         total = buy + sell + other
         unclassified = np.where(total > 0, 100 * other / total, np.nan)
-    return {"buy": buy, "sell": -sell, "imbalance": imbalance, "unclassified": unclassified}
+    # (0 - sell, not -sell: a bar without a sale reads 0, not -0.)
+    return {"buy": buy, "sell": 0.0 - sell, "imbalance": imbalance, "unclassified": unclassified}
 
 
 SPEC = IndicatorSpec(

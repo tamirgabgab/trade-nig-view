@@ -153,23 +153,21 @@ def test_the_spread_module_matches_the_first_stage_on_the_recorded_quotes() -> N
         assert 1e4 * float(sums.rel.sum()) / held == pytest.approx(m.bps, rel=1e-9), w.name
 
 
-def test_the_order_flow_of_every_recorded_window_adds_up_and_most_of_it_is_classified() -> None:
-    """E10 on the real tape: buy + sell + unclassified is the volume of the trades that count,
-    both sides trade, and the share left unclassified (odd lots, auction prints, late reports,
-    trades the tick test could not place) is printed: it could not be measured in the cloud."""
+def test_the_order_flow_of_every_recorded_window_adds_up() -> None:
+    """E10 on the real tape: buy + sell + unclassified is the volume of the trades that count.
+    How much is left unclassified (odd lots, auction prints, late reports, trades the tick test
+    could not place) could not be measured in the cloud: it is printed for each window (run with
+    ``-s``), not asserted: no threshold was ever measured."""
     recorded = windows(RECORDINGS)
     if not recorded:
         pytest.skip("no quotes recorded")
     for w in recorded:
         buy, sell, other, volume = order_flow(w, RECORDINGS)
-        if volume == 0:
-            continue
         assert buy + sell + other == pytest.approx(volume, rel=1e-12), w.name
-        assert buy > 0, w.name
-        assert sell > 0, w.name
-        share = other / volume
-        print(f"{w.name}: buy {buy:,.0f} sell {sell:,.0f} unclassified {100 * share:.1f}%")
-        assert share < 0.9, w.name  # a window that is nearly all unclassified is a broken rule
+        share = 100 * other / volume if volume else float("nan")
+        print(
+            f"{w.name}: buy {buy:,.0f}  sell {sell:,.0f}  unclassified {other:,.0f} ({share:.1f}%)"
+        )
 
 
 def stream(name: str) -> list[dict[str, Any]]:

@@ -35,6 +35,7 @@ def test_each_bar_by_hand() -> None:
     out = run([[300, 100, 100], [0, 50, 0], [0, 0, 20], [0, 0, 0]])
     assert out["buy"] == [300, 0, 0, 0]
     assert out["sell"] == [-100, -50, 0, 0]  # drawn below zero
+    assert not np.signbit(out["sell"][2:]).any()  # a bar without a sale reads 0, not -0
     # (300 - 100) / (300 + 100) = +50 %; all sold = -100 %; nothing classified: no imbalance.
     assert out["imbalance"][:2] == [50, -100]
     assert math.isnan(out["imbalance"][2])

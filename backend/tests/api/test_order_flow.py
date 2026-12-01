@@ -33,7 +33,7 @@ def store(path: Path, symbol: str, first: int, chunks: int) -> None:
         minute = OPEN + CHUNK_S * c + 60 * np.arange(5, dtype=np.int64)
         k = (minute - OPEN) // 60
         sums = FlowSums(minute, (200 + k).astype(np.float64), np.full(5, 100.0), np.full(5, 50.0))
-        cache.store(symbol, sums, OPEN + CHUNK_S * c, Carry(100.0, 1))
+        cache.store(symbol, sums, OPEN + CHUNK_S * c, Carry(100.0, 1), 1.0)
 
 
 @pytest.fixture

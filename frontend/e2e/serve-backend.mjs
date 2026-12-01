@@ -3,7 +3,7 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { delimiter, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -14,11 +14,16 @@ const dataDir = mkdtempSync(join(tmpdir(), 'chartlab-e2e-'));
 
 // The order flow of AAPL's last sessions (E10): offline no provider has trades and quotes, so the
 // run's cache is seeded as the backfill queue would fill it (e2e/data/seed_flow.py).
-const seeded = spawnSync('uv', ['run', 'python', join(data, 'seed_flow.py'), dataDir], {
+// No path is an argument: with the shell (Windows) a space in one would split it.
+const seeded = spawnSync('uv', ['run', 'python', '-m', 'seed_flow'], {
   cwd: backend,
   stdio: 'inherit',
   shell: process.platform === 'win32',
-  env: { ...process.env, PYTHONPATH: backend },
+  env: {
+    ...process.env,
+    PYTHONPATH: [backend, data].join(delimiter),
+    CHARTLAB_DATA_DIR: dataDir,
+  },
 });
 if (seeded.status !== 0) process.exit(seeded.status ?? 1);
 
