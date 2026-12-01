@@ -1,4 +1,5 @@
 import type { HomeResult } from '../api/planner.ts';
+import { datesIn } from '../components/calendar.ts';
 import styles from './Planner.module.css';
 import { PlannerCards, type PlannerCard } from './PlannerCards.tsx';
 import { PlannerHeading } from './PlannerHeading.tsx';
@@ -21,7 +22,7 @@ const TRACKS: PlannerColumn<TrackRow>[] = [
 ];
 
 const PATH: PlannerColumn<PathRow>[] = [
-  ['Date', (p) => p.date],
+  ['Date', (p) => datesIn(p.date)],
   ['Value', (p) => shekels(p.value)],
   ['Mortgage balance', (p) => shekels(p.balance)],
   ['Payment', (p) => shekels(p.payment)],
@@ -31,7 +32,7 @@ const PATH: PlannerColumn<PathRow>[] = [
 ];
 
 const SCHEDULE: PlannerColumn<ScheduleRow>[] = [
-  ['Date', (r) => r.date],
+  ['Date', (r) => datesIn(r.date)],
   ['Payment', (r) => shekels(r.payment)],
   ['Principal', (r) => shekels(r.principal)],
   ['Interest', (r) => shekels(r.interest)],

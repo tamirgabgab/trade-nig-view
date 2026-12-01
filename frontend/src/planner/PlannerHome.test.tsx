@@ -43,6 +43,8 @@ describe('PlannerHome', () => {
     expect(screen.getByText('After the last published CPI it is held flat')).toBeVisible();
     const schedule = screen.getByRole('table', { name: 'Mortgage schedule' });
     expect(within(schedule).getAllByRole('row')).toHaveLength(2);
+    // Dates read DD/MM/YYYY in the tables (ADR 0079); the CSV keeps ISO.
+    expect(within(schedule).getAllByRole('row')[1]).toHaveTextContent(/^\d{2}\/\d{2}\/\d{4}/);
     expect(screen.getByText('Yearly return, real').parentElement).toHaveTextContent('—');
   });
 
