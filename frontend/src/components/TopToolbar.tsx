@@ -103,6 +103,7 @@ export function TopToolbar({ className }: TopToolbarProps) {
           <StructureMenu />
           <span className={styles.separator} aria-hidden="true" />
           <IconButton
+            className={styles.wideOnly}
             label="Alert"
             tooltip="Create alert"
             text="Alert"
