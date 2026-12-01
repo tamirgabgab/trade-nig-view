@@ -61,6 +61,47 @@ function contrast(a: Rgba, b: Rgba): number {
   return ((hi ?? 0) + 0.05) / ((lo ?? 0) + 0.05);
 }
 
+// Colour-vision separation (G0), as the dataviz validator measures it: Euclidean distance in OKLab
+// (×100) under the Machado, Oliveira and Fernandes (2009) simulation at severity 1.0.
+const MACHADO = {
+  protan: [
+    [0.152286, 1.052583, -0.204868],
+    [0.114503, 0.786281, 0.099216],
+    [-0.003882, -0.048116, 1.051998],
+  ],
+  deutan: [
+    [0.367322, 0.860646, -0.227968],
+    [0.280085, 0.672501, 0.047413],
+    [-0.01182, 0.04294, 0.968881],
+  ],
+};
+
+function oklab(c: Rgba, kind?: keyof typeof MACHADO): number[] {
+  const lin = [0, 1, 2]
+    .map((i) => (c[i] ?? 0) / 255)
+    .map((x) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4));
+  const [r = 0, g = 0, b = 0] = kind
+    ? MACHADO[kind].map((row) =>
+        Math.min(1, Math.max(0, row.reduce((s, m, i) => s + m * (lin[i] ?? 0), 0))),
+      )
+    : lin;
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [
+    0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+  ];
+}
+
+const deltaE = (a: Rgba, b: Rgba, kind?: keyof typeof MACHADO): number => {
+  const [p, q] = [oklab(a, kind), oklab(b, kind)];
+  return 100 * Math.hypot(...p.map((x, i) => x - (q[i] ?? 0)));
+};
+
+const SECTORS = Array.from({ length: 12 }, (_, i) => `--color-sector-${String(i + 1)}`);
+
 const SURFACES = ['--color-bg', '--color-surface', '--color-surface-raised', '--color-hover'];
 // A selected row's soft accent replaces the hover colour, so it lies on the other three.
 const PANELS = SURFACES.slice(0, 3);
@@ -87,6 +128,21 @@ describe.each(THEMES.flatMap((t) => ACCENTS.map((a) => [t, a])))('%s theme, %s a
   it('the focus ring keeps 3:1 on every surface', () => {
     for (const s of SURFACES)
       expect(contrast(c('--color-focus'), c(s)), s).toBeGreaterThanOrEqual(3);
+  });
+
+  it('every sector colour keeps 3:1 on every panel surface', () => {
+    for (const sector of SECTORS)
+      for (const s of PANELS)
+        expect(contrast(c(sector), c(s)), `${sector} on ${s}`).toBeGreaterThanOrEqual(3);
+  });
+
+  it('neighbouring sector colours stay apart, with full and with red-green colour vision', () => {
+    for (const [i, sector] of SECTORS.slice(1).entries()) {
+      const [a, b] = [c(SECTORS[i] ?? ''), c(sector)];
+      expect(deltaE(a, b), `${sector} normal`).toBeGreaterThanOrEqual(15);
+      const cvd = Math.min(deltaE(a, b, 'protan'), deltaE(a, b, 'deutan'));
+      expect(cvd, `${sector} protan/deutan`).toBeGreaterThanOrEqual(8);
+    }
   });
 
   it('text on the accent and danger buttons keeps 4.5:1, at rest and on hover', () => {

@@ -53,6 +53,24 @@
   --color-series-1: #3987e5;
   --color-series-2: #d95926;
 
+  /* Sectors (G0): one fixed colour per sector across the app, in the universe's order (1 Information
+     Technology … 11 Real Estate, 12 Tel Aviv); the market is --color-text-muted. Adjacent pairs keep
+     their colour-vision separation; every mark is also named (styles/tokens.test.ts). */
+  --color-sector-1: #338ced;
+  --color-sector-2: #e76624;
+  --color-sector-3: #9887ef;
+  --color-sector-4: #b88a12;
+  --color-sector-5: #e24d8b;
+  --color-sector-6: #8c8a1f;
+  --color-sector-7: #139fb4;
+  --color-sector-8: #a8693a;
+  --color-sector-9: #5c6bd6;
+  --color-sector-10: #78a22a;
+  --color-sector-11: #b46ac8;
+  --color-sector-12: #00a888;
+  /* The chevron of a styled <select> (Lucide chevron-down, the muted text colour). */
+  --icon-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%239fa2a9' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+
   --color-tooltip-bg: #e9e9ea;
   --color-tooltip-text: #0f0f0f;
 
@@ -63,6 +81,9 @@
   --font-size-sm: calc(12px * var(--text-scale, 1));
   --font-size-md: calc(13px * var(--text-scale, 1));
   --font-size-lg: calc(14px * var(--text-scale, 1));
+  /* The headline tier (G0): panel titles and secondary key numbers (xl), the key number (2xl). */
+  --font-size-xl: calc(16px * var(--text-scale, 1));
+  --font-size-2xl: calc(20px * var(--text-scale, 1));
 
   --space-1: 4px;
   --space-2: 8px;
@@ -117,6 +138,19 @@
   --color-series-2: #eb6834;
 
   --color-band-80: #d9a400;
+  --color-sector-1: #257de0;
+  --color-sector-2: #e0601c;
+  --color-sector-3: #6a4ce2;
+  --color-sector-4: #a87b00;
+  --color-sector-5: #d6407e;
+  --color-sector-6: #76740e;
+  --color-sector-7: #0a8ea2;
+  --color-sector-8: #9a5c2e;
+  --color-sector-9: #4a58c8;
+  --color-sector-10: #5f8a12;
+  --color-sector-11: #a050b8;
+  --color-sector-12: #00896e;
+  --icon-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235c5f68' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 
   --color-tooltip-bg: #131722;
   --color-tooltip-text: #ffffff;
