@@ -27,6 +27,7 @@ from app.api import (
     drawings,
     evaluate,
     forecast,
+    halts,
     health,
     home,
     ideas,
@@ -67,11 +68,13 @@ from app.data.bar_service import BarService
 from app.data.cache.auction_cache import AuctionCache
 from app.data.cache.bar_cache import BarCache
 from app.data.cache.flow_cache import FlowCache
+from app.data.cache.halt_cache import HaltCache
 from app.data.cache.spread_cache import SpreadCache
 from app.data.corporate_actions import CorporateActions
 from app.data.flow_service import FlowService
+from app.data.halt_feed import HaltFeed
 from app.data.live import LiveFeed
-from app.data.providers.alpaca import AlpacaProvider
+from app.data.providers.alpaca import AlpacaProvider, serves
 from app.data.providers.base import DataProvider, ProviderError
 from app.data.providers.fixtures import FixtureProvider
 from app.data.providers.synthetic import SyntheticProvider
@@ -129,6 +132,21 @@ def build_live_feed(settings: Settings, providers: list[DataProvider]) -> LiveFe
     if alpaca is None or key_id is None or secret is None:
         return None
     return LiveFeed(key_id.get_secret_value(), secret.get_secret_value(), alpaca.latest_trades)
+
+
+def build_halt_feed(
+    settings: Settings, providers: list[DataProvider], universe: Universe, cache: HaltCache
+) -> HaltFeed | None:
+    """The trading halts of the universe's US stocks and ETFs, recorded from Alpaca's stream of
+    statuses while the app runs (E8), when Alpaca is among ``providers``; started here."""
+    alpaca = next((p for p in providers if isinstance(p, AlpacaProvider)), None)
+    key_id, secret = settings.alpaca_api_key_id, settings.alpaca_api_secret_key
+    if alpaca is None or key_id is None or secret is None:
+        return None
+    us = [i for i in universe.symbols if serves(i)]
+    feed = HaltFeed(key_id.get_secret_value(), secret.get_secret_value(), cache, us, alpaca)
+    feed.start()
+    return feed
 
 
 def build_corporate_actions(
@@ -245,8 +263,9 @@ def close_stores(app: FastAPI) -> None:
     app.state.leaderboard_jobs.stop_all()  # its thread writes to the stores
     app.state.backfill.stop()  # and this one to both databases; it closes its own store
     app.state.spread_profiles.stop()  # and this one to bars.db
-    if app.state.live_feed is not None:
-        app.state.live_feed.stop()
+    for feed in (app.state.live_feed, app.state.halt_feed):
+        if feed is not None:
+            feed.stop()
     stores = (
         "drawings",
         "layouts",
@@ -273,7 +292,7 @@ async def _lifespan(app: FastAPI) -> AsyncGenerator[None]:
         app.state.claude.close()
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - a service a line
     """Build the ASGI app. Tests pass their own ``settings``; production uses the environment."""
     settings = settings or get_settings()
     logging.basicConfig(level=settings.log_level)
@@ -329,6 +348,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         synthetic=SyntheticProvider(synthetic_symbols.definition, macro_service.get, source_daily),
         live=live_feed,
     )
+    app.state.halt_cache = app.state.bar_service.halts = halt_cache = HaltCache(
+        settings.chartlab_data_dir / "bars.db"
+    )
+    app.state.halt_feed = build_halt_feed(settings, providers, universe, halt_cache)
     app.state.corporate_actions = build_corporate_actions(providers, app.state.bar_service)
     app.state.backfill = build_backfill(
         settings, providers, app.state.bar_service, universe, app.state.corporate_actions
@@ -393,6 +416,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         ideas.router,
         evaluate.router,
         watchlist_runs.router,
+        halts.router,
         practice.router,
         leaderboard.router,
         simulate.router,

@@ -27,6 +27,7 @@ calls of the background spread table wait while the chart loads anything (``_for
 
 from __future__ import annotations
 
+import math
 import threading
 import time
 from collections.abc import Callable, Generator, Iterator, Sequence
@@ -58,6 +59,8 @@ HISTORY_START = date(2016, 1, 1)
 SIP_DELAY_S = 16 * 60
 """The free plan's 15 minutes, plus a minute against clock skew."""
 PAGE_LIMIT = 10_000
+HALT_PAGE = 100
+"""Trades asked around a halt: enough to pass a burst of odd lots to a price-setting trade."""
 SLICE_S = 5 * 60
 """Trades are asked in slices of this many seconds, each paged on its own, ``PARALLEL`` at once:
 a busy symbol's half hour is several pages, and the token bucket (the free plan's 200 calls a
@@ -336,6 +339,32 @@ class AlpacaProvider:
         for page in self._pages(_path(symbol, "trades"), params, background=background):
             rows += page.get("trades") or []
         return Trades.from_rows(rows)
+
+    def halt_prices(self, symbol: SymbolInfo, start: float, end: float) -> tuple[float, float]:
+        """The last price-setting trade before a halt begun at ``start`` (since its UTC day
+        began) and the first after it ended at ``end`` (to its UTC day's end), ``NaN`` where none:
+        two background calls of a page each (E8). At the day's shares. The whole seconds around
+        the halt add no trade: none prints during one."""
+
+        def first(params: dict[str, str]) -> float:
+            params |= {"limit": str(HALT_PAGE), "feed": "sip"}
+            payload = self._one(_path(symbol, "trades"), params, background=True)
+            trades = Trades.from_rows(payload.get("trades") or [])
+            sets_price, _ = flags(trades)
+            return float(trades.price[sets_price][0]) if sets_price.any() else math.nan
+
+        a, b = int(start), int(end)
+        day = b // SECONDS_PER_DAY * SECONDS_PER_DAY
+        return (
+            first(
+                {
+                    "start": _rfc3339(a // SECONDS_PER_DAY * SECONDS_PER_DAY),
+                    "end": _last_ns(a),
+                    "sort": "desc",
+                }
+            ),
+            first({"start": _rfc3339(b), "end": _last_ns(day + SECONDS_PER_DAY - 1)}),
+        )
 
     def spread_sample(self, symbol: SymbolInfo, at: int, span: int) -> SpreadSample:
         """The spread of ``at..at + span - 1`` (whole seconds) at the day's prices, for the

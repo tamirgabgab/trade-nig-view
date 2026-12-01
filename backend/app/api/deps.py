@@ -10,7 +10,9 @@ from app.assistant.claude import ClaudeNotConfiguredError
 from app.backtest.python_loader import PythonStrategies
 from app.data.backfill import BackfillQueue
 from app.data.bar_service import BarService
+from app.data.cache.halt_cache import HaltCache
 from app.data.corporate_actions import CorporateActions
+from app.data.halt_feed import HaltFeed
 from app.data.live import LiveFeed
 from app.data.spread_profile import SpreadProfiles
 from app.data.spread_service import SpreadService
@@ -51,6 +53,15 @@ def get_spread_profiles(request: Request) -> SpreadProfiles:
 def get_live_feed(request: Request) -> LiveFeed | None:
     """None when live prices are off (no Alpaca keys, or OFFLINE=1)."""
     return cast("LiveFeed | None", request.app.state.live_feed)
+
+
+def get_halt_cache(request: Request) -> HaltCache:
+    return cast("HaltCache", request.app.state.halt_cache)
+
+
+def get_halt_feed(request: Request) -> HaltFeed | None:
+    """None when no halt is being recorded (no Alpaca keys, or OFFLINE=1)."""
+    return cast("HaltFeed | None", request.app.state.halt_feed)
 
 
 def get_corporate_actions(request: Request) -> CorporateActions | None:

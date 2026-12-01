@@ -19,6 +19,11 @@ Conventions (see docs/ARCHITECTURE.md section 6):
   the open's price and size, the close's price and size (``app.data.auctions``, E7), ``NaN`` where
   the bar does not open or close a session or the auction is not stored. ``BarService`` sets it on
   the bars of a US stock or ETF whose auctions are stored; it is ``None`` elsewhere.
+* ``halt`` (optional) is where a trading halt keeps a fill from each bar's price, one row a bar
+  (``app.data.halts``, E8): whether the whole bar lies in a halt, whether its close does, and the
+  last price before and the first after a halt that begins and ends inside it (``NaN``: none).
+  ``BarService`` sets it on the bars of a symbol with a halt recorded in their span; it is
+  ``None`` elsewhere.
 """
 
 from __future__ import annotations
@@ -156,10 +161,11 @@ class BarFrame:
     session: IntArray | None = None
     flow: FloatArray | None = None
     auction: FloatArray | None = None
+    halt: FloatArray | None = None
 
     def __post_init__(self) -> None:
         lengths = {len(getattr(self, name)) for name in _COLUMNS}
-        for extra in (self.session, self.flow, self.auction):
+        for extra in (self.session, self.flow, self.auction, self.halt):
             if extra is not None:
                 lengths.add(len(extra))
         if len(lengths) > 1:
@@ -205,8 +211,8 @@ class BarFrame:
         return replace(self, session=session)
 
     def take(self, index: npt.NDArray[np.intp] | npt.NDArray[np.bool_] | slice) -> BarFrame:
-        """Select bars by integer index array, boolean mask or slice (sessions, the order flow and
-        the auctions included)."""
+        """Select bars by integer index array, boolean mask or slice (sessions, the order flow,
+        the auctions and the halts included)."""
         return BarFrame(
             self.time[index],
             self.open[index],
@@ -218,17 +224,19 @@ class BarFrame:
             None if self.session is None else self.session[index],
             None if self.flow is None else self.flow[index],
             None if self.auction is None else self.auction[index],
+            None if self.halt is None else self.halt[index],
         )
 
     @staticmethod
     def concat(frames: Sequence[BarFrame]) -> BarFrame:
         """Concatenate frames (no sorting or de-duplication; see ``validate_bars``). Sessions,
-        the order flow and the auctions are kept only if every frame has them."""
+        the order flow, the auctions and the halts are kept only if every frame has them."""
         if not frames:
             return BarFrame.empty()
         sessions = [f.session for f in frames]
         flows = [f.flow for f in frames]
         auctions = [f.auction for f in frames]
+        halts = [f.halt for f in frames]
         return BarFrame(
             np.concatenate([f.time for f in frames]),
             np.concatenate([f.open for f in frames]),
@@ -246,6 +254,9 @@ class BarFrame:
             None
             if any(a is None for a in auctions)
             else np.concatenate([a for a in auctions if a is not None]),
+            None
+            if any(h is None for h in halts)
+            else np.concatenate([h for h in halts if h is not None]),
         )
 
     def equals(self, other: BarFrame, *, rtol: float = 0.0) -> bool:

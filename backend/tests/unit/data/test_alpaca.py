@@ -4,6 +4,7 @@ recordings stay on the user's machine, ``test_alpaca_recordings.py``)."""
 from __future__ import annotations
 
 import logging
+import math
 import threading
 from collections.abc import Callable
 from datetime import UTC, date, datetime
@@ -745,3 +746,43 @@ def test_a_span_without_auctions_is_empty_and_an_unknown_exchange_is_refused() -
     assert provider(handler).auctions(AAPL, date(2016, 1, 4), date(2016, 12, 30)) == []
     with pytest.raises(ProviderError, match="no auctions"):
         provider(handler).auctions(SPX, date(2016, 1, 4), date(2016, 12, 30))
+
+
+# ---------------------------------------------------------------- the prices around a halt (E8)
+
+
+def test_the_prices_around_a_halt_skip_odd_lots_and_ask_from_the_halts_own_second() -> None:
+    seen: list[httpx2.Request] = []
+    odd = {"t": "2026-11-24T15:03:26.9Z", "p": 99.0, "s": 5, "c": ["@", "I"], "z": "C"}
+    last = {"t": "2026-11-24T15:03:20.1Z", "p": 100.0, "s": 100, "c": ["@"], "z": "C"}
+    first = {"t": "2026-11-24T15:08:30.5Z", "p": 90.0, "s": 300, "c": ["@"], "z": "C"}
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        seen.append(request)
+        rows = [odd, last] if request.url.params.get("sort") == "desc" else [first]
+        return httpx2.Response(200, json={"trades": rows, "next_page_token": None})
+
+    start = 1_795_532_607.25  # 2026-11-24T15:03:27.25Z
+    end = 1_795_532_910.5
+    assert provider(handler).halt_prices(AAPL, start, end) == (100.0, 90.0)
+    before, after = (r.url.params for r in seen)
+    assert seen[0].url.path == "/v2/stocks/AAPL/trades"
+    assert (before["start"], before["end"]) == (
+        "2026-11-24T00:00:00Z",
+        "2026-11-24T15:03:27.999999999Z",  # no trade prints during the halt: its second is safe
+    )
+    assert (before["sort"], before["feed"], after["feed"]) == ("desc", "sip", "sip")
+    assert (after["start"], after["end"]) == (
+        "2026-11-24T15:08:30Z",
+        "2026-11-24T23:59:59.999999999Z",
+    )
+
+
+def test_a_halt_with_no_trade_after_it_has_no_price_there() -> None:
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        rows = [{"t": "2026-11-24T20:59:00Z", "p": 50.0, "s": 100, "c": ["@"], "z": "C"}]
+        found = rows if request.url.params.get("sort") == "desc" else []
+        return httpx2.Response(200, json={"trades": found, "next_page_token": None})
+
+    before, after = provider(handler).halt_prices(AAPL, 1_795_550_400.0, 1_795_550_700.0)
+    assert (before, math.isnan(after)) == (50.0, True)

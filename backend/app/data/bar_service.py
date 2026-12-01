@@ -288,8 +288,8 @@ class LiveMinutes(Protocol):
 
 class FlowReader(Protocol):
     """Gives a symbol's bars what is stored beside them: the order flow of its intraday bars
-    (``app.data.flow_service``, E10) or its official auctions (``app.data.auction_service``,
-    E7)."""
+    (``app.data.flow_service``, E10), its official auctions (``app.data.auction_service``, E7) or
+    its recorded trading halts (``app.data.cache.halt_cache``, E8)."""
 
     def attach(self, info: SymbolInfo, interval: Interval, frame: BarFrame) -> BarFrame: ...
 
@@ -355,6 +355,8 @@ class BarService:
         #: Gives the bars their official auctions (E7, ``app.data.auction_service``); the app sets
         #: it.
         self.auctions: FlowReader | None = None
+        #: Gives the bars their recorded trading halts (E8); set by the app.
+        self.halts: FlowReader | None = None
 
     @property
     def provider_ids(self) -> tuple[str, ...]:
@@ -1041,8 +1043,8 @@ class BarService:
         )
 
     def _attach(self, info: SymbolInfo, interval: Interval, frame: BarFrame) -> BarFrame:
-        """``frame`` with what is stored beside its bars (E10, E7)."""
-        for reader in (self.flow, self.auctions):
+        """``frame`` with what is stored beside its bars (E10, E7, E8)."""
+        for reader in (self.flow, self.auctions, self.halts):
             if reader is not None:
                 frame = reader.attach(info, interval, frame)
         return frame
