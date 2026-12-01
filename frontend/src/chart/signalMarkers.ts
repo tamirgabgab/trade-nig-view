@@ -51,3 +51,18 @@ export function signalSources(
     };
   });
 }
+
+/** An unusual news bar (E9): a dot under it with its headline count. */
+export interface NewsMark {
+  /** Index into the bars given to `setBars`. */
+  index: number;
+  count: number;
+}
+
+export function newsSources(marks: readonly NewsMark[], n: number, color: string): MarkerSource[] {
+  const values = new Array<number | null>(n).fill(null);
+  for (const { index, count } of marks) if (index >= 0 && index < n) values[index] = count;
+  return marks.length === 0
+    ? []
+    : [{ values, color, shape: 'circle', position: 'belowBar', text: true }];
+}

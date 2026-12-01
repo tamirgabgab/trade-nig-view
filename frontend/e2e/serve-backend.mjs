@@ -12,20 +12,22 @@ const backend = resolve(here, '..', '..', 'backend');
 const port = process.env.E2E_BACKEND_PORT ?? '8010';
 const dataDir = mkdtempSync(join(tmpdir(), 'chartlab-e2e-'));
 
-// The order flow of AAPL's last sessions (E10): offline no provider has trades and quotes, so the
-// run's cache is seeded as the backfill queue would fill it (e2e/data/seed_flow.py).
-// No path is an argument: with the shell (Windows) a space in one would split it.
-const seeded = spawnSync('uv', ['run', 'python', '-m', 'seed_flow'], {
-  cwd: backend,
-  stdio: 'inherit',
-  shell: process.platform === 'win32',
-  env: {
-    ...process.env,
-    PYTHONPATH: [backend, data].join(delimiter),
-    CHARTLAB_DATA_DIR: dataDir,
-  },
-});
-if (seeded.status !== 0) process.exit(seeded.status ?? 1);
+// The order flow of AAPL's last sessions (E10) and its news (E9): offline no provider has them, so
+// the run's cache is seeded as the backfill queue would fill it (e2e/data/seed_flow.py and
+// seed_news.py). No path is an argument: with the shell (Windows) a space in one would split it.
+for (const seed of ['seed_flow', 'seed_news']) {
+  const seeded = spawnSync('uv', ['run', 'python', '-m', seed], {
+    cwd: backend,
+    stdio: 'inherit',
+    shell: process.platform === 'win32',
+    env: {
+      ...process.env,
+      PYTHONPATH: [backend, data].join(delimiter),
+      CHARTLAB_DATA_DIR: dataDir,
+    },
+  });
+  if (seeded.status !== 0) process.exit(seeded.status ?? 1);
+}
 
 const child = spawn(
   'uv',

@@ -29,8 +29,8 @@ const STATE_LABEL: Record<BackfillRow['state'], string> = {
   idle: 'not started',
 };
 
-/** Symbol, 1D, the auctions, the intraday series, the 1m mark and the order flow. */
-const COLUMNS = INTRADAY.length + 5;
+/** Symbol, 1D, the auctions, the news, the intraday series, the 1m mark and the order flow. */
+const COLUMNS = INTRADAY.length + 6;
 type Mark = 'minute' | 'flow';
 
 /** A series' depth in a narrow cell: the year its bars start, or the year reached so far. */
@@ -66,8 +66,8 @@ function summary(s: BackfillStatus): string {
         ? `Checking the corporate actions of ${symbol}`
         : series === 'flow'
           ? `Downloading the order flow of ${symbol}`
-          : series === 'auctions'
-            ? `Downloading the auctions of ${symbol}`
+          : series === 'auctions' || series === 'news'
+            ? `Downloading the ${series} of ${symbol}`
             : `Downloading ${symbol} ${series}`;
     return `${doing}.${reached}`;
   }
@@ -145,6 +145,9 @@ export function BackfillSection() {
                     >
                       Auctions
                     </th>
+                    <th scope="col" title="The news headlines (US stocks and ETFs), back to 2015">
+                      News
+                    </th>
                     {INTRADAY.map((s) => (
                       <th key={s} scope="col">
                         {s}
@@ -187,6 +190,15 @@ export function BackfillSection() {
                           }
                         >
                           {depthText(row.auctions)}
+                        </td>
+                        <td
+                          title={
+                            row.news === null
+                              ? 'None: not a US stock or ETF, or nothing downloaded yet'
+                              : depthTitle(row.news)
+                          }
+                        >
+                          {depthText(row.news)}
                         </td>
                         {INTRADAY.map((s) => (
                           <td key={s} title={depthTitle(row.intraday[s])}>

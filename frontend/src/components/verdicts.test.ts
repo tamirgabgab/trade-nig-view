@@ -1,13 +1,16 @@
 import type { Forecast, Validation } from '../api/forecast.ts';
+import { parseNewsStudy } from '../api/news.ts';
 import { parseRegime } from '../api/regime.ts';
 import { parseRisk, type Risk } from '../api/risk.ts';
 import { parseTradePlan, type TradePlan } from '../api/tradePlan.ts';
 import { parseVolatility, type Volatility } from '../api/volatility.ts';
+import { NEWS_STUDY_BODY } from '../test/newsBody.ts';
 import { REGIME_BODY } from '../test/regimeBody.ts';
 import { RISK_BODY } from '../test/riskBody.ts';
 import { BODY as VOL_BODY } from '../test/volatilityBody.ts';
 import {
   forecastVerdict,
+  newsVerdict,
   regimeVerdict,
   riskVerdict,
   tradePlanVerdict,
@@ -309,5 +312,51 @@ describe('tradePlanVerdict', () => {
     const none = tradePlanVerdict({ ...plan, summary: null });
     expect(none.key).toBe('—');
     expect(none.caption).toBe('No past path reached the entry.');
+  });
+});
+
+describe('newsVerdict', () => {
+  const base = parseNewsStudy(NEWS_STUDY_BODY);
+  const next = (band: 'absolute' | 'signed', lo: number | null, hi: number | null) => ({
+    ...base,
+    [band]: {
+      ...base[band],
+      lo: base[band].lo.map((x, i) => (base.offsets[i] === 1 ? lo : x)),
+      hi: base[band].hi.map((x, i) => (base.offsets[i] === 1 ? hi : x)),
+    },
+  });
+
+  it("names bigger moves the day after when the interval is above the other days' size", () => {
+    const v = newsVerdict(base);
+    expect(v?.badge).toBe('Bigger moves');
+    expect(v?.key).toBe('2.1% vs 1.3%');
+    expect(v?.keyNote).toBe("the next day's |move| over SPY, after unusual news vs other days");
+    expect(v?.caption).toBe(
+      "The day after unusual news moved ×1.62 the other days' size, at 95 %.",
+    );
+    expect(v?.facts).toEqual([
+      ['95 % interval', '1.6%–2.6% (×1.62)'],
+      ['Direction', '+0.10% (no evidence)'],
+      ['Events', '12 of 14 unusual days'],
+    ]);
+  });
+
+  it('says no evidence, smaller, a direction at 95 %, and not tested with one event', () => {
+    expect(newsVerdict(next('absolute', 0.012, 0.03))?.badge).toBe('No evidence');
+    expect(newsVerdict(next('absolute', 0.005, 0.01))?.badge).toBe('Smaller moves');
+    expect(newsVerdict(next('signed', 0.001, 0.004))?.facts[1]).toEqual([
+      'Direction',
+      '+0.10% (up at 95 %)',
+    ]);
+    const one = newsVerdict({ ...next('absolute', null, null), events: ['2025-06-02'] });
+    expect(one?.badge).toBe('Not tested');
+    expect(one?.caption).toBe('One unusual news day: too few for an interval.');
+  });
+
+  it('has no card without an event, and no benchmark on SPY itself', () => {
+    expect(newsVerdict({ ...base, events: [] })).toBeNull();
+    expect(newsVerdict({ ...base, benchmark: null })?.keyNote).toBe(
+      "the next day's |move|, after unusual news vs other days",
+    );
   });
 });

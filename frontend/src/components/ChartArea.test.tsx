@@ -4,10 +4,13 @@ import userEvent from '@testing-library/user-event';
 
 import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useChartStore } from '../store/chartStore.ts';
+import { useNewsStore } from '../store/newsStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
 import { useStructureStore } from '../store/structureStore.ts';
+import { useUiStore } from '../store/uiStore.ts';
 import { engines, liveEngine } from '../test/fakeChartEngine.ts';
+import { NEWS_BODY } from '../test/newsBody.ts';
 import {
   AAPL_BARS,
   barsBody,
@@ -891,5 +894,81 @@ describe('ChartArea status', () => {
     expect(await within(legend()).findByText(/Homes/)).toBeInTheDocument();
     expect(await within(legend()).findByText('Cached data (refresh failed)')).toBeInTheDocument();
     expect(within(legend()).queryByText(/Serving cached data/)).toBeNull();
+  });
+});
+
+describe('news marks (E9)', () => {
+  function stubNews(): void {
+    stubApi({
+      '/api/symbols': { body: SYMBOLS },
+      '/api/quotes': { body: QUOTES },
+      '/api/bars': (url) =>
+        jsonResponse(
+          barsBody(
+            url.searchParams.get('symbol') ?? '',
+            url.searchParams.get('interval') ?? '',
+            AAPL_BARS,
+          ),
+        ),
+      '/api/news': { body: NEWS_BODY },
+    });
+  }
+
+  afterEach(() => {
+    useNewsStore.setState({ marks: false, pick: null });
+  });
+
+  it('marks the unusual news bars with their counts once the legend switch is on', async () => {
+    stubNews();
+    useChartStore.setState({ symbol: 'AAPL', interval: '1D' });
+    renderWithQuery(<ChartArea />);
+    const toggle = await within(legend()).findByRole('button', { name: 'News marks' });
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    expect(liveEngine().news).toEqual([]);
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await waitFor(() => {
+      expect(liveEngine().news).toEqual([{ index: 1, count: 2 }]);
+    });
+    await userEvent.click(toggle);
+    await waitFor(() => {
+      expect(liveEngine().news).toEqual([]);
+    });
+  });
+
+  it('has no switch where there is no news: forex', async () => {
+    stubNews();
+    useChartStore.setState({ symbol: 'GBPUSD=X', interval: '1D' });
+    renderWithQuery(<ChartArea />);
+    await within(legend()).findByText('British Pound / US Dollar · 1D · FX');
+    expect(within(legend()).queryByRole('button', { name: 'News marks' })).toBeNull();
+  });
+
+  it('opens the News tab on the bar clicked under its mark', async () => {
+    stubNews();
+    useChartStore.setState({ symbol: 'AAPL', interval: '1D' });
+    useNewsStore.setState({ marks: true });
+    useUiStore.setState({ sidebarTab: 'watchlist' });
+    renderWithQuery(<ChartArea />);
+    await waitFor(() => {
+      expect(liveEngine().news).toHaveLength(1);
+    });
+    const click = (logical: number, price: number) => {
+      act(() => {
+        liveEngine().clickListener?.({ logical, price, x: 0, y: 0 });
+      });
+    };
+    click(1, 345); // on the candle, not under it
+    click(2, 300); // under a bar without a mark
+    expect(useUiStore.getState().sidebarTab).toBe('watchlist');
+    click(1, 340); // under the bar's low of 343
+    expect(useUiStore.getState().sidebarTab).toBe('news');
+    expect(useNewsStore.getState().pick).toEqual({
+      symbol: 'AAPL',
+      interval: '1D',
+      time: '2026-11-19',
+    });
+    click(2, 345); // with the tab open, any bar
+    expect(useNewsStore.getState().pick?.time).toBe('2026-11-20');
   });
 });

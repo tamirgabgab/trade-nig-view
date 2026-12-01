@@ -67,7 +67,7 @@ import { BackgroundLayer, backgroundRuns, outsideRuns } from './backgroundLayer.
 import { GapLayer, type GapZone } from './gapLayer.ts';
 import { ReplayLayer } from './replayLayer.ts';
 import { readChartTheme, withAlpha, type ChartTheme } from './theme.ts';
-import { signalSources, type SignalMark } from './signalMarkers.ts';
+import { newsSources, signalSources, type NewsMark, type SignalMark } from './signalMarkers.ts';
 import { TradeLayer, tradeSources, type TradeBox } from './tradeLayer.ts';
 import { barSeconds } from './visibleRange.ts';
 import { DISPLAY_TIME_ZONE } from './timeZone.ts';
@@ -340,6 +340,7 @@ export class ChartEngine {
   private times: ChartTime[] = [];
   private indicatorMarkers: readonly MarkerSource[] = [];
   private signalMarks: readonly SignalMark[] = [];
+  private newsMarks: readonly NewsMark[] = [];
   private timeZone = DISPLAY_TIME_ZONE;
   /** Compare: other symbols' bars, drawn as lines (on the % scale) in this order. */
   private compareBars: readonly CompareBars[] = [];
@@ -709,13 +710,20 @@ export class ChartEngine {
     this.indicatorMarkers = lines;
     const signals = signalSources(this.signalMarks, this.times.length, this.theme);
     const trades = tradeSources(this.tradeBoxes, this.times.length, this.theme);
-    this.markerData = withTime(toMarkers([...lines, ...signals, ...trades], this.times));
+    const news = newsSources(this.newsMarks, this.times.length, this.theme.textMuted);
+    this.markerData = withTime(toMarkers([...lines, ...signals, ...trades, ...news], this.times));
     this.renderMarkers();
   }
 
   /** Mark where a strategy enters and leaves (P4 B0), by bar index; [] removes the marks. */
   setSignals(marks: readonly SignalMark[]): void {
     this.signalMarks = marks;
+    this.setMarkers(this.indicatorMarkers);
+  }
+
+  /** Mark the unusual news bars with their headline counts (E9), by bar index; [] removes them. */
+  setNews(marks: readonly NewsMark[]): void {
+    this.newsMarks = marks;
     this.setMarkers(this.indicatorMarkers);
   }
 

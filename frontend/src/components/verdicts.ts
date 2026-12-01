@@ -1,4 +1,5 @@
 import type { Forecast } from '../api/forecast.ts';
+import type { NewsStudy } from '../api/news.ts';
 import type { Regime } from '../api/regime.ts';
 import type { Risk } from '../api/risk.ts';
 import type { TradePlan } from '../api/tradePlan.ts';
@@ -230,5 +231,60 @@ export function tradePlanVerdict(plan: TradePlan): Verdict {
               `${plan.calibration.brier.toFixed(3)} vs ${plan.calibration.brierBase.toFixed(3)} base`,
             ],
           ],
+  };
+}
+
+/** "+0.12%": a signed excess return. */
+const signed = (x: number | null) => (x !== null && x > 0 ? `+${pct2(x)}` : pct2(x));
+
+/**
+ * News (E9): the day after an unusual news day (known only at its close), the events' mean
+ * absolute excess move over SPY against the other days'. "Bigger moves" only when the events' 95 %
+ * interval lies wholly above the other days' mean, "Smaller" wholly below; one event has no
+ * interval. The direction is a fact with its own interval: without a sentiment it is rarely
+ * evidence. Null without an event.
+ */
+export function newsVerdict(s: NewsStudy): Verdict | null {
+  const k = s.offsets.indexOf(1);
+  const n = s.events.length;
+  if (k < 0 || n === 0) return null;
+  const at = (band: NewsStudy['absolute']) =>
+    [band.mean[k] ?? null, band.lo[k] ?? null, band.hi[k] ?? null] as const;
+  const [size, lo, hi] = at(s.absolute);
+  const [drift, dLo, dHi] = at(s.signed);
+  const other = s.otherAbsolute;
+  const tested = lo !== null && hi !== null && other !== null;
+  const badge = !tested
+    ? 'Not tested'
+    : lo > other
+      ? 'Bigger moves'
+      : hi < other
+        ? 'Smaller moves'
+        : 'No evidence';
+  const times = size !== null && other !== null && other > 0 ? `×${f2(size / other)}` : '—';
+  const caption = !tested
+    ? 'One unusual news day: too few for an interval.'
+    : badge === 'No evidence'
+      ? 'No evidence at 95 % that the day after unusual news moves more than other days.'
+      : `The day after unusual news moved ${times} the other days' size, at 95 %.`;
+  const direction =
+    dLo === null || dHi === null
+      ? 'not tested'
+      : dLo > 0
+        ? 'up at 95 %'
+        : dHi < 0
+          ? 'down at 95 %'
+          : 'no evidence';
+  return {
+    badge,
+    alert: false,
+    key: `${pct1(size)} vs ${pct1(other)}`,
+    keyNote: `the next day's |move|${s.benchmark === null ? '' : ` over ${s.benchmark}`}, after unusual news vs other days`,
+    caption,
+    facts: [
+      ['95 % interval', tested ? `${pct1(lo)}–${pct1(hi)} (${times})` : '—'],
+      ['Direction', `${signed(drift)} (${direction})`],
+      ['Events', `${whole(n)} of ${whole(s.unusualDays)} unusual days`],
+    ],
   };
 }

@@ -4,7 +4,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { isRecord } from '../api/client.ts';
 
 /** The analysis panels whose details fold under their verdict card (G2). */
-export const FOLDS = ['regime', 'forecast', 'risk', 'volatility', 'trade_plan'] as const;
+export const FOLDS = ['regime', 'forecast', 'risk', 'volatility', 'trade_plan', 'news'] as const;
 export type FoldId = (typeof FOLDS)[number];
 
 type Open = Record<FoldId, boolean>;
@@ -15,6 +15,7 @@ const CLOSED: Open = {
   risk: false,
   volatility: false,
   trade_plan: false,
+  news: false,
 };
 
 /** Only booleans survive from storage; anything else is closed. */

@@ -29,6 +29,7 @@ const ROWS = [
     flow_done: 0,
     flow_bytes: 499_200,
     auctions: depth('2025-11-21', '2025-11-21', false),
+    news: depth('2015-01-01', '2015-01-02', true),
     state: 'queued',
     error: null,
     error_series: null,
@@ -44,6 +45,7 @@ const ROWS = [
     flow_done: null,
     flow_bytes: null,
     auctions: null,
+    news: null,
     state: 'error',
     error: 'Yahoo rate limit for ^GSPC',
     error_series: '1D',
@@ -77,12 +79,12 @@ describe('BackfillSection', () => {
     const aapl = within(table).getByRole('row', { name: /AAPL/ });
     const index = within(table).getByRole('row', { name: /^SPX —/ });
     // Daily and 1h are complete (the year of the first bar); the auctions reached 2025 (the
-    // newest year first); 5m reached 2024; 1m: nothing.
+    // newest year first); the news are complete from 2015; 5m reached 2024; 1m: nothing.
     expect(
       within(aapl)
         .getAllByRole('cell')
         .map((c) => c.textContent),
-    ).toEqual(['1980', '2025…', '2016', '2024…', '—', '', '']); // the two marks: boxes, no text
+    ).toEqual(['1980', '2025…', '2015', '2016', '2024…', '—', '', '']); // the marks: boxes, no text
     expect(within(index).getAllByRole('cell')[1]).toHaveAttribute(
       'title',
       'None: not a US stock or ETF, or nothing downloaded yet',
@@ -227,13 +229,13 @@ describe('BackfillSection', () => {
     );
   });
 
-  it('names a year of auctions as one', async () => {
+  it.each(['auctions', 'news'])('names a year of %s as one', async (series) => {
     stubApi({
-      '/api/backfill': { body: status({ current: { symbol: 'AAPL', series: 'auctions' } }) },
+      '/api/backfill': { body: status({ current: { symbol: 'AAPL', series } }) },
     });
     render(<BackfillSection />);
     expect(await screen.findByRole('status')).toHaveTextContent(
-      'Downloading the auctions of AAPL.',
+      `Downloading the ${series} of AAPL.`,
     );
   });
 

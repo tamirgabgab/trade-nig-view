@@ -30,6 +30,7 @@ export type SidebarTab =
   | 'tradeplan'
   | 'risk'
   | 'regime'
+  | 'news'
   | 'strategy'
   | 'quality';
 

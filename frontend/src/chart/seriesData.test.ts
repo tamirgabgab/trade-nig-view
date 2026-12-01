@@ -1,4 +1,5 @@
 import type { Bar } from '../api/bars.ts';
+import { newsSources } from './signalMarkers.ts';
 import {
   compareLine,
   chartTimes,
@@ -192,6 +193,18 @@ describe('toMarkers', () => {
 
   it('ignores values past the last bar', () => {
     expect(toMarkers([{ values: [null, null, null, 1], color: '#111111' }], DATES)).toEqual([]);
+  });
+
+  it('writes the value of a fixed-look source asked for it: the news counts (E9)', () => {
+    expect(
+      toMarkers(newsSources([{ index: 1, count: 9 }], DATES.length, '#888888'), DATES),
+    ).toEqual([
+      { time: DATES[1], position: 'belowBar', shape: 'circle', color: '#888888', text: '9' },
+    ]);
+    expect(newsSources([], DATES.length, '#888888')).toEqual([]);
+    expect(newsSources([{ index: 5, count: 3 }], DATES.length, '#888888')[0]?.values).toEqual(
+      DATES.map(() => null),
+    ); // a mark past the bars is dropped
   });
 });
 

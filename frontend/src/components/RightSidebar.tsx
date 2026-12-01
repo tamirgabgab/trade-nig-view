@@ -9,6 +9,7 @@ import {
   FlaskConical,
   List,
   ListTree,
+  Newspaper,
   ShieldAlert,
   Waves,
   Sigma,
@@ -31,6 +32,7 @@ import { usePresence } from './usePresence.ts';
 import { ForecastPanel } from './ForecastPanel.tsx';
 import { StatisticsPanel } from './StatisticsPanel.tsx';
 import { SymbolCard } from './SymbolCard.tsx';
+import { NewsPanel } from './NewsPanel.tsx';
 import { RegimePanel } from './RegimePanel.tsx';
 import { usePanelWidthStore } from '../store/panelWidthStore.ts';
 import { ResizeHandle } from './ResizeHandle.tsx';
@@ -66,6 +68,7 @@ const TABS: {
   { tab: 'regime', title: 'Regime', icon: Waves, group: 'Analysis' },
   { tab: 'risk', title: 'Risk', icon: ShieldAlert, group: 'Analysis' },
   { tab: 'tradeplan', title: 'Trade plan', icon: Target, group: 'Analysis' },
+  { tab: 'news', title: 'News', icon: Newspaper, group: 'Analysis' },
   { tab: 'strategy', title: 'Strategy', icon: FlaskConical, group: 'Strategy' },
   { tab: 'quality', title: 'Data quality', icon: Database, group: 'Data' },
   { tab: 'gaps', title: 'Gaps', icon: ChartColumnBig, group: 'Data' },
@@ -139,6 +142,7 @@ export function RightSidebar({ className }: RightSidebarProps) {
             {panel.shown === 'tradeplan' && <TradePlanPanel />}
             {panel.shown === 'risk' && <RiskPanel />}
             {panel.shown === 'regime' && <RegimePanel />}
+            {panel.shown === 'news' && <NewsPanel />}
             {panel.shown === 'strategy' && (
               <LazyBoundary>
                 <Suspense

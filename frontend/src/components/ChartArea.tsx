@@ -12,6 +12,7 @@ import {
 import { useBacktest } from '../api/backtest.ts';
 import { usePractice } from '../api/practice.ts';
 import { useLiveStore } from '../api/live.ts';
+import { hasNews, useNews } from '../api/news.ts';
 import { symbolLine, useSymbols } from '../api/market.ts';
 import {
   CHUNK_S,
@@ -34,7 +35,7 @@ import type {
 import type { ForecastView } from '../chart/forecastLayer.ts';
 import type { GapZone } from '../chart/gapLayer.ts';
 import type { LogicalRange } from '../chart/seriesData.ts';
-import type { SignalMark } from '../chart/signalMarkers.ts';
+import type { NewsMark, SignalMark } from '../chart/signalMarkers.ts';
 import type { TradeBox } from '../chart/tradeLayer.ts';
 import { barSeconds, logicalRangeFrom, RANGE_INTERVAL, rangeStart } from '../chart/visibleRange.ts';
 import { DEFAULT_SYMBOL, useChartStore } from '../store/chartStore.ts';
@@ -43,6 +44,7 @@ import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
 import { useForecastOriginStore } from '../store/forecastOriginStore.ts';
 import { useLayoutStore } from '../store/layoutStore.ts';
+import { useNewsStore } from '../store/newsStore.ts';
 import { useReplayStore } from '../store/replayStore.ts';
 import { usePracticeStore } from '../store/practiceStore.ts';
 import { registerViewCapture, scheduleSave } from '../store/layoutSync.ts';
@@ -58,6 +60,7 @@ import { MINUTE_INTERVALS } from './intervals.ts';
 import { IndicatorLegend } from './IndicatorLegend.tsx';
 import { IndicatorSettingsPanel } from './IndicatorSettingsPanel.tsx';
 import { CorporateActionsBadge } from './CorporateActionsBadge.tsx';
+import { NewsToggle } from './NewsToggle.tsx';
 import { ChartBackdrop } from './ChartBackdrop.tsx';
 import { ChartContextMenu } from './ChartContextMenu.tsx';
 import { CompareLegend } from './CompareLegend.tsx';
@@ -151,6 +154,8 @@ export function ChartArea({ className }: ChartAreaProps) {
   const forecastRef = useRef<ForecastView | null>(null);
   const compareRef = useRef<readonly CompareBars[]>([]);
   const signalMarksRef = useRef<readonly SignalMark[]>([]);
+  const newsMarksRef = useRef<readonly NewsMark[]>([]);
+  const barsRef = useRef<readonly Bar[]>([]);
   const tradeBoxesRef = useRef<readonly TradeBox[]>([]);
   // The forecast candle under the pointer (its tooltip); a click on the fan opens the Forecast tab.
   const [forecastHover, setForecastHover] = useState<{
@@ -176,6 +181,7 @@ export function ChartArea({ className }: ChartAreaProps) {
       engine?.setForecast(forecastRef.current);
       engine?.setCompare(compareRef.current);
       engine?.setSignals(signalMarksRef.current);
+      engine?.setNews(newsMarksRef.current);
       engine?.setTrades(tradeBoxesRef.current);
       unsubscribeForecast.current();
       if (engine === null) return;
@@ -205,6 +211,18 @@ export function ChartArea({ className }: ChartAreaProps) {
         // Inside the 95 % band of a forecast bar.
         if (found !== null && at.price >= found.bar.bands[0] && at.price <= found.bar.bands[5]) {
           useUiStore.getState().openSidebar('forecast');
+          return;
+        }
+        // Under a news mark, or on any bar while the News tab shows: that bar's headlines (E9).
+        const index = Math.round(at.logical);
+        const bar = barsRef.current[index];
+        const ui = useUiStore.getState();
+        const reading = ui.sidebarTab === 'news' && (ui.watchlist.docked || ui.watchlist.floating);
+        const marked = newsMarksRef.current.some((m) => m.index === index);
+        if (bar !== undefined && (reading || (marked && at.price < bar.low))) {
+          const { symbol: shown, interval: every } = useChartStore.getState();
+          useNewsStore.getState().setPick({ symbol: shown, interval: every, time: bar.time });
+          ui.openSidebar('news');
         }
       });
       unsubscribeForecast.current = () => {
@@ -275,6 +293,7 @@ export function ChartArea({ className }: ChartAreaProps) {
   const shownCount = useRef(bars.length);
   useEffect(() => {
     shownCount.current = bars.length;
+    barsRef.current = bars;
   });
   const shownSymbol = data?.symbol ?? symbol;
   const shownInterval = data?.interval ?? interval;
@@ -524,6 +543,21 @@ export function ChartArea({ className }: ChartAreaProps) {
           );
     engineRef.current?.setSignals(signalMarksRef.current);
   }, [signals, barIndex, practising, sameSeries]);
+
+  // The unusual news bars (E9) while their marks are on, on the chart's own bars (in a replay those
+  // up to the cursor: a bar's count never depends on later bars).
+  const newsOn = useNewsStore((s) => s.marks) && info !== undefined && hasNews(info);
+  const news = useNews(newsOn ? { symbol, interval, origin: null, at: null } : null).data;
+  useEffect(() => {
+    newsMarksRef.current =
+      !newsOn || news === undefined || !sameSeries
+        ? []
+        : news.unusual.flatMap((m) => {
+            const index = barIndex.get(m.time);
+            return index === undefined ? [] : [{ index, count: m.count }];
+          });
+    engineRef.current?.setNews(newsMarksRef.current);
+  }, [newsOn, news, barIndex, sameSeries]);
 
   // The last backtest's trades (B2), on its own symbol and bars only; in a replay a trade still
   // open at the cursor shows up to it (B6). While practising, the user's own trades instead.
@@ -864,6 +898,7 @@ export function ChartArea({ className }: ChartAreaProps) {
                 <MarketStatus info={info} compact />
                 <HaltBadge symbol={info.symbol} full />
                 <CorporateActionsBadge symbol={info.symbol} className={styles.legendAction} />
+                {hasNews(info) && <NewsToggle className={styles.legendAction} />}
               </>
             ))
           }

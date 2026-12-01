@@ -251,6 +251,8 @@ export interface MarkerSource {
   position?: 'belowBar' | 'aboveBar' | undefined;
   /** Draw each marker this many bars to the left of its value's bar. */
   shift?: number | undefined;
+  /** A fixed-look marker writes its value beside it (the news marks' headline counts, E9). */
+  text?: boolean | undefined;
 }
 
 export interface MarkerPoint {
@@ -258,13 +260,14 @@ export interface MarkerPoint {
   position: 'belowBar' | 'aboveBar';
   shape: 'arrowUp' | 'arrowDown' | 'circle' | 'square';
   color: string;
+  text?: string;
 }
 
 /**
  * Arrows for marker outputs (by bar index: +1 = up arrow below the bar, -1 = down arrow above it,
  * null or 0 = none), in time order as lightweight-charts requires. Colours default to `color`.
  * A source with a fixed `shape` and `position` marks every bar with a value (any number) that way,
- * `shift` bars to the left.
+ * `shift` bars to the left, with the value as its `text` if asked.
  */
 export function toMarkers(
   lines: readonly MarkerSource[],
@@ -276,7 +279,8 @@ export function toMarkers(
       const value = line.values[i + (line.shift ?? 0)];
       if (value === null || value === undefined) continue;
       if (line.shape !== undefined && line.position !== undefined) {
-        out.push({ time, position: line.position, shape: line.shape, color: line.color });
+        const { position, shape, color } = line;
+        out.push({ time, position, shape, color, ...(line.text ? { text: String(value) } : {}) });
         continue;
       }
       if (value === 0) continue;

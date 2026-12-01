@@ -28,7 +28,14 @@ beforeEach(() => {
   useChartStore.setState({ symbol: 'AAPL', interval: '1D' });
   useReplayStore.setState({ mode: 'off', symbol: null, cursor: null });
   useFoldStore.setState({
-    open: { regime: false, forecast: false, risk: false, volatility: false, trade_plan: false },
+    open: {
+      regime: false,
+      forecast: false,
+      risk: false,
+      volatility: false,
+      trade_plan: false,
+      news: false,
+    },
   });
 });
 
@@ -161,6 +168,7 @@ describe('sanitizeFolds', () => {
       risk: false,
       volatility: false,
       trade_plan: false,
+      news: false,
     });
     expect(sanitizeFolds(null)).toEqual(sanitizeFolds({}));
   });
