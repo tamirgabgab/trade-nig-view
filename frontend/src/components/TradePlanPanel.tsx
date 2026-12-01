@@ -1,4 +1,7 @@
+import { useState } from 'react';
+
 import { useTradePlan, type TradePlanQuery } from '../api/tradePlan.ts';
+import { DEFAULT_UNIT_VOLATILITY } from '../api/unitVolatility.ts';
 import { barSeconds } from '../chart/visibleRange.ts';
 import { timeToLogical } from '../drawings/anchors.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
@@ -11,6 +14,7 @@ import { NumberField } from './NumberField.tsx';
 import styles from './ForecastPanel.module.css';
 import { ReliabilityChart } from './ReliabilityChart.tsx';
 import { TradePlanHeat } from './TradePlanHeat.tsx';
+import { UnitVolatilitySelect } from './UnitVolatilitySelect.tsx';
 
 const MAX_HORIZON = 250;
 /** The backend's bound on a drawing's account (a larger one could not be saved). */
@@ -43,6 +47,7 @@ export function TradePlanPanel() {
   const decimals = useChartDataStore((s) => s.data?.decimals ?? 2);
   const replaying = useReplayStore((s) => s.mode === 'on' && s.symbol === symbol);
   const cursor = useReplayStore((s) => s.cursor);
+  const [volatility, setVolatility] = useState(DEFAULT_UNIT_VOLATILITY);
   const plans = drawings.filter((d) => d.type === 'trade_plan' && !d.hidden);
   const drawn = plans.find((d) => d.id === selectedId) ?? plans.at(-1);
   const [entry, target, stop] = drawn?.points ?? [];
@@ -73,6 +78,7 @@ export function TradePlanPanel() {
           stop: stop.price,
           h,
           cursor: replaying && cursor !== null ? barSeconds(cursor) : null,
+          volatility,
         },
     300,
   );
@@ -122,6 +128,7 @@ export function TradePlanPanel() {
             setProp('risk_pct', v);
           }}
         />
+        <UnitVolatilitySelect value={volatility} onChange={setVolatility} />
       </div>
       <p className={`${styles.summary} ${styles.section}`}>
         {target.price > entry.price ? 'Long' : 'Short'} for {h} bars: {shares} shares risk{' '}

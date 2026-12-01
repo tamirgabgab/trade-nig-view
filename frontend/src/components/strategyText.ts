@@ -86,7 +86,7 @@ export function sizingText(sizing: Sizing | undefined): string {
     units: `${String(v)} units`,
     money: `${String(v)} in the symbol's currency`,
     risk: `the size that loses ${String(v)}% of the equity at the stop`,
-    volatility: `a size for ${String(v)}% volatility a year (the HAR forecast)`,
+    volatility: `a size for ${String(v)}% volatility a year (the ${s.forecast === 'har_rv' ? 'HAR-RV forecast from the 5m bars' : 'HAR forecast'})`,
   }[s.kind ?? 'equity'];
   return s.var_cap
     ? `${size}, its one-bar 99% VaR at most ${String(s.var_cap)}% of the equity`

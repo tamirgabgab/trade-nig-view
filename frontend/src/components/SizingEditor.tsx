@@ -35,8 +35,9 @@ const KINDS: { kind: Kind; label: string; value: string; initial: number; max: n
 /**
  * How much each entry trades (B3, ADR 0046), saved with the strategy: a share of the equity (all
  * of it by default), fixed units or money, the size that loses a % of the equity at the stop
- * (needs a stop), or a volatility target over the HAR forecast; and an optional cap on the
- * position's one-bar 99 % VaR. Never more than the equity.
+ * (needs a stop), or a volatility target over a forecast (the HAR forecast from the daily bars, or
+ * the HAR-RV forecast from the 5m bars, E6); and an optional cap on the position's one-bar 99 % VaR.
+ * Never more than the equity.
  */
 export function SizingEditor({
   strategy,
@@ -45,7 +46,12 @@ export function SizingEditor({
   strategy: Strategy;
   onChange: (strategy: Strategy) => void;
 }) {
-  const sizing: Sizing = strategy.sizing ?? { kind: 'equity', value: 100, var_cap: null };
+  const sizing: Sizing = strategy.sizing ?? {
+    kind: 'equity',
+    value: 100,
+    var_cap: null,
+    forecast: 'har',
+  };
   const kind = KINDS.find((k) => k.kind === sizing.kind) ?? KINDS[0];
   const hasStop = strategy.exits?.stop != null;
   const set = (next: Partial<Sizing>) => {
@@ -62,7 +68,8 @@ export function SizingEditor({
           value={sizing.kind}
           onChange={(event) => {
             const next = KINDS.find((k) => k.kind === event.target.value);
-            if (next !== undefined) set({ kind: next.kind, value: next.initial });
+            // Only a volatility target reads a forecast: another kind goes back to the default.
+            if (next !== undefined) set({ kind: next.kind, value: next.initial, forecast: 'har' });
           }}
         >
           {KINDS.map((k) => (
@@ -88,6 +95,26 @@ export function SizingEditor({
           set({ value });
         }}
       />
+      {sizing.kind === 'volatility' && (
+        <label className={f.field}>
+          Volatility forecast
+          <select
+            className={f.select}
+            value={sizing.forecast}
+            onChange={(event) => {
+              set({ forecast: event.target.value === 'har_rv' ? 'har_rv' : 'har' });
+            }}
+          >
+            <option value="har">HAR, from the daily bars</option>
+            <option
+              value="har_rv"
+              title="Daily bars of a US stock or ETF with 5m bars; elsewhere nothing opens and the run says why"
+            >
+              HAR-RV, from the 5m bars
+            </option>
+          </select>
+        </label>
+      )}
       <label className={f.check}>
         <input
           type="checkbox"

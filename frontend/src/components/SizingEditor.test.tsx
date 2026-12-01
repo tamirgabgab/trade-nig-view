@@ -19,9 +19,12 @@ describe('SizingEditor', () => {
     await user.selectOptions(screen.getByLabelText('Position size'), 'volatility');
     expect(onChange).toHaveBeenLastCalledWith({
       ...BASE,
-      sizing: { kind: 'volatility', value: 15, var_cap: null },
+      sizing: { kind: 'volatility', value: 15, var_cap: null, forecast: 'har' },
     });
-    const sized: Strategy = { ...BASE, sizing: { kind: 'money', value: 10_000, var_cap: null } };
+    const sized: Strategy = {
+      ...BASE,
+      sizing: { kind: 'money', value: 10_000, var_cap: null, forecast: 'har' },
+    };
     rerender(<SizingEditor strategy={sized} onChange={onChange} />);
     const money = screen.getByRole('spinbutton', { name: 'Money' });
     await user.clear(money);
@@ -34,6 +37,30 @@ describe('SizingEditor', () => {
     expect(onChange).toHaveBeenLastCalledWith({
       ...sized,
       sizing: { ...sized.sizing, var_cap: 2 },
+    });
+  });
+
+  it('offers the forecast of a volatility target, and drops it with another kind', async () => {
+    const onChange = vi.fn();
+    const user = userEvent.setup();
+    const { rerender } = render(<SizingEditor strategy={BASE} onChange={onChange} />);
+    expect(screen.queryByLabelText('Volatility forecast')).not.toBeInTheDocument();
+    const sized: Strategy = {
+      ...BASE,
+      sizing: { kind: 'volatility', value: 15, var_cap: null, forecast: 'har' },
+    };
+    rerender(<SizingEditor strategy={sized} onChange={onChange} />);
+    await user.selectOptions(screen.getByLabelText('Volatility forecast'), 'har_rv');
+    const realized = { kind: 'volatility', value: 15, var_cap: null, forecast: 'har_rv' } as const;
+    expect(onChange).toHaveBeenLastCalledWith({ ...sized, sizing: realized });
+    expect(sizingText(realized)).toBe(
+      'a size for 15% volatility a year (the HAR-RV forecast from the 5m bars)',
+    );
+    rerender(<SizingEditor strategy={{ ...sized, sizing: realized }} onChange={onChange} />);
+    await user.selectOptions(screen.getByLabelText('Position size'), 'units');
+    expect(onChange).toHaveBeenLastCalledWith({
+      ...sized,
+      sizing: { kind: 'units', value: 100, var_cap: null, forecast: 'har' },
     });
   });
 
@@ -50,8 +77,10 @@ describe('SizingEditor', () => {
 describe('sizingText', () => {
   it('says how much each entry trades', () => {
     expect(sizingText(undefined)).toBe('all of the equity');
-    expect(sizingText({ kind: 'equity', value: 25, var_cap: null })).toBe('25% of the equity');
-    expect(sizingText({ kind: 'risk', value: 1, var_cap: 2 })).toBe(
+    expect(sizingText({ kind: 'equity', value: 25, var_cap: null, forecast: 'har' })).toBe(
+      '25% of the equity',
+    );
+    expect(sizingText({ kind: 'risk', value: 1, var_cap: 2, forecast: 'har' })).toBe(
       'the size that loses 1% of the equity at the stop, its one-bar 99% VaR at most 2% of the equity',
     );
   });
@@ -68,7 +97,7 @@ describe('costsText', () => {
 
 describe('toStrategy', () => {
   it('keeps the sizing when the rules are edited', () => {
-    const sizing = { kind: 'units' as const, value: 30, var_cap: null };
+    const sizing = { kind: 'units' as const, value: 30, var_cap: null, forecast: 'har' as const };
     const s = toStrategy(
       { profile: 'position', description: '', sizing },
       emptySide(),

@@ -195,6 +195,12 @@ export function StrategyBacktest({ strategy }: { strategy: Strategy }) {
                 isIntraday(data.interval as Interval),
               )}
           </p>
+          {data.volatilityNote !== null && (
+            <p className={f.note} role="status">
+              No HAR-RV forecast to size by: {data.volatilityNote}. No entry opened; no other
+              forecast was used in its place.
+            </p>
+          )}
           <div className={styles.actions}>
             {!resultsOpen && (
               <button

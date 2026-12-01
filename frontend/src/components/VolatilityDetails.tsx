@@ -14,6 +14,9 @@ export function VolatilityDetails({ v, annual }: { v: Volatility; annual: boolea
   const vol0 = (x: number | null) => (x === null ? '—' : (x * k).toFixed(0));
   const s = v.squeeze;
   const main = HORIZON_LABELS[v.main]?.toLowerCase() ?? v.main;
+  const realized = v.estimator === 'realized_5m';
+  // The reference the others' bias is measured against: the 1h bars, or the 5m ones (E6).
+  const reference = realized ? '5m' : v.realized ? '1h' : null;
   const evidence =
     s === null || s.p === null || s.ci[0] === null || s.ci[1] === null
       ? null
@@ -34,8 +37,11 @@ export function VolatilityDetails({ v, annual }: { v: Volatility; annual: boolea
                 <th scope="col">Horizon</th>
                 <th scope="col">Now</th>
                 <th scope="col">Rank</th>
-                <th scope="col" title="The HAR forecast of the next h bars: median (10-90 %)">
-                  HAR
+                <th
+                  scope="col"
+                  title={`The ${realized ? 'HAR-RV' : 'HAR'} forecast of the next h bars: median (10-90 %)`}
+                >
+                  {realized ? 'HAR-RV' : 'HAR'}
                 </th>
                 <th scope="col">In 80 %</th>
               </tr>
@@ -152,7 +158,7 @@ export function VolatilityDetails({ v, annual }: { v: Volatility; annual: boolea
               <tr>
                 <th scope="col">Estimator</th>
                 <th scope="col">QLIKE</th>
-                {v.realized && <th scope="col">vs 1h realised</th>}
+                {reference !== null && <th scope="col">vs {reference} realised</th>}
               </tr>
             </thead>
             <tbody>
@@ -163,13 +169,16 @@ export function VolatilityDetails({ v, annual }: { v: Volatility; annual: boolea
                     {i === 0 ? ' (best)' : ''}
                   </th>
                   <td>{sc.qlike.toFixed(3)}</td>
-                  {v.realized && <td>{sc.bias === null ? '—' : `×${sc.bias.toFixed(2)}`}</td>}
+                  {reference !== null && (
+                    <td>{sc.bias === null ? '—' : `×${sc.bias.toFixed(2)}`}</td>
+                  )}
                 </tr>
               ))}
             </tbody>
           </table>
           <p className={styles.note}>
-            Lower is better: each forecast of the next {main}&apos;s squared returns, scored on{' '}
+            Lower is better: each forecast of the next {main}&apos;s{' '}
+            {realized ? 'realized variance' : 'squared returns'}, scored on{' '}
             {String(v.scores[0]?.n ?? 0)} past bars.
           </p>
         </section>

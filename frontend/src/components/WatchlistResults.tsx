@@ -135,8 +135,17 @@ export function WatchlistResults({
   // The measured spread (A4b) is charged where a symbol's table is sampled: say on how many.
   const asked = query.settings.spread !== 'off' && isIntraday(r.interval);
   const charged = ran.filter((s) => s.spread !== null && s.spread !== undefined).length;
+  // A sizing by the HAR-RV forecast (E6) opens nothing where the forecast has no value.
+  const unsized = ran.filter((s) => typeof s.volatility_note === 'string');
   return (
     <>
+      {unsized.length > 0 && (
+        <p className={f.note} role="status">
+          No HAR-RV forecast to size by on {unsized.length} of {ran.length} symbols (
+          {unsized.map((s) => s.symbol).join(', ')}): {unsized[0]?.volatility_note}. Their entries
+          opened nothing; no other forecast was used in its place.
+        </p>
+      )}
       {asked && (
         <p className={f.note}>
           The measured spread was charged on {charged} of {ran.length} symbols

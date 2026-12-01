@@ -1,4 +1,4 @@
-import { ESTIMATORS, useVolatility, type VolatilityQuery } from '../api/volatility.ts';
+import { TAB_ESTIMATORS, useVolatility, type VolatilityQuery } from '../api/volatility.ts';
 import { barSeconds } from '../chart/visibleRange.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useReplayStore } from '../store/replayStore.ts';
@@ -50,10 +50,10 @@ export function VolatilityPanel() {
             className={styles.select}
             value={prefs.estimator}
             onChange={(event) => {
-              set({ estimator: event.target.value as (typeof ESTIMATORS)[number]['id'] });
+              set({ estimator: event.target.value as (typeof TAB_ESTIMATORS)[number]['id'] });
             }}
           >
-            {ESTIMATORS.map((e) => (
+            {TAB_ESTIMATORS.map((e) => (
               <option key={e.id} value={e.id}>
                 {e.label}
               </option>
@@ -138,8 +138,17 @@ export function VolatilityPanel() {
           <VolatilityDetails v={v} annual={prefs.annual} />
           <p className={`${styles.note} ${styles.section}`}>
             From past bars only (
-            <LearnLink target="historical-volatility">how it is measured</LearnLink>
-            ). A research tool, not investment advice.
+            {v.estimator === 'realized_5m' ? (
+              <LearnLink target="realized-volatility">
+                how it is measured from the 5m bars
+              </LearnLink>
+            ) : (
+              <LearnLink target="historical-volatility">how it is measured</LearnLink>
+            )}
+            ).{' '}
+            {v.estimator === 'realized_5m' &&
+              'At the last complete session: a session still trading has no realized variance yet. '}
+            A research tool, not investment advice.
           </p>
         </>
       )}

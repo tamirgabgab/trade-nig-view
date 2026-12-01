@@ -732,6 +732,10 @@ export interface paths {
          * Get Volatility
          * @description The volatility cone from the whole history up to the last bar (``until``, ``origin`` in
          *     replay); on daily bars, the 1h bars (when there are any) add a realised variance.
+         *
+         *     ``estimator=realized_5m`` (daily bars of a symbol with 5m bars): the cone of the realized
+         *     variance, its HAR-RV forecast and the scores against the realized variance, at the last
+         *     complete session (the bar before the last while its session trades).
          */
         get: operations["get_volatility_api_volatility_get"];
         put?: never;
@@ -753,6 +757,9 @@ export interface paths {
          * Get Trade Plan
          * @description The plan made at the bar of ``time`` from the history up to it; long when the target is
          *     above the entry, short when below; the stop must be on the other side.
+         *
+         *     ``volatility``: Yang-Zhang over a month, or (daily bars of a symbol with 5m bars) the realized
+         *     volatility of the last month or the HAR-RV forecast of the next day.
          */
         get: operations["get_trade_plan_api_trade_plan_get"];
         put?: never;
@@ -773,6 +780,9 @@ export interface paths {
         /**
          * Get Risk
          * @description VaR and ES at the last bar (``origin`` in replay) from the whole history up to it.
+         *
+         *     ``volatility``: Yang-Zhang over a month, or (daily bars of a symbol with 5m bars) the realized
+         *     volatility of the last month or the HAR-RV forecast of the next day.
          */
         get: operations["get_risk_api_risk_get"];
         put?: never;
@@ -2349,6 +2359,11 @@ export interface components {
             buy_and_hold_equity: number[];
             /** @description The measured spread the fills paid; null: none (off, daily bars, or the symbol's table is not sampled yet: it is queued) */
             spread?: components["schemas"]["SpreadApplied"] | null;
+            /**
+             * Volatility Note
+             * @description Why the HAR-RV forecast the sizing reads has no value on this symbol (its entries are unsized); null when it has, or when the sizing does not read it
+             */
+            volatility_note?: string | null;
         };
         /** BacktestSettings */
         BacktestSettings: {
@@ -7845,7 +7860,10 @@ export interface components {
          *     * ``equity``: ``value`` % of the equity (100: all of it, as in B1);
          *     * ``units``: ``value`` units; ``money``: ``value`` in the symbol's currency;
          *     * ``risk``: the units that lose ``value`` % of the equity at the stop (``exits.stop``);
-         *     * ``volatility``: ``value`` % a year of target volatility over the HAR forecast's.
+         *     * ``volatility``: ``value`` % a year of target volatility over the forecast's: the HAR
+         *       forecast from the OHLC bars (``forecast`` ``har``, the default), or the HAR-RV forecast
+         *       from the realized variance of the 5m bars (``har_rv``, E6: daily bars of a symbol that has
+         *       them; elsewhere it has no value and the entries are unsized).
          *
          *     ``var_cap``: at most this % of the equity as the position's one-bar 99 % VaR (historical,
          *     the 250 bars before); null: no cap.
@@ -7864,6 +7882,12 @@ export interface components {
             value: number;
             /** Var Cap */
             var_cap?: number | null;
+            /**
+             * Forecast
+             * @default har
+             * @enum {string}
+             */
+            forecast: "har" | "har_rv";
         };
         /** Split */
         Split: {
@@ -8663,6 +8687,11 @@ export interface components {
             note?: string | null;
             /** @description The measured spread its fills paid, as in /backtest */
             spread?: components["schemas"]["SpreadApplied"] | null;
+            /**
+             * Volatility Note
+             * @description Why its sizing's HAR-RV forecast has no value, as in /backtest
+             */
+            volatility_note?: string | null;
         };
         /** SymbolSource */
         SymbolSource: {
@@ -9331,7 +9360,7 @@ export interface components {
         VolScore: {
             /**
              * Estimator
-             * @description An estimator id, 'har' or 'realized' (1h bars)
+             * @description An estimator id, 'har', 'realized' (1h bars), 'realized_5m' or 'har_rv'
              */
             estimator: string;
             /** Label */
@@ -9345,7 +9374,7 @@ export interface components {
             qlike: number;
             /**
              * Bias
-             * @description Volatility over the 1h realised one (median)
+             * @description Volatility over the realised one (1h; 5m with `realized_5m`), median
              */
             bias: number | null;
         };
@@ -9429,14 +9458,11 @@ export interface components {
             /** Symbol */
             symbol: string;
             interval: components["schemas"]["Interval"];
-            /**
-             * Estimator
-             * @enum {string}
-             */
-            estimator: "yang_zhang" | "close" | "parkinson" | "garman_klass" | "rogers_satchell";
+            /** Estimator */
+            estimator: ("yang_zhang" | "close" | "parkinson" | "garman_klass" | "rogers_satchell") | "realized_5m";
             /**
              * Last Time
-             * @description The origin bar, as in /api/bars
+             * @description The origin bar, as in /api/bars (`realized_5m`: the last complete session)
              */
             last_time: string | number;
             /**
@@ -11522,7 +11548,7 @@ export interface operations {
             query: {
                 symbol: string;
                 interval?: components["schemas"]["Interval"];
-                estimator?: "yang_zhang" | "close" | "parkinson" | "garman_klass" | "rogers_satchell";
+                estimator?: ("yang_zhang" | "close" | "parkinson" | "garman_klass" | "rogers_satchell") | "realized_5m";
                 /** @description Horizon of the squeeze, the shares and the scores */
                 horizon?: "week" | "month" | "quarter";
                 /** @description Squeeze rank (%) */
@@ -11576,6 +11602,8 @@ export interface operations {
                 adjusted?: boolean;
                 /** @description Replay cursor (a bar's open, UTC seconds): no later bar */
                 cursor?: number | null;
+                /** @description What a bar's volatility is measured by */
+                volatility?: "yang_zhang" | "realized_5m" | "har_rv";
             };
             header?: never;
             path?: never;
@@ -11611,6 +11639,8 @@ export interface operations {
                 adjusted?: boolean;
                 /** @description At this bar (UTC epoch seconds of its open; replay) */
                 origin?: number | null;
+                /** @description What a bar's volatility is measured by */
+                volatility?: "yang_zhang" | "realized_5m" | "har_rv";
             };
             header?: never;
             path?: never;

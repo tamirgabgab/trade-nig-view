@@ -12,6 +12,9 @@ import { keepsPrevious } from './replayPlaceholder.ts';
  */
 
 export type Estimator = 'yang_zhang' | 'close' | 'parkinson' | 'garman_klass' | 'rogers_satchell';
+/** The Volatility tab's own choice (E6): the realized variance of the 5m bars, with its HAR-RV
+ *  forecast, on daily bars of a symbol that has them. The learn lab knows the OHLC ones only. */
+export type TabEstimator = Estimator | 'realized_5m';
 export type SqueezeHorizon = 'week' | 'month' | 'quarter';
 
 export const ESTIMATORS: { id: Estimator; label: string }[] = [
@@ -20,6 +23,11 @@ export const ESTIMATORS: { id: Estimator; label: string }[] = [
   { id: 'parkinson', label: 'Parkinson' },
   { id: 'garman_klass', label: 'Garman-Klass' },
   { id: 'rogers_satchell', label: 'Rogers-Satchell' },
+];
+
+export const TAB_ESTIMATORS: { id: TabEstimator; label: string }[] = [
+  ...ESTIMATORS,
+  { id: 'realized_5m', label: 'Realized (5m bars)' },
 ];
 
 export interface VolForecast {
@@ -72,7 +80,7 @@ export interface Shares {
 
 export interface Volatility {
   symbol: string;
-  estimator: Estimator;
+  estimator: TabEstimator;
   lastTime: string | number;
   barsPerYear: number;
   levels: number[];
@@ -136,7 +144,7 @@ export function parseVolatility(body: unknown): Volatility {
   if (!isRecord(body)) throw new Error('Unexpected volatility response');
   const f = fieldsOf<Schemas['VolatilityResponse']>(body);
   const lastTime = f('last_time');
-  const estimator = ESTIMATORS.find((e) => e.id === f('estimator'))?.id ?? 'yang_zhang';
+  const estimator = TAB_ESTIMATORS.find((e) => e.id === f('estimator'))?.id ?? 'yang_zhang';
   return {
     symbol: String(f('symbol')),
     estimator,
@@ -175,7 +183,7 @@ export function parseVolatility(body: unknown): Volatility {
 }
 
 export interface VolatilitySettings {
-  estimator: Estimator;
+  estimator: TabEstimator;
   horizon: SqueezeHorizon;
   threshold: number;
   factor: number;

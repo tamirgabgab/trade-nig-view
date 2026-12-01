@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import { useRisk, type RiskQuery } from '../api/risk.ts';
+import { DEFAULT_UNIT_VOLATILITY } from '../api/unitVolatility.ts';
 import { barSeconds } from '../chart/visibleRange.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useReplayStore } from '../store/replayStore.ts';
@@ -9,6 +10,7 @@ import styles from './ForecastPanel.module.css';
 import { LearnLink } from './LearnLink.tsx';
 import { NumberField } from './NumberField.tsx';
 import { RiskDetails } from './RiskDetails.tsx';
+import { UnitVolatilitySelect } from './UnitVolatilitySelect.tsx';
 import { useDisplayTimeZone } from './useDisplayTimeZone.ts';
 
 /**
@@ -23,11 +25,13 @@ export function RiskPanel() {
   const replaying = useReplayStore((s) => s.mode === 'on' && s.symbol === symbol);
   const cursor = useReplayStore((s) => s.cursor);
   const [position, setPosition] = useState(10_000);
+  const [volatility, setVolatility] = useState(DEFAULT_UNIT_VOLATILITY);
   const query: RiskQuery = {
     symbol,
     interval,
     adjusted,
     origin: replaying && cursor !== null ? barSeconds(cursor) : null,
+    volatility,
   };
   const result = useRisk(query);
   const risk = result.data;
@@ -43,6 +47,7 @@ export function RiskPanel() {
           step={1000}
           onCommit={setPosition}
         />
+        <UnitVolatilitySelect value={volatility} onChange={setVolatility} />
       </div>
       {result.isError ? (
         <p className={styles.empty} role="alert">

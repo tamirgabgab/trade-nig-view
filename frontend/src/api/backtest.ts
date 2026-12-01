@@ -36,6 +36,11 @@ export interface BacktestResult {
    * is not sampled yet).
    */
   spread: Schemas['SpreadApplied'] | null;
+  /**
+   * Why the HAR-RV forecast the sizing reads has no value on this symbol (E6): its entries opened
+   * nothing. Null when it has one, or when the sizing does not read it.
+   */
+  volatilityNote: string | null;
 }
 
 const num = (v: unknown) => (typeof v === 'number' ? v : Number.NaN);
@@ -107,6 +112,7 @@ export function parseBacktest(body: unknown): BacktestResult {
     equity: list(f('equity')).map(num),
     buyAndHoldEquity: list(f('buy_and_hold_equity')).map(num),
     spread: (f('spread') ?? null) as Schemas['SpreadApplied'] | null,
+    volatilityNote: typeof f('volatility_note') === 'string' ? String(f('volatility_note')) : null,
   };
 }
 

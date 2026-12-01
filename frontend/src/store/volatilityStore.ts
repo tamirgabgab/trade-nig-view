@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { isRecord } from '../api/client.ts';
-import { ESTIMATORS, type VolatilitySettings } from '../api/volatility.ts';
+import { TAB_ESTIMATORS, type VolatilitySettings } from '../api/volatility.ts';
 
 export const SQUEEZE_HORIZONS = ['week', 'month', 'quarter'] as const;
 /** The squeeze ranks and expansion factors the tab offers. */
@@ -27,7 +27,7 @@ export function sanitizeVolatility(v: unknown): VolatilityPrefs {
   const r = isRecord(v) ? v : {};
   const d = DEFAULT_VOLATILITY;
   return {
-    estimator: ESTIMATORS.find((e) => e.id === r['estimator'])?.id ?? d.estimator,
+    estimator: TAB_ESTIMATORS.find((e) => e.id === r['estimator'])?.id ?? d.estimator,
     horizon: SQUEEZE_HORIZONS.find((h) => h === r['horizon']) ?? d.horizon,
     threshold: THRESHOLDS.find((t) => t === r['threshold']) ?? d.threshold,
     factor: FACTORS.find((f) => f === r['factor']) ?? d.factor,

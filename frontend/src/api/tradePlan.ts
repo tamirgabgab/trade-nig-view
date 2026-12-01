@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { apiGet, fieldsOf, isRecord, type Schemas } from './client.ts';
+import { setUnitVolatility, type UnitVolatility } from './unitVolatility.ts';
 
 /**
  * The Trade plan tool's numbers (P3 T1): from the history's own paths at today's volatility, the
@@ -119,6 +120,7 @@ export interface TradePlanQuery {
   h: number;
   /** Replay cursor (a bar's open, UTC epoch seconds): no later bar; null = all. */
   cursor: number | null;
+  volatility: UnitVolatility;
 }
 
 export function useTradePlan(query: TradePlanQuery | null) {
@@ -139,6 +141,7 @@ export function useTradePlan(query: TradePlanQuery | null) {
         h: String(query.h),
       });
       if (query.cursor !== null) params.set('cursor', String(query.cursor));
+      setUnitVolatility(params, query.volatility);
       return apiGet(`/trade-plan?${params.toString()}`, parseTradePlan, { signal });
     },
   });

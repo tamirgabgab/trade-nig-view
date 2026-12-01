@@ -3,6 +3,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { apiGet, apiPost, fieldsOf, isRecord, type Schemas } from './client.ts';
 import type { LabSource } from './lab.ts';
 import { keepsPrevious } from './replayPlaceholder.ts';
+import { setUnitVolatility, type UnitVolatility } from './unitVolatility.ts';
 
 /**
  * Value at Risk and Expected Shortfall (P3 R2, ADR 0013): of the next bar, week and month, by
@@ -127,6 +128,7 @@ export interface RiskQuery {
   adjusted: boolean;
   /** At this bar (its open, UTC epoch seconds): the replay cursor; null = the last bar. */
   origin: number | null;
+  volatility: UnitVolatility;
 }
 
 /** The chart's VaR and ES; during a replay the last result stays while the next loads. */
@@ -148,6 +150,7 @@ export function useRisk(query: RiskQuery | null) {
         adjusted: String(query.adjusted),
       });
       if (query.origin !== null) params.set('origin', String(query.origin));
+      setUnitVolatility(params, query.volatility);
       return apiGet(`/risk?${params.toString()}`, parseRisk, { signal });
     },
   });

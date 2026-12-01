@@ -22,6 +22,7 @@ describe('parseVolatility', () => {
     expect(parseVolatility({ ...BODY, estimator: 'range', squeeze: null }).estimator).toBe(
       'yang_zhang',
     );
+    expect(parseVolatility({ ...BODY, estimator: 'realized_5m' }).estimator).toBe('realized_5m');
     expect(parseVolatility({ ...BODY, squeeze: null }).squeeze).toBeNull();
     expect(() => parseVolatility(null)).toThrow('Unexpected volatility response');
   });
