@@ -2549,7 +2549,7 @@ export interface components {
             members: number;
             /**
              * Counted50
-             * @description Members that have a 50-day average on the last day
+             * @description Members with a bar and a 50-day average on the last day: what its share is a share of
              */
             counted50: number;
             /** Counted200 */
@@ -2774,6 +2774,7 @@ export interface components {
             window: number;
             /**
              * Basis
+             * @description 'price' whatever was asked when the set holds an index
              * @enum {string}
              */
             basis: "total" | "price";
@@ -6804,6 +6805,11 @@ export interface components {
              * @description Bars between two points of a trail
              */
             step: number;
+            /**
+             * Trail
+             * @description Points of a full trail
+             */
+            trail: number;
             /** Points */
             points: components["schemas"]["RotationPoint"][];
             /** Survivorship */
@@ -12835,8 +12841,8 @@ export interface operations {
         parameters: {
             query?: {
                 group?: string | null;
-                /** @description A year before the last day by default */
-                since?: string | null;
+                /** @description Back from the group's last day */
+                years?: number;
             };
             header?: never;
             path?: never;

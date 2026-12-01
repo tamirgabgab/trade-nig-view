@@ -8,6 +8,8 @@ const LEFT = 48;
 const RIGHT = 44;
 const TOP = 10;
 const BOTTOM = 22;
+/** The least distance between two names at the lines' ends: a line of text. */
+const NAME_GAP = 14;
 
 export interface Line {
   /** Its name, written at the line's end and in the readout: identity is never colour alone. */
@@ -63,8 +65,18 @@ export function LineChart({
     const fraction = (event.clientX - box.left - LEFT) / Math.max(box.width - LEFT - RIGHT, 1);
     setHover(Math.min(Math.max(Math.round(fraction * last), 0), last));
   };
-  /** The last value of a line, where its name is written. */
-  const end = (values: readonly (number | null)[]) => values.findLast((v) => v !== null) ?? null;
+  /** Where each line's name is written, at its last value; two names that would print on each
+   *  other (both lines end together) are moved a line apart. */
+  const ends = lines.map((l) => {
+    const tail = l.values.findLast((v) => v !== null) ?? null;
+    return tail === null ? null : y(tail) + 4;
+  });
+  const [a, b] = ends;
+  if (a != null && b != null && Math.abs(a - b) < NAME_GAP) {
+    const middle = (a + b) / 2;
+    ends[0] = middle - NAME_GAP / 2;
+    ends[1] = middle + NAME_GAP / 2;
+  }
 
   return (
     <figure ref={ref} className={styles.figure}>
@@ -92,12 +104,12 @@ export function LineChart({
           <line className={styles.base} x1={LEFT} x2={width - RIGHT} y1={y(level)} y2={y(level)} />
         )}
         {lines.map((line, k) => {
-          const tail = end(line.values);
+          const at = ends[k] ?? null;
           return (
             <g key={line.name}>
               <path className={k === 0 ? styles.line : styles.second} d={path(line.values)} />
-              {lines.length > 1 && tail !== null && (
-                <text className={styles.tick} x={width - RIGHT + 4} y={y(tail) + 4}>
+              {lines.length > 1 && at !== null && (
+                <text className={styles.tick} x={width - RIGHT + 4} y={at}>
                   {line.name}
                 </text>
               )}

@@ -154,7 +154,13 @@ export function CorrelationTab({ basis, onEtfs }: { basis: Basis; onEtfs: () => 
             <p className={styles.note}>
               {data.asOf === null
                 ? 'No day that every symbol of the set has.'
-                : `Pearson's correlation of daily log returns over the last ${String(data.window)} of the ${String(data.days)} sessions every symbol has, to ${data.asOf}.`}{' '}
+                : data.days <= data.window
+                  ? `The symbols of this set share only ${String(data.days)} sessions (to ${data.asOf}); a window of ${String(data.window)} needs ${String(data.window + 1)}. Choose a shorter window.`
+                  : `Pearson's correlation of daily log returns over the last ${String(data.window)} of the ${String(data.days)} sessions every symbol has, to ${data.asOf}.`}
+              {data.basis === 'price' &&
+                basis === 'total' &&
+                !query.isPlaceholderData &&
+                ' Price returns for every series: the set holds an index, which pays no dividends.'}{' '}
               +1: they move together; 0: independently; −1: against each other. A cell shows its
               pair over time. Explained, with the formulas, in{' '}
               <LearnLink target="correlation">Correlation</LearnLink>.

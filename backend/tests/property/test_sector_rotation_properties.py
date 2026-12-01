@@ -121,16 +121,18 @@ def test_breadth_is_a_percentage_that_never_reads_a_later_bar(
     late = draw.draw(st.integers(0, len(table) - 1))
     closes = table.copy()
     closes[:late, 0] = np.nan
-    share = breadth_above(closes, length)
+    share, counted = breadth_above(closes, length)
     known = share[~np.isnan(share)]
     assert ((known >= 0.0) & (known <= 100.0)).all()
-    # With four members a share is a multiple of a quarter, a third or a half, or all or none.
-    counted = (~np.isnan(closes)).cumsum(axis=0) >= length
-    assert np.isnan(share[~counted.any(axis=1)]).all()
-    k = draw.draw(st.integers(0, len(closes) - 1))
-    np.testing.assert_allclose(
-        breadth_above(closes[: k + 1], length)[k], share[k], rtol=1e-12, equal_nan=True
+    # A member is counted from its own bar number ``length`` on, and nobody before that.
+    np.testing.assert_array_equal(
+        counted, ((~np.isnan(closes)).cumsum(axis=0) >= length).sum(axis=1)
     )
+    assert np.isnan(share[counted == 0]).all()
+    k = draw.draw(st.integers(0, len(closes) - 1))
+    cut_share, cut_counted = breadth_above(closes[: k + 1], length)
+    np.testing.assert_allclose(cut_share[k], share[k], rtol=1e-12, equal_nan=True)
+    assert cut_counted[k] == counted[k]
     line = advance_decline(closes)
     np.testing.assert_allclose(advance_decline(closes[: k + 1])[k], line[k])
     # A day moves the line by the number of members at most.
@@ -146,4 +148,22 @@ def test_everyone_up_is_everyone_advancing_and_mirrored_prices_mirror_the_line(
     np.testing.assert_allclose(advance_decline(1.0 / table), -line)  # a rise is a fall of 1/P
     rising = np.exp(np.cumsum(np.full(table.shape, 0.01), axis=0))
     np.testing.assert_allclose(np.diff(advance_decline(rising)), table.shape[1])
-    np.testing.assert_allclose(breadth_above(rising, 2)[1:], 100.0)
+    np.testing.assert_allclose(breadth_above(rising, 2)[0][1:], 100.0)
+
+
+@given(prices(columns=3, min_size=4), st.integers(1, 10), st.data())
+def test_a_day_nobody_traded_changes_no_other_day(
+    table: FloatArray, length: int, draw: st.DataObject
+) -> None:
+    """A member's average is over its own bars: a hole (here a whole empty day, a holiday one
+    calendar has and another does not) is not in anybody's window."""
+    at = draw.draw(st.integers(1, len(table) - 1))
+    holed = np.insert(table, at, np.nan, axis=0)
+    share, counted = breadth_above(table, length)
+    holed_share, holed_counted = breadth_above(holed, length)
+    np.testing.assert_allclose(np.delete(holed_share, at), share, rtol=1e-12, equal_nan=True)
+    np.testing.assert_array_equal(np.delete(holed_counted, at), counted)
+    assert holed_counted[at] == 0
+    line = advance_decline(holed)
+    np.testing.assert_allclose(np.delete(line, at), advance_decline(table))
+    assert line[at] == line[at - 1]  # nobody moved

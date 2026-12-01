@@ -4296,23 +4296,18 @@
             }
           },
           {
-            "name": "since",
+            "name": "years",
             "in": "query",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "format": "date"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "A year before the last day by default",
-              "title": "Since"
+              "type": "integer",
+              "maximum": 3,
+              "minimum": 1,
+              "description": "Back from the group's last day",
+              "default": 1,
+              "title": "Years"
             },
-            "description": "A year before the last day by default"
+            "description": "Back from the group's last day"
           }
         ],
         "responses": {
@@ -6790,7 +6785,7 @@
           "counted50": {
             "type": "integer",
             "title": "Counted50",
-            "description": "Members that have a 50-day average on the last day"
+            "description": "Members with a bar and a 50-day average on the last day: what its share is a share of"
           },
           "counted200": {
             "type": "integer",
@@ -7343,7 +7338,8 @@
               "total",
               "price"
             ],
-            "title": "Basis"
+            "title": "Basis",
+            "description": "'price' whatever was asked when the set holds an index"
           },
           "symbols": {
             "items": {
@@ -16476,6 +16472,11 @@
             "title": "Step",
             "description": "Bars between two points of a trail"
           },
+          "trail": {
+            "type": "integer",
+            "title": "Trail",
+            "description": "Points of a full trail"
+          },
           "points": {
             "items": {
               "$ref": "#/components/schemas/RotationPoint"
@@ -16510,6 +16511,7 @@
           "strength",
           "momentum",
           "step",
+          "trail",
           "points",
           "survivorship",
           "missing",

@@ -201,6 +201,8 @@ const strings = (v: unknown): string[] => (Array.isArray(v) ? v.map(text) : []);
 const numbersOrNull = (v: unknown): (number | null)[] => (Array.isArray(v) ? v.map(numOrNull) : []);
 
 export interface Correlation {
+  /** 'price' whatever was asked when the set holds an index. */
+  basis: Basis;
   window: number;
   symbols: Named[];
   /** Days every symbol has, of those read. */
@@ -224,6 +226,7 @@ export function parseCorrelation(body: unknown): Correlation {
   const field = fieldsOf<Schemas['CorrelationResponse']>(body);
   const pair = field('pair');
   return {
+    basis: field('basis') === 'price' ? 'price' : 'total',
     window: numOrNull(field('window')) ?? 0,
     symbols: parseNamed(field('symbols')),
     days: numOrNull(field('days')) ?? 0,
@@ -298,6 +301,8 @@ export interface Rotation {
   strength: number;
   momentum: number;
   step: number;
+  /** Points of a full trail. */
+  trail: number;
   points: RotationPoint[];
   survivorship: boolean;
   missing: string[];
@@ -315,6 +320,7 @@ export function parseRotation(body: unknown): Rotation {
     strength: numOrNull(field('strength')) ?? 0,
     momentum: numOrNull(field('momentum')) ?? 0,
     step: numOrNull(field('step')) ?? 0,
+    trail: numOrNull(field('trail')) ?? 0,
     points: (body['points'] as unknown[]).filter(isRecord).map((item) => {
       const point = fieldsOf<Schemas['RotationPoint']>(item);
       const trail = point('trail');
@@ -368,7 +374,7 @@ export function useRotation({ group, strength, momentum, basis }: RotationQuery)
 export interface Breadth {
   /** Members with bars. */
   members: number;
-  /** Members that have the average on the last day. */
+  /** Members with a bar and the average on the last day: what its share is a share of. */
   counted50: number;
   counted200: number;
   time: string[];
@@ -399,14 +405,13 @@ export function parseBreadth(body: unknown): Breadth {
   };
 }
 
-/** `group` '' for every US stock of the sectors; `since` '' for the last year. */
-export function useBreadth(group: string, since: string) {
+/** `group` '' for every US stock of the sectors; `years` back from the group's own last day. */
+export function useBreadth(group: string, years: number) {
   return useQuery({
-    queryKey: ['sectors', 'breadth', group, since],
+    queryKey: ['sectors', 'breadth', group, years],
     queryFn: ({ signal }) => {
-      const params = new URLSearchParams();
+      const params = new URLSearchParams({ years: String(years) });
       if (group !== '') params.set('group', group);
-      if (since !== '') params.set('since', since);
       return apiGet(`/sectors/breadth?${params.toString()}`, parseBreadth, { signal });
     },
     placeholderData: keepPreviousData,

@@ -9,7 +9,7 @@ import math
 from collections.abc import Sequence
 from datetime import date, timedelta
 
-from tests.golden.models import golden_ema_of, golden_sma
+from tests.golden.models import golden_ema_of
 
 NAN = math.nan
 EPOCH = date(1970, 1, 1)
@@ -149,32 +149,46 @@ def golden_rotation(
     return x, y
 
 
-def golden_breadth_above(columns: Sequence[Sequence[float]], length: int) -> list[float]:
-    """Percent of the members above their own SMA, among those that have one, bar by bar."""
-    averages = [golden_sma(c, length) for c in columns]
-    out: list[float] = []
+def golden_breadth_above(
+    columns: Sequence[Sequence[float]], length: int
+) -> tuple[list[float], list[int]]:
+    """(percent of the members above their own SMA, the members counted), bar by bar. A member's
+    average is over its own last ``length`` closes (the days it has a bar); it is counted on a
+    day it has both a bar and that average."""
+    share: list[float] = []
+    members: list[int] = []
     for t in range(len(columns[0])):
         counted = above = 0
-        for close, average in zip(columns, averages, strict=True):
-            if math.isnan(average[t]):
+        for close in columns:
+            if math.isnan(close[t]):
                 continue
+            own = [c for c in close[: t + 1] if not math.isnan(c)]
+            if len(own) < length:
+                continue
+            average = sum(own[-length:]) / length
             counted += 1
             # Above by more than a billionth: a close on its average (a tie, but for the
             # rounding of the sum) is not above it.
-            if close[t] - average[t] > 1e-9 * average[t]:
+            if close[t] - average > 1e-9 * average:
                 above += 1
-        out.append(100.0 * above / counted if counted else NAN)
-    return out
+        share.append(100.0 * above / counted if counted else NAN)
+        members.append(counted)
+    return share, members
 
 
 def golden_advance_decline(columns: Sequence[Sequence[float]]) -> list[float]:
-    out = [0.0]
-    for t in range(1, len(columns[0])):
-        net = 0
-        for close in columns:
-            if close[t] > close[t - 1]:
-                net += 1
-            elif close[t] < close[t - 1]:
-                net -= 1
-        out.append(out[-1] + net)
+    """Members up less members down, each against the last day it traded, summed."""
+    out: list[float] = []
+    total = 0.0
+    before = [NAN] * len(columns)
+    for t in range(len(columns[0])):
+        for i, close in enumerate(columns):
+            if math.isnan(close[t]):
+                continue
+            if close[t] > before[i]:  # never on its first bar: there is no day before
+                total += 1
+            elif close[t] < before[i]:
+                total -= 1
+            before[i] = close[t]
+        out.append(total)
     return out

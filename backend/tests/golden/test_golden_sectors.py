@@ -152,17 +152,42 @@ def test_the_rotation_matches_the_golden_model_at_every_bar(
     assert not np.isnan(y[strength + momentum - 2])
 
 
-@pytest.mark.parametrize("length", [50, 200])
-def test_breadth_matches_the_golden_model_on_the_union_of_the_members_days(length: int) -> None:
-    members = ["data/AAPL", "data/MSFT", "data/NVDA", "data/JPM"]
+def _union(members: list[str]) -> np.ndarray:
+    """The members' closes on every day any of them has, NaN where one has no bar."""
     days = [FRAMES[m].time // SECONDS_PER_DAY for m in members]
     union = np.unique(np.concatenate(days))
     closes = np.full((len(union), len(members)), np.nan)
     for i, (member, own) in enumerate(zip(members, days, strict=True)):
         closes[np.searchsorted(union, own), i] = FRAMES[member].close
-    columns = [closes[:, i].tolist() for i in range(len(members))]
-    compare(breadth_above(closes, length), golden_breadth_above(columns, length))
+    return closes
+
+
+MEMBERS = ["data/AAPL", "data/MSFT", "data/NVDA", "data/JPM"]
+
+
+@pytest.mark.parametrize("length", [50, 200])
+@pytest.mark.parametrize("holes", [0, 40])
+def test_breadth_matches_the_golden_model_on_the_union_of_the_members_days(
+    length: int, holes: int
+) -> None:
+    # The last 1,600 days (the golden model reads each member's whole past at every bar), with
+    # ``holes`` bars knocked out here and there: a halt, a bar the provider lacks.
+    closes = _union(MEMBERS)[-1600:]
+    rng = np.random.default_rng(length + holes)
+    closes[rng.integers(0, len(closes), holes), rng.integers(0, len(MEMBERS), holes)] = np.nan
+    columns = [closes[:, i].tolist() for i in range(len(MEMBERS))]
+    share, counted = breadth_above(closes, length)
+    want_share, want_counted = golden_breadth_above(columns, length)
+    compare(share, want_share)
+    assert counted.tolist() == want_counted
     compare(advance_decline(closes), golden_advance_decline(columns))
+    # A hole takes a member out of that day's count, not out of the days after it.
+    assert counted[-1] == len(MEMBERS)
+    assert (counted[length:] >= len(MEMBERS) - 2).all()
+
+
+def test_before_the_others_are_listed_the_share_is_one_members() -> None:
     # AAPL alone trades for years before the others: the share then counts one member.
-    alone = breadth_above(closes, length)[length - 1 : 1000]
-    assert set(np.unique(alone).tolist()) <= {0.0, 100.0}
+    share, counted = breadth_above(_union(MEMBERS)[:1000], 50)
+    assert set(np.unique(share[49:]).tolist()) <= {0.0, 100.0}
+    assert set(counted[49:].tolist()) == {1}

@@ -1,9 +1,8 @@
 import { useState } from 'react';
 
 import { errorText } from '../api/client.ts';
-import { TREND_WINDOW, useBreadth, useSectorReturns } from '../api/sectors.ts';
+import { useBreadth } from '../api/sectors.ts';
 import { LearnLink } from '../components/LearnLink.tsx';
-import { yearsBack } from './format.ts';
 import { GroupSelect } from './GroupSelect.tsx';
 import { LineChart } from './LineChart.tsx';
 import styles from './Research.module.css';
@@ -20,10 +19,7 @@ const percent = (v: number | null) => (v === null ? '—' : `${v.toFixed(0)}%`);
 export function BreadthTab({ onEtfs }: { onEtfs: () => void }) {
   const [group, setGroup] = useState('');
   const [years, setYears] = useState(1);
-  const asOf = useSectorReturns('total', TREND_WINDOW).data?.market?.last ?? null;
-  // One year is the backend's default; longer ranges count back from the market's last bar.
-  const since = years === 1 || asOf === null ? '' : yearsBack(asOf, years);
-  const query = useBreadth(group, since);
+  const query = useBreadth(group, years);
   const data = query.data;
   const last = (data?.time.length ?? 0) - 1;
 
@@ -109,9 +105,10 @@ export function BreadthTab({ onEtfs }: { onEtfs: () => void }) {
               </>
             )}
             <p className={styles.note}>
-              On closes (the price, not the dividend-adjusted one). A member counts once it has the
-              average: one listed later joins when it has 50 or 200 bars. Explained, with the
-              formulas, in <LearnLink target="market-breadth">Market breadth</LearnLink>.
+              On closes (the price, not the dividend-adjusted one), on the days at least half of the
+              members traded. A member counts on a day it has a bar and the average: one listed
+              later joins when it has 50 or 200 bars. Explained, with the formulas, in{' '}
+              <LearnLink target="market-breadth">Market breadth</LearnLink>.
             </p>
           </>
         )}

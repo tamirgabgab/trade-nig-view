@@ -421,7 +421,7 @@ class PairSeries(BaseModel):
 class CorrelationResponse(BaseModel):
     group: str | None = Field(description="Null: the sector ETFs and the market")
     window: int
-    basis: Basis
+    basis: Basis = Field(description="'price' whatever was asked when the set holds an index")
     symbols: list[Named] = Field(description="The rows and columns, in order")
     days: int = Field(description="Days every symbol has, of those read: the returns' rows")
     as_of: date | None = Field(description="The last of those days")
@@ -462,6 +462,7 @@ class RotationResponse(BaseModel):
     strength: int
     momentum: int
     step: int = Field(description="Bars between two points of a trail")
+    trail: int = Field(description="Points of a full trail")
     points: list[RotationPoint]
     survivorship: bool
     missing: list[str]
@@ -471,7 +472,10 @@ class RotationResponse(BaseModel):
 class BreadthResponse(BaseModel):
     group: str | None = Field(description="Null: every US stock of the sectors")
     members: int = Field(description="Members with bars")
-    counted50: int = Field(description="Members that have a 50-day average on the last day")
+    counted50: int = Field(
+        description="Members with a bar and a 50-day average on the last day: what its share "
+        "is a share of"
+    )
     counted200: int
     time: list[str]
     above50: list[float | None] = Field(description="Percent of the counted members above it")
@@ -534,6 +538,8 @@ def get_correlation(
     else:
         picked = _group(universe, group)
         infos = [i for i in (picked.benchmark, *picked.members) if i is not None]
+    if any(i.type == "index" for i in infos):
+        basis = "price"  # an index pays no dividends: price returns for every series
     daily = Daily(service, queue, TAIL)
     held = [(i, f) for i in infos if (f := daily.get(i)) is not None]
     symbols = [Named(symbol=i.symbol, display=i.display) for i, _ in held]
@@ -633,6 +639,7 @@ def get_rotation(
         strength=strength,
         momentum=momentum,
         step=step,
+        trail=points,
         points=out,
         survivorship=group is not None,
         missing=daily.missing,
@@ -646,9 +653,7 @@ def get_breadth(
     queue: Annotated[BackfillQueue, Depends(get_backfill)],
     universe: Annotated[Universe, Depends(get_universe)],
     group: GroupName = None,
-    since: Annotated[
-        date | None, Query(description="A year before the last day by default")
-    ] = None,
+    years: Annotated[int, Query(ge=1, le=3, description="Back from the group's last day")] = 1,
 ) -> BreadthResponse:
     """The breadth of a group's members (every US stock of the sectors by default): the percent
     above their own 50- and 200-day averages and the advance/decline line, on their closes. The
@@ -674,21 +679,25 @@ def get_breadth(
     )
     if not frames:
         return answer
-    # One calendar for the group: every day a member traded; a member without that day (not
-    # listed yet, halted) has no close there.
+    # One calendar for the group: the days at least half of its members traded. A day only a
+    # few have (the queue refreshes them one at a time; a stray bar on a holiday) is not a
+    # session of the group: its share would be those few members'.
     days = [_days(f) for f in frames]
     union = np.unique(np.concatenate(days))
     closes = np.full((len(union), len(frames)), np.nan)
     for k, (frame, own) in enumerate(zip(frames, days, strict=True)):
         closes[np.searchsorted(union, own), k] = frame.close
-    last = ts_to_date(int(union[-1]) * SECONDS_PER_DAY)
-    start = months_back(last, 12) if since is None else since
+    session = 2 * (~np.isnan(closes)).sum(axis=1) >= len(frames)
+    union, closes = union[session], closes[session]
+    if len(union) == 0:
+        return answer
+    start = months_back(ts_to_date(int(union[-1]) * SECONDS_PER_DAY), 12 * years)
     first = int(np.searchsorted(union, (start - date(1970, 1, 1)).days))
+    above50, counted50 = breadth_above(closes, 50)
+    above200, counted200 = breadth_above(closes, 200)
     line = advance_decline(closes)[first:]
-    bars = (~np.isnan(closes)).sum(axis=0)
-    answer.counted50, answer.counted200 = int((bars >= 50).sum()), int((bars >= 200).sum())  # noqa: PLR2004
+    answer.counted50, answer.counted200 = int(counted50[-1]), int(counted200[-1])
     answer.time = _iso(union[first:])
-    answer.above50 = _numbers(breadth_above(closes, 50)[first:])
-    answer.above200 = _numbers(breadth_above(closes, 200)[first:])
+    answer.above50, answer.above200 = _numbers(above50[first:]), _numbers(above200[first:])
     answer.advance_decline = [float(v) for v in line - line[:1]]
     return answer

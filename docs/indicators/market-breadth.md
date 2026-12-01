@@ -27,9 +27,13 @@ $$
 | $N$ | the average's length | 50 and 200 |
 | $A_N(t)$ | the percent of members above their own average | 0 % to 100 % |
 
-Only the members that *have* the average on that day are counted, above and below: a stock listed later joins when it
-has $N$ closes. While no member has one, there is no value. A close exactly on its average (to a billionth) is not
-above it.
+Only the members that *have* a close and the average on that day are counted, above and below: a stock listed later
+joins when it has $N$ closes. A member's average is over its own last $N$ closes, as its chart draws it: a day it did
+not trade (a halt, a missing bar) is not in its window, and costs it that one day's count, not the weeks after. While
+no member is counted there is no value. A close exactly on its average (to a billionth) is not above it.
+
+The group's days are the days at least half of its members traded. A day only a few have (a member refreshed before
+the others, a stray bar on a holiday) is left out: its share would be those few members'.
 
 ### The advance/decline line
 
@@ -39,11 +43,12 @@ $$
 
 | Symbol | Meaning | Units / typical range |
 |---|---|---|
+| $C_{i,s-1}$ | member $i$'s close on the last day before $s$ that it traded | its currency |
 | $\#\{C_{i,s} > C_{i,s-1}\}$ | the members that closed up on day $s$ (advances) | $0 \dots$ the number of members |
 | $\#\{C_{i,s} < C_{i,s-1}\}$ | the members that closed down (declines) | $0 \dots$ the number of members |
 | $AD_t$ | the running sum, from 0 on the first day shown | a count; its direction matters, not its level |
 
-A member with no close on a day, or on the day before, is neither.
+A member with no close on a day is neither; on its first day it has nothing to compare with.
 
 ## Worked example
 

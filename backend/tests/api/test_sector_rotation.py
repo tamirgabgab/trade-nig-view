@@ -4,12 +4,17 @@ numbers are computed again here from the CSV files, by hand or with the golden m
 from __future__ import annotations
 
 import math
+import shutil
 from datetime import date
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
+from app.main import create_app
+from tests.api.conftest import E2E_DATA
 from tests.api.test_sectors import LAST, Row, closes
+from tests.conftest import IsolatedSettings
 from tests.golden.sector_models import (
     golden_advance_decline,
     golden_breadth_above,
@@ -78,7 +83,8 @@ def test_tel_aviv_can_join_the_sectors_and_the_answer_says_the_closes_differ(
     assert [s["symbol"] for s in body["symbols"]] == [*SECTOR_SET, "TA35.TA"]
     assert body["asynchronous"]
     # Fewer days: the days Tel Aviv and New York both traded.
-    days, prices = aligned([*SECTOR_SET, "TA35.TA"])
+    assert body["basis"] == "price"  # an index is in the set: price returns for every series
+    days, prices = aligned([*SECTOR_SET, "TA35.TA"], "close")
     assert body["days"] == len(days) < 1200
     want = golden_correlation([golden_log_returns(p) for p in prices], 63)
     assert body["matrix"][3] == pytest.approx(want[3], rel=1e-9, abs=1e-12)
@@ -116,7 +122,7 @@ def point(body: Row, symbol: str) -> Row:
 def test_the_sector_etfs_rotate_around_the_market(e2e_client: TestClient) -> None:
     body = e2e_client.get("/api/sectors/rotation").json()
     assert (body["group"], body["benchmark"]["symbol"], body["basis"]) == (None, "SPY", "total")
-    assert (body["strength"], body["momentum"], body["step"]) == (63, 21, 5)
+    assert (body["strength"], body["momentum"], body["step"], body["trail"]) == (63, 21, 5, 8)
     assert [p["symbol"] for p in body["points"]] == ["XLK", "XLF"]
     assert not body["survivorship"]  # an ETF holds whatever its index held then
     days, (xlk, spy) = aligned(["XLK", "SPY"])
@@ -178,21 +184,27 @@ STOCKS = ["AAPL", "NVDA", "MSFT", "JPM"]
 
 
 def union(stems: list[str], tail: int = 1200) -> tuple[list[date], list[list[float]]]:
-    """Each series' newest bars on every day any of them has (NaN where one has none)."""
+    """Each series' newest bars on the group's sessions: the days at least half of them have
+    (NaN where one has none)."""
     series = [newest(s, "close", tail) for s in stems]
-    days = sorted({d for s in series for d in s})
+    days = sorted(
+        d for d in {d for s in series for d in s} if 2 * sum(d in s for s in series) >= len(series)
+    )
     return days, [[s.get(d, math.nan) for d in days] for s in series]
 
 
 def test_breadth_of_every_us_stock_over_the_last_year(e2e_client: TestClient) -> None:
     body = e2e_client.get("/api/sectors/breadth").json()
     assert (body["group"], body["members"]) == (None, 4)
-    assert (body["counted50"], body["counted200"]) == (4, 4)
     days, columns = union(STOCKS)
     first = next(i for i, d in enumerate(days) if d >= date(2025, 11, 20))  # a year before
     assert body["time"] == [d.isoformat() for d in days[first:]]
-    assert body["above50"] == pytest.approx(golden_breadth_above(columns, 50)[first:])
-    assert body["above200"] == pytest.approx(golden_breadth_above(columns, 200)[first:])
+    above50, counted50 = golden_breadth_above(columns, 50)
+    above200, counted200 = golden_breadth_above(columns, 200)
+    assert body["above50"] == pytest.approx(above50[first:])
+    assert body["above200"] == pytest.approx(above200[first:])
+    # What the last day's shares are shares of.
+    assert (body["counted50"], body["counted200"]) == (counted50[-1], counted200[-1]) == (4, 4)
     # Four members: a share is a multiple of 25.
     assert set(body["above200"]) <= {0.0, 25.0, 50.0, 75.0, 100.0}
     line = golden_advance_decline(columns)
@@ -200,19 +212,40 @@ def test_breadth_of_every_us_stock_over_the_last_year(e2e_client: TestClient) ->
     assert body["advance_decline"][0] == 0.0
 
 
-def test_breadth_of_one_group_and_from_a_chosen_day(e2e_client: TestClient) -> None:
+def test_breadth_of_one_group_over_three_years(e2e_client: TestClient) -> None:
     body = e2e_client.get(
-        "/api/sectors/breadth", params={"group": "Information Technology", "since": "2026-06-01"}
+        "/api/sectors/breadth", params={"group": "Information Technology", "years": 3}
     ).json()
     assert (body["group"], body["members"]) == ("Information Technology", 3)
-    assert body["time"][0] == "2026-06-01"
+    assert body["time"][0] == "2023-11-20"  # three years before the group's own last day
     days, columns = union(["AAPL", "NVDA", "MSFT"])
-    first = days.index(date(2026, 6, 1))
-    assert body["above50"] == pytest.approx(golden_breadth_above(columns, 50)[first:])
+    first = days.index(date(2023, 11, 20))
+    assert body["above50"] == pytest.approx(golden_breadth_above(columns, 50)[0][first:])
     tel_aviv = e2e_client.get("/api/sectors/breadth", params={"group": "Tel Aviv 35"}).json()
     assert tel_aviv["members"] == 1
     assert set(tel_aviv["above50"]) <= {0.0, 100.0}  # one share: all or none
     assert date.fromisoformat(tel_aviv["time"][0]).weekday() in (6, 0, 1, 2, 3)
     assert e2e_client.get("/api/sectors/breadth", params={"group": "Nope"}).status_code == 404
-    late = e2e_client.get("/api/sectors/breadth", params={"since": "2030-01-01"}).json()
-    assert (late["time"], late["above50"], late["advance_decline"]) == ([], [], [])
+    for bad in (0, 4):
+        assert e2e_client.get("/api/sectors/breadth", params={"years": bad}).status_code == 422
+
+
+def test_a_day_few_members_have_is_not_a_session_of_the_group(tmp_path: Path) -> None:
+    """The queue refreshes the members one at a time: while only one of four has today's bar,
+    the series ends on the last day at least half of them have."""
+    fixtures = tmp_path / "fixtures"
+    shutil.copytree(E2E_DATA / "daily", fixtures / "daily")
+    with (fixtures / "daily" / "AAPL.csv").open("a", encoding="utf-8") as handle:
+        handle.write("2026-11-23,1,1,1,1,1,1000.0\n")  # the Monday after: AAPL alone, far down
+    settings = IsolatedSettings(
+        offline=True,
+        chartlab_data_dir=tmp_path / "data",
+        universe_file=E2E_DATA / "universe.toml",
+        fixtures_dir=fixtures,
+    )
+    with TestClient(create_app(settings)) as client:
+        body = client.get("/api/sectors/breadth").json()
+        whole = client.get("/api/sectors/breadth", params={"group": "Tel Aviv 35"}).json()
+    assert body["time"][-1] == LAST.isoformat()  # not the 23rd
+    assert (body["members"], body["counted50"]) == (4, 4)
+    assert whole["time"][-1] == LAST.isoformat()

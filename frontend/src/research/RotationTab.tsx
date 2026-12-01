@@ -117,13 +117,15 @@ export function RotationTab({ basis, onEtfs }: { basis: Basis; onEtfs: () => voi
             </table>
             <p className={styles.note}>
               Against {against}
-              {data.basis === 'price' && basis === 'total' ? ' (price returns: an index)' : ''}:
-              relative strength is the price over the benchmark&apos;s, against its own average of{' '}
+              {data.basis === 'price' && basis === 'total' && !query.isPlaceholderData
+                ? ' (price returns: an index)'
+                : ''}
+              : relative strength is the price over the benchmark&apos;s, against its own average of{' '}
               {data.strength} sessions; relative momentum is that strength against its own average
               of {data.momentum}. Both are 100 when on their average. A trail is the last{' '}
-              {data.points[0]?.trail.length ?? 0} positions, {data.step} sessions apart. This is
-              ChartLab&apos;s own formula, not the published Relative Rotation Graph&apos;s.
-              Explained in <LearnLink target="sector-rotation">Sector rotation</LearnLink>.
+              {data.trail} positions, {data.step} sessions apart. This is ChartLab&apos;s own
+              formula, not the published Relative Rotation Graph&apos;s. Explained in{' '}
+              <LearnLink target="sector-rotation">Sector rotation</LearnLink>.
             </p>
           </>
         )}

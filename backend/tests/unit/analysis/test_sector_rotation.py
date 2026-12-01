@@ -181,16 +181,36 @@ def test_breadth_counts_the_members_above_their_average_among_those_that_have_on
             [13.0, 9.0, 7.0],  # A 12 (above), B 9 (on it: not above), C 6 (above)
         ]
     )
-    np.testing.assert_allclose(breadth_above(closes, 2), [NAN, 50.0, 50.0, 200 / 3], equal_nan=True)
-    assert np.isnan(breadth_above(closes, 9)).all()  # nobody has nine bars
+    share, counted = breadth_above(closes, 2)
+    np.testing.assert_allclose(share, [NAN, 50.0, 50.0, 200 / 3], equal_nan=True)
+    assert counted.tolist() == [0, 2, 2, 3]  # what each share is a share of
+    assert np.isnan(breadth_above(closes, 9)[0]).all()  # nobody has nine bars
+
+
+def test_a_day_a_member_did_not_trade_is_not_in_its_average_and_does_not_blank_it() -> None:
+    #            A     B (halted on bar 2)
+    closes = np.array(
+        [
+            [10.0, 10.0],
+            [12.0, 12.0],
+            [11.0, NAN],  # B: not counted today
+            [13.0, 13.0],  # B's 2-bar average is of its own last two bars: (12 + 13) / 2
+            [12.0, 12.0],
+        ]
+    )
+    share, counted = breadth_above(closes, 2)
+    assert counted.tolist() == [0, 2, 1, 2, 2]  # one hole costs one day, not the window after it
+    np.testing.assert_allclose(share[1:], [100.0, 0.0, 100.0, 0.0])
+    # Up or down against the last day it traded: B's 13 against its 12 two days before.
+    np.testing.assert_allclose(advance_decline(closes), [0.0, 2.0, 1.0, 3.0, 1.0])
 
 
 def test_a_close_on_its_average_is_not_above_it() -> None:
     # The average of 0.2, 0.4 and 0.3 is 0.3; in floating point the sum gives 0.3 or
     # 0.30000000000000004 by its order. A close of 0.3 is on it either way: not above.
-    assert breadth_above(np.array([[0.2], [0.4], [0.3]]), 3)[-1] == 0.0
-    assert breadth_above(np.array([[0.4], [0.2], [0.3]]), 3)[-1] == 0.0
-    assert breadth_above(np.array([[0.2], [0.4], [0.3001]]), 3)[-1] == 100.0
+    assert breadth_above(np.array([[0.2], [0.4], [0.3]]), 3)[0][-1] == 0.0
+    assert breadth_above(np.array([[0.4], [0.2], [0.3]]), 3)[0][-1] == 0.0
+    assert breadth_above(np.array([[0.2], [0.4], [0.3001]]), 3)[0][-1] == 100.0
 
 
 def test_the_advance_decline_line_by_hand() -> None:
@@ -198,7 +218,7 @@ def test_the_advance_decline_line_by_hand() -> None:
         [
             [10.0, 10.0, NAN],
             [11.0, 9.0, NAN],  # one up, one down: 0
-            [12.0, 9.5, 5.0],  # two up (C has no day before): +2
+            [12.0, 9.5, 5.0],  # two up (C's first bar: nothing to compare with): +2
             [12.0, 9.0, 4.0],  # one unchanged, two down: -2
             [13.0, 9.5, 4.5],  # three up: +3
         ]

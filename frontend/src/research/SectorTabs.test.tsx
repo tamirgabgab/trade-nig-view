@@ -71,6 +71,7 @@ const rotation = (url: URL) => {
     strength: Number(url.searchParams.get('strength')),
     momentum: Number(url.searchParams.get('momentum')),
     step: 5,
+    trail: 8,
     points: [
       {
         ...named(group === null ? 'XLK' : 'AAPL'),
@@ -201,6 +202,55 @@ describe('the Correlation tab', () => {
   });
 });
 
+describe('two lines that end together', () => {
+  it('keeps their names apart', async () => {
+    stubApi({
+      '/api/sectors/returns': { body: SECTORS },
+      '/api/sectors/breadth': {
+        body: {
+          ...breadth(new URL('http://x/')),
+          above50: [40, 100, 100],
+          above200: [null, 100, 100],
+        },
+      },
+    });
+    await open('Breadth');
+    const shares = await screen.findByRole('img', { name: /^Percent of members above/ });
+    const at = (name: string) => Number(within(shares).getByText(name).getAttribute('y'));
+    // Both end at 100 %: the names are the lines' identity, so they must not print on each other.
+    expect(Math.abs(at('50d') - at('200d'))).toBeGreaterThanOrEqual(14);
+  });
+});
+
+describe('a set with too few shared days, or with an index', () => {
+  it('says why the matrix is empty and when returns are by price', async () => {
+    stubApi({
+      '/api/sectors/returns': { body: SECTORS },
+      '/api/sectors/correlation': {
+        body: {
+          ...correlation(new URL('http://x/?window=63&basis=total')),
+          basis: 'price',
+          days: 40,
+          matrix: [
+            [null, null, null],
+            [null, null, null],
+            [null, null, null],
+          ],
+        },
+      },
+    });
+    await open('Correlation');
+    expect(
+      await screen.findByText(
+        /share only 40 sessions \(to 2026-11-20\); a window of 63 needs 64\. Choose a shorter window\./,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Price returns for every series: the set holds an index/),
+    ).toBeVisible();
+  });
+});
+
 describe('the Rotation tab', () => {
   it('draws every sector with its name and lists the same numbers in a table', async () => {
     const last = stub();
@@ -220,6 +270,10 @@ describe('the Rotation tab', () => {
     expect(within(map).queryByText('NEW')).not.toBeInTheDocument();
     expect(within(table).getByRole('row', { name: /^NEW/ })).toHaveTextContent('not enough bars');
     expect(screen.getByText(/ChartLab’s own formula|ChartLab's own formula/)).toBeInTheDocument();
+    // The trail's length is the answer's own, whatever the first symbol's trail holds.
+    expect(
+      screen.getByText(/A trail is the last 8 positions, 5 sessions apart/),
+    ).toBeInTheDocument();
     expect(Object.fromEntries(last('/rotation') ?? [])).toEqual({
       strength: '63',
       momentum: '21',
@@ -274,12 +328,12 @@ describe('the Breadth tab', () => {
     ).toBeInTheDocument();
     // Breadth reads closes: no total or price switch here.
     expect(screen.queryByRole('button', { name: 'Total return' })).not.toBeInTheDocument();
-    // One year is the default range (asked without a date); three years count from the market's
-    // last bar.
-    expect(last('/breadth')?.get('since')).toBeNull();
+    // The range is a number of years: the backend counts back from the group's own last day,
+    // so it works before the market's date is known.
+    expect(last('/breadth')?.get('years')).toBe('1');
     await user.click(screen.getByRole('button', { name: '3Y' }));
     await screen.findByRole('button', { name: '3Y', pressed: true });
-    expect(last('/breadth')?.get('since')).toBe('2023-11-20');
+    expect(last('/breadth')?.get('years')).toBe('3');
 
     await user.selectOptions(screen.getByRole('combobox', { name: 'Members of' }), 'Tel Aviv 35');
     expect(

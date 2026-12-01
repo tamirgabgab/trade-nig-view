@@ -84,11 +84,13 @@ their closes :math:`C_{i,t}` (the price, as "above its 200-day average" is defin
                              {\#\{i : \mathrm{SMA}_N(C_i)_t \text{ exists}\}}, \qquad
     AD_t = \sum_{s \le t} \big(\#\{i : C_{i,s} > C_{i,s-1}\} - \#\{i : C_{i,s} < C_{i,s-1}\}\big)
 
-The share counts only the members that have the average on that day (a member listed later joins
-when it has :math:`N` bars), and is NaN while none has. "Above" is above by more than a
+The share counts only the members that have a bar and the average on that day (a member listed
+later joins when it has :math:`N` bars), and is NaN while none has. A member's average is over
+its own last :math:`N` bars, as its chart draws it: a day it did not trade (a halt, a bar the
+provider lacks) is not in its window and it is not counted that day, and its advance or decline
+is against the last day it did trade. "Above" is above by more than a
 billionth of the average (``TIE``): a close exactly on its average is not above it. The SMA is
-``app.indicators.core.sma``. A member with no close on a day or on the day before neither
-advances nor declines that day.
+``app.indicators.core.sma``.
 
 Every value at bar :math:`t` uses bars :math:`\le t` only.
 """
@@ -307,21 +309,29 @@ def trail(length: int, points: int, step: int) -> IntArray:
 # ---------------------------------------------------------------- breadth (E3)
 
 
-def breadth_above(closes: FloatArray, length: int) -> FloatArray:
-    """:math:`A_N(t)`: the percent of the members (the columns of ``closes``, one calendar, NaN
-    where a member has no bar) whose close is above their own ``length``-bar SMA, among those
-    that have one that day; NaN while none has."""
-    averages = np.column_stack([sma(closes[:, i], length) for i in range(closes.shape[1])])
+def breadth_above(closes: FloatArray, length: int) -> tuple[FloatArray, IntArray]:
+    """(:math:`A_N(t)`, the members counted): the percent of the members (the columns of
+    ``closes``, one calendar, NaN where a member has no bar) whose close is above their own
+    ``length``-bar SMA, among those that have a bar and an average that day; NaN while none has.
+    A member's average is over its own last ``length`` bars, as its chart draws it: a day it did
+    not trade is not in the window, and it is not counted on that day."""
+    averages = np.full(closes.shape, np.nan)
+    for i in range(closes.shape[1]):
+        own = np.flatnonzero(~np.isnan(closes[:, i]))
+        averages[own, i] = sma(closes[own, i], length)
     counted = ~np.isnan(averages)
     above = (closes > averages * (1.0 + TIE)) & counted
+    members = counted.sum(axis=1)
     out = np.full(len(closes), np.nan)
-    np.divide(100.0 * above.sum(axis=1), counted.sum(axis=1), out=out, where=counted.any(axis=1))
-    return out
+    np.divide(100.0 * above.sum(axis=1), members, out=out, where=members > 0)
+    return out, members.astype(np.int64)
 
 
 def advance_decline(closes: FloatArray) -> FloatArray:
-    """:math:`AD_t`: the running sum of the members that closed up less those that closed down;
-    0 on the first bar."""
-    change = np.diff(closes, axis=0)  # NaN where either close is missing: counts as neither
-    net = (change > 0).sum(axis=1) - (change < 0).sum(axis=1)
-    return np.concatenate(([0.0], np.cumsum(net, dtype=np.float64)))
+    """:math:`AD_t`: the running sum of the members that closed up less those that closed down,
+    each against its own bar before (the last day it traded); 0 on the first bar."""
+    net = np.zeros(len(closes))
+    for i in range(closes.shape[1]):
+        own = np.flatnonzero(~np.isnan(closes[:, i]))
+        np.add.at(net, own[1:], np.sign(np.diff(closes[own, i])))
+    return np.cumsum(net)
