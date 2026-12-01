@@ -70,6 +70,12 @@ def test_the_trades_by_side_and_the_months(api: TestClient) -> None:
     assert growth == pytest.approx(body["equity"][-1] / 100_000)
     held = np.prod([1 + m["buy_and_hold"] for m in months])
     assert held == pytest.approx(body["buy_and_hold_equity"][-1] / 100_000)
+    # Each bar's day, as the months count it: one per bar, ascending, in the bar's own month.
+    days = body["days"]
+    assert len(days) == len(body["equity"]) == len(body["time"])
+    assert days == sorted(days)
+    month_of = [str(np.datetime64(d, "D"))[:7] for d in days]
+    assert month_of == [t[:7] for t in body["time"]]
 
 
 def test_a_weekly_runs_months_count_each_week_where_it_closes(api: TestClient) -> None:
@@ -89,6 +95,8 @@ def test_a_weekly_runs_months_count_each_week_where_it_closes(api: TestClient) -
         before = last
     assert [(m["year"], m["month"]) for m in body["months"]] == list(dict.fromkeys(keys))
     assert [m["strategy"] for m in body["months"]] == pytest.approx(want)
+    # The days the response gives are those week ends.
+    assert [str(np.datetime64(d, "D")) for d in body["days"]] == ends
 
 
 def test_sizing_and_every_cost_reach_the_engine(api: TestClient) -> None:

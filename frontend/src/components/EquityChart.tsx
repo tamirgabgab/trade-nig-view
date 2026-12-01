@@ -2,24 +2,27 @@ import { useMemo, useState, type PointerEvent } from 'react';
 
 import { useChartWidth } from '../planner/useChartWidth.ts';
 import f from './ForecastPanel.module.css';
-import { decimate, drawdown, highest, lowest } from './equityCurve.ts';
+import { autoLog, decimate, drawdown, highest, lowest } from './equityCurve.ts';
 import styles from './EquityChart.module.css';
 import { formatBarTime, localDate } from './formatClock.ts';
 import { formatFraction, formatPrice } from './formatNumber.ts';
-import { extent, niceTicks, scale } from './plotScale.ts';
+import { extent, logTicks, niceTicks, scale } from './plotScale.ts';
 
 const LEFT = 70;
 const RIGHT = 12;
 const TOP = 8;
 const GAP = 14;
 const BOTTOM = 18;
-/** The equity's share of the height; the drawdown takes the rest. */
-const EQUITY_SHARE = 0.68;
+/** The equity's share of the height; the drawdown's thin strip takes the rest (G3). */
+const EQUITY_SHARE = 0.82;
+
+type Scale = 'auto' | 'linear' | 'log';
 
 /**
- * The run's equity against buy-and-hold over the same bars (a log scale on request) and both
- * drawdowns under it (B2). For an idea, a line marks the first out-of-sample bar. The pointer
- * reads the values of the bar under it.
+ * The run's equity against buy-and-hold over the same bars and both drawdowns in a thin strip
+ * under it (B2; G3, ADR 0075): the strategy's lightly filled, buy-and-hold's a line. The scale is
+ * Auto (log by `autoLog`'s rule, said beside the selector), Linear or Log. For an idea, a line
+ * marks the first out-of-sample bar. The pointer reads the values of the bar under it.
  */
 export function EquityChart({
   time,
@@ -42,7 +45,7 @@ export function EquityChart({
   label?: string;
 }) {
   const [ref, width] = useChartWidth();
-  const [log, setLog] = useState(false);
+  const [axis, setAxis] = useState<Scale>('auto');
   const [hover, setHover] = useState<number | null>(null);
   const n = equity.length;
   const dd = useMemo(() => drawdown(equity, capital), [equity, capital]);
@@ -53,7 +56,19 @@ export function EquityChart({
   const ddBottom = H - BOTTOM;
   const low = Math.min(lowest(equity), lowest(held));
   const high = Math.max(highest(equity), highest(held));
-  const logOk = log && low > 0;
+  const auto = useMemo(() => autoLog(equity, held), [equity, held]);
+  const logOk = (axis === 'log' || (axis === 'auto' && auto)) && low > 0;
+  // Which scale is drawn and why (Auto states its rule; Log falls back where it cannot draw).
+  const why =
+    axis === 'linear'
+      ? null
+      : !(low > 0)
+        ? 'Linear: an equity reached zero'
+        : axis === 'log'
+          ? null
+          : auto
+            ? 'Log: the strategy would fill under ¼ of a linear axis'
+            : 'Linear: the strategy fills ¼ or more of the axis';
   // A log scale pads by a ratio (a linear pad below a 26x rise would cross zero).
   const [lo, hi] = logOk ? [low / 1.05, high * 1.05] : extent([low, high], 0.04);
   const y = scale([lo, hi], [eqBottom, TOP], logOk);
@@ -97,16 +112,22 @@ export function EquityChart({
             </>
           )}
         </span>
-        <label className={f.check}>
-          <input
-            type="checkbox"
-            checked={log}
-            onChange={(event) => {
-              setLog(event.target.checked);
-            }}
-          />
-          Log scale
-        </label>
+        <span className={styles.scale}>
+          {why !== null && <span className={styles.why}>{why}</span>}
+          <label className={f.field}>
+            Scale
+            <select
+              value={axis}
+              onChange={(event) => {
+                setAxis(event.target.value as Scale);
+              }}
+            >
+              <option value="auto">Auto</option>
+              <option value="linear">Linear</option>
+              <option value="log">Log</option>
+            </select>
+          </label>
+        </span>
       </div>
       <svg
         width={width}
@@ -119,7 +140,7 @@ export function EquityChart({
           setHover(null);
         }}
       >
-        {niceTicks(lo, hi, 4).map((t) => (
+        {(logOk ? logTicks(lo, hi, 5) : niceTicks(lo, hi, 4)).map((t) => (
           <g key={`e${String(t)}`}>
             <line className={styles.grid} x1={LEFT} x2={width - RIGHT} y1={y(t)} y2={y(t)} />
             <text className={styles.tick} x={LEFT - 4} y={y(t) + 3}>
@@ -127,18 +148,21 @@ export function EquityChart({
             </text>
           </g>
         ))}
-        {niceTicks(ddLow, 0, 2).map((t) => (
+        {/* The strip is thin: its grid lines, and only the deepest one labelled. */}
+        {niceTicks(ddLow, 0, 2).map((t, i) => (
           <g key={`d${String(t)}`}>
             <line className={styles.grid} x1={LEFT} x2={width - RIGHT} y1={yDd(t)} y2={yDd(t)} />
-            <text className={styles.tick} x={LEFT - 4} y={yDd(t) + 3}>
-              {formatFraction(t)}
-            </text>
+            {i === 0 && (
+              <text className={styles.tick} x={LEFT - 4} y={yDd(t) + 3}>
+                {formatFraction(t)}
+              </text>
+            )}
           </g>
         ))}
         {n > 1 && (
           <>
-            <path className={styles.heldArea} d={area(ddHeld)} />
             <path className={styles.ddArea} d={area(dd)} />
+            <path className={styles.ddHeld} d={path(ddHeld, yDd)} />
             <path className={styles.held} d={path(held, y)} />
             <path className={styles.strategy} d={path(equity, y)} />
           </>

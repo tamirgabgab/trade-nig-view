@@ -187,6 +187,10 @@ class BacktestResponse(BaseModel):
     open_at_end: bool
     sides: Sides
     months: list[MonthRow] = Field(description="Net return by calendar month, from the capital")
+    days: list[int] = Field(
+        description="Each bar's day (days since 1970-01-01) as the months count it: its session's "
+        "for intraday bars, a week's last trading day for weekly bars"
+    )
     trades: list[TradeOut]
     time: Times
     equity: list[float]
@@ -336,6 +340,7 @@ def backtest(
     result = main.result
     hold_equity, hold_metrics = hold(frame, start, settings, ev.bars.symbol)
     times = bar_times(frame.time, ev.interval)
+    days = row_days(ev, body.until, service)[start : len(frame)]
     d = result.decisions
     return BacktestResponse(
         symbol=ev.bars.symbol.symbol,
@@ -368,12 +373,8 @@ def backtest(
             long=trade_stats([t for t in result.trades if t.side == 1]),
             short=trade_stats([t for t in result.trades if t.side == -1]),
         ),
-        months=by_month(
-            row_days(ev, body.until, service)[start : len(frame)],
-            result.equity,
-            hold_equity,
-            settings.capital,
-        ),
+        months=by_month(days, result.equity, hold_equity, settings.capital),
+        days=days.tolist(),
         trades=trades_out(result.trades, times),
         time=times[start:],
         equity=result.equity.tolist(),

@@ -1,0 +1,45 @@
+/* The day calendar of a backtest's Calendar tab (G3, ADR 0075). */
+.calendar {
+  margin-top: var(--space-3);
+}
+
+.year {
+  margin: 0 0 var(--space-2);
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+.caption {
+  margin-bottom: var(--space-1);
+  color: var(--color-text-strong);
+  font-weight: 600;
+}
+
+.year svg {
+  display: block;
+}
+
+.label {
+  fill: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.none {
+  fill: var(--color-field);
+  stroke: var(--color-border);
+}
+
+.up {
+  fill: var(--color-up);
+}
+
+.down {
+  fill: var(--color-down);
+}
+
+.note {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-muted);
+}

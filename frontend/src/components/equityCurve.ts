@@ -1,4 +1,5 @@
 import type { MonthRow } from '../api/backtest.ts';
+import { extent } from './plotScale.ts';
 
 /** Pure parts of the backtest results panel (B2): the drawdown, the points worth drawing, and the
  * monthly heat map's grid. */
@@ -86,4 +87,18 @@ export function shade(
 ): { tone: 'up' | 'down' | 'none'; strength: number } {
   if (value === null || value === 0) return { tone: 'none', strength: 0 };
   return { tone: value > 0 ? 'up' : 'down', strength: Math.min(Math.abs(value) / full, 1) };
+}
+
+/**
+ * Whether the equity reads better on a log scale (Auto): both curves positive and, on the linear
+ * axis the chart would draw, the strategy's own range filling less than a quarter of its height
+ * (a flat strategy beside a buy-and-hold that rose many times over).
+ */
+export function autoLog(equity: readonly number[], held: readonly number[]): boolean {
+  if (equity.length === 0) return false;
+  const low = Math.min(lowest(equity), lowest(held));
+  const high = Math.max(highest(equity), highest(held));
+  if (!(low > 0)) return false;
+  const [lo, hi] = extent([low, high], 0.04);
+  return hi > lo && (highest(equity) - lowest(equity)) / (hi - lo) < 0.25;
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { MonthRow } from '../api/backtest.ts';
-import { decimate, drawdown, highest, lowest, monthGrid, shade } from './equityCurve.ts';
+import { autoLog, decimate, drawdown, highest, lowest, monthGrid, shade } from './equityCurve.ts';
 
 describe('drawdown', () => {
   it('is each equity against the highest so far', () => {
@@ -78,5 +78,17 @@ describe('shade', () => {
     expect(shade(-0.2)).toEqual({ tone: 'down', strength: 1 });
     expect(shade(null)).toEqual({ tone: 'none', strength: 0 });
     expect(shade(0)).toEqual({ tone: 'none', strength: 0 });
+  });
+});
+
+describe('autoLog', () => {
+  it('logs a flat strategy beside a buy-and-hold that rose many times over', () => {
+    expect(autoLog([100, 101, 102], [100, 600, 2600])).toBe(true);
+  });
+
+  it('stays linear when the strategy fills the axis, or a curve is not positive', () => {
+    expect(autoLog([100, 300, 2600], [100, 600, 2600])).toBe(false);
+    expect(autoLog([100, 101, 102], [100, 0, 2600])).toBe(false);
+    expect(autoLog([], [])).toBe(false);
   });
 });

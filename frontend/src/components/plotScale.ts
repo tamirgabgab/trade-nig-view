@@ -27,6 +27,23 @@ export function niceTicks(min: number, max: number, count = 5): number[] {
   return ticks;
 }
 
+/**
+ * Ticks for a log axis over positive `[min, max]`: 1, 2 and 5 x 10^k, or only the powers of ten
+ * when those would be more than `count`; linear ticks when fewer than two fall inside.
+ */
+export function logTicks(min: number, max: number, count = 5): number[] {
+  const all: number[] = [];
+  for (let k = Math.floor(Math.log10(min)); k <= Math.ceil(Math.log10(max)); k += 1) {
+    for (const m of [1, 2, 5]) {
+      const t = Number((m * 10 ** k).toPrecision(12));
+      if (t >= min && t <= max) all.push(t);
+    }
+  }
+  const decades = all.filter((t) => Number.isInteger(Math.log10(t)));
+  if (all.length <= count && all.length >= 2) return all;
+  return decades.length >= 2 ? decades : niceTicks(min, max, Math.min(count, 4));
+}
+
 /** `[min, max]` of the finite values, padded by `pad` of the span (a flat series gets +-1). */
 export function extent(values: readonly (number | null)[], pad = 0.08): [number, number] {
   let lo = Infinity;

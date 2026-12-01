@@ -6456,6 +6456,14 @@
             "title": "Months",
             "description": "Net return by calendar month, from the capital"
           },
+          "days": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Days",
+            "description": "Each bar's day (days since 1970-01-01) as the months count it: its session's for intraday bars, a week's last trading day for weekly bars"
+          },
           "trades": {
             "items": {
               "$ref": "#/components/schemas/TradeOut"
@@ -6533,6 +6541,7 @@
           "open_at_end",
           "sides",
           "months",
+          "days",
           "trades",
           "time",
           "equity",

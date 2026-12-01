@@ -361,6 +361,7 @@ test('B2: the results under the chart, the trades on it, by side and by month', 
     timeout: 30_000,
   });
   await expect(tab.getByRole('button', { name: 'Hide trades on the chart' })).toBeVisible();
+  await expect(panel.getByRole('combobox', { name: 'Scale' })).toHaveValue('auto');
   await page.screenshot({ path: 'test-results/strategy-results.png' });
 
   await panel.getByRole('tab', { name: 'Performance' }).click();
@@ -369,8 +370,9 @@ test('B2: the results under the chart, the trades on it, by side and by month', 
   const trades = panel.getByRole('table', { name: 'Trades' });
   await expect(trades.getByRole('row')).not.toHaveCount(1); // the header and the trades
   await trades.getByRole('button', { name: 'Show trade 1 on the chart' }).click();
-  await panel.getByRole('tab', { name: 'Monthly' }).click();
+  await panel.getByRole('tab', { name: 'Calendar' }).click();
   await expect(panel.getByRole('table', { name: 'Monthly returns' })).toContainText('Jan');
+  await expect(panel.getByLabel('Key numbers')).toContainText('Net profit');
   await page.screenshot({ path: 'test-results/strategy-results-monthly.png' });
 
   await panel.getByRole('button', { name: 'Close the results' }).click();

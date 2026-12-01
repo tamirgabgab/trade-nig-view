@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery, type QueryClient, type QueryKey } from '@tanstack/react-query';
+import { useQuery, type QueryClient, type QueryKey } from '@tanstack/react-query';
 
 import { apiPost, fieldsOf, isRecord, type Schemas } from './client.ts';
 import { list, type Strategy } from './strategies.ts';
@@ -26,6 +26,8 @@ export interface BacktestResult {
   openAtEnd: boolean;
   sides: Sides;
   months: MonthRow[];
+  /** Each bar's day as the months count it (days since 1970-01-01): the Calendar's days (G3). */
+  days: number[];
   trades: BacktestTrade[];
   /** Each bar traded, as `/api/bars` gives it, with both equities at its close. */
   time: (string | number)[];
@@ -107,6 +109,7 @@ export function parseBacktest(body: unknown): BacktestResult {
     source: typeof f('source') === 'string' ? (f('source') as string) : '',
     sides: sides as unknown as Sides,
     months: list(f('months')) as MonthRow[],
+    days: list(f('days')).map(num),
     trades: list(f('trades')) as BacktestTrade[],
     time: list(f('time')) as (string | number)[],
     equity: list(f('equity')).map(num),
@@ -169,15 +172,33 @@ export function retryFailed(client: QueryClient, queryKey: QueryKey): void {
   void client.resetQueries({ queryKey, exact: true, predicate: (q) => q.state.status === 'error' });
 }
 
-/** Runs once per distinct query (null: not asked yet); `keep`: the last result shows meanwhile
- * (a replay's steps). */
+/**
+ * Whether a replay's cut may stay on screen while the next loads: the same run cut at an earlier
+ * (or the same) bar, a step forward. A later cut (a step back) would show the future.
+ */
+export function earlierCut(previous: BacktestQuery | null, next: BacktestQuery): boolean {
+  if (previous?.cursor === undefined || next.cursor === undefined) return false;
+  const { cursor: a, ...rest } = previous;
+  const { cursor: b, ...nextRest } = next;
+  const same = (Object.keys(rest) as (keyof typeof rest)[]).every((k) => rest[k] === nextRest[k]);
+  // Both are the run's bar times: dates ('YYYY-MM-DD') for daily bars, else epoch seconds.
+  return same && typeof a === typeof b && a <= b;
+}
+
+/** Runs once per distinct query (null: not asked yet); `keep`: during a replay, an earlier cut
+ * shows while the next loads (`earlierCut`). */
 export function useBacktest(query: BacktestQuery | null, keep = false) {
   return useQuery({
     queryKey: backtestKey(query),
     enabled: query !== null,
     staleTime: Infinity,
     retry: false,
-    ...(keep ? { placeholderData: keepPreviousData } : {}),
+    placeholderData: (previous: BacktestResult | undefined, previousQuery) =>
+      keep &&
+      query !== null &&
+      earlierCut((previousQuery?.queryKey[1] ?? null) as BacktestQuery | null, query)
+        ? previous
+        : undefined,
     queryFn: () => apiPost('/backtest', query, parseBacktest),
   });
 }

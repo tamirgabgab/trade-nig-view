@@ -99,6 +99,7 @@ const BODY = {
     trade('short', '2021-01-04', '2021-01-05', -0.06, -6_600),
   ],
   time: ['2020-12-29', '2020-12-30', '2020-12-31', '2021-01-04', '2021-01-05'],
+  days: [18625, 18626, 18627, 18631, 18632],
   equity: [100_000, 104_000, 110_000, 107_000, 103_400],
   buy_and_hold_equity: [100_000, 100_500, 101_000, 102_000, 103_000],
 };
@@ -146,12 +147,21 @@ describe('BacktestPanel', () => {
     expect(useChartStore.getState().symbol).toBe('AAPL'); // the run's symbol first
     expect(useChartDataStore.getState().focus?.time).toBe('2021-01-04');
 
-    await user.click(within(panel).getByRole('tab', { name: 'Monthly' }));
+    await user.click(within(panel).getByRole('tab', { name: 'Calendar' }));
     const months = within(panel).getByRole('table', { name: 'Monthly returns' });
     expect(within(months).getByRole('row', { name: /2020/ })).toHaveTextContent('4.0%');
     expect(
       within(months).getByTitle('Jan 2021: strategy -3.0%, buy & hold 2.0%'),
     ).toHaveTextContent('-3.0%');
+    // The days, each against the day before's last equity (the capital for the first).
+    expect(
+      within(panel).getByRole('img', {
+        name: /^Daily returns 2020: 3 sessions, 2 up; best 5.77% on 2020-12-31/,
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(panel).getByText('2021-01-05: strategy -3.36%, buy & hold 0.98%'),
+    ).toBeInTheDocument();
 
     await user.click(within(panel).getByRole('button', { name: 'Close the results' }));
     await waitFor(() => {
@@ -188,9 +198,53 @@ describe('BacktestPanel', () => {
     });
     renderWithQuery(<BacktestPanel />);
     const chart = await screen.findByRole('img');
-    await user.click(screen.getByRole('checkbox', { name: 'Log scale' }));
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Scale' }), 'log');
     expect(chart.innerHTML).not.toMatch(/NaN|Infinity/);
     const ticks = [...chart.querySelectorAll('text')].map((t) => t.textContent);
     expect(ticks.some((t) => t === '0')).toBe(false); // no zero tick on a log scale
+  });
+
+  it('heads every run tab with the key numbers, formatted as the Performance table', async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<BacktestPanel />);
+    const panel = screen.getByRole('region', { name: 'Results panel' });
+    const strip = await within(panel).findByLabelText('Key numbers');
+    await user.click(within(panel).getByRole('tab', { name: 'Performance' }));
+    const table = within(panel).getByRole('table', { name: 'Performance' });
+    for (const label of ['Net profit', 'Net annual return', 'Sharpe', 'Max drawdown', 'Trades']) {
+      const [, mine, held] = within(table)
+        .getByRole('row', { name: new RegExp(`^${label}`) })
+        .querySelectorAll('th, td');
+      const kpi = within(strip).getByText(label).parentElement;
+      expect(kpi?.querySelectorAll('dd')[0]?.textContent).toBe(mine?.textContent);
+      expect(kpi?.querySelectorAll('dd')[1]?.textContent).toBe(
+        `Buy & hold ${held?.textContent ?? ''}`,
+      );
+    }
+    for (const tab of ['Overview', 'Trades', 'Calendar']) {
+      await user.click(within(panel).getByRole('tab', { name: tab }));
+      expect(within(panel).getByLabelText('Key numbers')).toBeInTheDocument();
+    }
+  });
+
+  it('says which scale Auto drew and why', async () => {
+    const flat = Array.from({ length: 50 }, (_, i) => 100_000 + i);
+    const rise = Array.from({ length: 50 }, (_, i) => 100_000 * 30 ** (i / 49));
+    stubApi({
+      '/api/backtest': {
+        body: {
+          ...BODY,
+          time: rise.map((_, i) => i * 86_400),
+          days: rise.map((_, i) => i),
+          equity: flat,
+          buy_and_hold_equity: rise,
+        },
+      },
+    });
+    renderWithQuery(<BacktestPanel />);
+    expect(
+      await screen.findByText('Log: the strategy would fill under ¼ of a linear axis'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Scale' })).toHaveValue('auto');
   });
 });

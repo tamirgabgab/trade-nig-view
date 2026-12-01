@@ -1,4 +1,4 @@
-import { extent, nearestIndex, niceTicks, scale } from './plotScale.ts';
+import { extent, logTicks, nearestIndex, niceTicks, scale } from './plotScale.ts';
 
 describe('plot scales', () => {
   it('maps a linear domain onto a range, inverted ranges included', () => {
@@ -39,5 +39,13 @@ describe('plot scales', () => {
     expect(nearestIndex(xs, 6.1)).toBe(2);
     expect(nearestIndex(xs, 99)).toBe(3);
     expect(nearestIndex([7], 1)).toBe(0);
+  });
+});
+
+describe('logTicks', () => {
+  it('takes 1, 2 and 5 a decade, or the decades alone when they would crowd', () => {
+    expect(logTicks(15, 120)).toEqual([20, 50, 100]);
+    expect(logTicks(15_000, 2_000_000)).toEqual([100_000, 1_000_000]);
+    expect(logTicks(101, 180)).toEqual(niceTicks(101, 180, 4)); // no two round ticks inside
   });
 });

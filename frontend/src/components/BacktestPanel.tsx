@@ -8,8 +8,11 @@ import { usePracticeStore } from '../store/practiceStore.ts';
 import { useReplayStore } from '../store/replayStore.ts';
 import { useStrategyStore, type Evaluation, type ResultsTab } from '../store/strategyStore.ts';
 import styles from './BacktestPanel.module.css';
+import { DayCalendar } from './DayCalendar.tsx';
+import { dayReturns } from './dayReturns.ts';
 import { EquityChart } from './EquityChart.tsx';
 import f from './ForecastPanel.module.css';
+import { KpiStrip } from './KpiStrip.tsx';
 import { useDebounced } from './lab/useDebounced.ts';
 import { LuckResults } from './LuckResults.tsx';
 import { MetricsTable } from './MetricsTable.tsx';
@@ -30,7 +33,7 @@ const RUN_TABS: [ResultsTab, string][] = [
   ['overview', 'Overview'],
   ['performance', 'Performance'],
   ['trades', 'Trades'],
-  ['monthly', 'Monthly'],
+  ['monthly', 'Calendar'],
 ];
 const EVALUATION_TABS: [Evaluation, string][] = [
   ['sweep', 'Sweep'],
@@ -43,13 +46,15 @@ const EVALUATION_TABS: [Evaluation, string][] = [
 ];
 /** The panel's header, the chart's readout and the padding: the equity chart gets the rest. */
 const CHROME = 76;
+/** The KPI strip's height over the run tabs (G3). */
+const KPI_ROOM = 68;
 /** Room the chart above keeps, whatever height was saved (on a taller window). */
 const CHART_ROOM = 200;
 
 /**
  * The results of the last backtest under the chart (P4 B2), like a strategy tester: the equity
  * against buy-and-hold with the drawdowns, the metrics and the trades by side, every trade (one
- * scrolls the chart to it) and the monthly returns; then the Evaluate section's last sweep,
+ * scrolls the chart to it) and the calendar of returns (G3: under the five key numbers); then the Evaluate section's last sweep,
  * walk-forward and luck check (B4), and the Watchlist section's run, portfolio and screen (B5). It
  * opens after each; its height is remembered.
  */
@@ -203,6 +208,9 @@ export function BacktestPanel({ className }: { className?: string | undefined })
             Nothing traded yet at the replay&apos;s bar: {errorText(result.error)}
           </p>
         )}
+        {onRun && run !== null && data !== undefined && (
+          <KpiStrip strategy={data.strategy} held={data.buyAndHold} />
+        )}
         {onRun &&
           run !== null &&
           data !== undefined &&
@@ -213,7 +221,7 @@ export function BacktestPanel({ className }: { className?: string | undefined })
               held={data.buyAndHoldEquity}
               split={run.split}
               capital={run.query.settings.capital}
-              height={height - CHROME}
+              height={height - CHROME - KPI_ROOM}
               zone={zone}
             />
           ) : tab === 'performance' ? (
@@ -224,7 +232,20 @@ export function BacktestPanel({ className }: { className?: string | undefined })
           ) : tab === 'trades' ? (
             <TradesTable trades={data.trades} zone={zone} onPick={pick} />
           ) : (
-            <MonthlyReturns months={data.months} />
+            <>
+              <MonthlyReturns months={data.months} />
+              {/* Days by session: not for weekly or monthly bars (their "days" are period ends). */}
+              {data.interval !== '1W' && data.interval !== '1M' && (
+                <DayCalendar
+                  days={dayReturns(
+                    data.days,
+                    data.equity,
+                    data.buyAndHoldEquity,
+                    run.query.settings.capital,
+                  )}
+                />
+              )}
+            </>
           ))}
       </div>
     </section>

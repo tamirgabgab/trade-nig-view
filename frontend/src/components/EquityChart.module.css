@@ -18,6 +18,17 @@
   font-size: var(--font-size-sm);
 }
 
+.scale {
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.why {
+  color: var(--color-text-muted);
+}
+
 .readout {
   overflow: hidden;
   font-variant-numeric: tabular-nums;
@@ -69,12 +80,13 @@
 
 .ddArea {
   fill: var(--color-down);
-  opacity: 0.35;
+  opacity: 0.22;
 }
 
-.heldArea {
-  fill: var(--color-text-muted);
-  opacity: 0.18;
+.ddHeld {
+  fill: none;
+  stroke: var(--color-text-muted);
+  stroke-width: 1;
 }
 
 .split {

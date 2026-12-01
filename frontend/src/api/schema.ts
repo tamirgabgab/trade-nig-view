@@ -2390,6 +2390,11 @@ export interface components {
              * @description Net return by calendar month, from the capital
              */
             months: components["schemas"]["MonthRow"][];
+            /**
+             * Days
+             * @description Each bar's day (days since 1970-01-01) as the months count it: its session's for intraday bars, a week's last trading day for weekly bars
+             */
+            days: number[];
             /** Trades */
             trades: components["schemas"]["TradeOut"][];
             /** Time */

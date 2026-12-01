@@ -176,6 +176,15 @@ test('a backtest, its results and a practice session', async ({ page }) => {
     timeout: 30_000,
   });
   await expectAccessible(page, 'backtest results');
+  // G3: the key numbers, the scale and the Calendar with its days (a run under two years).
+  await strategy.getByLabel('From', { exact: true }).fill('2025-06-02');
+  await strategy.getByRole('button', { name: 'Run backtest' }).click();
+  const results = page.getByRole('region', { name: 'Results panel' });
+  await results.getByRole('tab', { name: 'Calendar' }).click();
+  await expect(results.getByRole('img', { name: /^Daily returns 2025/ })).toBeVisible({
+    timeout: 30_000,
+  });
+  await expectAccessible(page, 'backtest calendar');
 
   await page.getByRole('button', { name: 'Replay', exact: true }).click();
   const bar = page.getByRole('toolbar', { name: 'Bar replay' });
