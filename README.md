@@ -7,7 +7,8 @@ backtester and a future **paper-only** agent.
 > **Status (2026-12-01):** Phases 1–4 (charting, learning, research tools, backtesting), the planner phases H, J
 > and K, Phase A (Alpaca market data) and Review 3 (a review of the whole app, rounds V0–V8) are complete, and
 > Phase E (equities by sector) is in progress (E0 to E4 done: the universe, the backfill queue, the sector
-> research and backtests by sector; E5, crypto, is next); after it comes Phase 5, the paper-only agent.
+> research and backtests by sector; E5, crypto, is next); Phase G (look and feel,
+> [DESIGN_PLAN.md](docs/DESIGN_PLAN.md)) is planned; after them comes Phase 5, the paper-only agent.
 > Live status: [HANDOFF.md](HANDOFF.md) (Hebrew) · sequencing: [PLAN.md](PLAN.md) · rounds:
 > [docs/ROADMAP.md](docs/ROADMAP.md) · Phase 4: [docs/PHASE4_PLAN.md](docs/PHASE4_PLAN.md).
 

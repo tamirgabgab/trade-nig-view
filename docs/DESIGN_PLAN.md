@@ -1,0 +1,137 @@
+# Phase G — Look and feel (plan)
+
+- Status: **planned** (2026-12-01). Asked for by the user on 2026-12-01, after Review 3: a broad UX/UI review of the
+  whole app, to upgrade how it looks and to add interesting elements. The review is below; the user asked for the
+  rounds G0–G9 to be written down and for G0 and G1 to run first, in one session.
+- Rounds: G0 to G9; sizes and models in the table under [Rounds](#rounds). One round per session unless the user
+  decides otherwise. G0 comes first (the others build on it); G1 to G7 in any order after it; G5 after G4; G8 and G9
+  stand alone.
+- The open questions are under [Open questions](#open-questions-for-the-user). Each round's session asks the ones it
+  depends on before implementing.
+
+## Goal
+
+The chart workspace already reads well: a dense, consistent, TradingView-like terminal with design tokens, six theme
+presets and WCAG AA checked by axe (Review 3, V6). What surrounds it does not keep up. The side panels are walls of
+text and tables with no headline. The forms are plain browser controls. The Research and Planner views use half the
+window. Phase G gives every area a clear hierarchy (the answer first, the detail on demand), consistent controls, and
+a few new views and elements worth having (a market overview, a sector treemap, an animated rotation graph, alerts,
+several charts at once).
+
+## Constraints (every round)
+
+- **`.ux-profile.md` stays the contract**: dense (13 px controls, 12 px meta), Lucide icons only, one accent, flat
+  chrome, motion only in answer to a user action or a price change, nothing on the banned list (no glassmorphism,
+  gradients on controls, glow, cartoon illustrations, emoji icons). A round that needs to change the profile (G0's type
+  tier for headline numbers) says so in its plan and changes it only with the user's approval.
+- **The chart stays the hero** and keeps its look; `CLAUDE.md` §7 holds (only `frontend/src/chart/` imports
+  `lightweight-charts`, `attributionLogo` stays on, no TradingView branding or assets).
+- **Colours only from `styles/tokens.css`**, checked by `styles/tokens.test.ts` on every theme and accent; the axe E2E
+  (`e2e/a11y.spec.ts`) stays green and covers every new screen.
+- **No numeric result changes.** Phase G changes how numbers are shown, never how they are computed.
+- **Prefer styling the native controls** (a `<select>` with `appearance: none` and a Lucide chevron, the number and
+  date inputs) over replacing them: they keep the keyboard, the screen readers and the tests' `selectOption`. A custom
+  widget only where the native one cannot do the job, with the ARIA pattern it needs.
+- Before a round ends: `ux-audit` at 1280 and 960 (profile rule 2), screenshots of the changed screens at 1440 × 900 in
+  Dark and Light, looked at before the demo.
+
+## The review (2026-12-01)
+
+The app was run offline on the E2E fixtures and every screen captured at 1440 × 900 (Dark and Light) and 1024 wide:
+the chart, each of the 11 sidebar tabs, the dialogs, the learn drawer, the four planner tabs, the five research tabs,
+a backtest with its results and a replay. Review 3's V6 covered accessibility and contrast. This review covers the
+look and what is missing.
+
+| # | Area | What was seen |
+|---|---|---|
+| F1 | Shell | No identity: no logo or name anywhere. The view switch (Research, Planner) sits among the chart tools, and on the Planner and Research views the chart's own tools (intervals, Indicators, Structure, Replay) stay in the bar although they do nothing there. |
+| F2 | Right rail | 15 icon-only buttons in one column with no groups; what each holds is found only by hovering. |
+| F3 | Side panels | Regime, Forecast, Risk, Volatility and Trade plan open on paragraphs and tables; no headline answer (Regime: two paragraphs and four tables before any verdict). |
+| F4 | Empty and loading states | Statistics: one line "Draw a range with the Statistics tool…", no button that picks the tool. Forecast: "Computing the forecast…" as text, no skeleton. The planner's result side is blank before a run; an error ("SPY has no data before 2021-02-22: start the plan later") sits far from the field it concerns, with no one-click fix. |
+| F5 | Forms | 47 files use a plain `<select>`, 7 a native date input. Amounts show no thousands separator (`1000000`) and no unit inside the field. The existing `DatePicker` is a calendar of trading days (Go to date), not a general date field. |
+| F6 | Backtest results | The strategy's equity line is nearly flat against buy and hold's scale; the red drawdown block dominates the panel; the headline numbers (net profit, Sharpe, max drawdown) are a plain table in the sidebar, away from the chart. |
+| F7 | Research | Every tab uses about half the window. Rotation is drawn in grey only: no colour per sector, no tint per quadrant. The correlation matrix is tiny. |
+| F8 | Learn drawer | Opens over the chart and hides its price scale; the chart does not narrow. |
+| F9 | Indicators dialog | One long flat list: no categories column, favourites, recently used, one-line description or preview. |
+| F10 | Typography | Nearly everything is 12–14 px and panel titles are body size: no headline tier for the numbers that matter. |
+
+Strong already, to keep: the chart shell and its toolbars, the watchlist with sparklines and the day's-change heatmap,
+the returns-by-sector heat table, the price flash, the six themes and accents, the command palette.
+
+## Ideas (from the review)
+
+1. **Market overview**: index tiles, a sector treemap (size by weight, colour by return) on the E0 universe, top
+   movers, a breadth gauge, the Bank of Israel macro values (exist), upcoming dividends and splits from the corporate
+   actions (exist); later the news count (E9).
+2. **Verdict cards**: each analysis panel opens on one headline (a badge such as "Random · calm", a percentile gauge
+   for volatility), the detail folded under it.
+3. **A KPI strip over the backtest results**: large numbers set against buy and hold; a log scale chosen by itself
+   when the two lines are far apart; a calendar heatmap of daily returns.
+4. **An animated rotation graph**: a time slider that plays each sector's trail through the quadrants; one fixed
+   colour per sector across the whole app.
+5. **Alerts**: the button exists and is disabled ("coming in a later phase"); price and indicator alerts with a toast
+   and a browser notification. A step toward the agent (P5).
+6. **Several charts at once**: 2 or 4 charts with a synchronised crosshair and time range.
+7. **What's new**: a small note after each update (the shortcut's `update.ps1` pulls new rounds often) naming what the
+   last rounds added.
+8. **Identity and small touches**: a logo and favicon; a compact or comfortable density switch.
+
+## Open questions for the user
+
+The answers go in a table here, as in the other plans. Until answered, the recommendation is the working default.
+
+| # | Question | Recommendation | Asked before |
+|---|---|---|---|
+| Q1 | Keep the chart dense and TradingView-like and modernise the panels, Research and Planner; or a "dashboard" look across the app? | Keep the chart as it is, modernise the rest (fits `.ux-profile.md`) | G0 |
+| Q2 | Build the market overview; as the opening screen or a fourth view? | A fourth view, "Markets"; the opening screen stays the chart | G1 (the switch leaves room for it), G5 |
+| Q3 | Alerts and several charts (G8, G9): in Phase G, or after P5? | In Phase G, last | G8 |
+| Q4 | Phase G against Phase E's remaining rounds (E5–E11): before, after, or alternating? | The user's call; G0 and G1 first was asked for on 2026-12-01 | — |
+| Q5 | Mock-ups to choose from before code, per round? | Screenshots of two options for each new element in the round's plan | each round |
+| Q6 | G0: a headline tier in the type scale (e.g. 16 and 20 px, weight 600) for panel titles and key numbers: a change to `.ux-profile.md` | Yes | G0 |
+
+## Rounds
+
+| Round | What | Size | Needs | Recommended model (effort) | Economical model (effort) | What the economical one risks |
+|---|---|---|---|---|---|---|
+| G0 | Foundations: type tier, styled native controls, a date field, number fields with separators and units, a sector colour palette, empty-state and skeleton components | M | — | Opus 5.5 (high) | Sonnet 5.5 (high) | Touches many files at once; missed tests that depend on a control's markup |
+| G1 | The shell: identity, a view switch, the chart's tools only on the chart, the right rail in labelled groups, the learn drawer narrows the chart | M | G0 | Opus 5.5 (high) | Sonnet 5.5 (high) | Layout and focus order across every view; E2E selectors |
+| G2 | Verdict cards for Regime, Forecast, Risk, Volatility and Trade plan | M | G0 | Opus 5.5 (high) | Sonnet 5.5 (high) | A headline that says more than the statistics allow |
+| G3 | Backtest results: KPI strip, equity and drawdown redrawn, a calendar heatmap of returns | M | G0 | Opus 5.5 (high) | Sonnet 5.5 (high) | Numbers shown with the wrong base or sign; must not change a result |
+| G4 | Research at full width: colour per sector, quadrant tints, an animated rotation trail, a larger correlation heatmap, a sector treemap | M | G0 | Opus 5.5 (xhigh) | Opus 5.5 (high) | The treemap layout (squarified) and the animation's reduced-motion fallback |
+| G5 | Market overview, a fourth view | L | G4 | Opus 5.5 (xhigh) | Opus 5.5 (high) | A new endpoint that gathers data already served; offline and cache behaviour |
+| G6 | Planner: result cards, an error beside its field with a one-click fix, the result side never blank | M | G0 | Opus 5.5 (high) | Sonnet 5.5 (high) | The planner's many forms; its numbers must stay as they are |
+| G7 | Indicators dialog: categories, favourites, recently used, a one-line description, a small preview | S | G0 | Sonnet 5.5 (high) | Sonnet 5.5 (medium) | Little: the list and the registry exist |
+| G8 | Alerts: price and indicator conditions, a toast and a browser notification, a list to manage them | L | — | Opus 5.5 (xhigh) | Opus 5.5 (high) | Checking conditions on live and cached bars without lookahead or duplicate firing |
+| G9 | Several charts at once (2 or 4), synchronised crosshair and range | L | G1 | Opus 5.5 (xhigh) | Opus 5.5 (high) | Several `ChartEngine` instances, their stores and the layout file |
+
+G0 and G1 in one session (the user's request, 2026-12-01): Opus 5.5 at high effort.
+
+### G0 — Foundations
+
+- A headline tier in `tokens.css` (after Q6) and its use for panel titles and key numbers; `.ux-profile.md` updated.
+- The native `<select>`, number and date inputs styled from tokens in one place (`global.css` or a shared CSS module),
+  so all 47 selects and 7 date inputs change without touching their logic.
+- `NumberField`: thousands separators while not editing, an optional unit inside the field (₪, %, $).
+- A sector colour palette (11 sectors, Tel Aviv, the market) as tokens, checked for contrast on every theme and for
+  colour-vision separation (the way `--color-series-*` were); used wherever a sector is drawn.
+- `EmptyState` (icon, one line, an action button) and `Skeleton` (rows or a block), with the loader rules of
+  `.ux-profile.md` (none under 100 ms; `[data-late]` exists from V6-9).
+- Out of scope: new views, the panels' content (G2), the shell (G1).
+
+### G1 — The shell
+
+- A small ChartLab wordmark and icon (original, Lucide-style; no TradingView look) and a favicon.
+- A view switch (Chart, Research, Planner; room for Markets in G5) at the start of the top bar, as a segmented control
+  with `role="tablist"` or buttons with `aria-pressed`, keyboard shortcuts kept.
+- On Research and Planner the chart-only controls leave the bar (intervals, chart type, Indicators, Structure,
+  Alert, Replay, undo and redo of the chart).
+- The right rail in labelled groups with separators (e.g. Market: watchlist, data window, object tree; Analysis:
+  statistics, forecast, volatility, regime, risk, trade plan; Strategy; Data: quality, gaps; Learn), tooltips with
+  their shortcut.
+- The learn drawer narrows the chart instead of covering its price scale (F8).
+- Out of scope: Markets itself (G5), multi-chart (G9).
+
+### G2 to G9
+
+Scope as in the table and the ideas above; each round's session writes its detailed scope here first, with the
+user's answers.

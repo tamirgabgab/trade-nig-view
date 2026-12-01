@@ -33,6 +33,7 @@
 | PA | Market data from Alpaca (data only): years of minute bars, bars to the second from trades, quotes and spreads, live prices; rounds A0–A4 ([ALPACA_PLAN.md](ALPACA_PLAN.md)); recommended before P4 | XL | ✅ A0–A4 (2026-11-28 – 2026-11-30; ADR 0040, 0042, 0052, 0055, 0060, 0045, 0061): Phase A complete |
 | P4 | Strategies and backtesting by trader profile (Day, Swing, Position, Long-term), rounds B0–B7 ([PHASE4_PLAN.md](PHASE4_PLAN.md)) | XL | B0 ✅, B1 ✅ (2026-11-28, ADR 0036, 0037); C0 ✅ (ADR 0038); C1 ✅ (ADR 0039); C2 ✅ (ADR 0041); C3 ✅ (ADR 0043); B2 ✅ (ADR 0044); B3 ✅ (ADR 0046); B4 ✅ (ADR 0047); B5 ✅ (ADR 0048); B6 ✅ (ADR 0049); B7a ✅ (ADR 0050); B7b ✅ (ADR 0051): Phase 4 complete |
 | R3V | Review 3: a broad review of the whole app that finds problems and fixes them, rounds V0–V8 ([REVIEW3_PLAN.md](REVIEW3_PLAN.md)); before P5 | XL | done (2026-12-01): V0 and V1a reviewed (2026-11-29, [REVIEW3.md](REVIEW3.md)); V1a's 15 findings closed (ADRs 0053, 0054) and approved (2026-11-30); V4's 17 findings and V0-1 closed (ADR 0056) and approved (2026-11-30); V1b reviewed, fixed (ADR 0057) and approved (2026-11-30); V2 reviewed, fixed (ADR 0058) and approved (2026-11-30); V3 reviewed, fixed (ADR 0059) and approved (2026-11-30); V5a, V5b and V5c reviewed, fixed (ADR 0062) and approved (2026-11-30); V6 reviewed, fixed (ADR 0063) and approved (2026-11-30); V7 and V8 reviewed and fixed in one session (ADR 0065, 2026-11-30) and approved (2026-12-01) |
+| PG | Look and feel: a review of the whole UI (2026-12-01) and rounds G0–G9: foundations, the shell, verdict cards, backtest KPIs, Research at full width, a market overview, the planner's results, the indicators dialog, alerts, several charts ([DESIGN_PLAN.md](DESIGN_PLAN.md)) | XL | planned (2026-12-01); G0 and G1 first, in one session |
 
 ---
 
@@ -664,6 +665,23 @@ model and effort of each round, and what each round checks are in [REVIEW3_PLAN.
   refreshed against the code, the ADR index with what amended each ADR, `update` tries a failed install again, the
   collector's log in UTF-8 with its errors, `lint.ps1` fails on what it cannot fix, `CLAUDE.md`'s end of a round in
   one ordered list; V7 and V8 approved by the user 2026-12-01)
+
+### Phase G — Look and feel (planned)
+Asked for by the user on 2026-12-01, after Review 3: a broad UX/UI review of the whole app, to upgrade how it looks and
+add interesting elements. The review, the open questions, the constraints (`.ux-profile.md`, no numeric change) and
+the models per round are in [DESIGN_PLAN.md](DESIGN_PLAN.md). G0 first; G0 and G1 in one session (the user's request).
+- [ ] G0 — foundations: a headline type tier, the native controls styled from tokens, number fields with separators
+  and units, a sector colour palette, empty-state and skeleton components
+- [ ] G1 — the shell: identity, a view switch, the chart's tools only on the chart, the right rail in labelled groups,
+  the learn drawer narrows the chart
+- [ ] G2 — verdict cards for Regime, Forecast, Risk, Volatility and Trade plan
+- [ ] G3 — backtest results: a KPI strip, equity and drawdown redrawn, a calendar heatmap of returns
+- [ ] G4 — Research at full width: colour per sector, quadrant tints, an animated rotation trail, a sector treemap
+- [ ] G5 — Market overview, a fourth view (after G4)
+- [ ] G6 — Planner: result cards, an error beside its field with a one-click fix
+- [ ] G7 — indicators dialog: categories, favourites, recently used, descriptions, a preview
+- [ ] G8 — alerts: price and indicator conditions, a toast and a browser notification
+- [ ] G9 — several charts at once, with a synchronised crosshair and range
 
 ### Phase 5 — Paper trading agent
 - Rule-based agent first (strategies from P4) running on replay windows and delayed data; later ML/LLM-assisted
