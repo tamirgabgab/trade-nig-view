@@ -6,7 +6,7 @@ import { DEFAULT_COSTS, parseBacktest } from '../api/backtest.ts';
 import type { Strategy } from '../api/strategies.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
-import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
+import { jsonResponse, renderWithQuery, stubApi, SYMBOLS } from '../test/render.tsx';
 import { StrategyBacktest } from './StrategyBacktest.tsx';
 
 const STATS = {
@@ -107,6 +107,7 @@ describe('StrategyBacktest', () => {
       run: null,
       resultsOpen: false,
       settings: { ...DEFAULT_COSTS, capital: 100_000, cost_pct: 0.05 },
+      costTyped: false,
     });
     useChartStore.setState({ symbol: 'AAPL', interval: '1D' });
     stubApi({
@@ -135,6 +136,33 @@ describe('StrategyBacktest', () => {
     await user.click(screen.getByRole('button', { name: 'Run backtest' }));
     expect(await screen.findByRole('table', { name: 'Backtest results' })).toBeInTheDocument();
     expect(calls).toBe(2);
+  });
+
+  it('one commission field: the default of the chart symbol until a number is typed', async () => {
+    const user = userEvent.setup();
+    const btc = { ...SYMBOLS[1], symbol: 'BTC-USD', display: 'BTC', type: 'crypto' };
+    stubApi({
+      '/api/strategy-profiles': { body: PROFILES },
+      '/api/symbols': { body: [...SYMBOLS, btc] },
+    });
+    useChartStore.setState({ symbol: 'BTC-USD', interval: '1D' });
+    renderWithQuery(<StrategyBacktest strategy={STRATEGY} />);
+    const field = screen.getByLabelText('Commission % a fill');
+    await waitFor(() => {
+      expect(field).toHaveValue(0.25); // crypto pays more a fill
+    });
+    useChartStore.setState({ symbol: 'AAPL' });
+    await waitFor(() => {
+      expect(field).toHaveValue(0.05); // a stock after it goes back to its own
+    });
+    await user.clear(field);
+    await user.type(field, '0.1{Enter}');
+    useChartStore.setState({ symbol: 'BTC-USD' });
+    await waitFor(() => {
+      expect(useChartStore.getState().symbol).toBe('BTC-USD');
+    });
+    expect(useStrategyStore.getState().settings.cost_pct).toBe(0.1); // a typed number stays
+    expect(field).toHaveValue(0.1);
   });
 
   it('parses the response', () => {

@@ -1,7 +1,16 @@
 import { useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
 
-import { backtestKey, retryFailed, useBacktest, type CostSettings } from '../api/backtest.ts';
+import {
+  backtestKey,
+  CRYPTO_COST_PCT,
+  DEFAULT_COSTS,
+  retryFailed,
+  useBacktest,
+  type CostSettings,
+} from '../api/backtest.ts';
 import { isIntraday, type Interval } from '../api/bars.ts';
+import { useSymbols } from '../api/market.ts';
 import { useTradingDays } from '../api/tradingDays.ts';
 import type { Strategy } from '../api/strategies.ts';
 import { useChartStore } from '../store/chartStore.ts';
@@ -53,6 +62,16 @@ export function StrategyBacktest({ strategy }: { strategy: Strategy }) {
   const { showRun, setResultsOpen, setShowTrades } = useStrategyStore.getState();
   const result = useBacktest(query);
   const client = useQueryClient();
+  // One commission field: until a number is typed, it is the default of the chart's symbol
+  // (crypto pays more a fill than a stock), so a stock after a crypto symbol goes back to its own.
+  const crypto = useSymbols().data?.find((s) => s.symbol === symbol)?.type === 'crypto';
+  useEffect(() => {
+    const s = useStrategyStore.getState();
+    const cost = crypto ? CRYPTO_COST_PCT : DEFAULT_COSTS.cost_pct;
+    if (!s.costTyped && s.settings.cost_pct !== cost) {
+      s.setSettings({ ...s.settings, cost_pct: cost });
+    }
+  }, [crypto]);
   // A result shown belongs to the strategy and the symbol on screen.
   const shown = query !== null && query.strategy === strategy && query.symbol === symbol;
   const data = shown ? result.data : undefined;
@@ -82,6 +101,7 @@ export function StrategyBacktest({ strategy }: { strategy: Strategy }) {
             step={c.step}
             onCommit={(v) => {
               setSettings({ ...settings, [c.key]: v });
+              if (c.key === 'cost_pct') useStrategyStore.setState({ costTyped: true });
             }}
           />
         ))}
