@@ -323,24 +323,25 @@ def _ci_terms(frame: BarFrame, estimator: str, h: int) -> FloatArray:
             return terms(tail, estimator)[1:]
 
 
-def _current_ci(frame: BarFrame, estimator: str, h: int, v: float) -> tuple[float, float]:
-    x = _ci_terms(frame, estimator, h)
+def current_ci(x: FloatArray, h: int, v: float) -> tuple[float, float]:
+    """The approximate 95 % interval of the volatility whose variance ``v`` is the mean of the
+    ``h`` per-bar terms ``x``."""
     if v <= 0 or not np.isfinite(x).all():
         return (math.nan, math.nan)
     half = Z95 * float(np.std(x, ddof=1)) / math.sqrt(h) / v
     return (math.sqrt(v * math.exp(-half)), math.sqrt(v * math.exp(half)))
 
 
-def _squeeze(
+def squeeze(
     frame: BarFrame,
-    estimator: str,
+    v: FloatArray,
     label: Label,
     h: int,
     year: int,
     threshold: float,
     factor: float,
 ) -> Squeeze | None:
-    v = hv.rolling_variance(frame, estimator, h)
+    """The squeeze of the h-bar variance ``v`` (one value per bar of ``frame``)."""
     rank = percent_rank(v, year)
     later = np.concatenate((v[h:], np.full(h, np.nan)))  # v over bars s+1..s+h
     c = frame.close
@@ -383,7 +384,7 @@ def _share(top: float, other: float) -> float:
     return top / total if total > 0 else math.nan
 
 
-def _shares(frame: BarFrame, h: int) -> tuple[Shares, Shares]:
+def shares(frame: BarFrame, h: int) -> tuple[Shares, Shares]:
     o, c, r = hv.gaps(frame)[1:], hv.bodies(frame)[1:], hv.returns(frame)[1:]
 
     def overnight(oo: FloatArray, cc: FloatArray) -> float:
@@ -398,16 +399,18 @@ def _shares(frame: BarFrame, h: int) -> tuple[Shares, Shares]:
     )
 
 
-def _scores(
-    frame: BarFrame,
+def scores(
+    realised: FloatArray,
     estimator_forecasts: dict[str, FloatArray],
     h: int,
     realised_1h: FloatArray | None,
+    reference: str = "realized",
 ) -> tuple[EstimatorScore, ...]:
-    """QLIKE of every forecast over the last EVALUATE origins with an outcome (and a 1h realised
-    variance, if given), against the mean squared return of the next h bars."""
-    realised = forward_mean(hv.returns(frame) ** 2, h)
-    n = len(frame)
+    """QLIKE of every forecast over the last EVALUATE origins with an outcome (and a realised
+    variance per bar, if given: the 1h one, or the 5m one of ``app.analysis.realized``), against
+    ``realised``, the outcome of the next h bars. ``reference`` names the forecast made of that
+    realised variance: the others' bias is measured against it."""
+    n = len(realised)
     window = np.zeros(n, dtype=bool)
     window[max(0, n - h - EVALUATE) : max(0, n - h)] = True
     ok = window & np.isfinite(realised) & (realised > 0)
@@ -426,12 +429,12 @@ def _scores(
         if realised_1h is None:
             return ()
         # Too few days with 1h bars: score the daily estimators without the realised variance.
-        rest = {k: f for k, f in estimator_forecasts.items() if k != "realized"}
-        return _scores(frame, rest, h, None)
+        rest = {k: f for k, f in estimator_forecasts.items() if k != reference}
+        return scores(realised, rest, h, None)
     out: list[EstimatorScore] = []
     for name, f in estimator_forecasts.items():
         bias = None
-        if rv_past is not None and name != "realized":
+        if rv_past is not None and name != reference:
             bias = float(np.median(np.sqrt(f[ok] / rv_past[ok])))
         out.append(EstimatorScore(name, int(ok.sum()), qlike(realised[ok], f[ok]), bias))
     return tuple(sorted(out, key=lambda s: s.qlike))
@@ -493,7 +496,7 @@ def cone(
                 label=label,
                 bars=h,
                 current=now,
-                ci=_current_ci(frame, estimator, h, float(v[-1])),
+                ci=current_ci(_ci_terms(frame, estimator, h), h, float(v[-1])),
                 percentiles=tuple(float(p) for p in np.percentile(values, PERCENTILES)),
                 rank=float(100 * np.mean(values <= now)),
                 forecast=forecast,
@@ -503,19 +506,21 @@ def cone(
         return None
     main = next((hz for hz in horizons if hz.label == squeeze_horizon), horizons[0])
     year = max(round(per_year), hv.MIN_WINDOW)
-    squeeze = _squeeze(frame, estimator, main.label, main.bars, year, threshold, factor)
-    overnight, downside = _shares(frame, main.bars)
+    main_variance = hv.rolling_variance(frame, estimator, main.bars)
+    overnight, downside = shares(frame, main.bars)
     forecasts = {e: hv.rolling_variance(frame, e, main.bars) for e in hv.ESTIMATORS}
     forecasts["har"] = har_walk[main.bars]
-    if realised_1h is not None:  # dropped in _scores when too few days have 1h bars
+    if realised_1h is not None:  # dropped in scores when too few days have 1h bars
         forecasts["realized"] = trailing_mean(realised_1h, main.bars)
     return Cone(
         estimator=estimator,
         bars_per_year=per_year,
         horizons=tuple(horizons),
-        squeeze=squeeze,
+        squeeze=squeeze(frame, main_variance, main.label, main.bars, year, threshold, factor),
         overnight=overnight,
         downside=downside,
-        scores=_scores(frame, forecasts, main.bars, realised_1h),
+        scores=scores(
+            forward_mean(hv.returns(frame) ** 2, main.bars), forecasts, main.bars, realised_1h
+        ),
         main=main,
     )
