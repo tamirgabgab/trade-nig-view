@@ -71,3 +71,4 @@ earlier one is listed in the earlier one's status ("amended by"); none has been 
 | [0063](0063-review3-v6-accessibility.md) | Review 3, V6: text colour tokens, worded buttons named by their word, an axe scan in E2E | Accepted |
 | [0064](0064-sector-universe.md) | The sector universe: sectors and a line on each symbol, Tel Aviv in shekels, a Sectors watchlist (E0) | Accepted |
 | [0065](0065-review3-v7-v8-tests-ci-scripts.md) | Review 3, V7 and V8: tests in any order, a round closes on its CI run, an install tried again until it succeeds | Accepted |
+| [0066](0066-backfill-queue.md) | The backfill queue: every symbol's history in the background, quotes read from the cache (E1) | Accepted |

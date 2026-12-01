@@ -590,7 +590,8 @@ more of Alpaca's market data: crypto, realized volatility, auctions, halts, news
 data only (ADR 0040).
 - [x] E0 — the sector universe: `sector`, `industry` and a one-line description on each symbol (97 in all, the TA-35
   shares in shekels), a "Sectors" watchlist, a check script (ADR 0064)
-- [ ] E1 — data at scale: a resumable backfill queue (daily for all, 1h and 5m from 2016, 1m for marked symbols)
+- [x] E1 — data at scale: a resumable backfill queue (daily for all, 1h and 5m from 2016, 1m for marked symbols),
+  quotes read from the cache, a corporate-actions table of every symbol, `scripts/backfill` (ADR 0066)
 - [ ] E2 — sector research I: returns by sector and period, relative strength against SPY
 - [ ] E3 — sector research II: correlation, rotation and breadth
 - [ ] E4 — backtests by sector: watchlist runs and the leaderboard split by sector

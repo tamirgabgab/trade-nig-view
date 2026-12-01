@@ -1,6 +1,6 @@
 # Phase E — Equities by sector, and more of Alpaca's market data (plan)
 
-- Status: **in progress**: E0 done and approved by the user on 2026-11-30 (ADR 0064); next is E1. Asked for by the user on 2026-11-30, after Phase A.
+- Status: **in progress**: E0 done and approved by the user on 2026-11-30 (ADR 0064); E1 done on 2026-12-01 (ADR 0066); next is E2. Asked for by the user on 2026-11-30, after Phase A.
 - Rounds: E0 to E4 (sectors), then E5 to E11 (more of Alpaca's market data); sizes and models in the table under
   [Rounds](#rounds). One round per session. E1 to E4 run in order; E5 to E11 in any order the user picks, except
   E6, which needs E1's backfill.
@@ -100,7 +100,7 @@ context again. Prices and the effort notes are as in [REVIEW3_PLAN.md](REVIEW3_P
 - Risks: the agorot unit; TASE's holidays and hours for intraday bars (daily only here); the live snapshot covers
   every watchlist symbol every 5 s (one batched call), the IEX stream stays at 30 symbols.
 
-### E1 — Data at scale (M)
+### E1 — Data at scale (M) — done 2026-12-01 (ADR 0066)
 - A background backfill queue: one symbol at a time, rate-limited, resumable after a restart, the newest data first.
   Daily for all; 1h and 5m from 2016 for the US symbols (about 20 MB each at 5m, about 1 GB in all); 1m from 2016
   for the symbols the user marks (about 100 MB each), with the disk estimate shown before it starts.

@@ -1,7 +1,7 @@
 # ChartLab Architecture
 
-> Status: reflects the code on 2026-11-30 (Phases 1–4, H, J, K and A done; Review 3 in progress; Phase E's sector
-> universe in). Design changes require an ADR in [`docs/adr/`](adr/) (index: [`adr/README.md`](adr/README.md)). The
+> Status: reflects the code on 2026-12-01 (Phases 1–4, H, J, K and A done; Review 3 in progress; Phase E's sector
+> universe and backfill queue in). Design changes require an ADR in [`docs/adr/`](adr/) (index: [`adr/README.md`](adr/README.md)). The
 > full, authoritative endpoint list is the generated OpenAPI schema (§4), not this document.
 
 ## 1. Goals that drive the design
@@ -116,7 +116,8 @@ reads its index from `MacroService` (ADR 0032).
 | `data/live.py` | `LiveFeed` (ADR 0060): one IEX websocket (30 symbols trade by trade, the rest from a 5 s snapshot), each symbol's last price-setting trade and the bars of the newest minutes, which `BarService` lays over the provisional tail. Nothing is stored |
 | `data/corporate_actions.py` | Alpaca's corporate actions compared with Yahoo's dividends and splits, once a day per symbol; a disagreement is shown, never corrected (ADR 0061) |
 | `data/scoreboard.py` | Alpaca's bars against Yahoo's on the bars both have (ADR 0042, 0045) |
-| `data/collect.py` | `python -m app.data.collect`: refreshes 1m, 5m and 1h of every watchlist symbol (the scheduled collector); `--backfill` extends Alpaca series back toward 2016 (ADR 0017, 0042) |
+| `data/collect.py` | `python -m app.data.collect`: refreshes the daily bars of every watchlist symbol and the 1m, 5m and 1h series Alpaca does not keep (the scheduled collector); `--backfill` extends Alpaca series back toward 2016 (ADR 0017, 0042, 0066) |
+| `data/backfill.py` | The backfill queue: one job at a time (asked daily bars, every symbol's daily bars, corporate-actions checks, then intraday bars back to 2016), resumable by the cache's coverage, behind a lock file; `python -m app.data.backfill` runs it without the app (ADR 0066) |
 | `data/synthetic.py`, `data/synthetic_returns.py`, `data/synthetic_shuffle.py`, `storage/synthetic.py` | Synthetic symbols (ADR 0031 to 0034): definitions in `app.db` (a lab scenario, a dwelling price index, a parametric symbol, a shuffled copy of a market symbol), attached to the `Universe` (`with_extra`) so every `resolve` sees them; hourly bars that aggregate to each kind's daily bars |
 | `data/cache/` | `BarCache` (SQLite `bars.db`) and its coverage bookkeeping (ADR 0005); `SpreadCache` in the same file |
 | `indicators/` | One file per indicator (pure function) + `registry.py` (spec dataclasses, param validation) + `catalog.py` (the 39 registered specs) + `ma.py` (`MA_TYPES` dispatcher) + `core.py` (sources, filters and rolling primitives) |
@@ -281,10 +282,11 @@ committed file is stale (ADR 0008). This section gives the rules and the map of 
 | `health` | `/health` | Liveness, version, offline flag, configured providers |
 | `symbols` | `/symbols` | Search the curated universe and the synthetic symbols |
 | `bars` | `/bars` | Validated OHLCV bars: intervals `1s` … `1M`, `adjusted`, `transform`, `until`, `before`/`limit` paging, `extended` hours (ADR 0017, 0042, 0045, 0052) |
-| `quotes` | `/quotes` | Last price, daily change, sparkline and ranges for the watchlist |
+| `quotes` | `/quotes` | Last price, daily change, sparkline and ranges for the watchlist, read from the cache; `pending` while the queue downloads (ADR 0066) |
+| `backfill` | `/backfill` | The backfill queue's table (each symbol's depth, state and last error), `start`, `pause`, and the 1m mark of a symbol (ADR 0066) |
 | `live` | `/live` | Live prices as server-sent events; 204 without Alpaca or offline (ADR 0060) |
 | `spread` | `/spread` | The spread pane per bar to the second, and the spread by time of day (`/spread/profile`) (ADR 0055) |
-| `quality` | `/data-quality` | Cached series of a symbol, the Alpaca-vs-Yahoo scoreboard, corporate actions (ADR 0045, 0061) |
+| `quality` | `/data-quality` | Cached series of a symbol, the Alpaca-vs-Yahoo scoreboard, corporate actions, and the stored check of every US symbol (`/actions/all`) (ADR 0045, 0061, 0066) |
 | `indicators` | `/indicators` | Registry metadata, `compute` (§3.2), `response` (filter view) |
 | `learn` | `/learn` | Learn-page index and pages (Markdown from `docs/indicators/`), the lab (`/learn/lab`), and the forecast, volatility, risk and regime widgets (ADR 0009) |
 | `analysis` | `/analysis/gaps` | Price gaps and their fill status |
@@ -531,7 +533,12 @@ The backtest engine is verified the same way: a scalar golden model (`tests/gold
   history is downloaded again and replaces the cache; intraday bars older than the download are kept, rescaled to the
   new adjustment. `1s` bars start with the newest half hour of trades and then fetch only the trades since the last
   cached second. `python -m app.data.collect` (`scripts/collect-intraday.ps1`, scheduled by `install-collector.ps1`)
-  refreshes 1m, 5m and 1h of every watchlist symbol once a day so minute history has no gaps.
+  refreshes once a day what cannot be recovered later: Yahoo's 1m, 5m and 1h windows of the watchlist symbols
+  Alpaca does not serve, so their minute history has no gaps (and every symbol's daily bars).
+- **The backfill queue** (ADR 0066, `app/data/backfill.py`): `/api/quotes` and the sector views read the cache only
+  (`BarService.cached`) and ask the queue for what is missing or stale; the queue downloads every symbol's daily
+  bars at every start, and after Start the US symbols' 1h and 5m bars back to 2016 (1m for the symbols marked),
+  the shallowest series first. Its Alpaca calls wait while a chart loads. `OFFLINE=1` runs no queue.
 - **Alpaca series** (ADR 0042, with `alpaca` in `DATA_PROVIDERS` and both keys set): US stocks and ETFs take 1m, 5m and
   1h from Alpaca's SIP (1h built from 30Min, regular hours only, bars that ended 16 minutes ago at the latest). An
   intraday series is refreshed only by the provider that filled it; Alpaca replaces a Yahoo-collected series on its

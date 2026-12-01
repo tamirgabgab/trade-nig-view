@@ -64,6 +64,10 @@ user's machine.
 - 97 symbols: the 11 sector ETFs with five leading stocks each, the TA-35 index and twelve of its shares (in
   shekels), futures and currencies; each with a one-line description (what it is, its industry and sector) in the
   legend, the search and the watchlist, and a "Sectors" watchlist.
+- A background backfill queue: daily bars of every symbol by themselves, 1h and 5m bars back to 2016 for the US
+  symbols on Start (1m for the symbols you mark, with the disk it takes shown first), resumable after a restart;
+  the Data quality tab shows each symbol's depth, state and last error, and the corporate-actions check of every
+  US symbol in one table. The watchlist never waits for a download.
 - Yahoo (default), Tiingo fallback, Alpaca SIP bars back to 2016, bars to the second from SIP trades, the
   bid-ask spread from SIP quotes and live prices from the IEX stream (market data only), a SQLite cache, a Data
   quality tab with the spread by time of day and Alpaca's dividends and splits checked against Yahoo's (a legend
@@ -94,8 +98,8 @@ Copy-Item .env.example .env        # optional API keys
 
 The **ChartLab** icon pulls the latest version (`git pull --ff-only`, libraries reinstalled only when they changed, or when the last install failed),
 starts both servers and opens the browser; offline, it starts the version on disk. Other scripts:
-`update.ps1`, `gen-api.ps1` (after a backend model change), `make-fixtures.ps1`, `collect-intraday.ps1` and
-`install-collector.ps1` (see [CLAUDE.md](CLAUDE.md) §3 for the full list).
+`update.ps1`, `gen-api.ps1` (after a backend model change), `make-fixtures.ps1`, `collect-intraday.ps1`,
+`install-collector.ps1` and `backfill.ps1` (see [CLAUDE.md](CLAUDE.md) §3 for the full list).
 
 > **Smart App Control on:** use the signed Python from python.org (`winget install -e --id Python.Python.3.13`),
 > set `UV_PYTHON_PREFERENCE=only-system` for your user, delete `backend\.venv` and run `.\scripts\setup.ps1` again.
