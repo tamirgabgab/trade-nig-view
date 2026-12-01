@@ -11,6 +11,10 @@ Conventions (see docs/ARCHITECTURE.md section 6):
 * ``session`` (optional) is the trading session of each intraday bar as a day number
   (``app.data.sessions.session_days``); ``BarService`` sets it for intraday frames, it is ``None``
   for daily+ and synthetic frames. Session-anchored indicators (VWAP) need it.
+* ``flow`` (optional) is the order flow of each bar, one row a bar: its buy, sell and unclassified
+  volume (``app.data.order_flow``, E10), ``NaN`` where the bar's trades are not all downloaded.
+  ``BarService`` sets it on the intraday bars of a symbol whose order flow is stored; it is
+  ``None`` elsewhere.
 """
 
 from __future__ import annotations
@@ -146,11 +150,13 @@ class BarFrame:
     adj_close: FloatArray
     volume: FloatArray
     session: IntArray | None = None
+    flow: FloatArray | None = None
 
     def __post_init__(self) -> None:
         lengths = {len(getattr(self, name)) for name in _COLUMNS}
-        if self.session is not None:
-            lengths.add(len(self.session))
+        for extra in (self.session, self.flow):
+            if extra is not None:
+                lengths.add(len(extra))
         if len(lengths) > 1:
             raise ValueError(f"BarFrame columns have different lengths: {sorted(lengths)}")
 
@@ -194,7 +200,8 @@ class BarFrame:
         return replace(self, session=session)
 
     def take(self, index: npt.NDArray[np.intp] | npt.NDArray[np.bool_] | slice) -> BarFrame:
-        """Select bars by integer index array, boolean mask or slice (sessions included)."""
+        """Select bars by integer index array, boolean mask or slice (sessions and the order
+        flow included)."""
         return BarFrame(
             self.time[index],
             self.open[index],
@@ -204,15 +211,17 @@ class BarFrame:
             self.adj_close[index],
             self.volume[index],
             None if self.session is None else self.session[index],
+            None if self.flow is None else self.flow[index],
         )
 
     @staticmethod
     def concat(frames: Sequence[BarFrame]) -> BarFrame:
-        """Concatenate frames (no sorting or de-duplication; see ``validate_bars``). Sessions are
-        kept only if every frame has them."""
+        """Concatenate frames (no sorting or de-duplication; see ``validate_bars``). Sessions,
+        and the order flow, are kept only if every frame has them."""
         if not frames:
             return BarFrame.empty()
         sessions = [f.session for f in frames]
+        flows = [f.flow for f in frames]
         return BarFrame(
             np.concatenate([f.time for f in frames]),
             np.concatenate([f.open for f in frames]),
@@ -224,6 +233,9 @@ class BarFrame:
             None
             if any(s is None for s in sessions)
             else np.concatenate([s for s in sessions if s is not None]),
+            None
+            if any(f is None for f in flows)
+            else np.concatenate([f for f in flows if f is not None]),
         )
 
     def equals(self, other: BarFrame, *, rtol: float = 0.0) -> bool:

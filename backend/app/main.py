@@ -64,8 +64,10 @@ from app.config import Settings, get_settings
 from app.data.backfill import BackfillQueue, FileLock
 from app.data.bar_service import BarService
 from app.data.cache.bar_cache import BarCache
+from app.data.cache.flow_cache import FlowCache
 from app.data.cache.spread_cache import SpreadCache
 from app.data.corporate_actions import CorporateActions
+from app.data.flow_service import FlowService
 from app.data.live import LiveFeed
 from app.data.providers.alpaca import AlpacaProvider
 from app.data.providers.base import DataProvider, ProviderError
@@ -145,14 +147,17 @@ def build_backfill(
     actions: CorporateActions | None,
 ) -> BackfillQueue:
     """The backfill queue (E1), working unless OFFLINE=1 (fixtures need no queue: every reader
-    loads them itself). Its Alpaca calls are background calls behind the chart's."""
+    loads them itself). Its Alpaca calls are background calls behind the chart's. The order flow
+    of the marked symbols (E10) is one service: the queue downloads it, the bars read it."""
     alpaca = next((p for p in providers if isinstance(p, AlpacaProvider)), None)
+    service.flow = flow = FlowService(providers, FlowCache(settings.chartlab_data_dir / "bars.db"))
     queue = BackfillQueue(
         service,
         universe,
         DocumentStore(settings.chartlab_data_dir / "app.db", "backfill", ChartLabError),
         FileLock(settings.chartlab_data_dir / "backfill.lock"),
         actions=actions,
+        flow=flow,
         background=nullcontext if alpaca is None else alpaca.background,
     )
     if not settings.offline:

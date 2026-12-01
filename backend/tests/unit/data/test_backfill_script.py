@@ -96,3 +96,15 @@ def test_bad_arguments_and_offline(
     assert "^GSPC" in capsys.readouterr().out
     monkeypatch.setattr("app.config.get_settings", lambda: settings(tmp_path, offline=True))
     assert backfill.main([]) == 1
+
+
+def test_the_marks_of_both_kinds_are_read_from_the_arguments(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    marks = backfill.script_marks(["--minute", "aapl", "spy", "--flow", "msft"])
+    assert marks == {"--minute": ["AAPL", "SPY"], "--flow": ["MSFT"]}
+    assert backfill.script_marks([]) == {"--minute": [], "--flow": []}
+    assert backfill.script_marks(["aapl"]) is None
+    # E10: these fakes serve bars, not trades and quotes, so the order flow is refused by name.
+    assert run(tmp_path, monkeypatch, "--flow", "aapl") == 2
+    assert "trades and quotes of AAPL" in capsys.readouterr().out

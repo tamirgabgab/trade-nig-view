@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field
 from app.api.deps import get_backfill, get_bar_service
 from app.data.backfill import BackfillQueue, Depth, NotBackfillableError, RowState
 from app.data.bar_service import BarService
+from app.data.flow_service import SESSIONS
 
 router = APIRouter(tags=["backfill"])
 
@@ -37,6 +38,12 @@ class BackfillRow(BaseModel):
     )
     marked: bool = Field(description="Its 1m bars are backfilled to 2016")
     minute_bytes: int | None = Field(description="Disk the rest of its 1m series would take")
+    flow_marked: bool = Field(description="Its order flow is downloaded (E10)")
+    flow_done: int | None = Field(
+        description="Recent sessions of its order flow stored whole, of `flow_sessions`; null: "
+        "no provider has its trades and quotes"
+    )
+    flow_bytes: int | None = Field(description="Disk the rest of its order flow would take")
     state: RowState
     error: str | None = Field(description="The last failure of one of its downloads")
     error_series: str | None
@@ -44,7 +51,10 @@ class BackfillRow(BaseModel):
 
 class CurrentJob(BaseModel):
     symbol: str
-    series: str = Field(description="'1D', '1h', '5m', '1m', or 'actions' for a check")
+    series: str = Field(
+        description="'1D', '1h', '5m', '1m', 'actions' for a check, or 'flow' for a chunk of "
+        "order flow"
+    )
 
 
 class BackfillStatus(BaseModel):
@@ -56,6 +66,9 @@ class BackfillStatus(BaseModel):
     done_days: int = Field(description="Days of intraday history reached, over every series")
     total_days: int
     free_bytes: int = Field(description="Free disk where the cache is")
+    flow_sessions: int = Field(
+        description="The recent sessions a marked symbol's order flow covers"
+    )
     rows: list[BackfillRow]
 
 
@@ -80,6 +93,7 @@ def _status(queue: BackfillQueue) -> BackfillStatus:
         done_days=status.done_days,
         total_days=status.total_days,
         free_bytes=status.free_bytes,
+        flow_sessions=SESSIONS,
         rows=[
             BackfillRow(
                 symbol=r.info.symbol,
@@ -88,6 +102,9 @@ def _status(queue: BackfillQueue) -> BackfillStatus:
                 intraday={base.value: _depth(d) for base, d in r.intraday.items()},
                 marked=r.marked,
                 minute_bytes=r.minute_bytes,
+                flow_marked=r.flow_marked,
+                flow_done=r.flow_done,
+                flow_bytes=r.flow_bytes,
                 state=r.state,
                 error=r.error,
                 error_series=r.error_series,
@@ -132,4 +149,21 @@ def mark_minute(
 ) -> BackfillStatus:
     """Mark or unmark one symbol for 1m bars back to 2016 (one a call: two changes both hold)."""
     queue.mark(service.resolve(body.symbol).symbol, body.marked)
+    return _status(queue)
+
+
+class FlowRequest(BaseModel):
+    symbol: str = Field(min_length=1, max_length=20)
+    marked: bool = Field(description="Whether its order flow is downloaded")
+
+
+@router.post("/backfill/flow", response_model=BackfillStatus)
+def mark_flow(
+    queue: Queue,
+    service: Annotated[BarService, Depends(get_bar_service)],
+    body: FlowRequest,
+) -> BackfillStatus:
+    """Mark or unmark one symbol for its order flow: the trades and quotes of its recent
+    sessions, classified and stored as sums a minute (E10). What is stored stays."""
+    queue.mark_flow(service.resolve(body.symbol).symbol, body.marked)
     return _status(queue)

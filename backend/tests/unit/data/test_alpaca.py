@@ -12,6 +12,7 @@ import httpx2
 import numpy as np
 import pytest
 
+from app.data.order_flow import Carry
 from app.data.providers.alpaca import (
     HISTORY_START,
     AlpacaProvider,
@@ -546,6 +547,48 @@ def test_a_sample_pays_the_price_setting_trades_against_the_quote_in_force() -> 
     assert len(seen) == 3
     unquoted = provider(quote_server([])[0]).spread_sample(AAPL, at, 10)
     assert unquoted.rows == 0
+
+
+def test_the_order_flow_of_a_chunk_from_the_quote_in_force_split_adjusted() -> None:
+    """E10: three background calls (the quote in force, the quotes, the trades) and the day's
+    split factor; the tick test starts from the state given and its state after comes back."""
+    quotes, seen = quote_server(SPREAD_QUOTES)  # 99.99 / 100.01 until 15:00:30, then 99.98 / 100.02
+    trades = [
+        trade("2026-11-24T15:00:01", 100.01, 300),  # at the ask: a buy
+        trade("2026-11-24T15:00:02", 99.99, 200),  # at the bid: a sell
+        trade("2026-11-24T15:00:03", 100.00, 50),  # the midpoint, an uptick from 99.99: a buy
+        trade("2026-11-24T15:00:04", 100.02, 40, ("@", "I")),  # an odd lot: unclassified
+        trade("2026-11-24T15:01:00", 100.00, 10),  # the next minute: the midpoint, a zero tick
+        trade("2026-11-24T15:05:00", 100.02, 999),  # after the chunk
+    ]
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        if request.url.path.endswith("/quotes"):
+            return quotes(request)
+        seen.append(request)
+        params = request.url.params
+        if request.url.path.endswith("/bars"):  # the day's factor: a 4:1 split since
+            day = [
+                bar("2026-11-24T05:00:00", volume=1_000 if params["adjustment"] == "raw" else 4_000)
+            ]
+            return httpx2.Response(200, json={"bars": day, "next_page_token": None})
+        lo, hi = params["start"].rstrip("Z"), params["end"].rstrip("Z")
+        mine = [t for t in trades if lo <= str(t["t"]).rstrip("Z") <= hi]
+        return httpx2.Response(200, json={"trades": mine, "next_page_token": None})
+
+    start = utc("2026-11-24T15:00:00")
+    sums, carry = provider(handler).fetch_flow(AAPL, start, start + 299, Carry())
+    assert sums.minute.tolist() == [start, start + 60]
+    assert sums.buy.tolist() == [4 * 350, 4 * 10]  # shares of today, as the bars' volume
+    assert sums.sell.tolist() == [4 * 200, 0]
+    assert sums.other.tolist() == [4 * 40, 0]
+    assert carry == Carry(100.00, 1)  # at the day's own prices: the next chunk compares with it
+    kinds = [r.url.path.rsplit("/", 1)[-1] for r in seen]
+    assert sorted(kinds) == ["bars", "bars", "quotes", "quotes", "trades"]
+    assert {r.url.host for r in seen} == {"data.alpaca.markets"}
+    # The state carried in decides a first trade at the midpoint.
+    first, _ = provider(handler).fetch_flow(AAPL, start + 60, start + 119, Carry(100.05, 1))
+    assert (first.buy.tolist(), first.sell.tolist()) == ([0], [4 * 10])  # a downtick from 100.05
 
 
 def test_background_calls_wait_while_the_chart_loads() -> None:

@@ -286,6 +286,12 @@ class LiveMinutes(Protocol):
     def minutes(self, symbol: str) -> Sequence[Minute]: ...
 
 
+class FlowReader(Protocol):
+    """Gives a symbol's intraday bars their order flow (``app.data.flow_service``, E10)."""
+
+    def attach(self, info: SymbolInfo, interval: Interval, frame: BarFrame) -> BarFrame: ...
+
+
 class SyntheticSource(DataProvider, Protocol):
     """The synthetic symbols' provider: bars, and whether the data behind them is stale."""
 
@@ -342,6 +348,8 @@ class BarService:
         self._locks: dict[str, threading.Lock] = {}
         self._tails: dict[str, tuple[float, BarFrame]] = {}  # provisional tails, per series
         self._locks_guard = threading.Lock()
+        #: Gives intraday bars their order flow (E10, ``app.data.flow_service``); set by the app.
+        self.flow: FlowReader | None = None
 
     @property
     def provider_ids(self) -> tuple[str, ...]:
@@ -1085,6 +1093,8 @@ class BarService:
             holder = int(np.searchsorted(frame.time, first_tail, side="right")) - 1
             provisional_from = int(frame.time[max(0, holder)])
         frame, has_more_before = _window(frame, frame_sessions, start, end, limit, before)
+        if self.flow is not None:  # the order flow of a symbol that has it stored (E10)
+            frame = self.flow.attach(info, interval, frame)
         if alpaca and self._extendable(coverage):
             has_more_before = True  # older chunks load on demand, back to 2016
         return BarsResult(

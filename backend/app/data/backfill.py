@@ -11,11 +11,14 @@ One job at a time, in this order (the newest data first):
    of every US symbol's ``1h`` and ``5m`` series, and of ``1m`` for the symbols marked; then
    older chunks, always of the series that reaches back the least, so every symbol has its last
    year before any has 2016. A series is complete at Alpaca's first day (2016-01-01).
+5. **Order flow** (E10, ADR 0072), while running, after every bar job: for the symbols marked
+   for it, the next five-minute chunk of trades and quotes of their recent sessions
+   (``app.data.flow_service``), one chunk a job.
 
 **Resumable.** The depth of a series is what the bar cache's ``coverage`` says, so a restart
 continues where the last chunk ended. Only intent is stored (``app.db``, table ``backfill``):
-whether it runs, the symbols marked for ``1m``, each symbol's last error and the stored
-corporate-actions summaries.
+whether it runs, the symbols marked for ``1m`` and for the order flow, each symbol's last error
+and the stored corporate-actions summaries.
 
 **Rate-limited.** Alpaca's calls run as background calls on the provider's own token bucket:
 each page waits while a chart loads. Yahoo's go through its bucket (2 a second).
@@ -53,7 +56,9 @@ import numpy as np
 from app.data.bar_service import BarService, CachedBars
 from app.data.cache.bar_cache import Coverage
 from app.data.corporate_actions import CorporateActions
+from app.data.flow_service import BYTES_PER_MINUTE, FlowService
 from app.data.providers.alpaca import HISTORY_START, AlpacaProvider, serves
+from app.data.providers.base import ProviderError
 from app.data.trading_calendar import sessions
 from app.data.universe import Universe
 from app.errors import ChartLabError, DataUnavailableError, RevisionConflictError
@@ -76,7 +81,9 @@ PAUSED_WAIT_S = 30.0
 """Between two looks at a paused provider, or at another process's lock."""
 STATE = "state"
 
-Kind = Literal["daily", "actions", "refresh", "extend"]
+Kind = Literal["daily", "actions", "refresh", "extend", "flow"]
+#: The jobs that download from Alpaca under the lock that keeps two processes apart.
+LOCKED: frozenset[Kind] = frozenset({"refresh", "extend", "flow"})
 RowState = Literal["running", "error", "done", "queued", "idle"]
 
 
@@ -94,7 +101,7 @@ class Job:
     @property
     def series(self) -> str:
         """What the job is about, as the table and the log name it."""
-        return "actions" if self.kind == "actions" else self.base.value
+        return self.kind if self.kind in ("actions", "flow") else self.base.value
 
 
 @dataclass(frozen=True, slots=True)
@@ -114,6 +121,9 @@ class Row:
     intraday: dict[Interval, Depth | None]  # the series a provider can backfill
     marked: bool
     minute_bytes: int | None  # disk the rest of its 1m series would take
+    flow_marked: bool
+    flow_done: int | None  # recent sessions of order flow stored whole; None: not offered
+    flow_bytes: int | None  # disk the rest of its order flow would take
     state: RowState
     error: str | None
     error_series: str | None
@@ -172,6 +182,12 @@ def _utc_today() -> date:
     return datetime.now(UTC).date()
 
 
+def flow_bytes(sessions: int) -> int:
+    """Disk the order flow of ``sessions`` sessions takes: a row a minute (an estimate, as the
+    one of the ``1m`` bars)."""
+    return sessions * MINUTES_PER_SESSION * BYTES_PER_MINUTE
+
+
 def minute_bars(start: date, end: date) -> int:
     """``1m`` bars of the NYSE sessions from ``start`` to ``end`` (inclusive; a half day counts
     as a whole one, so the estimate is a little high)."""
@@ -193,6 +209,7 @@ class BackfillQueue:
         lock: FileLock,
         *,
         actions: CorporateActions | None = None,
+        flow: FlowService | None = None,
         background: Callable[[], AbstractContextManager[None]] = nullcontext,
         always: bool = False,
         clock: Callable[[], float] = time.time,
@@ -206,6 +223,7 @@ class BackfillQueue:
         self._store = store
         self._file_lock = lock
         self._actions = actions
+        self._flow = flow
         self._background = background
         self._always = always  # scripts/backfill: intraday whatever the stored "running" says
         self._clock = clock
@@ -293,16 +311,33 @@ class BackfillQueue:
         with self._wake:
             self._touch()
 
+    def mark_flow(self, symbol: str, on: bool) -> None:
+        """Whether ``symbol``'s order flow is downloaded (its recent sessions' trades and
+        quotes, E10). One symbol a call, as ``mark``."""
+        info = self._by_symbol.get(symbol)
+        if on and (info is None or self._flow is None or not self._flow.offered(info)):
+            raise NotBackfillableError(f"No provider has the trades and quotes of {symbol}")
+
+        def change(document: Document) -> None:
+            marked = [s for s in _strings(document.get("flow")) if s != symbol]
+            document["flow"] = [*marked, symbol] if on else marked
+
+        self._mutate(change)
+        with self._wake:
+            self._touch()
+
     def status(self) -> Status:
         state = self._state()
         today = self._today()
         marked = set(_strings(state.get("minute")))
+        flows = set(_strings(state.get("flow")))
         errors = _records(state.get("errors"))
         running = bool(state.get("running"))
         current = self._current
         depths = self._service.depths()
         span = (today - HISTORY_START).days
         done_days = total_days = 0
+        flow_whole, flow_sessions = ({}, 0) if self._flow is None else self._flow.progress()
         rows: list[Row] = []
         for info in self._symbols:
             daily = self._depth(depths.get((info.symbol, Interval.D1.value)), Interval.D1)
@@ -322,7 +357,9 @@ class BackfillQueue:
                 (d := intraday[b]) is not None and d.complete for b in targets
             )
             # An error of a series no longer wanted (unmarked, or complete since) is not shown.
-            open_series = {"1D", "actions"} | {
+            offered = self._flow is not None and self._flow.offered(info)
+            flow_done = flow_whole.get(info.symbol, 0) if offered else None
+            open_series = {"1D", "actions", "flow"} | {
                 b.value for b in targets if not ((d := intraday[b]) is not None and d.complete)
             }
             error = errors.get(info.symbol)
@@ -352,6 +389,9 @@ class BackfillQueue:
                     intraday=intraday,
                     marked=info.symbol in marked,
                     minute_bytes=left,
+                    flow_marked=info.symbol in flows,
+                    flow_done=flow_done,
+                    flow_bytes=None if flow_done is None else flow_bytes(flow_sessions - flow_done),
                     state=row_state,
                     error=None if error is None else str(error.get("text", "")),
                     error_series=None if error is None else str(error.get("series", "")),
@@ -436,7 +476,7 @@ class BackfillQueue:
         job, wake_at = self._next(self._state(), now)
         # The lock is held only while intraday bars download: asked, daily and actions jobs
         # need none, and a paused or finished queue lets the other process in.
-        if job is None or job.kind not in ("refresh", "extend"):
+        if job is None or job.kind not in LOCKED:
             self._file_lock.release()
             self._blocked = False
         else:
@@ -505,6 +545,10 @@ class BackfillQueue:
                     yield Job("actions", info.symbol)
         if self.available and (self._always or state.get("running")):
             yield from self._intraday(set(_strings(state.get("minute"))))
+            if self._flow is not None:
+                for symbol in _strings(state.get("flow")):
+                    if symbol in self._by_symbol and self._flow.pending(symbol) is not None:
+                        yield Job("flow", symbol, Interval.MIN1)
 
     def _intraday(self, marked: set[str]) -> Iterator[Job]:
         """Each series' newest window once a run, then older chunks, the shallowest series first."""
@@ -534,6 +578,9 @@ class BackfillQueue:
             if job.kind == "actions" and self._actions is not None:
                 return self._check_actions(self._actions, info)
             with self._background():
+                if job.kind == "flow" and self._flow is not None:
+                    self._flow.step(info)
+                    return None
                 if job.kind == "refresh":
                     return self._refresh(job, info)
                 # Not grown and still extendable never comes: an error, so it is not spun on.
@@ -541,8 +588,8 @@ class BackfillQueue:
                 grew = self._service.extend_back(info, job.base)
                 left = self._service.extendable(self._service.coverage(info, job.base))
                 return "no older bars came" if left and not grew else None
-        except DataUnavailableError as exc:
-            return exc.detail
+        except (DataUnavailableError, ProviderError) as exc:
+            return str(exc)  # (the order flow's calls go to the provider directly)
 
     def _refresh(self, job: Job, info: SymbolInfo) -> str | None:
         """The newest window of an intraday series, from the provider that can take it back to
@@ -664,11 +711,26 @@ def _int(value: object) -> int | None:
     return value if isinstance(value, int) else None
 
 
+def script_marks(args: Sequence[str]) -> dict[str, list[str]] | None:
+    """The symbols after each of ``--minute`` and ``--flow``; None when ``args`` start otherwise."""
+    marks: dict[str, list[str]] = {"--minute": [], "--flow": []}
+    if args and args[0] not in marks:
+        return None
+    option = ""
+    for arg in args:
+        option = arg if arg in marks else option
+        if arg not in marks:
+            marks[option].append(arg.upper())
+    return marks
+
+
 def main(argv: Sequence[str] | None = None) -> int:
-    """``python -m app.data.backfill [--minute SYMBOL ...]`` (``scripts/backfill``): the queue
-    without the app, until nothing is left. ``--minute`` adds symbols to those marked for 1m."""
+    """``python -m app.data.backfill [--minute SYMBOL ...] [--flow SYMBOL ...]``
+    (``scripts/backfill``): the queue without the app, until nothing is left. ``--minute`` adds
+    symbols to those marked for 1m, ``--flow`` to those marked for the order flow."""
     from app.config import get_settings  # noqa: PLC0415 - the app's wiring, only when run
     from app.data.cache.bar_cache import BarCache  # noqa: PLC0415
+    from app.data.cache.flow_cache import FlowCache  # noqa: PLC0415
     from app.main import build_corporate_actions, build_providers  # noqa: PLC0415
 
     args = list(sys.argv[1:] if argv is None else argv)
@@ -676,8 +738,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     if settings.offline:
         print("OFFLINE=1 serves fixtures only: nothing to backfill.")
         return 1
-    if args and args[0] != "--minute":
-        print("Usage: backfill [--minute SYMBOL [SYMBOL ...]]")
+    marks = script_marks(args)
+    if marks is None:
+        print("Usage: backfill [--minute SYMBOL [SYMBOL ...]] [--flow SYMBOL [SYMBOL ...]]")
         return 2
     universe = Universe.load(settings.universe_file)
     providers = build_providers(settings)
@@ -708,13 +771,16 @@ def main(argv: Sequence[str] | None = None) -> int:
         store,
         lock,
         actions=build_corporate_actions(providers, service),
+        flow=FlowService(providers, FlowCache(settings.chartlab_data_dir / "bars.db")),
         background=nullcontext if alpaca is None else alpaca.background,
         always=True,
         on_job=report,
     )
     try:
-        for symbol in args[1:]:
-            queue.mark(symbol.upper(), True)
+        for symbol in marks["--minute"]:
+            queue.mark(symbol, True)
+        for symbol in marks["--flow"]:
+            queue.mark_flow(symbol, True)
         if not queue.available:
             print("No intraday backfill: alpaca is not in DATA_PROVIDERS, or its keys are missing.")
         elif not lock.acquire():

@@ -47,7 +47,7 @@ Treat every indicator like a DUT (golden model, directed + property tests, score
 | Check and record Alpaca's stream (prints and saves `data/alpaca-stream-probe.txt`; best in market hours) | `cd backend; uv run python ..\scripts\alpaca_stream_probe.py` | — |
 | Check and record Alpaca's crypto data, REST and stream (prints and saves `data/alpaca-crypto-probe.txt`; any hour) | `cd backend; uv run python ..\scripts\alpaca_crypto_probe.py` | — |
 | Collect what Alpaca does not keep (daily bars, Yahoo's 1m/5m/1h windows) of the watchlists now / schedule it on weekdays | `.\scripts\collect-intraday.ps1` / `.\scripts\install-collector.ps1` | `./scripts/collect-intraday.sh` |
-| Backfill every symbol's history without the app (1h and 5m to 2016; `-Minute AAPL,SPY` marks symbols for 1m) | `.\scripts\backfill.ps1` | `./scripts/backfill.sh` |
+| Backfill every symbol's history without the app (1h and 5m to 2016; `-Minute AAPL,SPY` marks symbols for 1m, `-Flow AAPL` for the order flow of their recent sessions) | `.\scripts\backfill.ps1` | `./scripts/backfill.sh` |
 | Backend tests | `cd backend; uv run python -m pytest` | same |
 | Backend lint/format/types | `uv run python -m ruff check . ; uv run python -m ruff format --check . ; uv run python -m pyright` | same |
 | Frontend tests | `cd frontend; npm test` | same |
