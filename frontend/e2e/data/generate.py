@@ -31,15 +31,14 @@ SPECS = [
     ("SPY", "SPY", 1_500, 200.0, 0.08, 0.17, date(2026, 9, 19)),
 ]
 # Phase E (sector research): a second technology symbol's ETF, a second sector with one member,
-# a Tel Aviv index and share (on Tel Aviv's days: Sunday to Thursday until 2026-01-04) and the
-# dollar in shekels. Their own generator, after everything else: the files above stay as they are.
+# and a Tel Aviv index and share (on Tel Aviv's days: Sunday to Thursday until 2026-01-04). Their
+# own generator, after everything else: the files above stay as they are.
 SECTOR_SPECS = [
     ("XLK", "XLK", 1_500, 60.0, 0.14, 0.22, date(2026, 9, 21), "nyse"),
     ("XLF", "XLF", 1_500, 25.0, 0.09, 0.20, date(2026, 9, 21), "nyse"),
     ("JPM", "JPM", 1_500, 90.0, 0.12, 0.26, date(2026, 10, 5), "nyse"),
     ("TA35.TA", "TA35.TA", 1_200, 1_500.0, 0.07, 0.16, None, "tase"),
     ("TEVA.TA", "TEVA.TA", 1_200, 30.0, 0.10, 0.34, date(2026, 6, 2), "tase"),
-    ("ILS=X", "ILS_X", 1_500, 3.4, 0.01, 0.07, None, "nyse"),
 ]
 TASE_MONDAY_TO_FRIDAY = date(2026, 1, 5)
 HOURLY_SESSIONS = 40
@@ -180,7 +179,7 @@ def main() -> None:
     for symbol, stem, count, start, drift, vol, dividend, calendar in SECTOR_SPECS:
         days = tase_days(count) if calendar == "tase" else business_days(count)
         close = walk(rng, count, start, drift, vol)
-        traded = symbol not in ("TA35.TA", "ILS=X")
+        traded = symbol != "TA35.TA"  # an index has no volume
         volume = rng.integers(1_000_000, 90_000_000, count).astype(float) * traded
         write_daily(stem, days, ohlc(rng, close, vol), volume, dividend)
 

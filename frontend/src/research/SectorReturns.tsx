@@ -1,9 +1,14 @@
 import { Fragment, useState } from 'react';
 
 import { errorText } from '../api/client.ts';
-import { useSectorReturns, type Basis, type ReturnRow, type SectorGroup } from '../api/sectors.ts';
+import {
+  TREND_WINDOW,
+  useSectorReturns,
+  type Basis,
+  type ReturnRow,
+  type SectorGroup,
+} from '../api/sectors.ts';
 import { LearnLink } from '../components/LearnLink.tsx';
-import { TREND_WINDOW } from './constants.ts';
 import { points, signedPercent, trendText } from './format.ts';
 import styles from './Research.module.css';
 

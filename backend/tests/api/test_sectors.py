@@ -1,18 +1,23 @@
 """``/api/sectors`` (E2, ADR 0067) on the e2e universe: two sectors (XLK over AAPL, NVDA and
 MSFT; XLF over JPM), the Tel Aviv group (TA35 and TEVA.TA, on Tel Aviv's days, in shekels), SPY
-as the market and the dollar in shekels. The numbers are checked against the CSV files."""
+as the market. The numbers are checked against the CSV files."""
 
 from __future__ import annotations
 
 import csv
+import shutil
+from collections.abc import Iterator
 from datetime import date, timedelta
+from pathlib import Path
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 
+from app.main import create_app
 from tests.api.conftest import E2E_DATA
 from tests.api.test_backfill import online, wait_for
+from tests.conftest import IsolatedSettings
 
 __all__ = ["online"]  # the fixture: the app with a working queue, on fake providers
 
@@ -211,11 +216,58 @@ def test_a_tel_aviv_share_against_its_index_is_in_shekels_by_price(
     assert body["rs"][-1] == pytest.approx(want, rel=1e-12)
 
 
-def test_a_tel_aviv_share_against_spy_is_taken_to_dollars(e2e_client: TestClient) -> None:
-    body = e2e_client.get("/api/sectors/strength?symbol=TEVA.TA&benchmark=SPY").json()
+RATE_SYMBOL = """
+[[symbols]]
+symbol = "ILS=X"
+display = "USDILS"
+name = "US Dollar / Israeli Shekel"
+type = "forex"
+group = "Forex"
+exchange = "FX"
+currency = "ILS"
+has_volume = false
+"""
+
+
+def rate_on(day: date) -> float:
+    """The test's dollar in shekels: 3.2 on 2021-01-01, a little more every day."""
+    return 3.2 + 0.0004 * (day - date(2021, 1, 1)).days
+
+
+@pytest.fixture
+def with_rate(tmp_path: Path) -> Iterator[TestClient]:
+    """The e2e universe and the dollar's rate in shekels (the e2e backend itself has none: the
+    Planner's tests need it without Yahoo's USD/ILS)."""
+    fixtures = tmp_path / "fixtures"
+    shutil.copytree(E2E_DATA / "daily", fixtures / "daily")
+    with (fixtures / "daily" / "ILS_X.csv").open("w", newline="", encoding="utf-8") as handle:
+        out = csv.writer(handle, lineterminator="\n")
+        out.writerow(["date", "open", "high", "low", "close", "adj_close", "volume"])
+        day = date(2021, 1, 1)
+        while day <= LAST:
+            if day.weekday() < 5:
+                r = round(rate_on(day), 6)
+                out.writerow([day.isoformat(), r, r, r, r, r, 0.0])
+            day += timedelta(days=1)
+    universe = tmp_path / "universe.toml"
+    universe.write_text(
+        (E2E_DATA / "universe.toml").read_text(encoding="utf-8") + RATE_SYMBOL, encoding="utf-8"
+    )
+    settings = IsolatedSettings(
+        offline=True,
+        chartlab_data_dir=tmp_path / "data",
+        universe_file=universe,
+        fixtures_dir=fixtures,
+    )
+    with TestClient(create_app(settings)) as client:
+        yield client
+
+
+def test_a_tel_aviv_share_against_spy_is_taken_to_dollars(with_rate: TestClient) -> None:
+    body = with_rate.get("/api/sectors/strength?symbol=TEVA.TA&benchmark=SPY").json()
     assert (body["basis"], body["in_dollars"]) == ("total", True)
-    share, rate, spy = closes("TEVA.TA", "adj_close"), closes("ILS_X"), closes("SPY", "adj_close")
-    days = sorted(set(share) & set(rate) & set(spy))
+    share, spy = closes("TEVA.TA", "adj_close"), closes("SPY", "adj_close")
+    days = sorted(d for d in set(share) & set(spy) if d.weekday() < 5)
     assert body["time"] == [d.isoformat() for d in days]
     # No Sunday (New York is closed) and, until 2026, no Friday (Tel Aviv was).
     early = [d for d in days if d < date(2026, 1, 5)]
@@ -223,13 +275,23 @@ def test_a_tel_aviv_share_against_spy_is_taken_to_dollars(e2e_client: TestClient
     assert {d.weekday() for d in days if d >= date(2026, 1, 5)} == {0, 1, 2, 3, 4}
 
     def dollars(d: date) -> float:
-        return share[d] / rate[d]
+        return share[d] / round(rate_on(d), 6)
 
     want = 100 * (dollars(LAST) / spy[LAST]) / (dollars(days[0]) / spy[days[0]])
     assert body["rs"][-1] == pytest.approx(want, rel=1e-12)
     # The shekel's own move is in it: against the share in shekels the number differs.
     shekels = 100 * (share[LAST] / spy[LAST]) / (share[days[0]] / spy[days[0]])
     assert body["rs"][-1] != pytest.approx(shekels, rel=1e-6)
+    # In its own currency nothing is converted.
+    own = with_rate.get("/api/sectors/strength?symbol=TEVA.TA").json()
+    assert (own["benchmark"], own["in_dollars"]) == ("TA35.TA", False)
+
+
+def test_two_currencies_without_a_rate_are_refused(e2e_client: TestClient) -> None:
+    refused = e2e_client.get("/api/sectors/strength?symbol=TEVA.TA&benchmark=SPY")
+    assert refused.status_code == 422
+    assert refused.json()["code"] == "invalid_pair"
+    assert "no exchange rate to the dollar" in refused.json()["detail"]
 
 
 def test_pairs_that_cannot_be_compared_are_refused(e2e_client: TestClient) -> None:

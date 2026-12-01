@@ -45,7 +45,8 @@ group = "Stocks"
 exchange = "NASDAQ"
 
 # Phase E (sector research, E2 and E3): a sector ETF over the three stocks above, a second sector
-# with one member, a Tel Aviv index and share in shekels, and the dollar in shekels.
+# with one member, and a Tel Aviv index and share in shekels. (No dollar rate here: the Planner's
+# tests need the e2e backend without Yahoo's USD/ILS.)
 [[symbols]]
 symbol = "XLK"
 display = "XLK"
@@ -94,15 +95,3 @@ group = "Tel Aviv 35"
 exchange = "TASE"
 currency = "ILS"
 timezone = "Asia/Jerusalem"
-
-[[symbols]]
-symbol = "ILS=X"
-display = "USDILS"
-name = "US Dollar / Israeli Shekel"
-type = "forex"
-group = "Forex"
-exchange = "FX"
-currency = "ILS"
-session_start = "17:00"
-has_volume = false
-decimals = 4

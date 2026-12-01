@@ -59,11 +59,13 @@ test('the Research view shows returns by sector and a relative strength line', a
   await expect(research.getByRole('status')).toContainText('AAPL against XLK since');
   await expect(research.getByRole('img', { name: /^AAPL against XLK, 100 on/ })).toBeVisible();
 
-  // A Tel Aviv share against SPY is taken to dollars, and the view says so.
+  // A Tel Aviv share is set against its own index, in shekels. (Against SPY it would be taken
+  // to dollars: the e2e backend has no exchange rate, and the view says why it cannot.)
   await research.getByRole('combobox', { name: 'Symbol' }).selectOption('TEVA.TA');
   await expect(research.getByRole('status')).toContainText('TEVA.TA against TA35.TA since');
   await research.getByRole('combobox', { name: 'Against' }).selectOption('SPY');
-  await expect(research.getByRole('status')).toContainText('Both are in US dollars');
+  await expect(research.getByRole('alert')).toContainText('no exchange rate to the dollar');
+  await research.getByRole('combobox', { name: 'Against' }).selectOption('');
 
   // The learn page opens from the view; a symbol's name charts it.
   await research.getByRole('link', { name: 'Relative strength' }).click();

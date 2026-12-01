@@ -97,7 +97,7 @@ Body = dict[str, Any]
 
 
 def wait_for(check: Callable[[Body], bool], client: TestClient, path: str) -> Body:
-    for _ in range(500):
+    for _ in range(2000):  # 20 s at most: a slow Windows runner writes its cache slowly
         body: Body = client.get(path).json()
         if check(body):
             return body

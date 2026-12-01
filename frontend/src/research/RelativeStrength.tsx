@@ -1,9 +1,8 @@
 import { useState } from 'react';
 
 import { errorText } from '../api/client.ts';
-import { useSectorReturns, useStrength, type Basis } from '../api/sectors.ts';
+import { TREND_WINDOW, useSectorReturns, useStrength, type Basis } from '../api/sectors.ts';
 import { LearnLink } from '../components/LearnLink.tsx';
-import { TREND_WINDOW } from './constants.ts';
 import { signedPercent, yearsBack } from './format.ts';
 import styles from './Research.module.css';
 import { StrengthChart } from './StrengthChart.tsx';

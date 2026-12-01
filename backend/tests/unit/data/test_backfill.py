@@ -581,15 +581,18 @@ def test_the_thread_outlives_a_step_that_fails(
             break
         backfill.time.sleep(0.01)
     assert queue.live  # it did not die
+    everything = {"US1", "US2", "^IDX"}
     for _ in range(200):
-        if len(world.done) == 3:
+        # Which symbols, not how many jobs: on a slow machine the clock moved here makes a
+        # daily series due again, and it is rightly downloaded twice.
+        if {j.symbol for j in world.done} == everything:
             break
         world.clock.now += PAUSED_WAIT_S + 1  # the wait after the failure is over
         queue.request("US1")  # wakes it
         backfill.time.sleep(0.01)
     queue.stop(5)
     assert not queue.live
-    assert len(world.done) == 3
+    assert {j.symbol for j in world.done} == everything
 
 
 def test_the_thread_downloads_what_is_asked_and_stops(world: World) -> None:

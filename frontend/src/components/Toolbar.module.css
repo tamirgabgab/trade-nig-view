@@ -69,3 +69,10 @@
     min-width: 96px;
   }
 }
+
+/* Narrower still (the Research button joined the bar in E2): a short symbol's button shrinks. */
+@media (max-width: 999px) {
+  .symbolButton {
+    min-width: 72px;
+  }
+}

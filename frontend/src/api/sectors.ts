@@ -9,6 +9,8 @@ import { apiGet, fieldsOf, isRecord, type Schemas } from './client.ts';
  */
 
 export type Basis = Schemas['SectorReturns']['basis'];
+/** Bars of the relative strength's trend where the page does not let it be chosen. */
+export const TREND_WINDOW = 63;
 export type Trend = 'up' | 'down' | 'flat';
 
 export interface ReturnRow {
@@ -35,7 +37,6 @@ export interface SectorGroup {
 }
 
 export interface SectorReturns {
-  basis: Basis;
   periods: string[];
   window: number;
   market: ReturnRow | null;
@@ -81,7 +82,6 @@ export function parseSectorReturns(body: unknown): SectorReturns {
   const periods = field('periods');
   const missing = field('missing');
   return {
-    basis: field('basis') === 'price' ? 'price' : 'total',
     periods: Array.isArray(periods) ? periods.map(text) : [],
     window: numOrNull(field('window')) ?? 0,
     market: parseRow(field('market')),
