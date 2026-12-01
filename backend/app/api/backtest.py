@@ -213,6 +213,11 @@ class BacktestResponse(BaseModel):
         description="With the auction fills: how many fills at a session's open or close took "
         "the bar's own price for want of its auction, and why; null when none did",
     )
+    halt_note: str | None = Field(
+        default=None,
+        description="How many fills a recorded trading halt moved to the first price after it "
+        "(nothing fills during a halt); null when none did",
+    )
 
 
 def volatility_note(settings: Settings, info: SymbolInfo) -> str | None:
@@ -236,6 +241,14 @@ def auction_note(fell_back: dict[str, int], info: SymbolInfo) -> str | None:
     }
     parts = [f"{k} {why[reason]}" for reason, k in fell_back.items() if k]
     return f"{fills} took the bar's own price for want of its auction: {'; '.join(parts)}"
+
+
+def halt_note(halted: int) -> str | None:
+    """How many fills a trading halt moved (E8); None: none did."""
+    if not halted:
+        return None
+    fills = f"{halted} fill{'s' if halted > 1 else ''}"
+    return f"{fills} moved by a trading halt to the first price after it (none fills during one)"
 
 
 def require_forecast(
@@ -413,4 +426,5 @@ def backtest(
         spread=spread_applied(settings, ev.bars.symbol, ev.interval),
         volatility_note=volatility_note(settings, ev.bars.symbol),
         auction_note=auction_note(d.fell_back, ev.bars.symbol),
+        halt_note=halt_note(d.halted),
     )

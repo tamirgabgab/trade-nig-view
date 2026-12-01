@@ -34,6 +34,7 @@ from app.api.backtest import (
     SpreadApplied,
     auction_note,
     engine_settings,
+    halt_note,
     run_on,
     spread_applied,
     volatility_note,
@@ -113,6 +114,9 @@ class SymbolRun(BaseModel):
     auction_note: str | None = Field(
         default=None,
         description="Its fills at the bar's price for want of an auction, as in /backtest",
+    )
+    halt_note: str | None = Field(
+        default=None, description="Its fills a trading halt moved, as in /backtest"
     )
 
 
@@ -374,6 +378,7 @@ def run_watchlist(
                 spread=spread_applied(settings, info, interval),
                 volatility_note=volatility_note(settings, info),
                 auction_note=auction_note(t.result.decisions.fell_back, info),
+                halt_note=halt_note(t.result.decisions.halted),
             )
         )
         ran.append(r)
