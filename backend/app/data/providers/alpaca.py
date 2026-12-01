@@ -40,6 +40,7 @@ from urllib.parse import quote
 import httpx2
 import numpy as np
 
+from app.data.auctions import VENUES, DayAuction, parse_day
 from app.data.order_flow import Carry, FlowSums, flow_sums
 from app.data.providers.base import ProviderError, RateLimitedError, parses
 from app.data.quotes import Quotes, SpreadSample, SpreadSums, paid, spread_sums
@@ -409,6 +410,32 @@ class AlpacaProvider:
                         if isinstance(r, dict)
                     )
         return found
+
+    def auctions(self, symbol: SymbolInfo, start: date, end: date) -> list[DayAuction]:
+        """The official opening and closing auctions (``app.data.auctions``) of ``symbol``'s
+        sessions ``start..end`` (inclusive), at the prices of their own day; a day without any
+        is missing. Background calls: each page waits while a chart loads."""
+        venue = VENUES.get(symbol.exchange)
+        if venue is None:
+            raise ProviderError(f"The listing exchange of {symbol.symbol} has no auctions here")
+        name = symbol.symbol.replace("-", ".")
+        params = {
+            "symbols": name,
+            "start": start.isoformat(),
+            "end": end.isoformat(),
+            "limit": str(PAGE_LIMIT),
+            "feed": "sip",
+        }
+        days: list[DayAuction] = []
+        for page in self._pages("/v2/stocks/auctions", params, background=True):
+            found: Any = page.get("auctions") or {}
+            rows: object = (  # a symbol without any auction in the span is not listed
+                cast("dict[str, Any]", found).get(name, []) if isinstance(found, dict) else found
+            )
+            if not isinstance(rows, list):
+                raise ProviderError("Unexpected Alpaca auctions (not a list of days)")
+            days += [parse_day(r, venue) for r in cast("list[dict[str, Any]]", rows)]
+        return days
 
     @contextmanager
     def background(self) -> Generator[None]:

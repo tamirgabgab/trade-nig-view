@@ -44,6 +44,10 @@ class BackfillRow(BaseModel):
         "no provider has its trades and quotes"
     )
     flow_bytes: int | None = Field(description="Disk the rest of its order flow would take")
+    auctions: DepthOut | None = Field(
+        description="Its official opening and closing auctions (E7), back to 2016: null for a "
+        "symbol without them (not a US stock or ETF) and while none are asked"
+    )
     state: RowState
     error: str | None = Field(description="The last failure of one of its downloads")
     error_series: str | None
@@ -52,8 +56,8 @@ class BackfillRow(BaseModel):
 class CurrentJob(BaseModel):
     symbol: str
     series: str = Field(
-        description="'1D', '1h', '5m', '1m', 'actions' for a check, or 'flow' for a chunk of "
-        "order flow"
+        description="'1D', '1h', '5m', '1m', 'actions' for a check, 'auctions' for a year of "
+        "auctions, or 'flow' for a chunk of order flow"
     )
 
 
@@ -105,6 +109,7 @@ def _status(queue: BackfillQueue) -> BackfillStatus:
                 flow_marked=r.flow_marked,
                 flow_done=r.flow_done,
                 flow_bytes=r.flow_bytes,
+                auctions=_depth(r.auctions),
                 state=r.state,
                 error=r.error,
                 error_series=r.error_series,

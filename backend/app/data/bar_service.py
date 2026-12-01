@@ -287,7 +287,9 @@ class LiveMinutes(Protocol):
 
 
 class FlowReader(Protocol):
-    """Gives a symbol's intraday bars their order flow (``app.data.flow_service``, E10)."""
+    """Gives a symbol's bars what is stored beside them: the order flow of its intraday bars
+    (``app.data.flow_service``, E10) or its official auctions (``app.data.auction_service``,
+    E7)."""
 
     def attach(self, info: SymbolInfo, interval: Interval, frame: BarFrame) -> BarFrame: ...
 
@@ -350,6 +352,9 @@ class BarService:
         self._locks_guard = threading.Lock()
         #: Gives intraday bars their order flow (E10, ``app.data.flow_service``); set by the app.
         self.flow: FlowReader | None = None
+        #: Gives the bars their official auctions (E7, ``app.data.auction_service``); the app sets
+        #: it.
+        self.auctions: FlowReader | None = None
 
     @property
     def provider_ids(self) -> tuple[str, ...]:
@@ -1022,6 +1027,7 @@ class BarService:
         frame, has_more_before = _window(
             frame, frame.time // SECONDS_PER_DAY, start, end, limit, before
         )
+        frame = self._attach(info, interval, frame)
         return BarsResult(
             symbol=info,
             interval=interval,
@@ -1033,6 +1039,13 @@ class BarService:
             warnings=daily.warnings,
             history_start=history_start,
         )
+
+    def _attach(self, info: SymbolInfo, interval: Interval, frame: BarFrame) -> BarFrame:
+        """``frame`` with what is stored beside its bars (E10, E7)."""
+        for reader in (self.flow, self.auctions):
+            if reader is not None:
+                frame = reader.attach(info, interval, frame)
+        return frame
 
     def _intraday_bars(
         self,
@@ -1093,8 +1106,7 @@ class BarService:
             holder = int(np.searchsorted(frame.time, first_tail, side="right")) - 1
             provisional_from = int(frame.time[max(0, holder)])
         frame, has_more_before = _window(frame, frame_sessions, start, end, limit, before)
-        if self.flow is not None:  # the order flow of a symbol that has it stored (E10)
-            frame = self.flow.attach(info, interval, frame)
+        frame = self._attach(info, interval, frame)
         if alpaca and self._extendable(coverage):
             has_more_before = True  # older chunks load on demand, back to 2016
         return BarsResult(

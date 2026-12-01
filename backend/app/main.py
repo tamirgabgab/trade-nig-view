@@ -61,8 +61,10 @@ from app.api import (
 from app.api.deps import LARGEST
 from app.backtest.python_loader import PythonStrategies
 from app.config import Settings, get_settings
+from app.data.auction_service import AuctionService
 from app.data.backfill import BackfillQueue, FileLock
 from app.data.bar_service import BarService
+from app.data.cache.auction_cache import AuctionCache
 from app.data.cache.bar_cache import BarCache
 from app.data.cache.flow_cache import FlowCache
 from app.data.cache.spread_cache import SpreadCache
@@ -148,9 +150,12 @@ def build_backfill(
 ) -> BackfillQueue:
     """The backfill queue (E1), working unless OFFLINE=1 (fixtures need no queue: every reader
     loads them itself). Its Alpaca calls are background calls behind the chart's. The order flow
-    of the marked symbols (E10) is one service: the queue downloads it, the bars read it."""
+    of the marked symbols (E10) is one service: the queue downloads it, the bars read it; so are the
+    official auctions of every US stock and ETF (E7)."""
     alpaca = next((p for p in providers if isinstance(p, AlpacaProvider)), None)
     service.flow = flow = FlowService(providers, FlowCache(settings.chartlab_data_dir / "bars.db"))
+    auctions = AuctionService(providers, AuctionCache(settings.chartlab_data_dir / "bars.db"))
+    service.auctions = auctions
     queue = BackfillQueue(
         service,
         universe,
@@ -158,6 +163,7 @@ def build_backfill(
         FileLock(settings.chartlab_data_dir / "backfill.lock"),
         actions=actions,
         flow=flow,
+        auctions=auctions,
         background=nullcontext if alpaca is None else alpaca.background,
     )
     if not settings.offline:

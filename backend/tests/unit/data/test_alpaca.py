@@ -707,3 +707,41 @@ def test_the_snapshot_gives_each_symbols_latest_iex_trade_in_one_call(wrapped: b
     assert dict(seen[0].url.params) == {"symbols": "AAPL,BRK.B", "feed": "iex"}
     assert p.latest_trades([]) == {}
     assert len(seen) == 1
+
+
+# ---------------------------------------------------------------- auctions (E7)
+
+
+def test_the_auctions_of_a_span_are_paged_and_read_at_the_listing_exchange() -> None:
+    day1 = {"d": "2026-11-24", "o": [{"x": "N", "p": 500.0, "s": 900, "c": ["O"]}],
+            "c": [{"x": "N", "p": 501.0, "s": 4000, "c": ["6"]},
+                  {"x": "N", "p": 501.2, "s": 0, "c": ["M"]}]}  # fmt: skip
+    day2 = {"d": "2026-11-25", "o": [{"x": "P", "p": 1.0, "s": 1, "c": ["O"]}], "c": []}
+    seen: list[httpx2.Request] = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        seen.append(request)
+        if len(seen) == 1:
+            return httpx2.Response(
+                200, json={"auctions": {"BRK.B": [day1]}, "next_page_token": "n"}
+            )
+        return httpx2.Response(200, json={"auctions": {"BRK.B": [day2]}, "next_page_token": None})
+
+    days = provider(handler).auctions(BRKB, date(2026, 11, 24), date(2026, 11, 25))
+    assert seen[0].url.path == "/v2/stocks/auctions"
+    params = seen[0].url.params
+    assert (params["symbols"], params["feed"]) == ("BRK.B", "sip")
+    assert (params["start"], params["end"]) == ("2026-11-24", "2026-11-25")
+    assert "page_token" in seen[1].url.params  # the next page asked
+    assert [d.day for d in days] == [20781, 20782]  # days since 1970-01-01
+    assert (days[0].open_price, days[0].open_size, days[0].close_price) == (500.0, 900.0, 501.2)
+    assert np.isnan([days[1].open_price, days[1].close_price]).all()  # only another venue's
+
+
+def test_a_span_without_auctions_is_empty_and_an_unknown_exchange_is_refused() -> None:
+    def handler(_request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(200, json={"auctions": {}, "next_page_token": None})
+
+    assert provider(handler).auctions(AAPL, date(2016, 1, 4), date(2016, 12, 30)) == []
+    with pytest.raises(ProviderError, match="no auctions"):
+        provider(handler).auctions(SPX, date(2016, 1, 4), date(2016, 12, 30))

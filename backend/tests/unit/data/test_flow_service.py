@@ -412,7 +412,7 @@ def test_the_queue_wakes_for_the_next_session_of_a_marked_symbol(
     # sleeps until its order flow can be asked for, not for ever.
     tuesday_close = date_to_ts(date(2026, 1, 20)) + 21 * 3600
     assert delay == pytest.approx(tuesday_close + SIP_DELAY_S - NOW)
-    assert flow.next_session() == tuesday_close + SIP_DELAY_S
+    assert flow_service.next_session(NOW) == tuesday_close + SIP_DELAY_S
     # The script ends when nothing is left: it does not wait for a session.
     script = world.queue(flow=flow, always=True)
     assert drain(script, limit=5000) is None

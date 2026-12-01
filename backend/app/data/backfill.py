@@ -15,6 +15,10 @@ One job at a time, in this order (the newest data first):
    for it, the next five-minute chunk of trades and quotes of their recent sessions
    (``app.data.flow_service``), one chunk a job.
 
+**Auctions** (E7, ADR 0074) come after the corporate actions, whether or not the intraday
+backfill runs, as the daily bars do: every US stock's and ETF's official opening and closing
+auctions back to 2016 and each new session's (``app.data.auction_service``), a year a job.
+
 **Resumable.** The depth of a series is what the bar cache's ``coverage`` says, so a restart
 continues where the last chunk ended. Only intent is stored (``app.db``, table ``backfill``):
 whether it runs, the symbols marked for ``1m`` and for the order flow, each symbol's last error
@@ -53,10 +57,11 @@ from typing import Any, Literal, cast
 
 import numpy as np
 
+from app.data.auction_service import AuctionService
 from app.data.bar_service import BarService, CachedBars
 from app.data.cache.bar_cache import Coverage
 from app.data.corporate_actions import CorporateActions
-from app.data.flow_service import BYTES_PER_MINUTE, FlowService
+from app.data.flow_service import BYTES_PER_MINUTE, FlowService, next_session
 from app.data.providers.alpaca import HISTORY_START, AlpacaProvider, serves
 from app.data.providers.base import ProviderError
 from app.data.trading_calendar import sessions
@@ -81,9 +86,9 @@ PAUSED_WAIT_S = 30.0
 """Between two looks at a paused provider, or at another process's lock."""
 STATE = "state"
 
-Kind = Literal["daily", "actions", "refresh", "extend", "flow"]
+Kind = Literal["daily", "actions", "auctions", "refresh", "extend", "flow"]
 #: The jobs that download from Alpaca under the lock that keeps two processes apart.
-LOCKED: frozenset[Kind] = frozenset({"refresh", "extend", "flow"})
+LOCKED: frozenset[Kind] = frozenset({"auctions", "refresh", "extend", "flow"})
 RowState = Literal["running", "error", "done", "queued", "idle"]
 
 
@@ -101,7 +106,7 @@ class Job:
     @property
     def series(self) -> str:
         """What the job is about, as the table and the log name it."""
-        return self.kind if self.kind in ("actions", "flow") else self.base.value
+        return self.kind if self.kind in ("actions", "auctions", "flow") else self.base.value
 
 
 @dataclass(frozen=True, slots=True)
@@ -124,6 +129,7 @@ class Row:
     flow_marked: bool
     flow_done: int | None  # recent sessions of order flow stored whole; None: not offered
     flow_bytes: int | None  # disk the rest of its order flow would take
+    auctions: Depth | None  # None: not offered, or nothing asked yet
     state: RowState
     error: str | None
     error_series: str | None
@@ -210,6 +216,7 @@ class BackfillQueue:
         *,
         actions: CorporateActions | None = None,
         flow: FlowService | None = None,
+        auctions: AuctionService | None = None,
         background: Callable[[], AbstractContextManager[None]] = nullcontext,
         always: bool = False,
         clock: Callable[[], float] = time.time,
@@ -224,6 +231,7 @@ class BackfillQueue:
         self._file_lock = lock
         self._actions = actions
         self._flow = flow
+        self._auctions = auctions
         self._background = background
         self._always = always  # scripts/backfill: intraday whatever the stored "running" says
         self._clock = clock
@@ -338,6 +346,7 @@ class BackfillQueue:
         span = (today - HISTORY_START).days
         done_days = total_days = 0
         flow_whole, flow_sessions = ({}, 0) if self._flow is None else self._flow.progress()
+        auction_depths = {} if self._auctions is None else self._auctions.depths()
         rows: list[Row] = []
         for info in self._symbols:
             daily = self._depth(depths.get((info.symbol, Interval.D1.value)), Interval.D1)
@@ -353,15 +362,30 @@ class BackfillQueue:
                 if depth is not None:
                     reached = span if depth.complete else (today - depth.covered_from).days
                     done_days += min(reached, span)
-            reached_all = daily is not None and all(
-                (d := intraday[b]) is not None and d.complete for b in targets
+            auctions = None
+            if self._auctions is not None and self._auctions.offered(info):
+                held = auction_depths.get(info.symbol)
+                auctions = (
+                    Depth(held[0], held[1], AlpacaProvider.id, held[2])
+                    if held is not None
+                    else None
+                )
+            auctions_left = (
+                self._auctions is not None
+                and self._auctions.offered(info)
+                and (auctions is None or not auctions.complete)
+            )
+            reached_all = (
+                daily is not None
+                and not auctions_left
+                and all((d := intraday[b]) is not None and d.complete for b in targets)
             )
             # An error of a series no longer wanted (unmarked, or complete since) is not shown.
             offered = self._flow is not None and self._flow.offered(info)
             flow_done = flow_whole.get(info.symbol, 0) if offered else None
             wanted_flow = info.symbol in flows and flow_done is not None
             flow_left = wanted_flow and flow_done != flow_sessions
-            open_series = {"1D", "actions", *(["flow"] if wanted_flow else [])} | {
+            open_series = {"1D", "actions", "auctions", *(["flow"] if wanted_flow else [])} | {
                 b.value for b in targets if not ((d := intraday[b]) is not None and d.complete)
             }
             error = errors.get(info.symbol)
@@ -375,7 +399,8 @@ class BackfillQueue:
                 else "done"
                 if reached_all and not flow_left
                 else "queued"
-                if self.live and (daily is None or (running and (bool(targets) or flow_left)))
+                if self.live
+                and (daily is None or auctions_left or (running and (bool(targets) or flow_left)))
                 else "idle"
             )
             left: int | None = None
@@ -394,6 +419,7 @@ class BackfillQueue:
                     flow_marked=info.symbol in flows,
                     flow_done=flow_done,
                     flow_bytes=None if flow_done is None else flow_bytes(flow_sessions - flow_done),
+                    auctions=auctions,
                     state=row_state,
                     error=None if error is None else str(error.get("text", "")),
                     error_series=None if error is None else str(error.get("series", "")),
@@ -487,11 +513,13 @@ class BackfillQueue:
             if self._blocked:
                 return PAUSED_WAIT_S
         if job is None:
-            # Nothing to do now: until a waiting job may run, or the next session's order flow
-            # can be downloaded (the app; the script ends when nothing is left).
-            flows = self._flow is not None and not self._always and bool(state.get("running"))
-            if flows and _strings(state.get("flow")) and self._flow is not None:
-                due = self._flow.next_session()
+            # Nothing to do now: until a waiting job may run, or the next session's auctions, or
+            # order flow, can be downloaded (the app; the script ends when nothing is left).
+            flows = self._flow is not None and bool(state.get("running"))
+            if not self._always and (
+                self._auctions is not None or (flows and _strings(state.get("flow")))
+            ):
+                due = next_session(now)
                 wake_at = due if wake_at is None else min(wake_at, due)
             return None if wake_at is None else max(wake_at - now, 0.0)
         self._current = job
@@ -552,6 +580,10 @@ class BackfillQueue:
             for info in self._symbols:
                 if serves(info) and stored.get(info.symbol, {}).get("checked") != today:
                     yield Job("actions", info.symbol)
+        if self._auctions is not None:
+            for info in self._symbols:
+                if self._auctions.offered(info) and self._auctions.pending(info.symbol):
+                    yield Job("auctions", info.symbol, Interval.MIN1)
         if self.available and (self._always or state.get("running")):
             yield from self._intraday(set(_strings(state.get("minute"))))
             if self._flow is not None:
@@ -589,9 +621,11 @@ class BackfillQueue:
             if job.kind == "actions" and self._actions is not None:
                 return self._check_actions(self._actions, info)
             with self._background():
-                if job.kind == "flow" and self._flow is not None:
+                stepped = {"auctions": self._auctions, "flow": self._flow}.get(job.kind)
+                if stepped is not None:
                     # A job that downloads nothing is an error, so the queue does not spin on it.
-                    return None if self._flow.step(info) else "no chunk of order flow came"
+                    what = "auctions" if job.kind == "auctions" else "chunk of order flow"
+                    return None if stepped.step(info) else f"no {what} came"
                 if job.kind == "refresh":
                     return self._refresh(job, info)
                 # Not grown and still extendable never comes: an error, so it is not spun on.
@@ -754,6 +788,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     (``scripts/backfill``): the queue without the app, until nothing is left. ``--minute`` adds
     symbols to those marked for 1m, ``--flow`` to those marked for the order flow."""
     from app.config import get_settings  # noqa: PLC0415 - the app's wiring, only when run
+    from app.data.cache.auction_cache import AuctionCache  # noqa: PLC0415
     from app.data.cache.bar_cache import BarCache  # noqa: PLC0415
     from app.data.cache.flow_cache import FlowCache  # noqa: PLC0415
     from app.main import build_corporate_actions, build_providers  # noqa: PLC0415
@@ -784,7 +819,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             return
         info = universe.resolve(job.symbol)
         since = ""
-        if info is not None and job.kind not in ("actions", "flow"):
+        if info is not None and job.kind not in ("actions", "auctions", "flow"):
             coverage = service.coverage(info, job.base)
             since = "" if coverage is None else f" back to {ts_to_date(coverage.start_ts)}"
         print(f"OK   {job.symbol:10} {job.series:7}{since}", flush=True)
@@ -797,6 +832,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         lock,
         actions=build_corporate_actions(providers, service),
         flow=FlowService(providers, FlowCache(settings.chartlab_data_dir / "bars.db")),
+        auctions=AuctionService(providers, AuctionCache(settings.chartlab_data_dir / "bars.db")),
         background=nullcontext if alpaca is None else alpaca.background,
         always=True,
         on_job=report,
