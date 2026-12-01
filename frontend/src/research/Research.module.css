@@ -255,8 +255,8 @@
 /* The correlation matrix: square cells, the number in each. */
 .matrix {
   border-collapse: separate;
-  border-spacing: 2px;
-  font-size: var(--font-size-sm);
+  border-spacing: 3px;
+  font-size: var(--font-size-md);
 }
 
 .matrix th {
@@ -271,8 +271,8 @@
 }
 
 .matrix td {
-  min-width: 52px;
-  height: 30px;
+  min-width: 68px;
+  height: 44px;
   padding: 0;
   border-radius: var(--radius-sm);
   color: var(--color-text-strong);
@@ -331,6 +331,44 @@
   fill: transparent;
 }
 
+.rotation,
+.active {
+  cursor: pointer;
+}
+
+/* A followed symbol stays lit; the others step back. */
+.faded {
+  opacity: 0.3;
+}
+
+/* The player (G4): the heads glide by transform, the steps appear by opacity; under reduced motion
+   the durations are zero (tokens.css), so each frame jumps. */
+.playing .mover {
+  transition: transform calc(var(--duration-base) * 3) var(--ease-out);
+}
+
+.playing .trail,
+.playing .step {
+  transition: opacity calc(var(--duration-base) * 2) var(--ease-out);
+}
+
+/* Rotation's quadrants: a faint wash each (tokens.css). */
+.leading {
+  fill: var(--color-quadrant-leading);
+}
+
+.weakening {
+  fill: var(--color-quadrant-weakening);
+}
+
+.lagging {
+  fill: var(--color-quadrant-lagging);
+}
+
+.improving {
+  fill: var(--color-quadrant-improving);
+}
+
 .name {
   fill: var(--color-text-strong);
   font-size: 12px;
@@ -369,4 +407,216 @@
   margin-right: var(--space-2);
   border-radius: 50%;
   vertical-align: 1px;
+}
+
+/* Rotation (G4): the map large on the left, its table on the right, the player under the map;
+   below 1100px the table goes under the map. */
+.rotationLayout {
+  display: grid;
+  /* The map is square up to 640px a side (RotationChart): no wider column than that. */
+  grid-template-columns: minmax(0, 660px) minmax(360px, 460px);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+@media (max-width: 1099px) {
+  .rotationLayout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.rotationLayout .figure {
+  max-width: none;
+}
+
+.player {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  max-width: 640px;
+  margin: var(--space-2) 0 0 34px;
+}
+
+.player input[type='range'] {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--color-accent);
+}
+
+.playerDay {
+  min-width: 10ch;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+/* A table row's name follows that symbol on the map: a button with a resting underline-free look
+   and the row's hover as its affordance. */
+.follow {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.follow:hover,
+.follow[aria-pressed='true'] {
+  color: var(--color-accent-text);
+}
+
+.follow:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+/* Correlation (G4): the matrix with its legend, the picked pair over time beside it; below 1100px
+   the pair goes under the matrix. */
+.correlationLayout {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+@media (max-width: 1099px) {
+  .correlationLayout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.matrixFrame {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.matrixFrame:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.pair {
+  min-width: 0;
+}
+
+.pair .figure {
+  margin-top: 0;
+}
+
+.legend {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  max-width: 320px;
+  margin-top: var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.scale {
+  flex: 1;
+  height: 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--color-down) 45%, var(--color-bg)),
+    var(--color-bg),
+    color-mix(in srgb, var(--color-up) 45%, var(--color-bg))
+  );
+}
+
+.legendText {
+  max-width: 44ch;
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+/* The sector map (G4): squarified sectors, equal tiles, the returns' diverging colours. */
+.mapBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+  margin-bottom: var(--space-2);
+}
+
+.mapBar .legend {
+  width: 280px;
+  margin-top: 0;
+}
+
+.map {
+  position: relative;
+  margin: var(--space-3) 0;
+}
+
+.mapSector {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  overflow: hidden;
+}
+
+.mapTitle {
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+  height: 22px;
+  padding: 0 var(--space-2);
+  overflow: hidden;
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
+}
+
+.mapName {
+  overflow: hidden;
+  color: var(--color-text-strong);
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+.tile {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.tile:hover {
+  outline: 1px solid var(--color-text-muted);
+  outline-offset: -1px;
+}
+
+.tile:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.tileSymbol {
+  color: var(--color-text-strong);
+  font-weight: 600;
+}
+
+.rotationLayout .table {
+  max-width: 520px;
 }

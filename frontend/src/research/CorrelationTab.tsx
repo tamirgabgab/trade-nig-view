@@ -7,18 +7,10 @@ import { GroupSelect } from './GroupSelect.tsx';
 import { LineChart } from './LineChart.tsx';
 import styles from './Research.module.css';
 import { Survivorship } from './Survivorship.tsx';
+import { diverging } from './format.ts';
 import { datesIn } from '../components/calendar.ts';
 
 const WINDOWS = [21, 63, 126, 252];
-
-/** A cell's colour: the accent for moving together, the warning colour for moving apart, mixed
- *  into the background by the size (a diverging scale around a neutral zero). */
-function tint(rho: number | null): string | undefined {
-  if (rho === null || rho === 0) return undefined;
-  const share = Math.round(45 * Math.min(Math.abs(rho), 1));
-  const hue = rho > 0 ? 'var(--color-accent)' : 'var(--color-warning)';
-  return `color-mix(in srgb, ${hue} ${String(share)}%, var(--color-bg))`;
-}
 
 const two = (rho: number | null) => (rho === null ? '—' : rho.toFixed(2));
 
@@ -105,52 +97,91 @@ export function CorrelationTab({ basis, onEtfs }: { basis: Basis; onEtfs: () => 
                 later, so their daily correlation reads lower than the markets really move together.
               </p>
             )}
-            <table className={styles.matrix} aria-label="Correlation of daily returns">
-              <thead>
-                <tr>
-                  <td />
-                  {data.symbols.map((s) => (
-                    <th key={s.symbol} scope="col">
-                      {s.display}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {data.symbols.map((row, i) => (
-                  <tr key={row.symbol}>
-                    <th scope="row">{row.display}</th>
-                    {data.symbols.map((column, j) => {
-                      const rho = data.matrix[i]?.[j] ?? null;
-                      return (
-                        <td key={column.symbol} style={{ background: tint(i === j ? null : rho) }}>
-                          {i === j ? (
-                            <span className={styles.diagonal}>{two(rho)}</span>
-                          ) : (
-                            <button
-                              type="button"
-                              className={styles.link}
-                              aria-label={`${row.display} and ${column.display}: ${two(rho)}`}
-                              aria-pressed={
-                                pair !== null &&
-                                pair.includes(row.symbol) &&
-                                pair.includes(column.symbol)
-                              }
-                              title={`${row.display} and ${column.display} over ${String(data.window)} sessions: show it over time`}
-                              onClick={() => {
-                                setPair([row.symbol, column.symbol]);
-                              }}
+            <div className={styles.correlationLayout}>
+              {/* Reached from the keyboard, to scroll a wide matrix with the arrows (WCAG 2.1.1). */}
+              <div
+                className={styles.matrixFrame}
+                tabIndex={0}
+                role="region"
+                aria-label="Correlation matrix"
+              >
+                <table className={styles.matrix} aria-label="Correlation of daily returns">
+                  <thead>
+                    <tr>
+                      <td />
+                      {data.symbols.map((s) => (
+                        <th key={s.symbol} scope="col">
+                          {s.display}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.symbols.map((row, i) => (
+                      <tr key={row.symbol}>
+                        <th scope="row">{row.display}</th>
+                        {data.symbols.map((column, j) => {
+                          const rho = data.matrix[i]?.[j] ?? null;
+                          return (
+                            <td
+                              key={column.symbol}
+                              style={{ background: i === j ? undefined : diverging(rho, 1) }}
                             >
-                              {two(rho)}
-                            </button>
-                          )}
-                        </td>
-                      );
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                              {i === j ? (
+                                <span className={styles.diagonal}>{two(rho)}</span>
+                              ) : (
+                                <button
+                                  type="button"
+                                  className={styles.link}
+                                  aria-label={`${row.display} and ${column.display}: ${two(rho)}`}
+                                  aria-pressed={
+                                    pair !== null &&
+                                    pair.includes(row.symbol) &&
+                                    pair.includes(column.symbol)
+                                  }
+                                  title={`${row.display} and ${column.display} over ${String(data.window)} sessions: show it over time`}
+                                  onClick={() => {
+                                    setPair([row.symbol, column.symbol]);
+                                  }}
+                                >
+                                  {two(rho)}
+                                </button>
+                              )}
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <div className={styles.legend} aria-hidden="true">
+                  <span>−1</span>
+                  <span className={styles.scale} />
+                  <span>+1</span>
+                </div>
+                <p className={styles.legendText}>
+                  Down colour: they move against each other; up colour: together; the stronger, the
+                  deeper.
+                </p>
+              </div>
+              <div className={styles.pair}>
+                {shown === null ? (
+                  <p className={styles.note}>Pick a cell to see that pair over time.</p>
+                ) : (
+                  <LineChart
+                    time={shown.time}
+                    lines={[{ name: 'ρ', values: shown.rho }]}
+                    level={0}
+                    domain={[-1, 1]}
+                    height={300}
+                    label={`The correlation of ${display(shown.a)} and ${display(shown.b)} over ${String(data.window)} sessions, from ${datesIn(shown.time[0] ?? '')} to ${datesIn(shown.time.at(-1) ?? '')}: ${two(shown.rho.at(-1) ?? null)} at the end`}
+                    readout={(k) =>
+                      `${display(shown.a)} and ${display(shown.b)} · ${datesIn(shown.time[k] ?? '')} · ${two(shown.rho[k] ?? null)}`
+                    }
+                  />
+                )}
+              </div>
+            </div>
             <p className={styles.note}>
               {data.asOf === null
                 ? 'No day that every symbol of the set has.'
@@ -165,19 +196,6 @@ export function CorrelationTab({ basis, onEtfs }: { basis: Basis; onEtfs: () => 
               pair over time. Explained, with the formulas, in{' '}
               <LearnLink target="correlation">Correlation</LearnLink>.
             </p>
-            {shown !== null && (
-              <LineChart
-                time={shown.time}
-                lines={[{ name: 'ρ', values: shown.rho }]}
-                level={0}
-                domain={[-1, 1]}
-                height={220}
-                label={`The correlation of ${display(shown.a)} and ${display(shown.b)} over ${String(data.window)} sessions, from ${datesIn(shown.time[0] ?? '')} to ${datesIn(shown.time.at(-1) ?? '')}: ${two(shown.rho.at(-1) ?? null)} at the end`}
-                readout={(k) =>
-                  `${display(shown.a)} and ${display(shown.b)} · ${datesIn(shown.time[k] ?? '')} · ${two(shown.rho[k] ?? null)}`
-                }
-              />
-            )}
           </>
         )}
       </div>

@@ -1,10 +1,12 @@
+import type { CSSProperties } from 'react';
+
 import { scale } from '../components/plotScale.ts';
 import { useChartWidth } from '../planner/useChartWidth.ts';
 import type { RotationPoint } from '../api/sectors.ts';
 import styles from './Research.module.css';
 
 const PAD = 34;
-const HEIGHT = 460;
+const HEIGHT = 640;
 const CORNERS = [
   ['Improving', 'start', 'top'],
   ['Leading', 'end', 'top'],
@@ -14,27 +16,41 @@ const CORNERS = [
 
 /**
  * The rotation map: each symbol where its relative strength (across) and relative momentum (up)
- * stand around 100, with the trail of its last positions. Every symbol is named at its head, so
- * none is told by colour alone (a sector's ETF wears its sector's colour); the one pointed at (here
- * or in the table) is drawn in the accent.
+ * stand around 100, with the trail of its positions up to `until` (the player's day; the last bar
+ * at rest). Every symbol is named at its head, so none is told by colour alone (a sector's ETF
+ * wears its sector's colour); the one pointed at (here or in the table) is drawn in the accent,
+ * and a followed one stays in it while the others fade. The heads move by `transform` and the
+ * trail's steps appear by `opacity` (G4), only while the player runs; nothing else is animated, and
+ * under reduced motion the durations are zero (tokens.css).
  */
 export function RotationChart({
   points,
+  until,
   active,
+  followed,
   onActive,
+  onFollow,
   label,
   colourOf,
+  playing = false,
 }: {
   points: readonly RotationPoint[];
+  /** The last day drawn (ISO); null: every position. */
+  until: string | null;
   active: string | null;
+  followed: string | null;
   onActive: (symbol: string | null) => void;
+  onFollow: (symbol: string) => void;
   label: string;
   /** A symbol's colour (its sector's, G0); none draws it in the text colour. */
   colourOf?: ((symbol: string) => string) | undefined;
+  /** The player is running: only then do the heads glide (never on a resize or a new answer). */
+  playing?: boolean;
 }) {
   const [ref, width] = useChartWidth();
   const placed = points.filter((p) => p.x !== null && p.y !== null);
-  // One scale for both axes, centred at 100: a step right is as far as a step up.
+  // One scale for both axes, centred at 100: a step right is as far as a step up. The whole trail
+  // sets it, so the axes hold still while the player runs.
   const reach = Math.max(
     1,
     ...placed.flatMap((p) => p.trail.flatMap((t) => [Math.abs(t.x - 100), Math.abs(t.y - 100)])),
@@ -47,6 +63,8 @@ export function RotationChart({
   const x = scale([100 - half, 100 + half], [PAD, right]);
   const y = scale([100 - half, 100 + half], [bottom, PAD]);
   const tick = Math.max(Math.round(half / 2), 1);
+  const shown = (time: string) => until === null || time <= until;
+  const lit = active ?? followed;
 
   return (
     <figure ref={ref} className={styles.figure}>
@@ -56,7 +74,37 @@ export function RotationChart({
         viewBox={`0 0 ${String(width)} ${String(bottom + PAD)}`}
         role="img"
         aria-label={label}
+        className={playing ? styles.playing : undefined}
       >
+        {/* A faint wash per quadrant (G4); the corner names say the same in words. */}
+        <rect
+          className={styles.improving}
+          x={PAD}
+          y={PAD}
+          width={x(100) - PAD}
+          height={y(100) - PAD}
+        />
+        <rect
+          className={styles.leading}
+          x={x(100)}
+          y={PAD}
+          width={right - x(100)}
+          height={y(100) - PAD}
+        />
+        <rect
+          className={styles.lagging}
+          x={PAD}
+          y={y(100)}
+          width={x(100) - PAD}
+          height={bottom - y(100)}
+        />
+        <rect
+          className={styles.weakening}
+          x={x(100)}
+          y={y(100)}
+          width={right - x(100)}
+          height={bottom - y(100)}
+        />
         <rect className={styles.frame} x={PAD} y={PAD} width={side} height={side} />
         <line className={styles.base} x1={x(100)} x2={x(100)} y1={PAD} y2={bottom} />
         <line className={styles.base} x1={PAD} x2={right} y1={y(100)} y2={y(100)} />
@@ -87,17 +135,23 @@ export function RotationChart({
         <text className={styles.tick} x={PAD} y={14}>
           ↑ relative momentum
         </text>
-        {/* The pointed one last: on top of the others. */}
+        {/* The lit one last: on top of the others. */}
         {[...placed]
-          .sort((a, b) => Number(a.symbol === active) - Number(b.symbol === active))
+          .sort((a, b) => Number(a.symbol === lit) - Number(b.symbol === lit))
           .map((p) => {
-            const on = p.symbol === active;
-            const head = p.trail.at(-1);
+            const head = p.trail.filter((t) => shown(t.time)).at(-1);
             if (head === undefined) return null;
+            const on = p.symbol === lit;
+            const faded = followed !== null && !on;
+            const hidden = (time: string): CSSProperties | undefined =>
+              shown(time) ? undefined : { opacity: 0 };
             return (
               <g
                 key={p.symbol}
-                className={on ? styles.active : styles.rotation}
+                data-symbol={p.symbol}
+                className={[on ? styles.active : styles.rotation, faded ? styles.faded : '']
+                  .filter(Boolean)
+                  .join(' ')}
                 style={on ? undefined : { color: colourOf?.(p.symbol) }}
                 onPointerEnter={() => {
                   onActive(p.symbol);
@@ -105,20 +159,47 @@ export function RotationChart({
                 onPointerLeave={() => {
                   onActive(null);
                 }}
+                onClick={() => {
+                  onFollow(p.symbol);
+                }}
               >
-                <polyline
-                  className={styles.trail}
-                  points={p.trail.map((t) => `${x(t.x).toFixed(1)},${y(t.y).toFixed(1)}`).join(' ')}
-                />
-                {p.trail.slice(0, -1).map((t) => (
-                  <circle key={t.time} className={styles.step} cx={x(t.x)} cy={y(t.y)} r={2} />
+                {p.trail.slice(1).map((t, i) => {
+                  const from = p.trail[i] ?? t;
+                  return (
+                    <line
+                      key={t.time}
+                      className={styles.trail}
+                      style={hidden(t.time)}
+                      x1={x(from.x)}
+                      y1={y(from.y)}
+                      x2={x(t.x)}
+                      y2={y(t.y)}
+                    />
+                  );
+                })}
+                {p.trail.map((t) => (
+                  <circle
+                    key={t.time}
+                    className={styles.step}
+                    style={hidden(t.time)}
+                    cx={x(t.x)}
+                    cy={y(t.y)}
+                    r={2}
+                  />
                 ))}
-                {/* A wider target than the mark. */}
-                <circle className={styles.hit} cx={x(head.x)} cy={y(head.y)} r={14} />
-                <circle className={styles.head} cx={x(head.x)} cy={y(head.y)} r={5} />
-                <text className={styles.name} x={x(head.x) + 8} y={y(head.y) + 4}>
-                  {p.display}
-                </text>
+                <g
+                  className={styles.mover}
+                  style={{
+                    transform: `translate(${x(head.x).toFixed(1)}px, ${y(head.y).toFixed(1)}px)`,
+                  }}
+                >
+                  {/* A wider target than the mark. */}
+                  <circle className={styles.hit} r={14} />
+                  <circle className={styles.head} r={5} />
+                  <text className={styles.name} x={8} y={4}>
+                    {p.display}
+                  </text>
+                </g>
               </g>
             );
           })}

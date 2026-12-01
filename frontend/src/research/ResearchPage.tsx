@@ -10,10 +10,12 @@ import { CorrelationTab } from './CorrelationTab.tsx';
 import { RelativeStrength } from './RelativeStrength.tsx';
 import styles from './Research.module.css';
 import { RotationTab } from './RotationTab.tsx';
+import { SectorMap } from './SectorMap.tsx';
 import { SectorReturns } from './SectorReturns.tsx';
 
 const TABS = [
   ['returns', 'Returns'],
+  ['map', 'Map'],
   ['strength', 'Relative strength'],
   ['correlation', 'Correlation'],
   ['rotation', 'Rotation'],
@@ -26,8 +28,8 @@ const BASES: [Basis, string][] = [
 ];
 
 /**
- * The research pages (E2 and E3, ADR 0067 and 0068): the sectors of the universe, their returns,
- * relative strength, correlation, rotation and breadth. The chart stays mounted under the page; a
+ * The research pages (E2 and E3, ADR 0067 and 0068; the map, G4): the sectors of the universe,
+ * their returns, a map of their members, relative strength, correlation, rotation and breadth. The chart stays mounted under the page; a
  * symbol's name charts it.
  */
 export function ResearchPage({ className }: { className: string | undefined }) {
@@ -95,6 +97,11 @@ export function ResearchPage({ className }: { className: string | undefined }) {
                 setTab('strength');
               }}
             />
+          </div>
+        )}
+        {tab === 'map' && (
+          <div className={styles.page}>
+            <SectorMap basis={basis} onChart={chart} onEtfs={toEtfs} />
           </div>
         )}
         {tab === 'strength' && (

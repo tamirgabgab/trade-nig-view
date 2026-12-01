@@ -70,6 +70,12 @@
   --color-sector-10: #78a22a;
   --color-sector-11: #b46ac8;
   --color-sector-12: #00a888;
+  /* Rotation's quadrants (G4): a faint wash of what each one means, under the sector colours; the
+     names in the corners say it too. Every theme mixes its own colours (styles/tokens.test.ts). */
+  --color-quadrant-leading: color-mix(in srgb, var(--color-up) 7%, var(--color-bg));
+  --color-quadrant-weakening: color-mix(in srgb, var(--color-warning) 7%, var(--color-bg));
+  --color-quadrant-lagging: color-mix(in srgb, var(--color-down) 7%, var(--color-bg));
+  --color-quadrant-improving: color-mix(in srgb, var(--color-accent) 7%, var(--color-bg));
   /* The chevron of a styled <select> (Lucide chevron-down, the muted text colour). */
   --icon-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%239fa2a9' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 

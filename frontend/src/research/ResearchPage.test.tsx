@@ -312,3 +312,36 @@ describe('ResearchPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('are not here yet');
   });
 });
+
+describe('the Map tab (G4)', () => {
+  it('lays every member out as one tile per sector, coloured by its return, and charts a tile', async () => {
+    const user = userEvent.setup();
+    stub();
+    render(<ResearchPage className={undefined} />);
+    await user.click(await screen.findByRole('tab', { name: 'Map' }));
+    const map = await screen.findByRole('group', {
+      name: "The sectors' members by their 1M total return",
+    });
+    const tech = within(map).getByRole('group', { name: 'Information Technology' });
+    // Its ETF in the title, its members as tiles: a loss in the down colour, a gain in the up.
+    expect(tech).toHaveTextContent('XLK +4.0%');
+    const aapl = within(tech).getByRole('button', {
+      name: 'AAPL -2.0%: AAPL Inc., 1M. Chart it',
+    });
+    expect(aapl.style.background).toContain('--color-down');
+    const fresh = within(tech).getByRole('button', { name: /^NEW \+6.0%: NEW Inc., 1M/ });
+    expect(fresh.style.background).toContain('--color-up');
+    expect(within(map).getByRole('group', { name: 'Tel Aviv 35' })).toBeInTheDocument();
+    // The members are 2026's leaders: the warning is always there.
+    expect(screen.getByText(/Survivorship:/)).toBeInTheDocument();
+
+    // A period with no history for a tile: a plain tile that says so.
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Period' }), '3Y');
+    const plain = within(map).getByRole('button', { name: /^NEW: NEW Inc., no history back 3Y/ });
+    expect(plain.style.background).toBe('');
+
+    await user.click(within(map).getByRole('button', { name: /^AAPL/ }));
+    expect(useChartStore.getState().symbol).toBe('AAPL');
+    expect(useUiStore.getState().view).toBe('chart');
+  });
+});

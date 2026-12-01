@@ -154,6 +154,9 @@ test('the research pages', async ({ page }) => {
   await table.getByRole('button', { name: /Information Technology/ }).click();
   await expect(table.getByRole('row', { name: /AAPL/ })).toBeVisible();
   await expectAccessible(page, 'research: returns');
+  await research.getByRole('tab', { name: 'Map' }).click();
+  await expect(research.getByRole('button', { name: /^AAPL / })).toBeVisible();
+  await expectAccessible(page, 'research: map');
   await research.getByRole('tab', { name: 'Relative strength' }).click();
   await expect(research.getByRole('img', { name: /against/ })).toBeVisible();
   await expectAccessible(page, 'research: relative strength');

@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { useUiStore } from '../store/uiStore.ts';
@@ -152,12 +152,13 @@ describe('the Correlation tab', () => {
         .map((c) => c.textContent),
     ).toEqual(['1.00', '0.83', '-0.40']);
     const cell = within(row).getByRole('button', { name: 'SPY and XLK: 0.83' });
-    // Together and apart are two hues around a neutral zero; the number carries the value.
-    expect(cell.closest('td')?.style.background).toContain('--color-accent');
+    // Together and apart are the up and down colours around a neutral zero (G4); the number
+    // carries the value.
+    expect(cell.closest('td')?.style.background).toContain('--color-up');
     expect(
       within(row).getByRole('button', { name: 'SPY and XLF: -0.40' }).closest('td')?.style
         .background,
-    ).toContain('--color-warning');
+    ).toContain('--color-down');
     expect(
       screen.getByText(/over the last 63 of the 1200 sessions every symbol has/),
     ).toBeVisible();
@@ -287,6 +288,45 @@ describe('the Rotation tab', () => {
     expect(last('/rotation')?.get('momentum')).toBe('10');
   });
 
+  it('replays the trail from its first day, stops at the last, and follows a symbol (G4)', async () => {
+    stub();
+    const user = await open('Rotation');
+    await screen.findByRole('img', { name: 'Rotation against SPY: XLK leading, XLF improving' });
+    const table = screen.getByRole('table', { name: 'Rotation by symbol' });
+    const slider = screen.getByRole('slider', { name: 'Day of the trail' });
+    expect(slider).toHaveAttribute('aria-valuetext', '20/11/2026');
+
+    // A day back: the map, its name and the table all read that day.
+    fireEvent.change(slider, { target: { value: '0' } });
+    expect(
+      screen.getByRole('img', {
+        name: 'Rotation against SPY on 13/11/2026: XLK leading, XLF lagging',
+      }),
+    ).toBeInTheDocument();
+    expect(within(table).getByRole('row', { name: /^XLF/ })).toHaveTextContent(
+      'XLF96.599.6Lagging',
+    );
+
+    // Play runs on to the last day and stops there: it never loops.
+    await user.click(screen.getByRole('button', { name: 'Play' }));
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument();
+    await waitFor(
+      () => {
+        expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument();
+      },
+      { timeout: 3000 },
+    );
+    expect(slider).toHaveAttribute('aria-valuetext', '20/11/2026');
+    expect(within(table).getByRole('row', { name: /^XLF/ })).toHaveTextContent('Improving');
+
+    // A name in the table follows that symbol; a second click lets it go.
+    const follow = within(table).getByRole('button', { name: /XLK/ });
+    await user.click(follow);
+    expect(follow).toHaveAttribute('aria-pressed', 'true');
+    await user.click(follow);
+    expect(follow).toHaveAttribute('aria-pressed', 'false');
+  });
+
   it('draws each sector ETF in its sector colour, beside its name in the table too (G0)', async () => {
     const etf = (symbol: string, sector: string) => ({
       symbol,
@@ -307,12 +347,12 @@ describe('the Rotation tab', () => {
     await open('Rotation');
     const map = await screen.findByRole('img', { name: /^Rotation against SPY/ });
     await waitFor(() => {
-      expect(within(map).getByText('XLK').closest('g')).toHaveAttribute(
+      expect(within(map).getByText('XLK').closest('g[data-symbol]')).toHaveAttribute(
         'style',
         'color: var(--color-sector-1);',
       );
     });
-    expect(within(map).getByText('XLF').closest('g')).toHaveAttribute(
+    expect(within(map).getByText('XLF').closest('g[data-symbol]')).toHaveAttribute(
       'style',
       'color: var(--color-sector-4);',
     );

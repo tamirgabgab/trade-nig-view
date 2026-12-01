@@ -77,6 +77,27 @@ test('the Research view shows returns by sector and a relative strength line', a
   await expect(page.getByRole('button', { name: /^XLF/ }).first()).toBeVisible();
 });
 
+test('the sector map: one tile per member, coloured by its return, charts a tile (G4)', async ({
+  page,
+}) => {
+  await freshStart(page);
+  await page.getByRole('button', { name: 'Research', exact: true }).click();
+  const research = page.getByRole('region', { name: 'Research' });
+  await research.getByRole('tab', { name: 'Map' }).click();
+  const map = research.getByRole('group', { name: /^The sectors' members by their/ });
+  await expect(map).toHaveAccessibleName("The sectors' members by their 1M total return");
+  const tech = map.getByRole('group', { name: 'Information Technology' });
+  await expect(tech.getByRole('button')).toHaveCount(3);
+  await expect(research.getByRole('note')).toContainText('Survivorship');
+  await research.getByRole('combobox', { name: 'Period' }).selectOption('1Y');
+  await expect(
+    research.getByRole('group', { name: "The sectors' members by their 1Y total return" }),
+  ).toBeVisible();
+  await tech.getByRole('button', { name: /^NVDA / }).click();
+  await expect(research).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^NVDA/ }).first()).toBeVisible();
+});
+
 test('correlation, rotation and breadth of the sectors', async ({ page }) => {
   await freshStart(page);
   await page.getByRole('button', { name: 'Research', exact: true }).click();
@@ -116,6 +137,23 @@ test('correlation, rotation and breadth of the sectors', async ({ page }) => {
     /Leading|Weakening|Lagging|Improving/,
   );
   await expect(research.getByRole('note')).toHaveCount(0); // ETFs: no survivorship warning
+  // G4: the player replays the trail and stops on the last day; under reduced motion each step
+  // jumps (no transition on the heads).
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const day = research.getByRole('slider', { name: 'Day of the trail' });
+  const last = await day.getAttribute('aria-valuetext');
+  await research.getByRole('button', { name: 'Play' }).click();
+  await expect(research.getByRole('button', { name: 'Pause' })).toBeVisible();
+  const glide = await research
+    .locator('[data-symbol="XLK"] > g')
+    .evaluate((el) => getComputedStyle(el).transitionDuration);
+  expect(glide).toBe('0s');
+  await expect(research.getByRole('button', { name: 'Play' })).toBeVisible({ timeout: 15_000 });
+  await expect(day).toHaveAttribute('aria-valuetext', last ?? '');
+  await page.emulateMedia({ reducedMotion: null });
+  // A name in the table follows its symbol.
+  await rows.getByRole('button', { name: /XLF/ }).click();
+  await expect(rows.getByRole('button', { name: /XLF/ })).toHaveAttribute('aria-pressed', 'true');
   await research.getByRole('combobox', { name: 'Set' }).selectOption('Tel Aviv 35');
   await expect(research.getByRole('img', { name: /^Rotation against TA35/ })).toBeVisible();
   await expect(research.getByText(/\(price returns: an index\)/)).toBeVisible();

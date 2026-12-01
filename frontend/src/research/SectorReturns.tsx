@@ -9,29 +9,10 @@ import {
   type SectorGroup,
 } from '../api/sectors.ts';
 import { LearnLink } from '../components/LearnLink.tsx';
-import { points, signedPercent, trendText } from './format.ts';
+import { heat, points, signedPercent, trendText } from './format.ts';
 import { SectorDot } from './SectorDot.tsx';
 import styles from './Research.module.css';
 import { datesIn } from '../components/calendar.ts';
-
-/** The return that takes a period's strongest colour: a week moves less than three years. */
-const FULL: Record<string, number> = {
-  '1W': 0.05,
-  '1M': 0.1,
-  '3M': 0.15,
-  YTD: 0.25,
-  '1Y': 0.3,
-  '3Y': 0.6,
-};
-
-/** A cell's colour: the up or down colour mixed into the background by the size of the return
- *  (a diverging scale around a neutral zero); the text keeps the text colour. */
-function heat(value: number | null, period: string): string | undefined {
-  if (value === null || value === 0) return undefined;
-  const share = Math.round(8 + 37 * Math.min(Math.abs(value) / (FULL[period] ?? 0.3), 1));
-  const hue = value > 0 ? 'var(--color-up)' : 'var(--color-down)';
-  return `color-mix(in srgb, ${hue} ${String(share)}%, var(--color-bg))`;
-}
 
 const BASIS_WORD: Record<Basis, string> = { total: 'total return', price: 'price return' };
 

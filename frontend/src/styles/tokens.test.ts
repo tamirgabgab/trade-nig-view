@@ -144,6 +144,24 @@ describe.each(THEMES.flatMap((t) => ACCENTS.map((a) => [t, a])))('%s theme, %s a
         expect(contrast(c(sector), c(s)), `${sector} on ${s}`).toBeGreaterThanOrEqual(3);
   });
 
+  it('the sector colours and the plot text keep their contrast on the quadrant tints (G4)', () => {
+    for (const q of ['leading', 'weakening', 'lagging', 'improving']) {
+      const tint = c(`--color-quadrant-${q}`);
+      for (const sector of SECTORS)
+        expect(contrast(c(sector), tint), `${sector} on ${q}`).toBeGreaterThanOrEqual(3);
+      for (const text of ['--color-text-muted', '--color-text-strong', '--color-accent-text'])
+        expect(contrast(c(text), tint), `${text} on ${q}`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('text keeps 4.5:1 on the strongest cell of a diverging scale (returns, correlation, map)', () => {
+    for (const hue of ['--color-up', '--color-down']) {
+      const cell = color(`color-mix(in srgb, var(${hue}) 45%, var(--color-bg))`, vars);
+      for (const text of ['--color-text', '--color-text-strong'])
+        expect(contrast(c(text), cell), `${text} on ${hue} 45%`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
   it('neighbouring sector colours stay apart, with full and with red-green colour vision', () => {
     for (const [i, sector] of SECTORS.slice(1).entries()) {
       const [a, b] = [c(SECTORS[i] ?? ''), c(sector)];

@@ -23,3 +23,30 @@ export function yearsBack(iso: string, years: number): string {
   const [y = 1970, m = 1, d = 1] = iso.split('-').map(Number);
   return new Date(Date.UTC(y - years, m - 1, d)).toISOString().slice(0, 10);
 }
+
+/**
+ * A diverging cell colour (G4): the up colour for a positive value, the down colour for a negative
+ * one, mixed into the background from 8% to 45% as |value| goes to `full`; none at zero (or none).
+ * The cell's text keeps the text colour (styles/tokens.test.ts checks it on the strongest mix).
+ */
+export function diverging(value: number | null, full: number): string | undefined {
+  if (value === null || value === 0) return undefined;
+  const share = Math.round(8 + 37 * Math.min(Math.abs(value) / full, 1));
+  const hue = value > 0 ? 'var(--color-up)' : 'var(--color-down)';
+  return `color-mix(in srgb, ${hue} ${String(share)}%, var(--color-bg))`;
+}
+
+/** The return that takes a period's strongest colour: a week moves less than three years. */
+export const HEAT_FULL: Record<string, number> = {
+  '1W': 0.05,
+  '1M': 0.1,
+  '3M': 0.15,
+  YTD: 0.25,
+  '1Y': 0.3,
+  '3Y': 0.6,
+};
+
+/** A cell's colour: the up or down colour by the size of the return (a diverging scale around a
+ *  neutral zero, `diverging`); the text keeps the text colour. Shared with the Map (G4). */
+export const heat = (value: number | null, period: string) =>
+  diverging(value, HEAT_FULL[period] ?? 0.3);
