@@ -81,6 +81,7 @@ describe('AlertsPanel', () => {
           symbol: 'AAPL',
           title: 'AAPL crossing up 200',
           trigger: 'once',
+          active: true,
           rule: PRICE_ALERT.rule,
         },
       });

@@ -226,6 +226,22 @@ def test_a_failing_snapshot_is_logged_once_and_tried_again(
     ) == 1
 
 
+def no_trades(symbols: Sequence[str]) -> Mapping[str, Mapping[str, Any]]:
+    return {}
+
+
+def test_a_background_subscribers_symbols_stream_after_every_pages() -> None:
+    alerts = [f"S{i}" for i in range(alpaca_stream.CAP)]
+    feed, _ = feed_on(open_wire(), latest_trades=no_trades)
+    with (
+        feed.subscribe(alerts, lambda: None, background=True),
+        feed.subscribe(["PAGE"], lambda: None),
+    ):
+        wait_until(lambda: status(feed).polled == ("S29",))
+        assert "PAGE" in status(feed).streamed
+    feed.stop()
+
+
 def test_the_stream_follows_what_the_subscribers_watch() -> None:
     wire = open_wire()
     feed, _ = feed_on(wire)

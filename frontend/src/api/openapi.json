@@ -6293,6 +6293,11 @@
             "title": "Trigger",
             "default": "once"
           },
+          "active": {
+            "type": "boolean",
+            "title": "Active",
+            "default": true
+          },
           "rule": {
             "oneOf": [
               {
@@ -6314,11 +6319,6 @@
           "id": {
             "type": "string",
             "title": "Id"
-          },
-          "active": {
-            "type": "boolean",
-            "title": "Active",
-            "default": true
           },
           "created_at": {
             "type": "number",
@@ -6404,6 +6404,11 @@
             ],
             "title": "Trigger",
             "default": "once"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active",
+            "default": true
           },
           "rule": {
             "oneOf": [
@@ -11507,6 +11512,20 @@
           },
           "interval": {
             "$ref": "#/components/schemas/Interval"
+          },
+          "adjusted": {
+            "type": "boolean",
+            "title": "Adjusted",
+            "default": true
+          },
+          "transform": {
+            "$ref": "#/components/schemas/Transform",
+            "default": "none"
+          },
+          "extended": {
+            "type": "boolean",
+            "title": "Extended",
+            "default": false
           },
           "indicators": {
             "items": {

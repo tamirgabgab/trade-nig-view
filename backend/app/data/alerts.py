@@ -1,17 +1,20 @@
 """Alerts (G8, ADR 0081): a price crossing a level, or one rule condition on a chart's indicators at
 a bar's close, checked by one background thread while the app runs.
 
-* **Price**: the symbol's latest price: the live feed's last regular-session trade for a US stock
-  or ETF it streams (A3), else the close of its newest 1m bar (refreshed from the provider at most
-  once a minute). The alert keeps the side of the level its last price was on (``above``: at or
-  over it); a price on the other side is a crossing. Prices are sampled once a second at most
-  (every ``POLL_S`` without new trades). Shortcut: a move across the level and back between two
-  samples is missed, as is one while the app is closed (a price on the other side at the start
-  fires once); upgrade to the minute bars' highs and lows if that matters.
+* **Price**: the symbol's latest price: for a US stock or ETF the live feed streams (A3), its last
+  regular-session trade only (none yet, or out of hours: the alert waits; a delayed 1m close
+  against live trades would cross for nothing); else the close of its newest 1m bar, read every
+  ``POLL_S`` (the provider refreshes it at most once a minute). The alert keeps the side of the
+  level its last price was on (``above``: at or over it); a price on the other side is a crossing.
+  Live prices are sampled once a second at most (every ``POLL_S`` without new trades). Shortcut: a
+  move across the level and back between two samples is missed, as is one while the app is closed
+  (a price on the other side at the start fires once); upgrade to the minute bars' highs and lows
+  if that matters.
 * **Indicator**: one condition of the rule editor (``app.analysis.conditions``) on the alert's
-  interval, on closed bars only (``last_closed``): the alert keeps the time of the last closed bar
-  it checked, so each bar is checked once, and the bars that closed while the app was closed are
-  checked at the start (they fire once, with their count).
+  interval and the chart's series (adjusted, transform, extended hours), on closed bars only
+  (``last_closed``): the alert keeps the time of the last closed bar it checked, so each bar is
+  checked once, and the bars that closed while the app was closed are checked at the start (they
+  fire once, with their count).
 * A new or resumed alert first takes its state (the side, the last bar) without firing: history
   never fires.
 * ``once``: the alert pauses after it fires. ``every``: a price alert fires on each crossing (at
@@ -33,13 +36,14 @@ from http import HTTPStatus
 from typing import Literal, Self
 
 import numpy as np
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from app.analysis.conditions import Condition, evaluate
+from app.analysis.transforms import Transform
 from app.backtest.market import last_closed
 from app.backtest.signals import IndicatorSource, rule_outputs
 from app.backtest.strategy import StrategyIndicator, check_operand
-from app.data.bar_service import BarService
+from app.data.bar_service import BarService, BarsResult
 from app.data.live import LiveFeed
 from app.data.providers.alpaca import serves
 from app.errors import ChartLabError
@@ -87,6 +91,9 @@ class IndicatorRule(BaseModel):
 
     kind: Literal["indicator"]
     interval: Interval
+    adjusted: bool = True
+    transform: Transform = Transform.NONE
+    extended: bool = False
     indicators: list[StrategyIndicator] = Field(
         default_factory=list[StrategyIndicator], max_length=2
     )
@@ -94,6 +101,10 @@ class IndicatorRule(BaseModel):
 
     @model_validator(mode="after")
     def _consistent(self) -> Self:
+        if self.interval.is_seconds:
+            raise ValueError(
+                f"interval: {self.interval} bars are the chart's only; pick 1m or longer"
+            )
         if self.condition.op not in OPS:
             raise ValueError(f"condition: {self.condition.op} is not one of {', '.join(OPS)}")
         outputs: list[list[str]] = []
@@ -117,12 +128,12 @@ class AlertIn(BaseModel):
     symbol: str = Field(min_length=1, max_length=20)
     title: str = Field(min_length=1, max_length=160, description="The alert in words")
     trigger: Trigger = "once"
+    active: bool = True
     rule: PriceRule | IndicatorRule = Field(discriminator="kind")
 
 
 class Alert(AlertIn):
     id: str
-    active: bool = True
     created_at: float
     fired: int = Field(default=0, description="Times it fired")
     fired_at: float | None = None
@@ -180,15 +191,23 @@ class AlertService:
         self._store, self._bars, self._live, self._clock = store, bars, live, clock
         self._lock = threading.Lock()
         held = store.get(DOCUMENT)
-        self._revision = 0 if held is None else held[0]
-        state = Alerts() if held is None else Alerts.model_validate(held[1])
-        self._alerts = {a.id: a for a in state.alerts}
+        self._revision, stored = (0, {}) if held is None else held[:2]
+        items = stored.get("alerts")
+        state = Alerts.model_validate({**stored, "alerts": []})
         self._log, self._seq = state.log, state.seq
+        self._alerts: dict[str, Alert] = {}
+        for item in items if isinstance(items, list) else []:  # pyright: ignore[reportUnknownVariableType]
+            try:
+                alert = Alert.model_validate(item)
+            except ValidationError as e:  # an indicator or a limit a later version dropped
+                logger.warning("Dropped a stored alert that is no longer valid: %s", e)
+                continue
+            self._alerts[alert.id] = alert
         self._wake, self._stop = threading.Event(), threading.Event()
         self._thread: threading.Thread | None = None
         self._subscription = ExitStack()
         self._watched: tuple[str, ...] = ()
-        self._indicators_at = 0.0
+        self._indicators_at = self._polled_at = 0.0
         if any(a.active for a in self._alerts.values()):
             self._start()
 
@@ -201,6 +220,10 @@ class AlertService:
 
     def create(self, body: AlertIn) -> Alert:
         info = self._bars.resolve(body.symbol)
+        if isinstance(
+            body.rule, IndicatorRule
+        ):  # bars it never has: refused now, not ignored later
+            self._rule_bars(info.symbol, body.rule, limit=1)
         alert = Alert.model_validate(
             {
                 **body.model_dump(),
@@ -214,6 +237,8 @@ class AlertService:
                 raise TooManyAlertsError(f"At most {MAX_ALERTS} alerts: delete one first")
             self._alerts[alert.id] = alert
             self._save()
+            if not alert.active:  # an undone delete of a paused alert
+                return alert
             self._start()
         return self._arm(alert)
 
@@ -284,13 +309,20 @@ class AlertService:
         indicators = now - self._indicators_at >= INDICATOR_S
         if indicators:
             self._indicators_at = now
+        polled = now - self._polled_at >= POLL_S
+        if polled:
+            self._polled_at = now
         for alert in alerts:
-            if indicators or isinstance(alert.rule, PriceRule):
+            if isinstance(alert.rule, IndicatorRule):
+                due = indicators
+            else:  # live trades on each wake; a 1m close (a read of its whole cache) every POLL_S
+                due = polled or alert.symbol in self._watched
+            if due:
                 self._apply(alert, now)
 
     def _watch(self, symbols: list[str]) -> None:
         """Keep the live feed streaming the US price alerts' symbols, each trade waking the
-        thread."""
+        thread; behind every page's symbols under the stream's cap."""
         if self._live is None:
             return
         streamed = tuple(s for s in symbols if self._streamed(s))
@@ -299,7 +331,9 @@ class AlertService:
         self._subscription.close()
         self._subscription = ExitStack()
         if streamed:
-            self._subscription.enter_context(self._live.subscribe(streamed, self._wake.set))
+            self._subscription.enter_context(
+                self._live.subscribe(streamed, self._wake.set, background=True)
+            )
         self._watched = streamed
 
     def _streamed(self, symbol: str) -> bool:
@@ -318,6 +352,9 @@ class AlertService:
                 new, fired = self._indicator_step(alert, alert.rule, now)
         except (ChartLabError, ValueError) as e:  # no bars for now: the next check tries again
             logger.debug("Alert %s not checked: %s", alert.id, e)
+            return
+        except Exception:  # a bug in one alert's check never stops the others
+            logger.exception("Checking alert %s failed", alert.id)
             return
         if new is alert:
             return
@@ -347,7 +384,7 @@ class AlertService:
     def _indicator_step(
         self, alert: Alert, rule: IndicatorRule, now: float
     ) -> tuple[Alert, Fired | None]:
-        result = self._bars.get_bars(alert.symbol, rule.interval)
+        result = self._rule_bars(alert.symbol, rule)
         frame = result.frame
         at = last_closed(frame.time, rule.interval, result.symbol, datetime.fromtimestamp(now, UTC))
         if at < 0 or (alert.checked is not None and int(frame.time[at]) <= alert.checked):
@@ -372,15 +409,24 @@ class AlertService:
     def _price(self, symbol: str) -> float | None:
         """The latest price (module docstring); None when there is none (extended hours)."""
         info = self._bars.resolve(symbol)
-        if self._live is not None and serves(info):
+        if self._live is not None and serves(info):  # its live trades only (module docstring)
             ticks = self._live.since(0, [info.symbol])[1]
-            if ticks:
-                return ticks[0].price if ticks[0].regular else None
+            return ticks[0].price if ticks and ticks[0].regular else None
         try:
             frame = self._bars.get_bars(info.symbol, Interval.MIN1, adjusted=False, limit=1).frame
         except ChartLabError:  # no minute bars (a synthetic symbol): the last daily close
             return self._bars.quote(info.symbol).last
         return float(frame.close[-1]) if len(frame) else None
+
+    def _rule_bars(self, symbol: str, rule: IndicatorRule, limit: int = 5000) -> BarsResult:
+        return self._bars.get_bars(
+            symbol,
+            rule.interval,
+            adjusted=rule.adjusted,
+            transform=rule.transform,
+            extended=rule.extended,
+            limit=limit,
+        )
 
     @staticmethod
     def _fired(alert: Alert, now: float) -> Alert:

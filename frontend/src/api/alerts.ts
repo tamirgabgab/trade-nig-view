@@ -22,7 +22,7 @@ export interface Alert {
   fired: number;
   /** UTC epoch seconds of the last firing. */
   firedAt: number | null;
-  /** What created it: an undone delete posts it again. */
+  /** What created it, paused or not: an undone delete posts it again. */
   body: AlertBody;
 }
 
@@ -79,7 +79,7 @@ function parseAlert(item: unknown): Alert | null {
     return null;
   }
   // The rule only goes back to the server (an undone delete), which validates it again.
-  const body = { symbol, title, trigger: how, rule: rule as AlertBody['rule'] };
+  const body = { symbol, title, trigger: how, active, rule: rule as AlertBody['rule'] };
   const at = typeof firedAt === 'number' ? firedAt : null;
   return { id, symbol, title, kind, trigger: how, active, fired, firedAt: at, body };
 }

@@ -107,7 +107,7 @@ class LiveFeed:
         self._connect = connect
         self._clock = clock
         self._lock = threading.Lock()
-        self._subs: dict[int, tuple[tuple[str, ...], Callable[[], None]]] = {}
+        self._subs: dict[int, tuple[tuple[str, ...], Callable[[], None], bool]] = {}
         self._next_sub = 0
         self._seq = 0
         self._ticks: dict[str, tuple[int, Tick]] = {}
@@ -120,13 +120,17 @@ class LiveFeed:
     # ------------------------------------------------------------------ subscribers
 
     @contextmanager
-    def subscribe(self, symbols: Sequence[str], listener: Callable[[], None]) -> Generator[None]:
+    def subscribe(
+        self, symbols: Sequence[str], listener: Callable[[], None], *, background: bool = False
+    ) -> Generator[None]:
         """Watch ``symbols`` (most important first) while the block runs; ``listener`` is called,
-        from the feed's threads, whenever :meth:`since` has something new."""
+        from the feed's threads, whenever :meth:`since` has something new. A ``background``
+        subscriber's symbols (the alerts') stream after every page's, so they never take a page's
+        place under the cap."""
         with self._lock:
             sub = self._next_sub
             self._next_sub += 1
-            self._subs[sub] = (tuple(symbols), listener)
+            self._subs[sub] = (tuple(symbols), listener, background)
             streamed, polled = self._split()
             for name, run, wanted in (
                 ("stream", self._run_stream, streamed),
@@ -166,7 +170,8 @@ class LiveFeed:
     def _split(self) -> tuple[list[str], list[str]]:
         """(streamed, polled): the ordered union of what the subscribers watch, cut at the cap.
         Call with the lock held."""
-        wanted = list(dict.fromkeys(s for symbols, _ in self._subs.values() for s in symbols))
+        subs = sorted(self._subs.values(), key=lambda sub: sub[2])  # stable: pages first
+        wanted = list(dict.fromkeys(s for symbols, _, _ in subs for s in symbols))
         return wanted[:CAP], wanted[CAP:]
 
     def _retire(self, name: str, part: int) -> bool:
@@ -181,7 +186,7 @@ class LiveFeed:
 
     def _notify(self) -> None:
         with self._lock:
-            listeners = [listener for _, listener in self._subs.values()]
+            listeners = [listener for _, listener, _ in self._subs.values()]
         for listener in listeners:
             listener()
 

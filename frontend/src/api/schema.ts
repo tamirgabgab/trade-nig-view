@@ -2247,15 +2247,15 @@ export interface components {
              * @enum {string}
              */
             trigger: "once" | "every";
-            /** Rule */
-            rule: components["schemas"]["PriceRule"] | components["schemas"]["IndicatorRule"];
-            /** Id */
-            id: string;
             /**
              * Active
              * @default true
              */
             active: boolean;
+            /** Rule */
+            rule: components["schemas"]["PriceRule"] | components["schemas"]["IndicatorRule"];
+            /** Id */
+            id: string;
             /** Created At */
             created_at: number;
             /**
@@ -2292,6 +2292,11 @@ export interface components {
              * @enum {string}
              */
             trigger: "once" | "every";
+            /**
+             * Active
+             * @default true
+             */
+            active: boolean;
             /** Rule */
             rule: components["schemas"]["PriceRule"] | components["schemas"]["IndicatorRule"];
         };
@@ -4656,6 +4661,18 @@ export interface components {
              */
             kind: "indicator";
             interval: components["schemas"]["Interval"];
+            /**
+             * Adjusted
+             * @default true
+             */
+            adjusted: boolean;
+            /** @default none */
+            transform: components["schemas"]["Transform"];
+            /**
+             * Extended
+             * @default false
+             */
+            extended: boolean;
             /** Indicators */
             indicators?: components["schemas"]["StrategyIndicator"][];
             condition: components["schemas"]["Condition"];

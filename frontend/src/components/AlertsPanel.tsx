@@ -168,7 +168,8 @@ export function AlertsPanel() {
                   <span className={styles.text}>
                     <span>{f.title}</span>
                     <span className={styles.meta}>
-                      {formatBarTime(Math.round(f.time), zone)} · {f.price}
+                      {formatBarTime(Math.round(f.time), zone)} ·{' '}
+                      {f.price.toLocaleString('en-US', { maximumSignificantDigits: 10 })}
                       {f.bar !== null && ` · bar ${formatBarTime(f.bar, zone)}`}
                       {f.earlier > 0 && ` · and ${plural(f.earlier, 'earlier bar')}`}
                     </span>

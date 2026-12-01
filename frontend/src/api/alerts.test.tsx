@@ -24,6 +24,7 @@ describe('parseAlerts', () => {
       symbol: 'AAPL',
       title: 'AAPL crossing up 200',
       trigger: 'once',
+      active: true,
       rule: PRICE_ALERT.rule,
     });
     expect(got.log[0]).toMatchObject({ seq: 1, alertId: 'a0', bar: '2026-11-20', earlier: 2 });

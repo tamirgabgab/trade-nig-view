@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 
 import { useAlertActions, type AlertBody } from '../api/alerts.ts';
+import { isSecondInterval } from '../api/bars.ts';
 import { errorText } from '../api/client.ts';
 import { useSymbols } from '../api/market.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
@@ -47,7 +48,8 @@ const rounded = (x: number | null | undefined, decimals: number) =>
 /**
  * Create an alert (G8) on the chart's symbol: its price crossing a level (checked on every price),
  * or one of its indicators against a value, the close or another indicator (checked at each bar's
- * close on the chart's interval). Prefilled with the last close and the indicator's last value.
+ * close on the chart's interval and series). Prefilled with the last close and the indicator's last
+ * value. Bars under a minute are the chart's only: there, price alerts only.
  */
 export function AlertForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
   const closeModal = useUiStore((s) => s.closeModal);
@@ -59,10 +61,11 @@ export function AlertForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
   const { create } = useAlertActions();
   const decimals = data?.decimals ?? 2;
   const views = data?.views ?? NO_VIEWS;
+  const seconds = isSecondInterval(interval);
   const lines = useMemo<Line[]>(
     () =>
       views
-        .filter((v) => v.spec !== undefined && v.error === null)
+        .filter((v) => v.spec !== undefined && v.error === null && !seconds)
         .flatMap((view) => {
           const outputs = valueOutputs(view);
           return outputs.map((o) => ({
@@ -73,7 +76,7 @@ export function AlertForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
             last: o.values.at(-1) ?? null,
           }));
         }),
-    [views],
+    [views, seconds],
   );
   const close = data?.bars.at(-1)?.close ?? null;
 
@@ -108,6 +111,7 @@ export function AlertForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
         symbol,
         title: `${display} ${label.toLowerCase()} ${level}`,
         trigger,
+        active: true,
         rule: { kind: 'price', direction, level: Number(level) },
       };
     }
@@ -132,9 +136,14 @@ export function AlertForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
       symbol,
       title: `${display} ${interval}: ${line.label} ${opLabel} ${rightLabel}`,
       trigger,
+      active: true,
       rule: {
         kind: 'indicator',
         interval,
+        // The chart's series: the server computes on the bars the chart shows.
+        adjusted: data?.series?.adjusted ?? true,
+        transform: data?.series?.transform ?? 'none',
+        extended: data?.series?.extended ?? false,
         indicators: used.map((u) => ({ id: u.view.instance.id, params: u.view.params })),
         condition: { left, op, right },
       },
@@ -302,7 +311,7 @@ export function AlertForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
         </div>
         <p className={styles.hint}>
           {line === undefined
-            ? `Checked on every price while ChartLab runs${trigger === 'every' ? ', at most once a minute' : ''}.`
+            ? `Checked on every price while ChartLab runs${trigger === 'every' ? ', at most once a minute' : ''}.${seconds && views.length > 0 ? ' Indicator alerts need a chart of 1m or longer.' : ''}`
             : `Checked when each ${interval} bar closes, while ChartLab runs; closed bars are checked when it starts again.`}
         </p>
         {error !== null && (

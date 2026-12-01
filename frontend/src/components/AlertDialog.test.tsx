@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import type { IndicatorInfo } from '../api/indicators.ts';
@@ -53,6 +53,7 @@ beforeEach(() => {
     decimals: 2,
     hasVolume: true,
     gaps: [],
+    series: { symbol: 'AAPL', interval: '1h', adjusted: false, transform: 'heikin_ashi' },
     views: [
       {
         instance: { ...instance, uid },
@@ -93,6 +94,7 @@ describe('AlertDialog', () => {
         symbol: 'AAPL',
         title: 'AAPL crossing up 190.46',
         trigger: 'once',
+        active: true,
         rule: { kind: 'price', direction: 'crossing_up', level: 190.46 },
       },
     ]);
@@ -114,9 +116,13 @@ describe('AlertDialog', () => {
       symbol: 'AAPL',
       title: 'AAPL 1h: RSI 14 · RSI crosses above RSI 14 · RSI_MA',
       trigger: 'every',
+      active: true,
       rule: {
         kind: 'indicator',
         interval: '1h',
+        adjusted: false, // the chart's series
+        transform: 'heikin_ashi',
+        extended: false,
         indicators: [{ id: 'rsi', params: { length: 14 } }],
         condition: {
           left: { indicator: 0, output: 'rsi', ago: 0 },
@@ -125,6 +131,18 @@ describe('AlertDialog', () => {
         },
       },
     });
+  });
+
+  it('offers price alerts only on bars under a minute', () => {
+    useChartStore.setState({ interval: '5s' });
+    renderWithQuery(<AlertDialog />);
+    const watch = screen.getByRole('combobox', { name: 'Watch' });
+    expect(
+      within(watch)
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['Price']);
+    expect(screen.getByText(/Indicator alerts need a chart of 1m or longer/)).toBeVisible();
   });
 
   it('asks for a number on blur and does not send without one', async () => {

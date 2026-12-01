@@ -76,3 +76,8 @@ def test_problems(client: TestClient) -> None:
         bad = client.post("/api/alerts", json={**PRICE, "rule": rule})
         assert bad.status_code == 422, rule
         assert bad.headers["content-type"].startswith("application/problem+json")
+    condition = {"left": {"price": "close"}, "op": "gt", "right": {"value": 1}}
+    never = {"kind": "indicator", "interval": "1D", "extended": True, "condition": condition}
+    unavailable = client.post("/api/alerts", json={**PRICE, "rule": never})
+    assert unavailable.status_code == 422
+    assert unavailable.json()["code"] == "interval_unavailable"

@@ -19,7 +19,7 @@ export const FIRING = {
   symbol: 'MSFT',
   title: 'MSFT 1D: RSI 14 crosses above 70',
   time: 1_795_532_400,
-  price: 431.5,
+  price: 431.50000000000006, // float noise the log hides
   bar: '2026-11-20',
   earlier: 2,
 };

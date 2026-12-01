@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Collection, Generator, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -11,8 +13,10 @@ from typing import Any, cast
 import pytest
 from pydantic import ValidationError
 
+from app.analysis.transforms import Transform
 from app.data.alerts import (
     COOLDOWN_S,
+    POLL_S,
     Alert,
     AlertIn,
     AlertNotFoundError,
@@ -22,7 +26,8 @@ from app.data.alerts import (
     side_of,
 )
 from app.data.bar_service import BarService, Quote
-from app.errors import ChartLabError
+from app.data.live import LiveFeed, Tick
+from app.errors import ChartLabError, IntervalUnavailableError
 from app.models.bars import BarFrame, Interval
 from app.models.symbols import SymbolInfo
 from app.storage.documents import DocumentStore
@@ -58,20 +63,46 @@ class Bars:
 
     price: float | None = 100.0
     daily: BarFrame = field(default_factory=lambda: bars(WEEK, [10.0, 10.0, 10.0]))
+    asked: list[dict[str, Any]] = field(default_factory=list[dict[str, Any]])
+    broken: bool = False
 
     def resolve(self, symbol: str) -> SymbolInfo:
         if symbol.upper() != INFO.symbol:
             raise ChartLabError(f"unknown {symbol}")
         return INFO
 
-    def get_bars(self, symbol: str, interval: Interval, **_: Any) -> Result:
+    def get_bars(self, symbol: str, interval: Interval, **kwargs: Any) -> Result:
+        if kwargs.get("extended"):
+            raise IntervalUnavailableError("Extended hours are for 1m to 30m")
         if interval is Interval.MIN1:
             closes = [] if self.price is None else [self.price]
             return Result(bars([date(2026, 11, 18)][: len(closes)], closes))
+        if self.broken:
+            raise IndexError("a bug")
+        self.asked.append(kwargs)
         return Result(self.daily)
 
     def quote(self, symbol: str) -> Quote:
         return Quote(symbol=INFO, last=self.price)
+
+
+@dataclass
+class Live:
+    """A stand-in for ``LiveFeed``: the symbol's last trade."""
+
+    tick: Tick | None = None
+    watched: list[tuple[str, ...]] = field(default_factory=list[tuple[str, ...]])
+
+    @contextmanager
+    def subscribe(
+        self, symbols: Sequence[str], listener: Any, *, background: bool = False
+    ) -> Generator[None]:
+        assert background  # the pages' symbols come first
+        self.watched.append(tuple(symbols))
+        yield
+
+    def since(self, seq: int, symbols: Collection[str]) -> tuple[int, list[Tick], None]:
+        return 0, [] if self.tick is None else [self.tick], None
 
 
 class Clock:
@@ -87,8 +118,12 @@ def store(tmp_path: Path) -> DocumentStore:
     return DocumentStore(tmp_path / "app.db", "alerts", AlertNotFoundError)
 
 
-def service(store: DocumentStore, data: Bars, clock: Clock) -> AlertService:
-    alerts = AlertService(store, cast("BarService", data), None, clock=clock)
+def service(
+    store: DocumentStore, data: Bars, clock: Clock, live: Live | None = None
+) -> AlertService:
+    alerts = AlertService(
+        store, cast("BarService", data), cast("LiveFeed | None", live), clock=clock
+    )
     alerts._start = lambda: None  # pyright: ignore[reportPrivateUsage]  # the test checks itself
     return alerts
 
@@ -141,7 +176,7 @@ def test_a_price_alert_fires_once_on_its_crossing_then_pauses(store: DocumentSto
 
     for price in (104.0, 106.0, 104.0, 107.0):
         data.price = price
-        clock.now += 1
+        clock.now += POLL_S
         check(alerts)
     state = alerts.snapshot()
     assert [(f.seq, f.price, f.alert_id) for f in state.log] == [(1, 106.0, alert.id)]
@@ -149,7 +184,7 @@ def test_a_price_alert_fires_once_on_its_crossing_then_pauses(store: DocumentSto
     (done,) = state.alerts
     assert not done.active
     assert done.fired == 1
-    assert done.fired_at == ny(18, 10) + 2
+    assert done.fired_at == ny(18, 10) + 2 * POLL_S
 
 
 def test_a_direction_ignores_the_other_way(store: DocumentStore) -> None:
@@ -165,12 +200,12 @@ def test_every_fires_on_each_crossing_at_most_once_a_minute(store: DocumentStore
     data, clock = Bars(price=100.0), Clock(ny(18, 10))
     alerts = service(store, data, clock)
     alerts.create(price_alert(105.0, trigger="every"))
-    for price, later in ((106.0, 1), (104.0, 10), (106.0, COOLDOWN_S), (104.0, 1)):
+    for price, later in ((106.0, POLL_S), (104.0, POLL_S), (106.0, COOLDOWN_S), (104.0, POLL_S)):
         data.price = price
         clock.now += later
         check(alerts)
-    # 106 fires; 104 ten seconds later is cooling; 106 a minute after the first fires again;
-    # 104 a second later is cooling.
+    # 106 fires; 104 a poll later is cooling; 106 over a minute after the first fires again; 104 a
+    # poll later is cooling.
     assert [f.price for f in alerts.snapshot().log] == [106.0, 106.0]
     assert alerts.snapshot().alerts[0].active
 
@@ -184,6 +219,67 @@ def test_no_price_keeps_the_alert_unarmed(store: DocumentStore) -> None:
     check(alerts)
     assert alerts.snapshot().alerts[0].side == "above"
     assert alerts.snapshot().log == []
+
+
+def test_a_one_minute_close_is_read_every_poll(store: DocumentStore) -> None:
+    data, clock = Bars(price=100.0), Clock(ny(18, 10))
+    alerts = service(store, data, clock)
+    alerts.create(price_alert(105.0))
+    check(alerts)
+    data.price = 110.0
+    clock.now += POLL_S - 1
+    check(alerts)
+    assert alerts.snapshot().log == []
+    clock.now += 1
+    check(alerts)
+    assert [f.price for f in alerts.snapshot().log] == [110.0]
+
+
+def test_a_streamed_symbol_reads_its_live_trades_only(store: DocumentStore) -> None:
+    data, clock, live = Bars(price=100.0), Clock(ny(18, 10)), Live()
+    alerts = service(store, data, clock, live)
+    alert = alerts.create(price_alert(105.0))
+    assert alert.side is None  # no live trade yet: the 1m close is not one
+    check(alerts)
+    assert live.watched == [("AAA",)]
+    live.tick = Tick("AAA", clock.now, 110.0, regular=False)  # after hours
+    check(alerts)
+    assert alerts.snapshot().alerts[0].side is None
+    live.tick = Tick("AAA", clock.now, 104.0, regular=True)
+    check(alerts)  # on each wake, not each poll
+    assert alerts.snapshot().alerts[0].side == "below"
+    live.tick = Tick("AAA", clock.now + 1, 106.0, regular=True)
+    clock.now += 1
+    check(alerts)
+    assert [f.price for f in alerts.snapshot().log] == [106.0]
+
+
+def test_a_paused_alert_is_restored_paused(store: DocumentStore) -> None:
+    alerts = service(store, Bars(price=100.0), Clock(ny(18, 10)))
+    alert = alerts.create(price_alert(105.0).model_copy(update={"active": False}))
+    assert not alert.active
+    assert alert.side is None
+
+
+def test_a_failing_check_never_stops_the_others(store: DocumentStore) -> None:
+    data, clock = Bars(price=100.0), Clock(ny(18, 17))
+    alerts = service(store, data, clock)
+    alerts.create(rule_alert({"left": {"price": "close"}, "op": "gt", "right": {"value": 1}}))
+    alerts.create(price_alert(105.0))
+    data.broken, data.price = True, 110.0
+    check(alerts)
+    assert [f.price for f in alerts.snapshot().log] == [110.0]
+
+
+def test_a_stored_alert_no_longer_valid_is_dropped(store: DocumentStore) -> None:
+    kept = Alert.model_validate({**price_alert(105.0).model_dump(), "id": "ok", "created_at": 1.0})
+    stored = kept.model_dump(mode="json")
+    store.put(
+        "state", 0, {"alerts": [stored, {**stored, "id": "old", "trigger": "sometimes"}], "seq": 3}
+    )
+    alerts = service(store, Bars(), Clock(ny(18, 10)))
+    assert [a.id for a in alerts.snapshot().alerts] == ["ok"]
+    assert alerts.snapshot().seq == 3
 
 
 def test_resumed_it_arms_afresh(store: DocumentStore) -> None:
@@ -249,9 +345,15 @@ def test_an_indicator_alert_reads_closed_bars_only(store: DocumentStore) -> None
     data, clock = Bars(), Clock(ny(18, 17))  # Wednesday after the close
     alerts = service(store, data, clock)
     alert = alerts.create(
-        rule_alert({"left": {"price": "close"}, "op": "crosses_above", "right": {"value": 11}})
+        rule_alert(
+            {"left": {"price": "close"}, "op": "crosses_above", "right": {"value": 11}},
+            adjusted=False,
+            transform="heikin_ashi",
+        )
     )
     assert alert.checked == bars(WEEK[-1:], [0.0]).time[0]  # armed on Wednesday: no history
+    series = {"adjusted": False, "transform": Transform.HEIKIN_ASHI, "extended": False}
+    assert data.asked[-1] == {**series, "limit": 5000}  # the chart's series
 
     data.daily = bars([*WEEK, date(2026, 11, 19)], [10.0, 10.0, 10.0, 12.0])
     clock.now = ny(19, 15, 59)  # Thursday's bar is still forming
@@ -284,9 +386,22 @@ def test_an_indicator_alert_checks_each_bar_once(store: DocumentStore) -> None:
     assert alerts.snapshot().alerts[0].active  # `every` stays on
 
 
+def test_bars_the_symbol_never_has_are_refused_at_creation(store: DocumentStore) -> None:
+    alerts = service(store, Bars(), Clock(ny(18, 17)))
+    rule = {"left": {"price": "close"}, "op": "gt", "right": {"value": 1}}
+    with pytest.raises(IntervalUnavailableError):
+        alerts.create(rule_alert(rule, extended=True))
+    assert alerts.snapshot().alerts == []
+
+
 @pytest.mark.parametrize(
     ("condition", "extra", "message"),
     [
+        (
+            {"left": {"price": "close"}, "op": "gt", "right": {"value": 1}},
+            {"interval": "5s"},
+            "pick 1m or longer",
+        ),
         ({"left": {"price": "close"}, "op": "eq", "right": {"value": 1}}, {}, "not one of"),
         (
             {"left": {"indicator": 0, "output": "ma"}, "op": "gt", "right": {"value": 1}},
