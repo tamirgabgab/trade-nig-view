@@ -61,7 +61,7 @@
 }
 
 /* Not a date field's calendar button or its days (ADR 0079): they sit in the field's row. */
-.section button:not([aria-haspopup='dialog'], [role='dialog'] *) {
+.section button:not(:where([aria-haspopup='dialog'], [role='dialog'] *)) {
   margin-bottom: var(--space-3);
 }
 
