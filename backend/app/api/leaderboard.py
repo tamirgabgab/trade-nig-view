@@ -27,7 +27,7 @@ from datetime import date, timedelta
 from http import HTTPStatus
 from typing import TYPE_CHECKING, Annotated, Any, Literal, cast
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, Field, field_validator
 
 from app.api import trials as tr
@@ -40,9 +40,11 @@ from app.api.deps import (
     get_spread_profiles,
     get_strategies,
     get_trials,
+    get_universe,
 )
 from app.api.evaluate import WALK_STEPS
 from app.api.ideas import why
+from app.api.sectors import NO_SECTOR, placed
 from app.api.strategies import source_of
 from app.assistant.claude import ERRORS, ClaudeChoice, Turn, Usage, checked
 from app.assistant.families import DraftFamilies, families_schema, system
@@ -57,6 +59,7 @@ from app.backtest.research import moved, numbers
 from app.backtest.strategy import RulesStrategy
 from app.data.bar_service import BarService
 from app.data.spread_profile import SpreadProfiles
+from app.data.universe import Universe
 from app.errors import ChartLabError, RevisionConflictError
 from app.storage.documents import SCHEMA_VERSION, Document, DocumentStore
 
@@ -232,11 +235,24 @@ class RunOut(BaseModel):
     rows: list[RowOut] = Field(description="Ranked first, by the median Deflated Sharpe")
 
 
+class SectorChoice(BaseModel):
+    sector: str
+    stocks: list[str] = Field(
+        description="The sector's stocks in the universe (without its ETF): a symbol list to run"
+    )
+    on_board: int = Field(description="Symbols of the last run in the sector, its ETF included")
+
+
 class LeaderboardOut(BaseModel):
     profile: ProfileId
     families: list[FamilyOut]
     defaults: LeaderboardConfig
-    run: RunOut | None
+    run: RunOut | None = Field(
+        description="The last run; with ?sector=, its rows read on that sector's symbols only"
+    )
+    sectors: list[SectorChoice] = Field(
+        description="The universe's sectors, then the symbols without one (E4)"
+    )
     saved: list[str] = Field(description="The profile's saved models, newest first")
     running: ProfileId | None = Field(
         default=None, description="The profile whose leaderboard is running (one at a time)"
@@ -292,7 +308,6 @@ def row_of(family: Family, side: Side, walked: lb.Walked, capital: float) -> Row
                 trades=run.decided,
             )
         )
-    done = [s for s in symbols if s.strategy is not None]
     return RowOut(
         family=family.id,
         side=side,
@@ -304,19 +319,29 @@ def row_of(family: Family, side: Side, walked: lb.Walked, capital: float) -> Row
             WindowOut(first=c.first, last=c.last, values=c.values, symbols=c.symbols)
             for c in walked.windows
         ],
-        symbols=symbols,
-        beat=sum(1 for s in done if s.beat),
-        scored=len(done),
-        trades=sum(s.trades or 0 for s in done),
-        worst_drawdown=min(
+        **_over(symbols),
+    )
+
+
+def _over(symbols: list[SymbolOut]) -> dict[str, Any]:
+    """A row's numbers over ``symbols`` (all of the run's, or a sector's)."""
+    done = [s for s in symbols if s.strategy is not None]
+    return {
+        "symbols": symbols,
+        "beat": sum(1 for s in done if s.beat),
+        "scored": len(done),
+        "trades": sum(s.trades or 0 for s in done),
+        "worst_drawdown": min(
             (s.strategy.max_drawdown for s in done if s.strategy is not None), default=None
         ),
-        median_sharpe=_median([s.strategy.sharpe for s in done if s.strategy is not None]),
-        median_return=_median([annual_return(s.strategy) for s in done if s.strategy is not None]),
-        median_hold_return=_median(
+        "median_sharpe": _median([s.strategy.sharpe for s in done if s.strategy is not None]),
+        "median_return": _median(
+            [annual_return(s.strategy) for s in done if s.strategy is not None]
+        ),
+        "median_hold_return": _median(
             [annual_return(s.buy_and_hold) for s in done if s.buy_and_hold is not None]
         ),
-    )
+    }
 
 
 def deflate(row: RowOut, trials: Callable[[str], tr.Trials]) -> RowOut:
@@ -364,6 +389,10 @@ def holdout_of(held: Sequence[lb.Held], first: date) -> HoldoutOut:
         )
         for h in held
     ]
+    return _held_over(first, out)
+
+
+def _held_over(first: date, out: list[HeldOut]) -> HoldoutOut:
     return HoldoutOut(
         first=first,
         symbols=out,
@@ -371,6 +400,24 @@ def holdout_of(held: Sequence[lb.Held], first: date) -> HoldoutOut:
         trades=sum(h.strategy.trades for h in out),
         median_return=_median([annual_return(h.strategy) for h in out]),
         median_hold_return=_median([annual_return(h.buy_and_hold) for h in out]),
+    )
+
+
+def narrowed(row: RowOut, keep: Callable[[str], bool]) -> RowOut:
+    """``row`` read on the symbols ``keep`` holds only (a sector, E4): the same result a symbol,
+    with the medians and counts over those symbols. Nothing is run, chosen or deflated again: the
+    model's numbers were chosen on all the run's symbols, and its note (why it is not ranked)
+    stays the whole run's."""
+    symbols = [s for s in row.symbols if keep(s.symbol)]
+    held = row.holdout
+    return row.model_copy(
+        update={
+            **_over(symbols),
+            "median_dsr": _median([s.deflated_sharpe for s in symbols if s.strategy is not None]),
+            "holdout": None
+            if held is None
+            else _held_over(held.first, [h for h in held.symbols if keep(h.symbol)]),
+        }
     )
 
 
@@ -668,7 +715,16 @@ def _family_out(f: Family) -> FamilyOut:
     )
 
 
-def _run_out(document: Document, alive: bool, progress: tuple[int, int] | None) -> RunOut:
+def _run_out(
+    document: Document,
+    alive: bool,
+    progress: tuple[int, int] | None,
+    keep: Callable[[str], bool] | None = None,
+) -> RunOut:
+    """The stored run; with ``keep``, its rows read on those symbols only (``narrowed``)."""
+    rows = list(_rows(document).values())
+    if keep is not None:
+        rows = [narrowed(r, keep) for r in rows]
     status = cast("Status", document.get("status") or "stopped")
     if status == "running" and not alive:
         status = "stopped"  # the app stopped meanwhile
@@ -687,7 +743,7 @@ def _run_out(document: Document, alive: bool, progress: tuple[int, int] | None) 
         skipped=cast("dict[str, str]", document.get("skipped") or {}),
         done=done,
         total=total,
-        rows=ranked(list(_rows(document).values())),
+        rows=ranked(rows),
     )
 
 
@@ -704,15 +760,44 @@ def get_board(
     store: Annotated[DocumentStore, Depends(get_leaderboard)],
     jobs: Annotated[Jobs, Depends(get_leaderboard_jobs)],
     strategies: Annotated[DocumentStore, Depends(get_strategies)],
+    universe: Annotated[Universe, Depends(get_universe)],
+    sector: Annotated[
+        str | None, Query(description="Read the rows on this sector's symbols only")
+    ] = None,
 ) -> LeaderboardOut:
-    """The profile's families, its defaults, its last run (ranked) and its saved models."""
+    """The profile's families, its defaults, its last run (ranked) and its saved models. With
+    ``sector`` (E4), the run's rows are read on the sector's symbols and ranked again; nothing
+    runs and nothing stored changes."""
     _, document = read_run(store, profile)
     alive = jobs.running() == profile
+    names, place = placed(universe)
+
+    def sector_of(symbol: str) -> str:
+        return place.get(symbol, (NO_SECTOR, False))[0]
+
+    if sector is not None and sector not in (*names, NO_SECTOR):
+        raise LeaderboardError(f"No sector {sector!r}")
+    # The run's symbols as its rows name them (an alias resolved); none before its first row.
+    rows = [] if document is None else list(_rows(document).values())
+    ran = [s.symbol for s in rows[0].symbols] if rows else []
+
+    def in_sector(symbol: str) -> bool:
+        return sector_of(symbol) == sector
+
+    keep = None if sector is None else in_sector
     return LeaderboardOut(
         profile=profile,
         families=[_family_out(f) for f in families(store, profile)],
         defaults=DEFAULTS[profile],
-        run=None if document is None else _run_out(document, alive, jobs.progress(profile)),
+        run=None if document is None else _run_out(document, alive, jobs.progress(profile), keep),
+        sectors=[
+            SectorChoice(
+                sector=name,
+                stocks=[s for s, (at, etf) in place.items() if at == name and not etf],
+                on_board=sum(1 for s in ran if sector_of(s) == name),
+            )
+            for name in (*names, NO_SECTOR)
+        ],
         saved=[name for _, name in _saved(strategies, profile)],
         running=jobs.running(),
     )

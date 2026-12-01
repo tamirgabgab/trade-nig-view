@@ -15,6 +15,7 @@ from fastapi.testclient import TestClient
 
 from app.api import leaderboard as api
 from app.api.evaluate import CONFIDENT
+from app.api.sectors import NO_SECTOR
 from app.backtest.families import Axis, Family
 from app.backtest.profiles import ProfileId
 from app.backtest.strategy import RulesStrategy
@@ -25,6 +26,12 @@ URL = "/api/leaderboard"
 _SMA = {"indicator": 0, "output": "ma"}
 _lt = {"left": {"price": "close"}, "op": "lt", "right": _SMA}
 _gt = {"left": {"price": "close"}, "op": "gt", "right": _SMA}
+
+
+@pytest.fixture
+def api_client(api: TestClient) -> TestClient:
+    """The e2e universe's client (``api`` here names the leaderboard's module)."""
+    return api
 
 
 def synthetic(client: TestClient, name: str, scenario: str, seed: int, bars: int = 2500) -> str:
@@ -174,6 +181,57 @@ def test_a_planted_edge_is_found_and_saves_as_v1_then_v2(client: TestClient) -> 
         f"{URL}/long_term/save", json={"family": rows[1]["family"], "side": rows[1]["side"]}
     )
     assert later.json()["row"]["holdout"] is not None
+
+    # E4: the rows read on a sector's symbols. Synthetic symbols have no sector: read on all of
+    # their own symbols, every row is the stored row to the last digit (no aggregate missed).
+    whole = client.get(f"{URL}/long_term").json()
+    assert whole["sectors"] == [{"sector": NO_SECTOR, "stocks": [], "on_board": 3}]
+    assert client.get(f"{URL}/long_term", params={"sector": NO_SECTOR}).json() == whole
+    assert client.get(f"{URL}/long_term", params={"sector": "Nope"}).status_code == 422
+    assert client.get(f"{URL}/long_term").json() == whole  # nothing stored changed
+    saved_whole = client.post(
+        f"{URL}/long_term/save", json={"family": top["family"], "side": top["side"]}
+    ).json()["row"]
+    assert saved_whole["scored"] == 3
+
+
+def test_a_row_narrowed_to_some_symbols_reads_only_them(client: TestClient) -> None:
+    symbols = [synthetic(client, f"rev{k}", "reversal", k, bars=10_000) for k in (1, 2, 3)]
+    client.post(f"{URL}/long_term/run", json=long_term(symbols))
+    rows = finish(client, "long_term")["run"]["rows"]
+    row = api.RowOut.model_validate(rows[0])
+    part = api.narrowed(row, lambda s: s != symbols[1])
+    kept = [s for s in row.symbols if s.symbol != symbols[1]]
+    assert part.symbols == kept
+    assert (part.scored, part.beat) == (2, sum(1 for s in kept if s.beat))
+    assert part.trades == sum(s.trades or 0 for s in kept)
+    dsrs = sorted(s.deflated_sharpe for s in kept if s.deflated_sharpe is not None)
+    assert part.median_dsr == pytest.approx(sum(dsrs) / 2)
+    assert part.worst_drawdown == min(s.strategy.max_drawdown for s in kept if s.strategy)
+    assert part.holdout is not None
+    assert row.holdout is not None
+    assert [h.symbol for h in part.holdout.symbols] == [symbols[0], symbols[2]]
+    assert part.holdout.trades == sum(h.strategy.trades for h in part.holdout.symbols)
+    # What the model is stays: its numbers were chosen on all the symbols.
+    assert (part.values, part.windows, part.note) == (row.values, row.windows, row.note)
+    assert api.narrowed(row, lambda _s: True) == row
+    # A sector none of the run's symbols is in: an empty row, and it is not ranked.
+    empty = api.narrowed(row, lambda _s: False)
+    assert (empty.scored, empty.median_dsr, empty.symbols) == (0, None, [])
+    assert empty.holdout is not None
+    assert empty.holdout.symbols == []
+    assert api.ranked([empty])[0].rank is None
+
+
+def test_the_universe_s_sectors_are_offered_with_their_stocks(api_client: TestClient) -> None:
+    board = api_client.get(f"{URL}/position").json()
+    assert [(s["sector"], s["stocks"], s["on_board"]) for s in board["sectors"]] == [
+        ("Information Technology", ["AAPL", "NVDA", "MSFT"], 0),
+        ("Financials", ["JPM"], 0),
+        ("Tel Aviv 35", ["TEVA.TA"], 0),
+        (NO_SECTOR, [], 0),
+    ]
+    assert api_client.get(f"{URL}/position", params={"sector": "Financials"}).json() == board
 
 
 @pytest.mark.usefixtures("with_against")

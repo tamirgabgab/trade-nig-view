@@ -1702,7 +1702,9 @@ export interface paths {
         };
         /**
          * Get Board
-         * @description The profile's families, its defaults, its last run (ranked) and its saved models.
+         * @description The profile's families, its defaults, its last run (ranked) and its saved models. With
+         *     ``sector`` (E4), the run's rows are read on the sector's symbols and ranked again; nothing
+         *     runs and nothing stored changes.
          */
         get: operations["get_board_api_leaderboard__profile__get"];
         put?: never;
@@ -2145,6 +2147,31 @@ export interface components {
             enabled: boolean;
             /** Models */
             models: components["schemas"]["ModelInfo"][];
+        };
+        /** AttributionOut */
+        AttributionOut: {
+            /**
+             * Weighting
+             * @enum {string}
+             */
+            weighting: "equal" | "risk_parity";
+            /**
+             * Pnl
+             * @description What the sector's allocations added to the portfolio
+             */
+            pnl: number;
+            /**
+             * Share
+             * @description pnl over the capital: the sectors' shares add up to the portfolio's total return
+             */
+            share: number;
+            /** Allocations */
+            allocations: number;
+            /**
+             * Skipped
+             * @description Its entries not taken
+             */
+            skipped: number;
         };
         /** AverageOut */
         AverageOut: {
@@ -4637,7 +4664,13 @@ export interface components {
             /** Families */
             families: components["schemas"]["FamilyOut"][];
             defaults: components["schemas"]["LeaderboardConfig"];
+            /** @description The last run; with ?sector=, its rows read on that sector's symbols only */
             run: components["schemas"]["RunOut"] | null;
+            /**
+             * Sectors
+             * @description The universe's sectors, then the symbols without one (E4)
+             */
+            sectors: components["schemas"]["SectorChoice"][];
             /**
              * Saved
              * @description The profile's saved models, newest first
@@ -7320,6 +7353,21 @@ export interface components {
             /** Note */
             note?: string | null;
         };
+        /** SectorChoice */
+        SectorChoice: {
+            /** Sector */
+            sector: string;
+            /**
+             * Stocks
+             * @description The sector's stocks in the universe (without its ETF): a symbol list to run
+             */
+            stocks: string[];
+            /**
+             * On Board
+             * @description Symbols of the last run in the sector, its ETF included
+             */
+            on_board: number;
+        };
         /** SectorGroup */
         SectorGroup: {
             /** Name */
@@ -7336,6 +7384,34 @@ export interface components {
              * @description The benchmark is an index without dividends: members are set against it by price return on both sides, whatever the basis asked
              */
             price_only: boolean;
+        };
+        /** SectorOut */
+        SectorOut: {
+            /**
+             * Sector
+             * @description The universe's group, or 'No sector'
+             */
+            sector: string;
+            /**
+             * Symbols
+             * @description Its symbols that ran, its ETF or index included
+             */
+            symbols: string[];
+            /**
+             * Benchmark
+             * @description The sector's ETF (Tel Aviv: its index) its own portfolio is set against; null when it did not run: against its symbols held in equal weight
+             */
+            benchmark: string | null;
+            /**
+             * Attribution
+             * @description Of the watchlist's one portfolio: equal weight, then risk parity
+             */
+            attribution: components["schemas"]["AttributionOut"][];
+            /**
+             * Portfolios
+             * @description Its symbols alone (without the benchmark) on the full capital: equal weight, then risk parity; none when only its benchmark ran. Curves of more than 2000 bars are thinned (the last bar kept); the numbers read every bar
+             */
+            portfolios: components["schemas"]["PortfolioOut"][];
         };
         /** SectorReturns */
         SectorReturns: {
@@ -9598,6 +9674,11 @@ export interface components {
              * @description Equal weight, then risk parity
              */
             portfolios: components["schemas"]["PortfolioOut"][];
+            /**
+             * Sectors
+             * @description The same runs by sector, in the universe's order; no sector last
+             */
+            sectors: components["schemas"]["SectorOut"][];
         };
         /** WatchlistSection */
         WatchlistSection: {
@@ -13298,7 +13379,10 @@ export interface operations {
     };
     get_board_api_leaderboard__profile__get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Read the rows on this sector's symbols only */
+                sector?: string | null;
+            };
             header?: never;
             path: {
                 profile: components["schemas"]["ProfileId"];

@@ -4882,7 +4882,7 @@
           "leaderboard"
         ],
         "summary": "Get Board",
-        "description": "The profile's families, its defaults, its last run (ranked) and its saved models.",
+        "description": "The profile's families, its defaults, its last run (ranked) and its saved models. With\n``sector`` (E4), the run's rows are read on the sector's symbols and ranked again; nothing\nruns and nothing stored changes.",
         "operationId": "get_board_api_leaderboard__profile__get",
         "parameters": [
           {
@@ -4892,6 +4892,24 @@
             "schema": {
               "$ref": "#/components/schemas/ProfileId"
             }
+          },
+          {
+            "name": "sector",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Read the rows on this sector's symbols only",
+              "title": "Sector"
+            },
+            "description": "Read the rows on this sector's symbols only"
           }
         ],
         "responses": {
@@ -5854,6 +5872,46 @@
           "models"
         ],
         "title": "AssistantInfo"
+      },
+      "AttributionOut": {
+        "properties": {
+          "weighting": {
+            "type": "string",
+            "enum": [
+              "equal",
+              "risk_parity"
+            ],
+            "title": "Weighting"
+          },
+          "pnl": {
+            "type": "number",
+            "title": "Pnl",
+            "description": "What the sector's allocations added to the portfolio"
+          },
+          "share": {
+            "type": "number",
+            "title": "Share",
+            "description": "pnl over the capital: the sectors' shares add up to the portfolio's total return"
+          },
+          "allocations": {
+            "type": "integer",
+            "title": "Allocations"
+          },
+          "skipped": {
+            "type": "integer",
+            "title": "Skipped",
+            "description": "Its entries not taken"
+          }
+        },
+        "type": "object",
+        "required": [
+          "weighting",
+          "pnl",
+          "share",
+          "allocations",
+          "skipped"
+        ],
+        "title": "AttributionOut"
       },
       "AverageOut": {
         "properties": {
@@ -11362,7 +11420,16 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "description": "The last run; with ?sector=, its rows read on that sector's symbols only"
+          },
+          "sectors": {
+            "items": {
+              "$ref": "#/components/schemas/SectorChoice"
+            },
+            "type": "array",
+            "title": "Sectors",
+            "description": "The universe's sectors, then the symbols without one (E4)"
           },
           "saved": {
             "items": {
@@ -11390,6 +11457,7 @@
           "families",
           "defaults",
           "run",
+          "sectors",
           "saved"
         ],
         "title": "LeaderboardOut"
@@ -17678,6 +17746,34 @@
         ],
         "title": "ScreenRow"
       },
+      "SectorChoice": {
+        "properties": {
+          "sector": {
+            "type": "string",
+            "title": "Sector"
+          },
+          "stocks": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Stocks",
+            "description": "The sector's stocks in the universe (without its ETF): a symbol list to run"
+          },
+          "on_board": {
+            "type": "integer",
+            "title": "On Board",
+            "description": "Symbols of the last run in the sector, its ETF included"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sector",
+          "stocks",
+          "on_board"
+        ],
+        "title": "SectorChoice"
+      },
       "SectorGroup": {
         "properties": {
           "name": {
@@ -17717,6 +17813,60 @@
           "price_only"
         ],
         "title": "SectorGroup"
+      },
+      "SectorOut": {
+        "properties": {
+          "sector": {
+            "type": "string",
+            "title": "Sector",
+            "description": "The universe's group, or 'No sector'"
+          },
+          "symbols": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Symbols",
+            "description": "Its symbols that ran, its ETF or index included"
+          },
+          "benchmark": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Benchmark",
+            "description": "The sector's ETF (Tel Aviv: its index) its own portfolio is set against; null when it did not run: against its symbols held in equal weight"
+          },
+          "attribution": {
+            "items": {
+              "$ref": "#/components/schemas/AttributionOut"
+            },
+            "type": "array",
+            "title": "Attribution",
+            "description": "Of the watchlist's one portfolio: equal weight, then risk parity"
+          },
+          "portfolios": {
+            "items": {
+              "$ref": "#/components/schemas/PortfolioOut"
+            },
+            "type": "array",
+            "title": "Portfolios",
+            "description": "Its symbols alone (without the benchmark) on the full capital: equal weight, then risk parity; none when only its benchmark ran. Curves of more than 2000 bars are thinned (the last bar kept); the numbers read every bar"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sector",
+          "symbols",
+          "benchmark",
+          "attribution",
+          "portfolios"
+        ],
+        "title": "SectorOut"
       },
       "SectorReturns": {
         "properties": {
@@ -23004,13 +23154,22 @@
             "type": "array",
             "title": "Portfolios",
             "description": "Equal weight, then risk parity"
+          },
+          "sectors": {
+            "items": {
+              "$ref": "#/components/schemas/SectorOut"
+            },
+            "type": "array",
+            "title": "Sectors",
+            "description": "The same runs by sector, in the universe's order; no sector last"
           }
         },
         "type": "object",
         "required": [
           "interval",
           "symbols",
-          "portfolios"
+          "portfolios",
+          "sectors"
         ],
         "title": "WatchlistRunResponse"
       },

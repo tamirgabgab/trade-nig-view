@@ -265,9 +265,10 @@ def rate_on(day: date) -> float:
     return 3.2 + 0.0004 * (day - date(2021, 1, 1)).days
 
 
-def app_with(tmp_path: Path, more: str, *, rate: bool) -> TestClient:
-    """The e2e universe and ``more`` symbols, offline, with or without the rate's bars (the e2e
-    backend itself has no rate: the Planner's tests need it without Yahoo's USD/ILS)."""
+def app_with(tmp_path: Path, more: str, *, rate: bool, base: str | None = None) -> TestClient:
+    """The e2e universe (or ``base``, an edited copy of it) and ``more`` symbols, offline, with or
+    without the rate's bars (the e2e backend itself has no rate: the Planner's tests need it
+    without Yahoo's USD/ILS)."""
     fixtures = tmp_path / "fixtures"
     shutil.copytree(E2E_DATA / "daily", fixtures / "daily")
     if rate:
@@ -282,7 +283,8 @@ def app_with(tmp_path: Path, more: str, *, rate: bool) -> TestClient:
                 day += timedelta(days=1)
     universe = tmp_path / "universe.toml"
     universe.write_text(
-        (E2E_DATA / "universe.toml").read_text(encoding="utf-8") + more, encoding="utf-8"
+        (base or (E2E_DATA / "universe.toml").read_text(encoding="utf-8")) + more,
+        encoding="utf-8",
     )
     settings = IsolatedSettings(
         offline=True,

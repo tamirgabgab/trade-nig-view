@@ -26,6 +26,16 @@ the sleeve does; exact only for a commission in % (the default).
 
 The benchmark is buy-and-hold of the same symbols, :math:`C/N` each from its first bar traded
 (cash before), at the same costs.
+
+**Attribution (E4, ADR 0069).** Each mark changes an allocation's value; the sum of a sleeve's
+changes is what it added to the capital, :math:`P_i`. Cash only moves between the account and the
+allocations, so at every close
+
+.. math::
+    E_t - C = \sum_i P_{i,t}
+
+and a group of sleeves (a sector) added the sum of its sleeves' :math:`P_i`: the groups' parts add
+up to the whole portfolio's result, whatever the grouping.
 """
 
 from __future__ import annotations
@@ -69,7 +79,9 @@ class Combined:
     equity: FloatArray  # at each close of the grid
     in_market: BoolArray  # an allocation open at the close
     trades: list[Trade]  # one an allocation, its indexes on the grid
-    skipped: int  # episodes not taken (no cash or no size)
+    skipped: IntArray  # by sleeve: episodes not taken (no cash or no size)
+    taken: IntArray  # by sleeve: allocations made
+    added: FloatArray  # by sleeve: what its allocations added; sums to equity[-1] - capital
 
 
 @dataclass(slots=True)
@@ -98,7 +110,9 @@ def combine(sleeves: Sequence[Sleeve], capital: float, weight: Weight) -> Combin
     equity = np.empty(len(grid))
     in_market = np.zeros(len(grid), dtype=np.bool_)
     trades: list[Trade] = []
-    skipped = 0
+    skipped = np.zeros(len(sleeves), dtype=np.int64)
+    taken = np.zeros(len(sleeves), dtype=np.int64)
+    added = np.zeros(len(sleeves))
     for g, here in enumerate(on_grid):
         for i, k in here:  # entries first, sized on the last close's equity
             held, active = states[i]
@@ -107,16 +121,19 @@ def combine(sleeves: Sequence[Sleeve], capital: float, weight: Weight) -> Combin
             base = float(sleeves[i].equity[k - 1]) if k > 0 else capital
             w = weight(i, k)
             if w is None or not w > 0 or not cash > 0 or not base > 0:
-                skipped += 1
+                skipped[i] += 1
                 continue
             amount = min(w * last, cash)
             cash -= amount
+            taken[i] += 1
             alloc[i] = _Open(amount, base, amount, g, by_entry[i].get(k) or sleeves[i].trades[0])
         for i, k in here:  # then each close's mark; a flat sleeve hands its allocation back
             a = alloc[i]
             if a is None:
                 continue
-            a.value = a.amount * float(sleeves[i].equity[k]) / a.base
+            value = a.amount * float(sleeves[i].equity[k]) / a.base
+            added[i] += value - a.value
+            a.value = value
             if not states[i][0][k]:
                 cash += a.value
                 end = by_exit[i].get(k, a.first)
@@ -141,13 +158,17 @@ def combine(sleeves: Sequence[Sleeve], capital: float, weight: Weight) -> Combin
         last = cash + sum(a.value for a in open_)
         equity[g] = last
         in_market[g] = bool(open_)
-    return Combined(grid, equity, in_market, trades, skipped)
+    return Combined(grid, equity, in_market, trades, skipped, taken, added)
 
 
-def held_equally(sleeves: Sequence[tuple[IntArray, FloatArray]], capital: float) -> FloatArray:
+def held_equally(
+    sleeves: Sequence[tuple[IntArray, FloatArray]], capital: float, grid: IntArray | None = None
+) -> FloatArray:
     """Buy-and-hold of each symbol (its times and equity from ``capital``) with 1/N of the capital,
-    on the union grid: cash before a symbol's first bar, its last value where it has no bar."""
-    grid = np.unique(np.concatenate([t for t, _ in sleeves]))
+    on ``grid`` (the union of their times unless given): cash before a symbol's first bar, its
+    last value where it has no bar."""
+    if grid is None:
+        grid = np.unique(np.concatenate([t for t, _ in sleeves]))
     total = np.zeros(len(grid))
     for times, equity in sleeves:
         at = np.searchsorted(times, grid, side="right") - 1  # the last bar at or before

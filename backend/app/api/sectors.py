@@ -169,6 +169,23 @@ def groups(universe: Universe) -> list[Group]:
     return out
 
 
+NO_SECTOR = "No sector"
+
+
+def placed(universe: Universe) -> tuple[list[str], dict[str, tuple[str, bool]]]:
+    """The sectors' names in the universe's order, and for each of their symbols (its sector,
+    whether it is the sector's ETF or index). A Tel Aviv share belongs to Tel Aviv, not to its
+    GICS sector; a symbol that is not here has no sector (``NO_SECTOR``)."""
+    names: list[str] = []
+    place: dict[str, tuple[str, bool]] = {}
+    for g in groups(universe):
+        names.append(g.name)
+        place |= {m.symbol: (g.name, False) for m in g.members}
+        if g.benchmark is not None:
+            place[g.benchmark.symbol] = (g.name, True)
+    return names, place
+
+
 class Daily:
     """Daily bars of the request's symbols, each read once and never downloaded: through the
     backfill queue's cached reader (a symbol without bars is asked of it), or the fixtures

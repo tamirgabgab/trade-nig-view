@@ -59,17 +59,31 @@ def test_two_symbols_share_one_capital() -> None:
     assert [(t.side, t.entry_index, t.exit_index) for t in c.trades] == [(-1, 1, 2), (1, 1, 3)]
     assert [t.pnl for t in c.trades] == pytest.approx([-10, 5])
     assert [t.ret for t in c.trades] == pytest.approx([-0.2, 0.1])
-    assert c.skipped == 0
+    assert c.skipped.sum() == 0
+    # E4: each sleeve's part, and the parts add up to the whole.
+    assert c.added.tolist() == pytest.approx([5, -10])
+    assert c.taken.tolist() == [1, 1]
+    assert c.added.sum() == pytest.approx(c.equity[-1] - 100)
+
+
+def test_an_allocation_still_open_at_the_end_is_in_its_sleeve_s_part() -> None:
+    held = _sleeve([0, 1, 2], [100, 100, 130], [_trade(1, 3)])  # never flat again
+    done = _sleeve([0, 1, 2], [100, 90, 90], [_trade(0, 1)])
+    c = combine([held, done], 100.0, lambda _i, _k: 0.25)
+    assert len(c.trades) == 1  # the open one is not a trade yet
+    assert c.taken.tolist() == [1, 1]
+    assert c.added.tolist() == pytest.approx([25 * 0.3, -2.5])
+    assert c.added.sum() == pytest.approx(c.equity[-1] - 100)
 
 
 def test_no_leverage_an_entry_without_cash_is_skipped() -> None:
     sleeves = [_sleeve([0, 1, 2], [100, 100, 110], [_trade(1, 2)]) for _ in range(3)]
     c = combine(sleeves, 100.0, lambda _i, _k: 0.6)
-    assert c.skipped == 1  # 60, then the 40 left, then nothing
+    assert c.skipped.tolist() == [0, 0, 1]  # 60, then the 40 left, then nothing
     assert len(c.trades) == 2
     assert c.equity.tolist() == pytest.approx([100, 100, 110])  # 100 at work, never 120
     none = combine(sleeves, 100.0, lambda _i, _k: None)  # no size (no forecast yet)
-    assert (none.skipped, none.trades, none.equity.tolist()) == (3, [], [100, 100, 100])
+    assert (none.skipped.sum(), none.trades, none.equity.tolist()) == (3, [], [100, 100, 100])
 
 
 def test_an_entry_is_sized_on_the_equity_at_the_last_close() -> None:
@@ -141,5 +155,5 @@ def test_one_symbol_at_full_weight_is_its_own_run(seed: int) -> None:
     c = combine([sleeve], 1e5, lambda _i, _k: 1.0)
     assert len(run.trades) > 5
     np.testing.assert_allclose(c.equity, run.equity, rtol=1e-12)
-    assert c.skipped == 0
+    assert c.skipped.sum() == 0
     assert sum(t.pnl for t in c.trades) == pytest.approx(run.equity[-1] - 1e5)
