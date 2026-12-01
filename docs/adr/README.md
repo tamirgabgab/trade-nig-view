@@ -85,3 +85,4 @@ earlier one is listed in the earlier one's status ("amended by"); none has been 
 | [0078](0078-trading-halts.md) | Trading halts and LULD pauses: recorded from Alpaca's statuses, no fill during one, a badge while it lasts (E8) | Accepted |
 | [0079](0079-date-field.md) | Dates as DD/MM/YYYY everywhere, and one date field: typed, or picked on a small calendar of the days it offers (the user's request, between G3 and G7) | Accepted |
 | [0080](0080-news.md) | News: Alpaca's headlines counted per bar, unusual against the symbol's usual, marks on the chart, a News tab with an event study against SPY (E9) | Accepted |
+| [0081](0081-alerts.md) | Alerts: a price crossing a level, or an indicator condition at a bar's close, checked on the server while the app runs; a toast, a browser notification and an Alerts tab (G8) | Accepted |

@@ -9,8 +9,9 @@ backtester and a future **paper-only** agent.
 > Phase E (equities by sector) is in progress (E0 to E4 done: the universe, the backfill queue, the sector
 > research, backtests by sector, realized volatility from the 5m bars, official auctions, trading halts, news and
 > order flow; E5, crypto, is in progress);
-> Phase G (look and feel, [DESIGN_PLAN.md](docs/DESIGN_PLAN.md)) is in progress (G0 to G3 done: the foundations,
-> the shell, the verdict cards and the backtest results; dates as DD/MM/YYYY with a calendar field); after them comes Phase 5, the paper-only agent.
+> Phase G (look and feel, [DESIGN_PLAN.md](docs/DESIGN_PLAN.md)) is in progress (G0 to G3, G7 and G8 done: the
+> foundations, the shell, the verdict cards, the backtest results, the indicators dialog and alerts; dates as
+> DD/MM/YYYY with a calendar field); after them comes Phase 5, the paper-only agent.
 > Live status: [HANDOFF.md](HANDOFF.md) (Hebrew) · sequencing: [PLAN.md](PLAN.md) · rounds:
 > [docs/ROADMAP.md](docs/ROADMAP.md) · Phase 4: [docs/PHASE4_PLAN.md](docs/PHASE4_PLAN.md).
 
@@ -111,6 +112,12 @@ user's machine.
   news day"), dots with the count under the unusual bars (the legend's News marks switch, off by default), and a
   News tab with the headlines by bar (or the bar you click), each opening in the browser, and an event study of
   the excess return over SPY from five days before to ten after the unusual days, its verdict on a card.
+- Alerts (Alt+A or the top bar's Alert button): a price crossing a level (crossing, up or down), or one of the
+  chart's indicators crossing, above or below a value, the close or another indicator at each closed bar of the
+  chart's interval; only once or every time. Checked by the backend while ChartLab runs (a US stock's live trades,
+  else its newest minute bar), history never fires, and bars that closed while the app was closed are checked at
+  the start. Each firing shows a toast, and a browser notification while the page is hidden; the Alerts tab lists
+  the alerts (pause, resume, delete with undo) and the log of firings.
 - A Research view for the sectors: returns by sector and period (1W to 3Y, total or price return) as a heatmap,
   each sector's members against its ETF and each ETF against SPY; one pair's relative strength line with the trend
   of its last sessions (a Tel Aviv share against its index, or against SPY in dollars); a correlation matrix of

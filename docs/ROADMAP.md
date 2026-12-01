@@ -687,7 +687,7 @@ the models per round are in [DESIGN_PLAN.md](DESIGN_PLAN.md). G0 first; G0 and G
 - [ ] G4 — Research at full width: colour per sector, quadrant tints, an animated rotation trail, a sector treemap
 - [ ] G5 — Market overview, a fourth view (after G4)
 - [ ] G6 — Planner: result cards, an error beside its field with a one-click fix
-- [ ] G8 — alerts: price and indicator conditions, a toast and a browser notification
+- [x] G8 — alerts: price and indicator conditions, a toast and a browser notification (2026-12-01, ADR 0081)
 - [ ] G9 — several charts at once, with a synchronised crosshair and range
 
 ### Phase 5 — Paper trading agent

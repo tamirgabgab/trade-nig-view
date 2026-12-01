@@ -260,3 +260,21 @@ picked from a small calendar. Answers:
   Favourites and the last six added are kept between visits.
 - The categories come from the registry (`category_label`, a new API field; no list in the frontend); all 41
   indicators appear; `opening_range` is marked intraday only (no number changes).
+
+#### G8 — Alerts (ADR 0081)
+
+The user asked (2026-12-01) to take the recommended option for every open question; the answers taken:
+
+| Question | Answer taken |
+|---|---|
+| Where the conditions are checked | On the server, by one thread while ChartLab runs (any tab, or none); not in the browser |
+| What can be watched | The price crossing a level (crossing, up, down), or one of the chart's indicators against a value, the close or another indicator (crosses above or below, greater or less than) |
+| When an indicator alert is checked | At each closed bar of the chart's interval and series; never a forming bar, never history |
+| How often it fires | Only once (then paused) or Every time (a price alert at most once a minute) |
+| How the page learns of a firing | A poll every 5 s (no SSE); a toast, and a browser notification while the page is hidden, asked for by a button |
+| Where they are managed | An Alerts tab in the rail's Market group: pause, resume, delete with undo, the log of firings |
+| Price source | A US stock's or ETF's live trades (A3) only; anything else its newest 1m close |
+
+- **Create alert** opens from the top bar's Alert button, Alt+A and the command palette, prefilled with the last
+  close or the indicator's last value; a chart under a minute offers price alerts only.
+- At most 100 alerts and two indicators an alert; the last 200 firings are kept.
