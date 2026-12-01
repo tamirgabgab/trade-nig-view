@@ -278,6 +278,25 @@ code, with two static mock-ups at 1440 × 900 for each new element (on `tokens.c
 | G4-4: the treemap's tile size | Equal tiles (the universe has no weights); the colour is the return |
 | G7 (open): the "Intraday only" tag | Muted text, no border (fits `.ux-profile.md` as it is) |
 
+#### The user's answers (2026-12-01, before G5)
+
+The user asked for most of the plan's seven elements, not all, and for every question to be asked before any code.
+
+| Question | Answer |
+|---|---|
+| G5-1: the elements | The index tiles, the sector map and the movers always; with them breadth, today's news and the Bank of Israel's macro values. Upcoming dividends and splits are left out |
+| G5-2: the index tiles | The US and Israeli indexes: SPX, NDX, DJI, VIX, TA35, TA125 |
+| G5-3: the map's tiles | Equal tiles, as in G4 |
+| G5-4: refresh | Live in market hours: US stocks and ETFs from the IEX stream (as the watchlist), the rest from the cache every minute |
+| G5-5: the layout | The index tiles on top; the map large on the left, a column beside it (movers, breadth, news, macro); stacked below 1100 px |
+| G5-6: the period | The day by default; one Period select (1D, then 1W to 3Y) that the map and the movers follow |
+| G5-7: the movers | Up, down and unusual volume, five each |
+| G5-8: the US index tiles | The index (from the cache, delayed), with its ETF live on a small line under it (SPY, QQQ, DIA) |
+| G5-9: the movers' markets | A US / Tel Aviv switch (US first): each market ranked on its own, so a part day is never set against a full one |
+| G5-10: the macro values | The Bank of Israel rate, the yearly inflation (the CPI over 12 months) and the official dollar rate, each with its date and its change from the value before |
+| G5-11: a market-status line | No |
+| G5-12: a click on a tile, a mover or a news row | Opens the chart (a news row with its News tab; a sector title opens Research) |
+
 #### G6 — Planner results
 
 - The fix comes from the backend as data, not from the message's text: a date error carries `field` (the input) and
