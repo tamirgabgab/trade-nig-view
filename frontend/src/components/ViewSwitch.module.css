@@ -8,7 +8,7 @@
 }
 
 .switch .item {
-  height: 26px;
+  height: 28px;
   padding: 0 var(--space-2);
 }
 
@@ -21,19 +21,14 @@
   font-size: var(--font-size-md);
 }
 
-/* Below 1440px the views are icons; the tooltip names them. */
+/* Below 1440px the views are square 28px icons; the tooltip names them. */
 @media (max-width: 1439px) {
   .switch .item {
-    padding: 0 var(--space-1);
+    min-width: 28px;
+    padding: 0;
   }
 
   .word {
     display: none;
-  }
-}
-
-@media (max-width: 999px) {
-  .switch .item {
-    min-width: 28px;
   }
 }

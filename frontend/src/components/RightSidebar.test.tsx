@@ -35,6 +35,35 @@ afterEach(() => {
 const watchlist = () => screen.queryByRole('region', { name: 'Watchlist' });
 
 describe('RightSidebar', () => {
+  it('groups the rail: Market, Analysis, Strategy, Data, Learn, then what comes later', () => {
+    stubWindow(false);
+    renderWithQuery(<RightSidebar />);
+    const rail = screen.getByRole('toolbar', { name: 'Sidebar widgets' });
+    const groups = within(rail).getAllByRole('group');
+    expect(groups.map((g) => g.getAttribute('aria-label'))).toEqual([
+      'Market',
+      'Analysis',
+      'Strategy',
+      'Data',
+      'Learn',
+      'Later',
+    ]);
+    const names = (group: HTMLElement) =>
+      within(group)
+        .getAllByRole('button')
+        .map((b) => b.getAttribute('aria-label'));
+    expect(names(groups[0] as HTMLElement)).toEqual([
+      'Hide watchlist',
+      'Show data window',
+      'Show object tree',
+    ]);
+    expect(names(groups[3] as HTMLElement)).toEqual(['Show data quality', 'Show gaps']);
+    expect(names(groups[5] as HTMLElement)).toEqual(['Alerts', 'Calendar']);
+    // The tooltip names the group; the button's name stays the action.
+    const stats = screen.getByRole('button', { name: 'Show statistics' });
+    expect(within(stats).getByTestId('tooltip')).toHaveTextContent('Analysis · Show statistics');
+  });
+
   it('docks the watchlist on a wide window; the button collapses and restores it', async () => {
     stubWindow(false);
     const user = userEvent.setup();

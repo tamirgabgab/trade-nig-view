@@ -8,20 +8,26 @@ import styles from './ViewSwitch.module.css';
 
 const ICON_SIZE = 16;
 
-/** In the switch's order; a view without `view` is not built yet (Markets, G5). */
-const VIEWS: { view?: View; label: string; tooltip?: string; icon: ReactNode }[] = [
-  { view: 'chart', label: 'Chart', icon: <ChartCandlestick size={ICON_SIZE} /> },
-  { label: 'Markets', icon: <LayoutGrid size={ICON_SIZE} /> },
+/** In the switch's order; a view without `view` is not built yet (Markets, G5). The tooltip leads
+ * with a verb; the name is the visible word. */
+const VIEWS: { view?: View; label: string; tooltip: string; icon: ReactNode }[] = [
+  {
+    view: 'chart',
+    label: 'Chart',
+    tooltip: 'Go to the chart',
+    icon: <ChartCandlestick size={ICON_SIZE} />,
+  },
+  { label: 'Markets', tooltip: 'Go to the markets', icon: <LayoutGrid size={ICON_SIZE} /> },
   {
     view: 'research',
     label: 'Research',
-    tooltip: 'Research: sectors',
+    tooltip: 'Go to research: sectors',
     icon: <Microscope size={ICON_SIZE} />,
   },
   {
     view: 'planner',
     label: 'Planner',
-    tooltip: 'Planner: home vs market',
+    tooltip: 'Go to the planner: home vs market',
     icon: <Scale size={ICON_SIZE} />,
   },
 ];
@@ -32,7 +38,7 @@ export function ViewSwitch() {
   const setView = useUiStore((s) => s.setView);
   return (
     <nav className={styles.switch} aria-label="Views">
-      {VIEWS.map(({ view, label, tooltip = label, icon }) => (
+      {VIEWS.map(({ view, label, tooltip, icon }) => (
         <IconButton
           key={label}
           className={view === undefined ? `${styles.item} ${toolbar.placeholder}` : styles.item}
