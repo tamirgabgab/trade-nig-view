@@ -1,3 +1,5 @@
+import { extendedHoursOn, isSecondInterval } from '../api/bars.ts';
+import { useSymbols } from '../api/market.ts';
 import { useNews, useNewsStudy, type NewsBar } from '../api/news.ts';
 import { barSeconds } from '../chart/visibleRange.ts';
 import { useChartStore } from '../store/chartStore.ts';
@@ -32,12 +34,20 @@ export function NewsPanel() {
   const setPick = useNewsStore((s) => s.setPick);
   const origin = replaying && cursor !== null ? barSeconds(cursor) : null;
   const picked = pick?.symbol === symbol && pick.interval === interval ? pick.time : null;
-  const news = useNews({
-    symbol,
-    interval,
-    origin,
-    at: picked === null ? null : barSeconds(picked),
-  });
+  const extendedSetting = useChartStore((s) => s.extended);
+  const info = useSymbols().data?.find((s) => s.symbol === symbol);
+  const seconds = isSecondInterval(interval);
+  const news = useNews(
+    seconds
+      ? null
+      : {
+          symbol,
+          interval,
+          origin,
+          at: picked === null ? null : barSeconds(picked),
+          extended: extendedHoursOn(extendedSetting, interval, info?.hasExtendedHours === true),
+        },
+  );
   // The study is on daily bars: at an intraday cursor its day has not closed yet.
   const day =
     origin !== null && typeof cursor === 'number' ? origin - (origin % DAY_S) - 1 : origin;
@@ -82,7 +92,9 @@ export function NewsPanel() {
             </button>
           )}
         </div>
-        {news.isError ? (
+        {seconds ? (
+          <p className={panel.empty}>Headlines are counted on bars of 1m or longer.</p>
+        ) : news.isError ? (
           <p className={panel.empty} role="alert">
             No headlines: {news.error.message}
           </p>

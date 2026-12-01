@@ -26,6 +26,10 @@ router = APIRouter(tags=["news"])
 BENCHMARK = "SPY"
 #: Seconds far past any headline: "until now".
 _END = 2**62
+#: Bars read for the marks and the headlines.
+#: shortcut: the newest 100k bars (all daily history, ~5 years of 5m, ~1 year of 1m), so a 1m
+#: chart scrolled further back has no marks there; read the chart's range if that matters.
+HISTORY = 100_000
 
 
 Service = Annotated[BarService, Depends(get_bar_service)]
@@ -119,8 +123,9 @@ def _rule(
     return int(p["length"]), float(p["factor"]), int(p["min_count"])
 
 
-def _cut(frame: BarFrame, origin: int | None) -> BarFrame:
-    return frame if origin is None else frame.take(frame.time <= origin)
+def _before(origin: int | None) -> int | None:
+    """The bars up to ``origin`` (the replay cursor's open), as ``get_bars`` pages them."""
+    return None if origin is None else origin + 1
 
 
 def _headlines(found: list[Headline]) -> list[NewsHeadlineOut]:
@@ -144,17 +149,21 @@ def get_news(
     length: Length = None,
     factor: Factor = None,
     min_count: MinCount = None,
+    extended: Annotated[
+        bool, Query(description="On the extended-hours bars (US stocks and ETFs, 1m to 30m)")
+    ] = False,
 ) -> NewsResponse:
     """The headlines of the chart's bars up to the last (``origin`` in replay)."""
     rule = _rule(length, factor, min_count)
-    result = service.get_bars(symbol, interval, limit=1_000_000_000)
-    frame, info = _cut(result.frame, origin), result.symbol
-    held = news.depths().get(info.symbol)
+    result = service.get_bars(
+        symbol, interval, limit=HISTORY, before=_before(origin), extended=extended
+    )
+    frame, info = result.frame, result.symbol
     out = NewsResponse(
         symbol=info.symbol,
         interval=interval,
         offered=news.offered(info),
-        since=None if held is None else held[0],
+        since=news.since(info.symbol),
         bars=[],
         unusual=[],
     )
@@ -208,8 +217,8 @@ def get_news_study(
 ) -> NewsStudyResponse:
     """The excess daily returns around the unusual news days up to the last day (``origin``)."""
     rule = _rule(length, factor, min_count)
-    result = service.get_bars(symbol, Interval.D1, limit=1_000_000_000)
-    frame, info = _cut(result.frame, origin), result.symbol
+    result = service.get_bars(symbol, Interval.D1, limit=1_000_000_000, before=_before(origin))
+    frame, info = result.frame, result.symbol
     bench: FloatArray | None = None
     if info.symbol != BENCHMARK:
         spy = service.get_bars(BENCHMARK, Interval.D1, limit=1_000_000_000).frame

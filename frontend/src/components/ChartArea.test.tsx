@@ -970,5 +970,10 @@ describe('news marks (E9)', () => {
     });
     click(2, 345); // with the tab open, any bar
     expect(useNewsStore.getState().pick?.time).toBe('2026-11-20');
+    // Collapsed on a wide window (a floating flag left from a narrow one does not count).
+    useUiStore.setState({ watchlist: { docked: false, floating: true } });
+    click(0, 345);
+    expect(useNewsStore.getState().pick?.time).toBe('2026-11-20');
+    useUiStore.setState({ watchlist: { docked: true, floating: false } });
   });
 });

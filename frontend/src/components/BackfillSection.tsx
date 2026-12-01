@@ -42,10 +42,10 @@ function depthText(depth: Depth | null | undefined): string {
     : `${depth.coveredFrom.slice(0, 4)}…`;
 }
 
-function depthTitle(depth: Depth | null | undefined): string | undefined {
+function depthTitle(depth: Depth | null | undefined, item = 'bar'): string | undefined {
   if (depth === undefined) return 'No provider has this series back to 2016';
   if (depth === null) return 'Nothing cached yet';
-  const first = depth.first === null ? 'no bars' : `first bar ${datesIn(depth.first)}`;
+  const first = depth.first === null ? `no ${item}s` : `first ${item} ${datesIn(depth.first)}`;
   const source = SOURCE_LABEL[depth.source] ?? depth.source;
   return `Asked from ${datesIn(depth.coveredFrom)}, ${first}, ${source}${depth.complete ? ', complete' : ''}`;
 }
@@ -195,7 +195,7 @@ export function BackfillSection() {
                           title={
                             row.news === null
                               ? 'None: not a US stock or ETF, or nothing downloaded yet'
-                              : depthTitle(row.news)
+                              : depthTitle(row.news, 'headline')
                           }
                         >
                           {depthText(row.news)}

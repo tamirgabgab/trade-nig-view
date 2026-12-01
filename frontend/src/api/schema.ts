@@ -13663,6 +13663,8 @@ export interface operations {
                 factor?: number | null;
                 /** @description Unusual from this many headlines */
                 min_count?: number | null;
+                /** @description On the extended-hours bars (US stocks and ETFs, 1m to 30m) */
+                extended?: boolean;
             };
             header?: never;
             path?: never;

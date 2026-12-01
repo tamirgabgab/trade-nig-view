@@ -110,6 +110,6 @@ def counts(
 
 def bar_of(close: IntArray, times: IntArray) -> IntArray:
     """The bar each headline counts in (index into ``close``); -1 for one before the first bar's
-    window or after the last bar's close."""
-    at = np.searchsorted(close, times, side="left")
+    window or after the last bar's close. A bar without a session (a close of -1) gets none."""
+    at = np.searchsorted(np.maximum.accumulate(close), times, side="left")
     return np.where((at >= 1) & (at < len(close)), at, -1)

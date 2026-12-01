@@ -351,6 +351,8 @@ describe('newsVerdict', () => {
     const one = newsVerdict({ ...next('absolute', null, null), events: ['2025-06-02'] });
     expect(one?.badge).toBe('Not tested');
     expect(one?.caption).toBe('One unusual news day: too few for an interval.');
+    const alone = newsVerdict({ ...base, otherAbsolute: null });
+    expect([alone?.badge, alone?.caption]).toEqual(['Not tested', 'No other day to compare with.']);
   });
 
   it('has no card without an event, and no benchmark on SPY itself', () => {

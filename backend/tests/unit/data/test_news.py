@@ -178,6 +178,9 @@ def test_one_bar_has_no_count_and_a_bar_without_a_session_none_either() -> None:
 def test_a_headline_belongs_to_the_bar_it_counts_in() -> None:
     at = bar_of(ints(CLOSE), ints([*TIMES, SATURDAY]))
     assert at.tolist() == [-1, -1, -1, 1, 1, 4, -1]  # the first bar's, and after the last
+    # A week without a session (close -1) gets none: its neighbours' stay theirs.
+    gap = ints([CLOSE[0], -1, *CLOSE[1:]])
+    assert bar_of(gap, ints(TIMES)).tolist() == [-1, -1, -1, 2, 2, 5]
 
 
 @settings(max_examples=60, deadline=None)
@@ -228,6 +231,9 @@ def test_the_cache_links_a_headline_to_each_symbol_and_grows_one_span(tmp_path: 
     assert cache.read("AAPL", 150, 150)[0].headline == "updated"  # a newer download replaces it
     assert len(cache.read("AAPL", 0, 1000)) == 2  # still one link each
     assert cache.oldest() == {"AAPL": 120, "SPY": 150}
+    cache.store(["MSFT"], 400, 500, [headline(3, 450, "MSFT", "NVDA")])
+    assert cache.times("NVDA", 0, 1000).tolist() == []  # not asked: its span does not hold it
+    assert "NVDA" not in cache.spans()
 
 
 # --- the service --------------------------------------------------------------------------------

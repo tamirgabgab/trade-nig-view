@@ -95,6 +95,15 @@ def test_the_rule_takes_the_indicators_parameters(client: TestClient) -> None:
     assert r.headers["content-type"].startswith("application/problem+json")
 
 
+def test_intraday_bars_and_the_extended_hours_asked_like_the_chart(client: TestClient) -> None:
+    body = news(client, interval="5m", limit=1)
+    assert body["since"] == "2024-01-01"
+    assert len(body["bars"]) == 2  # the later headlines, and the newest bar with one
+    r = client.get("/api/news", params={"symbol": "AAPL", "interval": "5m", "extended": True})
+    assert r.status_code == 422  # as /api/bars: the e2e AAPL has no extended-hours bars
+    assert r.json()["code"] == "interval_unavailable"
+
+
 def test_a_symbol_without_news_has_none(client: TestClient) -> None:
     body = news(client, symbol="TEVA.TA")
     assert (body["offered"], body["since"], body["bars"], body["unusual"]) == (False, None, [], [])

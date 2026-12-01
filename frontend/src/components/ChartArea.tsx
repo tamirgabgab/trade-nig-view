@@ -83,6 +83,7 @@ import { SyntheticBadge } from './SyntheticBadge.tsx';
 import { legendValues } from './legendValues.ts';
 import { presentLines } from './presentLines.ts';
 import { Toast } from './Toast.tsx';
+import { NARROW_QUERY } from './useMediaQuery.ts';
 import { usePresence } from './usePresence.ts';
 import { useChartIndicators } from './useChartIndicators.ts';
 import { useChartSnapshot } from './useChartSnapshot.ts';
@@ -217,10 +218,15 @@ export function ChartArea({ className }: ChartAreaProps) {
         const index = Math.round(at.logical);
         const bar = barsRef.current[index];
         const ui = useUiStore.getState();
-        const reading = ui.sidebarTab === 'news' && (ui.watchlist.docked || ui.watchlist.floating);
+        const { symbol: shown, interval: every } = useChartStore.getState();
+        const narrow =
+          typeof window.matchMedia === 'function' && window.matchMedia(NARROW_QUERY).matches;
+        const reading =
+          ui.sidebarTab === 'news' &&
+          (narrow ? ui.watchlist.floating : ui.watchlist.docked) &&
+          !isSecondInterval(every); // seconds bars have no headlines of their own
         const marked = newsMarksRef.current.some((m) => m.index === index);
         if (bar !== undefined && (reading || (marked && at.price < bar.low))) {
-          const { symbol: shown, interval: every } = useChartStore.getState();
           useNewsStore.getState().setPick({ symbol: shown, interval: every, time: bar.time });
           ui.openSidebar('news');
         }
@@ -546,8 +552,12 @@ export function ChartArea({ className }: ChartAreaProps) {
 
   // The unusual news bars (E9) while their marks are on, on the chart's own bars (in a replay those
   // up to the cursor: a bar's count never depends on later bars).
-  const newsOn = useNewsStore((s) => s.marks) && info !== undefined && hasNews(info);
-  const news = useNews(newsOn ? { symbol, interval, origin: null, at: null } : null).data;
+  const newsOn =
+    useNewsStore((s) => s.marks) &&
+    info !== undefined &&
+    hasNews(info) &&
+    !isSecondInterval(interval);
+  const news = useNews(newsOn ? { symbol, interval, origin: null, at: null, extended } : null).data;
   useEffect(() => {
     newsMarksRef.current =
       !newsOn || news === undefined || !sameSeries
@@ -898,7 +908,9 @@ export function ChartArea({ className }: ChartAreaProps) {
                 <MarketStatus info={info} compact />
                 <HaltBadge symbol={info.symbol} full />
                 <CorporateActionsBadge symbol={info.symbol} className={styles.legendAction} />
-                {hasNews(info) && <NewsToggle className={styles.legendAction} />}
+                {hasNews(info) && !isSecondInterval(shownInterval) && (
+                  <NewsToggle className={styles.legendAction} />
+                )}
               </>
             ))
           }

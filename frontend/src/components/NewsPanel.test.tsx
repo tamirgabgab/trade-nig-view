@@ -86,6 +86,18 @@ describe('NewsPanel', () => {
     );
   });
 
+  it('has no headlines on a seconds chart, and asks for the extended hours only with them', async () => {
+    const asked = serve();
+    useChartStore.setState({ interval: '5s' });
+    renderWithQuery(<NewsPanel />);
+    expect(
+      await screen.findByText('Headlines are counted on bars of 1m or longer.'),
+    ).toBeInTheDocument();
+    await screen.findByRole('region', { name: 'Headline' }); // the study still shows
+    expect(asked.news).toEqual([]);
+    expect(asked.study[0]?.get('extended')).toBeNull();
+  });
+
   it('says why a symbol has no news', async () => {
     serve({ ...NEWS_BODY, symbol: 'TEVA.TA', offered: false, since: null, bars: [], unusual: [] });
     renderWithQuery(<NewsPanel />);

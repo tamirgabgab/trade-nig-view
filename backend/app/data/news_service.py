@@ -77,6 +77,11 @@ class NewsService:
             for s, (a, b) in self._cache.spans().items()
         }
 
+    def since(self, symbol: str) -> date | None:
+        """The first day asked of ``symbol``'s headlines; None while none is."""
+        span = self._cache.spans().get(symbol)
+        return None if span is None else _date(span[0])
+
     def pending(self, symbol: str) -> tuple[int, int] | None:
         """The next seconds to ask (first, last), the newest first; None when 2015 to now are all
         asked (the poll keeps a fresh span fresh)."""
@@ -134,7 +139,11 @@ class NewsService:
 
 
 class NewsPoller:
-    """Runs ``NewsService.poll`` every ``POLL_S`` seconds on a thread of its own."""
+    """Runs ``NewsService.poll`` every ``POLL_S`` seconds on a thread of its own.
+
+    Not under the backfill's lock (``app.data.backfill.LOCKED``): like a chart's own loads it is
+    small (one request chain every five minutes) and goes on while ``scripts/backfill`` runs; its
+    writes and the script's merge in the cache (a span only grows, a headline is keyed by id)."""
 
     def __init__(self, service: NewsService, symbols: Sequence[SymbolInfo]) -> None:
         self._service, self._symbols = service, list(symbols)

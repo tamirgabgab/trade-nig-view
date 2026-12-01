@@ -85,6 +85,10 @@ describe('BackfillSection', () => {
         .getAllByRole('cell')
         .map((c) => c.textContent),
     ).toEqual(['1980', '2025…', '2015', '2016', '2024…', '—', '', '']); // the marks: boxes, no text
+    expect(within(aapl).getByText('2015')).toHaveAttribute(
+      'title',
+      'Asked from 01/01/2015, first headline 02/01/2015, Alpaca SIP, complete',
+    );
     expect(within(index).getAllByRole('cell')[1]).toHaveAttribute(
       'title',
       'None: not a US stock or ETF, or nothing downloaded yet',

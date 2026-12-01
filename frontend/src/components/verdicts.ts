@@ -263,7 +263,9 @@ export function newsVerdict(s: NewsStudy): Verdict | null {
         : 'No evidence';
   const times = size !== null && other !== null && other > 0 ? `×${f2(size / other)}` : '—';
   const caption = !tested
-    ? 'One unusual news day: too few for an interval.'
+    ? other === null
+      ? 'No other day to compare with.'
+      : 'One unusual news day: too few for an interval.'
     : badge === 'No evidence'
       ? 'No evidence at 95 % that the day after unusual news moves more than other days.'
       : `The day after unusual news moved ${times} the other days' size, at 95 %.`;

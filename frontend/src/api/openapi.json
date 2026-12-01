@@ -4954,6 +4954,18 @@
               "title": "Min Count"
             },
             "description": "Unusual from this many headlines"
+          },
+          {
+            "name": "extended",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "On the extended-hours bars (US stocks and ETFs, 1m to 30m)",
+              "default": false,
+              "title": "Extended"
+            },
+            "description": "On the extended-hours bars (US stocks and ETFs, 1m to 30m)"
           }
         ],
         "responses": {

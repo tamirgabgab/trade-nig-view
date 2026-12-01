@@ -100,6 +100,8 @@ export interface NewsQuery {
   origin: number | null;
   /** Only this bar (its open, UTC epoch seconds); null = the newest bars with headlines. */
   at: number | null;
+  /** On the extended-hours bars, as the chart. */
+  extended: boolean;
 }
 
 /** The backend asks Alpaca for new headlines this often. */
@@ -122,6 +124,7 @@ export function useNews(query: NewsQuery | null) {
       const params = new URLSearchParams({ symbol: query.symbol, interval: query.interval });
       if (query.origin !== null) params.set('origin', String(query.origin));
       if (query.at !== null) params.set('at', String(query.at));
+      if (query.extended) params.set('extended', 'true');
       return apiGet(`/news?${params.toString()}`, parseNews, { signal });
     },
   });

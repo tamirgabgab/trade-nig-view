@@ -3,7 +3,8 @@
 Tables::
 
     news(id, time, headline, source, url)   primary key (id): one headline (``app.data.news``)
-    news_symbols(symbol, time, id)          primary key (symbol, time, id): the symbols it names
+    news_symbols(symbol, time, id)          primary key (symbol, time, id): the symbols asked that
+                                            it names
     news_spans(symbol, first, last)         primary key (symbol)
         the seconds asked of the provider for the symbol, one unbroken span: a time in it with
         no headline had none
@@ -68,7 +69,9 @@ class NewsCache:
         self, symbols: Iterable[str], first: int, last: int, headlines: list[Headline]
     ) -> None:
         """``headlines`` as asked for ``symbols`` over ``first..last`` (inclusive): each
-        symbol's span grows to take that in (it adjoins or overlaps the span)."""
+        symbol's span grows to take that in (it adjoins or overlaps the span). A headline is
+        linked only to the asked symbols it names: another's span does not hold it."""
+        asked = set(symbols)
         with self._connect() as conn:
             conn.executemany(
                 "INSERT OR REPLACE INTO news VALUES (?, ?, ?, ?, ?)",
@@ -76,12 +79,12 @@ class NewsCache:
             )
             conn.executemany(
                 "INSERT OR IGNORE INTO news_symbols VALUES (?, ?, ?)",
-                [(s, h.time, h.id) for h in headlines for s in h.symbols],
+                [(s, h.time, h.id) for h in headlines for s in h.symbols if s in asked],
             )
             conn.executemany(
                 "INSERT INTO news_spans VALUES (?, ?, ?) ON CONFLICT(symbol) DO UPDATE SET"
                 " first = MIN(first, excluded.first), last = MAX(last, excluded.last)",
-                [(s, first, last) for s in symbols],
+                [(s, first, last) for s in asked],
             )
 
     def oldest(self) -> dict[str, int]:
