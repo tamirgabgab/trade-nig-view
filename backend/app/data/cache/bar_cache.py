@@ -191,13 +191,14 @@ class BarCache:
             conn.executemany(
                 "INSERT OR REPLACE INTO bars VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", rows
             )
-            existing = conn.execute(
-                "SELECT start_ts, end_ts FROM coverage WHERE symbol = ? AND interval = ?",
-                (symbol, interval),
-            ).fetchone()
-            start = covered_start_ts if existing is None else min(existing[0], covered_start_ts)
-            end = covered_end_ts if existing is None else max(existing[1], covered_end_ts)
+            # One statement, no read first: in WAL a read would pin a snapshot, and a commit by
+            # another connection (the queue's other thread, the news poll) would then fail this
+            # write at once ("database is locked").
             conn.execute(
-                "INSERT OR REPLACE INTO coverage VALUES (?, ?, ?, ?, ?, ?)",
-                (symbol, interval, start, end, fetched_at, source),
+                "INSERT INTO coverage VALUES (?, ?, ?, ?, ?, ?)"
+                " ON CONFLICT(symbol, interval) DO UPDATE SET"
+                " start_ts = MIN(start_ts, excluded.start_ts),"
+                " end_ts = MAX(end_ts, excluded.end_ts),"
+                " fetched_at = excluded.fetched_at, source = excluded.source",
+                (symbol, interval, covered_start_ts, covered_end_ts, fetched_at, source),
             )

@@ -1,10 +1,16 @@
 from __future__ import annotations
 
+import sqlite3
+from contextlib import closing
 from datetime import date
 from pathlib import Path
+from typing import Any
 
+import pytest
+
+from app.data.cache import bar_cache
 from app.data.cache.bar_cache import BarCache
-from app.models.bars import date_to_ts
+from app.models.bars import BarFrame, date_to_ts
 from tests.unit.data.factories import bars
 
 DAYS = [date(2026, 1, 5), date(2026, 1, 6), date(2026, 1, 7)]
@@ -126,3 +132,43 @@ def test_the_newest_bars_alone_can_be_read_and_the_depths_of_every_series(tmp_pa
     coverage, first = cache.depths()[("AAA", "1D")]
     assert (coverage.start_ts, coverage.source) == (date_to_ts(date(2025, 12, 1)), "yahoo")
     assert first == date_to_ts(DAYS[0])
+
+
+def test_a_store_survives_another_writer_after_each_read(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # WAL: a read before a transaction's first write pins a snapshot; once another connection
+    # commits, the write fails at once ("database is locked"), whatever the busy timeout. The
+    # backfill queue's two threads and the news poll write the same file.
+    path = tmp_path / "bars.db"
+    cache = BarCache(path)
+    connect = sqlite3.connect
+
+    def poke() -> None:
+        with closing(connect(path, timeout=0.5)) as other, other:
+            other.execute("INSERT OR REPLACE INTO meta(key, value) VALUES ('poke', '1')")
+
+    class Raced(sqlite3.Connection):
+        def execute(self, sql: str, *args: Any) -> sqlite3.Cursor:
+            cursor = super().execute(sql, *args)
+            if sql.lstrip().upper().startswith("SELECT"):
+                poke()
+            return cursor
+
+    def raced(*args: Any, **kwargs: Any) -> sqlite3.Connection:
+        return connect(*args, factory=Raced, **kwargs)
+
+    monkeypatch.setattr(bar_cache.sqlite3, "connect", raced)
+    for end in (60, 120):  # an empty frame: nothing written before the coverage
+        cache.store(
+            "AAA",
+            "1m",
+            BarFrame.empty(),
+            covered_start_ts=0,
+            covered_end_ts=end,
+            fetched_at=1.0,
+            source="alpaca",
+        )
+    coverage = cache.coverage("AAA", "1m")
+    assert coverage is not None
+    assert (coverage.start_ts, coverage.end_ts) == (0, 120)
