@@ -114,7 +114,10 @@ export function SearchDialog<T>({
   }, [activeId]);
 
   const highlight = (item: T | undefined) => {
-    if (item !== undefined) setActive({ key: itemKey(item), index: flat.indexOf(item) });
+    if (item === undefined) return;
+    const next = { key: itemKey(item), index: flat.indexOf(item) };
+    // The same state object when nothing changed: a mouse move over the row does not re-render.
+    setActive((a) => (a.key === next.key && a.index === next.index ? a : next));
   };
   /** The arrows and Enter, in the field or in the list; true when the key was one of them. */
   const move = (event: KeyboardEvent) => {

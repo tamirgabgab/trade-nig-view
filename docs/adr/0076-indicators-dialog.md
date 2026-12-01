@@ -43,7 +43,9 @@ intraday only.
   labels.
 - Unit: the groups and counts, each section's list and order, the reset on open, an empty group's message, F and
   the star, the highlight kept in place, the preview's states (no chart, daily, error), Add and Learn, a full chart,
-  the picks store's cap and sanitizer, a registry entry without a label refused.
+  the picks store's cap and sanitizer, a registry entry without a label refused, and quick arrow presses sending
+  one compute request. In a bar replay the preview asks for no bar after the cursor: the bars `ChartArea`
+  publishes are already cut there.
 - E2E: all 41 listed, a group, the preview's chart, F, Add, and favourites and recents after a reload; the axe scan
   of the dialog waits for the preview's chart.
 - `opening_range` on synthetic 1h bars through `/learn/lab` (offline): values on 399 of 400 bars.
