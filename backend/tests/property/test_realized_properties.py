@@ -11,6 +11,7 @@ from hypothesis import assume, given, settings
 from hypothesis import strategies as st
 
 from app.analysis import realized
+from app.analysis import volatility as vol
 from app.models.bars import SECONDS_PER_DAY, BarFrame
 from tests.golden.realized_models import golden_daily_rv, golden_har_series
 
@@ -144,10 +145,14 @@ def test_the_forecast_has_no_lookahead_and_matches_the_golden_model(
     cut = min(cut, len(rv))
     np.testing.assert_array_equal(realized.har_series(rv[:cut], h), whole[:cut])
     # A variance that does not move leaves the regression without rank: the DUT then takes the
-    # least-squares solution of least norm, and the golden model's elimination has no pivot.
+    # least-squares solution of least norm, and the golden model's elimination has no pivot. The
+    # centred scatter matrix only grows as rows are added, so a first fit window of full rank
+    # means every later window has full rank too.
     x, y = realized.har_design(rv, h)
-    rows = np.isfinite(x).all(axis=1) & np.isfinite(y)
-    assume(rows.sum() > 4 and np.linalg.cond(x[rows] - x[rows].mean(axis=0) + [1, 0, 0, 0]) < 1e5)
+    first = next((t for t in range(0, len(rv), vol.REFIT) if vol.har_fit(x, y, h, t)), None)
+    if first is not None:
+        rows = np.isfinite(x).all(axis=1) & np.isfinite(y) & (np.arange(len(rv)) <= first - h)
+        assume(np.linalg.cond(x[rows] - x[rows].mean(axis=0) + [1, 0, 0, 0]) < 1e5)
     np.testing.assert_allclose(
         whole, golden_har_series(rv.tolist(), h), rtol=1e-9, atol=1e-12, equal_nan=True
     )
