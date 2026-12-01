@@ -117,7 +117,13 @@ def har_series(rv: FloatArray, h: int) -> FloatArray:
         fit = vol.har_fit(x, y, h, t)
         if fit is not None:
             beta, resid = fit
-            out[t : t + vol.REFIT] = np.exp(x[t : t + vol.REFIT] @ beta) * np.mean(np.exp(resid))
+            block = x[t : t + vol.REFIT]
+            # Column by column, elementwise: a bar's forecast must not depend on how many bars
+            # follow it, and a BLAS product of 1 row and of 20 rows can round apart.
+            log_f = np.zeros(len(block))
+            for j, b in enumerate(beta):
+                log_f += block[:, j] * b
+            out[t : t + vol.REFIT] = np.exp(log_f) * np.mean(np.exp(resid))
     return out
 
 

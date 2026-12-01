@@ -95,6 +95,15 @@ round.
   variance and of the forecast; non-negative; free of the price's unit; at least the day's own move by
   Cauchy-Schwarz); the forecast scored by QLIKE against the realized variance, below the naive forecast's on a
   variance that clusters; the API on a universe of its own, with each tool's replay cut checked exactly.
+- **Amended 2026-12-01 (a flaky property test, the user's decision).** The no-lookahead property failed about
+  one CI run in two: a bar's forecast was a BLAS product of its block of up to 20 rows, which rounds differently
+  for 1 row and for 20, so a cut series could differ from the whole one in the last place (no lookahead). The
+  forecast is now computed column by column, elementwise, so a bar's value does not depend on how many bars
+  follow it, and the check stays exact equality. Measured on 600 generated series: no NaN moved, and the largest
+  change is 51 units in the last place of the forecast (about 1e-14 relative, from the exponent). The same test's
+  guard for the golden model checked the conditioning of the whole sample, while the first fit window can still
+  be constant (no pivot in the golden elimination); it now checks the first fit window, and since the centred
+  scatter matrix only grows as rows are added, every later window then has full rank as well.
 
 ## Consequences
 - + A better measurement of each day, and a forecast that reacts within a day, for the tools that want it; the
