@@ -39,8 +39,8 @@ test('planner: deposits into AAPL give a row per deposit, the totals and the dat
   await expect(deposits.getByRole('row').nth(1)).not.toContainText('×');
 
   // A plan that cannot run says why; the inputs survive a reload.
-  await planner.getByLabel('Deposit date 1').fill('02/01/1990');
-  await planner.getByLabel('Deposit date 1').blur();
+  await planner.getByLabel('Deposit date 1', { exact: true }).fill('02/01/1990');
+  await planner.getByLabel('Deposit date 1', { exact: true }).blur();
   await planner.getByRole('button', { name: 'Run' }).click();
   await expect(planner.getByRole('alert')).toContainText(`AAPL has no data before ${shown(first)}`);
   // The earlier run's results are gone: never an error above someone else's numbers.
@@ -48,7 +48,7 @@ test('planner: deposits into AAPL give a row per deposit, the totals and the dat
   await page.reload();
   await page.getByRole('button', { name: 'Planner', exact: true }).click();
   await expect(planner.getByLabel('Ticker 1')).toHaveValue('AAPL');
-  await expect(planner.getByLabel('Deposit date 1')).toHaveValue('02/01/1990');
+  await expect(planner.getByLabel('Deposit date 1', { exact: true })).toHaveValue('02/01/1990');
 
   // Back to the chart, which kept its state; typing there opens symbol search again.
   await page.getByRole('button', { name: 'Chart', exact: true }).click();

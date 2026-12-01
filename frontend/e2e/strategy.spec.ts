@@ -339,12 +339,12 @@ test('C3: ideas toward a goal, shown on the chart and researched in sample', asy
 
   await card.getByRole('button', { name: 'Research deeper (in sample)' }).click();
   await expect(tab).toContainText('in sample only, to 31/12/2021');
-  await expect(tab.getByLabel('To', { exact: true })).toHaveValue('2021-12-31');
+  await expect(tab.getByLabel('To', { exact: true })).toHaveValue('31/12/2021');
   await tab.getByRole('button', { name: 'Run backtest' }).click();
   await tab.getByRole('button', { name: 'Research', exact: true }).click({ timeout: 30_000 });
   const view = tab.getByRole('region', { name: 'Research results' });
   await expect(view).toContainText('variations were tried', { timeout: 60_000 });
-  await expect(view).toContainText('to 2021-12-31'); // the research stops at the split
+  await expect(view).toContainText('to 31/12/2021'); // the research stops at the split
 });
 
 test('B2: the results under the chart, the trades on it, by side and by month', async ({
