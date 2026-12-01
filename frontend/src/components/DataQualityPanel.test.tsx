@@ -243,7 +243,7 @@ describe('Corporate actions in the Data quality tab', () => {
     render(<DataQualityPanel />);
     expect(
       await screen.findByText(
-        /disagree on 2 of 3 dividends and splits from 2016-01-01 to 2026-11-27/,
+        /disagree on 2 of 3 dividends and splits from 01\/01\/2016 to 27\/11\/2026/,
       ),
     ).toBeInTheDocument();
     const rows = within(screen.getByRole('table', { name: 'Dividends and splits' })).getAllByRole(

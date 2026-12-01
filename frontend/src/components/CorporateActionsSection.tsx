@@ -1,6 +1,7 @@
 import { errorText } from '../api/client.ts';
 import { type ActionRow, type ActionStatus, useCorporateActions } from '../api/quality.ts';
 import styles from './DataQualityPanel.module.css';
+import { datesIn } from './calendar.ts';
 
 const STATUS_LABEL: Record<ActionStatus, string> = {
   match: 'Agree',
@@ -51,8 +52,8 @@ export function CorporateActionsSection({ symbol }: { symbol: string }) {
         {c.disagreements === 0
           ? `Alpaca and Yahoo agree on all ${String(c.rows.length)} dividends and splits`
           : `Alpaca and Yahoo disagree on ${String(c.disagreements)} of ${String(c.rows.length)} dividends and splits`}{' '}
-        from {c.start} to {c.end}. Dividends per share of today, after later splits; nothing is
-        corrected.
+        from {datesIn(c.start)} to {datesIn(c.end)}. Dividends per share of today, after later
+        splits; nothing is corrected.
       </p>
       {rows.length > 0 && (
         <table className={styles.table} aria-label="Dividends and splits">

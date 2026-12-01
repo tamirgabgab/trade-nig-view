@@ -24,9 +24,10 @@ export function parseDay(text: string): string | null {
 }
 
 /** The text after a key: a `/` added once a day or a month has its two digits, eight pasted
- *  digits split; a deletion is left as it is. */
+ *  digits split, a separator typed after an added one dropped; a deletion is left as it is. */
 export function maskDay(next: string, previous: string): string {
   if (next.length <= previous.length) return next;
+  if (/[/.-]{2}$/.test(next)) return next.slice(0, -1);
   if (/^\d{8}$/.test(next)) return `${next.slice(0, 2)}/${next.slice(2, 4)}/${next.slice(4)}`;
   const parts = next.split(/[/.-]/);
   return parts.length < 3 && /^\d{2}$/.test(parts.at(-1) ?? '') ? `${next}/` : next;

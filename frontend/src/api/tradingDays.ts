@@ -8,14 +8,14 @@ const ALL_DAILY = 50_000;
 
 /**
  * The days a symbol has a daily bar ('YYYY-MM-DD', ascending): what a date field over its data
- * offers on its calendar (ADR 0079). Fetched once per symbol; undefined while loading or with no
- * symbol.
+ * offers on its calendar (ADR 0079). Fetched again after an hour, so a session left open gets the
+ * new days; undefined while loading or with no symbol.
  */
 export function useTradingDays(symbol: string | null): readonly string[] | undefined {
   return useQuery({
     queryKey: ['trading-days', symbol],
     enabled: symbol !== null && symbol !== '',
-    staleTime: Infinity,
+    staleTime: 60 * 60_000,
     queryFn: ({ signal }) =>
       apiGet(
         barsPath(

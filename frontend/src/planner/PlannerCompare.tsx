@@ -229,6 +229,7 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
               First start
               <DateField
                 label="First start"
+                optional
                 className={panel.control}
                 value={firstStart}
                 onChange={(day) => {
@@ -240,6 +241,7 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
               Last start
               <DateField
                 label="Last start"
+                optional
                 className={panel.control}
                 value={lastStart}
                 onChange={(day) => {

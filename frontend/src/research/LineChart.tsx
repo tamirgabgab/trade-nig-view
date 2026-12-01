@@ -3,6 +3,7 @@ import { useState, type PointerEvent } from 'react';
 import { extent, niceTicks, scale } from '../components/plotScale.ts';
 import { useChartWidth } from '../planner/useChartWidth.ts';
 import styles from './Research.module.css';
+import { datesIn } from '../components/calendar.ts';
 
 const LEFT = 48;
 const RIGHT = 44;
@@ -119,10 +120,10 @@ export function LineChart({
         {n > 0 && (
           <>
             <text className={styles.tick} x={LEFT} y={height - 6}>
-              {time[0]}
+              {datesIn(time[0] ?? '')}
             </text>
             <text className={`${styles.tick} ${styles.tickEnd}`} x={width - RIGHT} y={height - 6}>
-              {time[last]}
+              {datesIn(time[last] ?? '')}
             </text>
           </>
         )}

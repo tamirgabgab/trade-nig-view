@@ -9,6 +9,7 @@ import { PlannerAssetsTable } from './PlannerAssetsTable.tsx';
 import { PlannerDeposits } from './PlannerDeposits.tsx';
 import { PlannerDepositsTable } from './PlannerDepositsTable.tsx';
 import { PlannerHeading } from './PlannerHeading.tsx';
+import { datesIn } from '../components/calendar.ts';
 import { PlannerInflation } from './PlannerInflation.tsx';
 import { PlannerLearn } from './PlannerLearn.tsx';
 import { PlannerOptions } from './PlannerOptions.tsx';
@@ -119,7 +120,7 @@ export function PlannerMarket({ hidden }: { hidden: boolean }) {
             <PlannerAssetsTable assets={assets} />
             {result !== null && depths === null && (
               <p className={styles.note}>
-                The earliest day a plan with this mix can start: {result.earliest_start}.
+                The earliest day a plan with this mix can start: {datesIn(result.earliest_start)}.
                 {result.fx_market_from !== null &&
                   ` USD/ILS is Yahoo’s market rate from ${result.fx_market_from}.`}
               </p>

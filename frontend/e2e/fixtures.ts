@@ -63,6 +63,11 @@ export function price(value: number, decimals = 2): string {
   });
 }
 
+/** A 'YYYY-MM-DD' day as the app shows it: DD/MM/YYYY (ADR 0079). */
+export function shown(day: string): string {
+  return day.split('-').reverse().join('/');
+}
+
 /** The value, or a test failure when it is missing (instead of a non-null assertion). */
 export function present<T>(value: T | undefined, what: string): T {
   if (value === undefined) throw new Error(`fixture has no ${what}`);

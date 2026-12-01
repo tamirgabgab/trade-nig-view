@@ -322,7 +322,7 @@ describe('the Watchlist section and its tabs', () => {
     useStrategyStore.getState().showScreen(screenQuery);
     const screener = await within(panel).findByRole('table', { name: 'Screener' });
     expect(within(screener).getAllByRole('row')[1]).toHaveTextContent(
-      'AAPL2026-11-27long entry, short exitlong, 0 bars agotrend8056.00%',
+      'AAPL27/11/2026long entry, short exitlong, 0 bars agotrend8056.00%',
     );
     expect(panel).toHaveTextContent('2 of 2 symbols pass the filters');
     await user.selectOptions(within(panel).getByLabelText('Regime'), 'random');

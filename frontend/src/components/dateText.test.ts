@@ -33,6 +33,12 @@ describe('maskDay', () => {
     expect(maskDay('05/01/2', '05/01/')).toBe('05/01/2');
   });
 
+  it('drops a slash typed after the one it added', () => {
+    expect(maskDay('12//', '12/')).toBe('12/');
+    expect(maskDay('12/05/.', '12/05/')).toBe('12/05/');
+    expect(maskDay('1/', '1')).toBe('1/');
+  });
+
   it('splits eight pasted digits and leaves a deletion alone', () => {
     expect(maskDay('05012021', '')).toBe('05/01/2021');
     expect(maskDay('05/', '05/0')).toBe('05/');

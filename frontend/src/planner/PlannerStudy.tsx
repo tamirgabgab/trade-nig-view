@@ -43,7 +43,7 @@ export function PlannerStudy({ result, names }: { result: StudyResult; names: [s
         <p className={styles.note}>Earlier starts cannot run: {datesIn(result.before)}.</p>
       )}
       {result.after !== null && (
-        <p className={styles.note}>Later starts cannot run: {result.after}.</p>
+        <p className={styles.note}>Later starts cannot run: {datesIn(result.after)}.</p>
       )}
       {result.warnings.map((warning) => (
         <p key={warning} className={styles.warning}>

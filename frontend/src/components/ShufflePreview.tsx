@@ -2,6 +2,7 @@ import { type Sequence, type ShuffleRequest, useShufflePreview } from '../api/sy
 import { useDebounced } from './lab/useDebounced.ts';
 import { extent, scale } from './plotScale.ts';
 import styles from './SyntheticSymbolDialog.module.css';
+import { datesIn } from './calendar.ts';
 
 const W = 300;
 const H = 120;
@@ -51,8 +52,8 @@ export function ShufflePreview({
       </svg>
       <p className={styles.hint}>
         <span className={styles.sourceKey}>{sourceName}</span> against{' '}
-        <span className={styles.copyKey}>the copy</span>: {String(p.bars)} days from {p.start} to{' '}
-        {p.end}, {String(p.blocks)} blocks.
+        <span className={styles.copyKey}>the copy</span>: {String(p.bars)} days from{' '}
+        {datesIn(p.start)} to {datesIn(p.end)}, {String(p.blocks)} blocks.
       </p>
       <table className={styles.stats}>
         <thead>

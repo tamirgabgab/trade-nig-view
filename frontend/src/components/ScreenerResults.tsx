@@ -10,6 +10,7 @@ import f from './ForecastPanel.module.css';
 import { formatBarTime } from './formatClock.ts';
 import { formatFraction } from './formatNumber.ts';
 import { NumberField } from './NumberField.tsx';
+import { datesIn } from './calendar.ts';
 
 const REGIMES = ['any', 'trend', 'random', 'reversion'] as const;
 
@@ -147,7 +148,9 @@ export function ScreenerResults({ query, zone }: { query: ScreenQuery; zone: str
                   {x.symbol}
                 </button>
               </th>
-              <td>{typeof x.time === 'number' ? formatBarTime(x.time, zone) : x.time}</td>
+              <td>
+                {typeof x.time === 'number' ? formatBarTime(x.time, zone) : datesIn(x.time ?? '')}
+              </td>
               <td>{signalsText(x)}</td>
               <td>
                 {x.last_entry === null || x.last_entry === undefined

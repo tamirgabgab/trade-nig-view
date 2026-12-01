@@ -128,7 +128,7 @@ test('correlation, rotation and breadth of the sectors', async ({ page }) => {
   await expect(research.getByRole('img', { name: /^Advance\/decline line from/ })).toBeVisible();
   await research.getByRole('button', { name: '3Y' }).click();
   await expect(
-    research.getByRole('img', { name: /^Advance\/decline line from 2023-11-/ }),
+    research.getByRole('img', { name: /^Advance\/decline line from \d{2}\/11\/2023/ }),
   ).toBeVisible();
   // The learn page says why.
   await research.getByRole('link', { name: 'Market breadth' }).first().click();

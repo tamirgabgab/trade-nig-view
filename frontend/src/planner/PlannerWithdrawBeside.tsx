@@ -2,6 +2,7 @@ import type { WithdrawResult } from '../api/planner.ts';
 import styles from './Planner.module.css';
 import { shekels } from './plannerFormat.ts';
 import { PlannerTable, type PlannerColumn } from './PlannerTable.tsx';
+import { datesIn } from '../components/calendar.ts';
 
 /** One option's plan as it was run: its rule in words, and its result or why it could not run. */
 export interface BesidePlan {
@@ -23,7 +24,7 @@ const COLUMNS: PlannerColumn<BesidePlan>[] = [
         ? `Cannot run: ${result}`
         : result.summary.depleted_on === null
           ? 'All of it'
-          : `Until ${result.summary.depleted_on}`,
+          : `Until ${datesIn(result.summary.depleted_on)}`,
   ],
   ['Left at the end', of((r) => shekels(r.summary.balance))],
   ['Taken, net', of((r) => shekels(r.summary.taken))],

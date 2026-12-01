@@ -15,6 +15,7 @@ import { usePracticeStore } from '../store/practiceStore.ts';
 import styles from './BacktestPanel.module.css';
 import { EquityChart } from './EquityChart.tsx';
 import f from './ForecastPanel.module.css';
+import { datesIn } from './calendar.ts';
 import { formatBarTime } from './formatClock.ts';
 import { formatFraction } from './formatNumber.ts';
 import { MetricsTable } from './MetricsTable.tsx';
@@ -22,7 +23,7 @@ import { TradesTable } from './TradesTable.tsx';
 import { usePracticeQuery } from './usePracticeQuery.ts';
 
 const when = (t: string | number, zone: string) =>
-  typeof t === 'number' ? formatBarTime(t, zone) : t;
+  typeof t === 'number' ? formatBarTime(t, zone) : datesIn(t);
 
 /**
  * The Practice tab (B6): while practising, your equity against buy-and-hold and your trades so far
@@ -157,7 +158,7 @@ export function PracticeResults({ height, zone }: { height: number; zone: string
           <tbody>
             {(sessions.data ?? []).map(({ id, session: s }) => (
               <tr key={id}>
-                <td>{s.saved_at.slice(0, 16).replace('T', ' ')}</td>
+                <td>{datesIn(s.saved_at.slice(0, 16).replace('T', ' '))}</td>
                 <th scope="row">{s.request.symbol}</th>
                 <td>
                   {when(s.first, zone)} to {when(s.last, zone)}

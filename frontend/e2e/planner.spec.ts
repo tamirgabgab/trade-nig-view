@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { dailyRows, freshStart, present } from './fixtures.ts';
+import { dailyRows, freshStart, present, shown } from './fixtures.ts';
 
 test.beforeEach(async ({ page }) => {
   await freshStart(page);
@@ -18,7 +18,7 @@ test('planner: deposits into AAPL give a row per deposit, the totals and the dat
   await planner.getByRole('button', { name: 'Check data history' }).click();
   const first = present(dailyRows('AAPL.csv')[0], 'AAPL bars').date;
   const history = planner.getByRole('table', { name: 'Assets history' });
-  await expect(history.getByRole('row').nth(1)).toContainText(`AAPL${first}`);
+  await expect(history.getByRole('row').nth(1)).toContainText(`AAPL${shown(first)}`);
 
   // One deposit of ₪10,000 and 119 monthly ones of ₪1,500 (the defaults): 120 rows.
   await planner.getByRole('button', { name: 'Run' }).click();
@@ -27,7 +27,7 @@ test('planner: deposits into AAPL give a row per deposit, the totals and the dat
   await expect(deposits.getByRole('row').nth(1)).toContainText('02/01/2015₪10,000AAPL');
   await expect(planner.getByText('Deposited').locator('..')).toContainText('₪188,500');
   await expect(planner.getByText('The earliest day a plan with this mix can start')).toContainText(
-    first,
+    shown(first),
   );
   // Offline there is no Yahoo USD/ILS: the Bank of Israel's rate, with a warning.
   await expect(planner.getByText('Bank of Israel rate is used')).toBeVisible();
@@ -40,9 +40,9 @@ test('planner: deposits into AAPL give a row per deposit, the totals and the dat
 
   // A plan that cannot run says why; the inputs survive a reload.
   await planner.getByLabel('Deposit date 1').fill('02/01/1990');
-  await planner.getByLabel('Deposit date 1').press('Enter');
+  await planner.getByLabel('Deposit date 1').blur();
   await planner.getByRole('button', { name: 'Run' }).click();
-  await expect(planner.getByRole('alert')).toContainText(`AAPL has no data before ${first}`);
+  await expect(planner.getByRole('alert')).toContainText(`AAPL has no data before ${shown(first)}`);
   // The earlier run's results are gone: never an error above someone else's numbers.
   await expect(deposits).toBeHidden();
   await page.reload();
@@ -422,8 +422,8 @@ test('planner: withdrawals from a capital, on an assumed return and on the mix',
   // 10,000 a month not indexed. Five years leave 400,000.
   await withdraw.getByLabel('The account grows by').selectOption('assumed');
   await withdraw.getByLabel('Yearly return %').fill('0');
-  await withdraw.getByLabel('Starts on').fill('15/01/2030');
-  await withdraw.getByLabel('Starts on').press('Enter');
+  await withdraw.getByLabel('Starts on', { exact: true }).fill('15/01/2030');
+  await withdraw.getByLabel('Starts on', { exact: true }).blur();
   await withdraw.getByLabel('Years', { exact: true }).fill('5');
   await withdraw.getByLabel('Cost share %').fill('100');
   await withdraw.getByLabel('Amount ₪ a month, net').fill('10000');
@@ -451,8 +451,8 @@ test('planner: withdrawals from a capital, on an assumed return and on the mix',
   await planner.getByRole('tab', { name: 'Withdraw' }).click();
   await withdraw.getByLabel('The account grows by').selectOption('mix');
   await expect(withdraw.getByText('Runs the Market tab’s mix: AAPL 100%')).toBeVisible();
-  await withdraw.getByLabel('Starts on').fill('15/01/2010');
-  await withdraw.getByLabel('Starts on').press('Enter');
+  await withdraw.getByLabel('Starts on', { exact: true }).fill('15/01/2010');
+  await withdraw.getByLabel('Starts on', { exact: true }).blur();
   await withdraw.getByLabel('Cost share %').fill('50');
   await withdraw.getByLabel('Withdrawal rule').selectOption('percent');
   await withdraw.getByLabel('Sold % a year').fill('4');
@@ -485,8 +485,8 @@ test('planner: withdrawals with an apartment, kept and then sold when the accoun
   // worth 2,000,000 that does not grow and costs nothing: the account ends in month 101.
   await withdraw.getByLabel('The account grows by').selectOption('assumed');
   await withdraw.getByLabel('Yearly return %').fill('0');
-  await withdraw.getByLabel('Starts on').fill('15/01/2030');
-  await withdraw.getByLabel('Starts on').press('Enter');
+  await withdraw.getByLabel('Starts on', { exact: true }).fill('15/01/2030');
+  await withdraw.getByLabel('Starts on', { exact: true }).blur();
   await withdraw.getByLabel('Years', { exact: true }).fill('10');
   await withdraw.getByLabel('Cost share %').fill('100');
   await withdraw.getByLabel('Amount ₪ a month, net').fill('10000');
@@ -524,8 +524,8 @@ test('planner: a withdrawal plan over every start of history, and over simulated
     withdraw.locator('dl').getByText(label, { exact: true }).locator('..');
 
   // Ten years of 6,000 a month from 1,000,000 of AAPL: every start its bars allow.
-  await withdraw.getByLabel('Starts on').fill('15/01/2010');
-  await withdraw.getByLabel('Starts on').press('Enter');
+  await withdraw.getByLabel('Starts on', { exact: true }).fill('15/01/2010');
+  await withdraw.getByLabel('Starts on', { exact: true }).blur();
   await withdraw.getByLabel('Amount ₪ a month, net').fill('6000');
   await withdraw.getByRole('button', { name: 'Run history' }).click();
   await expect(

@@ -138,7 +138,7 @@ export function PlannerWithdrawResults({
         ...totals,
       ];
   const lasting = (b: WithdrawSummary) =>
-    b.depleted_on === null ? 'All of it' : `Until ${b.depleted_on}`;
+    b.depleted_on === null ? 'All of it' : `Until ${datesIn(b.depleted_on)}`;
   const bounds: PlannerColumn<[string, WithdrawSummary]>[] = [
     ['Cost share', ([label]) => label],
     ...(fixed

@@ -10,6 +10,7 @@ import { formatBarTime } from './formatClock.ts';
 import { formatFraction } from './formatNumber.ts';
 import { MetricsTable } from './MetricsTable.tsx';
 import { SectorResults } from './SectorResults.tsx';
+import { datesIn } from './calendar.ts';
 
 const ratio = (v: number | null | undefined) =>
   v === null || v === undefined ? '—' : v.toFixed(2);
@@ -200,7 +201,11 @@ export function WatchlistResults({
           {rows.map((s) => (
             <tr key={s.symbol}>
               <th scope="row">{s.symbol}</th>
-              <td>{typeof s.first === 'number' ? formatBarTime(s.first, zone) : s.first}</td>
+              <td>
+                {typeof s.first === 'number'
+                  ? formatBarTime(s.first, zone)
+                  : datesIn(s.first ?? '')}
+              </td>
               {COLUMNS.map(([label, get, show]) => (
                 <td
                   key={label}

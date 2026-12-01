@@ -44,7 +44,7 @@ test('create, chart, keep, edit and delete a synthetic symbol', async ({ page })
   await dialog.getByLabel('Full name').fill('E2E uptrend');
   await dialog.getByLabel('Scenario').selectOption('uptrend');
   await dialog.getByLabel('Bars (days)').fill('300');
-  await expect(dialog).toContainText(/Ends on \d{4}-\d{2}-\d{2}\./);
+  await expect(dialog).toContainText(/Ends on \d{2}\/\d{2}\/\d{4}\./);
   await dialog.getByRole('button', { name: 'Create symbol' }).click();
   await expect(dialog).toBeHidden();
 
@@ -266,9 +266,10 @@ test('a shuffled copy: its range filled in, previewed, then charted next to its 
   await expect(dialog.getByLabel('First price')).toHaveCount(0);
   await dialog.getByLabel('Source').selectOption('AAPL');
   // The source's whole range (its first bar, its last before today) fills the dates.
-  await expect(dialog.getByLabel('From')).toHaveValue('2001-12-24');
-  await expect(dialog.getByLabel('To')).toHaveValue('2026-11-20');
-  await dialog.getByLabel('From').fill('2010-01-04');
+  await expect(dialog.getByLabel('From', { exact: true })).toHaveValue('24/12/2001');
+  await expect(dialog.getByLabel('To', { exact: true })).toHaveValue('20/11/2026');
+  await dialog.getByLabel('From', { exact: true }).fill('04/01/2010');
+  await dialog.getByLabel('From', { exact: true }).blur();
   const preview = dialog.getByRole('region', { name: 'Preview' });
   await expect(preview.getByRole('img', { name: /AAPL and its shuffled copy/ })).toBeVisible();
   // A permutation: the same total return, another path.

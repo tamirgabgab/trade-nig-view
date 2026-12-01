@@ -200,7 +200,7 @@ describe('practice mode', () => {
     expect(panel).not.toHaveTextContent('Trading halts:');
     const list = await within(panel).findByRole('table', { name: 'Practice sessions' });
     expect(within(list).getAllByRole('row')[1]).toHaveTextContent(
-      'AAPL2024-03-04 to 2024-03-073.00%-2.00%1.00%1',
+      'AAPL04/03/2024 to 07/03/20243.00%-2.00%1.00%1',
     );
     expect(usePracticeStore.getState().session).toBeNull();
   });
@@ -301,7 +301,7 @@ describe('practice mode', () => {
     const list = await screen.findByRole('table', { name: 'Practice sessions' });
     await user.click(within(list).getByRole('button', { name: 'Delete' }));
     const ask = screen.getByRole('alertdialog', { name: 'Delete practice session' });
-    expect(ask).toHaveTextContent('AAPL · 1D, 2024-03-04 to 2024-03-07');
+    expect(ask).toHaveTextContent('AAPL · 1D, 04/03/2024 to 07/03/2024');
     await user.click(within(ask).getByRole('button', { name: 'Cancel' }));
     expect(deletes).toBe(0);
     await user.click(within(list).getByRole('button', { name: 'Delete' }));

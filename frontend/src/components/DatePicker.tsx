@@ -130,7 +130,7 @@ export function DatePicker({
   };
 
   const [year = 0, month = 1] = (active ?? '').split('-').map(Number);
-  const years = [...new Set(days.map((day) => Number(day.slice(0, 4))))];
+  const years = useMemo(() => [...new Set(days.map((day) => Number(day.slice(0, 4))))], [days]);
   const goTo = (y: number, m: number) => {
     const target = `${String(y)}-${String(m).padStart(2, '0')}-01`;
     show(snapDay(days, target, 1), false);
@@ -165,7 +165,14 @@ export function DatePicker({
         disabled={days.length === 0}
         onClick={() => {
           if (open) close(false);
-          else show(value !== undefined && available.has(value) ? value : last, true);
+          // With no value it opens on today, or the nearest day offered.
+          else {
+            const today = new Date().toISOString().slice(0, 10);
+            show(
+              value !== undefined && available.has(value) ? value : snapDay(days, today, -1),
+              true,
+            );
+          }
         }}
       >
         <CalendarDays size={iconOnly ? 16 : 14} aria-hidden="true" />

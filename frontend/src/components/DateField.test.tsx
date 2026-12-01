@@ -81,4 +81,59 @@ describe('DateField', () => {
     expect(screen.getByRole('status')).toHaveTextContent('2024-01-05');
     expect(input()).toHaveValue('05/01/2024');
   });
+
+  it('offers on its calendar only the given days within min and max', () => {
+    render(<Field days={['2024-01-02', '2024-01-03', '2024-01-05']} max="2024-01-04" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Choose From on a calendar' }));
+    expect(screen.getByRole('button', { name: '03/01/2024' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: '05/01/2024' })).toBeDisabled();
+  });
+
+  it('opens an empty field on today, not at the end of its range', () => {
+    render(<DateField label="From" value="" onChange={() => undefined} optional />);
+    fireEvent.click(screen.getByRole('button', { name: 'Choose From on a calendar' }));
+    const today = new Date().toISOString().slice(0, 10);
+    expect(screen.getByRole('combobox', { name: 'Year' })).toHaveValue(today.slice(0, 4));
+  });
+});
+
+describe('DateField in a form', () => {
+  function Form({ onSubmit }: { onSubmit: (day: string) => void }) {
+    const [value, setValue] = useState('2024-01-03');
+    return (
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          onSubmit(value);
+        }}
+      >
+        <DateField label="From" value={value} onChange={setValue} />
+        <button type="submit">Run</button>
+      </form>
+    );
+  }
+
+  it('sends the form with the typed date on Enter', () => {
+    const onSubmit = vi.fn();
+    render(<Form onSubmit={onSubmit} />);
+    type('05/01/2024');
+    // jsdom has no implicit submission: the form is sent when Enter is not prevented.
+    if (fireEvent.keyDown(input(), { key: 'Enter' }))
+      fireEvent.submit(screen.getByRole('button', { name: 'Run' }));
+    expect(onSubmit).toHaveBeenCalledWith('2024-01-05');
+  });
+
+  it('is not sent while its date is refused', () => {
+    const onSubmit = vi.fn();
+    render(<Form onSubmit={onSubmit} />);
+    type('31/02/2024');
+    expect(fireEvent.keyDown(input(), { key: 'Enter' })).toBe(false);
+    fireEvent.blur(input());
+    fireEvent.submit(screen.getByRole('button', { name: 'Run' }));
+    expect(onSubmit).not.toHaveBeenCalled();
+    type('05/01/2024');
+    fireEvent.blur(input());
+    fireEvent.submit(screen.getByRole('button', { name: 'Run' }));
+    expect(onSubmit).toHaveBeenCalledWith('2024-01-05');
+  });
 });

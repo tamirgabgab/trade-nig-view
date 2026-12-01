@@ -76,8 +76,8 @@ describe('PlannerWithdraw', () => {
           .map((cell) => cell.textContent),
       );
     expect(rows.slice(1)).toEqual([
-      ['0%: everything sold is gain', 'Until 2030-04-15', '₪0', '₪1,500'],
-      ['50%: as entered', 'Until 2030-04-15', '₪0', '₪1,500'],
+      ['0%: everything sold is gain', 'Until 15/04/2030', '₪0', '₪1,500'],
+      ['50%: as entered', 'Until 15/04/2030', '₪0', '₪1,500'],
       ['100%: only growth is gain', 'All of it', '₪1,500', '₪1,500'],
     ]);
     // A row a year, and the months as a file.
@@ -367,7 +367,9 @@ describe('PlannerWithdraw', () => {
     expect(screen.queryByLabelText('Starts on')).toBeNull();
     expect(screen.queryByRole('combobox', { name: 'The account grows by' })).toBeNull();
     expect(
-      screen.getByText(/^The withdrawals start on 02\/01\/2025, the day the Market tab’s plan ends/),
+      screen.getByText(
+        /^The withdrawals start on 02\/01\/2025, the day the Market tab’s plan ends/,
+      ),
     ).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Run' }));
     await screen.findByRole('heading', { name: /^Withdrawals:/ });
@@ -439,7 +441,7 @@ describe('PlannerWithdraw', () => {
           .map((cell) => cell.textContent),
       );
     expect(rows.slice(1)).toEqual([
-      ['As it happened', 'Until 2030-04-15', '₪0', '₪27,000'],
+      ['As it happened', 'Until 15/04/2030', '₪0', '₪27,000'],
       ['In reverse', 'All of it', '₪9,000', '₪27,000'],
     ]);
   });

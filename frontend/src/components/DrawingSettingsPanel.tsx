@@ -11,6 +11,7 @@ import { useUiStore } from '../store/uiStore.ts';
 import { FibLevelsTable } from './FibLevelsTable.tsx';
 import styles from './IndicatorSettingsPanel.module.css';
 import { restoreFocus, usePresence } from './usePresence.ts';
+import { datesIn } from './calendar.ts';
 
 const WIDTHS = [1, 2, 3, 4] as const;
 const LINE_STYLES: { id: LineStyle; label: string }[] = [
@@ -323,10 +324,12 @@ export function DrawingSettingsPanel() {
             </div>
           ))}
           <p className={styles.note}>
-            {new Date((shown.points[0]?.time ?? 0) * 1000)
-              .toISOString()
-              .slice(0, 16)
-              .replace('T', ' ')}{' '}
+            {datesIn(
+              new Date((shown.points[0]?.time ?? 0) * 1000)
+                .toISOString()
+                .slice(0, 16)
+                .replace('T', ' '),
+            )}{' '}
             UTC
           </p>
         </section>

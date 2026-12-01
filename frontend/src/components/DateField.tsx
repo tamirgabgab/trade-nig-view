@@ -1,4 +1,5 @@
-import { useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 
 import { formatDay } from './calendar.ts';
 import styles from './DateField.module.css';
@@ -8,12 +9,16 @@ import { daysBetween, maskDay, parseDay } from './dateText.ts';
 /** The calendar's range when a field gives none (the Planner's dates). */
 const FIRST = '1950-01-01';
 const LAST = '2100-12-31';
+// Every day of that range, built once for all the fields that use it (some 55,000 days).
+let everyDay: string[] | undefined;
 
 /**
  * A date typed as DD/MM/YYYY, or picked on a small calendar with month and year selects (ADR
  * 0079). The value stays 'YYYY-MM-DD' ('' for none). What is typed is taken on Enter or when the
  * field is left, if it is a real date within `min`–`max` and, given `days` (a symbol's days with
- * bars), one of them; else the field is marked and says why. The calendar offers the same days.
+ * bars), one of them; else the field is marked and says why, and its form is not sent. Enter
+ * takes the date and sends the form, as a native date input does. The calendar offers the same
+ * days.
  */
 export function DateField({
   label,
@@ -45,34 +50,73 @@ export function DateField({
   const invalid = problem !== null;
   const errorId = useId();
   const text = draft ?? (value === '' ? '' : formatDay(value));
-  const range = useMemo(() => days ?? daysBetween(min ?? FIRST, max ?? LAST), [days, min, max]);
+  const range = useMemo(
+    () =>
+      days?.filter((d) => (min === undefined || d >= min) && (max === undefined || d <= max)) ??
+      (min === undefined && max === undefined
+        ? (everyDay ??= daysBetween(FIRST, LAST))
+        : daysBetween(min ?? FIRST, max ?? LAST)),
+    [days, min, max],
+  );
   const offered = useMemo(() => new Set(days), [days]);
+  const inputRef = useRef<HTMLInputElement>(null);
+  // Whether the last attempt was rejected, read by the form's submit (a ref: it is set on blur,
+  // just before a click on the form's button sends it).
+  const rejected = useRef(false);
+
+  // A form is not sent while a date it shows was rejected: it would go with the previous date.
+  useEffect(() => {
+    const field = inputRef.current;
+    const form = field?.form;
+    if (field === null || form === null || form === undefined) return;
+    const block = (event: SubmitEvent) => {
+      if (!rejected.current) return;
+      event.preventDefault();
+      event.stopPropagation(); // before React's onSubmit, which listens at the root
+      field.focus();
+    };
+    form.addEventListener('submit', block);
+    return () => {
+      form.removeEventListener('submit', block);
+    };
+  }, []);
 
   const take = (day: string) => {
+    rejected.current = false;
     setDraft(null);
     setProblem(null);
     if (day !== value) onChange(day);
   };
-  const commit = () => {
-    if (draft === null) return;
+  const reject = (why: string) => {
+    rejected.current = true;
+    setProblem(why);
+    return false;
+  };
+  /** Takes what is typed, if it is a date the field offers; false when it is refused. */
+  const commit = (): boolean => {
+    if (draft === null) return true;
     if (draft.trim() === '' && optional) {
       take('');
-      return;
+      return true;
     }
     const day = parseDay(draft);
-    if (day === null) setProblem('Not a date: type it as DD/MM/YYYY.');
-    else if ((min !== undefined && day < min) || (max !== undefined && day > max)) {
-      setProblem(`Choose a date from ${formatDay(min ?? FIRST)} to ${formatDay(max ?? LAST)}.`);
-    } else if (days !== undefined && !offered.has(day)) {
-      setProblem(
+    if (day === null) return reject('Not a date: type it as DD/MM/YYYY.');
+    if ((min !== undefined && day < min) || (max !== undefined && day > max)) {
+      return reject(`Choose a date from ${formatDay(min ?? FIRST)} to ${formatDay(max ?? LAST)}.`);
+    }
+    if (days !== undefined && !offered.has(day)) {
+      return reject(
         `${formatDay(day)} is not offered (a weekend or a day with no bars): pick a day on the calendar.`,
       );
-    } else take(day);
+    }
+    take(day);
+    return true;
   };
 
   return (
     <span className={styles.field}>
       <input
+        ref={inputRef}
         id={id}
         type="text"
         inputMode="numeric"
@@ -87,13 +131,16 @@ export function DateField({
           setDraft(maskDay(event.target.value, text));
           setProblem(null);
         }}
-        onBlur={commit}
+        onBlur={() => {
+          commit();
+        }}
         onKeyDown={(event) => {
           if (event.key === 'Enter') {
-            event.preventDefault();
-            commit();
+            // Taken, the form is sent as usual: flushSync first, so its onSubmit sees the new date.
+            if (!flushSync(commit)) event.preventDefault();
           } else if (event.key === 'Escape' && draft !== null) {
             event.stopPropagation(); // undo the typing, not close a dialog
+            rejected.current = false;
             setDraft(null);
             setProblem(null);
           }
