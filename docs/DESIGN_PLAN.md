@@ -1,6 +1,7 @@
 # Phase G — Look and feel (plan)
 
-- Status: **in progress.** G0 and G1 done (2026-12-01, one session, ADR 0073); G2 to G9 planned. Asked for by the
+- Status: **in progress.** G0 and G1 done (2026-12-01, one session, ADR 0073); G2, G3 and G7 in one session
+  (2026-12-01, ADR 0074 to 0076); the rest planned. Asked for by the
   user on 2026-12-01, after Review 3: a broad UX/UI review of the whole app, to upgrade how it looks and to add
   interesting elements. The review is below; the user asked for the rounds G0–G9 to be written down and for G0 and
   G1 to run first, in one session.
@@ -159,3 +160,79 @@ G0 and G1 in one session (the user's request, 2026-12-01): Opus 5.5 at high effo
 
 Scope as in the table and the ideas above; each round's session writes its detailed scope here first, with the
 user's answers.
+
+G2, G3 and G7 ran in one session (2026-12-01), in that order, at the user's request. The questions were asked
+together before any code, with two mock-ups at 1440 × 900 for each new element (built on the real components and
+tokens, on the E2E fixtures); the answers are below.
+
+#### The user's answers (2026-12-01, before G2, G3 and G7)
+
+| Question | Answer |
+|---|---|
+| G2-1: the verdict card | A: a status badge naming the verdict (bordered, no fill), the key number at 20 px, a caption and two or three secondary numbers; `.ux-profile.md` gains a line allowing a status badge at the head of a card |
+| G2-2: the volatility gauge | A: a horizontal 0–100 bar with a mark at the rank and the squeeze zone shaded |
+| G2: the fold | Closed at first; each panel remembers whether its details are open |
+| G2: the headline rules | Approved as written below |
+| G3-1: the KPI strip | B: one strip, net profit at 20 px, the other four at 16 px, each with buy-and-hold under it |
+| G3-2: the equity | A: one chart, a log scale chosen by a stated rule, with an Auto / Linear / Log selector |
+| G3-3: the drawdown | A: a thin strip (about 18 % of the height), the strategy's drawdown lightly filled, buy-and-hold's as a line |
+| G3-4: the calendar | A: a row of weeks per year (a column a week, a row a weekday), for runs of up to two years |
+| G3: the Strategy tab's metrics table | Stays as it is |
+| G7-1: the dialog | A: three columns (categories with counts, the list, a preview with the description, inputs, Add and Learn) |
+| G7-2: the preview | A: a small live chart of the indicator on the chart's last 120 bars, default inputs, SVG |
+| G7: the registry | Both: a `category_label` field in the API, and `opening_range` marked intraday only |
+
+#### G2 — Verdict cards (ADR 0074)
+
+- Regime, Forecast, Risk, Volatility and Trade plan each open on a card; everything shown before is folded under
+  it (`<details>`), nothing removed. The card lives in the `*Panel` component (the `*Details` components are also
+  the learn pages' widgets and stay as they are).
+- **The headline rules** (one pure function per panel, from the response to the card; one test per branch):
+  - **Regime:** the first word from `label` (the bootstrap test at 5 %): Trending, Random, Mean-reverting; the
+    second from `highVolatility`: calm or wild, none when it is null. The key number is the bootstrap p with the
+    window's bars. Random reads "No evidence of memory at 5 %", never "no memory". When `tint` (the 2.49 test of
+    the chart's tint) differs from `label`, a line says so.
+  - **Forecast:** the key number is the median close at the horizon picked, with its 80 % range and P(up). The
+    badge is the pinball loss against the naive forecast at that horizon, out of sample, with n, always "not
+    tested" (the response holds no significance test); nothing says "edge".
+  - **Risk:** the key number is the VaR of filtered historical simulation (the row highlighted before) for the
+    side, horizon and level picked; ES second, and in money with a position. The badge reads "Backtest:
+    rejected" when any of the three p-values is below 0.05, else "not rejected" (never "passes"); the backtests
+    are of the next bar only, so on a week or a month it reads "Backtested on the next bar only".
+  - **Volatility:** the key number is the main horizon's volatility with its 95 % interval, and a gauge of its
+    rank with the squeeze threshold. The badge is "In a squeeze" or the rank; the expansion's evidence (more
+    likely, less likely, no evidence either way) as it was. `realized_unavailable`: the message, no number and no
+    gauge.
+  - **Trade plan:** the key number is the expected R, with the count of past paths and "no interval on the
+    mean"; target first with the range of the order inside a bar (not a confidence interval); "no edge" when
+    Kelly is not positive.
+- **Replay:** the card is built from the response at the cursor; no placeholder may show a later origin.
+- Loading uses G0's `Skeleton`; E6's selectors and its message without a number stay.
+
+#### G3 — Backtest results (ADR 0075)
+
+- A KPI strip over every run tab (Overview, Performance, Trades, Calendar): net profit, net annual return,
+  Sharpe, max drawdown, trades, each against buy-and-hold, formatted by `MetricsTable`'s own functions (a test
+  checks the strings are equal). No new number (no "strategy minus buy-and-hold").
+- The equity: one chart; **log when both curves are positive and, on a linear axis, the strategy's own range
+  would fill less than a quarter of the plot's height**; an Auto / Linear / Log selector says which and why.
+- The drawdown: a thin strip under it, the strategy's filled lightly, buy-and-hold's as a line.
+- The Monthly tab becomes Calendar: the months as before, and the days when the run has at most 504 sessions (two
+  years). A day's return is its last equity against the day before's last (the capital for the first), the rule
+  of the engine's `_by_period`; an intraday bar's day is the exchange's date, as `row_days`. A test checks that the
+  days compound to the engine's month.
+- Proof: the backtest responses and the panel's text on every run tab and the Strategy tab were captured before
+  the change and compared after.
+- A replay's cut keeps only an earlier cut while the next loads (it kept any).
+- Kept: the Symbols, Portfolio, Sectors and Screener tabs, the measured-spread note, E6's note, the sidebar table.
+
+#### G7 — The indicators dialog (ADR 0076)
+
+- Three columns: All, Favourites, Recently used and the registry's categories with their counts; the list (name,
+  short name, the one-line description, an "Intraday only" tag, a star); the preview of the highlighted
+  indicator (a small live chart on the chart's last 120 bars with default inputs, the description, the inputs,
+  Add and Learn).
+- The keyboard as before: "/" opens, typing filters, the arrows move, Enter adds; F marks a favourite.
+  Favourites and the last six added are kept between visits.
+- The categories come from the registry (`category_label`, a new API field; no list in the frontend); all 40
+  indicators appear; `opening_range` is marked intraday only (no number changes).
