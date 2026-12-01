@@ -47,12 +47,13 @@ from app.api.forecast import forecast_cache, forecast_frame
 from app.api.ideas import why
 from app.api.sectors import NO_SECTOR, placed
 from app.api.strategies import SignalsRequest, Times, bar_times, evaluate
-from app.backtest.engine import Trade
+from app.backtest.engine import Settings, Trade
 from app.backtest.market import US_CASH_HOURS, YEAR_SECONDS
 from app.backtest.metrics import Metrics, compute
 from app.backtest.portfolio import Combined, Sleeve, combine, held_equally
 from app.backtest.profiles import PROFILES
 from app.backtest.python_loader import PythonStrategies
+from app.backtest.runs import hold
 from app.backtest.sizing import har_volatility
 from app.backtest.strategy import Strategy
 from app.data.bar_service import BarService
@@ -137,8 +138,9 @@ class SectorOut(BaseModel):
     sector: str = Field(description=f"The universe's group, or {NO_SECTOR!r}")
     symbols: list[str] = Field(description="Its symbols that ran, its ETF or index included")
     benchmark: str | None = Field(
-        description="The sector's ETF (Tel Aviv: its index) its own portfolio is set against; "
-        "null when it did not run: against its symbols held in equal weight"
+        description="The sector's ETF (Tel Aviv: its index) its own portfolio is set against: "
+        "bought on the portfolio's first bar at the run's costs (cash until its own first bar "
+        "when that is later); null when it did not run: against its symbols held in equal weight"
     )
     attribution: list[AttributionOut] = Field(
         description="Of the watchlist's one portfolio: equal weight, then risk parity"
@@ -146,7 +148,7 @@ class SectorOut(BaseModel):
     portfolios: list[PortfolioOut] = Field(
         description="Its symbols alone (without the benchmark) on the full capital: equal weight, "
         f"then risk parity; none when only its benchmark ran. Curves of more than {MAX_POINTS} "
-        "bars are thinned (the last bar kept); the numbers read every bar"
+        "bars are thinned (each stretch's low and high kept); the numbers read every bar"
     )
 
 
@@ -191,9 +193,7 @@ def _portfolio(
     benchmark: _Part | None = None,
 ) -> tuple[PortfolioOut, Combined]:
     """``parts`` on one capital, against buy-and-hold of them in equal weight, or of
-    ``benchmark`` alone (a sector's ETF): the capital in it from the portfolio's first bar when
-    its own run starts earlier (its curve rebased to the close before: its entry's cost, in %,
-    stays in), cash until its first bar when it starts later."""
+    ``benchmark`` alone (a sector's ETF, ``_benchmark``)."""
     n = len(parts)
 
     def weight(i: int, k: int) -> float | None:
@@ -206,12 +206,6 @@ def _portfolio(
     c = combine([p.sleeve for p in parts], capital, weight)
     holds = parts if benchmark is None else [benchmark]
     held = held_equally([(p.sleeve.times, p.ran.held_equity) for p in holds], capital, c.times)
-    ends = [float(p.ran.held_equity[-1]) for p in holds]
-    if benchmark is not None:
-        before = int(np.searchsorted(benchmark.sleeve.times, int(c.times[0]))) - 1
-        if before >= 0:
-            held = held * (capital / float(benchmark.ran.held_equity[before]))
-        ends = [float(held[-1])]
     held_trades = [  # each symbol's buy-and-hold, with its share of the capital
         Trade(
             side=1,
@@ -221,13 +215,13 @@ def _portfolio(
             exit_price=float(p.ran.ev.bars.frame.close[-1]),
             reason="end",
             bars=len(p.ran.held_equity),
-            pnl=(end - capital) / len(holds),
-            ret=end / capital - 1,
+            pnl=(float(p.ran.held_equity[-1]) - capital) / len(holds),
+            ret=float(p.ran.held_equity[-1]) / capital - 1,
             r_multiple=None,
             mae=0.0,
             mfe=0.0,
         )
-        for p, end in zip(holds, ends, strict=True)
+        for p in holds
     ]
     years = float(c.times[-1] - c.times[0]) / YEAR_SECONDS
     per_year = (len(c.times) - 1) / years if years > 0 else math.nan
@@ -245,23 +239,48 @@ def _portfolio(
     return out, c
 
 
+def _benchmark(p: _Part, first: int, settings: Settings) -> _Part:
+    """``p`` (a sector's ETF) as the benchmark of a portfolio whose first bar is at ``first``:
+    bought on its bar there, at the run's costs, when its own run starts earlier; when it starts
+    later it is as it ran (the portfolio holds cash until then)."""
+    frame = p.ran.ev.bars.frame
+    start = int(np.searchsorted(frame.time, first))
+    if start <= p.ran.start or start >= len(frame):
+        return p
+    equity, metrics = hold(frame, start, settings, p.ran.ev.bars.symbol)
+    ran = replace(p.ran, start=start, held_equity=equity, held=metrics)
+    return _Part(ran, Sleeve(frame.time[start:], equity, []), p.vol)
+
+
 def _thinned(p: PortfolioOut) -> PortfolioOut:
-    """``p`` with at most about ``MAX_POINTS`` points of its curves, the last bar kept."""
+    """``p`` with at most about ``MAX_POINTS`` points of its curves: the first and the last bar,
+    and the low and the high of each curve in every stretch of bars, so the chart draws the same
+    peaks, troughs and deepest drawdown as the numbers (which read every bar)."""
     n = len(p.time)
     if n <= MAX_POINTS:
         return p
-    keep = sorted({*range(0, n, math.ceil(n / MAX_POINTS)), n - 1})
+    size = math.ceil(4 * n / MAX_POINTS)  # four points a stretch at most
+    keep = {0, n - 1}
+    for curve in (np.array(p.equity), np.array(p.buy_and_hold_equity)):
+        for at in range(0, n, size):
+            part = curve[at : at + size]
+            keep |= {at + int(part.argmin()), at + int(part.argmax())}
+    kept = sorted(keep)
     return p.model_copy(
         update={
-            "time": [p.time[k] for k in keep],
-            "equity": [p.equity[k] for k in keep],
-            "buy_and_hold_equity": [p.buy_and_hold_equity[k] for k in keep],
+            "time": [p.time[k] for k in kept],
+            "equity": [p.equity[k] for k in kept],
+            "buy_and_hold_equity": [p.buy_and_hold_equity[k] for k in kept],
         }
     )
 
 
 def _sectors(
-    parts: list[_Part], whole: list[Combined], universe: Universe, target: float, capital: float
+    parts: list[_Part],
+    whole: list[tuple[PortfolioOut, Combined]],
+    universe: Universe,
+    target: float,
+    settings: Settings,
 ) -> list[SectorOut]:
     """The runs by the universe's sectors (``app.api.sectors.placed``), the rest under
     ``NO_SECTOR``. ``whole`` is the watchlist's portfolio in each weighting, over the same
@@ -276,6 +295,17 @@ def _sectors(
         both = sorted(own if etf is None else [*own, etf])
         if not both:
             continue
+        if len(own) == len(parts):  # the whole watchlist is this sector: not combined again
+            portfolios = [p for p, _ in whole]
+        elif own:
+            mine = [parts[i] for i in own]
+            first = min(int(p.sleeve.times[0]) for p in mine)
+            against = None if etf is None else _benchmark(parts[etf], first, settings)
+            portfolios = [
+                _portfolio(mine, w, target, settings.capital, against)[0] for w in WEIGHTINGS
+            ]
+        else:
+            portfolios = []
         out.append(
             SectorOut(
                 sector=title,
@@ -283,25 +313,13 @@ def _sectors(
                 benchmark=None if etf is None else symbols[etf],
                 attribution=[
                     AttributionOut(
-                        share=float(c.added[both].sum()) / capital,
+                        share=float(c.added[both].sum()) / settings.capital,
                         allocations=int(c.taken[both].sum()),
                         skipped=int(c.skipped[both].sum()),
                     )
-                    for c in whole
+                    for _, c in whole
                 ],
-                portfolios=[
-                    _thinned(
-                        _portfolio(
-                            [parts[i] for i in own],
-                            w,
-                            target,
-                            capital,
-                            None if etf is None else parts[etf],
-                        )[0]
-                    )
-                    for w in WEIGHTINGS
-                    if own
-                ],
+                portfolios=[_thinned(p) for p in portfolios],
             )
         )
     return out
@@ -357,7 +375,7 @@ def run_watchlist(
         interval=ran[0].ev.interval,
         symbols=rows,
         portfolios=[p for p, _ in whole],
-        sectors=_sectors(parts, [c for _, c in whole], universe, target, capital),
+        sectors=_sectors(parts, whole, universe, target, settings),
     )
 
 

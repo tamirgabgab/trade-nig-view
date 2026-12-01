@@ -112,6 +112,8 @@ def test_a_sector_without_its_etf_or_with_nothing_else(api: TestClient) -> None:
     # Only the ETF ran: its part of the one portfolio, and no portfolio of its own.
     assert (tech["symbols"], tech["benchmark"], tech["portfolios"]) == (["XLK"], "XLK", [])
     assert tech["attribution"][0]["allocations"] > 0
+    # A watchlist all in one sector: its portfolio is the watchlist's (not combined again).
+    assert _sector(alone, "Financials")["portfolios"] == alone["portfolios"]
 
 
 def test_a_symbol_s_result_does_not_change_with_its_sector(api: TestClient, tmp_path: Path) -> None:
@@ -142,8 +144,8 @@ def test_a_symbol_s_result_does_not_change_with_its_sector(api: TestClient, tmp_
 def test_a_benchmark_older_than_its_stocks_starts_with_the_portfolio(
     api: TestClient, tmp_path: Path
 ) -> None:
-    """NVDA (3,000 bars) as the ETF of Financials over JPM and XLF (1,500): the full capital is in
-    it from the portfolio's first bar, not from its own first bar years before."""
+    """NVDA (3,000 bars) as the ETF of Financials over JPM and XLF (1,500): it is bought on the
+    portfolio's first bar at the run's costs, not on its own first bar years before."""
     text = (E2E_DATA / "universe.toml").read_text(encoding="utf-8")
     head, nvda, rest = text.partition('symbol = "NVDA"')
     block, msft, tail = rest.partition('symbol = "MSFT"')
@@ -151,30 +153,41 @@ def test_a_benchmark_older_than_its_stocks_starts_with_the_portfolio(
     block = block.replace('type = "stock"', 'type = "etf"', 1)
     with app_with(tmp_path / "older", "", rate=False, base=head + nvda + block + msft + tail) as a:
         body = _run(a, ["JPM", "XLF", "NVDA"])
-        etf = a.post("/api/backtest", json={"symbol": "NVDA", "strategy": SMA_CROSS}).json()
-    banks = _sector(body, "Financials")
+        banks = _sector(body, "Financials")
+        own = banks["portfolios"][0]
+        whole = a.post("/api/backtest", json={"symbol": "NVDA", "strategy": SMA_CROSS}).json()
+        etf = a.post(
+            "/api/backtest",
+            json={"symbol": "NVDA", "strategy": SMA_CROSS, "start": own["time"][0]},
+        ).json()
     assert (banks["symbols"], banks["benchmark"]) == (["JPM", "XLF", "NVDA"], "NVDA")
-    own = banks["portfolios"][0]
-    first = etf["time"].index(own["time"][0])
-    assert first > 1000
-    assert etf["time"][first:] == own["time"]
-    held = np.array(etf["buy_and_hold_equity"])
-    np.testing.assert_allclose(
-        own["buy_and_hold_equity"], held[first:] * CAPITAL / held[first - 1], rtol=1e-12
-    )
-    assert own["buy_and_hold"]["total_return"] == pytest.approx(held[-1] / held[first - 1] - 1)
+    assert whole["time"].index(own["time"][0]) > 1000
+    assert etf["time"] == own["time"]
+    assert own["buy_and_hold_equity"] == etf["buy_and_hold_equity"]
+    assert own["buy_and_hold"]["total_return"] == pytest.approx(etf["buy_and_hold"]["total_return"])
+    assert own["buy_and_hold_equity"][0] < CAPITAL * 1.2  # not years of gains already
 
 
-def test_long_curves_are_thinned_and_keep_their_last_bar(
+def test_long_curves_are_thinned_and_keep_their_peaks_and_troughs(
     api: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    def deepest(curve: list[float]) -> float:
+        values = np.array(curve)
+        return float((values / np.maximum.accumulate(values) - 1).min())
+
     full = _sector(_run(api, ALL), "Financials")["portfolios"][0]
     monkeypatch.setattr(watchlist_runs, "MAX_POINTS", 100)
     thin = _sector(_run(api, ALL), "Financials")["portfolios"][0]
-    assert 100 <= len(thin["time"]) <= 102 < len(full["time"])
+    assert len(thin["time"]) <= 102 < len(full["time"])
     assert len(thin["equity"]) == len(thin["buy_and_hold_equity"]) == len(thin["time"])
     assert (thin["time"][0], thin["time"][-1]) == (full["time"][0], full["time"][-1])
-    assert thin["equity"][-1] == full["equity"][-1]
     assert thin["strategy"] == full["strategy"]  # the numbers read every bar
+    for curve in ("equity", "buy_and_hold_equity"):  # and the chart draws the same extremes
+        assert (thin[curve][-1], max(thin[curve]), min(thin[curve])) == (
+            full[curve][-1],
+            max(full[curve]),
+            min(full[curve]),
+        )
+        assert deepest(thin[curve]) == deepest(full[curve])
     # The watchlist's own portfolios are never thinned.
     assert len(_run(api, ["JPM"])["portfolios"][0]["time"]) == len(full["time"])

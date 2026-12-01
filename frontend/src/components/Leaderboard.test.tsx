@@ -233,6 +233,38 @@ describe('Leaderboard', () => {
     expect(sent).toEqual({ ...DEFAULTS, symbols: ['AAPL', 'NVDA', 'MSFT'] });
   });
 
+  it('goes back to all the symbols when a new run has none in the sector read', async () => {
+    const user = userEvent.setup();
+    const asked: (string | null)[] = [];
+    let sectors: Board['sectors'] = [
+      { sector: 'Information Technology', stocks: ['AAPL'], on_board: 1 },
+      { sector: 'No sector', stocks: [], on_board: 1 },
+    ];
+    stubApi({
+      '/api/leaderboard/long_term': (url) => {
+        asked.push(url.searchParams.get('sector'));
+        return jsonResponse({ ...board(done()), sectors });
+      },
+      '/api/leaderboard/long_term/run': () => {
+        // The new run's symbols are all in one sector: nothing to choose between.
+        sectors = [{ sector: 'Financials', stocks: ['JPM'], on_board: 2 }];
+        return jsonResponse(done());
+      },
+    });
+    renderWithQuery(<Leaderboard />);
+    await user.selectOptions(await screen.findByLabelText('Read the rows on'), 'No sector');
+    expect(await screen.findByText(/Read on the run's symbols in No sector only/)).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Run' }));
+    await waitFor(() => {
+      expect(screen.queryByLabelText('Read the rows on')).toBeNull();
+    });
+    await waitFor(() => {
+      expect(asked.at(-1)).toBeNull();
+    });
+    expect(screen.queryByText(/Read on the run's symbols/)).toBeNull();
+    expect(screen.getByRole('table', { name: 'Leaderboard rows' })).toBeVisible();
+  });
+
   it('saves a row as the next version and opens it in the tab', async () => {
     const user = userEvent.setup();
     let saved: string[] = [];

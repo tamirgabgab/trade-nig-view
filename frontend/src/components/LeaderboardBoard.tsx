@@ -23,6 +23,9 @@ import { LearnLink } from './LearnLink.tsx';
 import { NumberField } from './NumberField.tsx';
 import styles from './StrategyPanel.module.css';
 
+/** The most symbols a leaderboard takes (the backend's limit). */
+const MAX_SYMBOLS = 20;
+
 /** One profile's leaderboard: its choices, Run, Stop, the ranked rows and the chosen row. */
 export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
   /** The sector the rows are read on (E4); null: all the run's symbols. */
@@ -96,9 +99,13 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
     );
   };
   const rows = run?.rows ?? [];
-  // The sectors some of the run's symbols are in, when they are in more than one.
+  // The sectors some of the run's symbols are in: a choice when they are in more than one.
   const onBoard = data.sectors.filter((s) => s.on_board > 0);
   const symbolCount = onBoard.reduce((n, s) => n + s.on_board, 0);
+  // A new run on other symbols: the sector read before is not among them any more.
+  if (sector !== null && !(onBoard.length > 1 && onBoard.some((s) => s.sector === sector))) {
+    setSector(null);
+  }
   // The row shown in full: the one clicked, else the top one.
   const picked = shown ?? (rows[0] === undefined ? null : `${rows[0].family}:${rows[0].side}`);
   const detail = rows.find((r) => `${r.family}:${r.side}` === picked);
@@ -128,7 +135,7 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
               .split(/[\s,]+/)
               .map((s) => s.trim().toUpperCase())
               .filter((s) => s !== '');
-            if (symbols.length > 0) edit({ symbols: symbols.slice(0, 20) });
+            if (symbols.length > 0) edit({ symbols: symbols.slice(0, MAX_SYMBOLS) });
           }}
         />
       </label>
@@ -139,7 +146,7 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
           value=""
           onChange={(event) => {
             const stocks = data.sectors.find((s) => s.sector === event.target.value)?.stocks;
-            if (stocks !== undefined) edit({ symbols: stocks.slice(0, 20) });
+            if (stocks !== undefined) edit({ symbols: stocks.slice(0, MAX_SYMBOLS) });
           }}
         >
           <option value="">Choose a sector…</option>
@@ -147,7 +154,7 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
             .filter((s) => s.stocks.length > 0)
             .map((s) => (
               <option key={s.sector} value={s.sector}>
-                {s.sector} ({s.stocks.length})
+                {s.sector} ({Math.min(s.stocks.length, MAX_SYMBOLS)})
               </option>
             ))}
         </select>
@@ -277,7 +284,7 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
           </button>
         </p>
       )}
-      {rows.length > 0 && onBoard.length > 0 && (
+      {rows.length > 0 && onBoard.length > 1 && (
         <label className={f.field}>
           Read the rows on
           <select
@@ -296,7 +303,7 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
           </select>
         </label>
       )}
-      {sector !== null && (
+      {sector !== null && !board.isPlaceholderData && (
         <p className={f.note}>
           Read on the run&apos;s symbols in {sector} only: the medians, the counts and the order are
           theirs. Nothing ran again: each model&apos;s numbers were chosen on all {symbolCount}{' '}
@@ -305,7 +312,11 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
         </p>
       )}
       {rows.length > 0 && (
-        <table className={`${f.table} ${t.compact}`} aria-label="Leaderboard rows">
+        <table
+          className={`${f.table} ${t.compact}`}
+          aria-label="Leaderboard rows"
+          aria-busy={board.isPlaceholderData}
+        >
           <thead>
             <tr>
               <th>#</th>

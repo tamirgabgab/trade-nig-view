@@ -777,9 +777,8 @@ def get_board(
 
     if sector is not None and sector not in (*names, NO_SECTOR):
         raise LeaderboardError(f"No sector {sector!r}")
-    # The run's symbols as its rows name them (an alias resolved); none before its first row.
-    rows = [] if document is None else list(_rows(document).values())
-    ran = [s.symbol for s in rows[0].symbols] if rows else []
+    # The run's symbols as they loaded (an alias resolved); none before its first window.
+    ran = cast("list[str]", [] if document is None else document.get("loaded") or [])
 
     def in_sector(symbol: str) -> bool:
         return sector_of(symbol) == sector
