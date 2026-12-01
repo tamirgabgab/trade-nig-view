@@ -687,7 +687,8 @@ the models per round are in [DESIGN_PLAN.md](DESIGN_PLAN.md). G0 first; G0 and G
 - [x] G6 — Planner: a guide before a run, a date error under its field with a one-click fix, a headline with three
   groups of results (2026-12-01, ADR 0081)
 - [x] G8 — alerts: price and indicator conditions, a toast and a browser notification (2026-12-01, ADR 0082)
-- [ ] G4 — Research at full width: colour per sector, quadrant tints, an animated rotation trail, a sector treemap
+- [x] G4 — Research at full width: colour per sector, quadrant tints, an animated rotation trail, a sector treemap
+  (2026-12-01, ADR 0083)
 - [ ] G5 — Market overview, a fourth view (after G4)
 - [ ] G9 — several charts at once, with a synchronised crosshair and range
 

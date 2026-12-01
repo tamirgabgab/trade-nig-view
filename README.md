@@ -123,9 +123,10 @@ user's machine.
   the alerts (pause, resume, delete with undo) and the log of firings.
 - A Research view for the sectors: returns by sector and period (1W to 3Y, total or price return) as a heatmap,
   each sector's members against its ETF and each ETF against SPY; one pair's relative strength line with the trend
-  of its last sessions (a Tel Aviv share against its index, or against SPY in dollars); a correlation matrix of
-  daily returns and any pair over time; a rotation map (relative strength against relative momentum, each sector
-  with its trail, by a documented formula of ChartLab's own); and breadth (the share of members above their 50-
+  of its last sessions (a Tel Aviv share against its index, or against SPY in dollars); a map of every member as a
+  tile grouped by sector and coloured by its return; a correlation matrix of daily returns on a diverging scale and
+  any pair over time; a rotation map (relative strength against relative momentum, each sector with its trail, by a
+  documented formula of ChartLab's own, and a player that replays the trails day by day); and breadth (the share of members above their 50-
   and 200-day averages, an advance/decline line), with a survivorship warning wherever today's members are used.
 - Yahoo (default), Tiingo fallback, Alpaca SIP bars back to 2016, bars to the second from SIP trades, the
   bid-ask spread from SIP quotes and live prices from the IEX stream (market data only), a SQLite cache, a Data

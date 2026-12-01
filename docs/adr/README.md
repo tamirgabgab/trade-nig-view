@@ -87,3 +87,4 @@ earlier one is listed in the earlier one's status ("amended by"); none has been 
 | [0080](0080-news.md) | News: Alpaca's headlines counted per bar, unusual against the symbol's usual, marks on the chart, a News tab with an event study against SPY (E9) | Accepted |
 | [0081](0081-planner-results.md) | Planner results: a guide before a run, a date error under its input with the date that clears it (`field` and `fix` in problem+json), a headline with three groups (G6) | Accepted |
 | [0082](0082-alerts.md) | Alerts: a price crossing a level, or an indicator condition at a bar's close, checked on the server while the app runs; a toast, a browser notification and an Alerts tab (G8) | Accepted |
+| [0083](0083-research-full-width.md) | Research at full width: quadrant tints and a player for the rotation trail, a diverging correlation matrix with its legend, a Map tab of the sectors' members as a squarified treemap (G4) | Accepted |

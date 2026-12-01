@@ -287,7 +287,7 @@ code, with two static mock-ups at 1440 × 900 for each new element (on `tokens.c
   after it.
 - The "Recurring from" date field's calendar button no longer wraps onto its own line.
 
-#### G4 — Research at full width
+#### G4 — Research at full width (ADR 0083)
 
 - Every tab uses the full width. Rotation: a tint per quadrant (tokens), each sector's colour, a player (a slider
   over the trail's positions and a Play button) that starts only on a click, never loops, moves only by transform
