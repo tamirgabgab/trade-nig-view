@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 import { RISK_METHODS, type Risk } from '../api/risk.ts';
 import styles from './ForecastPanel.module.css';
-import { f2 as p, pct2 as pct } from './formatStats.ts';
+import { f2 as p, pct2 as pct, whole } from './formatStats.ts';
 import { RiskControls } from './RiskControls.tsx';
 import {
   DEFAULT_RISK_VIEW,
@@ -11,8 +11,6 @@ import {
   riskHorizons,
   type RiskView,
 } from './riskView.ts';
-
-const whole = (x: number) => x.toLocaleString(undefined, { maximumFractionDigits: 0 });
 
 /**
  * VaR and ES (the Risk tab and the learn widget): per horizon and level, every method's VaR /

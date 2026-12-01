@@ -4,7 +4,7 @@ import type { Risk } from '../api/risk.ts';
 import type { TradePlan } from '../api/tradePlan.ts';
 import type { Volatility } from '../api/volatility.ts';
 import { formatPrice } from './formatNumber.ts';
-import { f2, pct1, pct2, REGIME_LABELS, rMultiple } from './formatStats.ts';
+import { f2, pct1, pct2, REGIME_LABELS, rMultiple, whole } from './formatStats.ts';
 import { riskHorizonLabel, type RiskView } from './riskView.ts';
 import { atLevel } from './forecastOutcome.ts';
 import { HORIZON_LABELS, pct0, volScale } from './volatilityFormat.ts';
@@ -127,18 +127,14 @@ export function riskVerdict(r: Risk, view: RiskView, position: number | null): V
     key: pct2(e.var),
     keyNote: `${level} VaR, ${horizon}, ${view.side}`,
     caption: `Historical (FHS). ES ${pct2(e.es)}${
-      position === null
-        ? ''
-        : ` · on ${position.toLocaleString()}: ${(e.es * position).toLocaleString(undefined, {
-            maximumFractionDigits: 0,
-          })}`
+      position === null ? '' : ` · on ${whole(position)}: ${whole(e.es * position)}`
     }`,
     facts:
       b === undefined
         ? []
         : [
             ['Breaches (next bar)', `${String(b.breaches)} / ${b.expected.toFixed(0)}`],
-            ['Rate p · cluster p · ES p', [b.kupiec, b.christoffersen, b.z2P].map(f2).join(' · ')],
+            ['Rate p · cluster p · ES p', ps.map(f2).join(' · ')],
           ],
   };
 }
@@ -229,16 +225,15 @@ export function tradePlanVerdict(plan: TradePlan): Verdict {
     caption: `No interval on the mean. Target first ${pct1(s.pTarget)} (${pct1(
       s.pTargetBounds[0],
     )}–${pct1(s.pTargetBounds[1])} by the order inside a bar), stop first ${pct1(s.pStop)}.`,
-    facts: [
-      ['Entry filled', pct1(s.pFill)],
-      ...(plan.calibration === null
-        ? []
-        : ([
+    facts:
+      plan.calibration === null
+        ? [['Entry filled', pct1(s.pFill)]]
+        : [
+            ['Entry filled', pct1(s.pFill)],
             [
               'Calibration (Brier)',
               `${plan.calibration.brier.toFixed(3)} vs ${plan.calibration.brierBase.toFixed(3)} base`,
             ],
-          ] as const)),
-    ],
+          ],
   };
 }
