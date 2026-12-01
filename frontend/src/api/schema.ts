@@ -1684,6 +1684,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/news": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get News
+         * @description The headlines of the chart's bars up to the last (``origin`` in replay).
+         */
+        get: operations["get_news_api_news_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/news/study": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get News Study
+         * @description The excess daily returns around the unusual news days up to the last day (``origin``).
+         */
+        get: operations["get_news_study_api_news_study_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/practice/run": {
         parameters: {
             query?: never;
@@ -2300,6 +2340,8 @@ export interface components {
             flow_bytes: number | null;
             /** @description Its official opening and closing auctions (E7), back to 2016: null for a symbol without them (not a US stock or ETF) and while none are asked */
             auctions: components["schemas"]["DepthOut"] | null;
+            /** @description Its news headlines (E9), back to 2015: null for a symbol without them (not a US stock or ETF) and while none are asked */
+            news: components["schemas"]["DepthOut"] | null;
             /**
              * State
              * @enum {string}
@@ -2941,7 +2983,7 @@ export interface components {
             symbol: string;
             /**
              * Series
-             * @description '1D', '1h', '5m', '1m', 'actions' for a check, 'auctions' for a year of auctions, or 'flow' for a chunk of order flow
+             * @description '1D', '1h', '5m', '1m', 'actions' for a check, 'auctions' for a year of auctions, 'news' for a year of headlines, or 'flow' for a chunk of order flow
              */
             series: string;
         };
@@ -5335,6 +5377,131 @@ export interface components {
             symbol: string;
             /** Display */
             display: string;
+        };
+        /** NewsBand */
+        NewsBand: {
+            /** Mean */
+            mean: (number | null)[];
+            /**
+             * Lo
+             * @description 95 % interval (null under two events)
+             */
+            lo: (number | null)[];
+            /** Hi */
+            hi: (number | null)[];
+        };
+        /** NewsBarOut */
+        NewsBarOut: {
+            /**
+             * Time
+             * @description The bar ('YYYY-MM-DD' daily and longer, UTC seconds intraday); null for the headlines after the last bar's close
+             */
+            time: string | number | null;
+            /**
+             * Count
+             * @description Null where its headlines were not all downloaded
+             */
+            count: number | null;
+            /**
+             * Ratio
+             * @description Its count over the usual (null while unknown)
+             */
+            ratio: number | null;
+            /** Unusual */
+            unusual: boolean;
+            /**
+             * Headlines
+             * @description The newest first
+             */
+            headlines: components["schemas"]["NewsHeadlineOut"][];
+        };
+        /** NewsHeadlineOut */
+        NewsHeadlineOut: {
+            /** Id */
+            id: number;
+            /**
+             * Time
+             * @description When it was written, UTC epoch seconds
+             */
+            time: number;
+            /** Headline */
+            headline: string;
+            /** Source */
+            source: string;
+            /** Url */
+            url: string;
+        };
+        /** NewsMark */
+        NewsMark: {
+            /** Time */
+            time: string | number;
+            /** Count */
+            count: number;
+        };
+        /** NewsResponse */
+        NewsResponse: {
+            /** Symbol */
+            symbol: string;
+            interval: components["schemas"]["Interval"];
+            /**
+             * Offered
+             * @description A US stock or ETF, and a provider of its news (Alpaca)
+             */
+            offered: boolean;
+            /**
+             * Since
+             * @description The first day downloaded; null while none is
+             */
+            since: string | null;
+            /**
+             * Bars
+             * @description The newest bars with headlines (or the bar asked), newest first; first of all the headlines since the last bar's close, out of replay
+             */
+            bars: components["schemas"]["NewsBarOut"][];
+            /**
+             * Unusual
+             * @description Every unusual bar, for the chart's marks
+             */
+            unusual: components["schemas"]["NewsMark"][];
+        };
+        /** NewsStudyResponse */
+        NewsStudyResponse: {
+            /** Symbol */
+            symbol: string;
+            /**
+             * Benchmark
+             * @description SPY, whose return is taken away; null for SPY
+             */
+            benchmark: string | null;
+            /**
+             * Offsets
+             * @description Days from the unusual day, -5 to 10
+             */
+            offsets: number[];
+            /**
+             * Unusual Days
+             * @description Every unusual day of the history
+             */
+            unusual_days: number;
+            /**
+             * Events
+             * @description The days counted (an event's window known and apart)
+             */
+            events: string[];
+            /** @description The mean excess log return: the direction */
+            signed: components["schemas"]["NewsBand"];
+            /** @description The mean absolute excess log return: the size */
+            absolute: components["schemas"]["NewsBand"];
+            /**
+             * Other Signed
+             * @description The other days' mean excess return
+             */
+            other_signed: number | null;
+            /**
+             * Other Absolute
+             * @description The other days' mean absolute one
+             */
+            other_absolute: number | null;
         };
         /** NumberOut */
         NumberOut: {
@@ -13475,6 +13642,89 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HaltsOut"];
+                };
+            };
+        };
+    };
+    get_news_api_news_get: {
+        parameters: {
+            query: {
+                symbol: string;
+                interval?: components["schemas"]["Interval"];
+                /** @description At this bar (UTC epoch seconds of its open; replay) */
+                origin?: number | null;
+                /** @description Only this bar (UTC epoch seconds of its open) */
+                at?: number | null;
+                /** @description Bars with headlines */
+                limit?: number;
+                /** @description The usual's window (the indicator's length) */
+                length?: number | null;
+                /** @description Unusual at this many times the usual */
+                factor?: number | null;
+                /** @description Unusual from this many headlines */
+                min_count?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_news_study_api_news_study_get: {
+        parameters: {
+            query: {
+                symbol: string;
+                /** @description At this bar (UTC epoch seconds of its open; replay) */
+                origin?: number | null;
+                /** @description The usual's window (the indicator's length) */
+                length?: number | null;
+                /** @description Unusual at this many times the usual */
+                factor?: number | null;
+                /** @description Unusual from this many headlines */
+                min_count?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewsStudyResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

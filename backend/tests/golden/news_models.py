@@ -79,3 +79,47 @@ def golden_news(
         out["ratio"].append(r)
         out["unusual"].append(n if n >= min_count and r >= factor else 0.0)
     return out
+
+
+def golden_study(
+    close: list[float], bench: list[float] | None, unusual: list[bool]
+) -> dict[str, object]:
+    """The news event study by loops: excess returns, the counted events, and per offset -5..10
+    the signed and absolute means with 1.96 standard errors; the other days' two means."""
+    n = len(close)
+    a = [math.nan] * n
+    for t in range(1, n):
+        own = math.log(close[t] / close[t - 1])
+        a[t] = own if bench is None else own - math.log(bench[t] / bench[t - 1])
+    events: list[int] = []
+    for t in range(n):
+        if not unusual[t] or t < 5 or t + 10 >= n or (events and t - events[-1] <= 10):
+            continue
+        if all(math.isfinite(a[t + k]) for k in range(-5, 11)):
+            events.append(t)
+
+    def band(values: list[list[float]]) -> tuple[list[float], list[float], list[float]]:
+        mean: list[float] = []
+        lo: list[float] = []
+        hi: list[float] = []
+        for column in zip(*values, strict=True) if values else [()] * 16:
+            m = sum(column) / len(column) if column else math.nan
+            if len(column) >= 2:
+                var = sum((x - m) ** 2 for x in column) / (len(column) - 1)
+                se = math.sqrt(var / len(column))
+            else:
+                se = math.nan
+            mean.append(m)
+            lo.append(m - 1.96 * se)
+            hi.append(m + 1.96 * se)
+        return mean, lo, hi
+
+    rows = [[a[t + k] for k in range(-5, 11)] for t in events]
+    other = [x for x, u in zip(a, unusual, strict=True) if math.isfinite(x) and not u]
+    return {
+        "events": events,
+        "signed": band(rows),
+        "absolute": band([[abs(x) for x in row] for row in rows]),
+        "other_signed": sum(other) / len(other) if other else math.nan,
+        "other_absolute": sum(abs(x) for x in other) / len(other) if other else math.nan,
+    }

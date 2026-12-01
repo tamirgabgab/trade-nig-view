@@ -14,6 +14,7 @@ from app.data.cache.halt_cache import HaltCache
 from app.data.corporate_actions import CorporateActions
 from app.data.halt_feed import HaltFeed
 from app.data.live import LiveFeed
+from app.data.news_service import NewsService
 from app.data.spread_profile import SpreadProfiles
 from app.data.spread_service import SpreadService
 from app.data.universe import Universe
@@ -53,6 +54,10 @@ def get_spread_profiles(request: Request) -> SpreadProfiles:
 def get_live_feed(request: Request) -> LiveFeed | None:
     """None when live prices are off (no Alpaca keys, or OFFLINE=1)."""
     return cast("LiveFeed | None", request.app.state.live_feed)
+
+
+def get_news_service(request: Request) -> NewsService:
+    return cast("NewsService", request.app.state.news)
 
 
 def get_halt_cache(request: Request) -> HaltCache:

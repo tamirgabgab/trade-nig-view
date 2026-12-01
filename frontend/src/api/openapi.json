@@ -4822,6 +4822,281 @@
         }
       }
     },
+    "/api/news": {
+      "get": {
+        "tags": [
+          "news"
+        ],
+        "summary": "Get News",
+        "description": "The headlines of the chart's bars up to the last (``origin`` in replay).",
+        "operationId": "get_news_api_news_get",
+        "parameters": [
+          {
+            "name": "symbol",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 20,
+              "title": "Symbol"
+            }
+          },
+          {
+            "name": "interval",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Interval",
+              "default": "1D"
+            }
+          },
+          {
+            "name": "origin",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "At this bar (UTC epoch seconds of its open; replay)",
+              "title": "Origin"
+            },
+            "description": "At this bar (UTC epoch seconds of its open; replay)"
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only this bar (UTC epoch seconds of its open)",
+              "title": "At"
+            },
+            "description": "Only this bar (UTC epoch seconds of its open)"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "description": "Bars with headlines",
+              "default": 30,
+              "title": "Limit"
+            },
+            "description": "Bars with headlines"
+          },
+          {
+            "name": "length",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The usual's window (the indicator's length)",
+              "title": "Length"
+            },
+            "description": "The usual's window (the indicator's length)"
+          },
+          {
+            "name": "factor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Unusual at this many times the usual",
+              "title": "Factor"
+            },
+            "description": "Unusual at this many times the usual"
+          },
+          {
+            "name": "min_count",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Unusual from this many headlines",
+              "title": "Min Count"
+            },
+            "description": "Unusual from this many headlines"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/news/study": {
+      "get": {
+        "tags": [
+          "news"
+        ],
+        "summary": "Get News Study",
+        "description": "The excess daily returns around the unusual news days up to the last day (``origin``).",
+        "operationId": "get_news_study_api_news_study_get",
+        "parameters": [
+          {
+            "name": "symbol",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 20,
+              "title": "Symbol"
+            }
+          },
+          {
+            "name": "origin",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "At this bar (UTC epoch seconds of its open; replay)",
+              "title": "Origin"
+            },
+            "description": "At this bar (UTC epoch seconds of its open; replay)"
+          },
+          {
+            "name": "length",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The usual's window (the indicator's length)",
+              "title": "Length"
+            },
+            "description": "The usual's window (the indicator's length)"
+          },
+          {
+            "name": "factor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Unusual at this many times the usual",
+              "title": "Factor"
+            },
+            "description": "Unusual at this many times the usual"
+          },
+          {
+            "name": "min_count",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Unusual from this many headlines",
+              "title": "Min Count"
+            },
+            "description": "Unusual from this many headlines"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewsStudyResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/practice/run": {
       "post": {
         "tags": [
@@ -6218,6 +6493,17 @@
             ],
             "description": "Its official opening and closing auctions (E7), back to 2016: null for a symbol without them (not a US stock or ETF) and while none are asked"
           },
+          "news": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DepthOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its news headlines (E9), back to 2015: null for a symbol without them (not a US stock or ETF) and while none are asked"
+          },
           "state": {
             "type": "string",
             "enum": [
@@ -6265,6 +6551,7 @@
           "flow_done",
           "flow_bytes",
           "auctions",
+          "news",
           "state",
           "error",
           "error_series"
@@ -7706,7 +7993,7 @@
           "series": {
             "type": "string",
             "title": "Series",
-            "description": "'1D', '1h', '5m', '1m', 'actions' for a check, 'auctions' for a year of auctions, or 'flow' for a chunk of order flow"
+            "description": "'1D', '1h', '5m', '1m', 'actions' for a check, 'auctions' for a year of auctions, 'news' for a year of headlines, or 'flow' for a chunk of order flow"
           }
         },
         "type": "object",
@@ -12932,6 +13219,324 @@
           "display"
         ],
         "title": "Named"
+      },
+      "NewsBand": {
+        "properties": {
+          "mean": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Mean"
+          },
+          "lo": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Lo",
+            "description": "95 % interval (null under two events)"
+          },
+          "hi": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Hi"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mean",
+          "lo",
+          "hi"
+        ],
+        "title": "NewsBand"
+      },
+      "NewsBarOut": {
+        "properties": {
+          "time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time",
+            "description": "The bar ('YYYY-MM-DD' daily and longer, UTC seconds intraday); null for the headlines after the last bar's close"
+          },
+          "count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Count",
+            "description": "Null where its headlines were not all downloaded"
+          },
+          "ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ratio",
+            "description": "Its count over the usual (null while unknown)"
+          },
+          "unusual": {
+            "type": "boolean",
+            "title": "Unusual"
+          },
+          "headlines": {
+            "items": {
+              "$ref": "#/components/schemas/NewsHeadlineOut"
+            },
+            "type": "array",
+            "title": "Headlines",
+            "description": "The newest first"
+          }
+        },
+        "type": "object",
+        "required": [
+          "time",
+          "count",
+          "ratio",
+          "unusual",
+          "headlines"
+        ],
+        "title": "NewsBarOut"
+      },
+      "NewsHeadlineOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "time": {
+            "type": "integer",
+            "title": "Time",
+            "description": "When it was written, UTC epoch seconds"
+          },
+          "headline": {
+            "type": "string",
+            "title": "Headline"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "time",
+          "headline",
+          "source",
+          "url"
+        ],
+        "title": "NewsHeadlineOut"
+      },
+      "NewsMark": {
+        "properties": {
+          "time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "title": "Time"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "time",
+          "count"
+        ],
+        "title": "NewsMark"
+      },
+      "NewsResponse": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "interval": {
+            "$ref": "#/components/schemas/Interval"
+          },
+          "offered": {
+            "type": "boolean",
+            "title": "Offered",
+            "description": "A US stock or ETF, and a provider of its news (Alpaca)"
+          },
+          "since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since",
+            "description": "The first day downloaded; null while none is"
+          },
+          "bars": {
+            "items": {
+              "$ref": "#/components/schemas/NewsBarOut"
+            },
+            "type": "array",
+            "title": "Bars",
+            "description": "The newest bars with headlines (or the bar asked), newest first; first of all the headlines since the last bar's close, out of replay"
+          },
+          "unusual": {
+            "items": {
+              "$ref": "#/components/schemas/NewsMark"
+            },
+            "type": "array",
+            "title": "Unusual",
+            "description": "Every unusual bar, for the chart's marks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "interval",
+          "offered",
+          "since",
+          "bars",
+          "unusual"
+        ],
+        "title": "NewsResponse"
+      },
+      "NewsStudyResponse": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "benchmark": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Benchmark",
+            "description": "SPY, whose return is taken away; null for SPY"
+          },
+          "offsets": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Offsets",
+            "description": "Days from the unusual day, -5 to 10"
+          },
+          "unusual_days": {
+            "type": "integer",
+            "title": "Unusual Days",
+            "description": "Every unusual day of the history"
+          },
+          "events": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Events",
+            "description": "The days counted (an event's window known and apart)"
+          },
+          "signed": {
+            "$ref": "#/components/schemas/NewsBand",
+            "description": "The mean excess log return: the direction"
+          },
+          "absolute": {
+            "$ref": "#/components/schemas/NewsBand",
+            "description": "The mean absolute excess log return: the size"
+          },
+          "other_signed": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Other Signed",
+            "description": "The other days' mean excess return"
+          },
+          "other_absolute": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Other Absolute",
+            "description": "The other days' mean absolute one"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "benchmark",
+          "offsets",
+          "unusual_days",
+          "events",
+          "signed",
+          "absolute",
+          "other_signed",
+          "other_absolute"
+        ],
+        "title": "NewsStudyResponse"
       },
       "NumberOut": {
         "properties": {

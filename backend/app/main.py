@@ -37,6 +37,7 @@ from app.api import (
     learn,
     live,
     macro,
+    news,
     planner,
     practice,
     quality,
@@ -167,12 +168,13 @@ def build_backfill(
     service: BarService,
     universe: Universe,
     actions: CorporateActions | None,
-    news: NewsService,
+    news_service: NewsService,
 ) -> BackfillQueue:
     """The backfill queue (E1), working unless OFFLINE=1 (fixtures need no queue: every reader
     loads them itself). Its Alpaca calls are background calls behind the chart's. The order flow
     of the marked symbols (E10) is one service: the queue downloads it, the bars read it; so are the
-    official auctions of every US stock and ETF (E7); ``news`` downloads their headlines (E9)."""
+    official auctions of every US stock and ETF (E7); ``news_service`` downloads their headlines
+    (E9)."""
     alpaca = next((p for p in providers if isinstance(p, AlpacaProvider)), None)
     bars_db = settings.chartlab_data_dir / "bars.db"
     service.flow = flow = FlowService(providers, FlowCache(bars_db))
@@ -185,7 +187,7 @@ def build_backfill(
         actions=actions,
         flow=flow,
         auctions=auctions,
-        news=news,
+        news=news_service,
         background=nullcontext if alpaca is None else alpaca.background,
     )
     if not settings.offline:
@@ -194,13 +196,13 @@ def build_backfill(
 
 
 def build_news_poll(
-    providers: list[DataProvider], universe: Universe, news: NewsService
+    providers: list[DataProvider], universe: Universe, news_service: NewsService
 ) -> NewsPoller | None:
     """Every five minutes, the new headlines of the universe's US stocks and ETFs (E9), when
     Alpaca is among ``providers``; started here."""
     if not any(isinstance(p, AlpacaProvider) for p in providers):
         return None
-    poll = NewsPoller(news, [i for i in universe.symbols if serves(i)])
+    poll = NewsPoller(news_service, [i for i in universe.symbols if serves(i)])
     poll.start()
     return poll
 
@@ -369,13 +371,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     )
     app.state.halt_feed = build_halt_feed(settings, providers, universe, halt_cache)
     app.state.corporate_actions = build_corporate_actions(providers, app.state.bar_service)
-    app.state.news = app.state.bar_service.news = news = NewsService(
+    app.state.news = app.state.bar_service.news = news_service = NewsService(
         providers, NewsCache(settings.chartlab_data_dir / "bars.db")
     )
     app.state.backfill = build_backfill(
-        settings, providers, app.state.bar_service, universe, app.state.corporate_actions, news
+        settings,
+        providers,
+        app.state.bar_service,
+        universe,
+        app.state.corporate_actions,
+        news_service,
     )
-    app.state.news_poll = build_news_poll(providers, universe, news)
+    app.state.news_poll = build_news_poll(providers, universe, news_service)
     spread_cache = SpreadCache(settings.chartlab_data_dir / "bars.db")
     app.state.spread_service = spread_service = SpreadService(providers, spread_cache)
     app.state.spread_profiles = SpreadProfiles(spread_service.source, spread_cache)
@@ -437,6 +444,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         evaluate.router,
         watchlist_runs.router,
         halts.router,
+        news.router,
         practice.router,
         leaderboard.router,
         simulate.router,
