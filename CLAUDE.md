@@ -127,7 +127,12 @@ ruff), never `uv run <tool>`. The user's Windows blocks the unsigned launcher `.
   nothing is implemented.
 - End of a round, in this order:
   1. Commit the round's work, then run the cleanup pipeline above (when something was implemented).
-  2. Run the full suite (+ E2E).
+  2. Run the tests of the area that changed, not the full suite (user's instruction, 2026-12-01): the changed
+     backend package's tests (`uv run python -m pytest tests/<area>`) and the frontend tests of the changed files
+     (`npx vitest run <folders>`), always with the lint, format and type gates of the side that changed, and the E2E
+     specs of the changed screens (`npm run e2e -- --trace off <spec>`). The full suite and the full E2E run in CI
+     (step 5), which is the gate. Run the full suite locally only when the change reaches shared code (the
+     indicator registry, API models and `schema.ts`, `app.config`, the shell, the scripts) or CI cannot run.
   3. Update `HANDOFF.md` (Hebrew), README features, ROADMAP checkboxes (and an ADR if the design changed); commit.
   4. Fetch and merge `origin/main` (another session may push to it), then push (see Git below).
   5. Check the CI run of the pushed commit: every job green, the Windows gates included
@@ -150,7 +155,7 @@ preferred; the keys live only in `.env` (`ALPACA_API_KEY_ID`, `ALPACA_API_SECRET
 recorded in fixtures or sent to the frontend.
 
 ## 11. Definition of Done (every round)
-- [ ] Tests green (backend + frontend; e2e from R2), no network in tests
+- [ ] Tests green: the changed area's tests locally, every CI job (backend + frontend + e2e), no network in tests
 - [ ] ruff + eslint + prettier clean; pyright + tsc clean
 - [ ] New code covered by tests; indicators by the full harness
 - [ ] Docs updated (ROADMAP checkboxes, README features, ARCHITECTURE/ADR if design changed)
