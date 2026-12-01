@@ -7,13 +7,17 @@ interface PlannerTableProps<T> {
   label: string;
   columns: PlannerColumn<T>[];
   rows: T[];
+  /** In a pane of its own height that scrolls both ways, its header held. */
+  scroll?: boolean;
 }
 
 /** A read-only results table. */
-export function PlannerTable<T>({ label, columns, rows }: PlannerTableProps<T>) {
-  return (
+export function PlannerTable<T>({ label, columns, rows, scroll = false }: PlannerTableProps<T>) {
+  // What scrolls is reached from the keyboard, to scroll it with the arrows (WCAG 2.1.1).
+  const focus = { tabIndex: 0, role: 'region', 'aria-label': label };
+  const table = (
     // The frame scrolls sideways when the table is wider than its column.
-    <div className={styles.tableFrame}>
+    <div className={styles.tableFrame} {...(scroll ? {} : focus)}>
       <table className={styles.table} aria-label={label}>
         <thead>
           <tr>
@@ -33,5 +37,12 @@ export function PlannerTable<T>({ label, columns, rows }: PlannerTableProps<T>) 
         </tbody>
       </table>
     </div>
+  );
+  return scroll ? (
+    <div className={styles.scroll} {...focus}>
+      {table}
+    </div>
+  ) : (
+    table
   );
 }

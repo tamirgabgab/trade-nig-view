@@ -32,8 +32,8 @@ export function PlannerHeadline({
       </dl>
       <div className={styles.groups}>
         {groups.map(([name, rows]) => (
-          <section key={name} className={styles.group} aria-label={name}>
-            <h3 className={styles.groupTitle}>{name}</h3>
+          <section key={name} className={styles.group}>
+            <h2 className={styles.groupTitle}>{name}</h2>
             <dl>
               {rows.map(([label, value, note]) => (
                 <div key={label} title={title(note)}>

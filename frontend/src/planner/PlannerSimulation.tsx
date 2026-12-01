@@ -178,9 +178,7 @@ export function PlannerSimulation({
         both lowers the risk. An indication only: half an apartment cannot be bought.
       </p>
       <h2 className={styles.heading}>Risk</h2>
-      <div className={styles.scroll}>
-        <PlannerTable label="Risk" columns={columns} rows={ROWS} />
-      </div>
+      <PlannerTable label="Risk" columns={columns} rows={ROWS} scroll />
       <p className={styles.note}>
         Net worth on the way is before any exit cost or tax: the apartment’s value less its loan,
         plus the account’s market value. Regret, dominance and the certainty equivalent are on the

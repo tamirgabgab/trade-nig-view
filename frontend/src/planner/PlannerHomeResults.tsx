@@ -162,9 +162,7 @@ export function PlannerHomeResults({ result }: { result: HomeResult }) {
       >
         Until the sale ({s.months} months)
       </PlannerHeading>
-      <div className={styles.scroll}>
-        <PlannerTable label="Until the sale" columns={PATH} rows={result.path} />
-      </div>
+      <PlannerTable label="Until the sale" columns={PATH} rows={result.path} scroll />
       {result.schedule.length > 0 && (
         <>
           <PlannerHeading
@@ -174,9 +172,12 @@ export function PlannerHomeResults({ result }: { result: HomeResult }) {
           >
             Mortgage schedule, the whole term ({result.schedule.length} months)
           </PlannerHeading>
-          <div className={styles.scroll}>
-            <PlannerTable label="Mortgage schedule" columns={SCHEDULE} rows={result.schedule} />
-          </div>
+          <PlannerTable
+            label="Mortgage schedule"
+            columns={SCHEDULE}
+            rows={result.schedule}
+            scroll
+          />
         </>
       )}
     </>

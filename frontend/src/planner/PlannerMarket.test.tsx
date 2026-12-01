@@ -56,7 +56,8 @@ describe('PlannerMarket', () => {
     expect(await screen.findByText('Net value on 02/01/2025')).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'What this tab answers' })).not.toBeInTheDocument();
     // Every number the cards showed is still there, in its group.
-    const costs = screen.getByRole('region', { name: 'Costs' });
+    const costs = screen.getByRole('heading', { name: 'Costs' }).parentElement;
+    if (costs === null) throw new Error('no Costs group');
     expect(within(costs).getByText('Capital-gains tax').nextSibling).toHaveTextContent('₪61,043');
     for (const label of ['Deposited', 'Net gain', 'Yearly return, gross', 'Net value, real']) {
       expect(screen.getByText(label, { selector: 'dt' })).toBeInTheDocument();

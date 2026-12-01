@@ -234,13 +234,12 @@ export function PlannerWithdrawResults({
         </>
       )}
       <h2 className={styles.heading}>By year</h2>
-      <div className={styles.scroll}>
-        <PlannerTable
-          label="Withdrawals by year"
-          columns={home ? [...YEARS, ...HOME_YEARS] : YEARS}
-          rows={byYear(rows)}
-        />
-      </div>
+      <PlannerTable
+        label="Withdrawals by year"
+        columns={home ? [...YEARS, ...HOME_YEARS] : YEARS}
+        rows={byYear(rows)}
+        scroll
+      />
       <h2 className={styles.heading}>Over time</h2>
       <label className={panel.check}>
         <input
