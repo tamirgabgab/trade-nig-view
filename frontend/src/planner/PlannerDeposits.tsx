@@ -9,6 +9,9 @@ import {
 import styles from './Planner.module.css';
 import { PlannerNumber } from './PlannerNumber.tsx';
 import { DateField } from '../components/DateField.tsx';
+import { Fragment } from 'react';
+
+import { PROBLEM_FIELDS, fieldError, useFieldProblem } from './plannerProblem.tsx';
 
 const NEW_DEPOSIT: PlannerDeposit = { date: '', amount: 10_000, time: '' };
 const NEW_RECURRING: PlannerRecurring = {
@@ -29,6 +32,28 @@ export function PlannerDeposits() {
   const changeRecurring = (index: number, changes: Partial<PlannerRecurring>) => {
     update({ recurring: recurring.map((r, i) => (i === index ? { ...r, ...changes } : r)) });
   };
+  // A run's error about the start is shown under the first deposit, one-off or recurring.
+  const startProblem = useFieldProblem('deposits');
+  const sellProblem = useFieldProblem('sell');
+  const dates = [...deposits.map((d) => d.date), ...recurring.map((r) => r.start)];
+  const first = dates.reduce(
+    (best, day, i) => (day !== '' && (dates[best] === '' || day < (dates[best] ?? '')) ? i : best),
+    0,
+  );
+  const [startId] = PROBLEM_FIELDS['deposits'] ?? [];
+  const [sellId] = PROBLEM_FIELDS['sell'] ?? [];
+  const at = (i: number) =>
+    i === first
+      ? { id: startId, describedBy: startProblem === null ? undefined : `${startId ?? ''}-error` }
+      : {};
+  // The start's error takes a row of its own under the first deposit: the date cell is narrow.
+  const startRow = (i: number, columns: number) =>
+    i === first &&
+    startProblem !== null && (
+      <tr>
+        <td colSpan={columns}>{fieldError(startId, startProblem)}</td>
+      </tr>
+    );
   return (
     <fieldset className={styles.section}>
       <legend>Deposits (₪)</legend>
@@ -43,53 +68,57 @@ export function PlannerDeposits() {
         </thead>
         <tbody>
           {deposits.map((deposit, index) => (
-            <tr key={index}>
-              <td>
-                <DateField
-                  className={panel.control}
-                  label={`Deposit date ${String(index + 1)}`}
-                  value={deposit.date}
-                  onChange={(day) => {
-                    changeDeposit(index, { date: day });
-                  }}
-                />
-              </td>
-              <td>
-                <PlannerNumber
-                  label={`Deposit amount ${String(index + 1)}`}
-                  unit="₪"
-                  value={deposit.amount}
-                  min={1}
-                  step={100}
-                  onChange={(amount) => {
-                    changeDeposit(index, { amount });
-                  }}
-                />
-              </td>
-              <td>
-                <input
-                  className={panel.control}
-                  type="time"
-                  aria-label={`Deposit time ${String(index + 1)}`}
-                  value={deposit.time}
-                  onChange={(event) => {
-                    changeDeposit(index, { time: event.target.value });
-                  }}
-                />
-              </td>
-              <td>
-                <button
-                  type="button"
-                  className={styles.remove}
-                  aria-label={`Remove deposit ${String(index + 1)}`}
-                  onClick={() => {
-                    update({ deposits: deposits.filter((_, i) => i !== index) });
-                  }}
-                >
-                  <X size={14} aria-hidden="true" />
-                </button>
-              </td>
-            </tr>
+            <Fragment key={index}>
+              <tr>
+                <td>
+                  <DateField
+                    {...at(index)}
+                    className={panel.control}
+                    label={`Deposit date ${String(index + 1)}`}
+                    value={deposit.date}
+                    onChange={(day) => {
+                      changeDeposit(index, { date: day });
+                    }}
+                  />
+                </td>
+                <td>
+                  <PlannerNumber
+                    label={`Deposit amount ${String(index + 1)}`}
+                    unit="₪"
+                    value={deposit.amount}
+                    min={1}
+                    step={100}
+                    onChange={(amount) => {
+                      changeDeposit(index, { amount });
+                    }}
+                  />
+                </td>
+                <td>
+                  <input
+                    className={panel.control}
+                    type="time"
+                    aria-label={`Deposit time ${String(index + 1)}`}
+                    value={deposit.time}
+                    onChange={(event) => {
+                      changeDeposit(index, { time: event.target.value });
+                    }}
+                  />
+                </td>
+                <td>
+                  <button
+                    type="button"
+                    className={styles.remove}
+                    aria-label={`Remove deposit ${String(index + 1)}`}
+                    onClick={() => {
+                      update({ deposits: deposits.filter((_, i) => i !== index) });
+                    }}
+                  >
+                    <X size={14} aria-hidden="true" />
+                  </button>
+                </td>
+              </tr>
+              {startRow(index, 4)}
+            </Fragment>
           ))}
         </tbody>
       </table>
@@ -116,74 +145,78 @@ export function PlannerDeposits() {
         </thead>
         <tbody>
           {recurring.map((plan, index) => (
-            <tr key={index}>
-              <td>
-                <DateField
-                  className={panel.control}
-                  label={`Recurring start ${String(index + 1)}`}
-                  value={plan.start}
-                  onChange={(day) => {
-                    changeRecurring(index, { start: day });
-                  }}
-                />
-              </td>
-              <td>
-                <PlannerNumber
-                  label={`Recurring amount ${String(index + 1)}`}
-                  unit="₪"
-                  value={plan.amount}
-                  min={1}
-                  step={100}
-                  onChange={(amount) => {
-                    changeRecurring(index, { amount });
-                  }}
-                />
-              </td>
-              <td>
-                <PlannerNumber
-                  label={`Months between deposits ${String(index + 1)}`}
-                  value={plan.everyMonths}
-                  min={1}
-                  max={12}
-                  onChange={(everyMonths) => {
-                    changeRecurring(index, { everyMonths: Math.round(everyMonths) });
-                  }}
-                />
-              </td>
-              <td>
-                <PlannerNumber
-                  label={`Number of deposits ${String(index + 1)}`}
-                  value={plan.count}
-                  min={1}
-                  max={1200}
-                  onChange={(count) => {
-                    changeRecurring(index, { count: Math.round(count) });
-                  }}
-                />
-              </td>
-              <td>
-                <input
-                  type="checkbox"
-                  aria-label={`Index to the CPI ${String(index + 1)}`}
-                  checked={plan.indexed}
-                  onChange={(event) => {
-                    changeRecurring(index, { indexed: event.target.checked });
-                  }}
-                />
-              </td>
-              <td>
-                <button
-                  type="button"
-                  className={styles.remove}
-                  aria-label={`Remove recurring deposit ${String(index + 1)}`}
-                  onClick={() => {
-                    update({ recurring: recurring.filter((_, i) => i !== index) });
-                  }}
-                >
-                  <X size={14} aria-hidden="true" />
-                </button>
-              </td>
-            </tr>
+            <Fragment key={index}>
+              <tr>
+                <td>
+                  <DateField
+                    {...at(deposits.length + index)}
+                    className={panel.control}
+                    label={`Recurring start ${String(index + 1)}`}
+                    value={plan.start}
+                    onChange={(day) => {
+                      changeRecurring(index, { start: day });
+                    }}
+                  />
+                </td>
+                <td>
+                  <PlannerNumber
+                    label={`Recurring amount ${String(index + 1)}`}
+                    unit="₪"
+                    value={plan.amount}
+                    min={1}
+                    step={100}
+                    onChange={(amount) => {
+                      changeRecurring(index, { amount });
+                    }}
+                  />
+                </td>
+                <td>
+                  <PlannerNumber
+                    label={`Months between deposits ${String(index + 1)}`}
+                    value={plan.everyMonths}
+                    min={1}
+                    max={12}
+                    onChange={(everyMonths) => {
+                      changeRecurring(index, { everyMonths: Math.round(everyMonths) });
+                    }}
+                  />
+                </td>
+                <td>
+                  <PlannerNumber
+                    label={`Number of deposits ${String(index + 1)}`}
+                    value={plan.count}
+                    min={1}
+                    max={1200}
+                    onChange={(count) => {
+                      changeRecurring(index, { count: Math.round(count) });
+                    }}
+                  />
+                </td>
+                <td>
+                  <input
+                    type="checkbox"
+                    aria-label={`Index to the CPI ${String(index + 1)}`}
+                    checked={plan.indexed}
+                    onChange={(event) => {
+                      changeRecurring(index, { indexed: event.target.checked });
+                    }}
+                  />
+                </td>
+                <td>
+                  <button
+                    type="button"
+                    className={styles.remove}
+                    aria-label={`Remove recurring deposit ${String(index + 1)}`}
+                    onClick={() => {
+                      update({ recurring: recurring.filter((_, i) => i !== index) });
+                    }}
+                  >
+                    <X size={14} aria-hidden="true" />
+                  </button>
+                </td>
+              </tr>
+              {startRow(deposits.length + index, 6)}
+            </Fragment>
           ))}
         </tbody>
       </table>
@@ -200,6 +233,8 @@ export function PlannerDeposits() {
       <label className={styles.inline}>
         Sell everything on
         <DateField
+          id={sellId}
+          describedBy={sellProblem === null ? undefined : `${sellId ?? ''}-error`}
           label="Sell everything on"
           className={panel.control}
           value={end}
@@ -207,6 +242,7 @@ export function PlannerDeposits() {
             update({ end: day });
           }}
         />
+        {fieldError(sellId, sellProblem)}
       </label>
     </fieldset>
   );

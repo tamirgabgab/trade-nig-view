@@ -573,3 +573,38 @@ describe('PlannerWithdraw', () => {
     expect(screen.queryByRole('heading', { name: /^Withdrawals:/ })).toBeNull();
   });
 });
+
+describe('PlannerWithdraw errors (ADR 0081)', () => {
+  it('shows a start before the data under Starts on, and the years under Years', async () => {
+    const user = userEvent.setup();
+    let field = 'withdraw_start';
+    stubApi({
+      '/api/planner/withdraw': () =>
+        jsonResponse(
+          {
+            status: 422,
+            title: 'Unprocessable Content',
+            detail: 'AAPL has no data before 2001-12-24: start the plan later',
+            code: 'invalid_plan',
+            field,
+            ...(field === 'withdraw_start' ? { fix: '2001-12-24' } : {}),
+          },
+          422,
+        ),
+    });
+    renderWithQuery(<PlannerWithdraw hidden={false} />);
+    expect(screen.getByRole('region', { name: 'What this tab answers' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Run' }));
+    await user.click(await screen.findByRole('button', { name: 'Start on 24/12/2001' }));
+    expect(usePlannerStore.getState().withdraw.start).toBe('2001-12-24');
+
+    field = 'withdraw_years';
+    await user.click(screen.getByRole('button', { name: 'Run' }));
+    const years = screen.getByRole('spinbutton', { name: 'Years' });
+    await vi.waitFor(() => {
+      expect(years).toHaveAttribute('aria-invalid', 'true');
+    });
+    expect(years).toHaveAccessibleDescription(/no data before 24\/12\/2001/);
+    expect(screen.queryByRole('button', { name: /^Start on/ })).not.toBeInTheDocument();
+  });
+});

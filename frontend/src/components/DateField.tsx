@@ -30,6 +30,7 @@ export function DateField({
   optional = false,
   id,
   className,
+  describedBy,
 }: {
   /** The field's name: the input's accessible name, and the calendar's. */
   label: string;
@@ -40,8 +41,11 @@ export function DateField({
   days?: readonly string[] | undefined;
   /** Can be emptied ('' then means none). */
   optional?: boolean;
-  id?: string;
+  id?: string | undefined;
   className?: string | undefined;
+  /** The id of an error about the field shown by its parent (a run's): it marks the field
+   * invalid, as its own errors do. */
+  describedBy?: string | undefined;
 }) {
   // What is being typed (null: the value is shown) and whether the last attempt was rejected.
   const [draft, setDraft] = useState<string | null>(null);
@@ -115,45 +119,47 @@ export function DateField({
 
   return (
     <span className={styles.field}>
-      <input
-        ref={inputRef}
-        id={id}
-        type="text"
-        inputMode="numeric"
-        autoComplete="off"
-        className={[styles.input, className].filter(Boolean).join(' ')}
-        aria-label={label}
-        aria-invalid={invalid || undefined}
-        aria-describedby={invalid ? errorId : undefined}
-        placeholder="DD/MM/YYYY"
-        value={text}
-        onChange={(event) => {
-          setDraft(maskDay(event.target.value, text));
-          setProblem(null);
-        }}
-        onBlur={() => {
-          commit();
-        }}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter') {
-            // Taken, the form is sent as usual: flushSync first, so its onSubmit sees the new date.
-            if (!flushSync(commit)) event.preventDefault();
-          } else if (event.key === 'Escape' && draft !== null) {
-            event.stopPropagation(); // undo the typing, not close a dialog
-            rejected.current = false;
-            setDraft(null);
+      <span className={styles.box}>
+        <input
+          ref={inputRef}
+          id={id}
+          type="text"
+          inputMode="numeric"
+          autoComplete="off"
+          className={[styles.input, className].filter(Boolean).join(' ')}
+          aria-label={label}
+          aria-invalid={invalid || describedBy !== undefined || undefined}
+          aria-describedby={invalid ? errorId : describedBy}
+          placeholder="DD/MM/YYYY"
+          value={text}
+          onChange={(event) => {
+            setDraft(maskDay(event.target.value, text));
             setProblem(null);
-          }
-        }}
-      />
-      <DatePicker
-        iconOnly
-        floating
-        label={`Choose ${label} on a calendar`}
-        days={range}
-        value={value === '' ? undefined : value}
-        onPick={take}
-      />
+          }}
+          onBlur={() => {
+            commit();
+          }}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              // Taken, the form is sent as usual: flushSync first, so its onSubmit sees the new date.
+              if (!flushSync(commit)) event.preventDefault();
+            } else if (event.key === 'Escape' && draft !== null) {
+              event.stopPropagation(); // undo the typing, not close a dialog
+              rejected.current = false;
+              setDraft(null);
+              setProblem(null);
+            }
+          }}
+        />
+        <DatePicker
+          iconOnly
+          floating
+          label={`Choose ${label} on a calendar`}
+          days={range}
+          value={value === '' ? undefined : value}
+          onPick={take}
+        />
+      </span>
       {invalid && (
         <span id={errorId} className={styles.error} role="alert">
           {problem}

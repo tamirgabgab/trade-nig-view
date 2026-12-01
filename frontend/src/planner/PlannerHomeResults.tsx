@@ -1,7 +1,8 @@
 import type { HomeResult } from '../api/planner.ts';
-import { datesIn } from '../components/calendar.ts';
+import { datesIn, formatDay } from '../components/calendar.ts';
 import styles from './Planner.module.css';
-import { PlannerCards, type PlannerCard } from './PlannerCards.tsx';
+import type { PlannerCard } from './PlannerCards.tsx';
+import { PlannerHeadline } from './PlannerHeadline.tsx';
 import { PlannerHeading } from './PlannerHeading.tsx';
 import { percent, shekels, signedShekels } from './plannerFormat.ts';
 import { PlannerTable, type PlannerColumn } from './PlannerTable.tsx';
@@ -90,9 +91,43 @@ export function PlannerHomeResults({ result }: { result: HomeResult }) {
     ],
     ['Yearly return, real', percent(s.xirr_real), 'After inflation'],
   ];
+  const card = (label: string): PlannerCard => {
+    const found = cards.find(([name]) => name === label);
+    if (found === undefined) throw new Error(label);
+    return found;
+  };
+  const sold = result.path.at(-1)?.date;
   return (
     <>
-      <PlannerCards cards={cards} />
+      <PlannerHeadline
+        lead={
+          [
+            sold === undefined
+              ? 'Net worth at the sale'
+              : `Net worth at the sale on ${formatDay(sold)}`,
+            ...card('Net worth at the sale').slice(1),
+          ] as PlannerCard
+        }
+        beside={['Yearly return', 'Net worth, real', 'Yearly return, real'].map(card)}
+        groups={[
+          ['Purchase', ['Loan', 'Purchase tax', 'Purchase costs'].map(card)],
+          [
+            'Until the sale',
+            ['First payment', 'Highest payment', 'Paid to the bank', 'Owner costs', 'Rent'].map(
+              card,
+            ),
+          ],
+          [
+            'The sale',
+            [
+              'Value at the sale',
+              'Mortgage balance at the sale',
+              'Selling costs',
+              'Betterment tax',
+            ].map(card),
+          ],
+        ]}
+      />
       {result.warnings.map((warning) => (
         <p key={warning} className={styles.warning}>
           {warning}

@@ -15,11 +15,16 @@ export interface Problem {
   status: number;
   detail: string;
   code: string;
+  /** The input the error is about, and the one date that clears it (the planner, ADR 0081). */
+  field?: string | undefined;
+  fix?: string | undefined;
 }
 
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
+  readonly field: string | undefined;
+  readonly fix: string | undefined;
 
   constructor(problem: Problem) {
     // Dates in the backend's words read DD/MM/YYYY, as everywhere (ADR 0079).
@@ -27,6 +32,8 @@ export class ApiError extends Error {
     this.name = 'ApiError';
     this.status = problem.status;
     this.code = problem.code;
+    this.field = problem.field;
+    this.fix = problem.fix;
   }
 }
 
@@ -41,6 +48,11 @@ function toProblem(status: number, statusText: string, body: unknown): Problem {
       status,
       detail: body['detail'],
       code: typeof body['code'] === 'string' ? body['code'] : 'unknown',
+      field: typeof body['field'] === 'string' ? body['field'] : undefined,
+      fix:
+        typeof body['fix'] === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(body['fix'])
+          ? body['fix']
+          : undefined,
     };
   }
   return { title: statusText, status, detail: statusText, code: 'unknown' };
