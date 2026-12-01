@@ -13,6 +13,7 @@ import { forecastOutcomes } from './forecastOutcome.ts';
 import styles from './ForecastPanel.module.css';
 import { ForecastValidation } from './ForecastValidation.tsx';
 import { formatBarTime } from './formatClock.ts';
+import { Skeleton } from './Skeleton.tsx';
 import { useChartForecast, usePastOrigin } from './useChartForecast.ts';
 import { useDisplayTimeZone } from './useDisplayTimeZone.ts';
 
@@ -189,9 +190,7 @@ export function ForecastPanel() {
           No forecast: {forecast.error.message}
         </p>
       ) : f === undefined ? (
-        <p className={styles.empty} role="status">
-          Computing the forecast (tuning takes a second or two)…
-        </p>
+        <Skeleton label="Computing the forecast (tuning takes a second or two)…" rows={6} />
       ) : (
         <>
           <section className={styles.section} aria-label="Forecast">

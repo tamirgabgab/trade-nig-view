@@ -9,7 +9,10 @@ import {
   type ReturnBasis,
   type ReturnKind,
 } from '../drawings/returnStats.ts';
+import { ChartNoAxesColumn } from 'lucide-react';
+
 import { DistributionChart } from './DistributionChart.tsx';
+import { EmptyState } from './EmptyState.tsx';
 import { formatBarTime } from './formatClock.ts';
 import styles from './StatisticsPanel.module.css';
 import { useDisplayTimeZone } from './useDisplayTimeZone.ts';
@@ -67,10 +70,17 @@ export function StatisticsPanel() {
 
   if (range === undefined) {
     return (
-      <p className={styles.empty}>
-        Draw a range with the Statistics tool (measurement tools in the left toolbar) to see the
-        distribution of the bars&apos; returns in it.
-      </p>
+      <EmptyState
+        icon={<ChartNoAxesColumn size={20} />}
+        action={{
+          label: 'Pick the Statistics tool',
+          onClick: () => {
+            useDrawingStore.getState().setTool('stats_range', 'measure-tools');
+          },
+        }}
+      >
+        Draw a range on the chart to see the distribution of the bars&apos; returns in it.
+      </EmptyState>
     );
   }
   const k = stats?.barsPerYear ?? null;

@@ -1,0 +1,26 @@
+.skeleton {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+}
+
+.row {
+  display: block;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--color-hover);
+  animation: skeleton-pulse 1.2s ease-in-out infinite;
+}
+
+/* A loader is the one looping animation the chrome allows (.ux-profile.md); opacity only. */
+@keyframes skeleton-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row {
+    animation: none;
+  }
+}

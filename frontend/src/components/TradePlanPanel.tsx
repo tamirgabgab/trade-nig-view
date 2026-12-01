@@ -1,3 +1,4 @@
+import { Target } from 'lucide-react';
 import { useState } from 'react';
 
 import { useTradePlan, type TradePlanQuery } from '../api/tradePlan.ts';
@@ -8,6 +9,7 @@ import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
 import { useReplayStore } from '../store/replayStore.ts';
+import { EmptyState } from './EmptyState.tsx';
 import { useDebounced } from './lab/useDebounced.ts';
 import { LearnLink } from './LearnLink.tsx';
 import { NumberField } from './NumberField.tsx';
@@ -87,10 +89,17 @@ export function TradePlanPanel() {
 
   if (drawn === undefined || entry === undefined || target === undefined || stop === undefined) {
     return (
-      <p className={styles.empty}>
-        Draw a plan with the Trade plan tool (measurement tools in the left toolbar): click the
-        entry, the target (its time is the holding time) and the stop.
-      </p>
+      <EmptyState
+        icon={<Target size={20} />}
+        action={{
+          label: 'Pick the Trade plan tool',
+          onClick: () => {
+            useDrawingStore.getState().setTool('trade_plan', 'measure-tools');
+          },
+        }}
+      >
+        Click the entry, the target (its time is the holding time) and the stop on the chart.
+      </EmptyState>
     );
   }
   const account = drawn.props.account ?? 10_000;

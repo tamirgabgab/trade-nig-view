@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { useUiStore } from '../store/uiStore.ts';
@@ -285,6 +285,40 @@ describe('the Rotation tab', () => {
     await user.selectOptions(screen.getByRole('combobox', { name: 'Momentum over' }), '10');
     expect(await screen.findByText(/its own average of 126 sessions/)).toBeInTheDocument();
     expect(last('/rotation')?.get('momentum')).toBe('10');
+  });
+
+  it('draws each sector ETF in its sector colour, beside its name in the table too (G0)', async () => {
+    const etf = (symbol: string, sector: string) => ({
+      symbol,
+      display: symbol,
+      name: symbol,
+      type: 'etf',
+      group: sector,
+      exchange: 'NYSE Arca',
+      sector,
+    });
+    stubApi({
+      '/api/symbols': {
+        body: [etf('XLK', 'Information Technology'), etf('XLF', 'Financials')],
+      },
+      '/api/sectors/returns': { body: SECTORS },
+      '/api/sectors/rotation': (url: URL) => jsonResponse(rotation(url)),
+    });
+    await open('Rotation');
+    const map = await screen.findByRole('img', { name: /^Rotation against SPY/ });
+    await waitFor(() => {
+      expect(within(map).getByText('XLK').closest('g')).toHaveAttribute(
+        'style',
+        'color: var(--color-sector-1);',
+      );
+    });
+    expect(within(map).getByText('XLF').closest('g')).toHaveAttribute(
+      'style',
+      'color: var(--color-sector-4);',
+    );
+    const table = screen.getByRole('table', { name: 'Rotation by symbol' });
+    const dot = within(table).getByRole('row', { name: /^XLK/ }).querySelector('[aria-hidden]');
+    expect(dot).toHaveAttribute('style', 'background: var(--color-sector-1);');
   });
 
   it('warns for members and goes back to the ETFs from the warning', async () => {

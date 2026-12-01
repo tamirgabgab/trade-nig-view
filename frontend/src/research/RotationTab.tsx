@@ -1,11 +1,14 @@
 import { useState } from 'react';
 
 import { errorText } from '../api/client.ts';
+import { useSymbols } from '../api/market.ts';
 import { useRotation, type Basis, type Quadrant } from '../api/sectors.ts';
+import { sectorColour } from '../components/sectorColour.ts';
 import { LearnLink } from '../components/LearnLink.tsx';
 import { GroupSelect } from './GroupSelect.tsx';
 import styles from './Research.module.css';
 import { RotationChart } from './RotationChart.tsx';
+import { SectorDot } from './SectorDot.tsx';
 import { Survivorship } from './Survivorship.tsx';
 
 const STRENGTHS = [21, 63, 126];
@@ -29,6 +32,10 @@ export function RotationTab({ basis, onEtfs }: { basis: Basis; onEtfs: () => voi
   const [momentum, setMomentum] = useState(21);
   const [active, setActive] = useState<string | null>(null);
   const query = useRotation({ group, strength, momentum, basis });
+  // The sector ETFs wear their sectors' colours; one group's members share one, so none.
+  const symbols = useSymbols().data;
+  const sectorOf = (symbol: string) => symbols?.find((s) => s.symbol === symbol)?.sector;
+  const colourOf = group === '' ? (symbol: string) => sectorColour(sectorOf(symbol)) : undefined;
   const data = query.data;
   const against = data?.benchmark?.display ?? 'the benchmark';
   const length = (name: string, value: number, values: number[], set: (n: number) => void) => (
@@ -79,6 +86,7 @@ export function RotationTab({ basis, onEtfs }: { basis: Basis; onEtfs: () => voi
               points={data.points}
               active={active}
               onActive={setActive}
+              colourOf={colourOf}
               label={`Rotation against ${against}: ${data.points
                 .filter((p) => p.quadrant !== null)
                 .map((p) => `${p.display} ${p.quadrant ?? ''}`)
@@ -106,7 +114,10 @@ export function RotationTab({ basis, onEtfs }: { basis: Basis; onEtfs: () => voi
                       setActive(null);
                     }}
                   >
-                    <th scope="row">{p.display}</th>
+                    <th scope="row">
+                      {group === '' && <SectorDot sector={sectorOf(p.symbol)} />}
+                      {p.display}
+                    </th>
                     <td>{one(p.x)}</td>
                     <td>{one(p.y)}</td>
                     <td>{p.quadrant === null ? 'not enough bars' : QUADRANT_WORD[p.quadrant]}</td>
