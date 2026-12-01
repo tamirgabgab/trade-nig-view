@@ -362,19 +362,12 @@ class BackfillQueue:
                 if depth is not None:
                     reached = span if depth.complete else (today - depth.covered_from).days
                     done_days += min(reached, span)
-            auctions = None
+            auctions, auctions_left = None, False
             if self._auctions is not None and self._auctions.offered(info):
                 held = auction_depths.get(info.symbol)
-                auctions = (
-                    Depth(held[0], held[1], AlpacaProvider.id, held[2])
-                    if held is not None
-                    else None
-                )
-            auctions_left = (
-                self._auctions is not None
-                and self._auctions.offered(info)
-                and (auctions is None or not auctions.complete)
-            )
+                if held is not None:
+                    auctions = Depth(held[0], held[1], AlpacaProvider.id, held[2])
+                auctions_left = auctions is None or not auctions.complete
             reached_all = (
                 daily is not None
                 and not auctions_left

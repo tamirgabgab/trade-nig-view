@@ -82,12 +82,6 @@ def change(m: Mapping[str, Any]) -> Change | None:
     return Change(str(m.get("S", "")), at, halted, kind, str(m.get("rm") or m.get("sm") or rc))
 
 
-def changes(frame: Sequence[Mapping[str, Any]]) -> list[Change]:
-    """The halts and resumptions of a frame's messages, in the order they came."""
-    found = (change(m) for m in frame)
-    return [c for c in found if c is not None]
-
-
 def spans(frame: BarFrame, interval: Interval) -> tuple[IntArray, IntArray]:
     """Each bar's span ``[start, end)`` in UTC seconds; (0, 0) where a daily or longer bar has no
     session (a holiday of synthetic bars)."""

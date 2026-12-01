@@ -172,8 +172,9 @@ def build_backfill(
     official auctions of every US stock and ETF (E7)."""
     alpaca = next((p for p in providers if isinstance(p, AlpacaProvider)), None)
     service.flow = flow = FlowService(providers, FlowCache(settings.chartlab_data_dir / "bars.db"))
-    auctions = AuctionService(providers, AuctionCache(settings.chartlab_data_dir / "bars.db"))
-    service.auctions = auctions
+    service.auctions = auctions = AuctionService(
+        providers, AuctionCache(settings.chartlab_data_dir / "bars.db")
+    )
     queue = BackfillQueue(
         service,
         universe,

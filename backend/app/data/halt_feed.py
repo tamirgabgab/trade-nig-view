@@ -30,7 +30,7 @@ from typing import Literal, Protocol
 from websockets.sync.client import connect
 
 from app.data.cache.halt_cache import HaltCache
-from app.data.halts import changes
+from app.data.halts import change
 from app.data.providers.alpaca import SIP_DELAY_S
 from app.data.providers.alpaca_stream import (
     AUTH_FAILED,
@@ -163,7 +163,7 @@ class HaltFeed:
                 every = True  # the plan refuses the list: every symbol's, the universe's kept
                 logger.info("Alpaca refused the statuses of so many symbols: asking for all")
                 conn.send(subscribe_statuses(["*"]))
-            for c in changes(frame):
+            for c in filter(None, map(change, frame)):  # the halts and resumptions
                 symbol = self._names.get(c.symbol)
                 if symbol is None:
                     continue
