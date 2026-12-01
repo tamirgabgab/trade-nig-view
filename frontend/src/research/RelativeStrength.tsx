@@ -4,8 +4,8 @@ import { errorText } from '../api/client.ts';
 import { TREND_WINDOW, useSectorReturns, useStrength, type Basis } from '../api/sectors.ts';
 import { LearnLink } from '../components/LearnLink.tsx';
 import { signedPercent, yearsBack } from './format.ts';
+import { LineChart } from './LineChart.tsx';
 import styles from './Research.module.css';
-import { StrengthChart } from './StrengthChart.tsx';
 
 const RANGES = [
   ['1Y', 1],
@@ -164,11 +164,23 @@ export function RelativeStrength({
                 !strength.isPlaceholderData &&
                 ' Price returns on both sides: an index pays no dividends.'}
             </p>
-            <StrengthChart
+            <LineChart
               time={data.time}
-              rs={data.rs}
-              trend={data.trend}
-              label={`${data.symbol} against ${data.benchmark}`}
+              lines={[{ name: data.symbol, values: data.rs }]}
+              level={100}
+              label={
+                data.time.length === 0 || last === null
+                  ? `${data.symbol} against ${data.benchmark}: no day both have`
+                  : `${data.symbol} against ${data.benchmark}, 100 on ${data.time[0] ?? ''}: ${last.toFixed(1)} on ${data.time.at(-1) ?? ''}`
+              }
+              readout={(i) => {
+                const value = data.rs[i] ?? null;
+                return (
+                  `${data.time[i] ?? ''} · ${value === null ? '—' : value.toFixed(1)}` +
+                  ` (${signedPercent(value === null ? null : value / 100 - 1)} since ${data.time[0] ?? ''})` +
+                  ` · trend ${signedPercent(data.trend[i] ?? null)}`
+                );
+              }}
             />
           </>
         )}

@@ -76,3 +76,61 @@ test('the Research view shows returns by sector and a relative strength line', a
   await expect(research).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^XLF/ }).first()).toBeVisible();
 });
+
+test('correlation, rotation and breadth of the sectors', async ({ page }) => {
+  await freshStart(page);
+  await page.getByRole('button', { name: 'Research', exact: true }).click();
+  const research = page.getByRole('region', { name: 'Research' });
+
+  // Correlation: the market and the two sector ETFs, 1 on the diagonal, a number in each cell.
+  await research.getByRole('tab', { name: 'Correlation' }).click();
+  const matrix = research.getByRole('table', { name: 'Correlation of daily returns' });
+  await expect(matrix.getByRole('columnheader')).toHaveText(['SPY', 'XLK', 'XLF']);
+  await expect(matrix.getByRole('row').nth(1).getByRole('cell').first()).toHaveText('1.00');
+  await expect(research.getByText(/over the last 63 of the 1200 sessions/)).toBeVisible();
+  // A cell opens its pair over time.
+  await matrix.getByRole('button', { name: /^SPY and XLK:/ }).click();
+  await expect(
+    research.getByRole('img', { name: /^The correlation of SPY and XLK over 63 sessions/ }),
+  ).toBeVisible();
+  // Tel Aviv's index can join, with the note on closing times; fewer days are shared.
+  await research.getByRole('checkbox', { name: /Add the other markets/ }).check();
+  await expect(matrix.getByRole('columnheader')).toHaveText(['SPY', 'XLK', 'XLF', 'TA35']);
+  await expect(research.getByText(/Different closing times/)).toBeVisible();
+  // A sector's members: the survivorship warning.
+  await research.getByRole('combobox', { name: 'Set' }).selectOption('Information Technology');
+  await expect(matrix.getByRole('columnheader')).toHaveText(['XLK', 'AAPL', 'NVDA', 'MSFT']);
+  await expect(research.getByRole('note')).toContainText('leading stocks of 2026');
+
+  // Rotation: the ETFs against SPY by default, each named on the map and in the table.
+  await research.getByRole('button', { name: 'see the sectors by their ETFs' }).click();
+  await expect(research.getByRole('tab', { name: 'Rotation' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  const map = research.getByRole('img', { name: /^Rotation against SPY/ });
+  await expect(map).toBeVisible();
+  await expect(map.getByText('XLK', { exact: true })).toBeVisible();
+  const rows = research.getByRole('table', { name: 'Rotation by symbol' });
+  await expect(rows.getByRole('row', { name: /^XLF/ })).toContainText(
+    /Leading|Weakening|Lagging|Improving/,
+  );
+  await expect(research.getByRole('note')).toHaveCount(0); // ETFs: no survivorship warning
+  await research.getByRole('combobox', { name: 'Set' }).selectOption('Tel Aviv 35');
+  await expect(research.getByRole('img', { name: /^Rotation against TA35/ })).toBeVisible();
+  await expect(research.getByText(/\(price returns: an index\)/)).toBeVisible();
+
+  // Breadth: every US stock, the warning always, both shares and the advance/decline line.
+  await research.getByRole('tab', { name: 'Breadth' }).click();
+  await expect(research.getByRole('note')).toContainText('Survivorship');
+  await expect(research.getByText(/^4 members on 2026-11-20:/)).toBeVisible();
+  await expect(research.getByRole('img', { name: /^Percent of members above/ })).toBeVisible();
+  await expect(research.getByRole('img', { name: /^Advance\/decline line from/ })).toBeVisible();
+  await research.getByRole('button', { name: '3Y' }).click();
+  await expect(
+    research.getByRole('img', { name: /^Advance\/decline line from 2023-11-/ }),
+  ).toBeVisible();
+  // The learn page says why.
+  await research.getByRole('link', { name: 'Market breadth' }).first().click();
+  await expect(page.getByRole('heading', { name: 'Market breadth' }).first()).toBeVisible();
+});

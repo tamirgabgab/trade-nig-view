@@ -1,0 +1,180 @@
+import { useState } from 'react';
+
+import { errorText } from '../api/client.ts';
+import { TREND_WINDOW, useCorrelation, type Basis } from '../api/sectors.ts';
+import { LearnLink } from '../components/LearnLink.tsx';
+import { GroupSelect } from './GroupSelect.tsx';
+import { LineChart } from './LineChart.tsx';
+import styles from './Research.module.css';
+import { Survivorship } from './Survivorship.tsx';
+
+const WINDOWS = [21, 63, 126, 252];
+
+/** A cell's colour: the accent for moving together, the warning colour for moving apart, mixed
+ *  into the background by the size (a diverging scale around a neutral zero). */
+function tint(rho: number | null): string | undefined {
+  if (rho === null || rho === 0) return undefined;
+  const share = Math.round(45 * Math.min(Math.abs(rho), 1));
+  const hue = rho > 0 ? 'var(--color-accent)' : 'var(--color-warning)';
+  return `color-mix(in srgb, ${hue} ${String(share)}%, var(--color-bg))`;
+}
+
+const two = (rho: number | null) => (rho === null ? '—' : rho.toFixed(2));
+
+/**
+ * The correlation of daily log returns over the last sessions (E3, ADR 0068): the sector ETFs
+ * with the market, or one group's benchmark with its members. A cell opens that pair's value over
+ * time.
+ */
+export function CorrelationTab({ basis, onEtfs }: { basis: Basis; onEtfs: () => void }) {
+  const [group, setGroup] = useState('');
+  const [window, setWindow] = useState(TREND_WINDOW);
+  const [others, setOthers] = useState(false);
+  const [pair, setPair] = useState<readonly [string, string] | null>(null);
+  const query = useCorrelation({ group, window, basis, others, pair });
+  const data = query.data;
+  const display = (symbol: string) =>
+    data?.symbols.find((s) => s.symbol === symbol)?.display ?? symbol;
+  const shown = data?.pair ?? null;
+
+  return (
+    <>
+      <div className={styles.bar}>
+        <GroupSelect
+          label="Set"
+          all="The sector ETFs and the market"
+          value={group}
+          onChange={(next) => {
+            setGroup(next);
+            setPair(null);
+          }}
+        />
+        <label className={styles.field}>
+          Window
+          <select
+            className={styles.select}
+            value={window}
+            onChange={(event) => {
+              setWindow(Number(event.target.value));
+            }}
+          >
+            {WINDOWS.map((w) => (
+              <option key={w} value={w}>
+                {w} sessions
+              </option>
+            ))}
+          </select>
+        </label>
+        {group === '' && (
+          <label className={styles.field}>
+            <input
+              type="checkbox"
+              checked={others}
+              onChange={(event) => {
+                setOthers(event.target.checked);
+                setPair(null);
+              }}
+            />
+            Add the other markets&apos; indexes
+          </label>
+        )}
+      </div>
+      <div className={styles.page}>
+        {query.isError && (
+          <p className={styles.error} role="alert">
+            {errorText(query.error)}
+          </p>
+        )}
+        {data !== undefined && (
+          <>
+            {data.missing.length > 0 && (
+              <p className={styles.note} role="status">
+                Still downloading: {data.missing.join(', ')}.
+              </p>
+            )}
+            {data.failed.length > 0 && (
+              <p className={styles.error} role="alert">
+                No daily bars could be loaded for {data.failed.join(', ')}.
+              </p>
+            )}
+            {data.survivorship && <Survivorship onEtfs={onEtfs} />}
+            {data.asynchronous && (
+              <p className={styles.warning} role="note">
+                <strong>Different closing times:</strong> this set mixes exchanges that close hours
+                apart (Tel Aviv before New York). News after one close reaches the other a day
+                later, so their daily correlation reads lower than the markets really move together.
+              </p>
+            )}
+            <table className={styles.matrix} aria-label="Correlation of daily returns">
+              <thead>
+                <tr>
+                  <td />
+                  {data.symbols.map((s) => (
+                    <th key={s.symbol} scope="col">
+                      {s.display}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {data.symbols.map((row, i) => (
+                  <tr key={row.symbol}>
+                    <th scope="row">{row.display}</th>
+                    {data.symbols.map((column, j) => {
+                      const rho = data.matrix[i]?.[j] ?? null;
+                      return (
+                        <td key={column.symbol} style={{ background: tint(i === j ? null : rho) }}>
+                          {i === j ? (
+                            <span className={styles.diagonal}>{two(rho)}</span>
+                          ) : (
+                            <button
+                              type="button"
+                              className={styles.link}
+                              aria-label={`${row.display} and ${column.display}: ${two(rho)}`}
+                              aria-pressed={
+                                pair !== null &&
+                                pair.includes(row.symbol) &&
+                                pair.includes(column.symbol)
+                              }
+                              title={`${row.display} and ${column.display} over ${String(data.window)} sessions: show it over time`}
+                              onClick={() => {
+                                setPair([row.symbol, column.symbol]);
+                              }}
+                            >
+                              {two(rho)}
+                            </button>
+                          )}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className={styles.note}>
+              {data.asOf === null
+                ? 'No day that every symbol of the set has.'
+                : `Pearson's correlation of daily log returns over the last ${String(data.window)} of the ${String(data.days)} sessions every symbol has, to ${data.asOf}.`}{' '}
+              +1: they move together; 0: independently; −1: against each other. A cell shows its
+              pair over time. Explained, with the formulas, in{' '}
+              <LearnLink target="correlation">Correlation</LearnLink>.
+            </p>
+            {shown !== null && (
+              <LineChart
+                time={shown.time}
+                lines={[{ name: 'ρ', values: shown.rho }]}
+                level={0}
+                domain={[-1, 1]}
+                height={220}
+                label={`The correlation of ${display(shown.a)} and ${display(shown.b)} over ${String(data.window)} sessions, from ${shown.time[0] ?? ''} to ${shown.time.at(-1) ?? ''}: ${two(shown.rho.at(-1) ?? null)} at the end`}
+                readout={(k) =>
+                  `${display(shown.a)} and ${display(shown.b)} · ${shown.time[k] ?? ''} · ${two(shown.rho[k] ?? null)}`
+                }
+              />
+            )}
+          </>
+        )}
+      </div>
+    </>
+  );
+}

@@ -121,6 +121,17 @@ test('the research pages', async ({ page }) => {
   await research.getByRole('tab', { name: 'Relative strength' }).click();
   await expect(research.getByRole('img', { name: /against/ })).toBeVisible();
   await expectAccessible(page, 'research: relative strength');
+  await research.getByRole('tab', { name: 'Correlation' }).click();
+  await research.getByRole('combobox', { name: 'Set' }).selectOption('Information Technology');
+  await research.getByRole('button', { name: /^XLK and AAPL:/ }).click();
+  await expect(research.getByRole('img', { name: /^The correlation of/ })).toBeVisible();
+  await expectAccessible(page, 'research: correlation');
+  await research.getByRole('tab', { name: 'Rotation' }).click();
+  await expect(research.getByRole('img', { name: /^Rotation against/ })).toBeVisible();
+  await expectAccessible(page, 'research: rotation');
+  await research.getByRole('tab', { name: 'Breadth' }).click();
+  await expect(research.getByRole('img', { name: /^Advance\/decline line/ })).toBeVisible();
+  await expectAccessible(page, 'research: breadth');
 });
 
 test('a backtest, its results and a practice session', async ({ page }) => {

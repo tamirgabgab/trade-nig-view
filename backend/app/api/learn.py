@@ -72,6 +72,10 @@ CONCEPT_PAGES: dict[str, str] = {
     # Sector research (Phase E, ADR 0067).
     "sector-returns": "Sector returns",
     "relative-strength": "Relative strength",
+    # Sector research II (ADR 0068).
+    "correlation": "Correlation",
+    "sector-rotation": "Sector rotation",
+    "market-breadth": "Market breadth",
 }
 _HEADING_ID = re.compile(r"\s*\(`[^`]*`\)\s*$")
 _CATEGORY_ORDER: dict[str | None, int] = {c: i for i, c in enumerate(get_args(Category))}

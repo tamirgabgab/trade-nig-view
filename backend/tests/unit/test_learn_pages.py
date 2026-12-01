@@ -86,6 +86,10 @@ PLANNER_PAGES: set[str] = {
     # Phase E (ADR 0067), sector research: the same sections and symbol tables.
     "sector-returns",
     "relative-strength",
+    # ADR 0068.
+    "correlation",
+    "sector-rotation",
+    "market-breadth",
 }
 PLANNER_SECTIONS = (
     "What it answers",

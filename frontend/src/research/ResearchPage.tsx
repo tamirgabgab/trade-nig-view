@@ -5,13 +5,19 @@ import settings from '../components/SettingsDialog.module.css';
 import planner from '../planner/Planner.module.css';
 import { useChartStore } from '../store/chartStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
+import { BreadthTab } from './BreadthTab.tsx';
+import { CorrelationTab } from './CorrelationTab.tsx';
 import { RelativeStrength } from './RelativeStrength.tsx';
 import styles from './Research.module.css';
+import { RotationTab } from './RotationTab.tsx';
 import { SectorReturns } from './SectorReturns.tsx';
 
 const TABS = [
   ['returns', 'Returns'],
   ['strength', 'Relative strength'],
+  ['correlation', 'Correlation'],
+  ['rotation', 'Rotation'],
+  ['breadth', 'Breadth'],
 ] as const;
 type Tab = (typeof TABS)[number][0];
 const BASES: [Basis, string][] = [
@@ -20,13 +26,20 @@ const BASES: [Basis, string][] = [
 ];
 
 /**
- * The research pages (E2, ADR 0067): the sectors of the universe, their returns and their
- * relative strength. The chart stays mounted under the page; a symbol's name charts it.
+ * The research pages (E2 and E3, ADR 0067 and 0068): the sectors of the universe, their returns,
+ * relative strength, correlation, rotation and breadth. The chart stays mounted under the page; a
+ * symbol's name charts it.
  */
 export function ResearchPage({ className }: { className: string | undefined }) {
   const [tab, setTab] = useState<Tab>('returns');
   const [basis, setBasis] = useState<Basis>('total');
   const [symbol, setSymbol] = useState<string | null>(null);
+  // "See the sectors by their ETFs": the rotation map on its default set, started again.
+  const [rotationKey, setRotationKey] = useState(0);
+  const toEtfs = () => {
+    setRotationKey((k) => k + 1);
+    setTab('rotation');
+  };
   const chart = (picked: string) => {
     useChartStore.getState().setSymbol(picked);
     useUiStore.getState().setView('chart');
@@ -50,26 +63,29 @@ export function ResearchPage({ className }: { className: string | undefined }) {
           </button>
         ))}
       </div>
-      <div className={styles.bar}>
-        <div className={styles.group} role="group" aria-label="Returns">
-          {BASES.map(([id, name]) => (
-            <button
-              key={id}
-              type="button"
-              className={styles.choice}
-              aria-pressed={basis === id}
-              onClick={() => {
-                setBasis(id);
-              }}
-            >
-              {name}
-            </button>
-          ))}
+      {/* Breadth reads closes whatever the basis: no switch there. */}
+      {tab !== 'breadth' && (
+        <div className={styles.bar}>
+          <div className={styles.group} role="group" aria-label="Returns">
+            {BASES.map(([id, name]) => (
+              <button
+                key={id}
+                type="button"
+                className={styles.choice}
+                aria-pressed={basis === id}
+                onClick={() => {
+                  setBasis(id);
+                }}
+              >
+                {name}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
       {/* One tab at a time: what it asked for stays cached while another one is looked at. */}
       <div role="tabpanel" aria-labelledby={`research-tab-${tab}`} className={styles.panel}>
-        {tab === 'returns' ? (
+        {tab === 'returns' && (
           <div className={styles.page}>
             <SectorReturns
               basis={basis}
@@ -80,9 +96,13 @@ export function ResearchPage({ className }: { className: string | undefined }) {
               }}
             />
           </div>
-        ) : (
+        )}
+        {tab === 'strength' && (
           <RelativeStrength basis={basis} symbol={symbol} onSymbol={setSymbol} />
         )}
+        {tab === 'correlation' && <CorrelationTab basis={basis} onEtfs={toEtfs} />}
+        {tab === 'rotation' && <RotationTab key={rotationKey} basis={basis} onEtfs={toEtfs} />}
+        {tab === 'breadth' && <BreadthTab onEtfs={toEtfs} />}
       </div>
     </section>
   );

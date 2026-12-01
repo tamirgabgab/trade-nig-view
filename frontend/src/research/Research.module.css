@@ -194,6 +194,15 @@
   stroke-width: 2;
 }
 
+/* A second line: the text colour, dashed (its name is written at its end). */
+.second {
+  fill: none;
+  stroke: var(--color-text);
+  stroke-dasharray: 5 3;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
 .cursor {
   stroke: var(--color-text-muted);
   stroke-width: 1;
@@ -213,4 +222,142 @@
 
 .tickEnd {
   text-anchor: end;
+}
+
+/* A warning the view always carries (survivorship, closes hours apart). */
+.warning {
+  max-width: 100ch;
+  margin: var(--space-2) 0;
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid var(--color-warning);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+}
+
+.warning a,
+.inline {
+  color: var(--color-accent-text);
+}
+
+.inline {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.inline:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+/* The correlation matrix: square cells, the number in each. */
+.matrix {
+  border-collapse: separate;
+  border-spacing: 2px;
+  font-size: var(--font-size-sm);
+}
+
+.matrix th {
+  padding: var(--space-1) var(--space-2);
+  color: var(--color-text-muted);
+  font-weight: 400;
+  text-align: right;
+}
+
+.matrix thead th {
+  text-align: center;
+}
+
+.matrix td {
+  min-width: 52px;
+  height: 30px;
+  padding: 0;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-strong);
+  text-align: center;
+}
+
+.matrix .link {
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-sm);
+}
+
+.matrix .link[aria-pressed='true'] {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+
+.diagonal {
+  color: var(--color-text-muted);
+}
+
+/* The rotation map: every symbol in the text colour, the pointed one in the accent. */
+.rotation,
+.active {
+  color: var(--color-text);
+}
+
+.active {
+  color: var(--color-accent-text);
+}
+
+.trail {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1;
+  opacity: 0.55;
+}
+
+.active .trail {
+  stroke-width: 2;
+  opacity: 1;
+}
+
+.step {
+  fill: currentcolor;
+  opacity: 0.55;
+}
+
+.head {
+  fill: currentcolor;
+  stroke: var(--color-bg);
+  stroke-width: 2;
+}
+
+.hit {
+  fill: transparent;
+}
+
+.name {
+  fill: var(--color-text-strong);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.corner {
+  fill: var(--color-text-muted);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.pointed th,
+.pointed td {
+  background: var(--color-accent-soft);
+}
+
+.frame {
+  fill: none;
+  stroke: var(--color-border);
+  stroke-width: 1;
+}
+
+/* A table of a few short columns. */
+.table.narrow {
+  max-width: 520px;
 }

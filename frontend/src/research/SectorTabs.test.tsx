@@ -1,0 +1,293 @@
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+import { useUiStore } from '../store/uiStore.ts';
+import { jsonResponse, renderWithQuery as render, stubApi } from '../test/render.tsx';
+import { ResearchPage } from './ResearchPage.tsx';
+
+// The Correlation, Rotation and Breadth tabs (E3, ADR 0068), on stubbed answers.
+
+const SECTORS = {
+  basis: 'total',
+  periods: [],
+  window: 63,
+  market: {
+    symbol: 'SPY',
+    display: 'SPY',
+    name: 'SPY',
+    last: '2026-11-20',
+    returns: {},
+    relative: null,
+    trend: null,
+    direction: null,
+  },
+  groups: [
+    { name: 'Information Technology', benchmark: null, members: [], price_only: false },
+    { name: 'Tel Aviv 35', benchmark: null, members: [], price_only: true },
+  ],
+  missing: [],
+  failed: [],
+};
+
+const named = (symbol: string) => ({ symbol, display: symbol });
+
+const correlation = (url: URL) => {
+  const group = url.searchParams.get('group');
+  const symbols = (group === null ? ['SPY', 'XLK', 'XLF'] : ['XLK', 'AAPL']).map(named);
+  if (url.searchParams.get('tel_aviv') === 'true') symbols.push(named('TA35'));
+  const a = url.searchParams.get('a');
+  const b = url.searchParams.get('b');
+  return {
+    group,
+    window: Number(url.searchParams.get('window')),
+    basis: url.searchParams.get('basis'),
+    symbols,
+    days: 1200,
+    as_of: '2026-11-20',
+    matrix: symbols.map((_, i) =>
+      symbols.map((__, j) => (i === j ? 1 : i + j === 1 ? 0.83 : -0.4)),
+    ),
+    asynchronous: symbols.length === 4,
+    survivorship: group !== null,
+    pair:
+      a === null || b === null
+        ? null
+        : { a, b, time: ['2026-11-18', '2026-11-19', '2026-11-20'], rho: [null, 0.5, 0.83] },
+    missing: [],
+    failed: [],
+  };
+};
+
+const rotation = (url: URL) => {
+  const group = url.searchParams.get('group');
+  const head = (x: number, y: number) => [
+    { time: '2026-11-13', x: x - 1, y: y - 1 },
+    { time: '2026-11-20', x, y },
+  ];
+  return {
+    group,
+    benchmark: named(group === null ? 'SPY' : 'XLK'),
+    basis: url.searchParams.get('basis'),
+    strength: Number(url.searchParams.get('strength')),
+    momentum: Number(url.searchParams.get('momentum')),
+    step: 5,
+    points: [
+      {
+        ...named(group === null ? 'XLK' : 'AAPL'),
+        x: 103.2,
+        y: 101.4,
+        quadrant: 'leading',
+        trail: head(103.2, 101.4),
+      },
+      {
+        ...named(group === null ? 'XLF' : 'NVDA'),
+        x: 97.5,
+        y: 100.6,
+        quadrant: 'improving',
+        trail: head(97.5, 100.6),
+      },
+      { ...named('NEW'), x: null, y: null, quadrant: null, trail: [] },
+    ],
+    survivorship: group !== null,
+    missing: [],
+    failed: [],
+  };
+};
+
+const breadth = (url: URL) => ({
+  group: url.searchParams.get('group'),
+  members: url.searchParams.get('group') === null ? 55 : 5,
+  counted50: 5,
+  counted200: 4,
+  time: ['2026-11-18', '2026-11-19', '2026-11-20'],
+  above50: [40, 60, 60],
+  above200: [null, 75, 50],
+  advance_decline: [0, 3, 1],
+  missing: [],
+  failed: [],
+});
+
+function stub() {
+  const asked: URL[] = [];
+  const route = (answer: (url: URL) => object) => (url: URL) => {
+    asked.push(url);
+    return jsonResponse(answer(url));
+  };
+  stubApi({
+    '/api/sectors/returns': { body: SECTORS },
+    '/api/sectors/correlation': route(correlation),
+    '/api/sectors/rotation': route(rotation),
+    '/api/sectors/breadth': route(breadth),
+  });
+  return (path: string) => asked.filter((u) => u.pathname.endsWith(path)).at(-1)?.searchParams;
+}
+
+async function open(tab: string) {
+  const user = userEvent.setup();
+  render(<ResearchPage className={undefined} />);
+  await user.click(await screen.findByRole('tab', { name: tab }));
+  return user;
+}
+
+beforeEach(() => {
+  useUiStore.setState({ view: 'research' });
+});
+
+describe('the Correlation tab', () => {
+  it('shows the matrix of the sector ETFs with a number in every cell', async () => {
+    const last = stub();
+    await open('Correlation');
+    const table = await screen.findByRole('table', { name: 'Correlation of daily returns' });
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map((h) => h.textContent),
+    ).toEqual(['SPY', 'XLK', 'XLF']);
+    const row = within(table).getAllByRole('row')[1] as HTMLElement; // SPY's, under the header
+    // The diagonal is 1 and not a button; a pair is a button named by both and its value.
+    expect(
+      within(row)
+        .getAllByRole('cell')
+        .map((c) => c.textContent),
+    ).toEqual(['1.00', '0.83', '-0.40']);
+    const cell = within(row).getByRole('button', { name: 'SPY and XLK: 0.83' });
+    // Together and apart are two hues around a neutral zero; the number carries the value.
+    expect(cell.closest('td')?.style.background).toContain('--color-accent');
+    expect(
+      within(row).getByRole('button', { name: 'SPY and XLF: -0.40' }).closest('td')?.style
+        .background,
+    ).toContain('--color-warning');
+    expect(
+      screen.getByText(/over the last 63 of the 1200 sessions every symbol has/),
+    ).toBeVisible();
+    expect(Object.fromEntries(last('/correlation') ?? [])).toEqual({
+      window: '63',
+      basis: 'total',
+    });
+    // The sector ETFs carry no survivorship warning.
+    expect(screen.queryByText(/Survivorship/)).not.toBeInTheDocument();
+  });
+
+  it('opens a pair over time, and warns for members and for mixed markets', async () => {
+    const last = stub();
+    const user = await open('Correlation');
+    await user.click(await screen.findByRole('button', { name: 'SPY and XLK: 0.83' }));
+    expect(
+      await screen.findByRole('img', {
+        name: 'The correlation of SPY and XLK over 63 sessions, from 2026-11-18 to 2026-11-20: 0.83 at the end',
+      }),
+    ).toBeInTheDocument();
+    expect(last('/correlation')?.get('a')).toBe('SPY');
+    expect(screen.getByRole('button', { name: 'SPY and XLK: 0.83' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+
+    await user.click(screen.getByRole('checkbox', { name: /Add the other markets/ }));
+    expect(await screen.findByText(/Different closing times/)).toBeInTheDocument();
+    expect(last('/correlation')?.get('tel_aviv')).toBe('true');
+
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Set' }),
+      'Information Technology',
+    );
+    expect(await screen.findByText(/Survivorship:/)).toBeInTheDocument();
+    expect(last('/correlation')?.get('group')).toBe('Information Technology');
+    // A group is one market: no index to add, and the pair of the last set is gone.
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    expect(last('/correlation')?.get('a')).toBeNull();
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Window' }), '252');
+    expect(last('/correlation')?.get('window')).toBe('252');
+  });
+});
+
+describe('the Rotation tab', () => {
+  it('draws every sector with its name and lists the same numbers in a table', async () => {
+    const last = stub();
+    const user = await open('Rotation');
+    const map = await screen.findByRole('img', {
+      name: 'Rotation against SPY: XLK leading, XLF improving',
+    });
+    // Each symbol is named on the map (never told by colour), with the four quadrants.
+    for (const text of ['XLK', 'XLF', 'Leading', 'Weakening', 'Lagging', 'Improving']) {
+      expect(within(map).getByText(text)).toBeInTheDocument();
+    }
+    const table = screen.getByRole('table', { name: 'Rotation by symbol' });
+    expect(within(table).getByRole('row', { name: /^XLK/ })).toHaveTextContent(
+      'XLK103.2101.4Leading',
+    );
+    // A symbol without enough bars has no point, and the table says why.
+    expect(within(map).queryByText('NEW')).not.toBeInTheDocument();
+    expect(within(table).getByRole('row', { name: /^NEW/ })).toHaveTextContent('not enough bars');
+    expect(screen.getByText(/ChartLab’s own formula|ChartLab's own formula/)).toBeInTheDocument();
+    expect(Object.fromEntries(last('/rotation') ?? [])).toEqual({
+      strength: '63',
+      momentum: '21',
+      basis: 'total',
+    });
+    expect(screen.queryByText(/Survivorship/)).not.toBeInTheDocument();
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Strength over' }), '126');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Momentum over' }), '10');
+    expect(await screen.findByText(/its own average of 126 sessions/)).toBeInTheDocument();
+    expect(last('/rotation')?.get('momentum')).toBe('10');
+  });
+
+  it('warns for members and goes back to the ETFs from the warning', async () => {
+    const last = stub();
+    const user = await open('Rotation');
+    await user.selectOptions(
+      await screen.findByRole('combobox', { name: 'Set' }),
+      'Information Technology',
+    );
+    expect(
+      await screen.findByRole('img', {
+        name: 'Rotation against XLK: AAPL leading, NVDA improving',
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('note')).toHaveTextContent(
+      'these members are the leading stocks of 2026',
+    );
+    await user.click(screen.getByRole('button', { name: 'see the sectors by their ETFs' }));
+    expect(await screen.findByRole('img', { name: /^Rotation against SPY/ })).toBeInTheDocument();
+    expect(last('/rotation')?.get('group')).toBeNull();
+    expect(screen.getByRole('combobox', { name: 'Set' })).toHaveValue('');
+  });
+});
+
+describe('the Breadth tab', () => {
+  it('always carries the survivorship warning and shows both shares and the line', async () => {
+    const last = stub();
+    const user = await open('Breadth');
+    expect(await screen.findByRole('note')).toHaveTextContent('Survivorship:');
+    expect(
+      await screen.findByText(
+        '55 members on 2026-11-20: 60% above their 50-day average (of 5 that have one) and 50% above their 200-day average (of 4).',
+      ),
+    ).toBeInTheDocument();
+    const shares = screen.getByRole('img', { name: /^Percent of members above/ });
+    // Two lines, each named at its end.
+    expect(within(shares).getByText('50d')).toBeInTheDocument();
+    expect(within(shares).getByText('200d')).toBeInTheDocument();
+    expect(
+      screen.getByRole('img', { name: 'Advance/decline line from 2026-11-18: 1 on 2026-11-20' }),
+    ).toBeInTheDocument();
+    // Breadth reads closes: no total or price switch here.
+    expect(screen.queryByRole('button', { name: 'Total return' })).not.toBeInTheDocument();
+    // One year is the default range (asked without a date); three years count from the market's
+    // last bar.
+    expect(last('/breadth')?.get('since')).toBeNull();
+    await user.click(screen.getByRole('button', { name: '3Y' }));
+    await screen.findByRole('button', { name: '3Y', pressed: true });
+    expect(last('/breadth')?.get('since')).toBe('2023-11-20');
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Members of' }), 'Tel Aviv 35');
+    expect(
+      await screen.findByText(/With 5 members a share moves in steps of 20 points/),
+    ).toBeVisible();
+    expect(last('/breadth')?.get('group')).toBe('Tel Aviv 35');
+    // The warning's way out: the sector ETFs on the rotation map.
+    await user.click(screen.getByRole('button', { name: 'see the sectors by their ETFs' }));
+    expect(screen.getByRole('tab', { name: 'Rotation' })).toHaveAttribute('aria-selected', 'true');
+  });
+});

@@ -1,0 +1,139 @@
+import { useState, type PointerEvent } from 'react';
+
+import { extent, niceTicks, scale } from '../components/plotScale.ts';
+import { useChartWidth } from '../planner/useChartWidth.ts';
+import styles from './Research.module.css';
+
+const LEFT = 48;
+const RIGHT = 44;
+const TOP = 10;
+const BOTTOM = 22;
+
+export interface Line {
+  /** Its name, written at the line's end and in the readout: identity is never colour alone. */
+  name: string;
+  values: readonly (number | null)[];
+}
+
+/**
+ * Daily lines on one axis (the research pages' chart): the first solid in the accent colour, a
+ * second one dashed, each named at its right end; a dashed level (100 for a relative strength, 0
+ * for a correlation); and the day under the pointer read out above the plot.
+ */
+export function LineChart({
+  time,
+  lines,
+  label,
+  level,
+  domain,
+  height = 260,
+  readout,
+}: {
+  time: readonly string[];
+  lines: readonly Line[];
+  /** The chart's name for assistive technology, with what it shows in words. */
+  label: string;
+  /** A reference level drawn dashed across the plot. */
+  level?: number;
+  /** The value axis; the lines' own range (with the level) by default. */
+  domain?: readonly [number, number];
+  height?: number;
+  /** The text above the plot for the day under the pointer (the last day without one). */
+  readout: (index: number) => string;
+}) {
+  const [ref, width] = useChartWidth();
+  const [hover, setHover] = useState<number | null>(null);
+  const n = time.length;
+  const last = n - 1;
+  const all = lines.flatMap((l) => l.values);
+  const [lo, hi] = domain ?? extent(level === undefined ? all : [...all, level], 0.06);
+  const x = (i: number) => LEFT + ((width - LEFT - RIGHT) * i) / Math.max(last, 1);
+  const y = scale([lo, hi], [height - BOTTOM, TOP]);
+  // A day without a value breaks the line: the next one moves.
+  const path = (values: readonly (number | null)[]) =>
+    values
+      .map((v, i) =>
+        v === null
+          ? ''
+          : `${i > 0 && values[i - 1] !== null ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`,
+      )
+      .join('');
+  const onMove = (event: PointerEvent<SVGSVGElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    const fraction = (event.clientX - box.left - LEFT) / Math.max(box.width - LEFT - RIGHT, 1);
+    setHover(Math.min(Math.max(Math.round(fraction * last), 0), last));
+  };
+  /** The last value of a line, where its name is written. */
+  const end = (values: readonly (number | null)[]) => values.findLast((v) => v !== null) ?? null;
+
+  return (
+    <figure ref={ref} className={styles.figure}>
+      <figcaption className={styles.readout}>{n > 0 && readout(hover ?? last)}</figcaption>
+      <svg
+        width={width}
+        height={height}
+        viewBox={`0 0 ${String(width)} ${String(height)}`}
+        role="img"
+        aria-label={label}
+        onPointerMove={onMove}
+        onPointerLeave={() => {
+          setHover(null);
+        }}
+      >
+        {niceTicks(lo, hi, 5).map((t) => (
+          <g key={t}>
+            <line className={styles.grid} x1={LEFT} x2={width - RIGHT} y1={y(t)} y2={y(t)} />
+            <text className={`${styles.tick} ${styles.tickEnd}`} x={LEFT - 6} y={y(t) + 4}>
+              {t}
+            </text>
+          </g>
+        ))}
+        {level !== undefined && (
+          <line className={styles.base} x1={LEFT} x2={width - RIGHT} y1={y(level)} y2={y(level)} />
+        )}
+        {lines.map((line, k) => {
+          const tail = end(line.values);
+          return (
+            <g key={line.name}>
+              <path className={k === 0 ? styles.line : styles.second} d={path(line.values)} />
+              {lines.length > 1 && tail !== null && (
+                <text className={styles.tick} x={width - RIGHT + 4} y={y(tail) + 4}>
+                  {line.name}
+                </text>
+              )}
+            </g>
+          );
+        })}
+        {n > 0 && (
+          <>
+            <text className={styles.tick} x={LEFT} y={height - 6}>
+              {time[0]}
+            </text>
+            <text className={`${styles.tick} ${styles.tickEnd}`} x={width - RIGHT} y={height - 6}>
+              {time[last]}
+            </text>
+          </>
+        )}
+        {hover !== null && (
+          <>
+            <line
+              className={styles.cursor}
+              x1={x(hover)}
+              x2={x(hover)}
+              y1={TOP}
+              y2={height - BOTTOM}
+            />
+            {lines.map((line) => {
+              const v = line.values[hover] ?? null;
+              return (
+                v !== null && (
+                  <circle key={line.name} className={styles.dot} cx={x(hover)} cy={y(v)} r={4} />
+                )
+              );
+            })}
+          </>
+        )}
+      </svg>
+    </figure>
+  );
+}

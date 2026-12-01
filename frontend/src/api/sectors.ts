@@ -82,7 +82,6 @@ export function parseSectorReturns(body: unknown): SectorReturns {
   }
   const field = fieldsOf<Schemas['SectorReturns']>(body);
   const periods = field('periods');
-  const strings = (v: unknown) => (Array.isArray(v) ? v.map(text) : []);
   return {
     periods: Array.isArray(periods) ? periods.map(text) : [],
     window: numOrNull(field('window')) ?? 0,
@@ -113,7 +112,7 @@ export function useSectorReturns(basis: Basis, window: number) {
       ),
     placeholderData: keepPreviousData,
     staleTime: 60_000,
-    refetchInterval: (query) => ((query.state.data?.missing.length ?? 0) > 0 ? 3000 : 5 * 60_000),
+    refetchInterval: (query) => whileMissing(query.state.data?.missing),
   });
 }
 
@@ -180,5 +179,238 @@ export function useStrength(query: StrengthQuery) {
     // 503: a side's bars (or the exchange rate's) are still downloading; ask again by itself.
     refetchInterval: (q) =>
       q.state.error instanceof ApiError && q.state.error.status === 503 ? 3000 : false,
+  });
+}
+
+/* ---------------------------------------------------------------- E3 (ADR 0068) */
+
+export interface Named {
+  symbol: string;
+  display: string;
+}
+
+function parseNamed(value: unknown): Named[] {
+  return Array.isArray(value)
+    ? value
+        .filter(isRecord)
+        .map((s) => ({ symbol: text(s['symbol']), display: text(s['display']) }))
+    : [];
+}
+
+const strings = (v: unknown): string[] => (Array.isArray(v) ? v.map(text) : []);
+const numbersOrNull = (v: unknown): (number | null)[] => (Array.isArray(v) ? v.map(numOrNull) : []);
+
+export interface Correlation {
+  window: number;
+  symbols: Named[];
+  /** Days every symbol has, of those read. */
+  days: number;
+  asOf: string | null;
+  /** By row and column, in `symbols` order; null without a value. */
+  matrix: (number | null)[][];
+  /** The set mixes exchanges whose closes are hours apart. */
+  asynchronous: boolean;
+  /** The set holds members chosen today. */
+  survivorship: boolean;
+  pair: { a: string; b: string; time: string[]; rho: (number | null)[] } | null;
+  missing: string[];
+  failed: string[];
+}
+
+export function parseCorrelation(body: unknown): Correlation {
+  if (!isRecord(body) || !Array.isArray(body['matrix'])) {
+    throw new Error('Unexpected /api/sectors/correlation response');
+  }
+  const field = fieldsOf<Schemas['CorrelationResponse']>(body);
+  const pair = field('pair');
+  return {
+    window: numOrNull(field('window')) ?? 0,
+    symbols: parseNamed(field('symbols')),
+    days: numOrNull(field('days')) ?? 0,
+    asOf: textOrNull(field('as_of')),
+    matrix: (body['matrix'] as unknown[]).map(numbersOrNull),
+    asynchronous: field('asynchronous') === true,
+    survivorship: field('survivorship') === true,
+    pair: isRecord(pair)
+      ? {
+          a: text(pair['a']),
+          b: text(pair['b']),
+          time: strings(pair['time']),
+          rho: numbersOrNull(pair['rho']),
+        }
+      : null,
+    missing: strings(field('missing')),
+    failed: strings(field('failed')),
+  };
+}
+
+/** Fast while a symbol of the answer is still downloading, slow otherwise. */
+const whileMissing = (missing: readonly string[] | undefined) =>
+  (missing?.length ?? 0) > 0 ? 3000 : 5 * 60_000;
+
+export interface CorrelationQuery {
+  /** '' for the sector ETFs and the market; else a group's benchmark and members. */
+  group: string;
+  window: number;
+  basis: Basis;
+  /** Add the other markets' indices to the sector set. */
+  others: boolean;
+  /** A pair of the set for its value at every day; null: the matrix alone. */
+  pair: readonly [string, string] | null;
+}
+
+export function useCorrelation({ group, window, basis, others, pair }: CorrelationQuery) {
+  return useQuery({
+    queryKey: ['sectors', 'correlation', group, window, basis, others, pair],
+    queryFn: ({ signal }) => {
+      const params = new URLSearchParams({ window: String(window), basis });
+      if (group !== '') params.set('group', group);
+      else if (others) params.set('tel_aviv', 'true');
+      if (pair !== null) {
+        params.set('a', pair[0]);
+        params.set('b', pair[1]);
+      }
+      return apiGet(`/sectors/correlation?${params.toString()}`, parseCorrelation, { signal });
+    },
+    placeholderData: keepPreviousData,
+    staleTime: 60_000,
+    retry: false,
+    refetchInterval: (query) => whileMissing(query.state.data?.missing),
+  });
+}
+
+export type Quadrant = NonNullable<Schemas['RotationPoint']['quadrant']>;
+const QUADRANTS: readonly Quadrant[] = ['leading', 'weakening', 'lagging', 'improving'];
+
+export interface RotationPoint extends Named {
+  /** Relative strength and relative momentum, around 100. */
+  x: number | null;
+  y: number | null;
+  quadrant: Quadrant | null;
+  /** Oldest first, ending at the last bar. */
+  trail: { time: string; x: number; y: number }[];
+}
+
+export interface Rotation {
+  benchmark: Named | null;
+  /** 'price' whatever was asked against an index. */
+  basis: Basis;
+  strength: number;
+  momentum: number;
+  step: number;
+  points: RotationPoint[];
+  survivorship: boolean;
+  missing: string[];
+  failed: string[];
+}
+
+export function parseRotation(body: unknown): Rotation {
+  if (!isRecord(body) || !Array.isArray(body['points'])) {
+    throw new Error('Unexpected /api/sectors/rotation response');
+  }
+  const field = fieldsOf<Schemas['RotationResponse']>(body);
+  return {
+    benchmark: parseNamed([field('benchmark')])[0] ?? null,
+    basis: field('basis') === 'price' ? 'price' : 'total',
+    strength: numOrNull(field('strength')) ?? 0,
+    momentum: numOrNull(field('momentum')) ?? 0,
+    step: numOrNull(field('step')) ?? 0,
+    points: (body['points'] as unknown[]).filter(isRecord).map((item) => {
+      const point = fieldsOf<Schemas['RotationPoint']>(item);
+      const trail = point('trail');
+      return {
+        symbol: text(point('symbol')),
+        display: text(point('display')),
+        x: numOrNull(point('x')),
+        y: numOrNull(point('y')),
+        quadrant: QUADRANTS.find((q) => q === point('quadrant')) ?? null,
+        trail: Array.isArray(trail)
+          ? trail.filter(isRecord).map((p) => ({
+              time: text(p['time']),
+              x: numOrNull(p['x']) ?? Number.NaN,
+              y: numOrNull(p['y']) ?? Number.NaN,
+            }))
+          : [],
+      };
+    }),
+    survivorship: field('survivorship') === true,
+    missing: strings(field('missing')),
+    failed: strings(field('failed')),
+  };
+}
+
+export interface RotationQuery {
+  /** '' for the sector ETFs against the market; else a group's members against its benchmark. */
+  group: string;
+  strength: number;
+  momentum: number;
+  basis: Basis;
+}
+
+export function useRotation({ group, strength, momentum, basis }: RotationQuery) {
+  return useQuery({
+    queryKey: ['sectors', 'rotation', group, strength, momentum, basis],
+    queryFn: ({ signal }) => {
+      const params = new URLSearchParams({
+        strength: String(strength),
+        momentum: String(momentum),
+        basis,
+      });
+      if (group !== '') params.set('group', group);
+      return apiGet(`/sectors/rotation?${params.toString()}`, parseRotation, { signal });
+    },
+    placeholderData: keepPreviousData,
+    staleTime: 60_000,
+    refetchInterval: (query) => whileMissing(query.state.data?.missing),
+  });
+}
+
+export interface Breadth {
+  /** Members with bars. */
+  members: number;
+  /** Members that have the average on the last day. */
+  counted50: number;
+  counted200: number;
+  time: string[];
+  /** Percent of the counted members above their average. */
+  above50: (number | null)[];
+  above200: (number | null)[];
+  /** 0 on the first day shown. */
+  advanceDecline: (number | null)[];
+  missing: string[];
+  failed: string[];
+}
+
+export function parseBreadth(body: unknown): Breadth {
+  if (!isRecord(body) || !Array.isArray(body['time'])) {
+    throw new Error('Unexpected /api/sectors/breadth response');
+  }
+  const field = fieldsOf<Schemas['BreadthResponse']>(body);
+  return {
+    members: numOrNull(field('members')) ?? 0,
+    counted50: numOrNull(field('counted50')) ?? 0,
+    counted200: numOrNull(field('counted200')) ?? 0,
+    time: strings(field('time')),
+    above50: numbersOrNull(field('above50')),
+    above200: numbersOrNull(field('above200')),
+    advanceDecline: numbersOrNull(field('advance_decline')),
+    missing: strings(field('missing')),
+    failed: strings(field('failed')),
+  };
+}
+
+/** `group` '' for every US stock of the sectors; `since` '' for the last year. */
+export function useBreadth(group: string, since: string) {
+  return useQuery({
+    queryKey: ['sectors', 'breadth', group, since],
+    queryFn: ({ signal }) => {
+      const params = new URLSearchParams();
+      if (group !== '') params.set('group', group);
+      if (since !== '') params.set('since', since);
+      return apiGet(`/sectors/breadth?${params.toString()}`, parseBreadth, { signal });
+    },
+    placeholderData: keepPreviousData,
+    staleTime: 60_000,
+    refetchInterval: (query) => whileMissing(query.state.data?.missing),
   });
 }
