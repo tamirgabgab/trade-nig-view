@@ -1,0 +1,324 @@
+"""Alerts (G8): price crossings, closed-bar conditions, one firing each, state across restarts."""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+from datetime import UTC, date, datetime
+from pathlib import Path
+from typing import Any, cast
+
+import pytest
+from pydantic import ValidationError
+
+from app.data.alerts import (
+    COOLDOWN_S,
+    Alert,
+    AlertIn,
+    AlertNotFoundError,
+    AlertService,
+    IndicatorRule,
+    crossed,
+    side_of,
+)
+from app.data.bar_service import BarService, Quote
+from app.errors import ChartLabError
+from app.models.bars import BarFrame, Interval
+from app.models.symbols import SymbolInfo
+from app.storage.documents import DocumentStore
+
+from .factories import bars
+
+INFO = SymbolInfo(
+    symbol="AAA",
+    display="AAA",
+    name="Alpha",
+    type="stock",
+    group="",
+    exchange="NYSE",
+    timezone="America/New_York",
+)
+WEEK = [date(2026, 11, 16), date(2026, 11, 17), date(2026, 11, 18)]  # Monday to Wednesday
+
+
+def ny(day: int, hour: int, minute: int = 0) -> float:
+    """A November 2026 time in New York (EST: UTC-5), as epoch seconds."""
+    return datetime(2026, 11, day, hour + 5, minute, tzinfo=UTC).timestamp()
+
+
+@dataclass
+class Result:
+    frame: BarFrame
+    symbol: SymbolInfo = INFO
+
+
+@dataclass
+class Bars:
+    """A stand-in for ``BarService``: one symbol, its last price and its daily bars."""
+
+    price: float | None = 100.0
+    daily: BarFrame = field(default_factory=lambda: bars(WEEK, [10.0, 10.0, 10.0]))
+
+    def resolve(self, symbol: str) -> SymbolInfo:
+        if symbol.upper() != INFO.symbol:
+            raise ChartLabError(f"unknown {symbol}")
+        return INFO
+
+    def get_bars(self, symbol: str, interval: Interval, **_: Any) -> Result:
+        if interval is Interval.MIN1:
+            closes = [] if self.price is None else [self.price]
+            return Result(bars([date(2026, 11, 18)][: len(closes)], closes))
+        return Result(self.daily)
+
+    def quote(self, symbol: str) -> Quote:
+        return Quote(symbol=INFO, last=self.price)
+
+
+class Clock:
+    def __init__(self, now: float) -> None:
+        self.now = now
+
+    def __call__(self) -> float:
+        return self.now
+
+
+@pytest.fixture
+def store(tmp_path: Path) -> DocumentStore:
+    return DocumentStore(tmp_path / "app.db", "alerts", AlertNotFoundError)
+
+
+def service(store: DocumentStore, data: Bars, clock: Clock) -> AlertService:
+    alerts = AlertService(store, cast("BarService", data), None, clock=clock)
+    alerts._start = lambda: None  # pyright: ignore[reportPrivateUsage]  # the test checks itself
+    return alerts
+
+
+def check(alerts: AlertService) -> None:
+    alerts._check()  # pyright: ignore[reportPrivateUsage]  # one turn of the thread's loop
+
+
+def price_alert(level: float, direction: str = "crossing", trigger: str = "once") -> AlertIn:
+    return AlertIn.model_validate(
+        {
+            "symbol": "aaa",
+            "title": f"AAA {direction} {level}",
+            "trigger": trigger,
+            "rule": {"kind": "price", "direction": direction, "level": level},
+        }
+    )
+
+
+def rule_alert(condition: dict[str, Any], **extra: Any) -> AlertIn:
+    return AlertIn.model_validate(
+        {
+            "symbol": "AAA",
+            "title": "AAA rule",
+            "rule": {"kind": "indicator", "interval": "1D", "condition": condition, **extra},
+        }
+    )
+
+
+def test_a_crossing_is_a_price_on_the_other_side_of_the_level() -> None:
+    assert side_of(105.0, 105.0) == "above"
+    assert side_of(104.99, 105.0) == "below"
+    assert crossed("crossing", "below", "above")
+    assert crossed("crossing", "above", "below")
+    assert crossed("crossing_up", "below", "above")
+    assert not crossed("crossing_up", "above", "below")
+    assert crossed("crossing_down", "above", "below")
+    assert not crossed("crossing_down", "below", "above")
+    assert not crossed("crossing", None, "above")  # the first price arms, never fires
+    assert not crossed("crossing", "above", "above")
+
+
+def test_a_price_alert_fires_once_on_its_crossing_then_pauses(store: DocumentStore) -> None:
+    data, clock = Bars(price=100.0), Clock(ny(18, 10))
+    alerts = service(store, data, clock)
+    alert = alerts.create(price_alert(105.0, "crossing_up"))
+    assert alert.symbol == "AAA"
+    assert alert.side == "below"
+    assert alert.active
+
+    for price in (104.0, 106.0, 104.0, 107.0):
+        data.price = price
+        clock.now += 1
+        check(alerts)
+    state = alerts.snapshot()
+    assert [(f.seq, f.price, f.alert_id) for f in state.log] == [(1, 106.0, alert.id)]
+    assert state.seq == 1
+    (done,) = state.alerts
+    assert not done.active
+    assert done.fired == 1
+    assert done.fired_at == ny(18, 10) + 2
+
+
+def test_a_direction_ignores_the_other_way(store: DocumentStore) -> None:
+    data, clock = Bars(price=110.0), Clock(ny(18, 10))
+    alerts = service(store, data, clock)
+    alerts.create(price_alert(105.0, "crossing_up"))
+    data.price = 100.0
+    check(alerts)
+    assert alerts.snapshot().log == []
+
+
+def test_every_fires_on_each_crossing_at_most_once_a_minute(store: DocumentStore) -> None:
+    data, clock = Bars(price=100.0), Clock(ny(18, 10))
+    alerts = service(store, data, clock)
+    alerts.create(price_alert(105.0, trigger="every"))
+    for price, later in ((106.0, 1), (104.0, 10), (106.0, COOLDOWN_S), (104.0, 1)):
+        data.price = price
+        clock.now += later
+        check(alerts)
+    # 106 fires; 104 ten seconds later is cooling; 106 a minute after the first fires again;
+    # 104 a second later is cooling.
+    assert [f.price for f in alerts.snapshot().log] == [106.0, 106.0]
+    assert alerts.snapshot().alerts[0].active
+
+
+def test_no_price_keeps_the_alert_unarmed(store: DocumentStore) -> None:
+    data, clock = Bars(price=None), Clock(ny(18, 10))
+    alerts = service(store, data, clock)
+    alert = alerts.create(price_alert(105.0))
+    assert alert.side is None
+    data.price = 110.0  # the first price arms it
+    check(alerts)
+    assert alerts.snapshot().alerts[0].side == "above"
+    assert alerts.snapshot().log == []
+
+
+def test_resumed_it_arms_afresh(store: DocumentStore) -> None:
+    data, clock = Bars(price=100.0), Clock(ny(18, 10))
+    alerts = service(store, data, clock)
+    alert = alerts.create(price_alert(105.0))
+    alerts.set_active(alert.id, False)
+    data.price = 110.0  # crossed while paused
+    check(alerts)
+    resumed = alerts.set_active(alert.id, True)
+    assert resumed.active
+    assert resumed.side == "above"
+    check(alerts)
+    assert alerts.snapshot().log == []
+
+
+def test_the_state_survives_a_restart_and_a_crossing_meanwhile_fires_once(
+    store: DocumentStore, tmp_path: Path
+) -> None:
+    data, clock = Bars(price=100.0), Clock(ny(18, 10))
+    first = service(store, data, clock)
+    fired = first.create(price_alert(105.0))
+    armed = first.create(price_alert(120.0))
+    data.price = 110.0
+    check(first)  # the 105 alert fires and pauses
+    first.stop()
+
+    data.price = 125.0  # the app was closed while it crossed 120
+    again = DocumentStore(tmp_path / "app.db", "alerts", AlertNotFoundError)
+    second = service(again, data, clock)
+    check(second)
+    check(second)
+    state = second.snapshot()
+    assert [(f.seq, f.alert_id) for f in state.log] == [(2, armed.id), (1, fired.id)]
+    assert not any(a.active for a in state.alerts)
+
+
+def test_delete_and_clear_log(store: DocumentStore) -> None:
+    data, clock = Bars(price=100.0), Clock(ny(18, 10))
+    alerts = service(store, data, clock)
+    alert = alerts.create(price_alert(105.0))
+    data.price = 110.0
+    check(alerts)
+    alerts.clear_log()
+    assert alerts.snapshot().log == []
+    assert alerts.snapshot().seq == 1
+    alerts.delete(alert.id)
+    assert alerts.snapshot().alerts == []
+    with pytest.raises(AlertNotFoundError):
+        alerts.delete(alert.id)
+    with pytest.raises(AlertNotFoundError):
+        alerts.set_active(alert.id, True)
+
+
+def test_an_unknown_symbol_is_refused(store: DocumentStore) -> None:
+    alerts = service(store, Bars(), Clock(ny(18, 10)))
+    with pytest.raises(ChartLabError):
+        alerts.create(price_alert(105.0).model_copy(update={"symbol": "ZZZ"}))
+    assert alerts.snapshot().alerts == []
+
+
+def test_an_indicator_alert_reads_closed_bars_only(store: DocumentStore) -> None:
+    data, clock = Bars(), Clock(ny(18, 17))  # Wednesday after the close
+    alerts = service(store, data, clock)
+    alert = alerts.create(
+        rule_alert({"left": {"price": "close"}, "op": "crosses_above", "right": {"value": 11}})
+    )
+    assert alert.checked == bars(WEEK[-1:], [0.0]).time[0]  # armed on Wednesday: no history
+
+    data.daily = bars([*WEEK, date(2026, 11, 19)], [10.0, 10.0, 10.0, 12.0])
+    clock.now = ny(19, 15, 59)  # Thursday's bar is still forming
+    check(alerts)
+    assert alerts.snapshot().log == []
+    clock.now = ny(19, 16)  # and now it has closed
+    check(alerts)
+    (fired,) = alerts.snapshot().log
+    assert (fired.bar, fired.price, fired.earlier) == ("2026-11-19", 12.0, 0)
+    assert not alerts.snapshot().alerts[0].active
+
+
+def test_an_indicator_alert_checks_each_bar_once(store: DocumentStore) -> None:
+    data, clock = Bars(), Clock(ny(18, 17))
+    alerts = service(store, data, clock)
+    alerts.create(
+        rule_alert(
+            {"left": {"price": "close"}, "op": "gt", "right": {"indicator": 0, "output": "ma"}},
+            indicators=[{"id": "sma", "params": {"length": 2}}],
+        ).model_copy(update={"trigger": "every"})
+    )
+    # Thursday and Friday closed above their 2-bar SMA while the app was closed.
+    data.daily = bars([*WEEK, date(2026, 11, 19), date(2026, 11, 20)], [10, 10, 10, 12, 13])
+    clock.now = ny(23, 9)  # the next Monday, before the open
+    check(alerts)
+    clock.now += 120  # nothing new closed since
+    check(alerts)
+    (fired,) = alerts.snapshot().log
+    assert (fired.bar, fired.price, fired.earlier) == ("2026-11-20", 13.0, 1)
+    assert alerts.snapshot().alerts[0].active  # `every` stays on
+
+
+@pytest.mark.parametrize(
+    ("condition", "extra", "message"),
+    [
+        ({"left": {"price": "close"}, "op": "eq", "right": {"value": 1}}, {}, "not one of"),
+        (
+            {"left": {"indicator": 0, "output": "ma"}, "op": "gt", "right": {"value": 1}},
+            {},
+            "out of range",
+        ),
+        (
+            {"left": {"indicator": 0, "output": "nope"}, "op": "gt", "right": {"value": 1}},
+            {"indicators": [{"id": "sma"}]},
+            "no output 'nope'",
+        ),
+        (
+            {"left": {"price": "close"}, "op": "gt", "right": {"value": 1}},
+            {"indicators": [{"id": "sma", "interval": "1W"}]},
+            "run on its interval",
+        ),
+        (
+            {"left": {"price": "close"}, "op": "gt", "right": {"value": 1}},
+            {"indicators": [{"id": "sma", "params": {"length": 0}}]},
+            "indicators[0]",
+        ),
+    ],
+)
+def test_an_indicator_rule_is_checked(
+    condition: dict[str, Any], extra: dict[str, Any], message: str
+) -> None:
+    with pytest.raises(ValidationError, match=re.escape(message)):
+        rule_alert(condition, **extra)
+
+
+def test_the_stored_alert_round_trips() -> None:
+    body = rule_alert({"left": {"price": "close"}, "op": "lt", "right": {"value": 5}})
+    alert = Alert.model_validate({**body.model_dump(), "id": "x", "created_at": 1.0})
+    assert isinstance(alert.rule, IndicatorRule)
+    assert Alert.model_validate(alert.model_dump(mode="json")) == alert

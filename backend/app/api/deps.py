@@ -8,6 +8,7 @@ from fastapi import Request
 
 from app.assistant.claude import ClaudeNotConfiguredError
 from app.backtest.python_loader import PythonStrategies
+from app.data.alerts import AlertService
 from app.data.backfill import BackfillQueue
 from app.data.bar_service import BarService
 from app.data.cache.halt_cache import HaltCache
@@ -62,6 +63,10 @@ def get_news_service(request: Request) -> NewsService:
 
 def get_halt_cache(request: Request) -> HaltCache:
     return cast("HaltCache", request.app.state.halt_cache)
+
+
+def get_alerts(request: Request) -> AlertService:
+    return cast("AlertService", request.app.state.alerts)
 
 
 def get_halt_feed(request: Request) -> HaltFeed | None:

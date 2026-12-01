@@ -1684,6 +1684,71 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Alerts
+         * @description Every alert (newest first) and the last 200 firings (newest first).
+         */
+        get: operations["list_alerts_api_alerts_get"];
+        put?: never;
+        /**
+         * Create Alert
+         * @description A new alert, armed from the price and the bar of now: history never fires it.
+         */
+        post: operations["create_alert_api_alerts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/alerts/log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Clear Alerts Log
+         * @description Forget every firing (the alerts stay).
+         */
+        delete: operations["clear_alerts_log_api_alerts_log_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/alerts/{alert_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Alert Active
+         * @description Pause or resume an alert; resumed, it is armed afresh.
+         */
+        put: operations["set_alert_active_api_alerts__alert_id__put"];
+        post?: never;
+        /** Delete Alert */
+        delete: operations["delete_alert_api_alerts__alert_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/news": {
         parameters: {
             query?: never;
@@ -2161,6 +2226,93 @@ export interface components {
              * @description Why its last check failed
              */
             error: string | null;
+        };
+        /** ActiveIn */
+        ActiveIn: {
+            /** Active */
+            active: boolean;
+        };
+        /** Alert */
+        Alert: {
+            /** Symbol */
+            symbol: string;
+            /**
+             * Title
+             * @description The alert in words
+             */
+            title: string;
+            /**
+             * Trigger
+             * @default once
+             * @enum {string}
+             */
+            trigger: "once" | "every";
+            /** Rule */
+            rule: components["schemas"]["PriceRule"] | components["schemas"]["IndicatorRule"];
+            /** Id */
+            id: string;
+            /**
+             * Active
+             * @default true
+             */
+            active: boolean;
+            /** Created At */
+            created_at: number;
+            /**
+             * Fired
+             * @description Times it fired
+             * @default 0
+             */
+            fired: number;
+            /** Fired At */
+            fired_at?: number | null;
+            /**
+             * Side
+             * @description Price: the level's side of the last price (null: none yet)
+             */
+            side?: ("above" | "below") | null;
+            /**
+             * Checked
+             * @description Indicator: the last closed bar checked (UTC epoch seconds)
+             */
+            checked?: number | null;
+        };
+        /** AlertIn */
+        AlertIn: {
+            /** Symbol */
+            symbol: string;
+            /**
+             * Title
+             * @description The alert in words
+             */
+            title: string;
+            /**
+             * Trigger
+             * @default once
+             * @enum {string}
+             */
+            trigger: "once" | "every";
+            /** Rule */
+            rule: components["schemas"]["PriceRule"] | components["schemas"]["IndicatorRule"];
+        };
+        /** Alerts */
+        Alerts: {
+            /**
+             * Alerts
+             * @description Newest first
+             */
+            alerts?: components["schemas"]["Alert"][];
+            /**
+             * Log
+             * @description Newest first
+             */
+            log?: components["schemas"]["Fired"][];
+            /**
+             * Seq
+             * @description The newest firing's seq (0: none yet)
+             * @default 0
+             */
+            seq: number;
         };
         /** AssetDepth */
         AssetDepth: {
@@ -3558,6 +3710,38 @@ export interface components {
          * @enum {string}
          */
         FillMode: "close" | "open" | "mid" | "linear" | "piecewise" | "piecewise_random" | "estimated";
+        /** Fired */
+        Fired: {
+            /** Seq */
+            seq: number;
+            /** Alert Id */
+            alert_id: string;
+            /** Symbol */
+            symbol: string;
+            /** Title */
+            title: string;
+            /**
+             * Time
+             * @description When it fired (UTC epoch seconds)
+             */
+            time: number;
+            /**
+             * Price
+             * @description The price that crossed, or the bar's close
+             */
+            price: number;
+            /**
+             * Bar
+             * @description Indicator: the bar, as /api/bars gives times
+             */
+            bar?: string | number | null;
+            /**
+             * Earlier
+             * @description Indicator: bars before it that met the condition while unchecked
+             * @default 0
+             */
+            earlier: number;
+        };
         /** FlowRequest */
         FlowRequest: {
             /** Symbol */
@@ -4463,6 +4647,18 @@ export interface components {
              * @default false
              */
             intraday_only: boolean;
+        };
+        /** IndicatorRule */
+        IndicatorRule: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "indicator";
+            interval: components["schemas"]["Interval"];
+            /** Indicators */
+            indicators?: components["schemas"]["StrategyIndicator"][];
+            condition: components["schemas"]["Condition"];
         };
         /** InflationIn */
         InflationIn: {
@@ -6269,6 +6465,22 @@ export interface components {
              * @default 2500
              */
             bars: number;
+        };
+        /** PriceRule */
+        PriceRule: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "price";
+            /**
+             * Direction
+             * @default crossing
+             * @enum {string}
+             */
+            direction: "crossing" | "crossing_up" | "crossing_down";
+            /** Level */
+            level: number;
         };
         /**
          * ProfileId
@@ -13652,6 +13864,162 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HaltsOut"];
+                };
+            };
+        };
+    };
+    list_alerts_api_alerts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Alerts"];
+                };
+            };
+        };
+    };
+    create_alert_api_alerts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlertIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Alert"];
+                };
+            };
+            /** @description Unknown symbol (problem+json) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    clear_alerts_log_api_alerts_log_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    set_alert_active_api_alerts__alert_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                alert_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActiveIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Alert"];
+                };
+            };
+            /** @description No alert with this id (problem+json) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_alert_api_alerts__alert_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                alert_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No alert with this id (problem+json) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

@@ -17,10 +17,9 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, replace
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime
 from http import HTTPStatus
 from typing import Annotated, Literal
-from zoneinfo import ZoneInfo
 
 import numpy as np
 from fastapi import APIRouter, Depends, Request
@@ -51,7 +50,7 @@ from app.api.ideas import why
 from app.api.sectors import NO_SECTOR, placed
 from app.api.strategies import SignalsRequest, Times, bar_times, evaluate
 from app.backtest.engine import Settings, Trade
-from app.backtest.market import US_CASH_HOURS, YEAR_SECONDS
+from app.backtest.market import YEAR_SECONDS, last_closed
 from app.backtest.metrics import Metrics, compute
 from app.backtest.portfolio import Combined, Sleeve, combine, held_equally
 from app.backtest.profiles import PROFILES
@@ -63,8 +62,7 @@ from app.data.bar_service import BarService
 from app.data.spread_profile import SpreadProfiles
 from app.data.universe import Universe
 from app.errors import ChartLabError
-from app.models.bars import FloatArray, IntArray, Interval
-from app.models.symbols import SymbolInfo, parse_session_start
+from app.models.bars import FloatArray, Interval
 from app.storage.documents import DocumentStore
 
 router = APIRouter(tags=["watchlist"])
@@ -92,9 +90,6 @@ class WatchlistRequest(BaseModel):
     target_volatility_pct: float = Field(
         default=10, gt=0, le=100, description="Risk parity: the portfolio's volatility a year"
     )
-
-
-FRIDAY = 4
 
 
 class SymbolRun(BaseModel):
@@ -429,45 +424,6 @@ class ScreenRow(BaseModel):
 class ScreenResponse(BaseModel):
     interval: Interval
     rows: list[ScreenRow]
-
-
-def _close_minute(info: SymbolInfo, day: date) -> int:
-    """The local minute a session of ``day`` ends: its Friday hours on a Friday, else its cash
-    hours (the US 09:30-16:00 by default); a session that spans midnight ends where the next one
-    starts (CME futures 18:00, forex 17:00: a little late, never early)."""
-    if info.session_start is not None:
-        return parse_session_start(info.session_start)
-    hours = info.friday_hours if day.weekday() == FRIDAY and info.friday_hours else info.cash_hours
-    return parse_session_start((hours or US_CASH_HOURS).partition("-")[2])
-
-
-def last_closed(times: IntArray, interval: Interval, info: SymbolInfo, now: datetime) -> int:
-    """The index of the last bar that has closed (-1: none). An intraday bar closes at its end, or
-    at its session's close if that comes first; a daily bar dated today (the exchange's day) at
-    the session's close; a weekly or monthly bar that holds today is still forming (shortcut: until
-    the period ends, not its last session's close)."""
-    last = len(times) - 1
-    if last < 0:
-        return last
-    tz = ZoneInfo(info.timezone)
-    if interval.is_intraday:
-        opened = datetime.fromtimestamp(int(times[last]), tz)
-        end = opened.timestamp() + interval.seconds
-        if info.session_start is None:  # a session within the day: its close ends its last bar
-            m = _close_minute(info, opened.date())
-            close = opened.replace(hour=m // 60, minute=m % 60, second=0, microsecond=0)
-            end = min(end, close.timestamp()) if close > opened else end
-        return last if end <= now.timestamp() else last - 1
-    local = now.astimezone(tz)
-    day = date(1970, 1, 1) + timedelta(days=int(times[last]) // 86_400)
-    today = local.date()
-    if interval is Interval.D1:
-        forming = day == today and local.hour * 60 + local.minute < _close_minute(info, day)
-    elif interval is Interval.W1:
-        forming = day.isocalendar()[:2] == today.isocalendar()[:2]
-    else:
-        forming = (day.year, day.month) == (today.year, today.month)
-    return last - 1 if forming else last
 
 
 @router.post("/watchlist/screen", response_model=ScreenResponse)

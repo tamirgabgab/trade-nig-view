@@ -11,7 +11,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.api import watchlist_runs
-from app.api.watchlist_runs import last_closed
+from app.backtest.market import last_closed
 from app.models.bars import Interval
 from app.models.symbols import SymbolInfo
 from tests.api.test_strategies import SMA_CROSS

@@ -4822,6 +4822,182 @@
         }
       }
     },
+    "/api/alerts": {
+      "get": {
+        "tags": [
+          "alerts"
+        ],
+        "summary": "List Alerts",
+        "description": "Every alert (newest first) and the last 200 firings (newest first).",
+        "operationId": "list_alerts_api_alerts_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Alerts"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "alerts"
+        ],
+        "summary": "Create Alert",
+        "description": "A new alert, armed from the price and the bar of now: history never fires it.",
+        "operationId": "create_alert_api_alerts_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlertIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Alert"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown symbol (problem+json)"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/alerts/log": {
+      "delete": {
+        "tags": [
+          "alerts"
+        ],
+        "summary": "Clear Alerts Log",
+        "description": "Forget every firing (the alerts stay).",
+        "operationId": "clear_alerts_log_api_alerts_log_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        }
+      }
+    },
+    "/api/alerts/{alert_id}": {
+      "put": {
+        "tags": [
+          "alerts"
+        ],
+        "summary": "Set Alert Active",
+        "description": "Pause or resume an alert; resumed, it is armed afresh.",
+        "operationId": "set_alert_active_api_alerts__alert_id__put",
+        "parameters": [
+          {
+            "name": "alert_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "title": "Alert Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActiveIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Alert"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No alert with this id (problem+json)"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "alerts"
+        ],
+        "summary": "Delete Alert",
+        "operationId": "delete_alert_api_alerts__alert_id__delete",
+        "parameters": [
+          {
+            "name": "alert_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "title": "Alert Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No alert with this id (problem+json)"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/news": {
       "get": {
         "tags": [
@@ -6078,6 +6254,212 @@
           "error"
         ],
         "title": "ActionsSummaryRow"
+      },
+      "ActiveIn": {
+        "properties": {
+          "active": {
+            "type": "boolean",
+            "title": "Active"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "active"
+        ],
+        "title": "ActiveIn"
+      },
+      "Alert": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Symbol"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Title",
+            "description": "The alert in words"
+          },
+          "trigger": {
+            "type": "string",
+            "enum": [
+              "once",
+              "every"
+            ],
+            "title": "Trigger",
+            "default": "once"
+          },
+          "rule": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PriceRule"
+              },
+              {
+                "$ref": "#/components/schemas/IndicatorRule"
+              }
+            ],
+            "title": "Rule",
+            "discriminator": {
+              "propertyName": "kind",
+              "mapping": {
+                "indicator": "#/components/schemas/IndicatorRule",
+                "price": "#/components/schemas/PriceRule"
+              }
+            }
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active",
+            "default": true
+          },
+          "created_at": {
+            "type": "number",
+            "title": "Created At"
+          },
+          "fired": {
+            "type": "integer",
+            "title": "Fired",
+            "description": "Times it fired",
+            "default": 0
+          },
+          "fired_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fired At"
+          },
+          "side": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "above",
+                  "below"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Side",
+            "description": "Price: the level's side of the last price (null: none yet)"
+          },
+          "checked": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked",
+            "description": "Indicator: the last closed bar checked (UTC epoch seconds)"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "symbol",
+          "title",
+          "rule",
+          "id",
+          "created_at"
+        ],
+        "title": "Alert"
+      },
+      "AlertIn": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Symbol"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Title",
+            "description": "The alert in words"
+          },
+          "trigger": {
+            "type": "string",
+            "enum": [
+              "once",
+              "every"
+            ],
+            "title": "Trigger",
+            "default": "once"
+          },
+          "rule": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PriceRule"
+              },
+              {
+                "$ref": "#/components/schemas/IndicatorRule"
+              }
+            ],
+            "title": "Rule",
+            "discriminator": {
+              "propertyName": "kind",
+              "mapping": {
+                "indicator": "#/components/schemas/IndicatorRule",
+                "price": "#/components/schemas/PriceRule"
+              }
+            }
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "symbol",
+          "title",
+          "rule"
+        ],
+        "title": "AlertIn"
+      },
+      "Alerts": {
+        "properties": {
+          "alerts": {
+            "items": {
+              "$ref": "#/components/schemas/Alert"
+            },
+            "type": "array",
+            "title": "Alerts",
+            "description": "Newest first"
+          },
+          "log": {
+            "items": {
+              "$ref": "#/components/schemas/Fired"
+            },
+            "type": "array",
+            "title": "Log",
+            "description": "Newest first"
+          },
+          "seq": {
+            "type": "integer",
+            "title": "Seq",
+            "description": "The newest firing's seq (0: none yet)",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "title": "Alerts"
       },
       "AssetDepth": {
         "properties": {
@@ -9233,6 +9615,67 @@
         ],
         "title": "FillMode"
       },
+      "Fired": {
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "title": "Seq"
+          },
+          "alert_id": {
+            "type": "string",
+            "title": "Alert Id"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "time": {
+            "type": "number",
+            "title": "Time",
+            "description": "When it fired (UTC epoch seconds)"
+          },
+          "price": {
+            "type": "number",
+            "title": "Price",
+            "description": "The price that crossed, or the bar's close"
+          },
+          "bar": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bar",
+            "description": "Indicator: the bar, as /api/bars gives times"
+          },
+          "earlier": {
+            "type": "integer",
+            "title": "Earlier",
+            "description": "Indicator: bars before it that met the condition while unchecked",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "seq",
+          "alert_id",
+          "symbol",
+          "title",
+          "time",
+          "price"
+        ],
+        "title": "Fired"
+      },
       "FlowRequest": {
         "properties": {
           "symbol": {
@@ -11054,6 +11497,37 @@
           "description"
         ],
         "title": "IndicatorInfo"
+      },
+      "IndicatorRule": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "indicator",
+            "title": "Kind"
+          },
+          "interval": {
+            "$ref": "#/components/schemas/Interval"
+          },
+          "indicators": {
+            "items": {
+              "$ref": "#/components/schemas/StrategyIndicator"
+            },
+            "type": "array",
+            "maxItems": 2,
+            "title": "Indicators"
+          },
+          "condition": {
+            "$ref": "#/components/schemas/Condition"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "interval",
+          "condition"
+        ],
+        "title": "IndicatorRule"
       },
       "InflationIn": {
         "properties": {
@@ -15300,6 +15774,37 @@
         ],
         "title": "PreviewRequest",
         "description": "A parametric symbol's statistics, its seed and its length (no name needed)."
+      },
+      "PriceRule": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "price",
+            "title": "Kind"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "crossing",
+              "crossing_up",
+              "crossing_down"
+            ],
+            "title": "Direction",
+            "default": "crossing"
+          },
+          "level": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Level"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "level"
+        ],
+        "title": "PriceRule"
       },
       "ProfileId": {
         "type": "string",

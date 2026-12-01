@@ -1,0 +1,69 @@
+"""``/api/alerts`` - price and indicator alerts (G8, ADR 0081), checked on the server while the app
+runs (``app.data.alerts``): list them with the log of their firings, create one, pause or resume
+it, delete it, clear the log. The page polls the list and shows each new firing (``seq``).
+"""
+
+from __future__ import annotations
+
+from http import HTTPStatus
+from typing import Annotated, Any
+
+from fastapi import APIRouter, Depends, Path, Response
+from pydantic import BaseModel, ConfigDict
+
+from app.api.deps import get_alerts
+from app.data.alerts import Alert, AlertIn, Alerts, AlertService
+
+router = APIRouter(tags=["alerts"])
+
+AlertId = Annotated[str, Path(min_length=1, max_length=64)]
+_NOT_FOUND: dict[int | str, dict[str, Any]] = {
+    404: {"description": "No alert with this id (problem+json)"}
+}
+
+
+class ActiveIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    active: bool
+
+
+@router.get("/alerts", response_model=Alerts)
+def list_alerts(service: Annotated[AlertService, Depends(get_alerts)]) -> Alerts:
+    """Every alert (newest first) and the last 200 firings (newest first)."""
+    return service.snapshot()
+
+
+@router.post(
+    "/alerts",
+    response_model=Alert,
+    status_code=HTTPStatus.CREATED,
+    responses={404: {"description": "Unknown symbol (problem+json)"}},
+)
+def create_alert(body: AlertIn, service: Annotated[AlertService, Depends(get_alerts)]) -> Alert:
+    """A new alert, armed from the price and the bar of now: history never fires it."""
+    return service.create(body)
+
+
+@router.delete("/alerts/log", status_code=HTTPStatus.NO_CONTENT, response_class=Response)
+def clear_alerts_log(service: Annotated[AlertService, Depends(get_alerts)]) -> None:
+    """Forget every firing (the alerts stay)."""
+    service.clear_log()
+
+
+@router.put("/alerts/{alert_id}", response_model=Alert, responses=_NOT_FOUND)
+def set_alert_active(
+    alert_id: AlertId, body: ActiveIn, service: Annotated[AlertService, Depends(get_alerts)]
+) -> Alert:
+    """Pause or resume an alert; resumed, it is armed afresh."""
+    return service.set_active(alert_id, body.active)
+
+
+@router.delete(
+    "/alerts/{alert_id}",
+    status_code=HTTPStatus.NO_CONTENT,
+    response_class=Response,
+    responses=_NOT_FOUND,
+)
+def delete_alert(alert_id: AlertId, service: Annotated[AlertService, Depends(get_alerts)]) -> None:
+    service.delete(alert_id)

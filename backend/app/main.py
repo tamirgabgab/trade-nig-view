@@ -19,6 +19,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app import __version__
 from app.api import (
+    alerts,
     analysis,
     assistant,
     backfill,
@@ -63,6 +64,7 @@ from app.api import (
 from app.api.deps import LARGEST
 from app.backtest.python_loader import PythonStrategies
 from app.config import Settings, get_settings
+from app.data.alerts import AlertNotFoundError, AlertService
 from app.data.auction_service import AuctionService
 from app.data.backfill import BackfillQueue, FileLock
 from app.data.bar_service import BarService
@@ -281,6 +283,7 @@ def close_stores(app: FastAPI) -> None:
     app.state.leaderboard_jobs.stop_all()  # its thread writes to the stores
     app.state.backfill.stop()  # and this one to both databases; it closes its own store
     app.state.spread_profiles.stop()  # and this one to bars.db
+    app.state.alerts.stop()  # its thread writes to its store, then closes it
     for feed in (app.state.live_feed, app.state.halt_feed, app.state.news_poll):
         if feed is not None:
             feed.stop()
@@ -400,6 +403,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     app.state.practice = DocumentStore(app_db, "practice", practice.PracticeNotFoundError)
     app.state.leaderboard = DocumentStore(app_db, "leaderboard", leaderboard.RowNotFoundError)
     app.state.leaderboard_jobs = leaderboard.Jobs()
+    app.state.alerts = AlertService(
+        DocumentStore(app_db, "alerts", AlertNotFoundError), app.state.bar_service, live_feed
+    )
     app.state.python_strategies = PythonStrategies(settings.strategies_dir)
     app.state.claude = None
     if settings.anthropic_api_key is not None:
@@ -444,6 +450,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         evaluate.router,
         watchlist_runs.router,
         halts.router,
+        alerts.router,
         news.router,
         practice.router,
         leaderboard.router,

@@ -192,7 +192,7 @@ class RulesStrategy(StrategyBase):
             for g, group in enumerate(groups):
                 for c, cond in enumerate(group):
                     for side, op in (("left", cond.left), ("right", cond.right)):
-                        _check_operand(op, outputs, f"{where}[{g}][{c}].{side}")
+                        check_operand(op, outputs, f"{where}[{g}][{c}].{side}")
         return self
 
 
@@ -213,7 +213,7 @@ def _calendar_only(groups: Groups, ids: list[str], where: str, fill: str) -> Non
                     )
 
 
-def _check_operand(op: Operand, outputs: list[list[str]], where: str) -> None:
+def check_operand(op: Operand, outputs: list[list[str]], where: str) -> None:
     if op.indicator is None:
         return
     if op.indicator >= len(outputs):
