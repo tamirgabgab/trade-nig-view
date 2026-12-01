@@ -15,18 +15,22 @@ const CORNERS = [
 /**
  * The rotation map: each symbol where its relative strength (across) and relative momentum (up)
  * stand around 100, with the trail of its last positions. Every symbol is named at its head, so
- * none is told by colour; the one pointed at (here or in the table) is drawn in the accent.
+ * none is told by colour alone (a sector's ETF wears its sector's colour); the one pointed at (here
+ * or in the table) is drawn in the accent.
  */
 export function RotationChart({
   points,
   active,
   onActive,
   label,
+  colourOf,
 }: {
   points: readonly RotationPoint[];
   active: string | null;
   onActive: (symbol: string | null) => void;
   label: string;
+  /** A symbol's colour (its sector's, G0); none draws it in the text colour. */
+  colourOf?: ((symbol: string) => string) | undefined;
 }) {
   const [ref, width] = useChartWidth();
   const placed = points.filter((p) => p.x !== null && p.y !== null);
@@ -94,6 +98,7 @@ export function RotationChart({
               <g
                 key={p.symbol}
                 className={on ? styles.active : styles.rotation}
+                style={on ? undefined : { color: colourOf?.(p.symbol) }}
                 onPointerEnter={() => {
                   onActive(p.symbol);
                 }}

@@ -36,7 +36,7 @@
 .title {
   margin: 0 0 var(--space-3);
   color: var(--color-text-strong);
-  font-size: var(--font-size-lg);
+  font-size: var(--font-size-xl);
   font-weight: 600;
 }
 
@@ -150,7 +150,11 @@
 .rows input,
 .rows select {
   min-width: 0;
-  padding: 0 var(--space-1);
+  padding-left: var(--space-1);
+}
+
+.rows input {
+  padding-right: var(--space-1);
 }
 
 .rows th {
@@ -261,7 +265,7 @@
 .card dd {
   margin: var(--space-1) 0 0;
   color: var(--color-text-strong);
-  font-size: var(--font-size-lg);
+  font-size: var(--font-size-2xl);
   font-variant-numeric: tabular-nums;
   font-weight: 600;
 }

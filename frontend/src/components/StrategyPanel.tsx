@@ -260,7 +260,7 @@ export function StrategyPanel() {
         <label className={f.field}>
           Strategy
           <select
-            className={`${f.select} ${styles.choose}`}
+            className={styles.choose}
             value={current === null ? '' : `${current.source}:${current.name}`}
             onChange={(event) => {
               onChoose(event.target.value);

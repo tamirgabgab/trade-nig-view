@@ -42,14 +42,7 @@
 }
 
 .select {
-  height: 28px;
   max-width: 220px;
-  padding: 0 var(--space-1);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--color-bg);
-  color: var(--color-text);
-  font: inherit;
 }
 
 .action {
@@ -80,7 +73,6 @@
 
 .action:focus-visible,
 .segment button:focus-visible,
-.select:focus-visible,
 .iconButton:focus-visible,
 .slider input:focus-visible {
   outline: 2px solid var(--color-focus);

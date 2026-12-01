@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useLayoutEffect } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, type CSSProperties } from 'react';
 
 import styles from './App.module.css';
 import { BacktestPanel } from './components/BacktestPanel.tsx';
@@ -17,8 +17,11 @@ import { SymbolSearchDialog } from './components/SymbolSearchDialog.tsx';
 import { SyntheticSymbolDialog } from './components/SyntheticSymbolDialog.tsx';
 import { TopToolbar } from './components/TopToolbar.tsx';
 import { useAppHotkeys } from './components/useAppHotkeys.ts';
+import { NARROW_QUERY, useMediaQuery } from './components/useMediaQuery.ts';
+import { usePresence } from './components/usePresence.ts';
 import { useLivePrices } from './components/useLivePrices.ts';
 import { recordHistory } from './store/historyStore.ts';
+import { PANEL_WIDTHS, usePanelWidthStore } from './store/panelWidthStore.ts';
 import { startLayoutSync } from './store/layoutSync.ts';
 import { useSettingsStore } from './store/settingsStore.ts';
 import { usePracticeStore } from './store/practiceStore.ts';
@@ -47,6 +50,18 @@ export function App() {
   );
   const practice = usePracticeStore((s) => s.session !== null || s.shown !== null);
   const results = open && (asked || practice);
+  // A learn page on the chart of a wide window takes a column at the right edge (F8): the chart
+  // narrows instead of being covered, price scale included. Elsewhere it lies over the page.
+  const learnWidth = usePanelWidthStore((s) => s.learn);
+  const sidePanel = usePanelWidthStore((s) => s.sidebar);
+  const docked = useUiStore((s) => s.watchlist.docked);
+  // Through the drawer's exit too (the same presence as ChartArea's), so it never jumps over the chart.
+  const learnOnChart = usePresence(useUiStore((s) => (s.view === 'chart' ? s.learnFor : null)));
+  const narrow = useMediaQuery(NARROW_QUERY);
+  const learnColumn = learnOnChart.shown !== null && !narrow;
+  // The chart keeps 400px beside the left toolbar and the rail (100px) and a docked side panel;
+  // the drawer gives way down to its own minimum.
+  const chrome = 500 + (docked ? sidePanel : 0);
   // Before paint, so the chart (a child) reads the new tokens when it repaints.
   useLayoutEffect(() => {
     const root = document.documentElement;
@@ -61,7 +76,19 @@ export function App() {
   // The open layout is loaded from the backend, then saved after every change.
   useEffect(() => startLayoutSync(), []);
   return (
-    <div className={results ? `${styles.shell} ${styles.withResults}` : styles.shell}>
+    <div
+      className={[styles.shell, results && styles.withResults, learnColumn && styles.withLearn]
+        .filter(Boolean)
+        .join(' ')}
+      // The drawer reads the same width (it is fixed over this column).
+      style={
+        learnColumn
+          ? ({
+              '--learn-column': `clamp(${String(PANEL_WIDTHS.learn.min)}px, calc(100vw - ${String(chrome)}px), ${String(learnWidth)}px)`,
+            } as CSSProperties)
+          : undefined
+      }
+    >
       <TopToolbar className={styles.top} />
       {/* Under a page: out of the Tab order and the accessibility tree while it is open. */}
       <div className={styles.contents} inert={view !== 'chart'}>

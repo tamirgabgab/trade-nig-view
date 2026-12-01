@@ -96,7 +96,6 @@ export function LeaderboardClaude({
             <label className={f.field}>
               Families
               <select
-                className={f.select}
                 value={count}
                 onChange={(event) => {
                   setCount(Number(event.target.value));

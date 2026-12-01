@@ -100,7 +100,8 @@ export function LearnDrawer({
   return (
     <aside
       className={overPlanner ? `${styles.drawer ?? ''} ${styles.raised ?? ''}` : styles.drawer}
-      style={{ width: `min(${String(width)}px, 100vw)` }}
+      // The App's column on a wide chart (it sets --learn-column), else over what is there.
+      style={{ width: `var(--learn-column, min(${String(width)}px, 100vw))` }}
       {...attrs}
       aria-labelledby={titleId}
       onKeyDown={(event) => {

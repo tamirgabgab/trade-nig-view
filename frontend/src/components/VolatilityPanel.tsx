@@ -47,7 +47,6 @@ export function VolatilityPanel() {
         <label className={styles.field}>
           Estimator
           <select
-            className={styles.select}
             value={prefs.estimator}
             onChange={(event) => {
               set({ estimator: event.target.value as (typeof TAB_ESTIMATORS)[number]['id'] });
@@ -63,7 +62,6 @@ export function VolatilityPanel() {
         <label className={styles.field}>
           Units
           <select
-            className={styles.select}
             value={prefs.annual ? 'year' : 'bar'}
             onChange={(event) => {
               set({ annual: event.target.value === 'year' });
@@ -76,7 +74,6 @@ export function VolatilityPanel() {
         <label className={styles.field}>
           Squeeze over
           <select
-            className={styles.select}
             value={prefs.horizon}
             onChange={(event) => {
               set({ horizon: event.target.value as (typeof SQUEEZE_HORIZONS)[number] });
@@ -92,7 +89,6 @@ export function VolatilityPanel() {
         <label className={styles.field}>
           Rank ≤
           <select
-            className={styles.select}
             value={prefs.threshold}
             onChange={(event) => {
               set({ threshold: Number(event.target.value) });
@@ -108,7 +104,6 @@ export function VolatilityPanel() {
         <label className={styles.field}>
           Expansion ×
           <select
-            className={styles.select}
             value={prefs.factor}
             onChange={(event) => {
               set({ factor: Number(event.target.value) });

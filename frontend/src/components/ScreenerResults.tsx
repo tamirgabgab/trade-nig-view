@@ -78,7 +78,6 @@ export function ScreenerResults({ query, zone }: { query: ScreenQuery; zone: str
         <label className={f.field}>
           Regime
           <select
-            className={f.select}
             value={regime}
             onChange={(event) => {
               setRegime(event.target.value as (typeof REGIMES)[number]);

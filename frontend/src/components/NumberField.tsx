@@ -1,6 +1,8 @@
 import { useState } from 'react';
 
 import styles from './ForecastPanel.module.css';
+import { splitUnit } from './formatNumber.ts';
+import { NumberInput } from './NumberInput.tsx';
 
 /**
  * A number input that can be cleared and retyped: the typed text is kept while editing and
@@ -24,6 +26,8 @@ export function NumberField({
   onCommit: (value: number) => void;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
+  // "Risk %": the words beside the field, the % inside it; the name stays the whole label.
+  const [text, unit] = splitUnit(label);
   const commit = () => {
     const v = Number(draft);
     if (draft !== null && draft.trim() !== '' && Number.isFinite(v) && v > min && v <= max) {
@@ -33,10 +37,11 @@ export function NumberField({
   };
   return (
     <label className={styles.field}>
-      {label}
-      <input
+      {text}
+      <NumberInput
         className={styles.input}
-        type="number"
+        aria-label={unit === undefined ? undefined : label}
+        unit={unit}
         min={min}
         max={max}
         step={step}

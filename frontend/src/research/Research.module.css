@@ -31,7 +31,6 @@
   font-size: var(--font-size-sm);
 }
 
-.select,
 .choice {
   height: 28px;
   padding: 0 var(--space-2);
@@ -56,7 +55,6 @@
   color: var(--color-accent-text);
 }
 
-.select:focus-visible,
 .choice:focus-visible,
 .link:focus-visible {
   outline: 2px solid var(--color-focus);
@@ -360,4 +358,15 @@
 /* A table of a few short columns. */
 .table.narrow {
   max-width: 520px;
+}
+
+/* A sector's colour beside its name (G0, .ux-profile.md). */
+.dot {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-right: var(--space-2);
+  border-radius: 50%;
+  vertical-align: 1px;
 }

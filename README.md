@@ -8,7 +8,8 @@ backtester and a future **paper-only** agent.
 > and K, Phase A (Alpaca market data) and Review 3 (a review of the whole app, rounds V0–V8) are complete, and
 > Phase E (equities by sector) is in progress (E0 to E4 done: the universe, the backfill queue, the sector
 > research, backtests by sector, realized volatility from the 5m bars and order flow; E5, crypto, is in progress);
-> Phase G (look and feel, [DESIGN_PLAN.md](docs/DESIGN_PLAN.md)) is planned; after them comes Phase 5, the paper-only agent.
+> Phase G (look and feel, [DESIGN_PLAN.md](docs/DESIGN_PLAN.md)) is in progress (G0 and G1 done: the foundations
+> and the shell); after them comes Phase 5, the paper-only agent.
 > Live status: [HANDOFF.md](HANDOFF.md) (Hebrew) · sequencing: [PLAN.md](PLAN.md) · rounds:
 > [docs/ROADMAP.md](docs/ROADMAP.md) · Phase 4: [docs/PHASE4_PLAN.md](docs/PHASE4_PLAN.md).
 
@@ -31,6 +32,12 @@ user's machine.
 - 20+ drawing tools (trend lines, Fibonacci, channels, ranges, XABCD and head-and-shoulders patterns, a trade plan),
   market structure (gap zones, pivots, previous-period levels) and a Data window.
 - Bar replay with a tested no-lookahead guarantee for every indicator; six themes and animated chart backgrounds.
+- One shell for every view: ChartLab's mark and a view switch (Chart, Research, Planner; Markets to come) at the
+  start of the top bar, the chart's controls only on the chart, the side tabs in named groups (Market, Analysis,
+  Strategy, Data, Learn), and on a wide window a learn page beside the chart instead of over its price scale.
+- Consistent controls: every select, number and date field styled once from the theme's tokens; number fields
+  show thousands separators and their unit (₪, %, $); a headline size for panel titles and key numbers; empty
+  panels say what to do with a button that does it; one fixed colour per sector wherever sectors are drawn.
 - Accessible: text keeps WCAG AA contrast in every theme and accent (a unit test checks each one), every control
   is reachable from the keyboard with a visible focus ring, and an axe-core scan of every screen runs in the E2E tests.
 

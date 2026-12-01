@@ -142,7 +142,6 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
       <label className={f.field}>
         Fill with a sector&apos;s stocks
         <select
-          className={f.select}
           value=""
           onChange={(event) => {
             const stocks = data.sectors.find((s) => s.sector === event.target.value)?.stocks;
@@ -288,7 +287,6 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
         <label className={f.field}>
           Read the rows on
           <select
-            className={f.select}
             value={sector ?? ''}
             onChange={(event) => {
               setSector(event.target.value === '' ? null : event.target.value);

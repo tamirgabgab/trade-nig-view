@@ -13,6 +13,7 @@ import { forecastOutcomes } from './forecastOutcome.ts';
 import styles from './ForecastPanel.module.css';
 import { ForecastValidation } from './ForecastValidation.tsx';
 import { formatBarTime } from './formatClock.ts';
+import { Skeleton } from './Skeleton.tsx';
 import { useChartForecast, usePastOrigin } from './useChartForecast.ts';
 import { useDisplayTimeZone } from './useDisplayTimeZone.ts';
 
@@ -66,7 +67,6 @@ export function ForecastPanel() {
         <label className={styles.field}>
           Bars ahead
           <select
-            className={styles.select}
             value={settings.k}
             onChange={(event) => {
               set({ k: Number(event.target.value) });
@@ -82,7 +82,6 @@ export function ForecastPanel() {
         <label className={styles.field}>
           Model
           <select
-            className={styles.select}
             value={settings.model}
             onChange={(event) => {
               set({ model: event.target.value === 'a' ? 'a' : 'c' });
@@ -126,7 +125,6 @@ export function ForecastPanel() {
               <label className={styles.field}>
                 Ridge
                 <select
-                  className={styles.select}
                   value={settings.ridge}
                   onChange={(event) => {
                     set({ ridge: Number(event.target.value) });
@@ -143,7 +141,6 @@ export function ForecastPanel() {
             <label className={styles.field}>
               Past bars
               <select
-                className={styles.select}
                 value={settings.lags}
                 onChange={(event) => {
                   set({ lags: Number(event.target.value) });
@@ -193,9 +190,7 @@ export function ForecastPanel() {
           No forecast: {forecast.error.message}
         </p>
       ) : f === undefined ? (
-        <p className={styles.empty} role="status">
-          Computing the forecast (tuning takes a second or two)…
-        </p>
+        <Skeleton label="Computing the forecast (tuning takes a second or two)…" />
       ) : (
         <>
           <section className={styles.section} aria-label="Forecast">

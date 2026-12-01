@@ -48,19 +48,27 @@ const StrategyPanel = lazy(() =>
   import('./StrategyPanel.tsx').then((m) => ({ default: m.StrategyPanel })),
 );
 
-const TABS: { tab: SidebarTab; title: string; icon: typeof List }[] = [
-  { tab: 'watchlist', title: 'Watchlist', icon: List },
-  { tab: 'objects', title: 'Object tree', icon: ListTree },
-  { tab: 'data', title: 'Data window', icon: TableProperties },
-  { tab: 'gaps', title: 'Gaps', icon: ChartColumnBig },
-  { tab: 'stats', title: 'Statistics', icon: Sigma },
-  { tab: 'forecast', title: 'Forecast', icon: ChartSpline },
-  { tab: 'volatility', title: 'Volatility', icon: Activity },
-  { tab: 'tradeplan', title: 'Trade plan', icon: Target },
-  { tab: 'risk', title: 'Risk', icon: ShieldAlert },
-  { tab: 'regime', title: 'Regime', icon: Waves },
-  { tab: 'strategy', title: 'Strategy', icon: FlaskConical },
-  { tab: 'quality', title: 'Data quality', icon: Database },
+/** The rail's groups, in its order (G1); the side panel's title is the tab's `title`. */
+const GROUPS = ['Market', 'Analysis', 'Strategy', 'Data'] as const;
+
+const TABS: {
+  tab: SidebarTab;
+  title: string;
+  icon: typeof List;
+  group: (typeof GROUPS)[number];
+}[] = [
+  { tab: 'watchlist', title: 'Watchlist', icon: List, group: 'Market' },
+  { tab: 'data', title: 'Data window', icon: TableProperties, group: 'Market' },
+  { tab: 'objects', title: 'Object tree', icon: ListTree, group: 'Market' },
+  { tab: 'stats', title: 'Statistics', icon: Sigma, group: 'Analysis' },
+  { tab: 'forecast', title: 'Forecast', icon: ChartSpline, group: 'Analysis' },
+  { tab: 'volatility', title: 'Volatility', icon: Activity, group: 'Analysis' },
+  { tab: 'regime', title: 'Regime', icon: Waves, group: 'Analysis' },
+  { tab: 'risk', title: 'Risk', icon: ShieldAlert, group: 'Analysis' },
+  { tab: 'tradeplan', title: 'Trade plan', icon: Target, group: 'Analysis' },
+  { tab: 'strategy', title: 'Strategy', icon: FlaskConical, group: 'Strategy' },
+  { tab: 'quality', title: 'Data quality', icon: Database, group: 'Data' },
+  { tab: 'gaps', title: 'Gaps', icon: ChartColumnBig, group: 'Data' },
 ];
 
 /**
@@ -155,42 +163,53 @@ export function RightSidebar({ className }: RightSidebarProps) {
         aria-label="Sidebar widgets"
         aria-orientation="vertical"
       >
-        {TABS.map(({ tab: id, title, icon: Icon }) => {
-          const shown = open && tab === id;
-          return (
-            <IconButton
-              key={id}
-              label={`${shown ? 'Hide' : 'Show'} ${title.toLowerCase()}`}
-              icon={<Icon size={20} />}
-              pressed={shown}
-              tooltipSide="left"
-              onClick={() => {
-                showSidebar(id, narrow);
-              }}
-            />
-          );
-        })}
-        <IconButton
-          label="Learn pages"
-          icon={<BookOpen size={20} />}
-          tooltipSide="left"
-          aria-haspopup="dialog"
-          onClick={() => {
-            openModal('learnIndex');
-          }}
-        />
-        <IconButton
-          label="Alerts"
-          icon={<Bell size={20} />}
-          comingIn="a later phase"
-          tooltipSide="left"
-        />
-        <IconButton
-          label="Calendar"
-          icon={<CalendarRange size={20} />}
-          comingIn="a later phase"
-          tooltipSide="left"
-        />
+        {GROUPS.map((group) => (
+          <div key={group} className={styles.railGroup} role="group" aria-label={group}>
+            {TABS.filter((t) => t.group === group).map(({ tab: id, title, icon: Icon }) => {
+              const shown = open && tab === id;
+              const label = `${shown ? 'Hide' : 'Show'} ${title.toLowerCase()}`;
+              return (
+                <IconButton
+                  key={id}
+                  label={label}
+                  tooltip={`${group} · ${label}`}
+                  icon={<Icon size={20} />}
+                  pressed={shown}
+                  tooltipSide="left"
+                  onClick={() => {
+                    showSidebar(id, narrow);
+                  }}
+                />
+              );
+            })}
+          </div>
+        ))}
+        <div className={styles.railGroup} role="group" aria-label="Learn">
+          <IconButton
+            label="Learn pages"
+            icon={<BookOpen size={20} />}
+            tooltipSide="left"
+            aria-haspopup="dialog"
+            onClick={() => {
+              openModal('learnIndex');
+            }}
+          />
+        </div>
+        {/* Last, on their own: what a later phase brings. */}
+        <div className={styles.railGroup} role="group" aria-label="Later">
+          <IconButton
+            label="Alerts"
+            icon={<Bell size={20} />}
+            comingIn="a later phase"
+            tooltipSide="left"
+          />
+          <IconButton
+            label="Calendar"
+            icon={<CalendarRange size={20} />}
+            comingIn="a later phase"
+            tooltipSide="left"
+          />
+        </div>
       </div>
     </aside>
   );

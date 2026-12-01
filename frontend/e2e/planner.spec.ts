@@ -50,7 +50,7 @@ test('planner: deposits into AAPL give a row per deposit, the totals and the dat
   await expect(planner.getByLabel('Deposit date 1')).toHaveValue('1990-01-02');
 
   // Back to the chart, which kept its state; typing there opens symbol search again.
-  await page.getByRole('button', { name: 'Planner', exact: true }).click();
+  await page.getByRole('button', { name: 'Chart', exact: true }).click();
   await expect(planner).toBeHidden();
   await expect(page.getByLabel('Price legend')).toContainText('Apple Inc.');
 });

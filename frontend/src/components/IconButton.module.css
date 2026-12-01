@@ -126,8 +126,9 @@
   right: 0;
 }
 
-/* Narrow windows: buttons with an icon drop their text and become square (the tooltip names them). */
-@media (max-width: 1099px) {
+/* Below 1680px the top bar's labelled buttons (Indicators, Structure, Alert, Replay) drop their
+   text and become square (the tooltip names them): with the view switch the bar needs ~1610px. */
+@media (max-width: 1679px) {
   .withLabel:has(> svg) {
     padding: 0 var(--space-1);
   }

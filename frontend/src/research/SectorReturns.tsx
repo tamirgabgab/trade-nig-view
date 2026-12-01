@@ -10,6 +10,7 @@ import {
 } from '../api/sectors.ts';
 import { LearnLink } from '../components/LearnLink.tsx';
 import { points, signedPercent, trendText } from './format.ts';
+import { SectorDot } from './SectorDot.tsx';
 import styles from './Research.module.css';
 
 /** The return that takes a period's strongest colour: a week moves less than three years. */
@@ -228,7 +229,8 @@ export function SectorReturns({
                         toggle(group);
                       }}
                     >
-                      {shown ? '▾' : '▸'} {group.name}
+                      {shown ? '▾' : '▸'} <SectorDot sector={group.name} />
+                      {group.name}
                     </button>
                     {bench !== null && <span className={styles.name}>{symbol(bench)}</span>}
                   </th>

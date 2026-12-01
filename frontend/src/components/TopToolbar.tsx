@@ -8,12 +8,10 @@ import {
   Plus,
   Redo2,
   Rewind,
-  Scale,
   Search,
   Settings,
   Sun,
   Undo2,
-  Microscope,
 } from 'lucide-react';
 
 import { useSymbols } from '../api/market.ts';
@@ -22,6 +20,7 @@ import { useHistoryStore } from '../store/historyStore.ts';
 import { useReplayStore } from '../store/replayStore.ts';
 import { isLightTheme, useThemeStore } from '../store/themeStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
+import { Brand } from './Brand.tsx';
 import { ChartTypeMenu } from './ChartTypeMenu.tsx';
 import { IconButton } from './IconButton.tsx';
 import { IntervalSwitcher } from './IntervalSwitcher.tsx';
@@ -31,6 +30,7 @@ import { useFullscreen } from './useFullscreen.ts';
 import { SnapshotMenu } from './SnapshotMenu.tsx';
 import { StructureMenu } from './StructureMenu.tsx';
 import styles from './Toolbar.module.css';
+import { ViewSwitch } from './ViewSwitch.tsx';
 
 const ICON_SIZE = 18;
 
@@ -38,7 +38,9 @@ interface TopToolbarProps {
   className?: string | undefined;
 }
 
-/** Top bar: symbol, interval, chart type, indicators, alert, replay, undo/redo, layout actions. */
+/** Top bar: the brand and the view switch, then (on the chart only) symbol, interval, chart type,
+ * indicators, alert, replay, undo/redo and layout; theme, shortcuts, settings, fullscreen on every
+ * view. */
 export function TopToolbar({ className }: TopToolbarProps) {
   const symbol = useChartStore((s) => s.symbol);
   const display = useSymbols().data?.find((s) => s.symbol === symbol)?.display ?? symbol;
@@ -48,109 +50,96 @@ export function TopToolbar({ className }: TopToolbarProps) {
   const toggleTheme = useThemeStore((s) => s.toggleTheme);
   const fullscreen = useFullscreen();
   const replaying = useReplayStore((s) => s.mode !== 'off');
-  const planner = useUiStore((s) => s.view === 'planner');
-  const research = useUiStore((s) => s.view === 'research');
+  const chart = useUiStore((s) => s.view === 'chart');
   const canUndo = useHistoryStore((s) => s.past.length > 0);
   const canRedo = useHistoryStore((s) => s.future.length > 0);
   const undo = useHistoryStore((s) => s.undo);
   const redo = useHistoryStore((s) => s.redo);
   return (
-    <header className={[styles.bar, className].join(' ')} role="toolbar" aria-label="Chart toolbar">
-      <button
-        type="button"
-        className={styles.symbolButton}
-        aria-label={`Symbol search: ${display}`}
-        aria-haspopup="dialog"
-        title="Symbol search (or just start typing a ticker)"
-        onClick={() => {
-          openModal('symbols');
-        }}
-      >
-        <Search size={16} aria-hidden="true" />
-        {display}
-      </button>
-      <IconButton
-        label="Compare with another symbol"
-        icon={<Plus size={ICON_SIZE} />}
-        aria-haspopup="dialog"
-        disabled={compareFull}
-        onClick={() => {
-          openModal('compare');
-        }}
-      />
-      <span className={styles.separator} aria-hidden="true" />
-      <MinuteIntervalMenu />
-      <IntervalSwitcher />
-      <span className={styles.separator} aria-hidden="true" />
-      <ChartTypeMenu />
-      <IconButton
-        label="Indicators"
-        tooltip="Add indicator"
-        text="Indicators"
-        shortcut="/"
-        icon={<ChartSpline size={ICON_SIZE} />}
-        aria-haspopup="dialog"
-        onClick={() => {
-          openModal('indicators');
-        }}
-      />
-      <StructureMenu />
-      <span className={styles.separator} aria-hidden="true" />
-      <IconButton
-        label="Alert"
-        tooltip="Create alert"
-        text="Alert"
-        icon={<BellPlus size={ICON_SIZE} />}
-        comingIn="a later phase"
-      />
-      <IconButton
-        label="Replay"
-        tooltip={replaying ? 'Exit bar replay' : 'Bar replay'}
-        text="Replay"
-        icon={<Rewind size={ICON_SIZE} />}
-        pressed={replaying}
-        onClick={() => {
-          if (replaying) useReplayStore.getState().exit();
-          else useReplayStore.getState().start(symbol);
-        }}
-      />
-      <span className={styles.separator} aria-hidden="true" />
-      <IconButton
-        label="Undo"
-        shortcut="Ctrl+Z"
-        icon={<Undo2 size={ICON_SIZE} />}
-        disabled={!canUndo}
-        onClick={undo}
-      />
-      <IconButton
-        label="Redo"
-        shortcut="Ctrl+Y"
-        icon={<Redo2 size={ICON_SIZE} />}
-        disabled={!canRedo}
-        onClick={redo}
-      />
+    <header className={[styles.bar, className].join(' ')} role="toolbar" aria-label="App toolbar">
+      <Brand />
+      <ViewSwitch />
+      {chart && (
+        <>
+          <span className={styles.separator} aria-hidden="true" />
+          <button
+            type="button"
+            className={styles.symbolButton}
+            aria-label={`Symbol search: ${display}`}
+            aria-haspopup="dialog"
+            title="Symbol search (or just start typing a ticker)"
+            onClick={() => {
+              openModal('symbols');
+            }}
+          >
+            <Search size={16} aria-hidden="true" />
+            {display}
+          </button>
+          <IconButton
+            label="Compare with another symbol"
+            icon={<Plus size={ICON_SIZE} />}
+            aria-haspopup="dialog"
+            disabled={compareFull}
+            onClick={() => {
+              openModal('compare');
+            }}
+          />
+          <span className={styles.separator} aria-hidden="true" />
+          <MinuteIntervalMenu />
+          <IntervalSwitcher />
+          <span className={styles.separator} aria-hidden="true" />
+          <ChartTypeMenu />
+          <IconButton
+            label="Indicators"
+            tooltip="Add indicator"
+            text="Indicators"
+            shortcut="/"
+            icon={<ChartSpline size={ICON_SIZE} />}
+            aria-haspopup="dialog"
+            onClick={() => {
+              openModal('indicators');
+            }}
+          />
+          <StructureMenu />
+          <span className={styles.separator} aria-hidden="true" />
+          <IconButton
+            className={styles.placeholder}
+            label="Alert"
+            tooltip="Create alert"
+            text="Alert"
+            icon={<BellPlus size={ICON_SIZE} />}
+            comingIn="a later phase"
+          />
+          <IconButton
+            label="Replay"
+            tooltip={replaying ? 'Exit bar replay' : 'Bar replay'}
+            text="Replay"
+            icon={<Rewind size={ICON_SIZE} />}
+            pressed={replaying}
+            onClick={() => {
+              if (replaying) useReplayStore.getState().exit();
+              else useReplayStore.getState().start(symbol);
+            }}
+          />
+          <span className={styles.separator} aria-hidden="true" />
+          <IconButton
+            label="Undo"
+            shortcut="Ctrl+Z"
+            icon={<Undo2 size={ICON_SIZE} />}
+            disabled={!canUndo}
+            onClick={undo}
+          />
+          <IconButton
+            label="Redo"
+            shortcut="Ctrl+Y"
+            icon={<Redo2 size={ICON_SIZE} />}
+            disabled={!canRedo}
+            onClick={redo}
+          />
+        </>
+      )}
       <span className={styles.spacer} />
-      <IconButton
-        label="Research"
-        tooltip={research ? 'Back to the chart' : 'Research: sectors'}
-        text="Research"
-        icon={<Microscope size={ICON_SIZE} />}
-        pressed={research}
-        onClick={() => {
-          useUiStore.getState().setView(research ? 'chart' : 'research');
-        }}
-      />
-      <IconButton
-        label="Planner"
-        tooltip={planner ? 'Back to the chart' : 'Planner: home vs market'}
-        text="Planner"
-        icon={<Scale size={ICON_SIZE} />}
-        pressed={planner}
-        onClick={() => {
-          useUiStore.getState().setView(planner ? 'chart' : 'planner');
-        }}
-      />
-      <LayoutMenu />
+      {chart && <LayoutMenu />}
       <IconButton
         label={isLightTheme(theme) ? 'Switch to dark theme' : 'Switch to light theme'}
         tooltipSide="bottom-end"
@@ -186,7 +175,7 @@ export function TopToolbar({ className }: TopToolbarProps) {
           ).catch(() => undefined);
         }}
       />
-      <SnapshotMenu />
+      {chart && <SnapshotMenu />}
     </header>
   );
 }

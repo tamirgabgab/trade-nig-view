@@ -105,7 +105,6 @@ export function ResearchArea({ onUse }: { onUse: UseIdea }) {
             <label className={f.field}>
               Ideas
               <select
-                className={f.select}
                 value={count}
                 onChange={(event) => {
                   setCount(Number(event.target.value));

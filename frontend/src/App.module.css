@@ -25,6 +25,23 @@
   grid-area: results;
 }
 
+/* A learn page open on a wide window: a column at the right edge, under the fixed drawer. */
+.withLearn {
+  grid-template-areas:
+    'top top top top'
+    'left chart right learn'
+    'left bottom bottom bottom';
+  grid-template-columns: var(--size-toolbar-left) minmax(0, 1fr) auto var(--learn-column);
+}
+
+.withLearn.withResults {
+  grid-template-areas:
+    'top top top top'
+    'left chart right learn'
+    'left results right learn'
+    'left bottom bottom bottom';
+}
+
 /* A wrapper that adds no box (its children stay grid items), only `inert`. */
 .contents {
   display: contents;

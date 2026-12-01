@@ -40,8 +40,8 @@
   color: var(--color-down-text);
 }
 
-/* Half a screen: the save state stays in the button's accessible name. */
-@media (max-width: 1100px) {
+/* Below 1280px: the save state stays in the button's accessible name. */
+@media (max-width: 1279px) {
   .status {
     display: none;
   }

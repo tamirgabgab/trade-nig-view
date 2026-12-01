@@ -48,3 +48,14 @@ export function formatChange(change: number, changePct: number, decimals: number
 export function plural(n: number, word: string): string {
   return `${String(n)} ${word}${n === 1 ? '' : 's'}`;
 }
+
+/** "1234567.5" -> "1,234,567.5": commas in the integer part only (G0). */
+export function groupThousands(text: string): string {
+  return text.replace(/^-?\d+/, (int) => int.replace(/\B(?=(\d{3})+(?!\d))/g, ','));
+}
+
+/** A label that ends in its unit ("Price ₪", "Risk %") -> its words and the unit. */
+export function splitUnit(label: string): [text: string, unit: string | undefined] {
+  const match = /^(.*\S)\s+(₪|%|\$)$/.exec(label);
+  return match ? [match[1] ?? label, match[2]] : [label, undefined];
+}

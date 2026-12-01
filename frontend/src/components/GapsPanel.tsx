@@ -34,7 +34,6 @@ export function GapsPanel() {
         <label className={styles.field}>
           Min size
           <select
-            className={styles.select}
             value={minPct}
             onChange={(event) => {
               setMinPct(Number(event.target.value));

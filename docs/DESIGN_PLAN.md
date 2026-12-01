@@ -1,8 +1,9 @@
 # Phase G — Look and feel (plan)
 
-- Status: **planned** (2026-12-01). Asked for by the user on 2026-12-01, after Review 3: a broad UX/UI review of the
-  whole app, to upgrade how it looks and to add interesting elements. The review is below; the user asked for the
-  rounds G0–G9 to be written down and for G0 and G1 to run first, in one session.
+- Status: **in progress.** G0 and G1 done (2026-12-01, one session, ADR 0073); G2 to G9 planned. Asked for by the
+  user on 2026-12-01, after Review 3: a broad UX/UI review of the whole app, to upgrade how it looks and to add
+  interesting elements. The review is below; the user asked for the rounds G0–G9 to be written down and for G0 and
+  G1 to run first, in one session.
 - Rounds: G0 to G9; sizes and models in the table under [Rounds](#rounds). One round per session unless the user
   decides otherwise. G0 comes first (the others build on it); G1 to G7 in any order after it; G5 after G4; G8 and G9
   stand alone.
@@ -89,6 +90,29 @@ The answers go in a table here, as in the other plans. Until answered, the recom
 | Q5 | Mock-ups to choose from before code, per round? | Screenshots of two options for each new element in the round's plan | each round |
 | Q6 | G0: a headline tier in the type scale (e.g. 16 and 20 px, weight 600) for panel titles and key numbers: a change to `.ux-profile.md` | Yes | G0 |
 
+### The user's answers (2026-12-01, before G0 and G1)
+
+| Question | Answer |
+|---|---|
+| Q1: the look | The chart stays as it is; the panels, Research and Planner are modernised |
+| Q2: the market overview | A fourth view, "Markets"; the opening screen stays the chart |
+| Q5: mock-ups | Yes: two options for each new element, before code |
+| Q6: a headline tier | 16 and 20 px, weight 600 (`.ux-profile.md` updated) |
+| The controls (mock-up 4) | A: filled, no border until hover or focus; with a unit, the number right-aligned and the unit after it |
+| The panel title (mock-up 3) | A: the panel's title 16 px / 600; the key number 20 px, the secondary ones 16 px |
+| The shell (mock-ups 1 and 2) | 1A + 2A: the mark with the name ChartLab and a segmented switch; the rail keeps its 46 px with a line between groups and the group's name in the tooltip |
+| Empty states and sectors (mock-ups 5 and 6) | 5A + 6A: a centred empty state with a skeleton of rows; a coloured dot beside a sector's name |
+| Number fields with separators | In both shared components (`NumberField` and the planner's fields) |
+| Keyboard shortcuts for the views | None of their own: commands in the `Ctrl+K` palette ("Go to research", "Go to planner") |
+| The learn drawer below 1100 px | It stays over the chart, as before |
+| The sector palette | Only where a sector is already drawn (Research's returns and rotation); G4 extends it |
+| Markets in the switch before G5 | Shown, disabled ("coming in G5") |
+| Alerts and Calendar in the rail | Their own last group |
+| The top bar off the chart | Every chart control leaves it (recommended) |
+
+One deviation from the plan, from measurement: the switch's words fold below 1440 px, not 1280 (the full chart bar
+needs 1606 px; ADR 0073 lists every step).
+
 ## Rounds
 
 | Round | What | Size | Needs | Recommended model (effort) | Economical model (effort) | What the economical one risks |
@@ -106,7 +130,7 @@ The answers go in a table here, as in the other plans. Until answered, the recom
 
 G0 and G1 in one session (the user's request, 2026-12-01): Opus 5.5 at high effort.
 
-### G0 — Foundations
+### G0 — Foundations (done 2026-12-01, ADR 0073)
 
 - A headline tier in `tokens.css` (after Q6) and its use for panel titles and key numbers; `.ux-profile.md` updated.
 - The native `<select>`, number and date inputs styled from tokens in one place (`global.css` or a shared CSS module),
@@ -118,7 +142,7 @@ G0 and G1 in one session (the user's request, 2026-12-01): Opus 5.5 at high effo
   `.ux-profile.md` (none under 100 ms; `[data-late]` exists from V6-9).
 - Out of scope: new views, the panels' content (G2), the shell (G1).
 
-### G1 — The shell
+### G1 — The shell (done 2026-12-01, ADR 0073)
 
 - A small ChartLab wordmark and icon (original, Lucide-style; no TradingView look) and a favicon.
 - A view switch (Chart, Research, Planner; room for Markets in G5) at the start of the top bar, as a segmented control

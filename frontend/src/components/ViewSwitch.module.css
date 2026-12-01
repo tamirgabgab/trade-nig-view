@@ -1,0 +1,34 @@
+.switch {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+}
+
+.switch .item {
+  height: 28px;
+  padding: 0 var(--space-2);
+}
+
+.item[aria-current='page'] {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-text);
+}
+
+.word {
+  font-size: var(--font-size-md);
+}
+
+/* Below 1440px the views are square 28px icons; the tooltip names them. */
+@media (max-width: 1439px) {
+  .switch .item {
+    min-width: 28px;
+    padding: 0;
+  }
+
+  .word {
+    display: none;
+  }
+}

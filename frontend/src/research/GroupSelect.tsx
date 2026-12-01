@@ -22,7 +22,6 @@ export function GroupSelect({
     <label className={styles.field}>
       {label}
       <select
-        className={styles.select}
         value={value}
         onChange={(event) => {
           onChange(event.target.value);

@@ -242,7 +242,10 @@ test('U3: compare two symbols, the forecast tooltip and click, Go to date, palet
   const box = await page.getByTestId('chart-canvas').boundingBox();
   if (box === null) throw new Error('no chart');
   const tooltip = page.getByRole('tooltip').filter({ hasText: 'Forecast +' });
-  // Sweep right of the last bar until a forecast candle is under the pointer.
+  // Sweep right of the last bar until a forecast candle is under the pointer (from off the chart:
+  // the menu item just clicked may lie over the fan).
+  await page.mouse.move(0, 0);
+  await expect(tooltip).toBeHidden();
   let column = 0;
   for (let x = 0.7; x < 0.98 && !(await tooltip.isVisible()); x += 0.01) {
     column = box.x + box.width * x;

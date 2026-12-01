@@ -1,0 +1,51 @@
+.box {
+  position: relative;
+  display: inline-grid;
+}
+
+/* While the grouped layer shows, the input's own text is not drawn (it would show through). */
+.box input[data-grouped] {
+  color: transparent;
+}
+
+.grouped,
+.unit {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.grouped {
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The layer and the unit are drawn over the input: they dim with it. */
+.box:has(input:disabled) :is(.grouped, .unit) {
+  opacity: 0.5;
+}
+
+.unit {
+  right: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+/* With a unit: the number is right-aligned against it, and the spin buttons (which would cover it)
+   are hidden; the arrow keys still step the value. */
+.box[data-unit] input {
+  padding-right: 22px;
+  text-align: right;
+  appearance: textfield;
+}
+
+.box[data-unit] input::-webkit-inner-spin-button,
+.box[data-unit] input::-webkit-outer-spin-button {
+  margin: 0;
+  appearance: none;
+}

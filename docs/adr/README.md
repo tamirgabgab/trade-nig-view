@@ -77,3 +77,4 @@ earlier one is listed in the earlier one's status ("amended by"); none has been 
 | [0069](0069-backtests-by-sector.md) | Backtests by sector: one run split by sector, a sector's own portfolio, the leaderboard read on a sector (E4) | Accepted |
 | [0071](0071-realized-volatility.md) | Realized volatility from the 5m bars and a HAR-RV forecast, a choice in each tool; 0070 is reserved for E5 (E6) | Accepted |
 | [0072](0072-order-flow.md) | Order flow: each trade a buy or a sell against the quote, per bar, for the symbols marked (E10) | Accepted |
+| [0073](0073-look-and-feel-foundations-and-shell.md) | Look and feel I: a headline tier, the native controls styled once, number fields with separators and units, a sector palette; ChartLab's mark, a view switch, the rail in groups, a learn page beside the chart; 0072 is reserved for E10 (G0, G1) | Accepted |
