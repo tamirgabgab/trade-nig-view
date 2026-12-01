@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -24,10 +25,11 @@ SPECS = sorted(CATALOG.values(), key=lambda s: s.id)
 
 
 def clean_frame(n: int = 600) -> BarFrame:
-    """Hourly-like bars, 7 per session (so session-anchored indicators have values)."""
+    """Hourly-like bars, 7 per session (so session-anchored indicators have values), each with
+    its order flow (buy, sell and unclassified volume: the order-flow indicator has values)."""
     rng = np.random.default_rng(3)
     close = 100 + np.cumsum(rng.normal(0, 1, n))
-    return BarFrame.from_columns(
+    frame = BarFrame.from_columns(
         time=np.arange(n) * 3_600,
         open=close + 0.1,
         high=close + 1.0,
@@ -35,6 +37,7 @@ def clean_frame(n: int = 600) -> BarFrame:
         close=close,
         volume=np.full(n, 1000.0),
     ).with_session(np.arange(n, dtype=np.int64) // 7)
+    return replace(frame, flow=rng.integers(1, 400, (n, 3)).astype(np.float64))
 
 
 #: Outputs that are all ``NaN`` while their switch is off (the defaults): RSI smoothing and bands.

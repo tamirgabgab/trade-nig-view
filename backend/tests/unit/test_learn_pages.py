@@ -38,6 +38,7 @@ V2_PAGES: set[str] = {
     "moving-average",
     "obv",
     "opening-range",
+    "order-flow",
     "pivots",
     "previous-hlc",
     "rsi",
