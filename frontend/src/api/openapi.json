@@ -3862,6 +3862,174 @@
         }
       }
     },
+    "/api/sectors/returns": {
+      "get": {
+        "tags": [
+          "sectors"
+        ],
+        "summary": "Get Returns",
+        "description": "Returns by sector and period (1W to 3Y, by calendar date from each symbol's last bar),\ntotal (dividends reinvested) or price; each sector's members against its ETF, each ETF\nagainst the market.",
+        "operationId": "get_returns_api_sectors_returns_get",
+        "parameters": [
+          {
+            "name": "basis",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "total",
+                "price"
+              ],
+              "type": "string",
+              "default": "total",
+              "title": "Basis"
+            }
+          },
+          {
+            "name": "window",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 252,
+              "minimum": 5,
+              "default": 63,
+              "title": "Window"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SectorReturns"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sectors/strength": {
+      "get": {
+        "tags": [
+          "sectors"
+        ],
+        "summary": "Get Strength",
+        "description": "The relative strength of ``symbol`` against ``benchmark`` (its sector's ETF or the market\nby default) on the days both have, and its trend. Two currencies are both taken to dollars.",
+        "operationId": "get_strength_api_sectors_strength_get",
+        "parameters": [
+          {
+            "name": "symbol",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 20,
+              "title": "Symbol"
+            }
+          },
+          {
+            "name": "benchmark",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 20
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Benchmark"
+            }
+          },
+          {
+            "name": "basis",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "total",
+                "price"
+              ],
+              "type": "string",
+              "default": "total",
+              "title": "Basis"
+            }
+          },
+          {
+            "name": "window",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 252,
+              "minimum": 5,
+              "default": 63,
+              "title": "Window"
+            }
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Rebase to 100 at the first day from it",
+              "title": "Since"
+            },
+            "description": "Rebase to 100 at the first day from it"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StrengthResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/ideas/propose": {
       "post": {
         "tags": [
@@ -15194,6 +15362,132 @@
         ],
         "title": "ResponseRequest"
       },
+      "ReturnRow": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "display": {
+            "type": "string",
+            "title": "Display"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "last": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last",
+            "description": "Its last daily bar: the returns are as of it"
+          },
+          "returns": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "propertyNames": {
+              "enum": [
+                "1W",
+                "1M",
+                "3M",
+                "YTD",
+                "1Y",
+                "3Y"
+              ]
+            },
+            "type": "object",
+            "title": "Returns",
+            "description": "As a fraction; null where its history does not reach the period's start"
+          },
+          "relative": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "propertyNames": {
+                  "enum": [
+                    "1W",
+                    "1M",
+                    "3M",
+                    "YTD",
+                    "1Y",
+                    "3Y"
+                  ]
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relative",
+            "description": "Its return less its reference's over the same period; null without one"
+          },
+          "trend": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trend",
+            "description": "The fitted change of its relative strength against its reference over the window, as a fraction"
+          },
+          "direction": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "up",
+                  "down",
+                  "flat"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Direction"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "display",
+          "name",
+          "last",
+          "returns",
+          "relative",
+          "trend",
+          "direction"
+        ],
+        "title": "ReturnRow"
+      },
       "ReturnsIn": {
         "properties": {
           "mode": {
@@ -16668,6 +16962,113 @@
           "symbol"
         ],
         "title": "ScreenRow"
+      },
+      "SectorGroup": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "benchmark": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReturnRow"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The sector's ETF (against the market), or the group's index"
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/ReturnRow"
+            },
+            "type": "array",
+            "title": "Members",
+            "description": "Its stocks, each against the benchmark"
+          },
+          "price_only": {
+            "type": "boolean",
+            "title": "Price Only",
+            "description": "The benchmark is an index without dividends: members are set against it by price return on both sides, whatever the basis asked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "benchmark",
+          "members",
+          "price_only"
+        ],
+        "title": "SectorGroup"
+      },
+      "SectorReturns": {
+        "properties": {
+          "basis": {
+            "type": "string",
+            "enum": [
+              "total",
+              "price"
+            ],
+            "title": "Basis"
+          },
+          "periods": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "1W",
+                "1M",
+                "3M",
+                "YTD",
+                "1Y",
+                "3Y"
+              ]
+            },
+            "type": "array",
+            "title": "Periods"
+          },
+          "window": {
+            "type": "integer",
+            "title": "Window",
+            "description": "Bars of the relative strength's trend"
+          },
+          "market": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReturnRow"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/SectorGroup"
+            },
+            "type": "array",
+            "title": "Groups"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing",
+            "description": "Symbols with no daily bars cached yet (they are downloading)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "basis",
+          "periods",
+          "window",
+          "market",
+          "groups",
+          "missing"
+        ],
+        "title": "SectorReturns"
       },
       "SequenceOut": {
         "properties": {
@@ -18300,6 +18701,104 @@
           "strategy"
         ],
         "title": "StrategyUpdate"
+      },
+      "StrengthResponse": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "benchmark": {
+            "type": "string",
+            "title": "Benchmark"
+          },
+          "basis": {
+            "type": "string",
+            "enum": [
+              "total",
+              "price"
+            ],
+            "title": "Basis",
+            "description": "'price' whatever was asked when either is an index"
+          },
+          "window": {
+            "type": "integer",
+            "title": "Window"
+          },
+          "in_dollars": {
+            "type": "boolean",
+            "title": "In Dollars",
+            "description": "The two trade in different currencies: both were converted to US dollars, so the result carries the exchange rate's move"
+          },
+          "time": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Time",
+            "description": "The days both have, 'YYYY-MM-DD'"
+          },
+          "rs": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Rs",
+            "description": "100 at the first day"
+          },
+          "trend": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Trend",
+            "description": "Null during the window's warm-up"
+          },
+          "direction": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "up",
+                  "down",
+                  "flat"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Direction",
+            "description": "Of the last bar's trend"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "benchmark",
+          "basis",
+          "window",
+          "in_dollars",
+          "time",
+          "rs",
+          "trend",
+          "direction"
+        ],
+        "title": "StrengthResponse"
       },
       "StressOut": {
         "properties": {

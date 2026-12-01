@@ -1,0 +1,273 @@
+"""``/api/sectors`` (E2, ADR 0067) on the e2e universe: two sectors (XLK over AAPL, NVDA and
+MSFT; XLF over JPM), the Tel Aviv group (TA35 and TEVA.TA, on Tel Aviv's days, in shekels), SPY
+as the market and the dollar in shekels. The numbers are checked against the CSV files."""
+
+from __future__ import annotations
+
+import csv
+from datetime import date, timedelta
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+
+from tests.api.conftest import E2E_DATA
+from tests.api.test_backfill import online, wait_for
+
+__all__ = ["online"]  # the fixture: the app with a working queue, on fake providers
+
+Row = dict[str, Any]
+
+
+def closes(stem: str, column: str = "close") -> dict[date, float]:
+    with (E2E_DATA / "daily" / f"{stem}.csv").open(newline="", encoding="utf-8") as handle:
+        return {date.fromisoformat(r["date"]): float(r[column]) for r in csv.DictReader(handle)}
+
+
+def back(prices: dict[date, float], anchor: date) -> float:
+    """The last close at or before ``anchor``."""
+    return prices[max(d for d in prices if d <= anchor)]
+
+
+LAST = date(2026, 11, 20)  # every e2e series ends on this Friday
+
+
+def group(body: Row, name: str) -> Row:
+    return next(g for g in body["groups"] if g["name"] == name)
+
+
+def member(body: Row, name: str, symbol: str) -> Row:
+    return next(m for m in group(body, name)["members"] if m["symbol"] == symbol)
+
+
+# ---------------------------------------------------------------- the groups
+
+
+def test_the_groups_come_from_the_universe(e2e_client: TestClient) -> None:
+    body = e2e_client.get("/api/sectors/returns").json()
+    assert [g["name"] for g in body["groups"]] == [
+        "Information Technology",
+        "Financials",
+        "Tel Aviv 35",
+    ]
+    tech = group(body, "Information Technology")
+    assert tech["benchmark"]["symbol"] == "XLK"
+    assert [m["symbol"] for m in tech["members"]] == ["AAPL", "NVDA", "MSFT"]
+    assert not tech["price_only"]
+    # A Tel Aviv share has a GICS sector too, and still belongs with the Tel Aviv index.
+    tel_aviv = group(body, "Tel Aviv 35")
+    assert tel_aviv["benchmark"]["symbol"] == "TA35.TA"
+    assert [m["symbol"] for m in tel_aviv["members"]] == ["TEVA.TA"]
+    assert tel_aviv["price_only"]  # an index pays no dividends
+    assert body["market"]["symbol"] == "SPY"
+    assert body["periods"] == ["1W", "1M", "3M", "YTD", "1Y", "3Y"]
+    assert (body["basis"], body["window"], body["missing"]) == ("total", 63, [])
+
+
+# ---------------------------------------------------------------- returns
+
+
+def test_returns_are_from_the_last_close_at_or_before_each_anchor(e2e_client: TestClient) -> None:
+    body = e2e_client.get("/api/sectors/returns", params={"basis": "price"}).json()
+    xlk = group(body, "Information Technology")["benchmark"]
+    prices = closes("XLK")
+    assert xlk["last"] == LAST.isoformat()
+    want = {
+        "1W": date(2026, 11, 13),
+        "1M": date(2026, 10, 20),
+        "3M": date(2026, 8, 20),
+        "YTD": date(2025, 12, 31),
+        "1Y": date(2025, 11, 20),
+        "3Y": date(2023, 11, 20),
+    }
+    for period, anchor in want.items():
+        expected = prices[LAST] / back(prices, anchor) - 1
+        assert xlk["returns"][period] == pytest.approx(expected, rel=1e-12), period
+
+
+def test_the_total_return_holds_the_dividend_and_the_price_return_does_not(
+    e2e_client: TestClient,
+) -> None:
+    total = e2e_client.get("/api/sectors/returns").json()
+    price = e2e_client.get("/api/sectors/returns", params={"basis": "price"}).json()
+    name = "Information Technology"
+    # XLK went ex-dividend on 2026-09-21: inside the last three months, not the last week.
+    assert total["basis"] == "total"
+    t, p = group(total, name)["benchmark"]["returns"], group(price, name)["benchmark"]["returns"]
+    assert t["1W"] == pytest.approx(p["1W"], rel=1e-12)
+    assert t["3M"] > p["3M"]
+    adjusted = closes("XLK", "adj_close")
+    assert t["3M"] == pytest.approx(adjusted[LAST] / back(adjusted, date(2026, 8, 20)) - 1)
+
+
+def test_a_period_longer_than_the_history_is_null(e2e_client: TestClient) -> None:
+    body = e2e_client.get("/api/sectors/returns").json()
+    # TEVA.TA's 1,200 sessions start in April 2022: three years are there...
+    teva = member(body, "Tel Aviv 35", "TEVA.TA")
+    assert teva["returns"]["3Y"] is not None
+    assert min(closes("TEVA.TA")) > date(2022, 1, 1)
+    # ...and a symbol's row never invents one (every e2e series is long enough: none is null).
+    assert all(v is not None for v in teva["returns"].values())
+
+
+def test_a_member_is_set_against_its_etf_and_an_etf_against_the_market(
+    e2e_client: TestClient,
+) -> None:
+    body = e2e_client.get("/api/sectors/returns").json()
+    tech = group(body, "Information Technology")
+    aapl = member(body, "Information Technology", "AAPL")
+    for period in body["periods"]:
+        assert aapl["relative"][period] == pytest.approx(
+            aapl["returns"][period] - tech["benchmark"]["returns"][period], abs=1e-12
+        )
+        assert tech["benchmark"]["relative"][period] == pytest.approx(
+            tech["benchmark"]["returns"][period] - body["market"]["returns"][period], abs=1e-12
+        )
+    assert body["market"]["relative"] is None  # the market has no reference
+    assert body["market"]["trend"] is None
+    assert aapl["trend"] is not None
+    assert aapl["direction"] in ("up", "down", "flat")
+
+
+def test_against_the_tel_aviv_index_both_sides_are_price_returns(e2e_client: TestClient) -> None:
+    body = e2e_client.get("/api/sectors/returns").json()  # total returns asked
+    teva = member(body, "Tel Aviv 35", "TEVA.TA")
+    share, index = closes("TEVA.TA"), closes("TA35.TA")
+    adjusted = closes("TEVA.TA", "adj_close")
+    anchor = date(2025, 11, 20)  # TEVA.TA went ex-dividend on 2026-06-02, inside the last year
+    assert teva["returns"]["1Y"] == pytest.approx(adjusted[LAST] / back(adjusted, anchor) - 1)
+    price_return = share[LAST] / back(share, anchor) - 1
+    assert teva["returns"]["1Y"] > price_return
+    assert teva["relative"]["1Y"] == pytest.approx(
+        price_return - (index[LAST] / back(index, anchor) - 1), abs=1e-12
+    )
+    # The index is in shekels: it is not set against SPY.
+    assert group(body, "Tel Aviv 35")["benchmark"]["relative"] is None
+
+
+def test_the_window_of_the_trend_is_a_parameter(e2e_client: TestClient) -> None:
+    short = e2e_client.get("/api/sectors/returns", params={"window": 21}).json()
+    long = e2e_client.get("/api/sectors/returns", params={"window": 126}).json()
+    assert (short["window"], long["window"]) == (21, 126)
+    name = "Information Technology"
+    assert member(short, name, "AAPL")["trend"] != member(long, name, "AAPL")["trend"]
+    assert e2e_client.get("/api/sectors/returns", params={"window": 4}).status_code == 422
+    assert e2e_client.get("/api/sectors/returns", params={"basis": "net"}).status_code == 422
+
+
+# ---------------------------------------------------------------- relative strength
+
+
+def test_relative_strength_is_the_rebased_ratio_on_the_days_both_have(
+    e2e_client: TestClient,
+) -> None:
+    body = e2e_client.get("/api/sectors/strength", params={"symbol": "XLK"}).json()
+    assert (body["symbol"], body["benchmark"], body["basis"]) == ("XLK", "SPY", "total")
+    assert (body["in_dollars"], body["window"]) == (False, 63)
+    xlk, spy = closes("XLK", "adj_close"), closes("SPY", "adj_close")
+    days = sorted(set(xlk) & set(spy))
+    assert body["time"] == [d.isoformat() for d in days]
+    base = xlk[days[0]] / spy[days[0]]
+    assert body["rs"][0] == 100.0
+    for i in (1, 250, len(days) - 1):
+        want = 100 * (xlk[days[i]] / spy[days[i]]) / base
+        assert body["rs"][i] == pytest.approx(want, rel=1e-12)
+    assert body["trend"][:62] == [None] * 62
+    assert body["trend"][62] is not None
+    assert body["direction"] in ("up", "down", "flat")
+
+
+def test_a_member_is_set_against_its_sectors_etf_by_default(e2e_client: TestClient) -> None:
+    assert e2e_client.get("/api/sectors/strength?symbol=AAPL").json()["benchmark"] == "XLK"
+    assert e2e_client.get("/api/sectors/strength?symbol=jpm").json()["benchmark"] == "XLF"
+    assert e2e_client.get("/api/sectors/strength?symbol=XLF").json()["benchmark"] == "SPY"
+    chosen = e2e_client.get("/api/sectors/strength?symbol=AAPL&benchmark=SPY").json()
+    assert chosen["benchmark"] == "SPY"
+
+
+def test_since_rebases_at_the_first_day_from_it_and_keeps_the_trend(
+    e2e_client: TestClient,
+) -> None:
+    whole = e2e_client.get("/api/sectors/strength?symbol=XLK").json()
+    cut = e2e_client.get("/api/sectors/strength?symbol=XLK&since=2026-01-01").json()
+    assert cut["time"][0] == "2026-01-01"  # the synthetic calendar has no holidays
+    assert cut["rs"][0] == 100.0
+    at = whole["time"].index("2026-01-01")
+    assert cut["rs"][-1] == pytest.approx(100 * whole["rs"][-1] / whole["rs"][at], rel=1e-12)
+    # The trend is of the whole history: no warm-up at the first day shown, the same values.
+    assert cut["trend"] == pytest.approx(whole["trend"][at:], rel=1e-9)
+
+
+def test_a_tel_aviv_share_against_its_index_is_in_shekels_by_price(
+    e2e_client: TestClient,
+) -> None:
+    body = e2e_client.get("/api/sectors/strength?symbol=TEVA.TA").json()
+    assert (body["benchmark"], body["basis"], body["in_dollars"]) == ("TA35.TA", "price", False)
+    share, index = closes("TEVA.TA"), closes("TA35.TA")
+    days = sorted(set(share) & set(index))
+    assert len(body["time"]) == len(days) == 1200  # the same calendar: Sundays included
+    assert date.fromisoformat(body["time"][0]).weekday() in (6, 0, 1, 2, 3)
+    want = 100 * (share[LAST] / index[LAST]) / (share[days[0]] / index[days[0]])
+    assert body["rs"][-1] == pytest.approx(want, rel=1e-12)
+
+
+def test_a_tel_aviv_share_against_spy_is_taken_to_dollars(e2e_client: TestClient) -> None:
+    body = e2e_client.get("/api/sectors/strength?symbol=TEVA.TA&benchmark=SPY").json()
+    assert (body["basis"], body["in_dollars"]) == ("total", True)
+    share, rate, spy = closes("TEVA.TA", "adj_close"), closes("ILS_X"), closes("SPY", "adj_close")
+    days = sorted(set(share) & set(rate) & set(spy))
+    assert body["time"] == [d.isoformat() for d in days]
+    # No Sunday (New York is closed) and, until 2026, no Friday (Tel Aviv was).
+    early = [d for d in days if d < date(2026, 1, 5)]
+    assert {d.weekday() for d in early} == {0, 1, 2, 3}
+    assert {d.weekday() for d in days if d >= date(2026, 1, 5)} == {0, 1, 2, 3, 4}
+
+    def dollars(d: date) -> float:
+        return share[d] / rate[d]
+
+    want = 100 * (dollars(LAST) / spy[LAST]) / (dollars(days[0]) / spy[days[0]])
+    assert body["rs"][-1] == pytest.approx(want, rel=1e-12)
+    # The shekel's own move is in it: against the share in shekels the number differs.
+    shekels = 100 * (share[LAST] / spy[LAST]) / (share[days[0]] / spy[days[0]])
+    assert body["rs"][-1] != pytest.approx(shekels, rel=1e-6)
+
+
+def test_pairs_that_cannot_be_compared_are_refused(e2e_client: TestClient) -> None:
+    same = e2e_client.get("/api/sectors/strength?symbol=SPY&benchmark=spy")
+    assert same.status_code == 422
+    assert same.json()["code"] == "invalid_pair"
+    assert e2e_client.get("/api/sectors/strength?symbol=NOPE").status_code == 404
+    assert e2e_client.get("/api/sectors/strength?symbol=XLK&benchmark=NOPE").status_code == 404
+    assert e2e_client.get("/api/sectors/strength?symbol=XLK&window=4").status_code == 422
+    # An index against anything is a price comparison.
+    index = e2e_client.get("/api/sectors/strength?symbol=XLK&benchmark=^GSPC").json()
+    assert index["basis"] == "price"
+    late = e2e_client.get("/api/sectors/strength?symbol=XLK&since=2030-01-01").json()
+    assert (late["time"], late["rs"], late["direction"]) == ([], [], None)
+
+
+# ---------------------------------------------------------------- with the queue
+
+
+def test_with_the_queue_nothing_downloads_here_and_missing_symbols_are_named(
+    online: TestClient,
+) -> None:
+    """The app with providers (E1): the views read the cache; a symbol the queue has not
+    downloaded yet is listed, and a strength of it says to try again."""
+
+    def all_daily(body: Row) -> bool:
+        return all(r["daily"] is not None for r in body["rows"])
+
+    first = online.get("/api/sectors/returns").json()
+    assert set(first["missing"]) <= {
+        r["symbol"] for r in online.get("/api/backfill").json()["rows"]
+    }
+    wait_for(all_daily, online, "/api/backfill")
+    body = online.get("/api/sectors/returns").json()
+    assert body["missing"] == []
+    # The fake provider serves two daily bars: a week back there is none, so no return.
+    assert group(body, "Financials")["benchmark"]["returns"]["1W"] is None
+    assert (
+        group(body, "Financials")["benchmark"]["last"]
+        == (date.today() - timedelta(days=1)).isoformat()
+    )

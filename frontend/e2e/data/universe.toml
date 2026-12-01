@@ -21,6 +21,7 @@ exchange = "NYSEARCA"
 symbol = "AAPL"
 display = "AAPL"
 name = "Apple Inc."
+sector = "Information Technology"
 type = "stock"
 group = "Stocks"
 exchange = "NASDAQ"
@@ -29,6 +30,7 @@ exchange = "NASDAQ"
 symbol = "NVDA"
 display = "NVDA"
 name = "NVIDIA Corporation"
+sector = "Information Technology"
 type = "stock"
 group = "Stocks"
 exchange = "NASDAQ"
@@ -37,6 +39,70 @@ exchange = "NASDAQ"
 symbol = "MSFT"
 display = "MSFT"
 name = "Microsoft Corporation"
+sector = "Information Technology"
 type = "stock"
 group = "Stocks"
 exchange = "NASDAQ"
+
+# Phase E (sector research, E2 and E3): a sector ETF over the three stocks above, a second sector
+# with one member, a Tel Aviv index and share in shekels, and the dollar in shekels.
+[[symbols]]
+symbol = "XLK"
+display = "XLK"
+name = "Technology Select Sector SPDR Fund"
+sector = "Information Technology"
+type = "etf"
+group = "Information Technology"
+exchange = "NYSE Arca"
+
+[[symbols]]
+symbol = "XLF"
+display = "XLF"
+name = "Financial Select Sector SPDR Fund"
+sector = "Financials"
+type = "etf"
+group = "Financials"
+exchange = "NYSE Arca"
+
+[[symbols]]
+symbol = "JPM"
+display = "JPM"
+name = "JPMorgan Chase & Co."
+sector = "Financials"
+type = "stock"
+group = "Financials"
+exchange = "NYSE"
+
+[[symbols]]
+symbol = "TA35.TA"
+display = "TA35"
+name = "Tel Aviv 35"
+type = "index"
+group = "Tel Aviv 35"
+exchange = "TASE"
+currency = "ILS"
+timezone = "Asia/Jerusalem"
+has_volume = false
+
+[[symbols]]
+symbol = "TEVA.TA"
+display = "TEVA.TA"
+name = "Teva Pharmaceutical"
+sector = "Health Care"
+type = "stock"
+group = "Tel Aviv 35"
+exchange = "TASE"
+currency = "ILS"
+timezone = "Asia/Jerusalem"
+
+[[symbols]]
+symbol = "ILS=X"
+display = "USDILS"
+name = "US Dollar / Israeli Shekel"
+type = "forex"
+group = "Forex"
+exchange = "FX"
+currency = "ILS"
+session_start = "17:00"
+has_volume = false
+decimals = 4

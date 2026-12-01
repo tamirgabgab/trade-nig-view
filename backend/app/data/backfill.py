@@ -236,12 +236,13 @@ class BackfillQueue:
         """The worker thread runs (not with OFFLINE=1): readers leave the downloading to it."""
         return self._thread is not None and self._thread.is_alive()
 
-    def daily(self, info: SymbolInfo) -> CachedBars | None:
-        """The cached daily bars of ``info`` with no download: None while there are none. Missing
+    def daily(self, info: SymbolInfo, since: date | None = None) -> CachedBars | None:
+        """The cached daily bars of ``info`` (from ``since`` on, when given) with no download:
+        None while there are none. Missing
         or past their refresh interval, they are asked of the queue; ``stale`` only once that
         refresh failed. Raises DataUnavailableError when there are none and the download failed
         (the queue keeps trying)."""
-        cached = self._service.cached(info, Interval.D1)
+        cached = self._service.cached(info, Interval.D1, since)
         if cached is None or cached.stale:
             self.request(info.symbol)
         failed = self._daily_failed.get(info.symbol)

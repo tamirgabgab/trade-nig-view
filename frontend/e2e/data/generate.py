@@ -30,6 +30,18 @@ SPECS = [
     ("^GSPC", "_GSPC", 3_000, 1_400.0, 0.08, 0.17, None),
     ("SPY", "SPY", 1_500, 200.0, 0.08, 0.17, date(2026, 9, 19)),
 ]
+# Phase E (sector research): a second technology symbol's ETF, a second sector with one member,
+# a Tel Aviv index and share (on Tel Aviv's days: Sunday to Thursday until 2026-01-04) and the
+# dollar in shekels. Their own generator, after everything else: the files above stay as they are.
+SECTOR_SPECS = [
+    ("XLK", "XLK", 1_500, 60.0, 0.14, 0.22, date(2026, 9, 21), "nyse"),
+    ("XLF", "XLF", 1_500, 25.0, 0.09, 0.20, date(2026, 9, 21), "nyse"),
+    ("JPM", "JPM", 1_500, 90.0, 0.12, 0.26, date(2026, 10, 5), "nyse"),
+    ("TA35.TA", "TA35.TA", 1_200, 1_500.0, 0.07, 0.16, None, "tase"),
+    ("TEVA.TA", "TEVA.TA", 1_200, 30.0, 0.10, 0.34, date(2026, 6, 2), "tase"),
+    ("ILS=X", "ILS_X", 1_500, 3.4, 0.01, 0.07, None, "nyse"),
+]
+TASE_MONDAY_TO_FRIDAY = date(2026, 1, 5)
 HOURLY_SESSIONS = 40
 HOURLY_STARTS = [time(9, 30), *(time(h, 30) for h in range(10, 16))]  # 7 bars a session
 # AAPL's minute bases (2m and 10m ... 90m are resampled from them): sessions and bar minutes.
@@ -41,6 +53,18 @@ def business_days(count: int) -> list[date]:
     day = LAST_DAY
     while len(days) < count:
         if day.weekday() < 5:
+            days.append(day)
+        day -= timedelta(days=1)
+    return days[::-1]
+
+
+def tase_days(count: int) -> list[date]:
+    """Tel Aviv's sessions: Sunday to Thursday, Monday to Friday from 2026-01-05."""
+    days: list[date] = []
+    day = LAST_DAY
+    while len(days) < count:
+        open_days = (0, 1, 2, 3, 4) if day >= TASE_MONDAY_TO_FRIDAY else (6, 0, 1, 2, 3)
+        if day.weekday() in open_days:
             days.append(day)
         day -= timedelta(days=1)
     return days[::-1]
@@ -152,6 +176,13 @@ def main() -> None:
         if symbol == "AAPL":
             write_hourly(stem, days, rng, float(close[-1]))
             write_minutes(stem, days, float(close[-1]))
+    rng = np.random.default_rng(20261201)
+    for symbol, stem, count, start, drift, vol, dividend, calendar in SECTOR_SPECS:
+        days = tase_days(count) if calendar == "tase" else business_days(count)
+        close = walk(rng, count, start, drift, vol)
+        traded = symbol not in ("TA35.TA", "ILS=X")
+        volume = rng.integers(1_000_000, 90_000_000, count).astype(float) * traded
+        write_daily(stem, days, ohlc(rng, close, vol), volume, dividend)
 
 
 if __name__ == "__main__":

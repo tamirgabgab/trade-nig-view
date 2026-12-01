@@ -1340,6 +1340,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sectors/returns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Returns
+         * @description Returns by sector and period (1W to 3Y, by calendar date from each symbol's last bar),
+         *     total (dividends reinvested) or price; each sector's members against its ETF, each ETF
+         *     against the market.
+         */
+        get: operations["get_returns_api_sectors_returns_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sectors/strength": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Strength
+         * @description The relative strength of ``symbol`` against ``benchmark`` (its sector's ETF or the market
+         *     by default) on the days both have, and its trend. Two currencies are both taken to dollars.
+         */
+        get: operations["get_strength_api_sectors_strength_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ideas/propose": {
         parameters: {
             query?: never;
@@ -6359,6 +6402,41 @@ export interface components {
                 [key: string]: boolean | number | string;
             };
         };
+        /** ReturnRow */
+        ReturnRow: {
+            /** Symbol */
+            symbol: string;
+            /** Display */
+            display: string;
+            /** Name */
+            name: string;
+            /**
+             * Last
+             * @description Its last daily bar: the returns are as of it
+             */
+            last: string | null;
+            /**
+             * Returns
+             * @description As a fraction; null where its history does not reach the period's start
+             */
+            returns: {
+                [key: string]: number | null;
+            };
+            /**
+             * Relative
+             * @description Its return less its reference's over the same period; null without one
+             */
+            relative: {
+                [key: string]: number | null;
+            } | null;
+            /**
+             * Trend
+             * @description The fitted change of its relative strength against its reference over the window, as a fraction
+             */
+            trend: number | null;
+            /** Direction */
+            direction: ("up" | "down" | "flat") | null;
+        };
         /** ReturnsIn */
         ReturnsIn: {
             /**
@@ -7016,6 +7094,46 @@ export interface components {
             p_up?: number | null;
             /** Note */
             note?: string | null;
+        };
+        /** SectorGroup */
+        SectorGroup: {
+            /** Name */
+            name: string;
+            /** @description The sector's ETF (against the market), or the group's index */
+            benchmark: components["schemas"]["ReturnRow"] | null;
+            /**
+             * Members
+             * @description Its stocks, each against the benchmark
+             */
+            members: components["schemas"]["ReturnRow"][];
+            /**
+             * Price Only
+             * @description The benchmark is an index without dividends: members are set against it by price return on both sides, whatever the basis asked
+             */
+            price_only: boolean;
+        };
+        /** SectorReturns */
+        SectorReturns: {
+            /**
+             * Basis
+             * @enum {string}
+             */
+            basis: "total" | "price";
+            /** Periods */
+            periods: ("1W" | "1M" | "3M" | "YTD" | "1Y" | "3Y")[];
+            /**
+             * Window
+             * @description Bars of the relative strength's trend
+             */
+            window: number;
+            market: components["schemas"]["ReturnRow"] | null;
+            /** Groups */
+            groups: components["schemas"]["SectorGroup"][];
+            /**
+             * Missing
+             * @description Symbols with no daily bars cached yet (they are downloading)
+             */
+            missing: string[];
         };
         /**
          * SequenceOut
@@ -7750,6 +7868,46 @@ export interface components {
             revision: number;
             /** Strategy */
             strategy: components["schemas"]["RulesStrategy"] | components["schemas"]["PythonStrategy"];
+        };
+        /** StrengthResponse */
+        StrengthResponse: {
+            /** Symbol */
+            symbol: string;
+            /** Benchmark */
+            benchmark: string;
+            /**
+             * Basis
+             * @description 'price' whatever was asked when either is an index
+             * @enum {string}
+             */
+            basis: "total" | "price";
+            /** Window */
+            window: number;
+            /**
+             * In Dollars
+             * @description The two trade in different currencies: both were converted to US dollars, so the result carries the exchange rate's move
+             */
+            in_dollars: boolean;
+            /**
+             * Time
+             * @description The days both have, 'YYYY-MM-DD'
+             */
+            time: string[];
+            /**
+             * Rs
+             * @description 100 at the first day
+             */
+            rs: (number | null)[];
+            /**
+             * Trend
+             * @description Null during the window's warm-up
+             */
+            trend: (number | null)[];
+            /**
+             * Direction
+             * @description Of the last bar's trend
+             */
+            direction: ("up" | "down" | "flat") | null;
         };
         /** StressOut */
         StressOut: {
@@ -12280,6 +12438,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ActionsSummaryResponse"];
+                };
+            };
+        };
+    };
+    get_returns_api_sectors_returns_get: {
+        parameters: {
+            query?: {
+                basis?: "total" | "price";
+                window?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SectorReturns"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_strength_api_sectors_strength_get: {
+        parameters: {
+            query: {
+                symbol: string;
+                benchmark?: string | null;
+                basis?: "total" | "price";
+                window?: number;
+                /** @description Rebase to 100 at the first day from it */
+                since?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StrengthResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
