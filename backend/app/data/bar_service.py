@@ -384,9 +384,10 @@ class BarService:
         """What was asked of a provider for a series, read from the cache (nothing downloads)."""
         return self._cache.coverage(info.symbol, series_key(base))
 
-    def first_bar(self, info: SymbolInfo, base: Interval) -> int | None:
-        """Time of a cached series' oldest bar (a symbol listed after 2016 has none before)."""
-        return self._cache.first_ts(info.symbol, series_key(base))
+    def depths(self) -> dict[tuple[str, str], tuple[Coverage, int | None]]:
+        """(coverage, time of the oldest bar) of every cached series, by (symbol, series key):
+        a symbol listed after 2016 is covered from 2016 and has its first bar later."""
+        return self._cache.depths()
 
     def backfills(self, info: SymbolInfo, base: Interval) -> bool:
         """Whether a provider serves ``base`` bars of ``info`` back to 2016 (Alpaca's SIP): the
@@ -395,9 +396,9 @@ class BarService:
             p.id == AlpacaProvider.id and p.supports_intraday(info, base) for p in self._providers
         )
 
-    def extendable(self, info: SymbolInfo, base: Interval) -> bool:
-        """Whether older bars of the cached series can still be downloaded."""
-        return self._extendable(self.coverage(info, base))
+    def extendable(self, coverage: Coverage | None) -> bool:
+        """Whether older bars of a cached series can still be downloaded."""
+        return self._extendable(coverage)
 
     def paused(self, info: SymbolInfo, base: Interval) -> bool:
         """Whether every provider of ``base`` bars of ``info`` is paused after repeated failures:

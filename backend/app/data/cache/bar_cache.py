@@ -99,13 +99,25 @@ class BarCache:
             (None if row[2] is None else int(row[2])),
         )
 
-    def first_ts(self, symbol: str, interval: str) -> int | None:
-        """Time of a series' oldest bar: one index seek, whatever its size (the backfill table)."""
+    def depths(self) -> dict[tuple[str, str], tuple[Coverage, int | None]]:
+        """(coverage, time of the oldest bar) of every cached series, by (symbol, interval), in
+        one connection: a row and an index seek per series, whatever its size (the backfill
+        queue's plan and table read every series at once)."""
         with self._connect() as conn:
-            row = conn.execute(
-                "SELECT MIN(ts) FROM bars WHERE symbol = ? AND interval = ?", (symbol, interval)
-            ).fetchone()
-        return None if row[0] is None else int(row[0])
+            rows = conn.execute(
+                "SELECT symbol, interval, start_ts, end_ts, fetched_at, source FROM coverage"
+            ).fetchall()
+            out: dict[tuple[str, str], tuple[Coverage, int | None]] = {}
+            for symbol, interval, start, end, fetched_at, source in rows:
+                first = conn.execute(
+                    "SELECT MIN(ts) FROM bars WHERE symbol = ? AND interval = ?",
+                    (symbol, interval),
+                ).fetchone()[0]
+                out[(str(symbol), str(interval))] = (
+                    Coverage(int(start), int(end), float(fetched_at), str(source)),
+                    None if first is None else int(first),
+                )
+        return out
 
     def read(self, symbol: str, interval: str) -> BarFrame:
         with self._connect() as conn:

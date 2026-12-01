@@ -34,7 +34,7 @@ def test_offline_the_table_shows_what_is_cached_and_nothing_downloads(
     rows = {r["symbol"]: r for r in status["rows"]}
     assert rows["AAPL"]["daily"] is None
     assert rows["AAPL"]["intraday"] == {}  # no provider backfills offline
-    assert rows["AAPL"]["state"] == "queued"
+    assert rows["AAPL"]["state"] == "idle"  # no queue offline
 
     # Offline a quote loads its fixture itself (no queue), and the table then shows the depth.
     quote = e2e_client.get("/api/quotes", params={"symbols": "AAPL"}).json()[0]

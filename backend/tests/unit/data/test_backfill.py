@@ -446,6 +446,17 @@ def test_quotes_read_through_the_queue_are_pending_until_downloaded(world: World
     assert [(q.pending, q.last) for q in quotes] == [(False, 13.0), (False, 13.0)]
 
 
+def test_a_failed_first_download_is_an_error_not_pending_for_ever(world: World) -> None:
+    queue = world.queue()
+    world.yahoo.fail = ProviderError("no such ticker")
+    assert world.service.quotes(["US1"], queue.daily)[0].pending
+    queue.step()
+    quote = world.service.quotes(["US1"], queue.daily)[0]
+    assert not quote.pending
+    assert quote.error is not None
+    assert "no such ticker" in quote.error
+
+
 def test_the_corporate_actions_of_every_us_symbol_are_checked_once_a_day(world: World) -> None:
     queue = world.queue(actions=True)
     assert [s.checked for s in queue.actions_summary()] == [None, None]  # the index is not listed

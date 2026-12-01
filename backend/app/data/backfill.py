@@ -51,6 +51,7 @@ from typing import Any, Literal, cast
 import numpy as np
 
 from app.data.bar_service import BarService, CachedBars
+from app.data.cache.bar_cache import Coverage
 from app.data.corporate_actions import CorporateActions
 from app.data.providers.alpaca import HISTORY_START, AlpacaProvider, serves
 from app.data.trading_calendar import sessions
@@ -214,7 +215,7 @@ class BackfillQueue:
         self._thread: threading.Thread | None = None
         self._asked: dict[str, None] = {}  # an ordered set, the latest asked last
         self._daily_done: set[str] = set()
-        self._daily_failed: set[str] = set()
+        self._daily_failed: dict[str, str] = {}  # the reason, until a download succeeds
         self._refreshed: set[Job] = set()
         self._fails: dict[Job, int] = {}
         self._retry_at: dict[Job, float] = {}
@@ -231,13 +232,17 @@ class BackfillQueue:
     def daily(self, info: SymbolInfo) -> CachedBars | None:
         """The cached daily bars of ``info`` with no download: None while there are none. Missing
         or past their refresh interval, they are asked of the queue; ``stale`` only once that
-        refresh failed."""
+        refresh failed. Raises DataUnavailableError when there are none and the download failed
+        (the queue keeps trying)."""
         cached = self._service.cached(info, Interval.D1)
         if cached is None or cached.stale:
             self.request(info.symbol)
+        failed = self._daily_failed.get(info.symbol)
         if cached is None:
+            if failed is not None:
+                raise DataUnavailableError(failed)
             return None
-        return replace(cached, stale=cached.stale and info.symbol in self._daily_failed)
+        return replace(cached, stale=cached.stale and failed is not None)
 
     def request(self, symbol: str) -> None:
         """Download or refresh ``symbol``'s daily bars next."""
@@ -282,12 +287,17 @@ class BackfillQueue:
         errors = _records(state.get("errors"))
         running = bool(state.get("running"))
         current = self._current
+        depths = self._service.depths()
         span = (today - HISTORY_START).days
         done_days = total_days = 0
         rows: list[Row] = []
         for info in self._symbols:
-            daily = self._depth(info, Interval.D1)
-            intraday = {b: self._depth(info, b) for b in INTRADAY if self._backfills(info, b)}
+            daily = self._depth(depths.get((info.symbol, Interval.D1.value)), Interval.D1)
+            intraday = {
+                b: self._depth(depths.get((info.symbol, b.value)), b)
+                for b in INTRADAY
+                if self._backfills(info, b)
+            }
             targets = self._targets(info, marked=info.symbol in marked)
             for base in targets:
                 depth = intraday[base]
@@ -307,7 +317,7 @@ class BackfillQueue:
                 else "done"
                 if reached_all
                 else "queued"
-                if running or daily is None
+                if self.live and (daily is None or (running and bool(targets)))
                 else "idle"
             )
             left: int | None = None
@@ -378,7 +388,8 @@ class BackfillQueue:
         if self._thread is not None:
             self._thread.join(timeout)
         self._file_lock.release()
-        self._store.close()
+        if self._thread is None or not self._thread.is_alive():
+            self._store.close()  # a chunk still downloading past the timeout writes its end
 
     def run(self) -> None:
         """Every job until none is left (``scripts/backfill``); Ctrl+C ends it between pages."""
@@ -482,9 +493,10 @@ class BackfillQueue:
             if job not in self._refreshed:
                 yield job
         older: list[tuple[int, int, Job]] = []
+        depths = self._service.depths()
         for order, (info, base) in enumerate(series):
-            coverage = self._service.coverage(info, base)
-            if coverage is not None and self._service.extendable(info, base):
+            coverage, _ = depths.get((info.symbol, base.value), (None, None))
+            if coverage is not None and self._service.extendable(coverage):
                 older.append((-coverage.start_ts, order, Job("extend", info.symbol, base)))
         yield from (job for _, _, job in sorted(older))
 
@@ -508,14 +520,19 @@ class BackfillQueue:
             return exc.detail
 
     def _refresh_daily(self, info: SymbolInfo) -> str | None:
-        self._daily_failed.add(info.symbol)  # until it succeeds below
-        cached = self._service.daily(info)
+        try:
+            cached = self._service.daily(info)
+        except DataUnavailableError as exc:
+            self._daily_failed[info.symbol] = exc.detail
+            raise
         with self._wake:
             self._asked.pop(info.symbol, None)
         error = _refresh_error(cached)
         if error is None:
             self._daily_done.add(info.symbol)
-            self._daily_failed.discard(info.symbol)
+            self._daily_failed.pop(info.symbol, None)
+        else:
+            self._daily_failed[info.symbol] = error
         return error
 
     def _check_actions(self, actions: CorporateActions, info: SymbolInfo) -> str | None:
@@ -547,17 +564,16 @@ class BackfillQueue:
             b for b in INTRADAY if (b is not Interval.MIN1 or marked) and self._backfills(info, b)
         ]
 
-    def _depth(self, info: SymbolInfo, base: Interval) -> Depth | None:
-        coverage = self._service.coverage(info, base)
-        if coverage is None:
+    def _depth(self, held: tuple[Coverage, int | None] | None, base: Interval) -> Depth | None:
+        if held is None:
             return None
-        first = self._service.first_bar(info, base)
+        coverage, first = held
         return Depth(
             covered_from=ts_to_date(coverage.start_ts),
             first=None if first is None else ts_to_date(first),
             source=coverage.source,
             complete=not base.is_intraday
-            or (coverage.source == AlpacaProvider.id and not self._service.extendable(info, base)),
+            or (coverage.source == AlpacaProvider.id and not self._service.extendable(coverage)),
         )
 
     def _touch(self) -> None:
