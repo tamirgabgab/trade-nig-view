@@ -393,11 +393,6 @@
   stroke-width: 1;
 }
 
-/* A table of a few short columns. */
-.table.narrow {
-  max-width: 520px;
-}
-
 /* A sector's colour beside its name (G0, .ux-profile.md). */
 .dot {
   display: inline-block;
