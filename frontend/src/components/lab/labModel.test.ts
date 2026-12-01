@@ -24,6 +24,7 @@ const RSI: IndicatorInfo = {
   name: 'Relative Strength Index',
   shortName: 'RSI',
   category: 'oscillators',
+  categoryLabel: 'Oscillators',
   overlay: false,
   params: [
     {

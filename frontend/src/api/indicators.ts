@@ -48,6 +48,8 @@ export interface IndicatorInfo {
   name: string;
   shortName: string;
   category: IndicatorCategory;
+  /** The category's name in the UI, from the registry (ADR 0076). */
+  categoryLabel: string;
   overlay: boolean;
   params: ParamInfo[];
   outputs: OutputInfo[];
@@ -59,15 +61,6 @@ export interface IndicatorInfo {
   /** Values only on intraday bars (VWAP): empty on daily and longer. */
   intradayOnly: boolean;
 }
-
-export const CATEGORY_LABELS: Record<IndicatorCategory, string> = {
-  moving_averages: 'Moving averages',
-  bands: 'Bands & channels',
-  oscillators: 'Oscillators',
-  volatility: 'Volatility',
-  volume: 'Volume',
-  structure: 'Structure',
-};
 
 const PARAM_TYPES: readonly ParamType[] = ['int', 'float', 'bool', 'enum', 'source'];
 const PLOTS: readonly OutputInfo['plot'][] = ['line', 'histogram', 'area', 'markers', 'background'];
@@ -151,13 +144,14 @@ function parseIndicator(item: unknown): IndicatorInfo {
   const fill = field('level_fill');
   if (!Array.isArray(params) || !Array.isArray(outputs)) throw new Error('Unexpected indicator');
   const category = str(field('category'), 'category');
-  if (!(category in CATEGORY_LABELS)) throw new Error('Unexpected indicator category');
+  const label = field('category_label');
   return {
     id: str(field('id'), 'id'),
     version: Number(field('version')),
     name: str(field('name'), 'name'),
     shortName: str(field('short_name'), 'short_name'),
     category: category as IndicatorCategory,
+    categoryLabel: typeof label === 'string' ? label : category,
     overlay: field('overlay') === true,
     params: (params as unknown[]).map(parseParam),
     outputs: (outputs as unknown[]).map(parseOutput),

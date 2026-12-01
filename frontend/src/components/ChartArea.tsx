@@ -651,8 +651,8 @@ export function ChartArea({ className }: ChartAreaProps) {
   // What the side panels (Data window, Gaps) show.
   const setChartData = useChartDataStore((s) => s.setData);
   useEffect(() => {
-    setChartData({ bars, decimals, hasVolume, views: indicators.views, gaps });
-  }, [setChartData, bars, decimals, hasVolume, indicators.views, gaps]);
+    setChartData({ bars, decimals, hasVolume, views: indicators.views, gaps, series });
+  }, [setChartData, bars, decimals, hasVolume, indicators.views, gaps, series]);
   // A gap picked in the Gaps panel, a trade in the results: scroll the chart to it, once the bars
   // of the chart's symbol are here (a trade of another symbol switches the chart first). One older
   // than them loads older pages until it is in; a bar not found otherwise drops the request (each

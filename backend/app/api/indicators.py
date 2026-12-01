@@ -17,6 +17,7 @@ from app.data.bar_service import PRE_MARKET_S, BarService
 from app.indicators import core
 from app.indicators.catalog import CATALOG, get_spec
 from app.indicators.registry import (
+    CATEGORY_LABELS,
     Category,
     IndicatorSpec,
     Input,
@@ -70,6 +71,7 @@ class IndicatorInfo(BaseModel):
     name: str
     short_name: str
     category: Category
+    category_label: str = Field(description="The category's name in the UI")
     overlay: bool = Field(description="True: drawn on the price pane; false: own pane")
     inputs: list[Input]
     params: list[ParamInfo]
@@ -92,6 +94,7 @@ def _info(spec: IndicatorSpec) -> IndicatorInfo:
         name=spec.name,
         short_name=spec.short_name,
         category=spec.category,
+        category_label=CATEGORY_LABELS[spec.category],
         overlay=spec.overlay,
         inputs=list(spec.inputs),
         params=[

@@ -1,0 +1,217 @@
+import { act, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+import { useChartDataStore } from '../store/chartDataStore.ts';
+import { RECENT, sanitizePicks, useIndicatorPicks } from '../store/indicatorPicksStore.ts';
+import { MAX_INSTANCES, useIndicatorStore } from '../store/indicatorStore.ts';
+import { useUiStore } from '../store/uiStore.ts';
+import { AAPL_BARS, INDICATORS, jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
+import { IndicatorsDialog } from './IndicatorsDialog.tsx';
+
+const RSI = {
+  ...INDICATORS[0],
+  id: 'rsi',
+  name: 'Relative Strength Index',
+  short_name: 'RSI',
+  category: 'oscillators',
+  category_label: 'Oscillators',
+  overlay: false,
+  learn_slug: 'rsi',
+  description: 'Momentum between 0 and 100.',
+};
+const ORB = {
+  ...INDICATORS[0],
+  id: 'opening_range',
+  name: 'Opening Range',
+  short_name: 'ORB',
+  category: 'structure',
+  category_label: 'Structure',
+  intraday_only: true,
+  learn_slug: 'opening-range',
+  description: 'High and low of the first minutes.',
+};
+
+let computeStatus = 200;
+let computes: string[] = [];
+
+function publishChart() {
+  useChartDataStore.getState().setData({
+    bars: AAPL_BARS,
+    decimals: 2,
+    hasVolume: true,
+    views: [],
+    gaps: [],
+    series: { symbol: 'AAPL', interval: '1D', adjusted: true, transform: 'none' },
+  });
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  useIndicatorPicks.setState({ favourites: [], recent: [] });
+  useIndicatorStore.setState(useIndicatorStore.getInitialState());
+  useUiStore.setState({ ...useUiStore.getInitialState(), modal: 'indicators' });
+  computeStatus = 200;
+  computes = [];
+  stubApi({
+    '/api/indicators': () => jsonResponse([...INDICATORS, RSI, ORB]),
+    '/api/indicators/compute': (_url, init) => {
+      computes.push((JSON.parse(init?.body as string) as { id: string }).id);
+      return jsonResponse(
+        {
+          id: 'sma',
+          version: 1,
+          params: {},
+          time: AAPL_BARS.map((b) => b.time),
+          outputs: { ma: AAPL_BARS.map((b) => b.close) },
+          warmup: 0,
+          lookback: 0,
+        },
+        computeStatus,
+      );
+    },
+  });
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+async function open() {
+  const user = userEvent.setup();
+  renderWithQuery(<IndicatorsDialog />);
+  const dialog = await screen.findByRole('dialog', { name: 'Indicators' });
+  await within(dialog).findByRole('option', { name: /Relative Strength Index/ });
+  return { user, dialog };
+}
+
+const nav = (dialog: HTMLElement) =>
+  within(dialog).getByRole('navigation', { name: 'Indicator groups' });
+
+describe('IndicatorsDialog', () => {
+  it('lists the groups with counts and filters the list by one', async () => {
+    const { user, dialog } = await open();
+    const groups = within(nav(dialog)).getAllByRole('button');
+    expect(groups.map((b) => b.textContent)).toEqual([
+      'All6',
+      'Favourites0',
+      'Recently used0',
+      'Moving averages4',
+      'Oscillators1',
+      'Structure1',
+    ]);
+    expect(within(dialog).getByText('Intraday only')).toBeInTheDocument();
+
+    await user.click(within(nav(dialog)).getByRole('button', { name: /Oscillators/ }));
+    expect(within(nav(dialog)).getByRole('button', { name: /Oscillators/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(within(dialog).getAllByRole('option')).toHaveLength(1);
+
+    await user.click(within(nav(dialog)).getByRole('button', { name: /Favourites/ }));
+    expect(within(dialog).queryAllByRole('option')).toHaveLength(0);
+    expect(within(dialog).getByText(/No favourites yet/)).toBeInTheDocument();
+    await user.click(within(nav(dialog)).getByRole('button', { name: /Recently used/ }));
+    expect(within(dialog).getByText(/Nothing added yet/)).toBeInTheDocument();
+  });
+
+  it('marks a favourite with F in the list or with the star, and lists it', async () => {
+    const { user, dialog } = await open();
+    const list = within(dialog).getByRole('listbox', { name: 'Indicators' });
+    // The first item is highlighted: F in the list stars it, F in the search box is typed.
+    await user.click(list);
+    await user.keyboard('f');
+    const first = useIndicatorPicks.getState().favourites;
+    expect(first).toHaveLength(1);
+    expect(within(dialog).getByRole('combobox', { name: 'Search indicators' })).toHaveValue('');
+
+    const rsi = within(dialog).getByRole('option', { name: /Relative Strength Index/ });
+    const star = rsi.querySelector('[title="Add to favourites"]');
+    if (star === null) throw new Error('no star');
+    await user.click(star);
+    expect(useIndicatorPicks.getState().favourites).toEqual([...first, 'rsi']);
+    expect(useIndicatorStore.getState().instances).toHaveLength(0); // the star is not a pick
+    expect(within(nav(dialog)).getByRole('button', { name: /Favourites/ })).toHaveTextContent(
+      'Favourites2',
+    );
+
+    await user.click(within(nav(dialog)).getByRole('button', { name: /Favourites/ }));
+    expect(within(dialog).getAllByRole('option')).toHaveLength(2);
+    // F again takes it off.
+    await user.click(list);
+    await user.keyboard('F');
+    expect(useIndicatorPicks.getState().favourites).toHaveLength(1);
+  });
+
+  it('previews the highlighted indicator on the chart and adds it', async () => {
+    publishChart();
+    const { user, dialog } = await open();
+    await user.keyboard('rsi');
+    const preview = within(dialog).getByRole('region', { name: 'Preview' });
+    expect(within(preview).getByRole('heading')).toHaveTextContent('Relative Strength Index RSI');
+    expect(within(preview).getByText('Momentum between 0 and 100.')).toBeInTheDocument();
+    expect(await within(preview).findByText(/AAPL · 1D, the last 3 bars/)).toBeInTheDocument();
+    expect(within(preview).getByText('Length')).toBeInTheDocument();
+
+    await user.click(within(preview).getByRole('button', { name: 'Add to chart' }));
+    expect(useIndicatorStore.getState().instances.map((i) => i.id)).toEqual(['rsi']);
+    expect(useIndicatorPicks.getState().recent).toEqual(['rsi']);
+    expect(screen.queryByRole('dialog', { name: 'Indicators' })).not.toBeInTheDocument();
+  });
+
+  it('says why there is no preview: no chart, a daily chart, an error', async () => {
+    const { user, dialog } = await open();
+    const preview = () => within(dialog).getByRole('region', { name: 'Preview' });
+    expect(within(preview()).getByText(/Open a chart/)).toBeInTheDocument();
+    expect(computes).toEqual([]);
+
+    act(() => {
+      publishChart();
+    });
+    await user.keyboard('orb');
+    expect(within(preview()).getByText(/on a 1D chart it draws nothing/)).toBeInTheDocument();
+    expect(computes).not.toContain('opening_range');
+
+    computeStatus = 500;
+    await user.clear(within(dialog).getByRole('combobox'));
+    await user.keyboard('rsi');
+    expect(await within(preview()).findByText('Could not draw the preview.')).toBeInTheDocument();
+  });
+
+  it('opens the learn page and keeps Add off on a full chart', async () => {
+    useIndicatorStore.setState({
+      instances: Array.from({ length: MAX_INSTANCES }, (_, i) => ({
+        uid: String(i),
+        id: 'sma',
+        params: {},
+        styles: {},
+        visible: true,
+      })),
+    });
+    const { user, dialog } = await open();
+    await user.keyboard('rsi');
+    const preview = within(dialog).getByRole('region', { name: 'Preview' });
+    expect(within(preview).getByRole('button', { name: 'Add to chart' })).toBeDisabled();
+    await user.click(within(preview).getByRole('button', { name: 'Learn' }));
+    expect(useUiStore.getState().learnFor).toBe('page:rsi');
+    expect(screen.queryByRole('dialog', { name: 'Indicators' })).not.toBeInTheDocument();
+  });
+});
+
+describe('indicator picks', () => {
+  it('keeps the last six added, newest first, without repeats', () => {
+    const { noteAdded } = useIndicatorPicks.getState();
+    for (const id of ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'b']) noteAdded(id);
+    expect(useIndicatorPicks.getState().recent).toEqual(['b', 'g', 'f', 'e', 'd', 'c']);
+    expect(RECENT).toBe(6);
+  });
+
+  it('keeps only lists of ids from storage', () => {
+    expect(sanitizePicks(null)).toEqual({ favourites: [], recent: [] });
+    expect(sanitizePicks({ favourites: ['rsi', 3, 'rsi'], recent: 'x' })).toEqual({
+      favourites: ['rsi'],
+      recent: [],
+    });
+    expect(sanitizePicks({ recent: ['a', 'b', 'c', 'd', 'e', 'f', 'g'] }).recent).toHaveLength(6);
+  });
+});

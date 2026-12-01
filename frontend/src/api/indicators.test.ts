@@ -147,7 +147,7 @@ describe('indicator registry', () => {
 
   it('rejects malformed registry entries', () => {
     expect(() => parseIndicatorList({})).toThrow();
-    expect(() => parseIndicatorList([{ ...INDICATORS[0], category: 'magic' }])).toThrow(/category/);
+    expect(() => parseIndicatorList([{ ...INDICATORS[0], category: 3 }])).toThrow(/category/);
     expect(() =>
       parseIndicatorList([{ ...INDICATORS[0], params: [{ name: 'x', type: 'date' }] }]),
     ).toThrow(/param type/);

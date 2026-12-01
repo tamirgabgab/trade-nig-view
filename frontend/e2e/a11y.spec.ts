@@ -110,6 +110,10 @@ test('the dialogs', async ({ page }) => {
   ] as const) {
     await page.keyboard.press(key);
     await expect(page.getByRole('dialog')).toBeVisible();
+    if (screen === 'indicators') {
+      // The preview of the highlighted indicator, drawn on the chart's bars (ADR 0076).
+      await expect(page.getByRole('region', { name: 'Preview' }).getByRole('img')).toBeVisible();
+    }
     await expectAccessible(page, screen);
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);

@@ -10662,6 +10662,11 @@
             ],
             "title": "Category"
           },
+          "category_label": {
+            "type": "string",
+            "title": "Category Label",
+            "description": "The category's name in the UI"
+          },
           "overlay": {
             "type": "boolean",
             "title": "Overlay",
@@ -10740,6 +10745,7 @@
           "name",
           "short_name",
           "category",
+          "category_label",
           "overlay",
           "inputs",
           "params",
@@ -11816,6 +11822,18 @@
             ],
             "title": "Category",
             "description": "Indicator category; null for concept pages"
+          },
+          "category_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Label",
+            "description": "The category's name in the UI; null for concept pages"
           },
           "indicator_id": {
             "anyOf": [

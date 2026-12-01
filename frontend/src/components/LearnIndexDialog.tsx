@@ -1,18 +1,13 @@
 import { BookOpen } from 'lucide-react';
 import { useCallback } from 'react';
 
-import { CATEGORY_LABELS, type IndicatorCategory } from '../api/indicators.ts';
 import { useLearnIndex, type LearnEntry } from '../api/lab.ts';
 import { PAGE_PREFIX, useUiStore } from '../store/uiStore.ts';
 import { SearchDialog } from './SearchDialog.tsx';
 import { usePresence } from './usePresence.ts';
 
 const group = (e: LearnEntry) =>
-  e.kind === 'concept'
-    ? 'Concepts'
-    : e.category !== null && e.category in CATEGORY_LABELS
-      ? CATEGORY_LABELS[e.category as IndicatorCategory]
-      : 'Indicators';
+  e.kind === 'concept' ? 'Concepts' : (e.categoryLabel ?? 'Indicators');
 
 /** Every learn page (indicators by category, then concepts), searchable; a pick opens it. */
 export function LearnIndexDialog() {

@@ -1,34 +1,54 @@
-import { Search } from 'lucide-react';
-import { useCallback } from 'react';
+import { Search, Star } from 'lucide-react';
+import { useCallback, useState } from 'react';
 
 import { useIndicatorList } from '../api/indicators.ts';
+import { useIndicatorPicks } from '../store/indicatorPicksStore.ts';
 import { MAX_INSTANCES, useIndicatorStore } from '../store/indicatorStore.ts';
-import { useUiStore } from '../store/uiStore.ts';
+import { PAGE_PREFIX, useUiStore } from '../store/uiStore.ts';
 import { addIndicator } from './indicatorActions.ts';
+import { IndicatorPreview } from './IndicatorPreview.tsx';
 import styles from './IndicatorsDialog.module.css';
-import { searchIndicators } from './indicatorSearch.ts';
+import { categories, searchIndicators, type Section } from './indicatorSearch.ts';
 import { SearchDialog } from './SearchDialog.tsx';
 import { usePresence } from './usePresence.ts';
 
-/** Modal indicator picker: type to filter, arrows to move, Enter to add, Esc to close. */
+/**
+ * The indicator picker (ADR 0076), in three columns: the groups (all, favourites, recently used,
+ * the registry's categories), the list (type to filter, arrows to move, Enter to add, F in the
+ * list for a favourite) and a preview of the highlighted indicator on the chart.
+ */
 export function IndicatorsDialog() {
   const open = useUiStore((s) => s.modal === 'indicators');
   const closeModal = useUiStore((s) => s.closeModal);
+  const openLearn = useUiStore((s) => s.openLearn);
   const full = useIndicatorStore((s) => s.instances.length >= MAX_INSTANCES);
   const registry = useIndicatorList();
+  const favourites = useIndicatorPicks((s) => s.favourites);
+  const recent = useIndicatorPicks((s) => s.recent);
+  const toggleFavourite = useIndicatorPicks((s) => s.toggleFavourite);
+  const [section, setSection] = useState<Section>('all');
+  const specs = registry.data;
   const search = useCallback(
     (query: string) =>
-      searchIndicators(registry.data ?? [], query).map((g) => ({
+      searchIndicators(specs ?? [], query, section, { favourites, recent }).map((g) => ({
         label: g.label,
         items: g.indicators,
       })),
-    [registry.data],
+    [specs, section, favourites, recent],
   );
   const { shown, attrs, key } = usePresence(open ? true : null);
   if (shown === null) return null;
   const close = () => {
     closeModal('indicators');
   };
+  const known = (ids: readonly string[]) =>
+    ids.filter((id) => specs?.some((s) => s.id === id)).length;
+  const sections: { id: Section; label: string; count: number }[] = [
+    { id: 'all', label: 'All', count: specs?.length ?? 0 },
+    { id: 'favourites', label: 'Favourites', count: known(favourites) },
+    { id: 'recent', label: 'Recently used', count: known(recent) },
+    ...categories(specs ?? []),
+  ];
 
   return (
     <SearchDialog
@@ -39,14 +59,30 @@ export function IndicatorsDialog() {
       listLabel="Indicators"
       placeholder="e.g. EMA or moving average"
       attrs={attrs}
-      classNames={{ option: styles.option }}
+      classNames={{ option: styles.option, dialog: styles.dialog, body: styles.body }}
       search={search}
       itemKey={(spec) => spec.id}
       itemAttrs={() => ({ 'aria-disabled': full || undefined })}
       renderItem={(spec) => (
         <>
-          <span className={styles.name}>{spec.name}</span>
-          <span className={styles.short}>{spec.shortName}</span>
+          <span
+            className={styles.star}
+            aria-hidden="true"
+            title={favourites.includes(spec.id) ? 'Remove from favourites' : 'Add to favourites'}
+            onClick={(event) => {
+              event.stopPropagation(); // a click on the star is not a pick
+              toggleFavourite(spec.id);
+            }}
+          >
+            <Star size={14} className={favourites.includes(spec.id) ? styles.starOn : undefined} />
+          </span>
+          <span className={styles.text}>
+            <span className={styles.name}>
+              {spec.name} <span className={styles.short}>{spec.shortName}</span>
+            </span>
+            <span className={styles.line}>{spec.description}</span>
+          </span>
+          {spec.intradayOnly && <span className={styles.tag}>Intraday only</span>}
         </>
       )}
       onPick={(spec) => {
@@ -54,7 +90,48 @@ export function IndicatorsDialog() {
         addIndicator(spec);
         close();
       }}
+      onListKey={(pressed, spec) => {
+        if (pressed !== 'f' && pressed !== 'F') return false;
+        toggleFavourite(spec.id);
+        return true;
+      }}
       onClose={close}
+      nav={
+        <nav className={styles.nav} aria-label="Indicator groups">
+          {sections.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              className={styles.section}
+              aria-pressed={section === s.id}
+              onClick={() => {
+                setSection(s.id);
+              }}
+            >
+              <span>{s.label}</span>
+              <span className={styles.count}>{s.count}</span>
+            </button>
+          ))}
+        </nav>
+      }
+      preview={(spec) =>
+        spec === undefined ? (
+          <div className={styles.preview} />
+        ) : (
+          <IndicatorPreview
+            spec={spec}
+            full={full}
+            onAdd={() => {
+              addIndicator(spec);
+              close();
+            }}
+            onLearn={() => {
+              openLearn(`${PAGE_PREFIX}${spec.learnSlug}`);
+              close();
+            }}
+          />
+        )
+      }
       notice={
         full && (
           <p className={styles.notice} role="status">
@@ -66,7 +143,12 @@ export function IndicatorsDialog() {
         if (registry.isPending) return 'Loading indicators…';
         if (registry.isError)
           return 'Could not load the indicator list. Check that the backend is running.';
-        return count === 0 ? `No indicator matches “${query.trim()}”.` : null;
+        if (count > 0) return null;
+        if (query.trim() !== '') return `No indicator matches “${query.trim()}”.`;
+        if (section === 'favourites')
+          return 'No favourites yet: press F on an indicator in the list, or its star.';
+        if (section === 'recent') return 'Nothing added yet: the last six you add show here.';
+        return null;
       }}
     />
   );
