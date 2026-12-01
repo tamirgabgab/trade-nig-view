@@ -17824,7 +17824,7 @@
               }
             ],
             "title": "Benchmark",
-            "description": "The sector's ETF (Tel Aviv: its index) its own portfolio is set against; null when it did not run: against its symbols held in equal weight"
+            "description": "The sector's ETF (Tel Aviv: its index) its own portfolio is set against: bought on the portfolio's first bar at the run's costs (cash until its own first bar when that is later); null when it did not run: against its symbols held in equal weight"
           },
           "attribution": {
             "items": {
@@ -17840,7 +17840,7 @@
             },
             "type": "array",
             "title": "Portfolios",
-            "description": "Its symbols alone (without the benchmark) on the full capital: equal weight, then risk parity; none when only its benchmark ran. Curves of more than 2000 bars are thinned (the last bar kept); the numbers read every bar"
+            "description": "Its symbols alone (without the benchmark) on the full capital: equal weight, then risk parity; none when only its benchmark ran. Curves of more than 2000 bars are thinned (each stretch's low and high kept); the numbers read every bar"
           }
         },
         "type": "object",
