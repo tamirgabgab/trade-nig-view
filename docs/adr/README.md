@@ -75,3 +75,4 @@ earlier one is listed in the earlier one's status ("amended by"); none has been 
 | [0067](0067-sector-returns-and-relative-strength.md) | Sector research I: returns by period and relative strength, in a full-window Research view (E2) | Accepted |
 | [0068](0068-sector-correlation-rotation-breadth.md) | Sector research II: correlation, a rotation formula of our own, breadth, and survivorship (E3) | Accepted |
 | [0069](0069-backtests-by-sector.md) | Backtests by sector: one run split by sector, a sector's own portfolio, the leaderboard read on a sector (E4) | Accepted |
+| [0071](0071-realized-volatility.md) | Realized volatility from the 5m bars and a HAR-RV forecast, a choice in each tool; 0070 is reserved for E5 (E6) | Accepted |

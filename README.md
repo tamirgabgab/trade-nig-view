@@ -7,7 +7,7 @@ backtester and a future **paper-only** agent.
 > **Status (2026-12-01):** Phases 1–4 (charting, learning, research tools, backtesting), the planner phases H, J
 > and K, Phase A (Alpaca market data) and Review 3 (a review of the whole app, rounds V0–V8) are complete, and
 > Phase E (equities by sector) is in progress (E0 to E4 done: the universe, the backfill queue, the sector
-> research and backtests by sector; E5, crypto, is next); Phase G (look and feel,
+> research, backtests by sector and realized volatility from the 5m bars; E5, crypto, is in progress); Phase G (look and feel,
 > [DESIGN_PLAN.md](docs/DESIGN_PLAN.md)) is planned; after them comes Phase 5, the paper-only agent.
 > Live status: [HANDOFF.md](HANDOFF.md) (Hebrew) · sequencing: [PLAN.md](PLAN.md) · rounds:
 > [docs/ROADMAP.md](docs/ROADMAP.md) · Phase 4: [docs/PHASE4_PLAN.md](docs/PHASE4_PLAN.md).
@@ -57,6 +57,10 @@ user's machine.
 - Backtests by sector: a watchlist run split by sector (what each sector added to the one portfolio, and its
   stocks alone on the full capital against buy-and-hold of its ETF), and the leaderboard read on one sector's
   symbols or filled with a sector's stocks.
+- Realized volatility from the 5m bars (US stocks and ETFs, daily bars): each day's variance from its 78 bars and
+  the night before, and a HAR-RV forecast, offered next to the OHLC estimators in the Volatility, Risk and Trade
+  plan tabs and in a strategy's volatility-target size. Nothing changes until it is chosen, and where it cannot
+  be computed the tool says why instead of showing another estimator's number.
 
 **Planner (Phases H, J, K)**
 - A market account with Israeli taxes and fees (XIRR, nominal and real), an apartment with up to three mortgage

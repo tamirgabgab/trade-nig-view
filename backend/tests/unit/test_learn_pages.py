@@ -90,6 +90,8 @@ PLANNER_PAGES: set[str] = {
     "correlation",
     "sector-rotation",
     "market-breadth",
+    # E6 (ADR 0071).
+    "realized-volatility",
 }
 PLANNER_SECTIONS = (
     "What it answers",

@@ -602,7 +602,8 @@ data only (ADR 0040).
   stocks alone on the full capital against its ETF) in a "Sectors" results tab; the leaderboard read on a sector's
   symbols and filled from one (ADR 0069)
 - [ ] E5 — crypto: 24/7 bars, quotes and live prices from Alpaca, a calendar without a close
-- [ ] E6 — realized volatility from 5m bars and a HAR-RV forecast (after E1)
+- [x] E6 — realized volatility from the 5m bars and a HAR-RV forecast, a choice in the Volatility, Risk and Trade
+  plan tabs and in a strategy's volatility size; every default as it was (ADR 0071)
 - [ ] E7 — opening and closing auctions: a fill at the auction price, the closing volume
 - [ ] E8 — trading halts and LULD: no fill during a halt, shown live
 - [ ] E9 — news: marks on the chart, an event study, a "news today" rule, a news count

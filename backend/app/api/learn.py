@@ -76,6 +76,8 @@ CONCEPT_PAGES: dict[str, str] = {
     "correlation": "Correlation",
     "sector-rotation": "Sector rotation",
     "market-breadth": "Market breadth",
+    # Realized volatility from the 5m bars (E6, ADR 0071).
+    "realized-volatility": "Realized volatility",
 }
 _HEADING_ID = re.compile(r"\s*\(`[^`]*`\)\s*$")
 _CATEGORY_ORDER: dict[str | None, int] = {c: i for i, c in enumerate(get_args(Category))}

@@ -1,6 +1,7 @@
 # Phase E — Equities by sector, and more of Alpaca's market data (plan)
 
 - Status: **in progress**: E0 done and approved by the user on 2026-11-30 (ADR 0064); E1, E2 and E3 done and approved by the user on 2026-12-01 (ADR 0066, 0067, 0068); E4 done on 2026-12-01 (ADR 0069), waiting for the user's demo; next is E5. Asked for by the user on 2026-11-30, after Phase A.
+- Out of order, at the user's request (2026-12-01, while E5 is in progress): E6 done on 2026-12-01 (ADR 0071), waiting for the user's demo.
 - Rounds: E0 to E4 (sectors), then E5 to E11 (more of Alpaca's market data); sizes and models in the table under
   [Rounds](#rounds). One round per session. E1 to E4 run in order; E5 to E11 in any order the user picks, except
   E6, which needs E1's backfill.
@@ -183,7 +184,7 @@ The existing indicators keep their ids, params, defaults and numbers: a new esti
 - Tests: the calendar has no gaps on weekends, a 24/7 day's 4h bars, annualizing over 365 days; no network.
 - Risks: the stream's symbol format (`BTC/USD`) against the app's symbols; weekend bars in charts that skip them.
 
-### E6 — Realized volatility from intraday bars (M, after E1)
+### E6 — Realized volatility from intraday bars (M, after E1) — done 2026-12-01 (ADR 0071)
 - From Alpaca: nothing new, the SIP 1m and 5m bars E1 backfills.
 - Realized variance from 5m returns (with the overnight return), and a HAR-RV forecast (daily, weekly and monthly
   realized variance as regressors) as a new estimator next to the OHLC ones; the user chooses which one feeds the
