@@ -607,7 +607,8 @@ data only (ADR 0040).
 - [ ] E7 — opening and closing auctions: a fill at the auction price, the closing volume
 - [ ] E8 — trading halts and LULD: no fill during a halt, shown live
 - [ ] E9 — news: marks on the chart, an event study, a "news today" rule, a news count
-- [ ] E10 — order flow: buy against sell volume per bar from the trades and quotes
+- [x] E10 — order flow: each trade a buy or a sell against the quote in force, buy and sell volume and their
+  imbalance per bar as an indicator, for the symbols marked in the Backfill table (ADR 0072)
 - [ ] E11 — implied volatility from options: the market's forecast against ours, the skew
 
 ### Review 3 — a broad review of the whole app (done: V0–V8 approved by the user, 2026-12-01)

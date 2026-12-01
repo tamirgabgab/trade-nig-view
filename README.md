@@ -7,8 +7,8 @@ backtester and a future **paper-only** agent.
 > **Status (2026-12-01):** Phases 1–4 (charting, learning, research tools, backtesting), the planner phases H, J
 > and K, Phase A (Alpaca market data) and Review 3 (a review of the whole app, rounds V0–V8) are complete, and
 > Phase E (equities by sector) is in progress (E0 to E4 done: the universe, the backfill queue, the sector
-> research, backtests by sector and realized volatility from the 5m bars; E5, crypto, is in progress); Phase G (look and feel,
-> [DESIGN_PLAN.md](docs/DESIGN_PLAN.md)) is planned; after them comes Phase 5, the paper-only agent.
+> research, backtests by sector, realized volatility from the 5m bars and order flow; E5, crypto, is in progress);
+> Phase G (look and feel, [DESIGN_PLAN.md](docs/DESIGN_PLAN.md)) is planned; after them comes Phase 5, the paper-only agent.
 > Live status: [HANDOFF.md](HANDOFF.md) (Hebrew) · sequencing: [PLAN.md](PLAN.md) · rounds:
 > [docs/ROADMAP.md](docs/ROADMAP.md) · Phase 4: [docs/PHASE4_PLAN.md](docs/PHASE4_PLAN.md).
 
@@ -26,7 +26,7 @@ user's machine.
   layouts, several watchlists, undo/redo, `Ctrl+K` palette.
 - **Live prices** for US stocks and ETFs (with Alpaca keys): the forming bar and the watchlist follow IEX's trades
   as they happen; the stored bars stay consolidated (SIP).
-- **39 indicators**, each verified like a DUT: a scalar golden model on every bar, TA-Lib where it applies, and
+- **40 indicators**, each verified like a DUT: a scalar golden model on every bar, TA-Lib where it applies, and
   property tests including no lookahead.
 - 20+ drawing tools (trend lines, Fibonacci, channels, ranges, XABCD and head-and-shoulders patterns, a trade plan),
   market structure (gap zones, pivots, previous-period levels) and a Data window.
@@ -77,6 +77,10 @@ user's machine.
   symbols on Start (1m for the symbols you mark, with the disk it takes shown first), resumable after a restart;
   the Data quality tab shows each symbol's depth, state and last error, and the corporate-actions check of every
   US symbol in one table. The watchlist never waits for a download.
+- Order flow for the symbols you mark: each trade of the consolidated tape placed as a buy or a sell against the
+  quote at its time (Lee-Ready, the tick test at the midpoint), summed per bar into buy volume, sell volume and
+  their imbalance, as an indicator for intraday bars. A bar whose trades are not downloaded is empty, never a
+  made-up value.
 - A Research view for the sectors: returns by sector and period (1W to 3Y, total or price return) as a heatmap,
   each sector's members against its ETF and each ETF against SPY; one pair's relative strength line with the trend
   of its last sessions (a Tel Aviv share against its index, or against SPY in dollars); a correlation matrix of

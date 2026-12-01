@@ -1,7 +1,7 @@
 # Phase E — Equities by sector, and more of Alpaca's market data (plan)
 
 - Status: **in progress**: E0 done and approved by the user on 2026-11-30 (ADR 0064); E1, E2 and E3 done and approved by the user on 2026-12-01 (ADR 0066, 0067, 0068); E4 done on 2026-12-01 (ADR 0069), waiting for the user's demo; next is E5. Asked for by the user on 2026-11-30, after Phase A.
-- Out of order, at the user's request (2026-12-01, while E5 is in progress): E6 done on 2026-12-01 (ADR 0071), waiting for the user's demo.
+- Out of order, at the user's request (2026-12-01, while E5 is in progress): E6 (ADR 0071) and E10 (ADR 0072) done on 2026-12-01, waiting for the user's demo.
 - Rounds: E0 to E4 (sectors), then E5 to E11 (more of Alpaca's market data); sizes and models in the table under
   [Rounds](#rounds). One round per session. E1 to E4 run in order; E5 to E11 in any order the user picks, except
   E6, which needs E1's backfill.
@@ -211,7 +211,7 @@ The existing indicators keep their ids, params, defaults and numbers: a new esti
   rule editor (e.g. no entry on a news day); a news-count indicator.
 - Tests: the event study's windows on hand vectors, no lookahead (a headline counts from its own time).
 
-### E10 — Order flow: buying against selling volume (M)
+### E10 — Order flow: buying against selling volume (M) — done 2026-12-01 (ADR 0072)
 - From Alpaca: nothing new, the SIP trades and quotes A2a and A2b already download.
 - Each trade classified as a buy or a sell against the quote at its time (a documented rule, e.g. Lee–Ready, in an
   ADR); buy and sell volume per bar and their imbalance as an indicator for the Day profile.
