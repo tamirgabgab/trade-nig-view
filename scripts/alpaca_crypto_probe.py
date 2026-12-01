@@ -140,12 +140,17 @@ def yahoo_daily(rest: Rest, symbol: str) -> str:
         return f"Yahoo has no daily bars of {ticker}"
     index = pd.DatetimeIndex(history.index)
     closes = {str(t.date()): float(c) for t, c in zip(index, history["Close"], strict=True)}
+    volumes = {str(t.date()): float(v) for t, v in zip(index, history["Volume"], strict=True)}
     _, bars, _ = rest.bars(symbol, "1Day", *WEEK)
     gaps: list[str] = []
     for b in bars:
         day = str(b["t"])[:10]
         if day in closes:
-            gaps.append(f"{day[5:]} {(closes[day] / float(b['c']) - 1) * 1e4:+.1f}bp")
+            # The volume's unit (coins or dollars) shows in the two numbers side by side.
+            gaps.append(
+                f"{day[5:]} {(closes[day] / float(b['c']) - 1) * 1e4:+.1f}bp "
+                f"(volume Yahoo {volumes[day]:.6g}, Alpaca {float(b['v']):.6g})"
+            )
     return (
         f"{ticker}: {len(history)} daily bars from {index[0].date()} to {index[-1].date()}, "
         f"index tz {index.tz}, first stamp {index[0]}, columns {list(history.columns)}; "
