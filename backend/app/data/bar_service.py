@@ -42,7 +42,7 @@ from typing import Protocol, runtime_checkable
 import numpy as np
 
 from app.analysis.transforms import Transform, apply_transform
-from app.data.adjust import dividend_adjust
+from app.data.adjust import Dividends, dividend_adjust
 from app.data.cache.bar_cache import BarCache, Coverage
 from app.data.corporate_actions import Event
 from app.data.live import Minute
@@ -62,6 +62,7 @@ from app.models.bars import (
     BASE_INTERVALS,
     SECONDS_PER_DAY,
     BarFrame,
+    FloatArray,
     IntArray,
     Interval,
     date_to_ts,
@@ -287,11 +288,19 @@ class LiveMinutes(Protocol):
 
 
 class FlowReader(Protocol):
-    """Gives a symbol's bars what is stored beside them: the order flow of its intraday bars
-    (``app.data.flow_service``, E10), its official auctions (``app.data.auction_service``, E7) or
-    its recorded trading halts (``app.data.cache.halt_cache``, E8)."""
+    """Gives a symbol's intraday bars their order flow (``app.data.flow_service``, E10)."""
 
     def attach(self, info: SymbolInfo, interval: Interval, frame: BarFrame) -> BarFrame: ...
+
+
+class PriceReader(Protocol):
+    """Gives a symbol's bars prices stored beside them: its official auctions
+    (``app.data.auction_service``, E7) or its recorded trading halts
+    (``app.data.cache.halt_cache``, E8), times ``dividends`` for dividend-adjusted bars."""
+
+    def attach(
+        self, info: SymbolInfo, interval: Interval, frame: BarFrame, dividends: Dividends | None
+    ) -> BarFrame: ...
 
 
 class SyntheticSource(DataProvider, Protocol):
@@ -354,9 +363,9 @@ class BarService:
         self.flow: FlowReader | None = None
         #: Gives the bars their official auctions (E7, ``app.data.auction_service``); the app sets
         #: it.
-        self.auctions: FlowReader | None = None
+        self.auctions: PriceReader | None = None
         #: Gives the bars their recorded trading halts (E8); set by the app.
-        self.halts: FlowReader | None = None
+        self.halts: PriceReader | None = None
 
     @property
     def provider_ids(self) -> tuple[str, ...]:
@@ -1029,7 +1038,7 @@ class BarService:
         frame, has_more_before = _window(
             frame, frame.time // SECONDS_PER_DAY, start, end, limit, before
         )
-        frame = self._attach(info, interval, frame)
+        frame = self._attach(info, interval, frame, adjusted)
         return BarsResult(
             symbol=info,
             interval=interval,
@@ -1042,12 +1051,28 @@ class BarService:
             history_start=history_start,
         )
 
-    def _attach(self, info: SymbolInfo, interval: Interval, frame: BarFrame) -> BarFrame:
-        """``frame`` with what is stored beside its bars (E10, E7, E8)."""
-        for reader in (self.flow, self.auctions, self.halts):
+    def _attach(
+        self, info: SymbolInfo, interval: Interval, frame: BarFrame, adjusted: bool
+    ) -> BarFrame:
+        """``frame`` with what is stored beside its bars (E10, E7, E8); the stored prices
+        dividend-adjusted as the bars are when ``adjusted``."""
+        if self.flow is not None:
+            frame = self.flow.attach(info, interval, frame)
+        dividends = self._dividends(info) if adjusted and info.type in DIVIDEND_TYPES else None
+        for reader in (self.auctions, self.halts):
             if reader is not None:
-                frame = reader.attach(info, interval, frame)
+                frame = reader.attach(info, interval, frame, dividends)
         return frame
+
+    def _dividends(self, info: SymbolInfo) -> Dividends:
+        """Each UTC day's dividend factor of ``info``: its daily bar's ``adj_close / close``
+        (``app.data.adjust``), the daily bars read only when a reader asks."""
+
+        def factors(days: IntArray) -> FloatArray:
+            daily = self.daily(info).frame
+            return daily_factor_per_session(days, daily.time, daily.adj_close / daily.close)
+
+        return factors
 
     def _intraday_bars(
         self,
@@ -1108,7 +1133,7 @@ class BarService:
             holder = int(np.searchsorted(frame.time, first_tail, side="right")) - 1
             provisional_from = int(frame.time[max(0, holder)])
         frame, has_more_before = _window(frame, frame_sessions, start, end, limit, before)
-        frame = self._attach(info, interval, frame)
+        frame = self._attach(info, interval, frame, applied)
         if alpaca and self._extendable(coverage):
             has_more_before = True  # older chunks load on demand, back to 2016
         return BarsResult(

@@ -11,7 +11,7 @@ import numpy as np
 import pytest
 
 from app.backtest.engine import Fills, Market, Settings, run
-from app.backtest.strategy import Exits, Level
+from app.backtest.strategy import Exits, Level, Sizing
 from tests.unit.test_backtest_engine import flat, market, signals
 
 NAN = math.nan
@@ -106,6 +106,34 @@ def test_a_calendar_fill_at_a_halted_close_moves_to_the_next_open() -> None:
     # Bought at bar 2's open (12), not bar 1's halted close; sold at bar 2's close (12).
     assert (t.entry_index, t.entry_price, t.exit_index, t.exit_price) == (2, 12, 2, 12)
     assert r.decisions.halted == 1
+
+
+def test_an_order_decided_at_a_held_close_is_no_fill_a_halt_moved() -> None:
+    # Bar 1 ends halted with no calendar rule: its next-open order fills at bar 2's open, as it
+    # would without the halt.
+    m = halted(market([flat(10), flat(10), flat(12), flat(12)]), b1=(0, 1, NAN, NAN))
+    r = run(m, signals(4, long_entry=[1]), Exits(), 10, NO_COST)
+    (t,) = r.trades
+    assert (t.entry_index, t.entry_price, r.decisions.halted) == (2, 12, 0)
+
+
+def test_an_order_decided_flat_at_a_held_close_opens_nothing_over_the_moved_entry() -> None:
+    # Bar 1 ends halted: its close's long entry moves to bar 2's open; the next-open short
+    # decided flat at that close does not open over it (half the equity each: both could).
+    m = halted(market([flat(10), flat(10), flat(12), flat(12)]), b1=(0, 1, NAN, NAN))
+    r = run(
+        m,
+        signals(4, long_entry=[1], short_entry=[1]),
+        Exits(),
+        10,
+        NO_COST,
+        fills=Fills(long_entry="close"),
+        sizing=Sizing(kind="equity", value=50),
+    )
+    (t,) = r.trades
+    assert (t.side, t.entry_index, t.entry_price, t.reason) == (1, 2, 12, "end")
+    assert r.decisions.halted == 1
+    assert r.equity[-1] == pytest.approx(100_000)  # bought at 12, marked at 12: nothing lost
 
 
 def test_a_halt_column_that_holds_nothing_changes_nothing() -> None:

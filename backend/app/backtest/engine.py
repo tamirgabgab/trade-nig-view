@@ -41,13 +41,15 @@ the open or ends at the close. A session end without a stored auction fills at t
 price, as without the setting, and is counted by why (``Decisions.fell_back``).
 
 **Trading halts** (E8, ADR 0075; ``BarFrame.halt``, always on where one is recorded): nothing
-fills during a halt. A bar wholly inside one trades nothing: its open's orders, its stops and its
-decisions wait for the next bar (it is marked at its close, the last price before the halt). A
+fills during a halt. A bar wholly inside one trades nothing: its open's orders and its stops wait
+for the next bar, and its signals are not acted on, as it brings no new price (it is marked at its
+close, the last price before the halt). A
 bar whose close lies in a halt fills nothing at it: the session end and the calendar fills of
 that close move to the next bar's open, the first price after the halt. A stop or a target that
 a halt inside a bar jumped over (the last price before it on one side of the level, the first
 after it on the other) fills at the first price after it. A bar that opens in a halt needs
-nothing: its open is the first trade after it. Each fill moved is counted (``Decisions.halted``).
+nothing: its open is the first trade after it. Each fill moved is counted (``Decisions.halted``);
+an order decided flat at a held close does not open over the position its moved fills opened.
 
 **Exits inside a bar** (stop, target, trailing stop; levels from the fill price, the ATR of the
 signal bar, the trailing level moved by each bar's extreme only after that bar): the open first,
@@ -357,14 +359,17 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
         if half_open is not None and half_close is not None:
             ends = float(half_open[t]), float(half_close[t])
             half = max(ends) if at == INSIDE else ends[at]
-        if auction is not None and at != INSIDE:
-            if auction.official[at][t]:
-                half = 0.0  # an auction's price: no spread to cross (ADR 0055)
-            elif why := int(auction.missed[at][t]):
-                key = FELL_BACK[why - 1]
-                dec.fell_back[key] = dec.fell_back.get(key, 0) + 1
+        if auction is not None and at != INSIDE and auction.official[at][t]:
+            half = 0.0  # an auction's price: no spread to cross (ADR 0055)
         gap = float(h[t - 1] - lo[t - 1]) if t > 0 else 0.0
         return settings.slipped(price, buy, gap, half)
+
+    def fell_back(t: int, at: int) -> None:
+        """Count a fill at bar ``t``'s session end that took the bar's price for want of its
+        auction (E7), once the fill is made."""
+        if auction is not None and at != INSIDE and (why := int(auction.missed[at][t])):
+            key = FELL_BACK[why - 1]
+            dec.fell_back[key] = dec.fell_back.get(key, 0) + 1
 
     fee = settings.fee
 
@@ -377,7 +382,9 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
         assert pos is not None  # noqa: S101 - callers check
         if include_bar:
             pos.low, pos.high = min(pos.low, float(lo[t])), max(pos.high, float(h[t]))
-        price = fill(t, -pos.side, price, int(include_bar) if at is None else at)
+        where = int(include_bar) if at is None else at
+        price = fill(t, -pos.side, price, where)
+        fell_back(t, where)
         value = pos.units * price
         cash = cash + pos.side * value - fee(pos.units, value)  # in the golden model's order
         ret = (cash - pos.equity_before) / pos.notional
@@ -446,6 +453,7 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
         if units <= 0:
             dec.unsized += 1
             return
+        fell_back(t, int(at_close))
         notional = units * price
         before = cash
         cash = cash - side * notional - fee(units, notional)  # a long pays, a short receives
@@ -506,6 +514,11 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
             side = 1 if long_e else -1
             if side != left:
                 enter(t, side, price, at_close)
+
+    def fills_since(mark: tuple[int, _Position | None]) -> int:
+        """The fills since ``mark`` (the trades and the position then): each trade closed, and
+        a position opened."""
+        return len(trades) - mark[0] + (pos is not None and pos is not mark[1])
 
     def through(t: int, level: float, toward: int) -> float:
         """Where ``level`` fills in bar ``t``: at the first price after a halt inside the bar
@@ -583,17 +596,19 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
         held_close = halt is not None and bool(halt[t, HELD_CLOSE])
         if carried is not None:  # the last close's calendar fills, which a halt kept from it
             same_bar(t, at_close, float(o[t]), False, bool(market.no_entry[carried]), 0, carried)
-            waited, carried = True, None
+            dec.halted += fills_since(before)
+            before, carried = (len(trades), pos), None
         if pending is not None:
             action, side, reason = pending
             pending = None
             if pos is not None and action in ("close", "reverse"):
                 left_open = pos.side
                 close_at(t, float(o[t]), reason, False)
-            if action in ("open", "reverse") and cash > 0:  # no equity: ruined at the mark below
+            # No equity: ruined at the mark below. A position: a moved fill opened it (above).
+            if action in ("open", "reverse") and cash > 0 and pos is None:
                 enter(t, side, float(o[t]))
-        if waited:  # each fill a halt moved here: a trade closed, a position opened
-            dec.halted += len(trades) - before[0] + (pos is not None and pos is not before[1])
+        if waited:  # the orders a halt held: each fill of theirs a halt moved
+            dec.halted += fills_since(before)
             waited = False
         # An entry at this open would fill in the Day profile's last minutes of a session.
         late_open = t > 0 and bool(market.no_entry[t - 1]) and not market.session_open[t]

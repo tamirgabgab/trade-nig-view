@@ -28,7 +28,7 @@ from app.data.cache.auction_cache import AuctionCache
 from app.data.providers.alpaca import SIP_DELAY_S
 from app.data.providers.base import ProviderError
 from app.data.trading_calendar import nyse_hours
-from app.models.bars import SECONDS_PER_DAY, BarFrame, Interval, date_to_ts
+from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, IntArray, Interval, date_to_ts
 from app.models.symbols import SymbolInfo
 from tests.golden.auction_models import golden_ends, golden_official, utc
 from tests.unit.data.test_backfill import Clock, World, drain
@@ -394,6 +394,23 @@ def test_bars_read_their_stored_auctions_and_nan_elsewhere(
     # December's first and last session; January's last (the 30th) is still to come.
     np.testing.assert_array_equal(out, [[100.0, NAN, 101.0, NAN], [100.0, NAN, NAN, NAN]])
     assert service.attach(AAPL, Interval.D1, BarFrame.empty()).auction is None
+
+
+def test_the_prices_of_dividend_adjusted_bars_take_their_days_factor_the_sizes_do_not(
+    tmp_path: Path, source: FakeAuctions
+) -> None:
+    service = make(tmp_path, source)
+    service.step(AAPL)
+    asked: list[list[int]] = []
+
+    def dividends(days: IntArray) -> FloatArray:
+        asked.append(days.tolist())
+        return np.full(len(days), 0.5)
+
+    out = service.attach(AAPL, Interval.D1, frame_at([LAST * SECONDS_PER_DAY]), dividends).auction
+    assert out is not None
+    np.testing.assert_array_equal(out, [[50.0, 1000.0, 50.5, 3000.0]])
+    assert asked == [[LAST]]
 
 
 # --- the backfill queue -------------------------------------------------------------------------

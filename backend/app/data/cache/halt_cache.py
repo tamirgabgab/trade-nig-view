@@ -10,7 +10,8 @@ Table::
 
 A halt is recorded from the stream as it comes: there is no history to download. The prices are
 read split-adjusted by the factor the official auctions store for their day (``auctions``, E7):
-a split after a halt rescales them as it rescales the auctions.
+a split after a halt rescales them as it rescales the auctions. Dividend-adjusted bars take them
+times the halt's day's dividend factor (``attach``).
 """
 
 from __future__ import annotations
@@ -22,6 +23,9 @@ from contextlib import contextmanager
 from dataclasses import replace
 from pathlib import Path
 
+import numpy as np
+
+from app.data.adjust import Dividends
 from app.data.cache.auction_cache import AuctionCache
 from app.data.halts import Halt, place
 from app.models.bars import SECONDS_PER_DAY, BarFrame, Interval
@@ -63,12 +67,15 @@ class HaltCache:
             conn.close()
 
     def begin(self, symbol: str, at: float, kind: str, reason: str) -> None:
-        """``symbol`` halted at ``at``; a halt still open keeps its start and takes the newer
-        kind and reason (a pause extended into a halt)."""
+        """``symbol`` halted at ``at``; a halt still open from the day before ``at`` keeps its
+        start and takes the newer kind and reason (a pause extended into a halt). An older one
+        open is one whose resumption was never recorded (the app was closed): it stays as it is,
+        ending with its session (``app.data.halts.place``), and this one is new."""
         with self._connect() as conn:
             updated = conn.execute(
-                "UPDATE halts SET kind = ?, reason = ? WHERE symbol = ? AND end IS NULL",
-                (kind, reason, symbol),
+                "UPDATE halts SET kind = ?, reason = ? WHERE symbol = ? AND end IS NULL"
+                " AND start > ?",
+                (kind, reason, symbol, at - SECONDS_PER_DAY),
             ).rowcount
             if not updated:
                 conn.execute(
@@ -77,11 +84,13 @@ class HaltCache:
                 )
 
     def resume(self, symbol: str, at: float) -> None:
-        """``symbol``'s open halt (if any, begun before ``at``) ended at ``at``."""
+        """``symbol``'s newest open halt (if any, begun by ``at``) ended at ``at``; an older one
+        open, whose resumption was never recorded, stays as it is."""
         with self._connect() as conn:
             conn.execute(
-                "UPDATE halts SET end = ? WHERE symbol = ? AND end IS NULL AND start <= ?",
-                (at, symbol, at),
+                "UPDATE halts SET end = ? WHERE symbol = ? AND start = (SELECT MAX(start)"
+                " FROM halts WHERE symbol = ? AND end IS NULL AND start <= ?)",
+                (at, symbol, symbol, at),
             )
 
     def unpriced(self, ended_by: float) -> list[tuple[str, float, float]]:
@@ -133,10 +142,25 @@ class HaltCache:
             ).fetchall()
         return [(str(y), Halt(float(s), _num(e), str(k), str(r))) for y, s, e, k, r in rows]
 
-    def attach(self, info: SymbolInfo, interval: Interval, frame: BarFrame) -> BarFrame:
+    def attach(
+        self,
+        info: SymbolInfo,
+        interval: Interval,
+        frame: BarFrame,
+        dividends: Dividends | None = None,
+    ) -> BarFrame:
         """``frame`` with ``BarFrame.halt`` where a halt is recorded in its span
-        (``app.data.halts.place``); unchanged where none is."""
+        (``app.data.halts.place``); unchanged where none is. ``dividends``: the bars are
+        dividend-adjusted, and so are the prices around each halt (by its day's factor)."""
         if not len(frame):
             return frame
         found = self.read(info.symbol, float(frame.time[0]), float(frame.time[-1]) + SPAN_S)
-        return replace(frame, halt=place(frame, interval, found)) if found else frame
+        if not found:
+            return frame
+        if dividends is not None:
+            days = np.array([int(h.start) // SECONDS_PER_DAY for h in found], dtype=np.int64)
+            found = [
+                replace(h, before=h.before * k, after=h.after * k)
+                for h, k in zip(found, dividends(days).tolist(), strict=True)
+            ]
+        return replace(frame, halt=place(frame, interval, found))

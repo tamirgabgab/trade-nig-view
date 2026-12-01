@@ -15,7 +15,13 @@ this; unadjusted prices have no such dependency.
 
 from __future__ import annotations
 
-from app.models.bars import BarFrame
+from collections.abc import Callable
+
+from app.models.bars import BarFrame, FloatArray, IntArray
+
+Dividends = Callable[[IntArray], FloatArray]
+"""The dividend factor :math:`f` of each UTC day given, for prices stored beside the bars (the
+official auctions, E7; the prices around a halt, E8) that must be adjusted as the bars are."""
 
 
 def dividend_adjust(frame: BarFrame) -> BarFrame:

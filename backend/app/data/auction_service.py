@@ -13,7 +13,8 @@ stored with them; once a run of the app each stored day's factor is read again, 
 the download rescales them.
 
 **What a bar reads.** ``attach`` gives the bars of a symbol with stored days their official
-open and close (``app.data.auctions.place``); a day not stored stays ``NaN``.
+open and close (``app.data.auctions.place``); a day not stored stays ``NaN``. Dividend-adjusted bars
+(``app.data.adjust``) get the prices times their day's dividend factor, as their own are.
 """
 
 from __future__ import annotations
@@ -26,6 +27,7 @@ from typing import Protocol, runtime_checkable
 
 import numpy as np
 
+from app.data.adjust import Dividends
 from app.data.auctions import DayAuction, has_auctions, place
 from app.data.cache.auction_cache import AuctionCache
 from app.data.providers.alpaca import HISTORY_START, SIP_DELAY_S
@@ -129,11 +131,26 @@ class AuctionService:
                 self._cache.rescale(info.symbol, day, factor / stored[day], factor)
         self._rescaled.add(info.symbol)
 
-    def attach(self, info: SymbolInfo, interval: Interval, frame: BarFrame) -> BarFrame:
+    def attach(
+        self,
+        info: SymbolInfo,
+        interval: Interval,
+        frame: BarFrame,
+        dividends: Dividends | None = None,
+    ) -> BarFrame:
         """``frame`` (bars of ``interval``, in time order) with its official auctions, when any
-        of its days are stored; else as it is."""
+        of its days are stored; else as it is. ``dividends``: the bars are dividend-adjusted, and
+        so are the prices (not the sizes)."""
         if not len(frame):
             return frame
         first, last = (int(frame.time[i]) // SECONDS_PER_DAY for i in (0, -1))
         stored = self._cache.read(info.symbol, first, last + SPAN_DAYS)
-        return replace(frame, auction=place(frame, interval, stored)) if stored else frame
+        if not stored:
+            return frame
+        if dividends is not None:
+            f = dividends(np.array([a.day for a in stored], dtype=np.int64)).tolist()
+            stored = [
+                replace(a, open_price=a.open_price * k, close_price=a.close_price * k)
+                for a, k in zip(stored, f, strict=True)
+            ]
+        return replace(frame, auction=place(frame, interval, stored))

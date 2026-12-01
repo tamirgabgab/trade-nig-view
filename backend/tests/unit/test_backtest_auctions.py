@@ -12,7 +12,7 @@ import pytest
 from app.backtest.engine import AuctionFills, Fills, Market, Settings, run
 from app.backtest.market import auction_fills
 from app.backtest.runs import hold
-from app.backtest.strategy import Exits
+from app.backtest.strategy import Exits, Sizing
 from app.data.auctions import DayAuction, place
 from app.models.bars import SECONDS_PER_DAY, BarFrame, Interval, date_to_ts
 from app.models.symbols import SymbolInfo
@@ -98,6 +98,22 @@ def test_each_end_without_an_auction_is_counted_by_why() -> None:
     # The entry at bar 1's open and the exit at bar 2's; bar 3's open and the last close have
     # nothing to miss.
     assert r.decisions.fell_back == {"market": 1, "before_2016": 1}
+
+
+def test_an_entry_that_opens_nothing_is_no_fill_to_count() -> None:
+    m = with_spread([flat(10)] * 4)
+    auction = fills([10] * 4, [10] * 4, missed=([3], [0]))  # no open downloaded
+    no_size = Sizing(kind="risk", value=1)  # a fixed risk without a stop: no size
+    settings = Settings(cost=0, auction_fills=True)
+    r = run(
+        replace(m, auction=auction),
+        signals(4, long_entry=[0]),
+        Exits(),
+        10,
+        settings,
+        sizing=no_size,
+    )
+    assert (r.trades, r.decisions.unsized, r.decisions.fell_back) == ([], 1, {})
 
 
 def test_with_nothing_official_the_run_is_the_run_without_auctions() -> None:

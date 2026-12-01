@@ -26,7 +26,7 @@ from app.data.halt_feed import HaltFeed
 from app.data.halts import AFTER, BEFORE, FROZEN, HELD_CLOSE, Change, Halt, change, place
 from app.data.providers.base import ProviderError
 from app.data.trading_calendar import nyse_hours
-from app.models.bars import SECONDS_PER_DAY, BarFrame, Interval, date_to_ts
+from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, IntArray, Interval, date_to_ts
 from app.models.symbols import SymbolInfo
 from tests.fake_stream import AUTHENTICATED, WELCOME, Wire, Wires, open_wire
 from tests.golden.auction_models import utc
@@ -241,6 +241,19 @@ def test_a_halt_is_begun_extended_ended_and_priced(cache: HaltCache) -> None:
     assert (h.before, math.isnan(h.after)) == (101.5, True)
 
 
+def test_a_halt_left_open_days_ago_is_neither_extended_nor_ended_by_a_new_one(
+    cache: HaltCache,
+) -> None:
+    monday = 1000.0
+    cache.begin("AAPL", monday, "halt", "News pending")  # the app closed before it resumed
+    friday = monday + 4 * SECONDS_PER_DAY
+    cache.begin("AAPL", friday, "luld", "LULD pause")
+    cache.resume("AAPL", friday + 300)
+    old, new = cache.read("AAPL", 0, 1e12)
+    assert (old.start, math.isnan(old.end), old.kind) == (monday, True, "halt")
+    assert (new.start, new.end, new.kind) == (friday, friday + 300, "luld")
+
+
 def test_a_read_takes_the_halts_that_reach_into_the_span_an_open_one_for_a_day(
     cache: HaltCache,
 ) -> None:
@@ -293,6 +306,24 @@ def test_attach_puts_the_halts_on_the_bars_and_leaves_a_frame_without_one_alone(
     assert got.shape == (4, 4)
     assert frame.take(slice(1, 3)).halt is None
     assert cache.attach(AAPL, Interval.MIN15, BarFrame.empty()).halt is None
+
+
+def test_the_prices_around_a_halt_on_dividend_adjusted_bars_take_its_days_factor(
+    cache: HaltCache,
+) -> None:
+    cache.begin("AAPL", OPEN + 1000.0, "luld", "")
+    cache.resume("AAPL", OPEN + 1300.0)
+    cache.price("AAPL", OPEN + 1000.0, 100.0, 90.0)
+    frame = bars(Interval.MIN15, OPEN, OPEN + 4 * 900)
+    days: list[int] = []
+
+    def dividends(d: IntArray) -> FloatArray:
+        days.extend(d.tolist())
+        return np.full(len(d), 0.5)
+
+    got = cache.attach(AAPL, Interval.MIN15, frame, dividends).halt
+    assert got is not None
+    assert (got[1, BEFORE], got[1, AFTER], days) == (50.0, 45.0, [OPEN // SECONDS_PER_DAY])
 
 
 def test_the_column_follows_the_bars_through_take_and_concat(cache: HaltCache) -> None:

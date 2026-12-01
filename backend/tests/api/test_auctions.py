@@ -25,13 +25,15 @@ from tests.conftest import IsolatedSettings
 
 EPOCH = date(1970, 1, 1)
 FIRST = date(2025, 1, 2)  # the first day stored
-#: The e2e AAPL's daily bars: day -> (open, close, volume). Weekdays, holidays included.
+#: The e2e AAPL's daily bars: day -> (open, close, volume, dividend factor). Weekdays, holidays
+#: included.
 with (E2E_DATA / "daily" / "AAPL.csv").open(encoding="utf-8") as f:
     BARS = {
         (date.fromisoformat(r["date"]) - EPOCH).days: (
             float(r["open"]),
             float(r["close"]),
             float(r["volume"]),
+            float(r["adj_close"]) / float(r["close"]),
         )
         for r in csv.DictReader(f)
     }
@@ -40,7 +42,7 @@ with (E2E_DATA / "daily" / "AAPL.csv").open(encoding="utf-8") as f:
 def official(day: int) -> tuple[float, float]:
     """The stored official open and close of a day: 1 % above the bar's open, 1 % below its
     close (so a fill at either is told from the bar's own)."""
-    o, c, _ = BARS[day]
+    o, c, _, _ = BARS[day]
     return round(o * 1.01, 6), round(c * 0.99, 6)
 
 
@@ -81,13 +83,16 @@ def test_the_auction_fills_take_the_official_open_where_stored(client: TestClien
     assert len(on["trades"]) > 2
     assert on["trades"][0]["entry_price"] != plain["trades"][0]["entry_price"]
     sessions = set(nyse_hours()[0].tolist())
-    checked = 0
+    checked = adjusted = 0
     for t in on["trades"]:
         day = (date.fromisoformat(t["entry_time"][:10]) - EPOCH).days
         if day in sessions:  # (the e2e bars trade on holidays too: those fill at the bar's open)
-            assert t["entry_price"] == pytest.approx(official(day)[0], rel=1e-9)
+            # Dividend-adjusted as the bars are: the stored price times the day's factor.
+            assert t["entry_price"] == pytest.approx(official(day)[0] * BARS[day][3], rel=1e-9)
             checked += 1
+            adjusted += BARS[day][3] < 1
     assert checked > 2
+    assert adjusted > 0  # some before a later dividend
 
 
 @pytest.mark.parametrize(
