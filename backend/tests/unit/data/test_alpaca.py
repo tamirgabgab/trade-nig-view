@@ -786,3 +786,37 @@ def test_a_halt_with_no_trade_after_it_has_no_price_there() -> None:
 
     before, after = provider(handler).halt_prices(AAPL, 1_795_550_400.0, 1_795_550_700.0)
     assert (before, math.isnan(after)) == (50.0, True)
+
+
+# ---------------------------------------------------------------- news (E9)
+
+
+def test_the_news_of_several_symbols_are_paged_oldest_first() -> None:
+    item = {"id": 7, "headline": "Berkshire buys", "created_at": "2026-11-24T15:00:00Z",
+            "updated_at": "2026-11-24T15:00:00Z", "url": "https://x/7",
+            "symbols": ["BRK.B", "AAPL"], "source": "benzinga"}  # fmt: skip
+    pages = [[item], [{**item, "id": 8, "symbols": []}]]
+    seen: list[httpx2.Request] = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        seen.append(request)
+        token = "n" if len(seen) < len(pages) else None
+        return httpx2.Response(200, json={"news": pages[len(seen) - 1], "next_page_token": token})
+
+    first, last = utc("2026-11-24T00:00:00"), utc("2026-11-25T00:00:00")
+    found = provider(handler).news([AAPL, BRKB], first, last)
+    assert seen[1].url.params["page_token"] == "n"  # noqa: S105 - a page token, no secret
+    assert seen[0].url.path == "/v1beta1/news"
+    params = seen[0].url.params
+    assert (params["symbols"], params["sort"], params["limit"]) == ("AAPL,BRK.B", "asc", "50")
+    assert (params["start"], params["end"]) == ("2026-11-24T00:00:00Z", "2026-11-25T00:00:00Z")
+    assert [(h.id, h.symbols) for h in found] == [(7, ("BRK-B", "AAPL")), (8, ())]
+    assert found[0].time == utc("2026-11-24T15:00:00")
+
+
+def test_a_news_page_without_a_list_is_refused() -> None:
+    def handler(_request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(200, json={"news": {"id": 1}, "next_page_token": None})
+
+    with pytest.raises(ProviderError, match="news"):
+        provider(handler).news([AAPL], 0, 100)

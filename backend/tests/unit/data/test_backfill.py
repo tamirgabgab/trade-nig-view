@@ -28,6 +28,7 @@ from app.data.bar_service import BarService
 from app.data.cache.bar_cache import BarCache
 from app.data.corporate_actions import CorporateActions
 from app.data.flow_service import FlowService
+from app.data.news_service import NewsService
 from app.data.providers.alpaca import HISTORY_START, serves
 from app.data.providers.base import ProviderError
 from app.data.ratelimit import CircuitBreaker
@@ -105,6 +106,7 @@ class World:
         lock: FileLock | None = None,
         flow: FlowService | None = None,
         auctions: AuctionService | None = None,
+        news: NewsService | None = None,
     ) -> BackfillQueue:
         providers = [self.yahoo, *([self.alpaca] if alpaca else [])]
         self.service = BarService(
@@ -130,6 +132,7 @@ class World:
             else None,
             flow=flow,
             auctions=auctions,
+            news=news,
             background=self._background,
             always=always,
             clock=self.clock,

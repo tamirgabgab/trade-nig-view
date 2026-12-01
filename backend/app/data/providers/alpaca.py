@@ -42,6 +42,7 @@ import httpx2
 import numpy as np
 
 from app.data.auctions import VENUES, DayAuction, parse_day
+from app.data.news import Headline, parse
 from app.data.order_flow import Carry, FlowSums, flow_sums
 from app.data.providers.base import ProviderError, RateLimitedError, parses
 from app.data.quotes import Quotes, SpreadSample, SpreadSums, paid, spread_sums
@@ -60,6 +61,8 @@ SIP_DELAY_S = 16 * 60
 """The free plan's 15 minutes, plus a minute against clock skew."""
 PAGE_LIMIT = 10_000
 HALT_PAGE = 100
+#: Headlines a page of ``/v1beta1/news`` (its largest, to be confirmed by the news probe).
+NEWS_PAGE = 50
 """Trades asked around a halt: enough to pass a burst of odd lots to a price-setting trade."""
 SLICE_S = 5 * 60
 """Trades are asked in slices of this many seconds, each paged on its own, ``PARALLEL`` at once:
@@ -465,6 +468,24 @@ class AlpacaProvider:
                 raise ProviderError("Unexpected Alpaca auctions (not a list of days)")
             days += [parse_day(r, venue) for r in cast("list[dict[str, Any]]", rows)]
         return days
+
+    def news(self, symbols: Sequence[SymbolInfo], first: int, last: int) -> list[Headline]:
+        """The headlines (``app.data.news``) naming any of ``symbols``, created ``first..last``
+        (UTC epoch seconds, inclusive). Background calls: each page waits while a chart loads."""
+        params = {
+            "symbols": ",".join(s.symbol.replace("-", ".") for s in symbols),
+            "start": _rfc3339(first),
+            "end": _rfc3339(last),
+            "limit": str(NEWS_PAGE),
+            "sort": "asc",
+        }
+        found: list[Headline] = []
+        for page in self._pages("/v1beta1/news", params, background=True):
+            items: object = page.get("news") or []
+            if not isinstance(items, list):
+                raise ProviderError("Unexpected Alpaca news (not a list of headlines)")
+            found += [parse(n) for n in cast("list[dict[str, Any]]", items)]
+        return found
 
     @contextmanager
     def background(self) -> Generator[None]:

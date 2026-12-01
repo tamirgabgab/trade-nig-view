@@ -69,11 +69,13 @@ from app.data.cache.auction_cache import AuctionCache
 from app.data.cache.bar_cache import BarCache
 from app.data.cache.flow_cache import FlowCache
 from app.data.cache.halt_cache import HaltCache
+from app.data.cache.news_cache import NewsCache
 from app.data.cache.spread_cache import SpreadCache
 from app.data.corporate_actions import CorporateActions
 from app.data.flow_service import FlowService
 from app.data.halt_feed import HaltFeed
 from app.data.live import LiveFeed
+from app.data.news_service import NewsPoller, NewsService
 from app.data.providers.alpaca import AlpacaProvider, serves
 from app.data.providers.base import DataProvider, ProviderError
 from app.data.providers.fixtures import FixtureProvider
@@ -165,16 +167,16 @@ def build_backfill(
     service: BarService,
     universe: Universe,
     actions: CorporateActions | None,
+    news: NewsService,
 ) -> BackfillQueue:
     """The backfill queue (E1), working unless OFFLINE=1 (fixtures need no queue: every reader
     loads them itself). Its Alpaca calls are background calls behind the chart's. The order flow
     of the marked symbols (E10) is one service: the queue downloads it, the bars read it; so are the
-    official auctions of every US stock and ETF (E7)."""
+    official auctions of every US stock and ETF (E7); ``news`` downloads their headlines (E9)."""
     alpaca = next((p for p in providers if isinstance(p, AlpacaProvider)), None)
-    service.flow = flow = FlowService(providers, FlowCache(settings.chartlab_data_dir / "bars.db"))
-    service.auctions = auctions = AuctionService(
-        providers, AuctionCache(settings.chartlab_data_dir / "bars.db")
-    )
+    bars_db = settings.chartlab_data_dir / "bars.db"
+    service.flow = flow = FlowService(providers, FlowCache(bars_db))
+    service.auctions = auctions = AuctionService(providers, AuctionCache(bars_db))
     queue = BackfillQueue(
         service,
         universe,
@@ -183,11 +185,24 @@ def build_backfill(
         actions=actions,
         flow=flow,
         auctions=auctions,
+        news=news,
         background=nullcontext if alpaca is None else alpaca.background,
     )
     if not settings.offline:
         queue.open()
     return queue
+
+
+def build_news_poll(
+    providers: list[DataProvider], universe: Universe, news: NewsService
+) -> NewsPoller | None:
+    """Every five minutes, the new headlines of the universe's US stocks and ETFs (E9), when
+    Alpaca is among ``providers``; started here."""
+    if not any(isinstance(p, AlpacaProvider) for p in providers):
+        return None
+    poll = NewsPoller(news, [i for i in universe.symbols if serves(i)])
+    poll.start()
+    return poll
 
 
 class OutOfRangeError(ValueError):
@@ -264,7 +279,7 @@ def close_stores(app: FastAPI) -> None:
     app.state.leaderboard_jobs.stop_all()  # its thread writes to the stores
     app.state.backfill.stop()  # and this one to both databases; it closes its own store
     app.state.spread_profiles.stop()  # and this one to bars.db
-    for feed in (app.state.live_feed, app.state.halt_feed):
+    for feed in (app.state.live_feed, app.state.halt_feed, app.state.news_poll):
         if feed is not None:
             feed.stop()
     stores = (
@@ -354,9 +369,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     )
     app.state.halt_feed = build_halt_feed(settings, providers, universe, halt_cache)
     app.state.corporate_actions = build_corporate_actions(providers, app.state.bar_service)
-    app.state.backfill = build_backfill(
-        settings, providers, app.state.bar_service, universe, app.state.corporate_actions
+    app.state.news = app.state.bar_service.news = news = NewsService(
+        providers, NewsCache(settings.chartlab_data_dir / "bars.db")
     )
+    app.state.backfill = build_backfill(
+        settings, providers, app.state.bar_service, universe, app.state.corporate_actions, news
+    )
+    app.state.news_poll = build_news_poll(providers, universe, news)
     spread_cache = SpreadCache(settings.chartlab_data_dir / "bars.db")
     app.state.spread_service = spread_service = SpreadService(providers, spread_cache)
     app.state.spread_profiles = SpreadProfiles(spread_service.source, spread_cache)

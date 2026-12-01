@@ -24,6 +24,9 @@ Conventions (see docs/ARCHITECTURE.md section 6):
   last price before and the first after a halt that begins and ends inside it (``NaN``: none).
   ``BarService`` sets it on the bars of a symbol with a halt recorded in their span; it is
   ``None`` elsewhere.
+* ``news`` (optional) is the number of news headlines each bar counts (``app.data.news``, E9),
+  ``NaN`` where its window was not downloaded. ``BarService`` sets it on the bars of a US stock or
+  ETF whose headlines are downloaded; it is ``None`` elsewhere.
 """
 
 from __future__ import annotations
@@ -162,10 +165,11 @@ class BarFrame:
     flow: FloatArray | None = None
     auction: FloatArray | None = None
     halt: FloatArray | None = None
+    news: FloatArray | None = None
 
     def __post_init__(self) -> None:
         lengths = {len(getattr(self, name)) for name in _COLUMNS}
-        for extra in (self.session, self.flow, self.auction, self.halt):
+        for extra in (self.session, self.flow, self.auction, self.halt, self.news):
             if extra is not None:
                 lengths.add(len(extra))
         if len(lengths) > 1:
@@ -212,7 +216,7 @@ class BarFrame:
 
     def take(self, index: npt.NDArray[np.intp] | npt.NDArray[np.bool_] | slice) -> BarFrame:
         """Select bars by integer index array, boolean mask or slice (sessions, the order flow,
-        the auctions and the halts included)."""
+        the auctions, the halts and the news counts included)."""
         return BarFrame(
             self.time[index],
             self.open[index],
@@ -225,18 +229,21 @@ class BarFrame:
             None if self.flow is None else self.flow[index],
             None if self.auction is None else self.auction[index],
             None if self.halt is None else self.halt[index],
+            None if self.news is None else self.news[index],
         )
 
     @staticmethod
     def concat(frames: Sequence[BarFrame]) -> BarFrame:
         """Concatenate frames (no sorting or de-duplication; see ``validate_bars``). Sessions,
-        the order flow, the auctions and the halts are kept only if every frame has them."""
+        the order flow, the auctions, the halts and the news counts are kept only if every frame
+        has them."""
         if not frames:
             return BarFrame.empty()
         sessions = [f.session for f in frames]
         flows = [f.flow for f in frames]
         auctions = [f.auction for f in frames]
         halts = [f.halt for f in frames]
+        news = [f.news for f in frames]
         return BarFrame(
             np.concatenate([f.time for f in frames]),
             np.concatenate([f.open for f in frames]),
@@ -257,6 +264,9 @@ class BarFrame:
             None
             if any(h is None for h in halts)
             else np.concatenate([h for h in halts if h is not None]),
+            None
+            if any(n is None for n in news)
+            else np.concatenate([n for n in news if n is not None]),
         )
 
     def equals(self, other: BarFrame, *, rtol: float = 0.0) -> bool:

@@ -1,0 +1,60 @@
+"""Golden scalar models of the news counts (E9, ADR 0080): when a bar closes and how many
+headlines it counts, one bar at a time, straight from the rule in ``app.data.news``."""
+
+from __future__ import annotations
+
+import math
+from datetime import date, timedelta
+
+SECONDS_PER_DAY = 86_400
+GRACE_S = 15 * 60
+
+
+def golden_close(
+    times: list[int], interval: str, sessions: list[tuple[int, int, int]], seconds: int = 0
+) -> list[int]:
+    """Each bar's close: ``sessions`` are (day, open, close) of the NYSE, ``interval`` is
+    ``"intraday"`` (bars ``seconds`` long), ``"1D"``, ``"1W"`` or ``"1M"``."""
+    out: list[int] = []
+    for t in times:
+        if interval == "intraday":
+            inside = [c for _, o, c in sessions if o <= t < c]
+            out.append(min(t + seconds, inside[0]) if inside else t + seconds)
+            continue
+        d = date(1970, 1, 1) + timedelta(days=t // SECONDS_PER_DAY)
+        if interval == "1D":
+            same = [c for day, _, c in sessions if day == t // SECONDS_PER_DAY]
+            out.append(same[0] if same else t + SECONDS_PER_DAY)
+            continue
+
+        def period(x: date) -> tuple[int, int]:
+            if interval == "1W":
+                return (x - timedelta(days=x.weekday())).toordinal(), 0
+            return x.year, x.month
+
+        last = [
+            c
+            for day, _, c in sessions
+            if period(date(1970, 1, 1) + timedelta(days=day)) == period(d)
+        ]
+        out.append(last[-1] if last else -1)
+    return out
+
+
+def golden_counts(
+    close: list[int], times: list[int], span: tuple[int, int] | None, now: float
+) -> list[float]:
+    """Bar i counts the headlines h with close[i-1] < h <= close[i]; NaN unless the span holds
+    that window (or the bar is still open while the span is fresh)."""
+    out: list[float] = []
+    for i, end in enumerate(close):
+        if i == 0 or span is None:
+            out.append(math.nan)
+            continue
+        start, (first, last) = close[i - 1], span
+        live = end > now and last >= now - GRACE_S
+        if start < 0 or end < 0 or start + 1 < first or (end > last and not live):
+            out.append(math.nan)
+            continue
+        out.append(float(sum(1 for h in times if start < h <= end)))
+    return out

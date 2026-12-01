@@ -48,6 +48,10 @@ class BackfillRow(BaseModel):
         description="Its official opening and closing auctions (E7), back to 2016: null for a "
         "symbol without them (not a US stock or ETF) and while none are asked"
     )
+    news: DepthOut | None = Field(
+        description="Its news headlines (E9), back to 2015: null for a symbol without them (not a "
+        "US stock or ETF) and while none are asked"
+    )
     state: RowState
     error: str | None = Field(description="The last failure of one of its downloads")
     error_series: str | None
@@ -57,7 +61,7 @@ class CurrentJob(BaseModel):
     symbol: str
     series: str = Field(
         description="'1D', '1h', '5m', '1m', 'actions' for a check, 'auctions' for a year of "
-        "auctions, or 'flow' for a chunk of order flow"
+        "auctions, 'news' for a year of headlines, or 'flow' for a chunk of order flow"
     )
 
 
@@ -110,6 +114,7 @@ def _status(queue: BackfillQueue) -> BackfillStatus:
                 flow_done=r.flow_done,
                 flow_bytes=r.flow_bytes,
                 auctions=_depth(r.auctions),
+                news=_depth(r.news),
                 state=r.state,
                 error=r.error,
                 error_series=r.error_series,

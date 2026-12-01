@@ -288,7 +288,8 @@ class LiveMinutes(Protocol):
 
 
 class FlowReader(Protocol):
-    """Gives a symbol's intraday bars their order flow (``app.data.flow_service``, E10)."""
+    """Gives a symbol's bars counts stored beside them: their order flow (intraday bars,
+    ``app.data.flow_service``, E10) or their news headlines (``app.data.news_service``, E9)."""
 
     def attach(self, info: SymbolInfo, interval: Interval, frame: BarFrame) -> BarFrame: ...
 
@@ -366,6 +367,9 @@ class BarService:
         self.auctions: PriceReader | None = None
         #: Gives the bars their recorded trading halts (E8); set by the app.
         self.halts: PriceReader | None = None
+        #: Gives the bars their news headline counts (E9, ``app.data.news_service``); set by the
+        #: app.
+        self.news: FlowReader | None = None
 
     @property
     def provider_ids(self) -> tuple[str, ...]:
@@ -1054,10 +1058,11 @@ class BarService:
     def _attach(
         self, info: SymbolInfo, interval: Interval, frame: BarFrame, adjusted: bool
     ) -> BarFrame:
-        """``frame`` with what is stored beside its bars (E10, E7, E8); the stored prices
+        """``frame`` with what is stored beside its bars (E10, E9, E7, E8); the stored prices
         dividend-adjusted as the bars are when ``adjusted``."""
-        if self.flow is not None:
-            frame = self.flow.attach(info, interval, frame)
+        for counter in (self.flow, self.news):
+            if counter is not None:
+                frame = counter.attach(info, interval, frame)
         dividends = self._dividends(info) if adjusted and info.type in DIVIDEND_TYPES else None
         for reader in (self.auctions, self.halts):
             if reader is not None:
