@@ -9,6 +9,7 @@ import f from './ForecastPanel.module.css';
 import { formatBarTime } from './formatClock.ts';
 import { formatFraction } from './formatNumber.ts';
 import { MetricsTable } from './MetricsTable.tsx';
+import { SectorResults } from './SectorResults.tsx';
 
 const ratio = (v: number | null | undefined) =>
   v === null || v === undefined ? '—' : v.toFixed(2);
@@ -32,16 +33,17 @@ const COLUMNS: [
 /**
  * A watchlist run (B5): each symbol's results, sortable by any column (a click; again: the other
  * way), the skipped symbols under them; or the portfolio of the runs on one capital, in equal
- * weight or in risk parity, against buy-and-hold of the symbols in equal weight.
+ * weight or in risk parity, against buy-and-hold of the symbols in equal weight; or the same runs
+ * by sector (E4, `SectorResults`).
  */
 export function WatchlistResults({
   query,
-  portfolio,
+  view,
   height,
   zone,
 }: {
   query: WatchlistQuery;
-  portfolio: boolean;
+  view: 'symbols' | 'portfolio' | 'sectors';
   height: number;
   zone: string;
 }) {
@@ -65,27 +67,39 @@ export function WatchlistResults({
   }
   if (r === undefined) return null;
 
-  if (portfolio) {
+  // One choice for the Portfolio and the Sectors tabs: it stays when the tab changes.
+  const weighting = (
+    <div className={styles.tabs} role="group" aria-label="Weighting">
+      {(['Equal weight', 'Risk parity'] as const).map((label, i) => (
+        <button
+          key={label}
+          type="button"
+          className={f.button}
+          aria-pressed={parity === (i === 1)}
+          onClick={() => {
+            setParity(i === 1);
+          }}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+  if (view === 'sectors') {
+    return (
+      <>
+        {weighting}
+        <SectorResults run={r} query={query} parity={parity} height={height} zone={zone} />
+      </>
+    );
+  }
+  if (view === 'portfolio') {
     const p = r.portfolios[parity ? 1 : 0];
     if (p === undefined) return null;
     const ran = r.symbols.filter((s) => s.note === null || s.note === undefined).length;
     return (
       <>
-        <div className={styles.tabs} role="group" aria-label="Weighting">
-          {(['Equal weight', 'Risk parity'] as const).map((label, i) => (
-            <button
-              key={label}
-              type="button"
-              className={f.button}
-              aria-pressed={parity === (i === 1)}
-              onClick={() => {
-                setParity(i === 1);
-              }}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        {weighting}
         <EquityChart
           time={p.time}
           equity={p.equity}

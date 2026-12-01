@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
 import { apiGet, apiPost, isRecord, type Schemas } from './client.ts';
 
@@ -23,10 +23,16 @@ const board = (body: unknown): Leaderboard => {
 
 const path = (profile: ProfileId) => `/leaderboard/${encodeURIComponent(profile)}`;
 
-export const useLeaderboard = (profile: ProfileId) =>
+/** `sector`: the run's rows read on that sector's symbols only (E4); nothing runs again. */
+export const useLeaderboard = (profile: ProfileId, sector: string | null = null) =>
   useQuery({
-    queryKey: ['leaderboard', profile],
-    queryFn: () => apiGet(path(profile), board),
+    queryKey: ['leaderboard', profile, sector],
+    queryFn: () =>
+      apiGet(
+        path(profile) + (sector === null ? '' : `?sector=${encodeURIComponent(sector)}`),
+        board,
+      ),
+    placeholderData: keepPreviousData,
     // While any profile's run goes on: this one's progress, or the moment the other one ends.
     refetchInterval: (query) => (query.state.data?.running ? POLL_MS : false),
   });

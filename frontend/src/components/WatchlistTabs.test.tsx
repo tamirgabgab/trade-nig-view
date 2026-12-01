@@ -60,6 +60,38 @@ const RUN = {
     { symbol: 'ZZZZ', note: 'Unknown symbol' },
   ],
   portfolios: [portfolio('equal', 104_000), portfolio('risk_parity', 102_000)],
+  sectors: [
+    {
+      sector: 'Information Technology',
+      symbols: ['AAPL', 'XLK'],
+      benchmark: 'XLK',
+      attribution: [
+        { weighting: 'equal', pnl: 3000, share: 0.03, allocations: 7, skipped: 0 },
+        { weighting: 'risk_parity', pnl: 1500, share: 0.015, allocations: 6, skipped: 1 },
+      ],
+      portfolios: [portfolio('equal', 109_000), portfolio('risk_parity', 105_000)],
+    },
+    {
+      sector: 'Consumer Discretionary',
+      symbols: ['TSLA'],
+      benchmark: null,
+      attribution: [
+        { weighting: 'equal', pnl: 2000, share: 0.02, allocations: 4, skipped: 0 },
+        { weighting: 'risk_parity', pnl: 1000, share: 0.01, allocations: 4, skipped: 2 },
+      ],
+      portfolios: [portfolio('equal', 112_000), portfolio('risk_parity', 106_000)],
+    },
+    {
+      sector: 'Energy',
+      symbols: ['XLE'],
+      benchmark: 'XLE',
+      attribution: [
+        { weighting: 'equal', pnl: -1000, share: -0.01, allocations: 1, skipped: 0 },
+        { weighting: 'risk_parity', pnl: -500, share: -0.005, allocations: 2, skipped: 0 },
+      ],
+      portfolios: [],
+    },
+  ],
 };
 
 const SCREEN = {
@@ -188,6 +220,30 @@ describe('the Watchlist section and its tabs', () => {
     expect(within(panel).getByRole('img')).toHaveAccessibleName(/strategy ended at 102,000/);
     expect(panel).toHaveTextContent('its share of a 10% volatility a year');
     expect(panel).toHaveTextContent('3 entries not taken');
+
+    // E4: the same run by sector; the weighting chosen stays.
+    await user.click(within(panel).getByRole('tab', { name: 'Sectors' }));
+    const sectors = within(panel).getByRole('table', { name: 'Sectors' });
+    const [, tech, cars, energy, all] = within(sectors).getAllByRole('row');
+    expect(tech).toHaveTextContent('Information Technology21.50%65.00%-10.00%0.90XLK 7.00%');
+    expect(cars).toHaveTextContent('Consumer Discretionary11.00%4');
+    expect(cars).toHaveTextContent('Its symbols 7.00%');
+    // Only its ETF ran: its part of the portfolio, no portfolio of its own to open.
+    expect(energy).toHaveTextContent('Energy1-0.50%2———');
+    expect(within(energy as HTMLElement).queryByRole('button')).toBeNull();
+    expect(all).toHaveTextContent('All sectors42.00%12');
+    expect(panel).toHaveTextContent("The watchlist's one portfolio made 6.00%");
+    expect(within(panel).getByRole('img')).toHaveAccessibleName(/strategy ended at 105,000/);
+    expect(panel).toHaveTextContent(
+      'Information Technology: its 1 symbols alone on the full capital',
+    );
+    expect(panel).toHaveTextContent("Against buy-and-hold of XLK from the portfolio's first bar");
+    await user.click(within(sectors).getByRole('button', { name: 'Consumer Discretionary' }));
+    expect(within(panel).getByRole('img')).toHaveAccessibleName(/strategy ended at 106,000/);
+    expect(panel).toHaveTextContent('its ETF did not run');
+    await user.click(within(panel).getByRole('button', { name: 'Equal weight' }));
+    expect(within(panel).getByRole('img')).toHaveAccessibleName(/strategy ended at 112,000/);
+    expect(within(sectors).getAllByRole('row')[1]).toHaveTextContent('3.00%7');
 
     const screenQuery: ScreenQuery = {
       symbols: query.symbols,

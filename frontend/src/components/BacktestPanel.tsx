@@ -38,6 +38,7 @@ const EVALUATION_TABS: [Evaluation, string][] = [
   ['luck', 'Luck'],
   ['symbols', 'Symbols'],
   ['portfolio', 'Portfolio'],
+  ['sectors', 'Sectors'],
   ['screener', 'Screener'],
 ];
 /** The panel's header, the chart's readout and the padding: the equity chart gets the rest. */
@@ -88,6 +89,7 @@ export function BacktestPanel({ className }: { className?: string | undefined })
     luck,
     symbols: watchlistRun,
     portfolio: watchlistRun,
+    sectors: watchlistRun,
     screener: screen,
   };
   // While practising, only the practice: the strategy's runs stay hidden until it ends.
@@ -105,8 +107,8 @@ export function BacktestPanel({ className }: { className?: string | undefined })
   const data = result.data;
   const evaluated = tab === 'sweep' ? sweep : tab === 'walk' ? walk : tab === 'luck' ? luck : null;
   const onRun = RUN_TABS.some(([id]) => id === tab);
-  const listed =
-    tab === 'screener' ? screen : tab === 'symbols' || tab === 'portfolio' ? watchlistRun : null;
+  const onWatchlist = tab === 'symbols' || tab === 'portfolio' || tab === 'sectors';
+  const listed = tab === 'screener' ? screen : onWatchlist ? watchlistRun : null;
 
   /** The trade on the chart: the run's symbol and bars first, if the chart shows others. */
   const pick = (trade: BacktestTrade) => {
@@ -181,13 +183,8 @@ export function BacktestPanel({ className }: { className?: string | undefined })
           <WalkResults query={walk} height={height - CHROME} zone={zone} />
         )}
         {tab === 'luck' && luck !== null && <LuckResults query={luck} />}
-        {(tab === 'symbols' || tab === 'portfolio') && watchlistRun !== null && (
-          <WatchlistResults
-            query={watchlistRun}
-            portfolio={tab === 'portfolio'}
-            height={height - CHROME}
-            zone={zone}
-          />
+        {onWatchlist && watchlistRun !== null && (
+          <WatchlistResults query={watchlistRun} view={tab} height={height - CHROME} zone={zone} />
         )}
         {tab === 'screener' && screen !== null && <ScreenerResults query={screen} zone={zone} />}
         {tab === 'practice' && <PracticeResults height={height - CHROME} zone={zone} />}

@@ -475,6 +475,21 @@ test('B5: the strategy over the watchlist, its portfolio and the screener', asyn
   await expect(panel).toContainText('volatility a year (by its HAR forecast');
   await page.screenshot({ path: 'test-results/strategy-portfolio.png' });
 
+  // E4: the same run by sector. The Default watchlist holds the three technology stocks without
+  // their ETF: against the three held in equal weight.
+  await panel.getByRole('tab', { name: 'Sectors' }).click();
+  const sectors = panel.getByRole('table', { name: 'Sectors' });
+  await expect(sectors.getByRole('row', { name: /Information Technology/ })).toContainText(
+    'Its symbols',
+  );
+  await expect(sectors.getByRole('row', { name: /No sector/ })).toBeVisible();
+  await expect(sectors.getByRole('row', { name: /All sectors/ })).toBeVisible();
+  await expect(panel.getByRole('img')).toHaveAccessibleName(/strategy ended at/);
+  await expect(panel).toContainText('Information Technology: its 3 symbols alone');
+  await sectors.getByRole('button', { name: 'No sector' }).click();
+  await expect(panel).toContainText('No sector: its');
+  await page.screenshot({ path: 'test-results/strategy-sectors.png' });
+
   await section.getByRole('button', { name: 'Screen' }).click();
   const screener = panel.getByRole('table', { name: 'Screener' });
   await expect(screener.getByRole('row')).not.toHaveCount(1, { timeout: 60_000 });

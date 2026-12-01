@@ -36,7 +36,8 @@ export type RunSettings = CostSettings;
 /** The results panel's tabs: the backtest's (B2), then the Evaluate section's (B4). */
 export type ResultsTab =
   'overview' | 'performance' | 'trades' | 'monthly' | Evaluation | 'practice';
-export type Evaluation = 'sweep' | 'walk' | 'luck' | 'symbols' | 'portfolio' | 'screener';
+export type Evaluation =
+  'sweep' | 'walk' | 'luck' | 'symbols' | 'portfolio' | 'sectors' | 'screener';
 
 interface StrategyState {
   profile: ProfileId;
@@ -83,6 +84,7 @@ const EVALUATIONS: readonly ResultsTab[] = [
   'luck',
   'symbols',
   'portfolio',
+  'sectors',
   'screener',
 ];
 

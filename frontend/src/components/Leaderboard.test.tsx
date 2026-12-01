@@ -90,6 +90,12 @@ const row = (family: string, rank: number | null, extra: Partial<LeaderboardRow>
     ...extra,
   }) as LeaderboardRow;
 
+const SECTORS: Board['sectors'] = [
+  { sector: 'Information Technology', stocks: ['AAPL', 'NVDA', 'MSFT'], on_board: 0 },
+  { sector: 'Financials', stocks: ['JPM'], on_board: 0 },
+  { sector: 'No sector', stocks: [], on_board: 2 },
+];
+
 const board = (run: Board['run'], saved: string[] = []): Board => ({
   profile: 'long_term',
   families: [
@@ -104,6 +110,7 @@ const board = (run: Board['run'], saved: string[] = []): Board => ({
   ],
   defaults: DEFAULTS,
   run,
+  sectors: SECTORS,
   saved,
 });
 
@@ -166,6 +173,65 @@ describe('Leaderboard', () => {
     expect(screen.getByText(/Not loaded: NOPE \(Unknown symbol\)/)).toBeInTheDocument();
     expect(screen.getByText(/the holdout from 2017-01-03 is seen only/)).toBeInTheDocument();
   }, 10_000);
+
+  it("reads the rows on a sector and fills the symbols with a sector's stocks", async () => {
+    const user = userEvent.setup();
+    const asked: (string | null)[] = [];
+    const sectors: Board['sectors'] = [
+      { sector: 'Information Technology', stocks: ['AAPL', 'NVDA', 'MSFT'], on_board: 1 },
+      { sector: 'Financials', stocks: ['JPM'], on_board: 0 },
+      { sector: 'No sector', stocks: [], on_board: 1 },
+    ];
+    let sent: unknown = null;
+    stubApi({
+      '/api/leaderboard/long_term': (url) => {
+        const sector = url.searchParams.get('sector');
+        asked.push(sector);
+        const rows =
+          sector === null
+            ? done().rows
+            : [row('weekly_trend', 1, { beat: 1, scored: 1, median_dsr: 0.5, trades: 20 })];
+        return jsonResponse({ ...board({ ...done(), rows }), sectors });
+      },
+      '/api/leaderboard/long_term/run': (_url, init) => {
+        sent = JSON.parse(init?.body as string);
+        return jsonResponse(done());
+      },
+    });
+    renderWithQuery(<Leaderboard />);
+    const table = await screen.findByRole('table', { name: 'Leaderboard rows' });
+    expect(within(table).getAllByRole('row')).toHaveLength(3);
+    // Only the sectors some of the run's symbols are in can be read.
+    const read = screen.getByLabelText('Read the rows on');
+    expect(
+      within(read)
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(["All the run's symbols", 'Information Technology (1 of 2)', 'No sector (1 of 2)']);
+    await user.selectOptions(read, 'Information Technology');
+    await waitFor(() => {
+      expect(within(table).getAllByRole('row')).toHaveLength(2);
+    });
+    expect(asked.at(-1)).toBe('Information Technology');
+    expect(within(table).getAllByRole('row')[1]).toHaveTextContent('0.501/120');
+    expect(
+      screen.getByText(/Nothing ran again: each model's numbers were chosen on all 2/),
+    ).toBeInTheDocument();
+
+    // The fill only edits the list: the run starts when Run is clicked.
+    const fill = screen.getByLabelText("Fill with a sector's stocks");
+    expect(
+      within(fill)
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['Choose a sector…', 'Information Technology (3)', 'Financials (1)']);
+    await user.selectOptions(fill, 'Information Technology');
+    expect(screen.getByLabelText('Symbols')).toHaveValue('AAPL, NVDA, MSFT');
+    expect(sent).toBeNull();
+    expect(screen.getByText(/replaces this profile's last run/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Run' }));
+    expect(sent).toEqual({ ...DEFAULTS, symbols: ['AAPL', 'NVDA', 'MSFT'] });
+  });
 
   it('saves a row as the next version and opens it in the tab', async () => {
     const user = userEvent.setup();

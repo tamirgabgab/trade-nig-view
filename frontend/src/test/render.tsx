@@ -53,7 +53,9 @@ const DEFAULTS: Record<string, () => Route> = {
   ...Object.fromEntries(
     ['day', 'swing', 'position', 'long_term'].map((p) => [
       `/api/leaderboard/${p}`,
-      () => ({ body: { profile: p, families: [], defaults: null, run: null, saved: [] } }),
+      () => ({
+        body: { profile: p, families: [], defaults: null, run: null, sectors: [], saved: [] },
+      }),
     ]),
   ),
 };

@@ -25,7 +25,9 @@ import styles from './StrategyPanel.module.css';
 
 /** One profile's leaderboard: its choices, Run, Stop, the ranked rows and the chosen row. */
 export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
-  const board = useLeaderboard(profile);
+  /** The sector the rows are read on (E4); null: all the run's symbols. */
+  const [sector, setSector] = useState<string | null>(null);
+  const board = useLeaderboard(profile, sector);
   const client = useQueryClient();
   const [draft, setDraft] = useState<LeaderboardConfig | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -94,6 +96,9 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
     );
   };
   const rows = run?.rows ?? [];
+  // The sectors some of the run's symbols are in, when they are in more than one.
+  const onBoard = data.sectors.filter((s) => s.on_board > 0);
+  const symbolCount = onBoard.reduce((n, s) => n + s.on_board, 0);
   // The row shown in full: the one clicked, else the top one.
   const picked = shown ?? (rows[0] === undefined ? null : `${rows[0].family}:${rows[0].side}`);
   const detail = rows.find((r) => `${r.family}:${r.side}` === picked);
@@ -127,6 +132,32 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
           }}
         />
       </label>
+      <label className={f.field}>
+        Fill with a sector&apos;s stocks
+        <select
+          className={f.select}
+          value=""
+          onChange={(event) => {
+            const stocks = data.sectors.find((s) => s.sector === event.target.value)?.stocks;
+            if (stocks !== undefined) edit({ symbols: stocks.slice(0, 20) });
+          }}
+        >
+          <option value="">Choose a sector…</option>
+          {data.sectors
+            .filter((s) => s.stocks.length > 0)
+            .map((s) => (
+              <option key={s.sector} value={s.sector}>
+                {s.sector} ({s.stocks.length})
+              </option>
+            ))}
+        </select>
+      </label>
+      {run !== null && !same(run.config, config) && (
+        <p className={f.note}>
+          Run with these choices replaces this profile&apos;s last run, and its configurations are
+          added to the count each symbol&apos;s Deflated Sharpe is deflated by.
+        </p>
+      )}
       <div className={styles.actions}>
         <NumberField
           label="Commission %"
@@ -244,6 +275,33 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
           >
             Open in the tab
           </button>
+        </p>
+      )}
+      {rows.length > 0 && onBoard.length > 0 && (
+        <label className={f.field}>
+          Read the rows on
+          <select
+            className={f.select}
+            value={sector ?? ''}
+            onChange={(event) => {
+              setSector(event.target.value === '' ? null : event.target.value);
+            }}
+          >
+            <option value="">All the run&apos;s symbols</option>
+            {onBoard.map((s) => (
+              <option key={s.sector} value={s.sector}>
+                {s.sector} ({s.on_board} of {symbolCount})
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {sector !== null && (
+        <p className={f.note}>
+          Read on the run&apos;s symbols in {sector} only: the medians, the counts and the order are
+          theirs. Nothing ran again: each model&apos;s numbers were chosen on all {symbolCount}{' '}
+          symbols, a row not ranked on all of them stays unranked, and Save stores the model as it
+          ran on all of them.
         </p>
       )}
       {rows.length > 0 && (

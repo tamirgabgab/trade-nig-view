@@ -4,12 +4,14 @@ import { usePosted } from './evaluate.ts';
 
 /**
  * The Watchlist section (P4 B5, ADR 0048): the strategy on every symbol of the watchlist open in
- * the app and its portfolio on one capital, and the screener on each symbol's last closed bar.
+ * the app and its portfolio on one capital, the same runs by sector (E4, ADR 0069), and the
+ * screener on each symbol's last closed bar.
  */
 
 export type WatchlistRun = Schemas['WatchlistRunResponse'];
 export type SymbolRun = Schemas['SymbolRun'];
 export type Portfolio = Schemas['PortfolioOut'];
+export type SectorRun = Schemas['SectorOut'];
 export type ScreenResult = Schemas['ScreenResponse'];
 export type ScreenRow = Schemas['ScreenRow'];
 
