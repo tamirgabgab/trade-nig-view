@@ -16,13 +16,13 @@ from typing import Literal
 import numpy as np
 
 from app.analysis import realized
-from app.analysis.volatility import horizon_bars
+from app.analysis.volatility import HAR, horizon_bars
 from app.backtest.sizing import H as SIZING_H
 from app.data.bar_service import BarService
 from app.data.trading_calendar import calendar_for, nyse_hours
 from app.errors import ChartLabError
 from app.indicators import hv
-from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, Interval
+from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, Interval, ts_to_iso_dates
 from app.models.symbols import SymbolInfo
 
 UnitVolatility = Literal["yang_zhang", "realized_5m", "har_rv"]
@@ -83,9 +83,28 @@ def unit_volatility(rv: FloatArray, frame: BarFrame, source: UnitVolatility) -> 
     return realized.known(realized.sigma_window(rv, horizon_bars(per_year).get("month", 21)))
 
 
-def sessions(rv: FloatArray) -> int:
-    """The complete sessions behind ``rv`` (for a message)."""
-    return int(np.isfinite(rv).sum())
+#: The longest mean the HAR-RV regression reads: a day without a value blanks this many after it.
+MONTH = max(HAR)
+
+
+def shortfall(rv: FloatArray, frame: BarFrame) -> str:
+    """Why the realized volatility has no value at the last bar of ``frame``, or too little
+    history behind it, for a message: a session without its 5m bars in the last month (the means
+    that hold it have no value, ``app.analysis.realized``), else too few complete sessions."""
+    held = np.flatnonzero(np.isfinite(rv))
+    # A hole: a day without a value after the first with one, other than a last bar still trading.
+    holes = np.flatnonzero(~np.isfinite(rv[: len(rv) - 1]))
+    holes = holes[holes > held[0]] if len(held) else holes[:0]
+    if len(holes) and len(rv) - 1 - holes[-1] <= MONTH:
+        # The first day of the latest run of holes: the day after a missing one has no night.
+        runs = np.flatnonzero(np.diff(holes) > 1)
+        first = int(holes[runs[-1] + 1] if len(runs) else holes[0])
+        day = ts_to_iso_dates(frame.time[first : first + 1])[0]
+        return (
+            f"the 5m bars of {day} are missing or incomplete, and the realized volatility has "
+            f"no value for up to {MONTH} sessions after such a day"
+        )
+    return f"{len(held)} complete sessions of 5m bars are too few for the realized volatility"
 
 
 class RealizedSizing:
@@ -115,17 +134,17 @@ class RealizedSizing:
                     self._five[name] = five_minute_bars(self._service, info, interval, True)
                 rv = variance_of(self._five[name], frame, name)
                 out = realized.known(realized.har_series(rv, SIZING_H))
+                # The note is of the symbol's last frame: one with a forecast clears it.
+                self._notes.pop(name, None)
                 if not np.isfinite(out).any():
-                    self._notes[name] = (
-                        f"{name}: {sessions(rv)} complete sessions of 5m bars are too few for "
-                        "the HAR-RV forecast"
-                    )
+                    self._notes[name] = f"{name}: no HAR-RV forecast: {shortfall(rv, frame)}"
             except RealizedUnavailableError as exc:
                 self._notes[name] = exc.detail
             self._done[id(frame)] = (frame, out)
             return out
 
     def note(self, info: SymbolInfo) -> str | None:
-        """Why ``info`` has no forecast, when a run asked for it and it has none."""
+        """Why the last frame of ``info`` asked for has no forecast on any bar; None when it
+        has."""
         with self._lock:
             return self._notes.get(info.symbol)

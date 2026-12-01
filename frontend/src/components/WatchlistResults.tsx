@@ -97,6 +97,8 @@ export function WatchlistResults({
     const p = r.portfolios[parity ? 1 : 0];
     if (p === undefined) return null;
     const ran = r.symbols.filter((s) => s.note === null || s.note === undefined).length;
+    // The parity reads the forecast the run sized by, when it sized by one (E6: maybe HAR-RV).
+    const forecast = query.strategy.sizing?.forecast === 'har_rv' ? 'HAR-RV' : 'HAR';
     return (
       <>
         {weighting}
@@ -112,7 +114,7 @@ export function WatchlistResults({
         <p className={f.note}>
           {ran} symbols on one capital: each entry takes{' '}
           {parity
-            ? `its share of a ${String(query.target_volatility_pct)}% volatility a year (by its HAR forecast, assuming full correlation)`
+            ? `its share of a ${String(query.target_volatility_pct)}% volatility a year (by its ${forecast} forecast, assuming full correlation)`
             : `1/${String(ran)}`}{' '}
           of the equity at the last close, never more than the cash; idle cash earns nothing.{' '}
           {p.strategy.trades} allocations; {p.skipped} entries not taken (no cash left, or no
@@ -141,9 +143,9 @@ export function WatchlistResults({
     <>
       {unsized.length > 0 && (
         <p className={f.note} role="status">
-          No HAR-RV forecast to size by on {unsized.length} of {ran.length} symbols (
-          {unsized.map((s) => s.symbol).join(', ')}): {unsized[0]?.volatility_note}. Their entries
-          opened nothing; no other forecast was used in its place.
+          No HAR-RV forecast to size by on {unsized.length} of {ran.length} symbols:{' '}
+          {unsized.map((s) => s.volatility_note).join('; ')}. Their entries opened nothing; no other
+          forecast was used in its place.
         </p>
       )}
       {asked && (

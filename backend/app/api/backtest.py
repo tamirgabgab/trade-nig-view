@@ -23,7 +23,7 @@ from app.api.deps import (
     get_spread_profiles,
     get_trials,
 )
-from app.api.realized import RealizedSizing
+from app.api.realized import RealizedSizing, RealizedUnavailableError
 from app.api.strategies import (
     Evaluated,
     SignalsRequest,
@@ -43,7 +43,7 @@ from app.backtest.runs import DEFAULT_COST_PCT, Traded, hold, start_of, trade
 from app.backtest.strategy import Strategy
 from app.data.bar_service import BarService
 from app.data.spread_profile import SpreadProfiles
-from app.models.bars import FloatArray, Interval
+from app.models.bars import BarFrame, FloatArray, Interval
 from app.models.symbols import SymbolInfo
 from app.storage.documents import DocumentStore
 
@@ -205,6 +205,19 @@ class BacktestResponse(BaseModel):
 
 def volatility_note(settings: Settings, info: SymbolInfo) -> str | None:
     return None if settings.realized is None else settings.realized.note(info)
+
+
+def require_forecast(
+    settings: Settings, strategy: Strategy, info: SymbolInfo, frame: BarFrame, interval: Interval
+) -> None:
+    """A study around one run (a sweep, a walk-forward, a research, ideas, practice) is refused
+    with the reason when the sizing reads the HAR-RV forecast and ``frame`` has none: each of its
+    runs would open nothing, and it has no note to say why (ADR 0071)."""
+    if strategy.sizing.forecast == "har_rv" and settings.realized is not None:
+        settings.realized.variance(info, frame, interval)
+        note = settings.realized.note(info)
+        if note is not None:
+            raise RealizedUnavailableError(note)
 
 
 def spread_applied(

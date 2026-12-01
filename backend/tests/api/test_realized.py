@@ -13,7 +13,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.analysis import realized
-from app.api.realized import realized_variance, unit_volatility
+from app.api.realized import RealizedSizing, realized_variance, unit_volatility
 from app.data.bar_service import BarService
 from app.data.providers.fixtures import write_fixture, write_intraday_fixture
 from app.data.trading_calendar import nyse_hours
@@ -28,11 +28,14 @@ FIRST = int(np.searchsorted(CALENDAR[0], 18_995))  # 2022-01-03
 SESSIONS = 700
 
 #: symbol -> (exchange, sessions of 5m bars, 5m bars cut from the end)
-#: LIVE's last session is still trading; NEW was listed two months ago.
+#: LIVE's last session is still trading; NEW was listed two months ago; HOLE lacks the 5m bars
+#: of one session, four sessions before its last.
 SYMBOLS: dict[str, tuple[str, int, int]] = {
     "AAPL": ("NASDAQ", SESSIONS, 0),
     "LIVE": ("NYSE", 320, 40),
     "NEW": ("NYSE", 40, 0),
+    "HOLE": ("NYSE", 320, 0),
+    "COLD": ("NYSE", 60, 0),
     "MSFT": ("NASDAQ", 0, 0),
     "TEVA.TA": ("TASE", SESSIONS, 0),
 }
@@ -55,6 +58,9 @@ def client(tmp_path_factory: pytest.TempPathFactory) -> Iterator[TestClient]:
         write_fixture(root / "daily" / f"{symbol}.csv", daily_from(five))
         if count:
             kept = five.take(slice(0, len(five) - cut))
+            if symbol == "HOLE":
+                assert kept.session is not None
+                kept = kept.take(kept.session != np.unique(kept.session)[-4])
             write_intraday_fixture(root / "5m" / f"{symbol}.csv", kept)
     assert len(whole) > 50_000
     universe = root / "universe.toml"
@@ -174,13 +180,38 @@ def test_a_short_history_gives_what_it_can_and_says_what_it_cannot(client: TestC
     body = get(client, "volatility", symbol="NEW", estimator="realized_5m")
     assert [(h["label"], h["forecast"]) for h in body["horizons"]] == [("week", None)]
     assert "har_rv" not in {s["estimator"] for s in body["scores"]}
-    short = get(client, "volatility", 422, symbol="NEW", estimator="realized_5m", origin=1)
+    frame, _ = _daily(client, "NEW")
+    few = int(frame.time[10])
+    short = get(client, "volatility", 422, symbol="NEW", estimator="realized_5m", origin=few)
     assert short["code"] == "not_enough_history"
+    assert "10 complete sessions of 5m bars are too few" in short["detail"]
     for source in ("realized_5m", "har_rv"):
         risk = get(client, "risk", 422, symbol="NEW", volatility=source)
         assert risk["code"] == "not_enough_history"
         assert "39 complete sessions of 5m bars are too few" in risk["detail"]
     assert "40 bars are too few" in get(client, "risk", 422, symbol="NEW")["detail"]
+
+
+def test_a_missing_day_is_named_not_called_a_short_history(client: TestClient) -> None:
+    """A session without its bars four days ago (and the day after it without a night): the
+    monthly mean has no value for 22 sessions, and the message names the day, not "too few"."""
+    frame, rv = _daily(client, "HOLE")
+    np.testing.assert_array_equal(np.isnan(rv[-5:]), [False, True, True, False, False])
+    day = ts_to_iso_dates(frame.time[-4:-3])[0]
+    says = f"the 5m bars of {day} are missing or incomplete"
+    risk = get(client, "risk", 422, symbol="HOLE", volatility="realized_5m")
+    assert risk["code"] == "not_enough_history"
+    assert says in risk["detail"]
+    assert "too few" not in risk["detail"]
+    # A week after the hole there is no week either: the cone has no row at all.
+    cone = get(client, "volatility", 422, symbol="HOLE", estimator="realized_5m")
+    assert says in cone["detail"]
+    # Before the hole the same symbol answers.
+    before = int(frame.time[-5])
+    assert get(client, "risk", symbol="HOLE", volatility="realized_5m", origin=before)["sigma"] > 0
+    body = _run(client, "HOLE", HAR_RV)
+    assert body["volatility_note"] is None  # the run has forecasts on its earlier bars
+    assert body["strategy"]["trades"] > 0
 
 
 def test_the_learn_lab_knows_only_the_ohlc_estimators(client: TestClient) -> None:
@@ -254,7 +285,7 @@ def test_a_trade_plan_without_the_estimator_has_no_number(client: TestClient) ->
     )
     short = get(client, "trade-plan", 422, symbol="NEW", **plan)
     assert short["code"] == "not_enough_history"
-    assert "39 complete sessions of 5m bars" in short["detail"]
+    assert "39 complete sessions of 5m bars are too few" in short["detail"]
 
 
 # --- a backtest's volatility sizing -------------------------------------------------------------
@@ -290,7 +321,7 @@ def test_a_sizing_by_the_har_rv_forecast(client: TestClient) -> None:
     [
         ("TEVA.TA", "US stock or ETF"),
         ("MSFT", "no 5m bars"),
-        ("NEW", "too few for the HAR-RV forecast"),
+        ("NEW", "no HAR-RV forecast: 39 complete sessions of 5m bars are too few"),
     ],
 )
 def test_without_the_forecast_nothing_opens_and_the_run_says_why(
@@ -329,3 +360,81 @@ def test_only_a_volatility_sizing_names_a_forecast(client: TestClient) -> None:
     r = client.post("/api/backtest", json={"symbol": "AAPL", "strategy": strategy})
     assert r.status_code == 422
     assert "only a volatility sizing reads a forecast" in r.text
+
+
+# --- the studies around a run -------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("path", "extra"),
+    [
+        ("evaluate/sweep", {"axes": [{"path": ["indicators", 0, "params", "length"],
+                                      "min": 10, "max": 20, "step": 10}]}),
+        ("evaluate/walk-forward", {}),
+        ("evaluate/luck", {}),
+        ("research/run", {}),
+    ],
+)  # fmt: skip
+def test_a_study_of_a_symbol_without_the_forecast_is_refused_with_the_reason(
+    client: TestClient, path: str, extra: dict[str, Any]
+) -> None:
+    strategy = SMA_CROSS | {"sizing": HAR_RV}
+    r = client.post(f"/api/{path}", json={"symbol": "TEVA.TA", "strategy": strategy} | extra)
+    assert r.status_code == 422, r.text
+    assert r.json()["code"] == "realized_unavailable"
+    assert "US stock or ETF" in r.json()["detail"]
+    # The same study with the default forecast runs.
+    ohlc = SMA_CROSS | {"sizing": {"kind": "volatility", "value": 15}}
+    ok = client.post(f"/api/{path}", json={"symbol": "TEVA.TA", "strategy": ohlc} | extra)
+    # (700 days are too few for a walk-forward's windows: it gets as far as saying so.)
+    assert ok.status_code == 200 or ok.json()["code"] == "too_few_bars", ok.text
+
+
+def test_practice_by_a_size_without_the_forecast_is_refused(client: TestClient) -> None:
+    frame = _service(client).get_bars("TEVA.TA", Interval.D1, limit=1_000_000_000).frame
+    times = ts_to_iso_dates(frame.time)
+    body = {"symbol": "TEVA.TA", "strategy": SMA_CROSS | {"sizing": HAR_RV}, "start": times[300],
+            "cursor": times[400], "orders": [{"time": times[310], "action": "buy"}]}  # fmt: skip
+    r = client.post("/api/practice/run", json=body)
+    assert r.status_code == 422, r.text
+    assert r.json()["code"] == "realized_unavailable"
+
+
+def test_a_research_reads_the_other_symbols_5m_bars_from_the_cache_only(
+    client: TestClient,
+) -> None:
+    """The research's own symbol may download; its watchlist never does (the user, 2026-11-28):
+    a symbol whose 5m bars are not in the cache has no forecast, although a provider has them."""
+    for symbol in ("LIVE", "COLD", "TEVA.TA"):  # their daily bars are cached; LIVE's 5m too
+        get(client, "bars", symbol=symbol, interval="1D")
+    get(client, "bars", symbol="LIVE", interval="5m")
+    cold = _service(client).resolve("COLD")  # no other test reads its 5m bars
+    assert _service(client).coverage(cold, Interval.MIN5) is None
+    body = {"symbol": "AAPL", "strategy": SMA_CROSS | {"sizing": HAR_RV},
+            "symbols": ["LIVE", "COLD", "TEVA.TA"]}  # fmt: skip
+    r = client.post("/api/research/run", json=body)
+    assert r.status_code == 200, r.text
+    rows = {row["symbol"]: row for row in r.json()["watchlist"]}
+    assert rows["LIVE"]["note"] is None
+    assert rows["LIVE"]["trades"] > 0
+    assert "no 5m bars" in rows["COLD"]["note"]
+    assert rows["COLD"]["trades"] is None  # nothing opened: no scores
+    assert "US stock or ETF" in rows["TEVA.TA"]["note"]
+    assert _service(client).coverage(cold, Interval.MIN5) is None  # and nothing was downloaded
+    # A shuffled copy keeps the dates and not the days' 5m bars: no luck check by this size.
+    assert r.json()["luck"] is None
+    assert "HAR-RV forecast" in r.json()["luck_note"]
+
+
+def test_the_note_is_of_the_last_frame_asked_for(client: TestClient) -> None:
+    service = _service(client)
+    info = service.resolve("AAPL")
+    frame = service.get_bars("AAPL", Interval.D1, limit=1_000_000_000).frame
+    source = RealizedSizing(service)
+    early = frame.take(slice(0, 100))  # 100 days: no fit a week ahead yet
+    assert np.isnan(source.variance(info, early, Interval.D1)).all()
+    assert "99 complete sessions of 5m bars are too few" in (source.note(info) or "")
+    whole = source.variance(info, frame, Interval.D1)
+    assert np.isfinite(whole[-1])
+    assert source.note(info) is None
+    assert source.variance(info, frame, Interval.D1) is whole  # computed once for a frame

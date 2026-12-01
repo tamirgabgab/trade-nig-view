@@ -21,7 +21,13 @@ from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, Field, field_validator
 
 from app.api import trials as tr
-from app.api.backtest import WholeHistoryRequest, engine_settings, run_on
+from app.api.backtest import (
+    WholeHistoryRequest,
+    engine_settings,
+    require_forecast,
+    run_on,
+    volatility_note,
+)
 from app.api.deps import (
     get_bar_service,
     get_claude,
@@ -30,6 +36,7 @@ from app.api.deps import (
     get_spread_profiles,
     get_trials,
 )
+from app.api.realized import RealizedSizing
 from app.api.strategies import (
     HISTORY_LIMIT,
     Evaluated,
@@ -137,6 +144,8 @@ def _watchlist(
     files: PythonStrategies,
 ) -> list[rs.SymbolRow]:
     cached = service.cache_only()  # never a download (the user, 2026-11-28)
+    if settings.realized is not None:  # the 5m bars of a HAR-RV size from the cache too
+        settings = replace(settings, realized=RealizedSizing(cached))
     rows: list[rs.SymbolRow] = []
     for symbol in dict.fromkeys(body.symbols):  # in order, once each
         if symbol in (ev.bars.symbol.symbol, ev.bars.symbol.display):
@@ -149,6 +158,10 @@ def _watchlist(
             continue
         except (ChartLabError, ValueError) as e:
             rows.append(rs.SymbolRow(symbol=symbol, note=str(e)))
+            continue
+        unsized = volatility_note(settings, w.ev.bars.symbol)
+        if unsized is not None:  # nothing opened: no scores to show
+            rows.append(rs.SymbolRow(symbol=symbol, note=unsized))
             continue
         rows.append(
             rs.SymbolRow(
@@ -168,6 +181,9 @@ def _luck(
 ) -> tuple[rs.Luck | None, str | None]:
     if ev.interval.is_intraday:
         return None, "No luck check on minute bars yet: the shuffled copies are daily (B4)."
+    if body.strategy.sizing.forecast == "har_rv":
+        # A copy keeps the dates and reorders the days: the 5m bars of a date are not its day's.
+        return None, "No luck check for a size by the HAR-RV forecast: the copies have no 5m bars."
     daily = service.get_bars(
         ev.bars.symbol.symbol, Interval.D1, until=body.until, limit=HISTORY_LIMIT
     ).frame
@@ -213,8 +229,9 @@ def run_research(
     frame, strategy = ev.bars.frame, body.strategy
     start = start_of(frame, ev.interval, body.start)
     settings = engine_settings(body.settings, ev.profile, profiles, service)
-    main = _runner(ev, start)(ev.signals, strategy, settings)
     info = ev.bars.symbol
+    require_forecast(settings, strategy, info, frame, ev.interval)
+    main = _runner(ev, start)(ev.signals, strategy, settings)
     tr.record_run(
         trials, strategy, info.symbol, ev.interval, main.metrics, tr.params_of(strategy, files)
     )

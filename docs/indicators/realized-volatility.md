@@ -124,7 +124,8 @@ OHLC prices of the day (102, 104, 102, 103) see more of it than the closes alone
   column "vs 5m realised" shows each OHLC estimator's bias against it (0.9 = it reads 10 % low).
 - **When it cannot be computed** the tool says why and shows no number: a symbol without 5m bars (Tel Aviv shares,
   futures, currencies), an interval other than daily, or too short a history. A backtest sized by the forecast
-  opens nothing then, counts the entries and says why. Nothing falls back to another estimator.
+  opens nothing then, counts the entries and says why; a study around it (a sweep, a walk-forward, a research)
+  is refused with the same reason. Nothing falls back to another estimator.
 
 ## Where it comes from
 

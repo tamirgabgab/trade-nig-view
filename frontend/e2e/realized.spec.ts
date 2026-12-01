@@ -30,7 +30,9 @@ test('E6: the realized volatility says why it has no number, and the default sti
   const by = page.getByLabel('Volatility by');
   await expect(by).toHaveValue('yang_zhang');
   await by.selectOption('har_rv');
-  await expect(page.getByText(/No VaR: AAPL: 19 complete sessions of 5m bars are too few/)).toBeVisible();
+  await expect(
+    page.getByText(/No VaR: AAPL: 19 complete sessions of 5m bars are too few/),
+  ).toBeVisible();
   await expect(table).toBeHidden();
   await page.mouse.move(0, 0);
   await page.screenshot({ path: 'test-results/realized-unavailable.png' });

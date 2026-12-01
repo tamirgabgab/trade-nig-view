@@ -22,7 +22,13 @@ import numpy as np
 from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, Field, ValidationError, model_validator
 
-from app.api.backtest import BacktestSettings, TradeOut, engine_settings, trades_out
+from app.api.backtest import (
+    BacktestSettings,
+    TradeOut,
+    engine_settings,
+    require_forecast,
+    trades_out,
+)
 from app.api.deps import get_bar_service, get_practice, get_python_strategies, get_spread_profiles
 from app.api.strategies import Times, bar_index, bar_times, signals_of, source_of
 from app.backtest.metrics import Metrics
@@ -138,6 +144,7 @@ def run_practice(
         max_trades=10_000,
     )
     settings = engine_settings(body.settings, profile, profiles, service)
+    require_forecast(settings, by_hand, info, frame, interval)
     you = trade(
         frame, interval, profile, info, Signals(**flags), by_hand, settings, first, stops=stops
     )

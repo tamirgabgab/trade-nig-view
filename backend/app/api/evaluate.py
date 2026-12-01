@@ -33,7 +33,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
 from app.api import trials as tr
-from app.api.backtest import WholeHistoryRequest, engine_settings
+from app.api.backtest import WholeHistoryRequest, engine_settings, require_forecast
 from app.api.deps import (
     MEMORY,
     get_bar_service,
@@ -288,6 +288,7 @@ def sweep(
     frame, info, interval = ev.bars.frame, ev.bars.symbol, ev.interval
     start = start_of(frame, interval, body.start)
     settings = engine_settings(body.settings, ev.profile, profiles, service)
+    require_forecast(settings, body.strategy, info, frame, interval)
     axes = _axes(body.axes, _numbers(body.strategy, files), MAX_SWEEP)
     count = math.prod(len(a.values) for a in axes)
     need = count * len(frame) * 70  # the points' runs and returns (tracemalloc, V4-7)
@@ -523,6 +524,7 @@ def walk_forward(  # noqa: PLR0915 - the windows in order: choose in sample, tra
     frame, info, interval, profile = ev.bars.frame, ev.bars.symbol, ev.interval, ev.profile
     start = start_of(frame, interval, body.start)
     settings = engine_settings(body.settings, profile, profiles, service)
+    require_forecast(settings, body.strategy, info, frame, interval)
     known = _numbers(body.strategy, files)
     axes = _axes(body.axes, known, MAX_WALK) if body.axes else _default_axes(known)
     grid = _points(body.strategy, axes, ev, files)
@@ -710,6 +712,7 @@ def luck(
     frame, info = ev.bars.frame, ev.bars.symbol
     start = start_of(frame, ev.interval, body.start)
     settings = engine_settings(body.settings, ev.profile, profiles, service)
+    require_forecast(settings, body.strategy, info, frame, ev.interval)
     t = trade(frame, ev.interval, ev.profile, info, ev.signals, body.strategy, settings, start)
     python = tr.params_of(body.strategy, files)
     tried = tr.record_run(trials, body.strategy, info.symbol, ev.interval, t.metrics, python)

@@ -66,7 +66,10 @@ atr_length bars), time_stop_bars (leave after that many bars held).
 the default, is all of it), units (value units), money (value in the symbol's currency), risk \
 (the units that lose value % of the equity at exits.stop; needs a stop) or volatility (value % a \
 year of target volatility over the forecast's); var_cap caps the position's one-bar 99 % VaR at \
-that % of the equity (null: none). Keep the default unless the text speaks of position size.
+that % of the equity (null: none). Keep the default unless the text speaks of position size. \
+forecast (a volatility size only) stays har, the forecast from the daily bars; har_rv, the \
+forecast from the realized variance of the 5m bars, only when the text asks for realized \
+volatility on the daily bars of a US stock or ETF.
 - The calendar indicator (id calendar) gives weekday (Monday = 1 ... Sunday = 7), day (of the \
 month), month (1 to 12), hour and minute (intraday bars only, the exchange's time zone by \
 default), trading_day (1 on the month's first trading day) and trading_days_left (0 on its last).

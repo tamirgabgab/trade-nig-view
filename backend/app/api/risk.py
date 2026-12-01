@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 
 from app.analysis import risk as rk
 from app.api.deps import get_bar_service
-from app.api.realized import UnitVolatility, realized_variance, sessions, unit_volatility
+from app.api.realized import UnitVolatility, realized_variance, shortfall, unit_volatility
 from app.data.bar_service import BarService
 from app.errors import ChartLabError
 from app.models.bars import BarFrame, FloatArray, Interval, ts_to_iso_dates
@@ -80,14 +80,14 @@ def risk_response(
     interval: Interval,
     symbol: str,
     sigma: FloatArray | None = None,
-    held: str | None = None,
+    short: str | None = None,
 ) -> RiskResponse:
-    """``sigma``: the per-bar volatility in place of Yang-Zhang's; ``held``: what the history
-    holds then, for the message when it is too short."""
+    """``sigma``: the per-bar volatility in place of Yang-Zhang's; ``short``: what its history
+    lacks, for the message when there is no report."""
     r = rk.report(frame, sigma)
     if r is None:
-        held = held or f"{len(frame)} bars"
-        raise NotEnoughHistoryError(f"{symbol}: {held} are too few for VaR and ES")
+        short = short or f"{len(frame)} bars are too few for VaR and ES"
+        raise NotEnoughHistoryError(f"{symbol}: {short}")
 
     last = frame.time[-1:]
     return RiskResponse(
@@ -151,9 +151,9 @@ def get_risk(
     frame = result.frame
     if origin is not None:
         frame = frame.take(frame.time <= origin)
-    sigma, held = None, None
+    sigma, short = None, None
     if volatility != "yang_zhang":
         rv = realized_variance(service, result.symbol, frame, interval, adjusted)
         sigma = unit_volatility(rv, frame, volatility)
-        held = f"{sessions(rv)} complete sessions of 5m bars"
-    return risk_response(frame, interval, result.symbol.symbol, sigma, held)
+        short = shortfall(rv, frame)
+    return risk_response(frame, interval, result.symbol.symbol, sigma, short)

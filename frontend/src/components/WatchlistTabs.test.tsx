@@ -181,6 +181,41 @@ describe('the Watchlist section and its tabs', () => {
     expect(useStrategyStore.getState().resultsTab).toBe('screener');
   });
 
+  it('says of each symbol why a HAR-RV size had no forecast', async () => {
+    const unsized = (symbol: string, why: string) => ({
+      ...row(symbol, 0, null),
+      volatility_note: `${symbol}: ${why}`,
+    });
+    const run = {
+      ...RUN,
+      symbols: [
+        row('AAPL', 0.05, 0.4),
+        unsized('TEVA.TA', 'not a US stock'),
+        unsized('NEW', 'too few'),
+      ],
+    };
+    stubApi({ '/api/watchlist/run': () => jsonResponse(run) });
+    const sizing = { kind: 'volatility', value: 15, var_cap: null, forecast: 'har_rv' } as const;
+    useStrategyStore.getState().showWatchlistRun({
+      symbols: ['AAPL', 'TEVA.TA', 'NEW'],
+      strategy: { ...STRATEGY, sizing },
+      interval: null,
+      settings: DEFAULT_COSTS,
+      start: null,
+      until: null,
+      target_volatility_pct: 10,
+    });
+    renderWithQuery(<BacktestPanel />);
+    const panel = screen.getByRole('region', { name: 'Results panel' });
+    await within(panel).findByRole('table', { name: 'Symbols' });
+    expect(panel).toHaveTextContent(
+      'No HAR-RV forecast to size by on 2 of 3 symbols: TEVA.TA: not a US stock; NEW: too few.',
+    );
+    await userEvent.setup().click(within(panel).getByRole('tab', { name: 'Portfolio' }));
+    await userEvent.setup().click(within(panel).getByRole('button', { name: 'Risk parity' }));
+    expect(panel).toHaveTextContent('by its HAR-RV forecast');
+  });
+
   it('sorts the symbols, switches the portfolio and filters the screener', async () => {
     stubApi({
       '/api/watchlist/run': () => jsonResponse(RUN),

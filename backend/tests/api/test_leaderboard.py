@@ -452,6 +452,18 @@ def test_claude_proposes_a_family_that_a_resumed_run_walks(
     assert client.delete(f"{URL}/long_term/families/weekly_trend").status_code == 404
 
 
+def test_a_family_sized_by_the_har_rv_forecast_is_sent_back(
+    client: TestClient, claude: Claude
+) -> None:
+    """The leaderboard reads no 5m bars (ADR 0071): such a family would open nothing, silently."""
+    realized = family("Realized")
+    realized["rules"]["sizing"] = {"kind": "volatility", "value": 15, "forecast": "har_rv"}
+    claude.answer(message({"families": [realized]}), message({"families": [realized]}))
+    r = client.post(f"{URL}/long_term/propose", json={"count": 1})
+    assert r.status_code == 422
+    assert "sizing.forecast must stay har" in json.dumps(claude.body(1))
+
+
 def test_a_bad_answer_is_sent_back_once_then_refused(client: TestClient, claude: Claude) -> None:
     wrong = family("Wrong profile", profile="position")
     claude.answer(

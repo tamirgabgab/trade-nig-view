@@ -26,7 +26,7 @@ from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, Field, ValidationError, model_validator
 
 from app.api import trials as tr
-from app.api.backtest import BacktestSettings, engine_settings
+from app.api.backtest import BacktestSettings, engine_settings, require_forecast
 from app.api.deps import (
     get_bar_service,
     get_claude,
@@ -281,6 +281,9 @@ def propose_ideas(  # noqa: PLR0915 - one request's steps in order: load, split,
     _, held_out = hold(frame, cut, settings, info)
 
     def run_in(strategy: Strategy) -> Traded:
+        # An idea sized by a forecast the symbol does not have fails with the reason, as any
+        # idea that cannot run (it is saved with its error).
+        require_forecast(settings, strategy, info, inside.frame, interval)
         signals = signals_of(strategy, in_source, files)
         t = trade(inside.frame, interval, profile, info, signals, strategy, settings, in_start)
         tr.record_run(

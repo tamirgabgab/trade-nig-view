@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field
 from app.analysis import realized
 from app.analysis import volatility as vol
 from app.api.deps import get_bar_service
-from app.api.realized import realized_variance, sessions
+from app.api.realized import realized_variance, shortfall
 from app.data.bar_service import BarService
 from app.errors import ChartLabError
 from app.indicators.hv import ESTIMATORS
@@ -224,9 +224,7 @@ def _realized_response(
         frame, rv = frame.take(slice(0, -1)), rv[:-1]
     c = realized.cone(frame, rv, horizon, threshold, factor)
     if c is None:
-        raise NotEnoughHistoryError(
-            f"{info.symbol}: {sessions(rv)} complete sessions of 5m bars are too few for the cone"
-        )
+        raise NotEnoughHistoryError(f"{info.symbol}: {shortfall(rv, frame)}")
     return cone_response(c, frame, interval, info.symbol, "realized_5m")
 
 

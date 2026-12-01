@@ -60,6 +60,18 @@ round.
   (Tel Aviv, futures, currencies); a symbol no provider has 5m bars for; no complete session. A provider that
   failed is still a 503. A backtest sized by `har_rv` opens nothing there: the entries are counted as unsized
   and `volatility_note` (the run's, and each symbol's row of a watchlist run) says why.
+- **A study around one run is refused, not run empty.** A sweep, a walk-forward, the luck check, a research and
+  a practice have no note of their own, and each of their runs would open nothing: with a `har_rv` size on a
+  symbol or an interval without the forecast they answer the 422 with the reason. An idea of Claude's sized that
+  way is saved with that reason as its error, as any idea that cannot run.
+  - **A research's other symbols** are read from the cache only, their 5m bars too (the user's rule of
+    2026-11-28: a research's watchlist never downloads); one without them is a row with the reason and no scores.
+  - **A research's shuffled copies** keep the dates and reorder the days, so a date's 5m bars are not its day's:
+    with a `har_rv` size the copies are not run, and the research says so.
+  - **The leaderboard reads no 5m bars**: a family Claude proposes with `sizing.forecast` other than `har` fails
+    the app's checks and is sent back; the guide Claude reads says when `har_rv` may be used at all.
+- **A missing day is named.** When the last month holds a day without a value, the message names the day ("the
+  5m bars of 2026-11-17 are missing or incomplete...") instead of calling thousands of sessions too few.
 - **Replay and dated runs** cut the 5m bars at the frame's last day, so a cursor reads nothing after it; a
   trade plan made at a past bar reads the 5m bars up to that bar only.
 - **The keys of the stored trials do not move.** `structure_key` hashes the strategy's JSON, and a new field

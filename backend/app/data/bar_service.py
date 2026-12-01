@@ -393,9 +393,13 @@ class BarService:
         return self._cache.depths()
 
     def has_intraday(self, info: SymbolInfo, base: Interval) -> bool:
-        """Whether a provider serves ``base`` bars of ``info`` (told apart from a provider that
-        failed: that is a 503 of ``get_bars``)."""
-        return any(p.supports_intraday(info, base) for p in self._providers)
+        """Whether ``base`` bars of ``info`` can be read: a provider serves them, or (a cache-only
+        service has no providers) the cache holds them. Told apart from a provider that failed,
+        which is a 503 of ``get_bars``."""
+        return (
+            any(p.supports_intraday(info, base) for p in self._providers)
+            or self.coverage(info, base) is not None
+        )
 
     def backfills(self, info: SymbolInfo, base: Interval) -> bool:
         """Whether a provider serves ``base`` bars of ``info`` back to 2016 (Alpaca's SIP): the

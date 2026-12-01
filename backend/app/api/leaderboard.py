@@ -928,6 +928,8 @@ def propose_families(
             strategy = d.rules.strategy()
             if strategy.profile != profile:
                 raise ValueError(f"families[{i}]: rules on the {profile.value} profile")
+            if strategy.sizing.forecast != "har":  # the leaderboard reads no 5m bars (ADR 0071)
+                raise ValueError(f"families[{i}]: sizing.forecast must stay har")
             axes = axes_of(strategy)
             if not axes:
                 raise ValueError(f"families[{i}] ({d.name}): no number to tune")

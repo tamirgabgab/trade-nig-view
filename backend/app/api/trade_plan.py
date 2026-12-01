@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 
 from app.analysis import trade_plan as tp
 from app.api.deps import LARGEST, get_bar_service
-from app.api.realized import UnitVolatility, realized_variance, sessions, unit_volatility
+from app.api.realized import UnitVolatility, realized_variance, shortfall, unit_volatility
 from app.data.bar_service import BarService
 from app.errors import ChartLabError
 from app.models.bars import Interval, ts_to_iso_dates
@@ -120,19 +120,17 @@ def get_trade_plan(
     origin = int((frame.time <= time).sum()) - 1
     if origin < 0:
         raise NotEnoughHistoryError(f"{symbol}: no bar at or before the entry")
-    sigma, held = None, "past paths"
+    sigma, short = None, f"too few past paths of {h} bars before the entry for a plan"
     if volatility != "yang_zhang":
         # The 5m bars up to the plan's bar only: what was known when the plan was made.
         known = frame.take(slice(0, origin + 1))
         rv = realized_variance(service, result.symbol, known, interval, adjusted)
         sigma = np.full(len(frame), np.nan)
         sigma[: origin + 1] = unit_volatility(rv, known, volatility)
-        held = f"paths from {sessions(rv)} complete sessions of 5m bars"
+        short = shortfall(rv, known)
     p = tp.plan(frame, origin, entry, target, stop, h, sigma)
     if p is None:
-        raise NotEnoughHistoryError(
-            f"{symbol}: too few {held} of {h} bars before the entry for a plan"
-        )
+        raise NotEnoughHistoryError(f"{symbol}: {short}")
     s, cal = p.summary, p.calibration
     times = frame.time[origin : origin + 1]
     return TradePlanResponse(
