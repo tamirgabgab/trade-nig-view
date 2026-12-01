@@ -1,4 +1,4 @@
-"""E7: fills at the official auctions (ADR 0074), every number computed by hand. The engine on a
+"""E7: fills at the official auctions (ADR 0075), every number computed by hand. The engine on a
 hand-built ``AuctionFills``; ``auction_fills`` on real session ends; buy-and-hold."""
 
 from __future__ import annotations

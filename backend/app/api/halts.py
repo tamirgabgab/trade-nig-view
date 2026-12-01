@@ -1,4 +1,4 @@
-"""``GET /api/halts`` - the trading halts of the universe's US stocks and ETFs (E8, ADR 0075):
+"""``GET /api/halts`` - the trading halts of the universe's US stocks and ETFs (E8, ADR 0076):
 each one still halted, and each one resumed in the last minutes, for the badges of the watchlist
 and of the chart's legend. Recorded from Alpaca's stream of statuses while the app runs
 (``app.data.halt_feed``); without Alpaca's keys (or with ``OFFLINE=1``) nothing is recorded and

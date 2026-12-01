@@ -32,7 +32,7 @@ bar). The equity is :math:`\text{cash} + s\,u\,P` for side
 The reversal and conflict decisions and the hindsight below take :math:`c` as the commission plus
 the slippage by the price.
 
-**Auction fills** (E7, ADR 0074; ``Settings.auction_fills``, ``Market.auction``): every fill at a
+**Auction fills** (E7, ADR 0075; ``Settings.auction_fills``, ``Market.auction``): every fill at a
 session's open takes the listing exchange's official opening auction price, and every fill at a
 session's close its official closing one (what market-on-open and market-on-close orders get),
 in place of the bar's open and close, and pays no half spread there; the marks and the decisions
@@ -40,7 +40,7 @@ read the same prices. A daily bar opens and closes a session; an intraday bar wh
 the open or ends at the close. A session end without a stored auction fills at the bar's own
 price, as without the setting, and is counted by why (``Decisions.fell_back``).
 
-**Trading halts** (E8, ADR 0075; ``BarFrame.halt``, always on where one is recorded): nothing
+**Trading halts** (E8, ADR 0076; ``BarFrame.halt``, always on where one is recorded): nothing
 fills during a halt. A bar wholly inside one trades nothing: its open's orders and its stops wait
 for the next bar, and its signals are not acted on, as it brings no new price (it is marked at its
 close, the last price before the halt). A

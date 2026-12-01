@@ -96,7 +96,7 @@ backtests rest on more than daily bars.
 | The display (E8) | A badge only: "Halted" or "LULD pause" with the reason and the time (and the delay) in the watchlist row and the chart's legend; "Resumed" for a few minutes |
 | Which symbols (E8) | Every US symbol of the universe, on a connection of its own for the statuses |
 | Git | `main` only, pushed after the session; the session's branch kept in sync |
-| ADRs | 0074 (E7), 0075 (E8) |
+| ADRs | 0075 (E7), 0076 (E8) |
 
 ## The proposed symbols (confirmed in E0, each checked on the user's machine)
 

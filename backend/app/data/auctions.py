@@ -1,4 +1,4 @@
-r"""The opening and closing auctions of US stocks and ETFs (E7, ADR 0074).
+r"""The opening and closing auctions of US stocks and ETFs (E7, ADR 0075).
 
 **A day's auctions** (Alpaca's ``/v2/stocks/auctions``) list every venue's prints of the opening
 and of the closing auction, each with its venue, condition, price and size. The **official** open

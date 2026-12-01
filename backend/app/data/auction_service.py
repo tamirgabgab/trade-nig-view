@@ -1,4 +1,4 @@
-"""The official auctions of every US stock and ETF (E7, ADR 0074): what is downloaded, and how a
+"""The official auctions of every US stock and ETF (E7, ADR 0075): what is downloaded, and how a
 bar reads it.
 
 **What is downloaded.** Every session from 2016 (``HISTORY_START``) to the last one closed (the

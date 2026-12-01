@@ -1,4 +1,4 @@
-"""E8: nothing fills during a trading halt (ADR 0075), every number computed by hand. The engine on
+"""E8: nothing fills during a trading halt (ADR 0076), every number computed by hand. The engine on
 a hand-built ``BarFrame.halt``; a halt column that holds nothing changes nothing."""
 
 from __future__ import annotations

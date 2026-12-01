@@ -1,4 +1,4 @@
-"""SQLite cache of the official auctions (E7, ADR 0074), in the bar cache's file.
+"""SQLite cache of the official auctions (E7, ADR 0075), in the bar cache's file.
 
 Tables::
 
