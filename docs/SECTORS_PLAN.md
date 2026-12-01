@@ -210,14 +210,14 @@ The existing indicators keep their ids, params, defaults and numbers: a new esti
   volatility forecast, VaR and ES, position sizing by volatility and the trade plan's chances.
 - Tests: hand vectors, a golden scalar model, no lookahead, the forecast against the realized variance (a score).
 
-### E7 — Opening and closing auctions (S)
+### E7 — Opening and closing auctions (S) — done 2026-12-01 (ADR 0077)
 - From Alpaca: the daily opening and closing auction prices and sizes (the probe confirms the endpoint and its
   depth).
 - A backtest fill "at the opening auction" as a choice next to the first bar's open (the default stays as it is, so no
   number changes); the closing auction's volume against the day's volume as a liquidity measure.
 - Tests: hand vectors of a fill at the auction price; a day without an auction falls back to the bar's open.
 
-### E8 — Trading halts and LULD (S)
+### E8 — Trading halts and LULD (S) — done 2026-12-01 (ADR 0078)
 - From Alpaca: halt and resume statuses and LULD bands from the stream (live; little or no history).
 - Live: the chart and the watchlist show a halted symbol. Practice and the paper agent (P5) do not fill during a
   halt; backtests do so where a halt is recorded.
