@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { freshStart } from './fixtures.ts';
+import { freshStart, openDetails } from './fixtures.ts';
 
 test.beforeEach(async ({ page }) => {
   await freshStart(page);
@@ -50,6 +50,13 @@ test('forecast: the next bars on the chart and the Forecast tab with its validat
   await page.getByRole('button', { name: 'Structure', exact: true }).click();
   await page.getByRole('menuitemcheckbox', { name: 'Forecast (next bars)' }).click();
   await page.getByRole('button', { name: 'Show forecast' }).click();
+  await expect(page.getByRole('region', { name: 'Headline' })).toContainText(
+    'median close in 5 bars',
+    {
+      timeout: 30_000,
+    },
+  );
+  await openDetails(page);
   const perBar = page.getByRole('table', { name: 'Forecast per bar ahead' });
   await expect(perBar.getByRole('row')).toHaveCount(6, { timeout: 30_000 }); // header + 5 bars
   const validation = page.getByRole('table', { name: 'Validation out of sample' });
@@ -83,6 +90,8 @@ test('volatility: the cone, the squeeze and the estimators in the Volatility tab
   page,
 }) => {
   await page.getByRole('button', { name: 'Show volatility' }).click();
+  await expect(page.getByRole('meter')).toBeVisible({ timeout: 30_000 });
+  await openDetails(page);
   const perHorizon = page.getByRole('table', { name: 'Volatility per horizon' });
   // header + week, month, quarter, half year, year
   await expect(perHorizon.getByRole('row')).toHaveCount(6, { timeout: 30_000 });
@@ -121,6 +130,13 @@ test('the Historical Volatility page runs the cone on a random stock', async ({ 
 
 test('risk: VaR and ES by method with the backtests in the Risk tab', async ({ page }) => {
   await page.getByRole('button', { name: 'Show risk' }).click();
+  await expect(page.getByRole('region', { name: 'Headline' })).toContainText(
+    /Backtest: (not )?rejected/,
+    {
+      timeout: 30_000,
+    },
+  );
+  await openDetails(page);
   const table = page.getByRole('table', { name: 'VaR and ES by method' });
   await expect(table.getByRole('row', { name: /Historical \(FHS\)/ })).toContainText('%', {
     timeout: 30_000,
@@ -162,6 +178,10 @@ test('regime: the test, Hurst, the map and the rules in the Regime tab; the tint
     await expect(dialog).toBeHidden();
   }
   await page.getByRole('button', { name: 'Show regime' }).click();
+  await expect(page.getByRole('region', { name: 'Headline' })).toContainText(/p = 0\.\d{3}/, {
+    timeout: 30_000,
+  });
+  await openDetails(page);
   const verdict = page.getByRole('region', { name: 'Verdict' });
   await expect(verdict).toContainText(/bootstrap p = /, { timeout: 30_000 });
   await expect(page.getByRole('table', { name: 'Variance ratios' }).getByRole('row')).toHaveCount(

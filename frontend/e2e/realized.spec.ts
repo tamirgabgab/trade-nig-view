@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { freshStart } from './fixtures.ts';
+import { freshStart, openDetails } from './fixtures.ts';
 
 test.beforeEach(async ({ page }) => {
   await freshStart(page);
@@ -13,6 +13,7 @@ test('E6: the realized volatility says why it has no number, and the default sti
   page,
 }) => {
   await page.getByRole('button', { name: 'Show volatility' }).click();
+  await openDetails(page);
   const perHorizon = page.getByRole('table', { name: 'Volatility per horizon' });
   await expect(perHorizon).toBeVisible({ timeout: 30_000 });
   const estimator = page.getByRole('combobox', { name: /^Estimator/ });
@@ -25,6 +26,7 @@ test('E6: the realized volatility says why it has no number, and the default sti
   await expect(perHorizon).toBeVisible();
 
   await page.getByRole('button', { name: 'Show risk' }).click();
+  await openDetails(page);
   const table = page.getByRole('table', { name: 'VaR and ES by method' });
   await expect(table).toBeVisible({ timeout: 30_000 });
   const by = page.getByLabel('Volatility by');

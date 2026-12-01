@@ -10,13 +10,17 @@ import { useChartStore } from '../store/chartStore.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
 import { useReplayStore } from '../store/replayStore.ts';
 import { EmptyState } from './EmptyState.tsx';
+import { Fold } from './Fold.tsx';
 import { useDebounced } from './lab/useDebounced.ts';
 import { LearnLink } from './LearnLink.tsx';
 import { NumberField } from './NumberField.tsx';
 import styles from './ForecastPanel.module.css';
 import { ReliabilityChart } from './ReliabilityChart.tsx';
+import { Skeleton } from './Skeleton.tsx';
 import { TradePlanHeat } from './TradePlanHeat.tsx';
 import { UnitVolatilitySelect } from './UnitVolatilitySelect.tsx';
+import { VerdictCard } from './VerdictCard.tsx';
+import { tradePlanVerdict } from './verdicts.ts';
 
 const MAX_HORIZON = 250;
 /** The backend's bound on a drawing's account (a larger one could not be saved). */
@@ -36,7 +40,8 @@ const ACTUAL: Record<string, string> = {
 /**
  * The Trade plan tab: the selected (or last) Trade plan drawing's chances from the history's own
  * paths at today's volatility: fill, target, stop, the expected result, the position size, the EV
- * heat map and the calibration of past plans. Stops at the replay cursor.
+ * heat map and the calibration of past plans. Stops at the replay cursor. It opens on the expected
+ * result (G2); the tables are folded under it.
  */
 export function TradePlanPanel() {
   const drawings = useDrawingStore((s) => s.drawings);
@@ -155,101 +160,105 @@ export function TradePlanPanel() {
           No plan: {result.error.message}
         </p>
       ) : plan === undefined ? (
-        <p className={styles.empty} role="status">
-          Playing the plan on the history…
-        </p>
+        <Skeleton label="Playing the plan on the history…" />
       ) : (
         <>
-          <section className={styles.section} aria-label="Chances">
-            <h3 className={styles.heading}>Chances ({s?.paths ?? 0} past paths)</h3>
-            {s === null ? (
-              <p className={styles.summary}>No past path reached the entry.</p>
-            ) : (
-              <table className={styles.table} aria-label="Plan chances">
-                <tbody>
-                  <tr>
-                    <th scope="row">Entry filled</th>
-                    <td>{pct(s.pFill)}</td>
-                  </tr>
-                  <tr>
-                    <th
-                      scope="row"
-                      title="Given the fill; the range gives every bar that touched both levels to the stop, then to the target"
-                    >
-                      Target first
-                    </th>
-                    <td>
-                      {pct(s.pTarget)} ({pct(s.pTargetBounds[0])}–{pct(s.pTargetBounds[1])})
-                    </td>
-                  </tr>
-                  <tr>
-                    <th scope="row">Stop first</th>
-                    <td>{pct(s.pStop)}</td>
-                  </tr>
-                  <tr>
-                    <th scope="row">Neither by bar {plan.h}</th>
-                    <td>{pct(s.pNeither)}</td>
-                  </tr>
-                  <tr>
-                    <th scope="row">Mean bars to the exit</th>
-                    <td>{s.bars.toFixed(1)}</td>
-                  </tr>
-                  <tr>
-                    <th scope="row">Expected result</th>
-                    <td>
-                      {r(s.evR)} ({pct(s.evReturn)})
-                    </td>
-                  </tr>
-                  <tr>
-                    <th scope="row" title="Gaps beyond the stop make it worse than -1R">
-                      Loss when stopped
-                    </th>
-                    <td>{r(s.lossR)}</td>
-                  </tr>
-                  <tr>
-                    <th
-                      scope="row"
-                      title="E[R] / E[R²]: the fraction of the account to risk, if the odds were exact"
-                    >
-                      Kelly
-                    </th>
-                    <td>{s.kelly === null || s.kelly <= 0 ? '0 (no edge)' : pct(s.kelly)}</td>
-                  </tr>
-                  <tr>
-                    <th scope="row" title="Gambler's ruin with the history's drift, no time limit">
-                      Brownian reference
-                    </th>
-                    <td>{pct(plan.reference)}</td>
-                  </tr>
-                </tbody>
-              </table>
-            )}
-            {plan.actual !== null && (
-              <p className={styles.summary}>
-                What happened: {ACTUAL[plan.actual]}
-                {plan.actualR === null ? '' : ` (${r(plan.actualR)})`}.
-              </p>
-            )}
-          </section>
-          <section className={styles.section} aria-label="Heat map">
-            <h3 className={styles.heading}>Expected R by distance (× σ√h)</h3>
-            <TradePlanHeat
-              multiples={plan.multiples}
-              heat={plan.heat}
-              current={[distance(stop.price), distance(target.price)]}
-            />
-          </section>
-          {plan.calibration !== null && (
-            <section className={styles.section} aria-label="Calibration">
-              <h3 className={styles.heading}>Calibration out of sample</h3>
-              <ReliabilityChart calibration={plan.calibration} />
-              <p className={styles.summary}>
-                Brier {plan.calibration.brier.toFixed(3)} against{' '}
-                {plan.calibration.brierBase.toFixed(3)} for the base rate ({plan.calibration.n} past
-                plans).
-              </p>
+          <VerdictCard title="Trade plan" verdict={tradePlanVerdict(plan)} />
+          <Fold id="trade_plan">
+            <section className={styles.section} aria-label="Chances">
+              <h3 className={styles.heading}>Chances ({s?.paths ?? 0} past paths)</h3>
+              {s === null ? (
+                <p className={styles.summary}>No past path reached the entry.</p>
+              ) : (
+                <table className={styles.table} aria-label="Plan chances">
+                  <tbody>
+                    <tr>
+                      <th scope="row">Entry filled</th>
+                      <td>{pct(s.pFill)}</td>
+                    </tr>
+                    <tr>
+                      <th
+                        scope="row"
+                        title="Given the fill; the range gives every bar that touched both levels to the stop, then to the target"
+                      >
+                        Target first
+                      </th>
+                      <td>
+                        {pct(s.pTarget)} ({pct(s.pTargetBounds[0])}–{pct(s.pTargetBounds[1])})
+                      </td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Stop first</th>
+                      <td>{pct(s.pStop)}</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Neither by bar {plan.h}</th>
+                      <td>{pct(s.pNeither)}</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Mean bars to the exit</th>
+                      <td>{s.bars.toFixed(1)}</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Expected result</th>
+                      <td>
+                        {r(s.evR)} ({pct(s.evReturn)})
+                      </td>
+                    </tr>
+                    <tr>
+                      <th scope="row" title="Gaps beyond the stop make it worse than -1R">
+                        Loss when stopped
+                      </th>
+                      <td>{r(s.lossR)}</td>
+                    </tr>
+                    <tr>
+                      <th
+                        scope="row"
+                        title="E[R] / E[R²]: the fraction of the account to risk, if the odds were exact"
+                      >
+                        Kelly
+                      </th>
+                      <td>{s.kelly === null || s.kelly <= 0 ? '0 (no edge)' : pct(s.kelly)}</td>
+                    </tr>
+                    <tr>
+                      <th
+                        scope="row"
+                        title="Gambler's ruin with the history's drift, no time limit"
+                      >
+                        Brownian reference
+                      </th>
+                      <td>{pct(plan.reference)}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              )}
+              {plan.actual !== null && (
+                <p className={styles.summary}>
+                  What happened: {ACTUAL[plan.actual]}
+                  {plan.actualR === null ? '' : ` (${r(plan.actualR)})`}.
+                </p>
+              )}
             </section>
-          )}
+            <section className={styles.section} aria-label="Heat map">
+              <h3 className={styles.heading}>Expected R by distance (× σ√h)</h3>
+              <TradePlanHeat
+                multiples={plan.multiples}
+                heat={plan.heat}
+                current={[distance(stop.price), distance(target.price)]}
+              />
+            </section>
+            {plan.calibration !== null && (
+              <section className={styles.section} aria-label="Calibration">
+                <h3 className={styles.heading}>Calibration out of sample</h3>
+                <ReliabilityChart calibration={plan.calibration} />
+                <p className={styles.summary}>
+                  Brier {plan.calibration.brier.toFixed(3)} against{' '}
+                  {plan.calibration.brierBase.toFixed(3)} for the base rate ({plan.calibration.n}{' '}
+                  past plans).
+                </p>
+              </section>
+            )}
+          </Fold>
           <p className={styles.note}>
             From past bars only (<LearnLink target="trade-plan">how it is measured</LearnLink>). A
             research tool, not investment advice.

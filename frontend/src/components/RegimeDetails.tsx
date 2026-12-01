@@ -133,7 +133,12 @@ export function RegimeDetails({ regime }: { regime: Regime }) {
       </section>
       <section className={styles.section} aria-label="Event study">
         <h3 className={styles.heading}>Did the rules work in their regime? ({r.forward} bars)</h3>
-        <div className={styles.scroll}>
+        <div
+          className={styles.scroll}
+          tabIndex={0}
+          role="group"
+          aria-label="Rule edge by regime, scrolls sideways"
+        >
           <table className={styles.table} aria-label="Rule edge by regime">
             <thead>
               <tr>

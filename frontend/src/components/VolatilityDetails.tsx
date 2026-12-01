@@ -30,7 +30,12 @@ export function VolatilityDetails({ v, annual }: { v: Volatility; annual: boolea
     <>
       <section className={styles.section} aria-label="Cone">
         <VolatilityCone v={v} annual={annual} />
-        <div className={styles.scroll}>
+        <div
+          className={styles.scroll}
+          tabIndex={0}
+          role="group"
+          aria-label="Volatility per horizon, scrolls sideways"
+        >
           <table className={styles.table} aria-label="Volatility per horizon">
             <thead>
               <tr>

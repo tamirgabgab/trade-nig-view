@@ -5,17 +5,24 @@ import { DEFAULT_UNIT_VOLATILITY } from '../api/unitVolatility.ts';
 import { barSeconds } from '../chart/visibleRange.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useReplayStore } from '../store/replayStore.ts';
+import { Fold } from './Fold.tsx';
 import { formatBarTime } from './formatClock.ts';
 import styles from './ForecastPanel.module.css';
 import { LearnLink } from './LearnLink.tsx';
 import { NumberField } from './NumberField.tsx';
+import { RiskControls } from './RiskControls.tsx';
 import { RiskDetails } from './RiskDetails.tsx';
+import { DEFAULT_RISK_VIEW, resolveRiskView, riskHorizons } from './riskView.ts';
+import { Skeleton } from './Skeleton.tsx';
 import { UnitVolatilitySelect } from './UnitVolatilitySelect.tsx';
 import { useDisplayTimeZone } from './useDisplayTimeZone.ts';
+import { VerdictCard } from './VerdictCard.tsx';
+import { riskVerdict } from './verdicts.ts';
 
 /**
  * The Risk tab (P3 R2): VaR and ES of the chart's symbol for the next bar, week and month by four
- * methods, with the backtests; at the last bar or, while replaying, at the cursor.
+ * methods, with the backtests; at the last bar or, while replaying, at the cursor. It opens on the
+ * VaR picked (G2), the tables folded under it.
  */
 export function RiskPanel() {
   const zone = useDisplayTimeZone();
@@ -26,6 +33,7 @@ export function RiskPanel() {
   const cursor = useReplayStore((s) => s.cursor);
   const [position, setPosition] = useState(10_000);
   const [volatility, setVolatility] = useState(DEFAULT_UNIT_VOLATILITY);
+  const [picked, setView] = useState(DEFAULT_RISK_VIEW);
   const query: RiskQuery = {
     symbol,
     interval,
@@ -35,6 +43,8 @@ export function RiskPanel() {
   };
   const result = useRisk(query);
   const risk = result.data;
+  const view = risk === undefined ? picked : resolveRiskView(risk, picked);
+  const verdict = risk === undefined ? null : riskVerdict(risk, view, position);
 
   return (
     <div className={styles.panel}>
@@ -48,21 +58,31 @@ export function RiskPanel() {
           onCommit={setPosition}
         />
         <UnitVolatilitySelect value={volatility} onChange={setVolatility} />
+        {risk !== undefined && (
+          <RiskControls view={view} horizons={riskHorizons(risk)} onChange={setView} />
+        )}
       </div>
       {result.isError ? (
         <p className={styles.empty} role="alert">
           No VaR: {result.error.message}
         </p>
       ) : risk === undefined ? (
-        <p className={styles.empty} role="status">
-          Measuring the tails and backtesting…
-        </p>
+        <Skeleton label="Measuring the tails and backtesting…" />
       ) : (
         <>
-          <h3 className={`${styles.heading} ${styles.section}`}>
-            {risk.symbol} at {formatBarTime(risk.lastTime, zone)}
-          </h3>
-          <RiskDetails risk={risk} position={position} />
+          {verdict === null ? (
+            <h3 className={`${styles.heading} ${styles.section}`}>
+              {risk.symbol} at {formatBarTime(risk.lastTime, zone)}
+            </h3>
+          ) : (
+            <VerdictCard
+              title={`${risk.symbol} at ${formatBarTime(risk.lastTime, zone)}`}
+              verdict={verdict}
+            />
+          )}
+          <Fold id="risk">
+            <RiskDetails risk={risk} position={position} view={view} />
+          </Fold>
           <p className={`${styles.note} ${styles.section}`}>
             From past bars only (<LearnLink target="value-at-risk">how it is measured</LearnLink>).
             A research tool, not investment advice.

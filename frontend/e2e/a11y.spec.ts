@@ -10,7 +10,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
-import { freshStart } from './fixtures.ts';
+import { freshStart, openDetails } from './fixtures.ts';
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -66,6 +66,17 @@ test('the chart and every sidebar tab', async ({ page }) => {
     await page.getByRole('button', { name }).click();
     await page.waitForTimeout(500);
     await expectAccessible(page, name);
+  }
+});
+
+test('the verdict cards and the details under them (G2)', async ({ page }) => {
+  test.setTimeout(180_000);
+  for (const name of ['Show regime', 'Show forecast', 'Show risk', 'Show volatility']) {
+    await page.getByRole('button', { name }).click();
+    await expect(page.getByRole('region', { name: 'Headline' })).toBeVisible({ timeout: 30_000 });
+    await expectAccessible(page, `${name}: the card`);
+    await openDetails(page);
+    await expectAccessible(page, `${name}: the details`);
   }
 });
 

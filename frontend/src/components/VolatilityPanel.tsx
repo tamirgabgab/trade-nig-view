@@ -8,16 +8,22 @@ import {
   THRESHOLDS,
   useVolatilityStore,
 } from '../store/volatilityStore.ts';
+import { Fold } from './Fold.tsx';
 import { formatBarTime } from './formatClock.ts';
 import styles from './ForecastPanel.module.css';
 import { LearnLink } from './LearnLink.tsx';
+import { RankGauge } from './RankGauge.tsx';
+import { Skeleton } from './Skeleton.tsx';
 import { useDisplayTimeZone } from './useDisplayTimeZone.ts';
+import { VerdictCard } from './VerdictCard.tsx';
+import { volatilityVerdict } from './verdicts.ts';
 import { VolatilityDetails } from './VolatilityDetails.tsx';
 import { HORIZON_LABELS } from './volatilityFormat.ts';
 
 /**
  * The Volatility tab (P3 V1): the volatility cone of the chart's symbol, from the bars up to the
- * last one or, while replaying, up to the cursor; its estimator, units and squeeze definition.
+ * last one or, while replaying, up to the cursor; its estimator, units and squeeze definition. It
+ * opens on today's volatility and its rank (G2), the cone folded under it.
  */
 export function VolatilityPanel() {
   const zone = useDisplayTimeZone();
@@ -40,6 +46,7 @@ export function VolatilityPanel() {
   };
   const result = useVolatility(query);
   const v = result.data;
+  const headline = v === undefined ? null : volatilityVerdict(v, prefs.annual);
 
   return (
     <div className={styles.panel}>
@@ -122,15 +129,24 @@ export function VolatilityPanel() {
           No volatility cone: {result.error.message}
         </p>
       ) : v === undefined ? (
-        <p className={styles.empty} role="status">
-          Measuring the volatility…
-        </p>
+        <Skeleton label="Measuring the volatility…" />
       ) : (
         <>
-          <h3 className={`${styles.heading} ${styles.section}`}>
-            {v.symbol} at {formatBarTime(v.lastTime, zone)}
-          </h3>
-          <VolatilityDetails v={v} annual={prefs.annual} />
+          {headline === null ? (
+            <h3 className={`${styles.heading} ${styles.section}`}>
+              {v.symbol} at {formatBarTime(v.lastTime, zone)}
+            </h3>
+          ) : (
+            <VerdictCard
+              title={`${v.symbol} at ${formatBarTime(v.lastTime, zone)}`}
+              verdict={headline.verdict}
+            >
+              {headline.gauge !== null && <RankGauge gauge={headline.gauge} />}
+            </VerdictCard>
+          )}
+          <Fold id="volatility">
+            <VolatilityDetails v={v} annual={prefs.annual} />
+          </Fold>
           <p className={`${styles.note} ${styles.section}`}>
             From past bars only (
             {v.estimator === 'realized_5m' ? (

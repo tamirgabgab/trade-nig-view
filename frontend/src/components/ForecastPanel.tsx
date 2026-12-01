@@ -6,6 +6,7 @@ import { useChartStore } from '../store/chartStore.ts';
 import { useForecastOriginStore } from '../store/forecastOriginStore.ts';
 import { useReplayStore } from '../store/replayStore.ts';
 import { useStructureStore } from '../store/structureStore.ts';
+import { Fold } from './Fold.tsx';
 import { ForecastHorizons } from './ForecastHorizons.tsx';
 import { ForecastVsActual } from './ForecastVsActual.tsx';
 import { LearnLink } from './LearnLink.tsx';
@@ -16,6 +17,8 @@ import { formatBarTime } from './formatClock.ts';
 import { Skeleton } from './Skeleton.tsx';
 import { useChartForecast, usePastOrigin } from './useChartForecast.ts';
 import { useDisplayTimeZone } from './useDisplayTimeZone.ts';
+import { VerdictCard } from './VerdictCard.tsx';
+import { forecastVerdict } from './verdicts.ts';
 
 const KS = Array.from({ length: 20 }, (_, i) => i + 1);
 const RIDGES = [1, 10, 100, 1000];
@@ -26,7 +29,8 @@ const LAGS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
  * forecast per bar ahead, the walk-forward validation of models A and C against the naive one,
  * and the model's parameters and largest coefficients. While replaying, the forecast stays at its
  * origin until "Forecast from here" moves it to the cursor; a forecast made in the past (replay, or
- * "Forecast from this bar") is compared with the actual bars after it.
+ * "Forecast from this bar") is compared with the actual bars after it. It opens on the forecast at
+ * the last bar ahead (G2); the tables are folded under it.
  */
 export function ForecastPanel() {
   const zone = useDisplayTimeZone();
@@ -55,6 +59,7 @@ export function ForecastPanel() {
     setWindowDraft(null);
   };
   const f = forecast.data;
+  const verdict = f === undefined ? null : forecastVerdict(f, decimals);
   const outcomes = f === undefined || bars === undefined ? [] : forecastOutcomes(f, bars);
 
   return (
@@ -193,80 +198,88 @@ export function ForecastPanel() {
         <Skeleton label="Computing the forecast (tuning takes a second or two)…" />
       ) : (
         <>
-          <section className={styles.section} aria-label="Forecast">
-            <h3 className={styles.heading}>
-              {f.symbol} from {formatBarTime(f.lastTime, zone)}
-            </h3>
-            <ForecastHorizons forecast={f} decimals={decimals} />
-          </section>
-          <section className={styles.section} aria-label="Forecast vs actual">
-            <h3 className={styles.heading}>
-              Forecast vs actual{' '}
-              <span className={styles.how}>
-                <LearnLink target="forecasting#one-forecast-against-what-happened">
-                  How to read it
-                </LearnLink>
-              </span>
-            </h3>
-            {outcomes.length > 0 && bars !== undefined ? (
-              <ForecastVsActual
-                forecast={f}
-                bars={bars}
-                outcomes={outcomes}
-                decimals={decimals}
-                zone={zone}
-              />
-            ) : (
-              <p className={styles.note}>
-                {!realBars
-                  ? 'Switch to candles or bars: this chart type does not show the real closes.'
-                  : replaying
-                    ? 'Step forward (Shift+→ or Play) to reveal the actual bars against the forecast.'
-                    : 'Right-click a past bar on the chart and pick "Forecast from this bar" to see a forecast against what happened next, or replay.'}
+          {verdict !== null && (
+            <VerdictCard
+              title={`${f.symbol} from ${formatBarTime(f.lastTime, zone)}`}
+              verdict={verdict}
+            />
+          )}
+          <Fold id="forecast">
+            <section className={styles.section} aria-label="Forecast">
+              <h3 className={styles.heading}>
+                {f.symbol} from {formatBarTime(f.lastTime, zone)}
+              </h3>
+              <ForecastHorizons forecast={f} decimals={decimals} />
+            </section>
+            <section className={styles.section} aria-label="Forecast vs actual">
+              <h3 className={styles.heading}>
+                Forecast vs actual{' '}
+                <span className={styles.how}>
+                  <LearnLink target="forecasting#one-forecast-against-what-happened">
+                    How to read it
+                  </LearnLink>
+                </span>
+              </h3>
+              {outcomes.length > 0 && bars !== undefined ? (
+                <ForecastVsActual
+                  forecast={f}
+                  bars={bars}
+                  outcomes={outcomes}
+                  decimals={decimals}
+                  zone={zone}
+                />
+              ) : (
+                <p className={styles.note}>
+                  {!realBars
+                    ? 'Switch to candles or bars: this chart type does not show the real closes.'
+                    : replaying
+                      ? 'Step forward (Shift+→ or Play) to reveal the actual bars against the forecast.'
+                      : 'Right-click a past bar on the chart and pick "Forecast from this bar" to see a forecast against what happened next, or replay.'}
+                </p>
+              )}
+            </section>
+            <section className={styles.section} aria-label="Validation">
+              <h3 className={styles.heading}>
+                Validation out of sample{' '}
+                <span className={styles.how}>
+                  <LearnLink target="forecasting#is-it-any-good-the-validation">
+                    How it is measured
+                  </LearnLink>
+                </span>
+              </h3>
+              <ForecastValidation forecast={f} />
+            </section>
+            <section className={styles.section} aria-label="Model">
+              <h3 className={styles.heading}>Model</h3>
+              <p className={styles.summary}>
+                {f.auto ? 'Tuned' : 'Manual'}: window {f.params.window ?? 'all'}
+                {f.model === 'c' && `, ridge ${String(f.params.ridge)}`}, past bars {f.params.lags}
               </p>
-            )}
-          </section>
-          <section className={styles.section} aria-label="Validation">
-            <h3 className={styles.heading}>
-              Validation out of sample{' '}
-              <span className={styles.how}>
-                <LearnLink target="forecasting#is-it-any-good-the-validation">
-                  How it is measured
-                </LearnLink>
-              </span>
-            </h3>
-            <ForecastValidation forecast={f} />
-          </section>
-          <section className={styles.section} aria-label="Model">
-            <h3 className={styles.heading}>Model</h3>
-            <p className={styles.summary}>
-              {f.auto ? 'Tuned' : 'Manual'}: window {f.params.window ?? 'all'}
-              {f.model === 'c' && `, ridge ${String(f.params.ridge)}`}, past bars {f.params.lags}
-            </p>
-            <table className={styles.table} aria-label="Largest coefficients">
-              <thead>
-                <tr>
-                  <th scope="col">Feature (next return)</th>
-                  <th scope="col">Coefficient</th>
-                </tr>
-              </thead>
-              <tbody>
-                {[...f.coefficients]
-                  .sort((a, b) => Math.abs(b.value) - Math.abs(a.value))
-                  .slice(0, 6)
-                  .map((c) => (
-                    <tr key={c.feature}>
-                      <th scope="row">{c.feature}</th>
-                      <td>{c.value.toPrecision(3)}</td>
-                    </tr>
-                  ))}
-              </tbody>
-            </table>
-            <p className={styles.note}>
-              Probabilities from past bars only, checked out of sample above. A research tool, not
-              investment advice.
-            </p>
-          </section>
+              <table className={styles.table} aria-label="Largest coefficients">
+                <thead>
+                  <tr>
+                    <th scope="col">Feature (next return)</th>
+                    <th scope="col">Coefficient</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {[...f.coefficients]
+                    .sort((a, b) => Math.abs(b.value) - Math.abs(a.value))
+                    .slice(0, 6)
+                    .map((c) => (
+                      <tr key={c.feature}>
+                        <th scope="row">{c.feature}</th>
+                        <td>{c.value.toPrecision(3)}</td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </section>
+          </Fold>
+          <p className={`${styles.note} ${styles.section}`}>
+            Probabilities from past bars only, checked out of sample in the details. A research
+            tool, not investment advice.
+          </p>
         </>
       )}
     </div>
