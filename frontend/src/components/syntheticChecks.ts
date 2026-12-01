@@ -7,6 +7,7 @@ import {
   type ShuffleDefinition,
   type SyntheticDefinition,
 } from '../api/synthetic.ts';
+import { datesIn } from './calendar.ts';
 
 /**
  * The synthetic symbol form's checks before a definition is sent, and the weekday arithmetic of
@@ -111,9 +112,10 @@ function shapeProblem(shape: ReturnShape): string | null {
 function datedProblem(def: { bars: number; firstDate: string }, now: string): string | null {
   if (!barsInRange(def.bars)) return BARS_PROBLEM;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(def.firstDate)) return 'Pick a first date.';
-  if (def.firstDate < FIRST_DAY) return 'The first date is 1970-01-01 or later.';
+  if (def.firstDate < FIRST_DAY) return 'The first date is 01/01/1970 or later.';
   const last = lastDate(def.firstDate, def.bars);
-  if (last >= now) return `The last bar would be on ${last}, not before today: start earlier.`;
+  if (last >= now)
+    return `The last bar would be on ${datesIn(last)}, not before today: start earlier.`;
   return null;
 }
 
@@ -132,7 +134,7 @@ export function shuffleProblem(def: ShuffleDefinition, now: string): string | nu
   if (def.source === '') return 'Pick the source symbol.';
   const iso = /^\d{4}-\d{2}-\d{2}$/;
   if (!iso.test(def.start) || !iso.test(def.end)) return 'Pick the first and the last dates.';
-  if (def.start < FIRST_DAY) return 'The first date is 1970-01-01 or later.';
+  if (def.start < FIRST_DAY) return 'The first date is 01/01/1970 or later.';
   if (def.end <= def.start) return 'The last date is after the first one.';
   if (def.end >= now) return 'The last date is before today.';
   if (!Number.isInteger(def.blockDays) || def.blockDays < 1 || def.blockDays > MAX_BLOCK_DAYS) {

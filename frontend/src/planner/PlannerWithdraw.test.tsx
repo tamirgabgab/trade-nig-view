@@ -45,7 +45,7 @@ describe('PlannerWithdraw', () => {
     await user.click(screen.getByRole('button', { name: 'Run' }));
 
     expect(
-      await screen.findByRole('heading', { name: 'Withdrawals: 2030-01-15 to 2030-04-15' }),
+      await screen.findByRole('heading', { name: 'Withdrawals: 15/01/2030 to 15/04/2030' }),
     ).toBeVisible();
     expect(sent[0]).toMatchObject({
       start: '2015-01-02',
@@ -56,7 +56,7 @@ describe('PlannerWithdraw', () => {
       returns: { mode: 'mix' },
       market: { assets: [{ symbol: 'SPY' }] },
     });
-    expect(card('The money ends')).toHaveTextContent('2030-04-15');
+    expect(card('The money ends')).toHaveTextContent('15/04/2030');
     expect(card('The money ends')).toHaveAttribute(
       'title',
       expect.stringContaining('From month 3 no month is paid in full again'),
@@ -135,7 +135,7 @@ describe('PlannerWithdraw', () => {
     await user.click(screen.getByRole('button', { name: 'Run' }));
     await screen.findByRole('heading', { name: /^Withdrawals:/ });
     // The fixture's plan ran out in month 3: under a percent that is said first.
-    expect(card('The money ends')).toHaveTextContent('2030-04-15');
+    expect(card('The money ends')).toHaveTextContent('15/04/2030');
     expect(card('The money ends')).toHaveAttribute('title', expect.stringContaining('2 months'));
     expect(card('Income, first month')).toBeVisible();
     // The note no longer promises that the account never ends.
@@ -161,7 +161,7 @@ describe('PlannerWithdraw', () => {
     expect(card('Lasts')).toHaveTextContent('All 3 months');
     expect(card('Lasts')).toHaveAttribute(
       'title',
-      '1 month not paid in full, the first on 2030-03-15; the others were',
+      '1 month not paid in full, the first on 15/03/2030; the others were',
     );
   });
 
@@ -207,7 +207,7 @@ describe('PlannerWithdraw', () => {
         .getAllByRole('columnheader')
         .map((h) => h.textContent),
     ).toContain('The apartment');
-    expect(within(bounds).getByText('Forced sale on 2030-03-15')).toBeVisible();
+    expect(within(bounds).getByText('Forced sale on 15/03/2030')).toBeVisible();
     const years = screen.getByRole('table', { name: 'Withdrawals by year' });
     expect(within(years).getByRole('columnheader', { name: 'Apartment, cash' })).toBeVisible();
     expect(within(years).getByText('₪6,000')).toBeVisible();
@@ -228,7 +228,7 @@ describe('PlannerWithdraw', () => {
     await user.click(screen.getByRole('button', { name: 'Run' }));
     await screen.findByRole('heading', { name: /^Withdrawals:/ });
     expect(sent[0]).toMatchObject({ home: { role: 'on_date', sell_after_months: 36 } });
-    expect(card('The apartment')).toHaveTextContent('Sold on 2030-03-15');
+    expect(card('The apartment')).toHaveTextContent('Sold on 15/03/2030');
     expect(card('The apartment')).toHaveAttribute(
       'title',
       expect.stringContaining('On the date set'),
@@ -253,7 +253,7 @@ describe('PlannerWithdraw', () => {
     await user.click(screen.getByRole('button', { name: 'Run history' }));
 
     expect(
-      await screen.findByRole('heading', { name: 'History: 3 starts, 2002-01-15 to 2002-03-15' }),
+      await screen.findByRole('heading', { name: 'History: 3 starts, 15/01/2002 to 15/03/2002' }),
     ).toBeVisible();
     expect(sent[0]).toMatchObject({ months: 120, sustain_pct: 95 });
     // The plan itself is run with it.
@@ -367,7 +367,7 @@ describe('PlannerWithdraw', () => {
     expect(screen.queryByLabelText('Starts on')).toBeNull();
     expect(screen.queryByRole('combobox', { name: 'The account grows by' })).toBeNull();
     expect(
-      screen.getByText(/^The withdrawals start on 2025-01-02, the day the Market tab’s plan ends/),
+      screen.getByText(/^The withdrawals start on 02\/01\/2025, the day the Market tab’s plan ends/),
     ).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Run' }));
     await screen.findByRole('heading', { name: /^Withdrawals:/ });
@@ -379,7 +379,7 @@ describe('PlannerWithdraw', () => {
     expect(card('The account')).toHaveTextContent('₪310,000');
     expect(card('The account')).toHaveAttribute(
       'title',
-      expect.stringContaining('120 deposits from 2015-01-02'),
+      expect.stringContaining('120 deposits from 02/01/2015'),
     );
     // The tax is known lot by lot: no bounds to show.
     expect(screen.queryByRole('table', { name: 'Tax bounds' })).toBeNull();

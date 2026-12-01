@@ -10,6 +10,7 @@ import f from './ForecastPanel.module.css';
 import { formatFraction, formatPercent, formatPrice } from './formatNumber.ts';
 import { LuckHistogram } from './LuckHistogram.tsx';
 import styles from './StrategyPanel.module.css';
+import { datesIn } from './calendar.ts';
 
 /**
  * A research's results (C2): the template summary, then each check as a table, the luck check
@@ -55,7 +56,7 @@ export function ResearchView({
 
   return (
     <section className={styles.answer} aria-label="Research results">
-      <p>{r.summary}</p>
+      <p>{datesIn(r.summary)}</p>
 
       <h4 className={styles.subheading}>By year</h4>
       <table className={f.table} aria-label="By year">

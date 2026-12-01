@@ -13,11 +13,12 @@ import f from './ForecastPanel.module.css';
 import styles from './StrategyPanel.module.css';
 import { usageText } from './claudeUsage.ts';
 import { StrategyRules } from './StrategyRules.tsx';
+import { datesIn } from './calendar.ts';
 
 function runText(run: DraftRun): string {
   const symbol = run.symbol ?? "the chart's symbol";
   const bars = run.interval ?? "the profile's default";
-  return `${symbol}, ${bars} bars, from ${run.start ?? 'the first bar'} to ${run.end ?? 'the last bar'}`;
+  return `${symbol}, ${bars} bars, from ${datesIn(run.start ?? 'the first bar')} to ${datesIn(run.end ?? 'the last bar')}`;
 }
 
 /** Claude's answer: what it understood, its assumptions and questions, the rules (to take into the

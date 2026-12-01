@@ -1,6 +1,7 @@
 import type { AssetDepth } from '../api/planner.ts';
 import styles from './Planner.module.css';
 import { price } from './plannerFormat.ts';
+import { datesIn } from '../components/calendar.ts';
 
 /** How far back each ticker's data goes, and the price everything is sold at. */
 export function PlannerAssetsTable({ assets }: { assets: AssetDepth[] }) {
@@ -29,8 +30,8 @@ export function PlannerAssetsTable({ assets }: { assets: AssetDepth[] }) {
           ) : (
             <tr key={`${String(index)} ${asset.symbol}`}>
               <td>{asset.symbol}</td>
-              <td>{asset.first}</td>
-              <td>{asset.last}</td>
+              <td>{datesIn(asset.first ?? '')}</td>
+              <td>{datesIn(asset.last ?? '')}</td>
               <td>{asset.bars.toLocaleString('en-US')}</td>
               <td>{asset.has_dividends ? 'in the prices' : 'none'}</td>
               <td>{asset.sell_price == null ? '—' : price(asset.sell_price)}</td>

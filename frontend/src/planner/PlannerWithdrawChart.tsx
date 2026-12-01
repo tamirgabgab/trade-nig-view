@@ -3,6 +3,7 @@ import { extent, niceTicks, scale } from '../components/plotScale.ts';
 import styles from './Planner.module.css';
 import { shekels } from './plannerFormat.ts';
 import { useChartWidth } from './useChartWidth.ts';
+import { datesIn } from '../components/calendar.ts';
 
 const SIDE = 10;
 const TITLE = 18;
@@ -147,7 +148,7 @@ export function PlannerWithdrawChart({ rows, real, depleted, home }: PlannerWith
                   height={panel.height}
                 >
                   <title>
-                    {`Month ${String(row.month)} (${row.date}): ${shekels(panel.value(row))}` +
+                    {`Month ${String(row.month)} (${datesIn(row.date)}): ${shekels(panel.value(row))}` +
                       (banded
                         ? `; between ${shekels(panel.floor(row))} and ${shekels(panel.ceiling(row))} at the tax bounds`
                         : '') +

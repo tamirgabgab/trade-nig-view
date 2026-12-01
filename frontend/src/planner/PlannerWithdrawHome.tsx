@@ -6,6 +6,7 @@ import { PlannerFold } from './PlannerFold.tsx';
 import { shekels } from './plannerFormat.ts';
 import { PlannerLearn } from './PlannerLearn.tsx';
 import { PlannerSelect } from './PlannerSelect.tsx';
+import { DateField } from '../components/DateField.tsx';
 
 const GROWTH = [
   ['assumed', 'An assumed yearly rate'],
@@ -248,12 +249,13 @@ export function PlannerWithdrawHome({ home, set }: PlannerWithdrawHomeProps) {
             />
             <label>
               Bought on (optional)
-              <input
+              <DateField
+                optional
+                label="Bought on"
                 className={panel.control}
-                type="date"
                 value={home.bought}
-                onChange={(event) => {
-                  set({ bought: event.target.value });
+                onChange={(day) => {
+                  set({ bought: day });
                 }}
               />
             </label>

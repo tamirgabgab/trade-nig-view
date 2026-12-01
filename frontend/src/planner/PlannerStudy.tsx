@@ -4,13 +4,14 @@ import { PlannerCards, type PlannerCard } from './PlannerCards.tsx';
 import { PlannerHeading } from './PlannerHeading.tsx';
 import { inline, percent, shekels } from './plannerFormat.ts';
 import { PlannerWinMap } from './PlannerWinMap.tsx';
+import { datesIn } from '../components/calendar.ts';
 
 /** The same scenario over every start history allows, and the win map. */
 export function PlannerStudy({ result, names }: { result: StudyResult; names: [string, string] }) {
   const [x, y] = names;
   const s = result.summary;
   const cards: PlannerCard[] = [
-    ['Windows', String(s.windows), `Starts from ${s.first} to ${s.last}`],
+    ['Windows', String(s.windows), `Starts from ${datesIn(s.first)} to ${datesIn(s.last)}`],
     [
       'Independent terms, about',
       s.effective.toFixed(1),
@@ -29,7 +30,7 @@ export function PlannerStudy({ result, names }: { result: StudyResult; names: [s
         rows={result.windows}
         fields={['start', 'x_wealth', 'y_wealth', 'x_xirr', 'y_xirr']}
       >
-        History: {s.windows} starts, {s.first} to {s.last}
+        History: {s.windows} starts, {datesIn(s.first)} to {datesIn(s.last)}
       </PlannerHeading>
       <PlannerCards cards={cards} />
       <p className={styles.note}>
@@ -39,7 +40,7 @@ export function PlannerStudy({ result, names }: { result: StudyResult; names: [s
         rule is off.
       </p>
       {result.before !== null && (
-        <p className={styles.note}>Earlier starts cannot run: {result.before}.</p>
+        <p className={styles.note}>Earlier starts cannot run: {datesIn(result.before)}.</p>
       )}
       {result.after !== null && (
         <p className={styles.note}>Later starts cannot run: {result.after}.</p>

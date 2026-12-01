@@ -188,10 +188,10 @@ describe('ResearchArea', () => {
     expect(row('RSI 10: in sample')).toHaveTextContent('Net annual return12.00%10.00%');
     expect(row('RSI 10: out of sample')).toHaveTextContent('Net annual return2.00%8.00%');
     expect(card).toHaveTextContent(
-      'In sample: 2015-01-02 to 2021-12-31 (1762 bars), the results Claude saw',
+      'In sample: 02/01/2015 to 31/12/2021 (1762 bars), the results Claude saw',
     );
     expect(card).toHaveTextContent(
-      'Out of sample: 2022-01-03 to 2024-12-31 (755 bars), never sent to Claude',
+      'Out of sample: 03/01/2022 to 31/12/2024 (755 bars), never sent to Claude',
     );
     expect(within(card).getByRole('list', { name: 'Warnings' })).toHaveTextContent(
       'trailed buy-and-hold',
@@ -214,7 +214,7 @@ describe('ResearchArea', () => {
       STRATEGY,
       'RSI 10',
       { ...run, end: '2021-12-31' },
-      expect.stringContaining('in sample only, to 2021-12-31'),
+      expect.stringContaining('in sample only, to 31/12/2021'),
     );
   });
 
@@ -248,7 +248,7 @@ describe('ResearchArea', () => {
     );
     expect(card).toHaveTextContent('The Python file breakout.py, with length 30.');
     expect(card).toHaveTextContent(
-      'Whole range: 2015-01-02 to 2024-12-31, every point of the sweep ran on it',
+      'Whole range: 02/01/2015 to 31/12/2024, every point of the sweep ran on it',
     );
     expect(
       within(card).getByRole('table', { name: 'Breakout, swept: whole range' }),

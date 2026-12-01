@@ -11,6 +11,7 @@ import { PlannerTable, type PlannerColumn } from './PlannerTable.tsx';
 import { PlannerWithdrawHistogram } from './PlannerWithdrawHistogram.tsx';
 import { quantile } from './sampleStats.ts';
 import { leftValues } from './withdraw.ts';
+import { datesIn } from '../components/calendar.ts';
 
 const rounded = (value: number) => String(Number(value.toFixed(1)));
 
@@ -112,7 +113,7 @@ export function PlannerWithdrawMany({
       <h2 className={styles.heading}>
         {option === undefined ? '' : `${option}, `}
         {windows
-          ? `History: ${String(count)} starts, ${first} to ${last}`
+          ? `History: ${String(count)} starts, ${datesIn(first)} to ${datesIn(last)}`
           : `Simulation: ${String(count)} worlds, ${result.method === 'bootstrap' ? 'cut from history' : 'a modelled market'}`}
       </h2>
       <PlannerCards cards={cards} />
@@ -134,7 +135,7 @@ export function PlannerWithdrawMany({
         </p>
       )}
       {result.before !== null && result.before !== undefined && (
-        <p className={styles.note}>Earlier starts cannot run: {result.before}.</p>
+        <p className={styles.note}>Earlier starts cannot run: {datesIn(result.before)}.</p>
       )}
       {result.after !== null && result.after !== undefined && (
         <p className={styles.note}>Later starts cannot run: {result.after}.</p>

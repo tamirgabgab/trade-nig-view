@@ -24,6 +24,7 @@ import { direction, formatPercent, formatPrice } from './formatNumber.ts';
 import styles from './RightSidebar.module.css';
 import { Sparkline } from './Sparkline.tsx';
 import { usePriceFlash } from './usePriceFlash.ts';
+import { datesIn } from './calendar.ts';
 
 const DASH = '—';
 
@@ -60,7 +61,9 @@ function QuoteCells({ info, quote }: { info: SymbolInfo; quote: Quote | undefine
       <td className={styles.sparkCell}>
         <Sparkline values={quote.spark} />
       </td>
-      <td title={quote.stale ? 'Cached value (refresh failed)' : `Close ${quote.time ?? ''}`}>
+      <td
+        title={quote.stale ? 'Cached value (refresh failed)' : `Close ${datesIn(quote.time ?? '')}`}
+      >
         <span key={flash.tick} className={styles.last} data-flash={flash.direction ?? undefined}>
           {formatPrice(quote.last, info.decimals)}
         </span>

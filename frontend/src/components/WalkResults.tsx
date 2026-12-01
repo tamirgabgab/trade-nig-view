@@ -6,6 +6,7 @@ import { metricLabel, metricText, trialsText } from './evaluationText.ts';
 import f from './ForecastPanel.module.css';
 import { formatFraction } from './formatNumber.ts';
 import { MetricsTable } from './MetricsTable.tsx';
+import { datesIn } from './calendar.ts';
 
 /**
  * A walk-forward (B4): the out-of-sample windows stitched against buy-and-hold from the first of
@@ -91,9 +92,9 @@ export function WalkResults({
           <tbody>
             {r.windows.map((w) => (
               <tr key={w.first}>
-                <td>{w.in_sample_first}</td>
+                <td>{datesIn(w.in_sample_first)}</td>
                 <th scope="row">
-                  {w.first} to {w.last}
+                  {datesIn(w.first)} to {datesIn(w.last)}
                 </th>
                 <td>{w.values.join(', ') || '—'}</td>
                 <td>{metricText(r.metric, w.in_sample[r.metric])}</td>

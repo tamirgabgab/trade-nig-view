@@ -7,6 +7,7 @@ import { GroupSelect } from './GroupSelect.tsx';
 import { LineChart } from './LineChart.tsx';
 import styles from './Research.module.css';
 import { Survivorship } from './Survivorship.tsx';
+import { datesIn } from '../components/calendar.ts';
 
 const RANGES = [1, 2, 3];
 const percent = (v: number | null) => (v === null ? '—' : `${v.toFixed(0)}%`);
@@ -70,7 +71,7 @@ export function BreadthTab({ onEtfs }: { onEtfs: () => void }) {
             <p className={styles.note} role="status">
               {last < 0
                 ? 'No member has bars in this range.'
-                : `${String(data.members)} members on ${data.time[last] ?? ''}: ` +
+                : `${String(data.members)} members on ${datesIn(data.time[last] ?? '')}: ` +
                   `${percent(data.above50[last] ?? null)} above their 50-day average (of ${String(data.counted50)} that have one) and ` +
                   `${percent(data.above200[last] ?? null)} above their 200-day average (of ${String(data.counted200)}).`}
               {data.members > 0 &&
@@ -87,9 +88,9 @@ export function BreadthTab({ onEtfs }: { onEtfs: () => void }) {
                   ]}
                   level={50}
                   domain={[0, 100]}
-                  label={`Percent of members above their 50-day and 200-day averages, ${data.time[0] ?? ''} to ${data.time[last] ?? ''}: ${percent(data.above50[last] ?? null)} and ${percent(data.above200[last] ?? null)} at the end`}
+                  label={`Percent of members above their 50-day and 200-day averages, ${datesIn(data.time[0] ?? '')} to ${datesIn(data.time[last] ?? '')}: ${percent(data.above50[last] ?? null)} and ${percent(data.above200[last] ?? null)} at the end`}
                   readout={(k) =>
-                    `${data.time[k] ?? ''} · above the 50-day average ${percent(data.above50[k] ?? null)} (solid) · above the 200-day ${percent(data.above200[k] ?? null)} (dashed)`
+                    `${datesIn(data.time[k] ?? '')} · above the 50-day average ${percent(data.above50[k] ?? null)} (solid) · above the 200-day ${percent(data.above200[k] ?? null)} (dashed)`
                   }
                 />
                 <LineChart
@@ -97,9 +98,9 @@ export function BreadthTab({ onEtfs }: { onEtfs: () => void }) {
                   lines={[{ name: 'A/D', values: data.advanceDecline }]}
                   level={0}
                   height={200}
-                  label={`Advance/decline line from ${data.time[0] ?? ''}: ${String(data.advanceDecline[last] ?? 0)} on ${data.time[last] ?? ''}`}
+                  label={`Advance/decline line from ${datesIn(data.time[0] ?? '')}: ${String(data.advanceDecline[last] ?? 0)} on ${datesIn(data.time[last] ?? '')}`}
                   readout={(k) =>
-                    `${data.time[k] ?? ''} · advance/decline line ${String(data.advanceDecline[k] ?? 0)} (members up less members down, summed from ${data.time[0] ?? ''})`
+                    `${datesIn(data.time[k] ?? '')} · advance/decline line ${String(data.advanceDecline[k] ?? 0)} (members up less members down, summed from ${datesIn(data.time[0] ?? '')})`
                   }
                 />
               </>

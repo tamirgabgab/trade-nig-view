@@ -6,6 +6,7 @@ import { LearnLink } from '../components/LearnLink.tsx';
 import { signedPercent, yearsBack } from './format.ts';
 import { LineChart } from './LineChart.tsx';
 import styles from './Research.module.css';
+import { datesIn } from '../components/calendar.ts';
 
 const RANGES = [
   ['1Y', 1],
@@ -149,7 +150,7 @@ export function RelativeStrength({
             <p className={styles.note} role="status">
               {data.time.length === 0 || last === null
                 ? `${data.symbol} and ${data.benchmark} share no day in this range.`
-                : `${data.symbol} against ${data.benchmark} since ${data.time[0] ?? ''}: ` +
+                : `${data.symbol} against ${data.benchmark} since ${datesIn(data.time[0] ?? '')}: ` +
                   `${last.toFixed(1)} (${signedPercent(last / 100 - 1)}). ` +
                   (data.direction === null
                     ? `No trend yet: fewer than ${String(data.window)} sessions.`
@@ -168,13 +169,13 @@ export function RelativeStrength({
               label={
                 data.time.length === 0 || last === null
                   ? `${data.symbol} against ${data.benchmark}: no day both have`
-                  : `${data.symbol} against ${data.benchmark}, 100 on ${data.time[0] ?? ''}: ${last.toFixed(1)} on ${data.time.at(-1) ?? ''}`
+                  : `${data.symbol} against ${data.benchmark}, 100 on ${datesIn(data.time[0] ?? '')}: ${last.toFixed(1)} on ${datesIn(data.time.at(-1) ?? '')}`
               }
               readout={(i) => {
                 const value = data.rs[i] ?? null;
                 return (
-                  `${data.time[i] ?? ''} · ${value === null ? '—' : value.toFixed(1)}` +
-                  ` (${signedPercent(value === null ? null : value / 100 - 1)} since ${data.time[0] ?? ''})` +
+                  `${datesIn(data.time[i] ?? '')} · ${value === null ? '—' : value.toFixed(1)}` +
+                  ` (${signedPercent(value === null ? null : value / 100 - 1)} since ${datesIn(data.time[0] ?? '')})` +
                   ` · trend ${signedPercent(data.trend[i] ?? null)}`
                 );
               }}

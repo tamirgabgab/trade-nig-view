@@ -7,6 +7,7 @@ import { shade } from './equityCurve.ts';
 import { metricLabel, metricText, trialsText } from './evaluationText.ts';
 import f from './ForecastPanel.module.css';
 import { formatFraction } from './formatNumber.ts';
+import { datesIn } from './calendar.ts';
 
 /**
  * A sweep's grid (B4): the chosen metric of every point, green above zero and red below (the
@@ -107,9 +108,9 @@ export function SweepResults({ query }: { query: SweepQuery }) {
         </p>
       )}
       <p className={f.note}>
-        {r.cells.length} points on {r.symbol}, {r.first} to {r.last} ({r.bars} {r.interval} bars),
-        all on the same bars: a sweep shows how fragile the numbers are, not how they would have
-        done unseen (the walk-forward does).
+        {r.cells.length} points on {r.symbol}, {datesIn(r.first)} to {datesIn(r.last)} ({r.bars}{' '}
+        {r.interval} bars), all on the same bars: a sweep shows how fragile the numbers are, not how
+        they would have done unseen (the walk-forward does).
       </p>
     </>
   );

@@ -167,12 +167,12 @@ describe('Leaderboard', () => {
     expect(second).toHaveTextContent('Not enough trades');
     // The top row is shown in full: its holdout and its symbols.
     expect(screen.getByLabelText('Holdout of weekly_trend, long only')).toHaveTextContent(
-      'Holdout from 2017-01-03: beat buy-and-hold on 1 of 0',
+      'Holdout from 03/01/2017: beat buy-and-hold on 1 of 0',
     );
     const symbols = screen.getByRole('table', { name: 'Symbols of weekly_trend, long only' });
     expect(within(symbols).getAllByRole('row')[1]).toHaveTextContent('SPY0.979.00%7.00%20');
     expect(screen.getByText(/Not loaded: NOPE \(Unknown symbol\)/)).toBeInTheDocument();
-    expect(screen.getByText(/the holdout from 2017-01-03 is seen only/)).toBeInTheDocument();
+    expect(screen.getByText(/the holdout from 03\/01\/2017 is seen only/)).toBeInTheDocument();
   }, 10_000);
 
   it("reads the rows on a sector and fills the symbols with a sector's stocks", async () => {
@@ -363,7 +363,7 @@ describe('Leaderboard', () => {
     expect(detail).toHaveTextContent('worst drawdown -20.00%');
     expect(within(detail).getByRole('row', { name: /SPY/ })).toHaveAttribute(
       'title',
-      'Out of sample 2010-01-04 to 2016-12-30, 120 trials',
+      'Out of sample 04/01/2010 to 30/12/2016, 120 trials',
     );
     // Other choices: a new run, not a resume.
     const field = screen.getByLabelText('In sample, years');

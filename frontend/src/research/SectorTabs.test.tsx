@@ -175,7 +175,7 @@ describe('the Correlation tab', () => {
     await user.click(await screen.findByRole('button', { name: 'SPY and XLK: 0.83' }));
     expect(
       await screen.findByRole('img', {
-        name: 'The correlation of SPY and XLK over 63 sessions, from 2026-11-18 to 2026-11-20: 0.83 at the end',
+        name: 'The correlation of SPY and XLK over 63 sessions, from 18/11/2026 to 20/11/2026: 0.83 at the end',
       }),
     ).toBeInTheDocument();
     expect(last('/correlation')?.get('a')).toBe('SPY');
@@ -242,7 +242,7 @@ describe('a set with too few shared days, or with an index', () => {
     await open('Correlation');
     expect(
       await screen.findByText(
-        /share only 40 sessions \(to 2026-11-20\); a window of 63 needs 64\. Choose a shorter window\./,
+        /share only 40 sessions \(to 20\/11\/2026\); a window of 63 needs 64\. Choose a shorter window\./,
       ),
     ).toBeInTheDocument();
     expect(
@@ -350,7 +350,7 @@ describe('the Breadth tab', () => {
     expect(await screen.findByRole('note')).toHaveTextContent('Survivorship:');
     expect(
       await screen.findByText(
-        '55 members on 2026-11-20: 60% above their 50-day average (of 5 that have one) and 50% above their 200-day average (of 4).',
+        '55 members on 20/11/2026: 60% above their 50-day average (of 5 that have one) and 50% above their 200-day average (of 4).',
       ),
     ).toBeInTheDocument();
     const shares = screen.getByRole('img', { name: /^Percent of members above/ });
@@ -358,7 +358,7 @@ describe('the Breadth tab', () => {
     expect(within(shares).getByText('50d')).toBeInTheDocument();
     expect(within(shares).getByText('200d')).toBeInTheDocument();
     expect(
-      screen.getByRole('img', { name: 'Advance/decline line from 2026-11-18: 1 on 2026-11-20' }),
+      screen.getByRole('img', { name: 'Advance/decline line from 18/11/2026: 1 on 20/11/2026' }),
     ).toBeInTheDocument();
     // Breadth reads closes: no total or price switch here.
     expect(screen.queryByRole('button', { name: 'Total return' })).not.toBeInTheDocument();

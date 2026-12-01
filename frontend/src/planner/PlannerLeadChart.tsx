@@ -3,6 +3,7 @@ import { extent, niceTicks, scale } from '../components/plotScale.ts';
 import styles from './Planner.module.css';
 import { plainPercent, shekels } from './plannerFormat.ts';
 import { useChartWidth } from './useChartWidth.ts';
+import { datesIn } from '../components/calendar.ts';
 
 type Point = ScenarioResult['average']['points'][number];
 type Series = 'x' | 'y' | 'x_forced' | 'y_forced';
@@ -140,7 +141,7 @@ export function PlannerLeadChart({ points, lead, names, discount }: PlannerLeadC
               const value = p[series];
               return value === null ? null : (
                 <circle key={p.months} cx={px(p.months)} cy={py(value)} r={5}>
-                  <title>{`${label[series]} after ${String(p.months)} months (${p.date}): ${shekels(value)}`}</title>
+                  <title>{`${label[series]} after ${String(p.months)} months (${datesIn(p.date)}): ${shekels(value)}`}</title>
                 </circle>
               );
             })}

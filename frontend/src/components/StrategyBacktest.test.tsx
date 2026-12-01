@@ -172,7 +172,7 @@ describe('StrategyBacktest', () => {
     );
     // The run says which bars it traded and where they came from (A4b).
     expect(screen.getByText(/a fill, each trade/)).toHaveTextContent(
-      'Over 5000 1D bars from 2006-11-27 to 2026-11-27 (Yahoo),',
+      'Over 5000 1D bars from 27/11/2006 to 27/11/2026 (Yahoo),',
     );
     // Editing the cost without running again leaves the note on the cost of the run shown.
     await user.clear(cost);
@@ -189,7 +189,7 @@ describe('StrategyBacktest', () => {
       },
     ]);
     // C1: a first date (Claude's run, or typed) goes with the next run.
-    await user.type(screen.getByLabelText('From'), '2015-01-02');
+    await user.type(screen.getByLabelText('From'), '02012015');
     await user.click(screen.getByRole('button', { name: 'Run backtest' }));
     await waitFor(() => {
       expect(posted).toHaveLength(2);
@@ -228,7 +228,7 @@ describe('StrategyBacktest', () => {
     renderWithQuery(<StrategyBacktest strategy={STRATEGY} />);
     await user.click(screen.getByRole('button', { name: 'Run backtest' }));
     expect(await screen.findByText(/Each fill also paid half/)).toHaveTextContent(
-      "half the measured quoted bid-ask spread of its time of day, scaled to its year (AAPL's table of 20 sessions to 2026-11-27)",
+      "half the measured quoted bid-ask spread of its time of day, scaled to its year (AAPL's table of 20 sessions to 27/11/2026)",
     );
     expect(posted[0]).toMatchObject({ settings: { spread: 'quoted' } }); // a new run's default
 

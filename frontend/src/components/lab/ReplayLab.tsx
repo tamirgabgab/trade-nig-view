@@ -7,6 +7,7 @@ import { useIndicatorStore } from '../../store/indicatorStore.ts';
 import { useReplayStore } from '../../store/replayStore.ts';
 import styles from './Lab.module.css';
 import { withDefaults } from './labModel.ts';
+import { datesIn } from '../calendar.ts';
 
 export interface ReplayBlock {
   kind: 'replay';
@@ -60,7 +61,7 @@ export function ReplayLab({ block }: { block: ReplayBlock }) {
         </button>
         <span>
           {display ?? block.symbol}, {block.interval === '1h' ? 'hourly' : 'daily'}, from{' '}
-          {block.date}
+          {datesIn(block.date)}
           {indicators.length > 0 && ` with ${indicators.map((i) => i.label).join(', ')}`}
         </span>
       </div>

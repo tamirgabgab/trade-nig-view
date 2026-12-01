@@ -12,6 +12,7 @@ import { LearnLink } from '../components/LearnLink.tsx';
 import { points, signedPercent, trendText } from './format.ts';
 import { SectorDot } from './SectorDot.tsx';
 import styles from './Research.module.css';
+import { datesIn } from '../components/calendar.ts';
 
 /** The return that takes a period's strongest colour: a week moves less than three years. */
 const FULL: Record<string, number> = {
@@ -151,7 +152,7 @@ export function SectorReturns({
     <button
       type="button"
       className={styles.link}
-      title={`Chart ${row.display}${row.last === null ? '' : ` (returns as of ${row.last})`}`}
+      title={`Chart ${row.display}${row.last === null ? '' : ` (returns as of ${datesIn(row.last)})`}`}
       onClick={() => {
         onChart(row.symbol);
       }}

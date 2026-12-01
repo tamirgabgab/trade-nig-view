@@ -158,7 +158,7 @@ test('C1: a strategy described in words, taken into the tab and backtested', asy
   await shown.getByRole('button', { name: 'Use this strategy' }).click();
   await expect(tab.getByRole('combobox', { name: 'Strategy' })).toHaveValue('claude:RSI 30/70');
   await expect(page.getByLabel('Price legend')).toContainText('NVIDIA Corporation · 1D');
-  await expect(tab.getByLabel('From', { exact: true })).toHaveValue('2015-01-02');
+  await expect(tab.getByLabel('From', { exact: true })).toHaveValue('02/01/2015');
   await tab.getByRole('button', { name: 'Run backtest' }).click();
   const trades = tab
     .getByRole('table', { name: 'Backtest results' })
@@ -333,12 +333,12 @@ test('C3: ideas toward a goal, shown on the chart and researched in sample', asy
   // B2: the idea over its whole range in the results panel, the split marked (a real run).
   await card.getByRole('button', { name: 'Results' }).click();
   const results = page.getByRole('region', { name: 'Results panel' });
-  await expect(results).toContainText('out of sample from 2022-01-03', { timeout: 30_000 });
+  await expect(results).toContainText('out of sample from 03/01/2022', { timeout: 30_000 });
   await expect(results.getByRole('img')).toHaveAccessibleName(/strategy ended at/);
   await expect(results).toContainText('Out of sample →');
 
   await card.getByRole('button', { name: 'Research deeper (in sample)' }).click();
-  await expect(tab).toContainText('in sample only, to 2021-12-31');
+  await expect(tab).toContainText('in sample only, to 31/12/2021');
   await expect(tab.getByLabel('To', { exact: true })).toHaveValue('2021-12-31');
   await tab.getByRole('button', { name: 'Run backtest' }).click();
   await tab.getByRole('button', { name: 'Research', exact: true }).click({ timeout: 30_000 });

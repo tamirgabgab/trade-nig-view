@@ -1,6 +1,7 @@
 import type { DepositRow } from '../api/planner.ts';
 import styles from './Planner.module.css';
 import { price, shekels } from './plannerFormat.ts';
+import { datesIn } from '../components/calendar.ts';
 
 /** One row per deposit: what it bought and at what price, and what it is worth at the end. */
 export function PlannerDepositsTable({ deposits }: { deposits: DepositRow[] }) {
@@ -20,7 +21,7 @@ export function PlannerDepositsTable({ deposits }: { deposits: DepositRow[] }) {
       <tbody>
         {deposits.map((row, index) => (
           <tr key={index}>
-            <td>{row.date}</td>
+            <td>{datesIn(row.date)}</td>
             <td>{shekels(row.amount)}</td>
             <td>
               {row.lots

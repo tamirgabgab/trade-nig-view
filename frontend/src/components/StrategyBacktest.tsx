@@ -2,9 +2,11 @@ import { useQueryClient } from '@tanstack/react-query';
 
 import { backtestKey, retryFailed, useBacktest, type CostSettings } from '../api/backtest.ts';
 import { isIntraday, type Interval } from '../api/bars.ts';
+import { useTradingDays } from '../api/tradingDays.ts';
 import type { Strategy } from '../api/strategies.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
+import { DateField } from './DateField.tsx';
 import f from './ForecastPanel.module.css';
 import { formatFraction, formatPrice } from './formatNumber.ts';
 import { MetricsTable } from './MetricsTable.tsx';
@@ -38,6 +40,8 @@ const COSTS: {
 export function StrategyBacktest({ strategy }: { strategy: Strategy }) {
   const symbol = useChartStore((s) => s.symbol);
   const interval = useChartStore((s) => s.interval);
+  // The calendar offers the symbol's days with bars.
+  const days = useTradingDays(symbol);
   const { profile, onDecision } = useChartSignals();
   const range = useStrategyStore((s) => s.current?.range) ?? { start: null, until: null };
   const { setRange } = useStrategyStore.getState();
@@ -84,12 +88,13 @@ export function StrategyBacktest({ strategy }: { strategy: Strategy }) {
         {(['start', 'until'] as const).map((key) => (
           <label key={key} className={f.field}>
             {key === 'start' ? 'From' : 'To'}
-            <input
-              type="date"
-              className={`${f.input} ${styles.dateInput}`}
+            <DateField
+              label={key === 'start' ? 'From' : 'To'}
+              optional
+              days={days}
               value={range[key] ?? ''}
-              onChange={(event) => {
-                setRange({ ...range, [key]: event.target.value || null });
+              onChange={(day) => {
+                setRange({ ...range, [key]: day || null });
               }}
             />
           </label>

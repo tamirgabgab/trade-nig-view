@@ -1,11 +1,39 @@
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+} from 'react';
 
 import { addDays, addMonths, formatDay, monthCells, snapDay } from './calendar.ts';
 import styles from './DatePicker.module.css';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+const POPUP_WIDTH = 248;
+const MARGIN = 8;
+
+/** Where a floating calendar opens: under its opener, or over it when the window has no room
+ *  below; inside the window either way (fixed: a scrolling sidebar or a dialog cannot clip it). */
+function floatAt(opener: DOMRect): CSSProperties {
+  const left = Math.min(
+    Math.max(opener.right - POPUP_WIDTH, MARGIN),
+    window.innerWidth - POPUP_WIDTH - MARGIN,
+  );
+  const below = window.innerHeight - opener.bottom > 300;
+  return below
+    ? { position: 'fixed', top: opener.bottom + MARGIN, bottom: 'auto', left, transform: 'none' }
+    : {
+        position: 'fixed',
+        top: 'auto',
+        bottom: window.innerHeight - opener.top + MARGIN,
+        left,
+        transform: 'none',
+      };
+}
 
 /**
  * A button showing `value` as DD/MM/YYYY that opens a month calendar above it, in which only
@@ -18,6 +46,7 @@ export function DatePicker({
   value,
   onPick,
   iconOnly = false,
+  floating = false,
 }: {
   label: string;
   days: readonly string[];
@@ -25,6 +54,8 @@ export function DatePicker({
   onPick: (day: string) => void;
   /** An icon-only opener (the bottom bar's Go to date); else the date as DD/MM/YYYY. */
   iconOnly?: boolean;
+  /** Opens fixed beside its opener (a form's date field) instead of above it (the replay bar). */
+  floating?: boolean;
 }) {
   // The highlighted day while open (its month is the one shown); null when closed.
   const [active, setActive] = useState<string | null>(null);
@@ -41,8 +72,12 @@ export function DatePicker({
     setActive(null);
     if (restoreFocus) openerRef.current?.focus();
   };
+  const [float, setFloat] = useState<CSSProperties | undefined>(undefined);
   const show = (day: string | undefined, focus: boolean) => {
     if (day === undefined) return;
+    if (floating && wrapperRef.current !== null) {
+      setFloat(floatAt(wrapperRef.current.getBoundingClientRect()));
+    }
     focusDay.current = focus;
     setActive(day);
   };
@@ -137,7 +172,17 @@ export function DatePicker({
         {!iconOnly && (value === undefined ? 'DD/MM/YYYY' : formatDay(value))}
       </button>
       {active !== null && (
-        <div role="dialog" aria-label={label} className={styles.popup}>
+        <div
+          role="dialog"
+          aria-label={label}
+          className={styles.popup}
+          style={float}
+          onClick={(event) => {
+            // Inside a <label>, a click on the calendar's blank space would focus the field and
+            // close it: only its buttons and selects act.
+            if (!(event.target as Element).closest('button, select')) event.preventDefault();
+          }}
+        >
           <div className={styles.header}>
             <button
               type="button"

@@ -3,6 +3,7 @@ import { extent, niceTicks, scale } from '../components/plotScale.ts';
 import styles from './Planner.module.css';
 import { shekels } from './plannerFormat.ts';
 import { useChartWidth } from './useChartWidth.ts';
+import { datesIn } from '../components/calendar.ts';
 
 const H = 220;
 const LEFT = 10;
@@ -98,7 +99,7 @@ export function PlannerWorthChart({
                 .map((p) => `${px(dayOf(p.date)).toFixed(1)},${py(p.worth).toFixed(1)}`)
                 .join(' ')}
             >
-              <title>{`${name}: ${shekels(path.at(-1)?.worth ?? 0)} on ${path.at(-1)?.date ?? ''}`}</title>
+              <title>{`${name}: ${shekels(path.at(-1)?.worth ?? 0)} on ${datesIn(path.at(-1)?.date ?? '')}`}</title>
             </polyline>
           </g>
         ))}

@@ -2,6 +2,7 @@ import { useId, useState, type KeyboardEvent, type PointerEvent } from 'react';
 
 import { extent, niceTicks, scale } from '../plotScale.ts';
 import styles from './MiniChart.module.css';
+import { datesIn } from '../calendar.ts';
 
 export interface MiniLine {
   key: string;
@@ -59,11 +60,13 @@ function path(
   return d;
 }
 
-/** A daily bar's date as it is, an hourly bar's UTC epoch seconds as 'YYYY-MM-DD HH:MM UTC'. */
+/** A daily bar's date, an hourly bar's UTC epoch seconds as 'DD/MM/YYYY HH:MM UTC'. */
 const timeLabel = (t: string | number | undefined) =>
-  typeof t === 'number'
-    ? `${new Date(t * 1000).toISOString().slice(0, 16).replace('T', ' ')} UTC`
-    : (t ?? '');
+  datesIn(
+    typeof t === 'number'
+      ? `${new Date(t * 1000).toISOString().slice(0, 16).replace('T', ' ')} UTC`
+      : (t ?? ''),
+  );
 
 /**
  * A small SVG chart for the learn pages: close price (with overlays and event markers) and an

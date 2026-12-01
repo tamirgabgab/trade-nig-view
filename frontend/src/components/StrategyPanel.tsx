@@ -34,6 +34,7 @@ import { StrategyAssistant } from './StrategyAssistant.tsx';
 import { StrategyEditor } from './StrategyEditor.tsx';
 import { StrategyRules } from './StrategyRules.tsx';
 import { useChartSignals } from './useChartSignals.ts';
+import { datesIn } from './calendar.ts';
 
 const ROWS: { kind: SignalKind; label: string; glyph: string; color: string }[] = [
   { kind: 'long_entry', label: 'Long entries', glyph: '▲', color: 'var(--color-up)' },
@@ -307,7 +308,9 @@ export function StrategyPanel() {
           <p className={f.note}>Choose a strategy to see where it would enter and leave.</p>
         ) : (
           <>
-            {strategy.description !== '' && <p className={f.note}>{strategy.description}</p>}
+            {strategy.description !== '' && (
+              <p className={f.note}>{datesIn(strategy.description)}</p>
+            )}
             {strategy.kind === 'rules' ? (
               <>
                 {editing && profile !== undefined ? (

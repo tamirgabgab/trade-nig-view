@@ -9,6 +9,7 @@ import { PlannerHeading } from './PlannerHeading.tsx';
 import { PlannerTable, type PlannerColumn } from './PlannerTable.tsx';
 import { PlannerWithdrawChart } from './PlannerWithdrawChart.tsx';
 import { byYear, type WithdrawYear } from './withdraw.ts';
+import { datesIn } from '../components/calendar.ts';
 
 /** How long a plan of `months` is, in words. */
 const span = (months: number) => {
@@ -26,7 +27,7 @@ const SALE = {
 const fate = (b: WithdrawSummary) =>
   b.home_sale === null
     ? 'Kept'
-    : `${b.home_sale === 'forced' ? 'Forced sale' : 'Sold'} on ${b.home_sold_on ?? ''}`;
+    : `${b.home_sale === 'forced' ? 'Forced sale' : 'Sold'} on ${datesIn(b.home_sold_on ?? '')}`;
 
 const YEARS: PlannerColumn<WithdrawYear>[] = [
   [
@@ -96,11 +97,11 @@ export function PlannerWithdrawResults({
           `All ${span(result.months)}`,
           s.short_months === 0
             ? 'Every month was paid in full'
-            : `${span(s.short_months)} not paid in full, the first on ${s.first_short_on ?? ''}; the others were`,
+            : `${span(s.short_months)} not paid in full, the first on ${datesIn(s.first_short_on ?? '')}; the others were`,
         ]
       : [
           'The money ends',
-          s.depleted_on ?? '',
+          datesIn(s.depleted_on ?? ''),
           `From month ${String(s.depleted_month)} no month is paid in full again: ${span(s.months_paid)} were`,
         ];
   const totals: PlannerCard[] = [
@@ -116,7 +117,7 @@ export function PlannerWithdrawResults({
           [
             'The account',
             shekels(got.value),
-            `What the Market tab’s plan held on the first day: ${String(got.deposits)} deposits from ${got.first}, ${shekels(got.deposited)} put in. Its cost is ${plainPercent(got.cost_share)} of its value`,
+            `What the Market tab’s plan held on the first day: ${String(got.deposits)} deposits from ${datesIn(got.first)}, ${shekels(got.deposited)} put in. Its cost is ${plainPercent(got.cost_share)} of its value`,
           ],
         ];
   const cards: PlannerCard[] = fixed
@@ -159,8 +160,8 @@ export function PlannerWithdrawResults({
   return (
     <>
       <h2 className={styles.heading}>
-        {option === undefined ? 'Withdrawals:' : `${option}: withdrawals`} {result.start} to{' '}
-        {result.end}
+        {option === undefined ? 'Withdrawals:' : `${option}: withdrawals`} {datesIn(result.start)}{' '}
+        to {datesIn(result.end)}
       </h2>
       <PlannerCards cards={cards} />
       {result.warnings.map((warning) => (

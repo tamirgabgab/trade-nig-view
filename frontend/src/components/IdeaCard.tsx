@@ -14,6 +14,7 @@ import f from './ForecastPanel.module.css';
 import { MetricsTable } from './MetricsTable.tsx';
 import styles from './StrategyPanel.module.css';
 import { StrategyRules } from './StrategyRules.tsx';
+import { datesIn } from './calendar.ts';
 
 /** Into the tab: the strategy, its name, the run (symbol, bars, dates) and what to tell the user. */
 export type UseIdea = (strategy: Strategy, name: string, run: DraftRun, note: string) => void;
@@ -96,12 +97,12 @@ export function IdeaCard({ item, onUse }: { item: IdeaOut; onUse: UseIdea }) {
         ? [
             'Whole range',
             inside,
-            `${first ?? ''} to ${last ?? ''}, every point of the sweep ran on it`,
+            `${datesIn(first ?? '')} to ${datesIn(last ?? '')}, every point of the sweep ran on it`,
           ]
         : [
             'In sample',
             inside,
-            `${s.first} to ${s.in_sample_until} (${String(s.in_sample_bars)} bars), the results Claude saw`,
+            `${datesIn(s.first)} to ${datesIn(s.in_sample_until)} (${String(s.in_sample_bars)} bars), the results Claude saw`,
           ],
     );
   }
@@ -113,7 +114,7 @@ export function IdeaCard({ item, onUse }: { item: IdeaOut; onUse: UseIdea }) {
     outcomes.push([
       'Out of sample',
       outside,
-      `${s.split} to ${s.last} (${String(s.out_of_sample_bars)} bars), ${how}`,
+      `${datesIn(s.split)} to ${datesIn(s.last)} (${String(s.out_of_sample_bars)} bars), ${how}`,
     ]);
   }
 
@@ -128,8 +129,8 @@ export function IdeaCard({ item, onUse }: { item: IdeaOut; onUse: UseIdea }) {
           ? `${String(tried)} ${tried === 1 ? 'idea' : 'ideas'} tried for this goal on ${idea.symbol} (failed and deleted ones too)`
           : trialsText(idea.trials ?? 0, idea.deflated_sharpe, idea.symbol)}
       </p>
-      <p dir="auto">{idea.summary}</p>
-      <p dir="auto">{idea.why}</p>
+      <p dir="auto">{datesIn(idea.summary)}</p>
+      <p dir="auto">{datesIn(idea.why)}</p>
       {idea.risks.length > 0 && (
         <>
           <h4 className={styles.subheading}>Risks</h4>
@@ -201,7 +202,7 @@ export function IdeaCard({ item, onUse }: { item: IdeaOut; onUse: UseIdea }) {
                 onClick={() => {
                   take(
                     s.in_sample_until,
-                    `Idea “${idea.name}” in sample only, to ${s.in_sample_until}: run the backtest, then Research.`,
+                    `Idea “${idea.name}” in sample only, to ${datesIn(s.in_sample_until)}: run the backtest, then Research.`,
                   );
                 }}
               >

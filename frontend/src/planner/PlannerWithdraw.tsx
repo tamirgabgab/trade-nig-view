@@ -26,6 +26,8 @@ import {
   toWithdrawSimulate,
   toWithdrawStudy,
 } from './withdraw.ts';
+import { DateField } from '../components/DateField.tsx';
+import { datesIn } from '../components/calendar.ts';
 
 const RETURNS = [
   ['mix', 'The Market tab’s mix'],
@@ -156,10 +158,10 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
           </div>
           {fromPlan ? (
             <p className={styles.note}>
-              The withdrawals start on {form.end}, the day the Market tab’s plan ends. Its deposits
-              are the account’s lots ({mixLabel(form)}, with its fees and taxes), so the capital and
-              its cost are not typed, and a sale takes the oldest lot first within each asset: the
-              tax is each lot’s own, with no bounds.
+              The withdrawals start on {datesIn(form.end)}, the day the Market tab’s plan ends. Its
+              deposits are the account’s lots ({mixLabel(form)}, with its fees and taxes), so the
+              capital and its cost are not typed, and a sale takes the oldest lot first within each
+              asset: the tax is each lot’s own, with no bounds.
             </p>
           ) : (
             <>
@@ -229,12 +231,12 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
             {!fromPlan && (
               <label>
                 Starts on
-                <input
+                <DateField
+                  label="Starts on"
                   className={panel.control}
-                  type="date"
                   value={settings.start}
-                  onChange={(event) => {
-                    set({ start: event.target.value });
+                  onChange={(day) => {
+                    set({ start: day });
                   }}
                 />
               </label>

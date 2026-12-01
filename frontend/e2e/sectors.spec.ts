@@ -123,7 +123,7 @@ test('correlation, rotation and breadth of the sectors', async ({ page }) => {
   // Breadth: every US stock, the warning always, both shares and the advance/decline line.
   await research.getByRole('tab', { name: 'Breadth' }).click();
   await expect(research.getByRole('note')).toContainText('Survivorship');
-  await expect(research.getByText(/^4 members on 2026-11-20:/)).toBeVisible();
+  await expect(research.getByText(/^4 members on 20\/11\/2026:/)).toBeVisible();
   await expect(research.getByRole('img', { name: /^Percent of members above/ })).toBeVisible();
   await expect(research.getByRole('img', { name: /^Advance\/decline line from/ })).toBeVisible();
   await research.getByRole('button', { name: '3Y' }).click();

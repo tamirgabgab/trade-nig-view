@@ -468,9 +468,9 @@ describe('SyntheticSymbolDialog', () => {
     expect(within(dialog).queryByLabelText('Bars (days)')).toBeNull();
     await user.selectOptions(within(dialog).getByLabelText('Source'), 'AAPL');
     await vi.waitFor(() => {
-      expect(within(dialog).getByLabelText('From')).toHaveValue('2001-12-24');
+      expect(within(dialog).getByLabelText('From')).toHaveValue('24/12/2001');
     });
-    expect(within(dialog).getByLabelText('To')).toHaveValue('2026-11-20');
+    expect(within(dialog).getByLabelText('To')).toHaveValue('20/11/2026');
     await user.clear(within(dialog).getByLabelText('Block (days)'));
     await user.type(within(dialog).getByLabelText('Block (days)'), '63');
     const preview = await within(dialog).findByRole('region', { name: 'Preview' });
@@ -537,7 +537,7 @@ describe('SyntheticSymbolDialog', () => {
     await user.selectOptions(within(dialog).getByLabelText('Source'), 'TSLA');
     await user.selectOptions(within(dialog).getByLabelText('Source'), 'AAPL');
     await vi.waitFor(() => {
-      expect(within(dialog).getByLabelText('From')).toHaveValue('2001-12-24');
+      expect(within(dialog).getByLabelText('From')).toHaveValue('24/12/2001');
     });
     releaseTsla();
     await new Promise((resolve) => setTimeout(resolve, 20));
@@ -575,10 +575,13 @@ describe('SyntheticSymbolDialog', () => {
     useUiStore.getState().openModal('synthetic', 'SYN:CP');
     const dialog = await screen.findByRole('dialog', { name: 'Edit SYN:CP' });
     expect(await within(dialog).findByLabelText('Source')).toHaveValue('AAPL');
-    expect(within(dialog).getByLabelText('From')).toHaveValue('2010-01-04');
+    expect(within(dialog).getByLabelText('From')).toHaveValue('04/01/2010');
     expect(within(dialog).getByLabelText('Block (days)')).toHaveValue(21);
     await user.clear(within(dialog).getByLabelText('To'));
-    await user.type(within(dialog).getByLabelText('To'), new Date().toISOString().slice(0, 10));
+    // Today as DDMMYYYY: the field adds the slashes.
+    const today = new Date().toISOString().slice(0, 10).split('-').reverse().join('');
+    await user.type(within(dialog).getByLabelText('To'), today);
+    await user.tab();
     expect(
       within(dialog).getByText(/No preview: The last date is before today/),
     ).toBeInTheDocument();

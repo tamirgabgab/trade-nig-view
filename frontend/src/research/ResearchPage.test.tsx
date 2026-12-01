@@ -240,10 +240,10 @@ describe('ResearchPage', () => {
       'true',
     );
     expect(await screen.findByRole('status')).toHaveTextContent(
-      'AAPL against XLK since 2025-11-20: 112.4 (+12.4%). Over the last 63 sessions its fitted line is rising (+3.1%).',
+      'AAPL against XLK since 20/11/2025: 112.4 (+12.4%). Over the last 63 sessions its fitted line is rising (+3.1%).',
     );
     expect(
-      screen.getByRole('img', { name: 'AAPL against XLK, 100 on 2025-11-20: 112.4 on 2026-11-20' }),
+      screen.getByRole('img', { name: 'AAPL against XLK, 100 on 20/11/2025: 112.4 on 20/11/2026' }),
     ).toBeInTheDocument();
     const strength = () => asked.filter((u) => u.pathname.endsWith('/strength')).at(-1);
     // Its own reference, one year back from the market's last bar, 63 sessions.

@@ -9,6 +9,7 @@ import { PlannerHistogram } from './PlannerHistogram.tsx';
 import { PlannerSelect } from './PlannerSelect.tsx';
 import { PlannerTable, type PlannerColumn } from './PlannerTable.tsx';
 import { PlannerLearn } from './PlannerLearn.tsx';
+import { datesIn } from '../components/calendar.ts';
 
 type Measure = 'wealth_real' | 'wealth' | 'xirr_real' | 'xirr';
 const MEASURES: readonly (readonly [Measure, string])[] = [
@@ -100,7 +101,7 @@ export function PlannerSimulation({
     cards.push([
       'History resampled',
       `${String(history.months)} months`,
-      `${history.first} to ${history.last}`,
+      `${datesIn(history.first)} to ${datesIn(history.last)}`,
     ]);
     cards.push([
       'Independent terms in it, about',

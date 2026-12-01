@@ -43,7 +43,7 @@ describe('PlannerCompare', () => {
 
     expect(
       await screen.findByRole('heading', {
-        name: 'Apartment against market: 2015-01-15 to 2025-01-15',
+        name: 'Apartment against market: 15/01/2015 to 15/01/2025',
       }),
     ).toBeInTheDocument();
     expect(card('Put in by each')).toHaveTextContent('₪900,000');
@@ -130,14 +130,14 @@ describe('PlannerCompare', () => {
     await vi.waitFor(() => {
       expect(history).toBeEnabled();
     });
-    await user.type(screen.getByLabelText('First start'), '2002-01-01');
+    await user.type(screen.getByLabelText('First start'), '01012002');
     await user.selectOptions(screen.getByLabelText('A start every'), '3');
     await user.click(screen.getByRole('checkbox', { name: /^Move the tracks’ rates/ }));
     await user.click(screen.getByRole('checkbox', { name: 'Option A: its own market deposits' }));
     await user.click(history);
 
     expect(
-      await screen.findByRole('heading', { name: 'History: 3 starts, 2002-01-15 to 2002-03-15' }),
+      await screen.findByRole('heading', { name: 'History: 3 starts, 15/01/2002 to 15/03/2002' }),
     ).toBeInTheDocument();
     expect(sent[0]).toMatchObject({
       first_start: '2002-01-01',
@@ -152,7 +152,7 @@ describe('PlannerCompare', () => {
     expect(card('Independent terms, about')).toHaveTextContent('1.0');
     expect(card('Median difference')).toHaveTextContent('−₪120,000');
     expect(
-      screen.getByText('Earlier starts cannot run: AAPL has no data before 2001-12-24.'),
+      screen.getByText('Earlier starts cannot run: AAPL has no data before 24/12/2001.'),
     ).toBeVisible();
     expect(screen.queryByText(/^Later starts cannot run/)).not.toBeInTheDocument();
     const map = screen.getByRole('table', { name: 'Win map' });
@@ -295,7 +295,7 @@ describe('PlannerCompare', () => {
     await user.click(compare);
     expect(
       await screen.findByRole('heading', {
-        name: 'Apartment A against apartment B: 2015-01-15 to 2025-01-15',
+        name: 'Apartment A against apartment B: 15/01/2015 to 15/01/2025',
       }),
     ).toBeInTheDocument();
     expect(sent[0]).toMatchObject({

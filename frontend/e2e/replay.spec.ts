@@ -92,7 +92,7 @@ test('a learn page exercise starts the replay on its symbol, date and indicator'
   await page.keyboard.type('Simple Moving');
   await page.keyboard.press('Enter');
   const card = page.getByRole('region', { name: 'Replay exercise' });
-  await expect(card).toContainText('NVDA, daily, from 2024-01-02 with SMA 50');
+  await expect(card).toContainText('NVDA, daily, from 02/01/2024 with SMA 50');
   await card.getByRole('button', { name: 'Start in Replay' }).click();
 
   await expect(page.getByRole('toolbar', { name: 'Bar replay' })).toBeVisible();

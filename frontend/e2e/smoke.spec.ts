@@ -113,7 +113,7 @@ test('the minutes menu picks 15m bars built from 5m and notes how far back they 
     price(present(intradayColumn('5m', 'AAPL.csv', 'close').at(-1), '5m')),
   );
   await expect(legend(page)).toContainText(
-    /15m data since 2026-10-26 \(\d+ days\)/, // offline: no provider window
+    /15m data since 26\/10\/2026 \(\d+ days\)/, // offline: no provider window
   );
   // 10m: built from two 5m bars (Yahoo has none).
   await page.getByRole('button', { name: /Minute intervals/ }).click();

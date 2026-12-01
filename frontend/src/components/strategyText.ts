@@ -2,6 +2,7 @@ import type { CostSettings } from '../api/backtest.ts';
 import type { Schemas } from '../api/client.ts';
 import type { Condition, Operand, RulesStrategy, Strategy } from '../api/strategies.ts';
 import { MONTHS, WEEKDAYS } from './ruleDraft.ts';
+import { datesIn } from './calendar.ts';
 
 /** Readable rules for the Strategy tab (P4 B0); the rule builder arrives in B2. */
 
@@ -121,7 +122,7 @@ export function spreadText(
     const what = applied.column === 'quoted' ? 'quoted bid-ask spread' : 'spread trades paid';
     return (
       `Each fill also paid half the measured ${what} of its time of day, scaled to its year ` +
-      `(${symbol}'s table of ${String(applied.sessions)} sessions to ${applied.as_of}).`
+      `(${symbol}'s table of ${String(applied.sessions)} sessions to ${datesIn(applied.as_of)}).`
     );
   }
   if (asked === 'off' || !intraday) return '';
@@ -143,6 +144,8 @@ export function barsText(time: readonly (string | number)[], source: string): st
   const first = time[0];
   const last = time.at(-1);
   const span =
-    first === undefined || last === undefined ? '' : ` from ${day(first)} to ${day(last)}`;
+    first === undefined || last === undefined
+      ? ''
+      : ` from ${datesIn(day(first))} to ${datesIn(day(last))}`;
   return source === '' ? span : `${span} (${SOURCE[source] ?? source})`;
 }

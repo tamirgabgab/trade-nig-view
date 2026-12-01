@@ -5,6 +5,7 @@ import { PlannerExplain } from './PlannerExplain.tsx';
 import { inline, percent, points, shekels } from './plannerFormat.ts';
 import { PlannerHeading } from './PlannerHeading.tsx';
 import { PlannerWorthChart } from './PlannerWorthChart.tsx';
+import { datesIn } from '../components/calendar.ts';
 
 const NONE = 'None in range';
 
@@ -72,7 +73,7 @@ export function PlannerScenario({ result, names, rents }: ScenarioProps) {
   return (
     <>
       <h2 className={styles.heading}>
-        {x} against {inline(y)}: {result.start} to {result.end}
+        {x} against {inline(y)}: {datesIn(result.start)} to {datesIn(result.end)}
       </h2>
       <PlannerCards cards={cards} />
       {result.warnings.map((warning) => (

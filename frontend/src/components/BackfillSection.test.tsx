@@ -89,7 +89,7 @@ describe('BackfillSection', () => {
     );
     expect(within(aapl).getByText('2016')).toHaveAttribute(
       'title',
-      'Asked from 2016-01-01, first bar 2016-01-04, Alpaca SIP, complete',
+      'Asked from 01/01/2016, first bar 04/01/2016, Alpaca SIP, complete',
     );
     expect(within(table).getByText('SPX 1D: Yahoo rate limit for ^GSPC')).toBeInTheDocument();
     // An index has no 1m history to mark.

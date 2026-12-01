@@ -24,6 +24,7 @@ import { PlannerStudy } from './PlannerStudy.tsx';
 import { toSimulation } from './simulation.ts';
 import { useHomeTaxes } from './useHomeTaxes.ts';
 import { PlannerLearn } from './PlannerLearn.tsx';
+import { DateField } from '../components/DateField.tsx';
 
 type Status = 'idle' | 'comparing' | 'studying' | 'simulating';
 /** The names of the two options and the rents of their apartments, as a comparison ran. */
@@ -226,23 +227,23 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
           <div className={styles.grid}>
             <label>
               First start
-              <input
-                type="date"
+              <DateField
+                label="First start"
                 className={panel.control}
                 value={firstStart}
-                onChange={(event) => {
-                  setCompare({ firstStart: event.target.value });
+                onChange={(day) => {
+                  setCompare({ firstStart: day });
                 }}
               />
             </label>
             <label>
               Last start
-              <input
-                type="date"
+              <DateField
+                label="Last start"
                 className={panel.control}
                 value={lastStart}
-                onChange={(event) => {
-                  setCompare({ lastStart: event.target.value });
+                onChange={(day) => {
+                  setCompare({ lastStart: day });
                 }}
               />
             </label>

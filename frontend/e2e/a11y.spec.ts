@@ -177,7 +177,8 @@ test('a backtest, its results and a practice session', async ({ page }) => {
   });
   await expectAccessible(page, 'backtest results');
   // G3: the key numbers, the scale and the Calendar with its days (a run under two years).
-  await strategy.getByLabel('From', { exact: true }).fill('2025-06-02');
+  await strategy.getByLabel('From', { exact: true }).fill('02/06/2025');
+  await strategy.getByLabel('From', { exact: true }).press('Enter');
   await strategy.getByRole('button', { name: 'Run backtest' }).click();
   const results = page.getByRole('region', { name: 'Results panel' });
   await results.getByRole('tab', { name: 'Calendar' }).click();
@@ -185,6 +186,16 @@ test('a backtest, its results and a practice session', async ({ page }) => {
     timeout: 30_000,
   });
   await expectAccessible(page, 'backtest calendar');
+  // ADR 0079: the date field's calendar (the symbol's trading days) and its message for a typo.
+  await strategy.getByRole('button', { name: 'Choose From on a calendar' }).click();
+  await expect(page.getByRole('dialog', { name: /From/ })).toBeVisible();
+  await expectAccessible(page, 'date field calendar');
+  await page.keyboard.press('Escape');
+  await strategy.getByLabel('From', { exact: true }).fill('31/02/2025');
+  await strategy.getByLabel('From', { exact: true }).press('Enter');
+  await expect(strategy.getByRole('alert')).toHaveText('Not a date: type it as DD/MM/YYYY.');
+  await expectAccessible(page, 'date field error');
+  await strategy.getByLabel('From', { exact: true }).press('Escape');
 
   await page.getByRole('button', { name: 'Replay', exact: true }).click();
   const bar = page.getByRole('toolbar', { name: 'Bar replay' });

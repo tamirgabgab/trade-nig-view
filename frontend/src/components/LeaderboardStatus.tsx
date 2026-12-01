@@ -1,6 +1,7 @@
 import type { LeaderboardRun } from '../api/leaderboard.ts';
 import f from './ForecastPanel.module.css';
 import styles from './StrategyPanel.module.css';
+import { datesIn } from './calendar.ts';
 
 /** A leaderboard run's state: its progress while it runs, how it ended, the symbols left out. */
 export function LeaderboardStatus({ run }: { run: LeaderboardRun }) {
@@ -17,8 +18,8 @@ export function LeaderboardStatus({ run }: { run: LeaderboardRun }) {
       )}
       {run.status === 'done' && (
         <p className={f.note}>
-          Done: data to {run.until}; the holdout from {run.holdout ?? '—'} is seen only by the
-          chosen model.
+          Done: data to {datesIn(run.until)}; the holdout from {datesIn(run.holdout ?? '—')} is seen
+          only by the chosen model.
         </p>
       )}
       {run.status === 'stopped' && (

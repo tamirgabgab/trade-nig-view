@@ -3,6 +3,7 @@ import f from './ForecastPanel.module.css';
 import { formatFraction } from './formatNumber.ts';
 import t from './Leaderboard.module.css';
 import { ratio } from './leaderboardText.ts';
+import { datesIn } from './calendar.ts';
 
 /** A leaderboard row in full: its numbers, out-of-sample summary, holdout and symbols; Save. */
 export function LeaderboardDetail({
@@ -21,7 +22,7 @@ export function LeaderboardDetail({
   return (
     <div aria-label={`Details of ${row.name}`}>
       <p className={f.note}>
-        <strong>{row.name}.</strong> {row.description}{' '}
+        <strong>{row.name}.</strong> {datesIn(row.description)}{' '}
         {last !== null
           ? `The last window chose ${row.axes.map((a, i) => `${a} ${String(last[i] ?? '')}`).join(', ')}.`
           : 'No window chose a point.'}{' '}
@@ -31,8 +32,8 @@ export function LeaderboardDetail({
       </p>
       {h !== null && h !== undefined && (
         <p className={f.note} aria-label={`Holdout of ${row.name}`}>
-          Holdout from {h.first}: beat buy-and-hold on {h.beat} of {h.symbols.length} symbols;
-          median return a year {formatFraction(h.median_return)} against{' '}
+          Holdout from {datesIn(h.first)}: beat buy-and-hold on {h.beat} of {h.symbols.length}{' '}
+          symbols; median return a year {formatFraction(h.median_return)} against{' '}
           {formatFraction(h.median_hold_return)}; {h.trades} trades.
         </p>
       )}
@@ -52,7 +53,7 @@ export function LeaderboardDetail({
               key={s.symbol}
               title={
                 s.note ??
-                `Out of sample ${s.first ?? ''} to ${s.last ?? ''}, ${String(s.trials)} trials`
+                `Out of sample ${datesIn(s.first ?? '')} to ${datesIn(s.last ?? '')}, ${String(s.trials)} trials`
               }
             >
               <th scope="row">{s.symbol}</th>

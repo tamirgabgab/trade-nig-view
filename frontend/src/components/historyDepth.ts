@@ -1,6 +1,7 @@
 import type { Bar } from '../api/bars.ts';
 import { barSeconds } from '../chart/visibleRange.ts';
 import { localDate } from './formatClock.ts';
+import { datesIn } from './calendar.ts';
 
 const DAY = 86_400;
 
@@ -27,5 +28,5 @@ export function historyDepth(
   if (start === null || last === undefined) return `${interval}: no data yet${keeps}`;
   const days = Math.max(1, Math.round((barSeconds(last) - start) / DAY));
   const plural = days === 1 ? 'day' : 'days';
-  return `${interval} data since ${localDate(start, zone)} (${String(days)} ${plural})${keeps}`;
+  return `${interval} data since ${datesIn(localDate(start, zone))} (${String(days)} ${plural})${keeps}`;
 }

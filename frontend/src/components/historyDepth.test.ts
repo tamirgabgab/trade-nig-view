@@ -7,7 +7,7 @@ describe('historyDepth', () => {
   it('gives the first date, the days covered and the provider window', () => {
     const last = OCT_1_1330_UTC + 56 * 86_400;
     expect(historyDepth('5m', OCT_1_1330_UTC, 60, last, NY)).toBe(
-      '5m data since 2026-10-01 (56 days); the provider keeps ~60 days',
+      '5m data since 01/10/2026 (56 days); the provider keeps ~60 days',
     );
   });
 
@@ -21,19 +21,19 @@ describe('historyDepth', () => {
   it('leaves out the provider window when there is none (offline fixtures)', () => {
     const last = OCT_1_1330_UTC + 2 * 86_400;
     expect(historyDepth('1h', OCT_1_1330_UTC, null, last, NY)).toBe(
-      '1h data since 2026-10-01 (2 days)',
+      '1h data since 01/10/2026 (2 days)',
     );
   });
 
   it('says an Alpaca series is SIP and loads older bars on scrolling back', () => {
     const last = OCT_1_1330_UTC + 2 * 86_400;
     expect(historyDepth('1m', OCT_1_1330_UTC, null, last, NY, 'alpaca')).toBe(
-      '1m data since 2026-10-01 (2 days); Alpaca SIP, older bars load as you scroll back (to 2016)',
+      '1m data since 01/10/2026 (2 days); Alpaca SIP, older bars load as you scroll back (to 2016)',
     );
   });
 
   it('uses the display time zone for the date', () => {
     const lateEvening = Date.UTC(2026, 9, 2, 2, 0) / 1000; // 22:00 on Oct 1 in New York
-    expect(historyDepth('1m', lateEvening, 30, lateEvening + 86_400, NY)).toContain('2026-10-01');
+    expect(historyDepth('1m', lateEvening, 30, lateEvening + 86_400, NY)).toContain('01/10/2026');
   });
 });

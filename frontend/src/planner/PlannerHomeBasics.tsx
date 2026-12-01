@@ -5,6 +5,7 @@ import { PlannerField } from './PlannerField.tsx';
 import { percent, shekels } from './plannerFormat.ts';
 import { PlannerSelect } from './PlannerSelect.tsx';
 import { PlannerLearn } from './PlannerLearn.tsx';
+import { DateField } from '../components/DateField.tsx';
 
 const VALUE_MODES = [
   ['assumed', 'Assumed growth'],
@@ -40,23 +41,23 @@ export function PlannerHomeBasics() {
         />
         <label>
           Bought on
-          <input
+          <DateField
+            label="Bought on"
             className={panel.control}
-            type="date"
             value={start}
-            onChange={(event) => {
-              update({ start: event.target.value });
+            onChange={(day) => {
+              update({ start: day });
             }}
           />
         </label>
         <label>
           Sold on
-          <input
+          <DateField
+            label="Sold on"
             className={panel.control}
-            type="date"
             value={end}
-            onChange={(event) => {
-              update({ end: event.target.value });
+            onChange={(day) => {
+              update({ end: day });
             }}
           />
         </label>

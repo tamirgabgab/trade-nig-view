@@ -8,6 +8,7 @@ import {
 } from '../store/plannerStore.ts';
 import styles from './Planner.module.css';
 import { PlannerNumber } from './PlannerNumber.tsx';
+import { DateField } from '../components/DateField.tsx';
 
 const NEW_DEPOSIT: PlannerDeposit = { date: '', amount: 10_000, time: '' };
 const NEW_RECURRING: PlannerRecurring = {
@@ -44,13 +45,12 @@ export function PlannerDeposits() {
           {deposits.map((deposit, index) => (
             <tr key={index}>
               <td>
-                <input
+                <DateField
                   className={panel.control}
-                  type="date"
-                  aria-label={`Deposit date ${String(index + 1)}`}
+                  label={`Deposit date ${String(index + 1)}`}
                   value={deposit.date}
-                  onChange={(event) => {
-                    changeDeposit(index, { date: event.target.value });
+                  onChange={(day) => {
+                    changeDeposit(index, { date: day });
                   }}
                 />
               </td>
@@ -118,13 +118,12 @@ export function PlannerDeposits() {
           {recurring.map((plan, index) => (
             <tr key={index}>
               <td>
-                <input
+                <DateField
                   className={panel.control}
-                  type="date"
-                  aria-label={`Recurring start ${String(index + 1)}`}
+                  label={`Recurring start ${String(index + 1)}`}
                   value={plan.start}
-                  onChange={(event) => {
-                    changeRecurring(index, { start: event.target.value });
+                  onChange={(day) => {
+                    changeRecurring(index, { start: day });
                   }}
                 />
               </td>
@@ -200,12 +199,12 @@ export function PlannerDeposits() {
       </button>
       <label className={styles.inline}>
         Sell everything on
-        <input
+        <DateField
+          label="Sell everything on"
           className={panel.control}
-          type="date"
           value={end}
-          onChange={(event) => {
-            update({ end: event.target.value });
+          onChange={(day) => {
+            update({ end: day });
           }}
         />
       </label>

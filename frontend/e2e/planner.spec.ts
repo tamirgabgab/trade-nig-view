@@ -24,7 +24,7 @@ test('planner: deposits into AAPL give a row per deposit, the totals and the dat
   await planner.getByRole('button', { name: 'Run' }).click();
   const deposits = planner.getByRole('table', { name: 'Deposits' });
   await expect(deposits.getByRole('row')).toHaveCount(121);
-  await expect(deposits.getByRole('row').nth(1)).toContainText('2015-01-02₪10,000AAPL');
+  await expect(deposits.getByRole('row').nth(1)).toContainText('02/01/2015₪10,000AAPL');
   await expect(planner.getByText('Deposited').locator('..')).toContainText('₪188,500');
   await expect(planner.getByText('The earliest day a plan with this mix can start')).toContainText(
     first,
@@ -39,7 +39,8 @@ test('planner: deposits into AAPL give a row per deposit, the totals and the dat
   await expect(deposits.getByRole('row').nth(1)).not.toContainText('×');
 
   // A plan that cannot run says why; the inputs survive a reload.
-  await planner.getByLabel('Deposit date 1').fill('1990-01-02');
+  await planner.getByLabel('Deposit date 1').fill('02/01/1990');
+  await planner.getByLabel('Deposit date 1').press('Enter');
   await planner.getByRole('button', { name: 'Run' }).click();
   await expect(planner.getByRole('alert')).toContainText(`AAPL has no data before ${first}`);
   // The earlier run's results are gone: never an error above someone else's numbers.
@@ -47,7 +48,7 @@ test('planner: deposits into AAPL give a row per deposit, the totals and the dat
   await page.reload();
   await page.getByRole('button', { name: 'Planner', exact: true }).click();
   await expect(planner.getByLabel('Ticker 1')).toHaveValue('AAPL');
-  await expect(planner.getByLabel('Deposit date 1')).toHaveValue('1990-01-02');
+  await expect(planner.getByLabel('Deposit date 1')).toHaveValue('02/01/1990');
 
   // Back to the chart, which kept its state; typing there opens symbol search again.
   await page.getByRole('button', { name: 'Chart', exact: true }).click();
@@ -139,7 +140,7 @@ test('planner: the apartment against the same money in the market, for one plan 
   await expect(home).toBeHidden();
   await compare.getByRole('button', { name: 'Compare' }).click();
   await expect(
-    compare.getByRole('heading', { name: 'Apartment against market: 2015-01-15 to 2025-01-15' }),
+    compare.getByRole('heading', { name: 'Apartment against market: 15/01/2015 to 15/01/2025' }),
   ).toBeVisible();
   const card = (label: string) =>
     compare.locator('dl').getByText(label, { exact: true }).locator('..');
@@ -181,7 +182,7 @@ test('planner: the apartment against the same money in the market, for one plan 
   // Over history: a start every month from AAPL's first bar to a sale inside the index.
   await compare.getByRole('button', { name: 'Run history' }).click();
   await expect(
-    compare.getByRole('heading', { name: /^History: 176 starts, 2002-01-15 to/ }),
+    compare.getByRole('heading', { name: /^History: 176 starts, 15\/01\/2002 to/ }),
   ).toBeVisible();
   await expect(card('Windows')).toContainText('176');
   await expect(card('Independent terms, about')).toContainText('2.5');
@@ -330,7 +331,7 @@ test('planner: two options of their own, a saved scenario and a CSV file', async
   await compare.getByLabel('Option B: apartment').check();
   await compare.getByRole('button', { name: 'Compare' }).click();
   await expect(
-    compare.getByRole('heading', { name: /^Apartment A against apartment B: 2015-01-15/ }),
+    compare.getByRole('heading', { name: /^Apartment A against apartment B: 15\/01\/2015/ }),
   ).toBeVisible();
   const card = (label: string) =>
     compare.locator('dl').getByText(label, { exact: true }).locator('..');
@@ -421,14 +422,15 @@ test('planner: withdrawals from a capital, on an assumed return and on the mix',
   // 10,000 a month not indexed. Five years leave 400,000.
   await withdraw.getByLabel('The account grows by').selectOption('assumed');
   await withdraw.getByLabel('Yearly return %').fill('0');
-  await withdraw.getByLabel('Starts on').fill('2030-01-15');
+  await withdraw.getByLabel('Starts on').fill('15/01/2030');
+  await withdraw.getByLabel('Starts on').press('Enter');
   await withdraw.getByLabel('Years', { exact: true }).fill('5');
   await withdraw.getByLabel('Cost share %').fill('100');
   await withdraw.getByLabel('Amount ₪ a month, net').fill('10000');
   await withdraw.getByLabel('Rises with the CPI').uncheck();
   await withdraw.getByRole('button', { name: 'Run', exact: true }).click();
   await expect(
-    withdraw.getByRole('heading', { name: 'Withdrawals: 2030-01-15 to 2035-01-15' }),
+    withdraw.getByRole('heading', { name: 'Withdrawals: 15/01/2030 to 15/01/2035' }),
   ).toBeVisible();
   await expect(card('Lasts')).toContainText('All 5 years');
   await expect(card('Left at the end')).toContainText('₪400,000');
@@ -437,7 +439,7 @@ test('planner: withdrawals from a capital, on an assumed return and on the mix',
   // Ten years: the hundredth month takes the last of it.
   await withdraw.getByLabel('Years', { exact: true }).fill('10');
   await withdraw.getByRole('button', { name: 'Run', exact: true }).click();
-  await expect(card('The money ends')).toContainText('2038-06-15');
+  await expect(card('The money ends')).toContainText('15/06/2038');
   await expect(
     withdraw.getByRole('table', { name: 'Withdrawals by year' }).getByRole('row'),
   ).toHaveCount(11);
@@ -449,13 +451,14 @@ test('planner: withdrawals from a capital, on an assumed return and on the mix',
   await planner.getByRole('tab', { name: 'Withdraw' }).click();
   await withdraw.getByLabel('The account grows by').selectOption('mix');
   await expect(withdraw.getByText('Runs the Market tab’s mix: AAPL 100%')).toBeVisible();
-  await withdraw.getByLabel('Starts on').fill('2010-01-15');
+  await withdraw.getByLabel('Starts on').fill('15/01/2010');
+  await withdraw.getByLabel('Starts on').press('Enter');
   await withdraw.getByLabel('Cost share %').fill('50');
   await withdraw.getByLabel('Withdrawal rule').selectOption('percent');
   await withdraw.getByLabel('Sold % a year').fill('4');
   await withdraw.getByRole('button', { name: 'Run', exact: true }).click();
   await expect(
-    withdraw.getByRole('heading', { name: 'Withdrawals: 2010-01-15 to 2020-01-15' }),
+    withdraw.getByRole('heading', { name: 'Withdrawals: 15/01/2010 to 15/01/2020' }),
   ).toBeVisible();
   await expect(card('Income, first month')).toContainText('₪');
   const bounds = withdraw.getByRole('table', { name: 'Tax bounds' });
@@ -482,7 +485,8 @@ test('planner: withdrawals with an apartment, kept and then sold when the accoun
   // worth 2,000,000 that does not grow and costs nothing: the account ends in month 101.
   await withdraw.getByLabel('The account grows by').selectOption('assumed');
   await withdraw.getByLabel('Yearly return %').fill('0');
-  await withdraw.getByLabel('Starts on').fill('2030-01-15');
+  await withdraw.getByLabel('Starts on').fill('15/01/2030');
+  await withdraw.getByLabel('Starts on').press('Enter');
   await withdraw.getByLabel('Years', { exact: true }).fill('10');
   await withdraw.getByLabel('Cost share %').fill('100');
   await withdraw.getByLabel('Amount ₪ a month, net').fill('10000');
@@ -494,7 +498,7 @@ test('planner: withdrawals with an apartment, kept and then sold when the accoun
   await withdraw.getByLabel('Insurance ₪ a year').fill('0');
   await withdraw.getByLabel('Selling costs %').fill('0');
   await withdraw.getByRole('button', { name: 'Run', exact: true }).click();
-  await expect(card('The money ends')).toContainText('2038-06-15');
+  await expect(card('The money ends')).toContainText('15/06/2038');
   await expect(card('The apartment')).toContainText('Kept');
   await expect(card('Net worth at the end')).toContainText('₪2,000,000');
 
@@ -502,7 +506,7 @@ test('planner: withdrawals with an apartment, kept and then sold when the accoun
   await withdraw.getByLabel('Its sale').selectOption('when_empty');
   await withdraw.getByRole('button', { name: 'Run', exact: true }).click();
   await expect(card('Lasts')).toContainText('All 10 years');
-  await expect(card('The apartment')).toContainText('Sold on 2038-06-15');
+  await expect(card('The apartment')).toContainText('Sold on 15/06/2038');
   await expect(card('Net worth at the end')).toContainText('₪1,800,000');
 });
 
@@ -520,11 +524,12 @@ test('planner: a withdrawal plan over every start of history, and over simulated
     withdraw.locator('dl').getByText(label, { exact: true }).locator('..');
 
   // Ten years of 6,000 a month from 1,000,000 of AAPL: every start its bars allow.
-  await withdraw.getByLabel('Starts on').fill('2010-01-15');
+  await withdraw.getByLabel('Starts on').fill('15/01/2010');
+  await withdraw.getByLabel('Starts on').press('Enter');
   await withdraw.getByLabel('Amount ₪ a month, net').fill('6000');
   await withdraw.getByRole('button', { name: 'Run history' }).click();
   await expect(
-    withdraw.getByRole('heading', { name: 'History: 179 starts, 2002-01-15 to 2016-11-15' }),
+    withdraw.getByRole('heading', { name: 'History: 179 starts, 15/01/2002 to 15/11/2016' }),
   ).toBeVisible();
   await expect(card('Lasts in')).toContainText('of the 179 starts');
   await expect(card('Sustainable amount')).toContainText('₪');
@@ -573,7 +578,7 @@ test('planner: withdrawals from the Market plan’s own lots, and two plans side
   await withdraw.getByLabel('Years', { exact: true }).fill('1');
   await withdraw.getByRole('button', { name: 'Run', exact: true }).click();
   await expect(
-    withdraw.getByRole('heading', { name: 'Withdrawals: 2025-01-02 to 2026-01-02' }),
+    withdraw.getByRole('heading', { name: 'Withdrawals: 02/01/2025 to 02/01/2026' }),
   ).toBeVisible();
   await expect(card('The account')).toContainText('₪');
   await expect(withdraw.getByRole('table', { name: 'Tax bounds' })).toHaveCount(0);

@@ -94,7 +94,7 @@ describe('StrategyAssistant', () => {
     expect(shown).toHaveTextContent('קנייה כשה-RSI מתחת ל-30');
     expect(shown).toHaveTextContent('RSI of 14 bars');
     expect(shown).toHaveTextContent('When to leave?');
-    expect(shown).toHaveTextContent('Run on AAPL, 1D bars, from 2015-01-01 to the last bar.');
+    expect(shown).toHaveTextContent('Run on AAPL, 1D bars, from 01/01/2015 to the last bar.');
     expect(shown).toHaveTextContent(
       '9,120 in · 2,840 out · 3,000 from cache · about $0.09 · Claude Opus 5.5 · corrected once',
     );
@@ -153,7 +153,7 @@ describe('StrategyAssistant', () => {
     expect(screen.queryByRole('button', { name: 'Use this strategy' })).toBeNull();
     expect(
       screen.getByText(
-        'For the position profile, run on AAPL, 1D bars, from 2015-01-01 to the last bar.',
+        'For the position profile, run on AAPL, 1D bars, from 01/01/2015 to the last bar.',
       ),
     ).toBeInTheDocument();
     const save = screen.getByRole('button', { name: 'Save to strategies/' });

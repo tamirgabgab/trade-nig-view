@@ -227,7 +227,3 @@ input.wideInput {
   width: 100%;
   min-width: 0;
 }
-
-input.dateInput {
-  width: 136px;
-}

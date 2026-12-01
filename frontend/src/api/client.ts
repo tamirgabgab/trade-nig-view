@@ -5,6 +5,7 @@
  */
 
 import type { components } from './schema.ts';
+import { datesIn } from '../components/calendar.ts';
 
 /** Response and model schemas of the API, exactly as the backend declares them. */
 export type Schemas = components['schemas'];
@@ -21,7 +22,8 @@ export class ApiError extends Error {
   readonly code: string;
 
   constructor(problem: Problem) {
-    super(problem.detail || problem.title);
+    // Dates in the backend's words read DD/MM/YYYY, as everywhere (ADR 0079).
+    super(datesIn(problem.detail || problem.title));
     this.name = 'ApiError';
     this.status = problem.status;
     this.code = problem.code;

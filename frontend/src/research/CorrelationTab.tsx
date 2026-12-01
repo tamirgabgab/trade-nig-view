@@ -7,6 +7,7 @@ import { GroupSelect } from './GroupSelect.tsx';
 import { LineChart } from './LineChart.tsx';
 import styles from './Research.module.css';
 import { Survivorship } from './Survivorship.tsx';
+import { datesIn } from '../components/calendar.ts';
 
 const WINDOWS = [21, 63, 126, 252];
 
@@ -154,8 +155,8 @@ export function CorrelationTab({ basis, onEtfs }: { basis: Basis; onEtfs: () => 
               {data.asOf === null
                 ? 'No day that every symbol of the set has.'
                 : data.days <= data.window
-                  ? `The symbols of this set share only ${String(data.days)} sessions (to ${data.asOf}); a window of ${String(data.window)} needs ${String(data.window + 1)}. Choose a shorter window.`
-                  : `Pearson's correlation of daily log returns over the last ${String(data.window)} of the ${String(data.days)} sessions every symbol has, to ${data.asOf}.`}
+                  ? `The symbols of this set share only ${String(data.days)} sessions (to ${datesIn(data.asOf)}); a window of ${String(data.window)} needs ${String(data.window + 1)}. Choose a shorter window.`
+                  : `Pearson's correlation of daily log returns over the last ${String(data.window)} of the ${String(data.days)} sessions every symbol has, to ${datesIn(data.asOf)}.`}
               {data.basis === 'price' &&
                 basis === 'total' &&
                 !query.isPlaceholderData &&
@@ -171,9 +172,9 @@ export function CorrelationTab({ basis, onEtfs }: { basis: Basis; onEtfs: () => 
                 level={0}
                 domain={[-1, 1]}
                 height={220}
-                label={`The correlation of ${display(shown.a)} and ${display(shown.b)} over ${String(data.window)} sessions, from ${shown.time[0] ?? ''} to ${shown.time.at(-1) ?? ''}: ${two(shown.rho.at(-1) ?? null)} at the end`}
+                label={`The correlation of ${display(shown.a)} and ${display(shown.b)} over ${String(data.window)} sessions, from ${datesIn(shown.time[0] ?? '')} to ${datesIn(shown.time.at(-1) ?? '')}: ${two(shown.rho.at(-1) ?? null)} at the end`}
                 readout={(k) =>
-                  `${display(shown.a)} and ${display(shown.b)} · ${shown.time[k] ?? ''} · ${two(shown.rho[k] ?? null)}`
+                  `${display(shown.a)} and ${display(shown.b)} · ${datesIn(shown.time[k] ?? '')} · ${two(shown.rho[k] ?? null)}`
                 }
               />
             )}

@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { SCENARIOS, type Scenario } from '../api/lab.ts';
 import {
@@ -25,6 +25,8 @@ import {
 import { DEFAULT_SYMBOL, MAX_COMPARE, useChartStore } from '../store/chartStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import confirm from './ConfirmDialog.module.css';
+import { DateField } from './DateField.tsx';
+import { daysBetween } from './dateText.ts';
 import panel from './IndicatorSettingsPanel.module.css';
 import { LearnPage } from './LearnPage.tsx';
 import { LearnNavigation } from './learnNavigation.ts';
@@ -41,6 +43,7 @@ import {
   today,
 } from './syntheticChecks.ts';
 import styles from './SyntheticSymbolDialog.module.css';
+import { datesIn } from './calendar.ts';
 
 const DEFAULT_BARS = 2500;
 
@@ -171,6 +174,8 @@ export function SyntheticForm({ stored, deleteFirst, onClose }: FormProps) {
   const [copying, setCopying] = useState(false);
   const editing = stored !== null && !copying;
   const [dateTouched, setDateTouched] = useState(stored !== null);
+  // A dated series has a bar each weekday: its calendar offers those.
+  const weekdays = useMemo(() => daysBetween(FIRST_DAY, today(), true), []);
   // What points at the stored symbol: null while asked, then the text, or why it is not known.
   const [refs, setRefs] = useState<{ text: string } | { error: string } | null>(null);
   const [deleting, setDeleting] = useState(deleteFirst);
@@ -524,16 +529,17 @@ export function SyntheticForm({ stored, deleteFirst, onClose }: FormProps) {
             </div>
             <div className={styles.field}>
               <label htmlFor="synthetic-first-date">First date</label>
-              <input
+              <DateField
                 id="synthetic-first-date"
+                label="First date"
                 className={panel.control}
-                type="date"
                 value={datedDef.firstDate}
                 min={FIRST_DAY}
                 max={today()}
-                onChange={(event) => {
+                days={weekdays}
+                onChange={(firstDate) => {
                   setDateTouched(true);
-                  setDated({ firstDate: event.target.value });
+                  setDated({ firstDate });
                 }}
               />
             </div>
@@ -630,7 +636,7 @@ export function SyntheticForm({ stored, deleteFirst, onClose }: FormProps) {
               ? 'Each value holds from its assumed publication, so no bar knows a later one; a ' +
                 'value that comes later than the lag rewrites the bars since. '
               : 'The close runs between month dates, so a day already knows the next month. '
-            : last && `Ends on ${last}. `}
+            : last && `Ends on ${datesIn(last)}. `}
           {kind === 'dwelling' && 'In shekels, no volume; the index sets the dates. '}
           {kind === 'parametric' &&
             'Each day draws its return; a jump shows as a gap at the open. '}

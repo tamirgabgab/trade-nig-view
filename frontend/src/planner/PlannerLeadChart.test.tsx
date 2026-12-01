@@ -20,10 +20,10 @@ describe('PlannerLeadChart', () => {
     const series = [...svg.querySelectorAll('polyline')].map((line) => line.dataset['series']);
     expect(series).toEqual(['x_forced', 'x', 'y']);
     const titles = [...svg.querySelectorAll('title')].map((t) => t.textContent);
-    expect(titles).toContain('Apartment after 80 months (2021-09-15): ₪1,700,000');
-    expect(titles).toContain('Market after 120 months (2025-01-15): ₪2,500,000');
+    expect(titles).toContain('Apartment after 80 months (15/09/2021): ₪1,700,000');
+    expect(titles).toContain('Market after 120 months (15/01/2025): ₪2,500,000');
     expect(titles).toContain(
-      'Apartment, forced sale at −10% after 40 months (2018-05-15): ₪800,000',
+      'Apartment, forced sale at −10% after 40 months (15/05/2018): ₪800,000',
     );
     // A value scale beside the lines: the points themselves only show under the pointer.
     expect(screen.getByText('₪2,000,000')).toBeInTheDocument();

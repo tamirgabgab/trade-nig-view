@@ -6,6 +6,7 @@ import { PlannerBrackets } from './PlannerBrackets.tsx';
 import { PlannerField } from './PlannerField.tsx';
 import { PlannerPreset } from './PlannerPreset.tsx';
 import { useHomeTaxes } from './useHomeTaxes.ts';
+import { datesIn } from '../components/calendar.ts';
 
 /** The purchase-tax table and the betterment tax: built-in tables, editable and saveable. */
 export function PlannerHomeTaxes() {
@@ -61,8 +62,8 @@ export function PlannerHomeTaxes() {
         />
         {presets !== undefined && (
           <p className={styles.note}>
-            Built-in tables as of {presets.as_of}. {presets.source}. The table is applied whatever
-            the purchase year. Defaults, not tax advice.
+            Built-in tables as of {datesIn(presets.as_of)}. {presets.source}. The table is applied
+            whatever the purchase year. Defaults, not tax advice.
           </p>
         )}
       </fieldset>

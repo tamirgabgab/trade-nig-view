@@ -226,6 +226,30 @@ tokens, on the E2E fixtures); the answers are below.
 - A replay's cut keeps only an earlier cut while the next loads (it kept any).
 - Kept: the Symbols, Portfolio, Sectors and Screener tabs, the measured-spread note, E6's note, the sidebar table.
 
+#### The date field (ADR 0079, added mid-session at the user's request, before G7)
+
+The user asked (2026-12-01) for every date in day / month / year order and for a date field that can be typed or
+picked from a small calendar. Answers:
+
+| Question | Answer |
+|---|---|
+| When | Now, before G7 |
+| The field | Typing (DD/MM/YYYY) plus a calendar button |
+| Moving between years | A month select and a year select in the calendar |
+| Which dates | Trading days on the fields that read data; every day on the Planner's; dates shown as text too |
+
+- **One field** (`DateField`) for every date input: a text box in DD/MM/YYYY (the slashes added while typing; D/M,
+  dots and dashes accepted, and a pasted ISO date) and a button that opens the app's `DatePicker` with its month and year
+  selects. The calendar offers only the possible days between the field's minimum and maximum: the symbol's trading
+  days (its daily bars) on the Strategy tab's From / To and the shuffle's range, weekdays on the synthetic symbol's
+  first date (its generator's days), every day on the Planner. A typed date that is not a date, is out of range or
+  is not offered is an error beside the field, on blur or Enter, and is not taken.
+- **Shown dates** written as `YYYY-MM-DD` (tables, tooltips, titles, the backend's sentences and error messages)
+  become DD/MM/YYYY where they are shown (`datesIn`); dates written in words ("Mon 24 Dec 2001") stay. What is sent to
+  the backend, and what the frontend compares, stays ISO; no number changes.
+- This replaces the native `<input type="date">`, whose order follows the browser's locale (MM/DD/YYYY here): an
+  exception to "native controls are styled, not replaced", made by the user.
+
 #### G7 — The indicators dialog (ADR 0076)
 
 - Three columns: All, Favourites, Recently used and the registry's categories with their counts; the list (name,

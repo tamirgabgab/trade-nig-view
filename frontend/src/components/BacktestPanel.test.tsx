@@ -127,7 +127,7 @@ describe('BacktestPanel', () => {
     );
     expect(panel).toHaveTextContent('Out of sample →');
     expect(panel).toHaveTextContent(
-      'AAPL · 1D · 5 bars · 0.05% a fill · out of sample from 2021-01-04',
+      'AAPL · 1D · 5 bars · 0.05% a fill · out of sample from 04/01/2021',
     );
 
     await user.click(within(panel).getByRole('tab', { name: 'Performance' }));
@@ -156,11 +156,11 @@ describe('BacktestPanel', () => {
     // The days, each against the day before's last equity (the capital for the first).
     expect(
       within(panel).getByRole('img', {
-        name: /^Daily returns 2020: 3 sessions, 2 up; best 5.77% on 2020-12-31/,
+        name: /^Daily returns 2020: 3 sessions, 2 up; best 5.77% on 31\/12\/2020/,
       }),
     ).toBeInTheDocument();
     expect(
-      within(panel).getByText('2021-01-05: strategy -3.36%, buy & hold 0.98%'),
+      within(panel).getByText('05/01/2021: strategy -3.36%, buy & hold 0.98%'),
     ).toBeInTheDocument();
 
     await user.click(within(panel).getByRole('button', { name: 'Close the results' }));

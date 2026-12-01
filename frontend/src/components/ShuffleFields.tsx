@@ -1,5 +1,7 @@
 import { useSymbols } from '../api/market.ts';
 import { isSynthetic, type ShuffleDefinition } from '../api/synthetic.ts';
+import { useTradingDays } from '../api/tradingDays.ts';
+import { DateField } from './DateField.tsx';
 import panel from './IndicatorSettingsPanel.module.css';
 import { ShufflePreview } from './ShufflePreview.tsx';
 import { FIRST_DAY, MAX_BLOCK_DAYS, shuffleProblem, today } from './syntheticChecks.ts';
@@ -20,6 +22,8 @@ export function ShuffleFields({
   const groups = [...new Set(symbols.map((info) => info.group))];
   const problem = shuffleProblem(def, today());
   const source = symbols.find((info) => info.symbol === def.source);
+  // The calendar offers the source's days with bars.
+  const days = useTradingDays(def.source === '' ? null : def.source);
   return (
     <>
       <div className={styles.field}>
@@ -48,29 +52,31 @@ export function ShuffleFields({
       </div>
       <div className={styles.field}>
         <label htmlFor="synthetic-start">From</label>
-        <input
+        <DateField
           id="synthetic-start"
+          label="From"
           className={panel.control}
-          type="date"
           value={def.start}
           min={FIRST_DAY}
           max={today()}
-          onChange={(event) => {
-            onChange({ start: event.target.value });
+          days={days}
+          onChange={(start) => {
+            onChange({ start });
           }}
         />
       </div>
       <div className={styles.field}>
         <label htmlFor="synthetic-end">To</label>
-        <input
+        <DateField
           id="synthetic-end"
+          label="To"
           className={panel.control}
-          type="date"
           value={def.end}
           min={FIRST_DAY}
           max={today()}
-          onChange={(event) => {
-            onChange({ end: event.target.value });
+          days={days}
+          onChange={(end) => {
+            onChange({ end });
           }}
         />
       </div>

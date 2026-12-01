@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 
+import { formatDay } from './calendar.ts';
 import { calendarYears, dayReturns, MAX_CALENDAR_DAYS, MS_PER_DAY } from './dayReturns.ts';
 import styles from './DayCalendar.module.css';
 import { shade } from './equityCurve.ts';
@@ -14,7 +15,7 @@ const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const FULL = 0.03;
 
 const pct = (v: number | null) => (v === null ? '—' : `${(v * 100).toFixed(2)}%`);
-const iso = (day: number) => new Date(day * MS_PER_DAY).toISOString().slice(0, 10);
+const dayText = (day: number) => formatDay(new Date(day * MS_PER_DAY).toISOString().slice(0, 10));
 
 /**
  * The strategy's net return by session (G3): a row of weeks per year, a square a day, green up and
@@ -61,7 +62,7 @@ export function DayCalendar({
           `${String(y.year)}: ${String(y.cells.length)} sessions, ${String(ranked.filter((d) => d.ret > 0).length)} up` +
           (best === undefined || worst === undefined
             ? ''
-            : `; best ${pct(best.ret)} on ${iso(best.day)}, worst ${pct(worst.ret)} on ${iso(worst.day)}`);
+            : `; best ${pct(best.ret)} on ${dayText(best.day)}, worst ${pct(worst.ret)} on ${dayText(worst.day)}`);
         // A month's label over the column of its first day.
         const labels = MONTHS.map((name, m) => {
           const first = y.cells.find((c) => new Date(c.day.day * MS_PER_DAY).getUTCMonth() === m);
@@ -107,7 +108,7 @@ export function DayCalendar({
                       height={CELL}
                       rx={2}
                     >
-                      <title>{`${iso(day.day)}: strategy ${pct(day.strategy)}, buy & hold ${pct(day.held)}`}</title>
+                      <title>{`${dayText(day.day)}: strategy ${pct(day.strategy)}, buy & hold ${pct(day.held)}`}</title>
                     </rect>
                   );
                 })}

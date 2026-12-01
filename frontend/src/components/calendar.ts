@@ -28,6 +28,12 @@ export function formatDay(day: string): string {
   return `${date ?? ''}/${month ?? ''}/${year ?? ''}`;
 }
 
+/** Every 'YYYY-MM-DD' in `text` as 'DD/MM/YYYY' (the user's order everywhere, ADR 0079); the rest
+ *  of the text, and text with no such date, as it is. */
+export function datesIn(text: string): string {
+  return text.replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, '$3/$2/$1');
+}
+
 /** The day `count` calendar days after `day` (negative: before). */
 export function addDays(day: string, count: number): string {
   return new Date(Date.parse(`${day}T00:00:00Z`) + count * 86_400_000).toISOString().slice(0, 10);

@@ -28,6 +28,7 @@ import { costsText } from './strategyText.ts';
 import { useDisplayTimeZone } from './useDisplayTimeZone.ts';
 import { WalkResults } from './WalkResults.tsx';
 import { WatchlistResults } from './WatchlistResults.tsx';
+import { datesIn } from './calendar.ts';
 
 const RUN_TABS: [ResultsTab, string][] = [
   ['overview', 'Overview'],
@@ -168,7 +169,7 @@ export function BacktestPanel({ className }: { className?: string | undefined })
                 ? `${evaluated.symbol} · ${costsText(evaluated.settings)}`
                 : run === null || data === undefined
                   ? (run?.query.symbol ?? '')
-                  : `${data.symbol} · ${data.interval} · ${String(data.bars)} bars · ${costsText(run.query.settings)}${run.split === null ? '' : ` · out of sample from ${run.split}`}${cursor === null ? '' : ' · to the replay’s bar'}`}
+                  : `${data.symbol} · ${data.interval} · ${String(data.bars)} bars · ${costsText(run.query.settings)}${run.split === null ? '' : ` · out of sample from ${datesIn(run.split)}`}${cursor === null ? '' : ' · to the replay’s bar'}`}
         </span>
         <button
           type="button"

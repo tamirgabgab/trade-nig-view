@@ -4,6 +4,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog.tsx';
 import panel from '../components/IndicatorSettingsPanel.module.css';
 import { NO_TAX, savedKey, savedName } from '../store/plannerHomeStore.ts';
 import styles from './Planner.module.css';
+import { datesIn } from '../components/calendar.ts';
 
 interface PlannerPresetProps {
   /** Names the table, e.g. "Purchase tax". */
@@ -70,7 +71,7 @@ export function PlannerPreset({
           {allowNone && <option value={NO_TAX}>No tax</option>}
         </select>
       </label>
-      {note !== undefined && <p className={styles.note}>{note}</p>}
+      {note !== undefined && <p className={styles.note}>{datesIn(note)}</p>}
       {lost && (
         <p className={styles.warning} role="status">
           The table this plan used is no longer there; “{builtIn[0]?.name}” is used. Pick a table.

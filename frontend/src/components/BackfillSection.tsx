@@ -18,6 +18,7 @@ import { useChartStore } from '../store/chartStore.ts';
 import { ConfirmDialog } from './ConfirmDialog.tsx';
 import styles from './DataQualityPanel.module.css';
 import { formatBytes } from './formatBytes.ts';
+import { datesIn } from './calendar.ts';
 
 const SOURCE_LABEL: Record<string, string> = { alpaca: 'Alpaca SIP', yahoo: 'Yahoo' };
 const STATE_LABEL: Record<BackfillRow['state'], string> = {
@@ -44,9 +45,9 @@ function depthText(depth: Depth | null | undefined): string {
 function depthTitle(depth: Depth | null | undefined): string | undefined {
   if (depth === undefined) return 'No provider has this series back to 2016';
   if (depth === null) return 'Nothing cached yet';
-  const first = depth.first === null ? 'no bars' : `first bar ${depth.first}`;
+  const first = depth.first === null ? 'no bars' : `first bar ${datesIn(depth.first)}`;
   const source = SOURCE_LABEL[depth.source] ?? depth.source;
-  return `Asked from ${depth.coveredFrom}, ${first}, ${source}${depth.complete ? ', complete' : ''}`;
+  return `Asked from ${datesIn(depth.coveredFrom)}, ${first}, ${source}${depth.complete ? ', complete' : ''}`;
 }
 
 /** What the queue is doing, in one line. */

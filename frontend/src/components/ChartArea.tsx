@@ -90,6 +90,7 @@ import { altKey, stepsReplay } from './keyTarget.ts';
 import { ReplayBar } from './ReplayBar.tsx';
 import { useGlobalHotkey } from './useGlobalHotkey.ts';
 import { useDisplayTimeZone } from './useDisplayTimeZone.ts';
+import { datesIn } from './calendar.ts';
 
 // Markdown + KaTeX load with the first learn page, not with the chart.
 const LearnDrawer = lazy(() =>
@@ -758,7 +759,9 @@ export function ChartArea({ className }: ChartAreaProps) {
       // E.g. an hourly exercise older than the ~730 days of 1h bars the data source keeps.
       useUiStore
         .getState()
-        .showToast(`No bars on or before ${startDay} here: pick a start bar on the chart.`);
+        .showToast(
+          `No bars on or before ${datesIn(startDay)} here: pick a start bar on the chart.`,
+        );
     } else useReplayStore.getState().setCursor(bar.time, true);
   }, [startDay, loaded, allBars, timeZone]);
   // Keep the cursor in view while replaying (unless the user scrolled back); a new start bar

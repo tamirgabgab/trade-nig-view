@@ -195,7 +195,7 @@ describe('the Evaluate tabs of the results panel', () => {
       'true',
     );
     expect(within(windows).getAllByRole('row')[1]).toHaveTextContent(
-      '2015-01-022018-01-02 to 2018-12-31151.204.00%-6.00%4',
+      '02/01/201502/01/2018 to 31/12/2018151.204.00%-6.00%4',
     );
     expect(panel).toHaveTextContent(
       '1 windows of 1 year: each traded the point with the best Sharpe over the 3 years before it, of 3 points (m n)',
