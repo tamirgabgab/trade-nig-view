@@ -243,7 +243,7 @@ def _number(x: float) -> float | None:
     return None if np.isnan(x) else float(x)
 
 
-def _row(
+def return_row(
     info: SymbolInfo,
     frame: BarFrame | None,
     basis: Basis,
@@ -316,9 +316,9 @@ def get_returns(
                 name=group.name,
                 benchmark=None
                 if bench is None
-                else _row(bench, bench_frame, basis, reference, basis, window),
+                else return_row(bench, bench_frame, basis, reference, basis, window),
                 members=[
-                    _row(m, daily.get(m), basis, bench_frame, against, window)
+                    return_row(m, daily.get(m), basis, bench_frame, against, window)
                     for m in group.members
                 ],
                 price_only=price_only,
@@ -330,7 +330,7 @@ def get_returns(
         window=window,
         market=None
         if market_info is None
-        else _row(market_info, market, basis, None, basis, window),
+        else return_row(market_info, market, basis, None, basis, window),
         groups=out,
         missing=daily.missing,
         failed=daily.failed,
@@ -677,6 +677,13 @@ def get_breadth(
         infos = list(_group(universe, group).members)
     daily = Daily(service, queue, TAIL)
     frames = [f for i in infos if (f := daily.get(i)) is not None]
+    return breadth_of(frames, years, daily.missing, daily.failed)
+
+
+def breadth_of(
+    frames: list[BarFrame], years: int, missing: list[str], failed: list[str]
+) -> BreadthResponse:
+    """The breadth of the members whose daily bars are ``frames``, over the last ``years``."""
     answer = BreadthResponse(
         members=len(frames),
         counted50=0,
@@ -685,8 +692,8 @@ def get_breadth(
         above50=[],
         above200=[],
         advance_decline=[],
-        missing=daily.missing,
-        failed=daily.failed,
+        missing=missing,
+        failed=failed,
     )
     if not frames:
         return answer

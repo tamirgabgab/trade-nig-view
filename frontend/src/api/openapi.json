@@ -4418,6 +4418,80 @@
         }
       }
     },
+    "/api/markets/overview": {
+      "get": {
+        "tags": [
+          "markets"
+        ],
+        "summary": "Get Overview",
+        "description": "The market overview, read from the cache. The members are today's leaders of their\nsectors: over past years they look better than their sectors were (survivorship).",
+        "operationId": "get_overview_api_markets_overview_get",
+        "parameters": [
+          {
+            "name": "basis",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "total",
+                "price"
+              ],
+              "type": "string",
+              "default": "total",
+              "title": "Basis"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketsOverview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/markets/macro": {
+      "get": {
+        "tags": [
+          "markets"
+        ],
+        "summary": "Get Macro",
+        "description": "The Bank of Israel rate, the yearly inflation and the official dollar rate, each with the\nvalue before it; one series that cannot be had leaves the others.",
+        "operationId": "get_macro_api_markets_macro_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MacroValue"
+                  },
+                  "type": "array",
+                  "title": "Response Get Macro Api Markets Macro Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/ideas/propose": {
       "post": {
         "tags": [
@@ -11377,6 +11451,103 @@
         ],
         "title": "IdeasResponse"
       },
+      "IndexTile": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "display": {
+            "type": "string",
+            "title": "Display"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time",
+            "description": "Its last daily bar"
+          },
+          "last": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last",
+            "description": "The last bar's close"
+          },
+          "previous": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous",
+            "description": "The close of the bar before it"
+          },
+          "change": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change",
+            "description": "last / previous - 1, as a fraction"
+          },
+          "spark": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Spark",
+            "description": "The last 20 daily closes, oldest first"
+          },
+          "proxy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MarketQuote"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The ETF that tracks it (priced live)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "display",
+          "name",
+          "time",
+          "last",
+          "previous",
+          "change",
+          "spark",
+          "proxy"
+        ],
+        "title": "IndexTile"
+      },
       "IndicatorInfo": {
         "properties": {
           "id": {
@@ -12996,6 +13167,100 @@
         ],
         "title": "MacroSeriesResponse"
       },
+      "MacroValue": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time",
+            "description": "Its last value's date (a monthly one is the 1st)"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "previous_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Time"
+          },
+          "previous": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous",
+            "description": "The value before it"
+          },
+          "stale": {
+            "type": "boolean",
+            "title": "Stale",
+            "description": "A refresh failed: the cached copy is served"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error",
+            "description": "Why there is no value (the others still come)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "unit",
+          "time",
+          "value",
+          "previous_time",
+          "previous",
+          "stale",
+          "error"
+        ],
+        "title": "MacroValue"
+      },
       "ManyRequest": {
         "properties": {
           "start": {
@@ -13152,6 +13417,118 @@
         ],
         "title": "MapRow"
       },
+      "MarketBreadth": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day",
+            "description": "Its newest session: what the day's numbers are of"
+          },
+          "members": {
+            "type": "integer",
+            "title": "Members",
+            "description": "Its stocks with bars"
+          },
+          "above50": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Above50",
+            "description": "Percent above their 50-day average (/breadth)"
+          },
+          "above200": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Above200"
+          },
+          "advancing": {
+            "type": "integer",
+            "title": "Advancing",
+            "description": "Stocks up on the day (of those with a bar that day)"
+          },
+          "declining": {
+            "type": "integer",
+            "title": "Declining"
+          },
+          "unchanged": {
+            "type": "integer",
+            "title": "Unchanged"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "day",
+          "members",
+          "above50",
+          "above200",
+          "advancing",
+          "declining",
+          "unchanged"
+        ],
+        "title": "MarketBreadth"
+      },
+      "MarketGroup": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "market": {
+            "type": "string",
+            "title": "Market",
+            "description": "'US' or 'Tel Aviv': its benchmark's currency"
+          },
+          "benchmark": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Returns"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/StockRow"
+            },
+            "type": "array",
+            "title": "Members"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "market",
+          "benchmark",
+          "members"
+        ],
+        "title": "MarketGroup"
+      },
       "MarketModel": {
         "properties": {
           "mean": {
@@ -13265,6 +13642,82 @@
           "estimated"
         ],
         "title": "MarketOut"
+      },
+      "MarketQuote": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "display": {
+            "type": "string",
+            "title": "Display"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time",
+            "description": "Its last daily bar"
+          },
+          "last": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last",
+            "description": "The last bar's close"
+          },
+          "previous": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous",
+            "description": "The close of the bar before it"
+          },
+          "change": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change",
+            "description": "last / previous - 1, as a fraction"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "display",
+          "name",
+          "time",
+          "last",
+          "previous",
+          "change"
+        ],
+        "title": "MarketQuote"
       },
       "MarketRequest": {
         "properties": {
@@ -13416,6 +13869,85 @@
           "warnings"
         ],
         "title": "MarketResponse"
+      },
+      "MarketsOverview": {
+        "properties": {
+          "basis": {
+            "type": "string",
+            "enum": [
+              "total",
+              "price"
+            ],
+            "title": "Basis"
+          },
+          "periods": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "1W",
+                "1M",
+                "3M",
+                "YTD",
+                "1Y",
+                "3Y"
+              ]
+            },
+            "type": "array",
+            "title": "Periods"
+          },
+          "indexes": {
+            "items": {
+              "$ref": "#/components/schemas/IndexTile"
+            },
+            "type": "array",
+            "title": "Indexes"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/MarketGroup"
+            },
+            "type": "array",
+            "title": "Groups"
+          },
+          "markets": {
+            "items": {
+              "$ref": "#/components/schemas/MarketBreadth"
+            },
+            "type": "array",
+            "title": "Markets"
+          },
+          "news": {
+            "$ref": "#/components/schemas/NewsSummary"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing",
+            "description": "Symbols with no daily bars cached yet"
+          },
+          "failed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Failed",
+            "description": "Symbols with no daily bars and none coming"
+          }
+        },
+        "type": "object",
+        "required": [
+          "basis",
+          "periods",
+          "indexes",
+          "groups",
+          "markets",
+          "news",
+          "missing",
+          "failed"
+        ],
+        "title": "MarketsOverview"
       },
       "Metrics": {
         "properties": {
@@ -13975,6 +14507,47 @@
         ],
         "title": "NewsResponse"
       },
+      "NewsRow": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "display": {
+            "type": "string",
+            "title": "Display"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ratio",
+            "description": "The count over its usual (the News indicator)"
+          },
+          "unusual": {
+            "type": "boolean",
+            "title": "Unusual"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "display",
+          "count",
+          "ratio",
+          "unusual"
+        ],
+        "title": "NewsRow"
+      },
       "NewsStudyResponse": {
         "properties": {
           "symbol": {
@@ -14060,6 +14633,55 @@
           "other_absolute"
         ],
         "title": "NewsStudyResponse"
+      },
+      "NewsSummary": {
+        "properties": {
+          "offered": {
+            "type": "boolean",
+            "title": "Offered",
+            "description": "Headlines can be downloaded (a news provider is on)"
+          },
+          "day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day",
+            "description": "The US stocks' newest session"
+          },
+          "covered": {
+            "type": "integer",
+            "title": "Covered",
+            "description": "Stocks whose headlines are downloaded for that day"
+          },
+          "headlines": {
+            "type": "integer",
+            "title": "Headlines",
+            "description": "Their headlines of that session, all together"
+          },
+          "top": {
+            "items": {
+              "$ref": "#/components/schemas/NewsRow"
+            },
+            "type": "array",
+            "title": "Top",
+            "description": "Up to 5 of them, the unusual first, then by the ratio"
+          }
+        },
+        "type": "object",
+        "required": [
+          "offered",
+          "day",
+          "covered",
+          "headlines",
+          "top"
+        ],
+        "title": "NewsSummary"
       },
       "NumberOut": {
         "properties": {
@@ -17591,6 +18213,108 @@
         ],
         "title": "ReturnRow"
       },
+      "Returns": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "display": {
+            "type": "string",
+            "title": "Display"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time",
+            "description": "Its last daily bar"
+          },
+          "last": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last",
+            "description": "The last bar's close"
+          },
+          "previous": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous",
+            "description": "The close of the bar before it"
+          },
+          "change": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change",
+            "description": "last / previous - 1, as a fraction"
+          },
+          "returns": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "propertyNames": {
+              "enum": [
+                "1W",
+                "1M",
+                "3M",
+                "YTD",
+                "1Y",
+                "3Y"
+              ]
+            },
+            "type": "object",
+            "title": "Returns",
+            "description": "As /sectors/returns gives them (a fraction; null before its history)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "display",
+          "name",
+          "time",
+          "last",
+          "previous",
+          "change",
+          "returns"
+        ],
+        "title": "Returns"
+      },
       "ReturnsIn": {
         "properties": {
           "mode": {
@@ -20832,6 +21556,132 @@
           "hit_rate"
         ],
         "title": "StatsBlock"
+      },
+      "StockRow": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "display": {
+            "type": "string",
+            "title": "Display"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time",
+            "description": "Its last daily bar"
+          },
+          "last": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last",
+            "description": "The last bar's close"
+          },
+          "previous": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous",
+            "description": "The close of the bar before it"
+          },
+          "change": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change",
+            "description": "last / previous - 1, as a fraction"
+          },
+          "returns": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "propertyNames": {
+              "enum": [
+                "1W",
+                "1M",
+                "3M",
+                "YTD",
+                "1Y",
+                "3Y"
+              ]
+            },
+            "type": "object",
+            "title": "Returns",
+            "description": "As /sectors/returns gives them (a fraction; null before its history)"
+          },
+          "sector": {
+            "type": "string",
+            "title": "Sector"
+          },
+          "volume_ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volume Ratio",
+            "description": "The last bar's volume over the mean of the 20 bars before it; a bar still forming counts its volume so far"
+          },
+          "current": {
+            "type": "boolean",
+            "title": "Current",
+            "description": "Its last bar is its market's newest session"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "display",
+          "name",
+          "time",
+          "last",
+          "previous",
+          "change",
+          "returns",
+          "sector",
+          "volume_ratio",
+          "current"
+        ],
+        "title": "StockRow"
       },
       "StrategyCatalog": {
         "properties": {

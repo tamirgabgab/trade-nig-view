@@ -1480,6 +1480,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/markets/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Overview
+         * @description The market overview, read from the cache. The members are today's leaders of their
+         *     sectors: over past years they look better than their sectors were (survivorship).
+         */
+        get: operations["get_overview_api_markets_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/markets/macro": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Macro
+         * @description The Bank of Israel rate, the yearly inflation and the official dollar rate, each with the
+         *     value before it; one series that cannot be had leaves the others.
+         */
+        get: operations["get_macro_api_markets_macro_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ideas/propose": {
         parameters: {
             query?: never;
@@ -4595,6 +4637,42 @@ export interface components {
             ideas: components["schemas"]["IdeaOut"][];
             usage: components["schemas"]["Usage"];
         };
+        /** IndexTile */
+        IndexTile: {
+            /** Symbol */
+            symbol: string;
+            /** Display */
+            display: string;
+            /** Name */
+            name: string;
+            /**
+             * Time
+             * @description Its last daily bar
+             */
+            time: string | null;
+            /**
+             * Last
+             * @description The last bar's close
+             */
+            last: number | null;
+            /**
+             * Previous
+             * @description The close of the bar before it
+             */
+            previous: number | null;
+            /**
+             * Change
+             * @description last / previous - 1, as a fraction
+             */
+            change: number | null;
+            /**
+             * Spark
+             * @description The last 20 daily closes, oldest first
+             */
+            spark: number[];
+            /** @description The ETF that tracks it (priced live) */
+            proxy: components["schemas"]["MarketQuote"] | null;
+        };
         /** IndicatorInfo */
         IndicatorInfo: {
             /**
@@ -5272,6 +5350,39 @@ export interface components {
             /** Points */
             points: components["schemas"]["MacroPoint"][];
         };
+        /** MacroValue */
+        MacroValue: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Unit */
+            unit: string;
+            /**
+             * Time
+             * @description Its last value's date (a monthly one is the 1st)
+             */
+            time: string | null;
+            /** Value */
+            value: number | null;
+            /** Previous Time */
+            previous_time: string | null;
+            /**
+             * Previous
+             * @description The value before it
+             */
+            previous: number | null;
+            /**
+             * Stale
+             * @description A refresh failed: the cached copy is served
+             */
+            stale: boolean;
+            /**
+             * Error
+             * @description Why there is no value (the others still come)
+             */
+            error: string | null;
+        };
         /** ManyRequest */
         ManyRequest: {
             /**
@@ -5343,6 +5454,50 @@ export interface components {
              */
             cells: (components["schemas"]["MapCell"] | null)[];
         };
+        /** MarketBreadth */
+        MarketBreadth: {
+            /** Name */
+            name: string;
+            /**
+             * Day
+             * @description Its newest session: what the day's numbers are of
+             */
+            day: string | null;
+            /**
+             * Members
+             * @description Its stocks with bars
+             */
+            members: number;
+            /**
+             * Above50
+             * @description Percent above their 50-day average (/breadth)
+             */
+            above50: number | null;
+            /** Above200 */
+            above200: number | null;
+            /**
+             * Advancing
+             * @description Stocks up on the day (of those with a bar that day)
+             */
+            advancing: number;
+            /** Declining */
+            declining: number;
+            /** Unchanged */
+            unchanged: number;
+        };
+        /** MarketGroup */
+        MarketGroup: {
+            /** Name */
+            name: string;
+            /**
+             * Market
+             * @description 'US' or 'Tel Aviv': its benchmark's currency
+             */
+            market: string;
+            benchmark: components["schemas"]["Returns"] | null;
+            /** Members */
+            members: components["schemas"]["StockRow"][];
+        };
         /** MarketModel */
         MarketModel: {
             /** Mean */
@@ -5409,6 +5564,35 @@ export interface components {
              * @description From the mix's history, not typed
              */
             estimated: boolean;
+        };
+        /** MarketQuote */
+        MarketQuote: {
+            /** Symbol */
+            symbol: string;
+            /** Display */
+            display: string;
+            /** Name */
+            name: string;
+            /**
+             * Time
+             * @description Its last daily bar
+             */
+            time: string | null;
+            /**
+             * Last
+             * @description The last bar's close
+             */
+            last: number | null;
+            /**
+             * Previous
+             * @description The close of the bar before it
+             */
+            previous: number | null;
+            /**
+             * Change
+             * @description last / previous - 1, as a fraction
+             */
+            change: number | null;
         };
         /** MarketRequest */
         MarketRequest: {
@@ -5492,6 +5676,33 @@ export interface components {
             path: components["schemas"]["PathPoint"][];
             /** Warnings */
             warnings: string[];
+        };
+        /** MarketsOverview */
+        MarketsOverview: {
+            /**
+             * Basis
+             * @enum {string}
+             */
+            basis: "total" | "price";
+            /** Periods */
+            periods: ("1W" | "1M" | "3M" | "YTD" | "1Y" | "3Y")[];
+            /** Indexes */
+            indexes: components["schemas"]["IndexTile"][];
+            /** Groups */
+            groups: components["schemas"]["MarketGroup"][];
+            /** Markets */
+            markets: components["schemas"]["MarketBreadth"][];
+            news: components["schemas"]["NewsSummary"];
+            /**
+             * Missing
+             * @description Symbols with no daily bars cached yet
+             */
+            missing: string[];
+            /**
+             * Failed
+             * @description Symbols with no daily bars and none coming
+             */
+            failed: string[];
         };
         /** Metrics */
         Metrics: {
@@ -5687,6 +5898,22 @@ export interface components {
              */
             unusual: components["schemas"]["NewsMark"][];
         };
+        /** NewsRow */
+        NewsRow: {
+            /** Symbol */
+            symbol: string;
+            /** Display */
+            display: string;
+            /** Count */
+            count: number;
+            /**
+             * Ratio
+             * @description The count over its usual (the News indicator)
+             */
+            ratio: number | null;
+            /** Unusual */
+            unusual: boolean;
+        };
         /** NewsStudyResponse */
         NewsStudyResponse: {
             /** Symbol */
@@ -5725,6 +5952,34 @@ export interface components {
              * @description The other days' mean absolute one
              */
             other_absolute: number | null;
+        };
+        /** NewsSummary */
+        NewsSummary: {
+            /**
+             * Offered
+             * @description Headlines can be downloaded (a news provider is on)
+             */
+            offered: boolean;
+            /**
+             * Day
+             * @description The US stocks' newest session
+             */
+            day: string | null;
+            /**
+             * Covered
+             * @description Stocks whose headlines are downloaded for that day
+             */
+            covered: number;
+            /**
+             * Headlines
+             * @description Their headlines of that session, all together
+             */
+            headlines: number;
+            /**
+             * Top
+             * @description Up to 5 of them, the unusual first, then by the ratio
+             */
+            top: components["schemas"]["NewsRow"][];
         };
         /** NumberOut */
         NumberOut: {
@@ -7193,6 +7448,42 @@ export interface components {
             trend: number | null;
             /** Direction */
             direction: ("up" | "down" | "flat") | null;
+        };
+        /** Returns */
+        Returns: {
+            /** Symbol */
+            symbol: string;
+            /** Display */
+            display: string;
+            /** Name */
+            name: string;
+            /**
+             * Time
+             * @description Its last daily bar
+             */
+            time: string | null;
+            /**
+             * Last
+             * @description The last bar's close
+             */
+            last: number | null;
+            /**
+             * Previous
+             * @description The close of the bar before it
+             */
+            previous: number | null;
+            /**
+             * Change
+             * @description last / previous - 1, as a fraction
+             */
+            change: number | null;
+            /**
+             * Returns
+             * @description As /sectors/returns gives them (a fraction; null before its history)
+             */
+            returns: {
+                [key: string]: number | null;
+            };
         };
         /** ReturnsIn */
         ReturnsIn: {
@@ -8668,6 +8959,54 @@ export interface components {
              * @description Share of returns > 0
              */
             hit_rate: number | null;
+        };
+        /** StockRow */
+        StockRow: {
+            /** Symbol */
+            symbol: string;
+            /** Display */
+            display: string;
+            /** Name */
+            name: string;
+            /**
+             * Time
+             * @description Its last daily bar
+             */
+            time: string | null;
+            /**
+             * Last
+             * @description The last bar's close
+             */
+            last: number | null;
+            /**
+             * Previous
+             * @description The close of the bar before it
+             */
+            previous: number | null;
+            /**
+             * Change
+             * @description last / previous - 1, as a fraction
+             */
+            change: number | null;
+            /**
+             * Returns
+             * @description As /sectors/returns gives them (a fraction; null before its history)
+             */
+            returns: {
+                [key: string]: number | null;
+            };
+            /** Sector */
+            sector: string;
+            /**
+             * Volume Ratio
+             * @description The last bar's volume over the mean of the 20 bars before it; a bar still forming counts its volume so far
+             */
+            volume_ratio: number | null;
+            /**
+             * Current
+             * @description Its last bar is its market's newest session
+             */
+            current: boolean;
         };
         /** StrategyCatalog */
         StrategyCatalog: {
@@ -13545,6 +13884,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_overview_api_markets_overview_get: {
+        parameters: {
+            query?: {
+                basis?: "total" | "price";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketsOverview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_macro_api_markets_macro_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MacroValue"][];
                 };
             };
         };
