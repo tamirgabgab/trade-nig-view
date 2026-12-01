@@ -1,11 +1,23 @@
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+
+import type { Forecast } from '../api/forecast.ts';
+import { parseRegime } from '../api/regime.ts';
+import { parseRisk } from '../api/risk.ts';
+import { parseVolatility } from '../api/volatility.ts';
 
 import { useChartStore } from '../store/chartStore.ts';
-import { useFoldStore } from '../store/foldStore.ts';
+import { sanitizeFolds, useFoldStore } from '../store/foldStore.ts';
 import { useReplayStore } from '../store/replayStore.ts';
 import { REGIME_BODY } from '../test/regimeBody.ts';
 import { renderWithQuery, stubFetchJson } from '../test/render.tsx';
 import { RISK_BODY } from '../test/riskBody.ts';
+import { BODY as VOL_BODY } from '../test/volatilityBody.ts';
+import { ForecastHorizons } from './ForecastHorizons.tsx';
+import { RegimeDetails } from './RegimeDetails.tsx';
+import { RiskDetails } from './RiskDetails.tsx';
+import { DEFAULT_RISK_VIEW } from './riskView.ts';
+import { forecastVerdict, regimeVerdict, riskVerdict, volatilityVerdict } from './verdicts.ts';
+import { VolatilityDetails } from './VolatilityDetails.tsx';
 import { RegimePanel } from './RegimePanel.tsx';
 import { RiskPanel } from './RiskPanel.tsx';
 
@@ -71,5 +83,75 @@ describe('the verdict panels (G2)', () => {
       release?.();
     });
     expect(await screen.findByText('Random · wild')).toBeVisible();
+  });
+});
+
+describe("the card's key number is the details' own", () => {
+  it('regime: the bootstrap p', () => {
+    const regime = parseRegime(REGIME_BODY);
+    render(<RegimeDetails regime={regime} />);
+    const p = regimeVerdict(regime).key.replace('p = ', '');
+    expect(screen.getByText(new RegExp(`bootstrap p = ${p}`))).toBeVisible();
+  });
+
+  it('risk: the FHS VaR', () => {
+    const risk = parseRisk(RISK_BODY);
+    render(<RiskDetails risk={risk} position={null} />);
+    const key = riskVerdict(risk, DEFAULT_RISK_VIEW, null)?.key ?? 'none';
+    const table = screen.getByRole('table', { name: 'VaR and ES by method' });
+    expect(within(table).getByRole('row', { name: /Historical/ })).toHaveTextContent(key);
+  });
+
+  it("volatility: the main horizon's Now", () => {
+    const v = parseVolatility(VOL_BODY);
+    render(<VolatilityDetails v={v} annual />);
+    const key = volatilityVerdict(v, true)?.verdict.key.replace('%', '') ?? 'none';
+    const table = screen.getByRole('table', { name: 'Volatility per horizon' });
+    const now = within(within(table).getByRole('row', { name: /Month/ })).getAllByRole('cell')[0];
+    expect(now).toHaveTextContent(key);
+  });
+
+  it('forecast: the median of the last bar ahead', () => {
+    const forecast: Forecast = {
+      symbol: 'AAPL',
+      model: 'c',
+      auto: true,
+      params: { window: 500, ridge: 100, lags: 3 },
+      lastTime: '2026-11-20',
+      lastClose: 100,
+      levels: [0.025, 0.1, 0.25, 0.5, 0.75, 0.9, 0.975],
+      horizons: [1, 2].map((h) => ({
+        h,
+        open: [90, 94, 97, 100, 103, 106, 110],
+        high: [90, 94, 97, 101, 103, 106, 110],
+        low: [90, 94, 97, 99, 103, 106, 110],
+        close: [90, 94, 97, 100 + h / 3, 103, 106, 110],
+        closePercentiles: [],
+        pUp: 0.5,
+        expectedRange: 0.02,
+      })),
+      validation: [],
+      coefficients: [],
+      tuning: [],
+    };
+    render(<ForecastHorizons forecast={forecast} decimals={2} />);
+    const key = forecastVerdict(forecast, 2)?.key ?? 'none';
+    const rows = within(screen.getByRole('table', { name: 'Forecast per bar ahead' })).getAllByRole(
+      'row',
+    );
+    expect(rows.at(-1)).toHaveTextContent(key);
+  });
+});
+
+describe('sanitizeFolds', () => {
+  it('keeps only booleans that are true, closed otherwise', () => {
+    expect(sanitizeFolds({ open: { regime: true, risk: 'yes', other: true } })).toEqual({
+      regime: true,
+      forecast: false,
+      risk: false,
+      volatility: false,
+      trade_plan: false,
+    });
+    expect(sanitizeFolds(null)).toEqual(sanitizeFolds({}));
   });
 });

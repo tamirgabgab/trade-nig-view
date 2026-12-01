@@ -11,6 +11,7 @@ import { useDrawingStore } from '../store/drawingStore.ts';
 import { useReplayStore } from '../store/replayStore.ts';
 import { EmptyState } from './EmptyState.tsx';
 import { Fold } from './Fold.tsx';
+import { pct1 as pct, rMultiple as r } from './formatStats.ts';
 import { useDebounced } from './lab/useDebounced.ts';
 import { LearnLink } from './LearnLink.tsx';
 import { NumberField } from './NumberField.tsx';
@@ -25,9 +26,6 @@ import { tradePlanVerdict } from './verdicts.ts';
 const MAX_HORIZON = 250;
 /** The backend's bound on a drawing's account (a larger one could not be saved). */
 const MAX_ACCOUNT = 1e12;
-const pct = (x: number | null | undefined) =>
-  x === null || x === undefined || !Number.isFinite(x) ? '—' : `${(x * 100).toFixed(1)}%`;
-const r = (x: number | null) => (x === null || !Number.isFinite(x) ? '—' : `${x.toFixed(2)}R`);
 const ACTUAL: Record<string, string> = {
   target: 'hit the target',
   both: "touched both levels in one bar (OHLC cannot tell which came first; the bridge's mean R)",

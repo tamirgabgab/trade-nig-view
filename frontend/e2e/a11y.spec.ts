@@ -78,6 +78,25 @@ test('the verdict cards and the details under them (G2)', async ({ page }) => {
     await openDetails(page);
     await expectAccessible(page, `${name}: the details`);
   }
+  // A Trade plan drawing opens its tab: entry, then the target up and later, then the stop.
+  const box = await page.getByTestId('chart-canvas').boundingBox();
+  if (box === null) throw new Error('no chart');
+  await page.getByRole('button', { name: 'Forecasting and measurement tools: all tools' }).click();
+  await page.getByRole('menuitemradio', { name: 'Trade plan', exact: true }).click();
+  for (const [dx, dy] of [
+    [300, 300],
+    [420, 220],
+    [420, 350],
+  ] as const) {
+    await page.mouse.move(box.x + dx, box.y + dy, { steps: 4 });
+    await page.mouse.click(box.x + dx, box.y + dy);
+  }
+  await expect(page.getByRole('region', { name: 'Headline' })).toContainText('expected', {
+    timeout: 30_000,
+  });
+  await expectAccessible(page, 'Trade plan: the card');
+  await openDetails(page);
+  await expectAccessible(page, 'Trade plan: the details');
 });
 
 test('the dialogs', async ({ page }) => {

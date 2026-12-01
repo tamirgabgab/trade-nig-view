@@ -240,6 +240,7 @@ describe('volatilityVerdict', () => {
     };
     expect(volatilityVerdict(noRank, true)?.gauge).toBeNull();
     expect(volatilityVerdict(noRank, true)?.verdict.badge).toBe('No rank');
+    expect(volatilityVerdict(noRank, true)?.verdict.caption).not.toMatch(/rank|NaN/);
     expect(volatilityVerdict({ ...vol, main: 'quarter' }, true)).toBeNull();
   });
 });

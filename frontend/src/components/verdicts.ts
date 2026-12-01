@@ -1,9 +1,10 @@
 import type { Forecast } from '../api/forecast.ts';
-import type { Regime, RegimeLabel } from '../api/regime.ts';
+import type { Regime } from '../api/regime.ts';
 import type { Risk } from '../api/risk.ts';
-import type { PlanSummary, TradePlan } from '../api/tradePlan.ts';
+import type { TradePlan } from '../api/tradePlan.ts';
 import type { Volatility } from '../api/volatility.ts';
 import { formatPrice } from './formatNumber.ts';
+import { f2, pct1, pct2, REGIME_LABELS, rMultiple } from './formatStats.ts';
 import { riskHorizonLabel, type RiskView } from './riskView.ts';
 import { atLevel } from './forecastOutcome.ts';
 import { HORIZON_LABELS, pct0, volScale } from './volatilityFormat.ts';
@@ -27,17 +28,6 @@ export interface Verdict {
 }
 
 const ALPHA = 0.05;
-const f2 = (x: number | null | undefined) =>
-  x === null || x === undefined || !Number.isFinite(x) ? '—' : x.toFixed(2);
-const pct1 = (x: number | null | undefined) =>
-  x === null || x === undefined || !Number.isFinite(x) ? '—' : `${(x * 100).toFixed(1)}%`;
-const pct2 = (x: number) => (Number.isFinite(x) ? `${(x * 100).toFixed(2)}%` : '—');
-
-export const REGIME_LABELS: Record<RegimeLabel, string> = {
-  trend: 'Trending',
-  random: 'Random',
-  reversion: 'Mean-reverting',
-};
 
 /**
  * Regime: the first word from `label` (the bootstrap test at 5 %), the second from
@@ -200,7 +190,9 @@ export function volatilityVerdict(
       alert: false,
       key: `${(main.current * k).toFixed(1)}%`,
       keyNote: `${annual ? 'a year' : 'a bar'}, over a ${horizon}`,
-      caption: `95 %: ${ci(main.ci[0])}–${ci(main.ci[1])}% · rank in the history ${main.rank.toFixed(0)}`,
+      caption: `95 %: ${ci(main.ci[0])}–${ci(main.ci[1])}%${
+        Number.isFinite(main.rank) ? ` · rank in the history ${main.rank.toFixed(0)}` : ''
+      }`,
       facts:
         s === null || evidence === null
           ? []
@@ -216,8 +208,7 @@ export function volatilityVerdict(
  * Kelly is not positive, as the table says.
  */
 export function tradePlanVerdict(plan: TradePlan): Verdict {
-  const s: PlanSummary | null = plan.summary;
-  const r = (x: number | null) => (x === null || !Number.isFinite(x) ? '—' : `${x.toFixed(2)}R`);
+  const s = plan.summary;
   const side = `${plan.side === 'long' ? 'Long' : 'Short'} · ${String(plan.h)} bars`;
   if (s === null) {
     return {
@@ -233,7 +224,7 @@ export function tradePlanVerdict(plan: TradePlan): Verdict {
   return {
     badge: noEdge ? `${side} · no edge` : side,
     alert: false,
-    key: r(s.evR),
+    key: rMultiple(s.evR),
     keyNote: `expected (${pct1(s.evReturn)}), ${s.paths.toLocaleString()} past paths`,
     caption: `No interval on the mean. Target first ${pct1(s.pTarget)} (${pct1(
       s.pTargetBounds[0],

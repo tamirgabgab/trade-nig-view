@@ -30,7 +30,6 @@
   color: var(--color-text);
   font-size: var(--font-size-sm);
   line-height: 20px;
-  white-space: nowrap;
 }
 
 .badge[data-alert] {
