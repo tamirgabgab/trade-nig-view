@@ -116,7 +116,7 @@ def spread_sums(quotes: Quotes, lo_ns: int, hi_ns: int) -> SpreadSums:
     rows = quotes.time_ns[(quotes.time_ns > lo_ns) & (quotes.time_ns < hi_ns)]
     cuts = np.union1d(np.union1d(rows, edges), np.array([lo_ns, hi_ns], dtype=np.int64))
     start, held = cuts[:-1], np.diff(cuts).astype(np.float64) / NS
-    counts, bid, ask = _in_force(quotes, start)
+    counts, bid, ask = in_force(quotes, start)
     spread = np.where(counts, np.maximum(ask - bid, 0.0), 0.0)
     mid = np.where(counts, (ask + bid) / 2, 1.0)
     held = np.where(counts, held, 0.0)
@@ -146,13 +146,13 @@ def spread_bars(sums: SpreadSums, step: int) -> tuple[IntArray, FloatArray, Floa
 def paid(quotes: Quotes, time_ns: IntArray, price: FloatArray) -> tuple[FloatArray, FloatArray]:
     """:math:`2|p - m|` in dollars and as a share of :math:`m` per trade, against the quote in
     force at its time; NaN where that quote does not count (or there is none yet)."""
-    counts, bid, ask = _in_force(quotes, time_ns)
+    counts, bid, ask = in_force(quotes, time_ns)
     mid = np.where(counts, (bid + ask) / 2, 1.0)
     off = np.where(counts, 2 * np.abs(price - mid), np.nan)
     return off, off / mid
 
 
-def _in_force(
+def in_force(
     quotes: Quotes, time_ns: IntArray
 ) -> tuple[np.ndarray[Any, np.dtype[np.bool_]], FloatArray, FloatArray]:
     """The row in force at each time (the last at or before it): whether it counts, bid, ask."""

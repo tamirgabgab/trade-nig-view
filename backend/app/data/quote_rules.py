@@ -52,6 +52,7 @@ import numpy as np
 import numpy.typing as npt
 
 from app.data import quotes as spread
+from app.data.order_flow import flow_sums
 from app.data.seconds import NS, Combo, Trades, flags
 from app.data.trade_rules import NEW_YORK, RECORDINGS, names
 from app.data.trading_calendar import nyse_hours
@@ -226,6 +227,22 @@ def windows(folder: Path = RECORDINGS) -> list[Window]:
         out.append(Window(name, lo, hi, quotes, len(pages), len(before), trade_ns, trade_price))
     print("quote fields seen:", dict(fields))
     return out
+
+
+def order_flow(w: Window, folder: Path = RECORDINGS) -> tuple[float, float, float, float]:
+    """(buy, sell, unclassified volume, the volume of the trades that count) of a recorded window
+    (E10): every trade of its regular-hours part, classified by ``app.data.order_flow`` against
+    the window's quotes. On real recordings this is the check that the sums add up, and the
+    measurement of how much of the volume is left unclassified."""
+    rows: list[dict[str, Any]] = []
+    for path in sorted(folder.glob(f"trades_{w.name}_p*.json"), key=_page):
+        rows += _load(path).get("trades") or []
+    t = Trades.from_rows(rows)
+    keep = (t.time_ns >= w.lo_ns) & (t.time_ns < w.hi_ns)
+    inside = Trades(t.time_ns[keep], t.price[keep], t.size[keep], t.combo[keep], t.combos)
+    sums, _ = flow_sums(inside, spread.Quotes(w.quotes.time_ns, w.quotes.bid, w.quotes.ask))
+    volume = float(inside.size[flags(inside)[1]].sum())
+    return float(sums.buy.sum()), float(sums.sell.sum()), float(sums.other.sum()), volume
 
 
 def _at(values: FloatArray, i: IntArray) -> FloatArray:

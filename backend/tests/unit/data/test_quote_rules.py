@@ -9,7 +9,7 @@ from typing import Any
 import numpy as np
 import pytest
 
-from app.data.quote_rules import Quotes, as_is, main, measure, rebuilt, windows
+from app.data.quote_rules import Quotes, as_is, main, measure, order_flow, rebuilt, windows
 from app.data.seconds import NS
 
 NAME = "AAPL_2026-11-24_mid"
@@ -226,3 +226,14 @@ def test_the_sample_and_the_official_open_print_are_shown(
         f"  {NAME}: the official open print at 09:30:05.000; spread before it 10.00 c, the 10 s"
         " after it 2.00 c" in out
     )
+
+
+def test_the_order_flow_of_a_recorded_window_adds_up(tmp_path: Path) -> None:
+    """E10 on the recorder's files: every trade of the window against its quotes."""
+    # 99.99 / 100.01 the whole minute: 120 trades at the ask, 120 at the bid, 10 odd lots.
+    book = [_quote(T0, "Q", 99.99, "Q", 100.01), _quote(T0 + NS, "Q", 99.99, "Q", 100.01)]
+    _record(tmp_path, book, _trades())
+    [w] = windows(tmp_path)
+    buy, sell, other, volume = order_flow(w, tmp_path)
+    assert (buy, sell, other) == (12_000, 12_000, 1_000)
+    assert buy + sell + other == volume

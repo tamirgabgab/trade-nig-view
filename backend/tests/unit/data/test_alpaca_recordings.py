@@ -41,7 +41,7 @@ from app.data.providers.alpaca import (
     regular_hours,
 )
 from app.data.providers.alpaca_stream import price_trade, price_trades
-from app.data.quote_rules import as_is, measure, windows
+from app.data.quote_rules import as_is, measure, order_flow, windows
 from app.data.quotes import Quotes, spread_sums
 from app.data.resample import aggregate
 from app.data.seconds import RULES
@@ -151,6 +151,25 @@ def test_the_spread_module_matches_the_first_stage_on_the_recorded_quotes() -> N
         assert held == pytest.approx(m.seconds - m.crossed - m.one_sided, rel=1e-9), w.name
         assert 100 * float(sums.quoted.sum()) / held == pytest.approx(m.spread, rel=1e-9), w.name
         assert 1e4 * float(sums.rel.sum()) / held == pytest.approx(m.bps, rel=1e-9), w.name
+
+
+def test_the_order_flow_of_every_recorded_window_adds_up_and_most_of_it_is_classified() -> None:
+    """E10 on the real tape: buy + sell + unclassified is the volume of the trades that count,
+    both sides trade, and the share left unclassified (odd lots, auction prints, late reports,
+    trades the tick test could not place) is printed: it could not be measured in the cloud."""
+    recorded = windows(RECORDINGS)
+    if not recorded:
+        pytest.skip("no quotes recorded")
+    for w in recorded:
+        buy, sell, other, volume = order_flow(w, RECORDINGS)
+        if volume == 0:
+            continue
+        assert buy + sell + other == pytest.approx(volume, rel=1e-12), w.name
+        assert buy > 0, w.name
+        assert sell > 0, w.name
+        share = other / volume
+        print(f"{w.name}: buy {buy:,.0f} sell {sell:,.0f} unclassified {100 * share:.1f}%")
+        assert share < 0.9, w.name  # a window that is nearly all unclassified is a broken rule
 
 
 def stream(name: str) -> list[dict[str, Any]]:
