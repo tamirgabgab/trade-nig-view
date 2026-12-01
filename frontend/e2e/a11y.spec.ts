@@ -111,6 +111,18 @@ test('the planner', async ({ page }) => {
   }
 });
 
+test('the research pages', async ({ page }) => {
+  await page.getByRole('button', { name: 'Research', exact: true }).click();
+  const research = page.getByRole('region', { name: 'Research' });
+  const table = research.getByRole('table', { name: 'Returns by sector' });
+  await table.getByRole('button', { name: /Information Technology/ }).click();
+  await expect(table.getByRole('row', { name: /AAPL/ })).toBeVisible();
+  await expectAccessible(page, 'research: returns');
+  await research.getByRole('tab', { name: 'Relative strength' }).click();
+  await expect(research.getByRole('img', { name: /against/ })).toBeVisible();
+  await expectAccessible(page, 'research: relative strength');
+});
+
 test('a backtest, its results and a practice session', async ({ page }) => {
   test.setTimeout(120_000);
   await page.getByRole('button', { name: 'Show strategy' }).click();

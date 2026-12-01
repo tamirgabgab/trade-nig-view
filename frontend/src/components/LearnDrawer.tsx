@@ -38,7 +38,7 @@ export function LearnDrawer({
 }) {
   const openLearn = useUiStore((s) => s.openLearn);
   // The drawer lives in the chart area, which the planner covers: there it is raised above it.
-  const overPlanner = useUiStore((s) => s.view === 'planner');
+  const overPlanner = useUiStore((s) => s.view !== 'chart');
   const learnNav = useUiStore((s) => s.learnNav);
   const [tab, setTab] = useState<Tab>('page');
   const titleId = useId();

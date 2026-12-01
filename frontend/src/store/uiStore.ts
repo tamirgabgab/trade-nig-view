@@ -17,6 +17,8 @@ export type SnapshotMode = 'copy' | 'download';
 export const PAGE_PREFIX = 'page:';
 
 /** What the right side panel shows. */
+export type View = 'chart' | 'planner' | 'research';
+
 export type SidebarTab =
   | 'watchlist'
   | 'objects'
@@ -57,9 +59,10 @@ export type Modal =
 
 /** Transient UI state (not persisted): which overlay is open. */
 export interface UiState {
-  /** What fills the window under the top bar: the chart, or the home-vs-market planner. */
-  view: 'chart' | 'planner';
-  setView: (view: 'chart' | 'planner') => void;
+  /** What fills the window under the top bar: the chart, the home-vs-market planner, or the
+   *  research pages (sectors, E2). */
+  view: View;
+  setView: (view: View) => void;
   /** The open modal dialog, or null. */
   modal: Modal | null;
   /** Text the symbol search opens with (the key typed on the chart); for the synthetic symbol
@@ -105,9 +108,9 @@ export interface UiState {
   dismissToast: () => void;
 }
 
-/** A modal dialog is open or the planner covers the chart: the chart's hotkeys stay quiet. */
+/** A modal dialog is open or a page covers the chart: the chart's hotkeys stay quiet. */
 export function selectModalOpen(s: UiState): boolean {
-  return s.modal !== null || s.view === 'planner';
+  return s.modal !== null || s.view !== 'chart';
 }
 
 export const useUiStore = create<UiState>()((set) => ({

@@ -141,7 +141,7 @@ export function ChartArea({ className }: ChartAreaProps) {
   const [spreadSpan, setSpreadSpan] = useState<readonly [number, number] | null>(null);
   const setAutoScale = useChartStore((s) => s.setAutoScale);
   const learn = usePresence(useUiStore((s) => s.learnFor));
-  const covered = useUiStore((s) => s.view === 'planner');
+  const covered = useUiStore((s) => s.view !== 'chart');
   // The chart engine, for one-shot actions (jump to latest, reset view, snapshot).
   const engineRef = useRef<ChartEngine | null>(null);
   const attachDrawings = useDrawingManager();

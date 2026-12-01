@@ -1,0 +1,216 @@
+/* The research pages (E2): dense tables and charts over the whole window. */
+.panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.page {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  font-variant-numeric: tabular-nums;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.field {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.select,
+.choice {
+  height: 28px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.choice {
+  cursor: pointer;
+}
+
+.choice:hover {
+  background: var(--color-hover);
+}
+
+.choice[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-text);
+}
+
+.select:focus-visible,
+.choice:focus-visible,
+.link:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.group {
+  display: flex;
+  gap: 2px;
+}
+
+.note {
+  max-width: 100ch;
+  margin: var(--space-2) 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.note a {
+  color: var(--color-accent-text);
+}
+
+.error {
+  margin: var(--space-2) 0;
+  color: var(--color-warning, var(--color-down));
+}
+
+/* Returns by sector and period. */
+.table {
+  width: 100%;
+  max-width: 1100px;
+  border-collapse: separate;
+  border-spacing: 2px;
+  font-size: var(--font-size-sm);
+}
+
+.table th,
+.table td {
+  padding: var(--space-1) var(--space-2);
+  font-weight: 400;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.table thead th {
+  color: var(--color-text-muted);
+}
+
+.table th:first-child {
+  text-align: left;
+}
+
+.table tbody th {
+  color: var(--color-text-strong);
+}
+
+.sector th {
+  font-weight: 600;
+}
+
+.table .member th {
+  padding-left: 28px;
+}
+
+.table td.note {
+  text-align: left;
+  white-space: normal;
+}
+
+/* A cell's colour says the sign and the size; its text stays in the text colour. */
+.cell {
+  min-width: 68px;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-strong);
+}
+
+.relative {
+  display: block;
+  color: var(--color-text);
+  font-size: var(--font-size-xs);
+}
+
+.name {
+  margin-left: var(--space-2);
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+.link {
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.link:hover {
+  color: var(--color-accent-text);
+}
+
+/* The relative strength chart. */
+.figure {
+  max-width: 1100px;
+  margin: var(--space-3) 0 0;
+}
+
+.figure svg {
+  display: block;
+  touch-action: none;
+}
+
+.readout {
+  min-height: 20px;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.grid {
+  stroke: var(--color-border);
+  stroke-width: 1;
+}
+
+.base {
+  stroke: var(--color-text-muted);
+  stroke-dasharray: 4 3;
+  stroke-width: 1;
+}
+
+.line {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.cursor {
+  stroke: var(--color-text-muted);
+  stroke-width: 1;
+}
+
+.dot {
+  fill: var(--color-accent);
+  stroke: var(--color-bg);
+  stroke-width: 2;
+}
+
+.tick {
+  fill: var(--color-text-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tickEnd {
+  text-anchor: end;
+}

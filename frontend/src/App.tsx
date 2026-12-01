@@ -26,9 +26,12 @@ import { useStrategyStore } from './store/strategyStore.ts';
 import { useThemeStore } from './store/themeStore.ts';
 import { useUiStore } from './store/uiStore.ts';
 
-// The planner loads with its first visit, not with the chart.
+// The planner and the research pages load with their first visit, not with the chart.
 const PlannerPage = lazy(() =>
   import('./planner/PlannerPage.tsx').then((m) => ({ default: m.PlannerPage })),
+);
+const ResearchPage = lazy(() =>
+  import('./research/ResearchPage.tsx').then((m) => ({ default: m.ResearchPage })),
 );
 
 /** Application shell: five regions laid out like a desktop charting terminal, and the backtest
@@ -60,12 +63,12 @@ export function App() {
   return (
     <div className={results ? `${styles.shell} ${styles.withResults}` : styles.shell}>
       <TopToolbar className={styles.top} />
-      {/* Under the planner: out of the Tab order and the accessibility tree while it is open. */}
-      <div className={styles.contents} inert={view === 'planner'}>
+      {/* Under a page: out of the Tab order and the accessibility tree while it is open. */}
+      <div className={styles.contents} inert={view !== 'chart'}>
         <DrawingToolbar className={styles.left} />
       </div>
       <ChartArea className={styles.chart} />
-      <div className={styles.contents} inert={view === 'planner'}>
+      <div className={styles.contents} inert={view !== 'chart'}>
         <BacktestPanel className={styles.results} />
         <RightSidebar className={styles.right} />
         <BottomBar className={styles.bottom} />
@@ -81,6 +84,19 @@ export function App() {
             }
           >
             <PlannerPage className={styles.planner} />
+          </Suspense>
+        </LazyBoundary>
+      )}
+      {view === 'research' && (
+        <LazyBoundary className={`${styles.planner} ${styles.loading}`}>
+          <Suspense
+            fallback={
+              <p className={`${styles.planner} ${styles.loading}`} role="status" data-late="">
+                Loading the research pages…
+              </p>
+            }
+          >
+            <ResearchPage className={styles.planner} />
           </Suspense>
         </LazyBoundary>
       )}

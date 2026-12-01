@@ -83,6 +83,9 @@ PLANNER_PAGES: set[str] = {
     "sustainable-withdrawals",
     # Phase K (ADR 0032): the same sections and symbol tables.
     "synthetic-symbols",
+    # Phase E (ADR 0067), sector research: the same sections and symbol tables.
+    "sector-returns",
+    "relative-strength",
 }
 PLANNER_SECTIONS = (
     "What it answers",

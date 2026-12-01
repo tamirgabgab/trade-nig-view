@@ -69,6 +69,9 @@ CONCEPT_PAGES: dict[str, str] = {
     "profile-swing": "The Swing profile",
     "profile-position": "The Position profile",
     "profile-long-term": "The Long-term profile",
+    # Sector research (Phase E, ADR 0067).
+    "sector-returns": "Sector returns",
+    "relative-strength": "Relative strength",
 }
 _HEADING_ID = re.compile(r"\s*\(`[^`]*`\)\s*$")
 _CATEGORY_ORDER: dict[str | None, int] = {c: i for i, c in enumerate(get_args(Category))}

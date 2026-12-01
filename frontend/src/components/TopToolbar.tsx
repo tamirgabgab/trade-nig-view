@@ -13,6 +13,7 @@ import {
   Settings,
   Sun,
   Undo2,
+  Microscope,
 } from 'lucide-react';
 
 import { useSymbols } from '../api/market.ts';
@@ -48,6 +49,7 @@ export function TopToolbar({ className }: TopToolbarProps) {
   const fullscreen = useFullscreen();
   const replaying = useReplayStore((s) => s.mode !== 'off');
   const planner = useUiStore((s) => s.view === 'planner');
+  const research = useUiStore((s) => s.view === 'research');
   const canUndo = useHistoryStore((s) => s.past.length > 0);
   const canRedo = useHistoryStore((s) => s.future.length > 0);
   const undo = useHistoryStore((s) => s.undo);
@@ -128,6 +130,16 @@ export function TopToolbar({ className }: TopToolbarProps) {
         onClick={redo}
       />
       <span className={styles.spacer} />
+      <IconButton
+        label="Research"
+        tooltip={research ? 'Back to the chart' : 'Research: sectors'}
+        text="Research"
+        icon={<Microscope size={ICON_SIZE} />}
+        pressed={research}
+        onClick={() => {
+          useUiStore.getState().setView(research ? 'chart' : 'research');
+        }}
+      />
       <IconButton
         label="Planner"
         tooltip={planner ? 'Back to the chart' : 'Planner: home vs market'}
