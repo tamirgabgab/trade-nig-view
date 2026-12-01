@@ -586,9 +586,9 @@ approval of an amendment to CLAUDE.md §10 ("no broker APIs or credentials") bef
 ### Phase E — Equities by sector, and more of Alpaca's market data (in progress)
 Asked for by the user on 2026-11-30, after Phase A: the 11 sector ETFs, about five leading stocks in each and the
 leading Tel Aviv shares, with the data and the research views to compare them. The plan, the user's answers and the
-proposed symbols are in [SECTORS_PLAN.md](SECTORS_PLAN.md). Rounds E5–E11 (added 2026-11-30, the user's request) take
-more of Alpaca's market data: crypto, realized volatility, auctions, halts, news, order flow and implied volatility;
-data only (ADR 0040).
+proposed symbols are in [SECTORS_PLAN.md](SECTORS_PLAN.md). Rounds E5–E10 (added 2026-11-30, the user's request) take
+more of Alpaca's market data: crypto, realized volatility, auctions, halts, news and order flow; data only (ADR 0040).
+E11 (implied volatility from options) was taken out of the plan by the user on 2026-12-01.
 - [x] E0 — the sector universe: `sector`, `industry` and a one-line description on each symbol (97 in all, the TA-35
   shares in shekels), a "Sectors" watchlist, a check script (ADR 0064)
 - [x] E1 — data at scale: a resumable backfill queue (daily for all, 1h and 5m from 2016, 1m for marked symbols),
@@ -608,10 +608,10 @@ data only (ADR 0040).
   fills there as a cost setting (off by default), the Auction Volume indicator (ADR 0077)
 - [x] E8 — trading halts and LULD: recorded from Alpaca's delayed statuses while the app runs, no fill during a halt
   in backtests and practice, a badge in the watchlist and the legend (ADR 0078)
-- [ ] E9 — news: marks on the chart, an event study, a "news today" rule, a news count
+- [x] E9 — news: Alpaca's headlines back to 2015, counted per bar; marks under the unusual bars, a News tab with
+  the headlines and an event study against SPY, a news indicator for the rule editor (ADR 0080)
 - [x] E10 — order flow: each trade a buy or a sell against the quote in force, buy and sell volume and their
   imbalance per bar as an indicator, for the symbols marked in the Backfill table (ADR 0072)
-- [ ] E11 — implied volatility from options: the market's forecast against ours, the skew
 
 ### Review 3 — a broad review of the whole app (done: V0–V8 approved by the user, 2026-12-01)
 Asked for by the user on 2026-11-29, after Phase 4 and before Phase 5. The plan, the recommended and the economical

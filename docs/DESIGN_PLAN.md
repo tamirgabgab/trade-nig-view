@@ -87,7 +87,7 @@ The answers go in a table here, as in the other plans. Until answered, the recom
 | Q1 | Keep the chart dense and TradingView-like and modernise the panels, Research and Planner; or a "dashboard" look across the app? | Keep the chart as it is, modernise the rest (fits `.ux-profile.md`) | G0 |
 | Q2 | Build the market overview; as the opening screen or a fourth view? | A fourth view, "Markets"; the opening screen stays the chart | G1 (the switch leaves room for it), G5 |
 | Q3 | Alerts and several charts (G8, G9): in Phase G, or after P5? | In Phase G, last | G8 |
-| Q4 | Phase G against Phase E's remaining rounds (E5–E11): before, after, or alternating? | The user's call; G0 and G1 first was asked for on 2026-12-01 | — |
+| Q4 | Phase G against Phase E's remaining rounds (E5–E10): before, after, or alternating? | The user's call; G0 and G1 first was asked for on 2026-12-01 | — |
 | Q5 | Mock-ups to choose from before code, per round? | Screenshots of two options for each new element in the round's plan | each round |
 | Q6 | G0: a headline tier in the type scale (e.g. 16 and 20 px, weight 600) for panel titles and key numbers: a change to `.ux-profile.md` | Yes | G0 |
 

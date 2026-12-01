@@ -1,18 +1,20 @@
 # Phase E — Equities by sector, and more of Alpaca's market data (plan)
 
 - Status: **in progress**: E0 done and approved by the user on 2026-11-30 (ADR 0064); E1, E2 and E3 done and approved by the user on 2026-12-01 (ADR 0066, 0067, 0068); E4 done on 2026-12-01 (ADR 0069), waiting for the user's demo; next is E5. Asked for by the user on 2026-11-30, after Phase A.
-- Out of order, at the user's request (2026-12-01, while E5 is in progress): E6 (ADR 0071) and E10 (ADR 0072) done on 2026-12-01, waiting for the user's demo.
-- Rounds: E0 to E4 (sectors), then E5 to E11 (more of Alpaca's market data); sizes and models in the table under
-  [Rounds](#rounds). One round per session. E1 to E4 run in order; E5 to E11 in any order the user picks, except
-  E6, which needs E1's backfill.
+- Out of order, at the user's request (2026-12-01, while E5 is in progress): E6 (ADR 0071), E10 (ADR 0072), E7
+  (ADR 0077), E8 (ADR 0078) and E9 (ADR 0080) done on 2026-12-01, waiting for the user's demo.
+- Rounds: E0 to E4 (sectors), then E5 to E10 (more of Alpaca's market data); sizes and models in the table under
+  [Rounds](#rounds). One round per session. E1 to E4 run in order; E5 to E10 in any order the user picks, except
+  E6, which needs E1's backfill. E11 (implied volatility from options) was taken out of the plan by the user on
+  2026-12-01 (see [Out of scope](#out-of-scope-for-now)).
 
 ## Goal
 
 More symbols to learn from and research: the eleven S&P sectors, their leading stocks and the leading Tel Aviv
 shares, with the data and the research views to compare them. Before E0 the universe held ten large technology
-stocks and four broad ETFs; since E0 it holds 97 symbols. Rounds E5 to E11 add more kinds of market data from
-Alpaca (crypto, realized volatility, auctions, halts, news, order flow, implied volatility), so forecasts and
-backtests rest on more than daily bars.
+stocks and four broad ETFs; since E0 it holds 97 symbols. Rounds E5 to E10 add more kinds of market data from
+Alpaca (crypto, realized volatility, auctions, halts, news, order flow), so forecasts and backtests rest on more
+than daily bars.
 
 ## The user's answers (2026-11-30)
 
@@ -137,7 +139,6 @@ context again. Prices and the effort notes are as in [REVIEW3_PLAN.md](REVIEW3_P
 | E8 | S | Sonnet 5.5, high | Sonnet 5.5, medium | Almost nothing: a status feed and a no-fill rule |
 | E9 | M | Opus 5.5, high | Sonnet 5.5, high | Some care in the event study (windows, overlap, no lookahead) |
 | E10 | M | Opus 5.5, xhigh | Opus 5.5, high | Some depth: classifying trades against quotes, data volume |
-| E11 | L | Opus 5.5, xhigh | Opus 5.5, high | Some depth: the option chain, interpolating IV to a fixed horizon, the skew |
 
 - **The mixed choice** (recommended to save tokens): the economical column in every round; `code-review` at high in
   every round's cleanup pipeline whatever the model.
@@ -182,7 +183,7 @@ context again. Prices and the effort notes are as in [REVIEW3_PLAN.md](REVIEW3_P
 - The leaderboard (B7) filtered by sector; the measured spread (A4b) where a symbol's table is sampled.
 - Tests: the split adds up to the whole run; a symbol's result does not change with the sector it is grouped in.
 
-## More of Alpaca's market data: E5–E11 (added 2026-11-30, the user's request)
+## More of Alpaca's market data: E5–E10 (added 2026-11-30, the user's request)
 Ideas from a conversation with the user, added to Phase E at their request; the user asked for crypto data in
 particular. Every round stays inside CLAUDE.md §10 and ADR 0040: market data only, from `data.alpaca.markets` and
 `stream.data.alpaca.markets` (no other Alpaca host, so `test_alpaca_safety.py` needs no change), no trading or
@@ -223,7 +224,7 @@ The existing indicators keep their ids, params, defaults and numbers: a new esti
   halt; backtests do so where a halt is recorded.
 - Tests: a recorded halt stops fills until the resume.
 
-### E9 — News (M)
+### E9 — News (M) — done 2026-12-01 (ADR 0080)
 - From Alpaca: headlines with their time and symbols (the probe checks how far back they go). Counts only: no
   sentiment score is made up.
 - News marks on the chart; an event study (returns around a symbol's news days); a "news today" condition for the
@@ -237,15 +238,10 @@ The existing indicators keep their ids, params, defaults and numbers: a new esti
 - Only for the symbols the user marks: trades and quotes are heavy (the disk estimate is shown first).
 - Tests: classification hand vectors (at the bid, at the ask, at the midpoint), the bar sums equal the volume.
 
-### E11 — Implied volatility from options (L)
-- From Alpaca: option chains, implied volatility and greeks (the free feed is delayed; the probe checks the delay
-  and how far back the history goes).
-- The market's own forecast against ours: implied volatility at a fixed horizon (e.g. 30 days, interpolated)
-  against the volatility forecast; the skew (out-of-the-money puts against calls) as a fear measure.
-- Tests: interpolation hand vectors; a chain with missing strikes.
-- Risks: a short history limits backtests on it; the delayed feed makes it a daily, not a live, measure.
-
 ## Out of scope (for now)
 - Adding any ticker from a Yahoo search inside the app (`config/universe.toml` stays the list).
 - Fundamentals (market cap, P/E, earnings): Yahoo's fields change without notice and have no history.
 - Intraday bars of Tel Aviv shares.
+- **Implied volatility from options** (formerly E11: the option chain, implied volatility at a fixed horizon against
+  our forecast, the skew): taken out of the plan by the user on 2026-12-01, as not needed for now. It can come back
+  as a round of its own.

@@ -83,3 +83,4 @@ earlier one is listed in the earlier one's status ("amended by"); none has been 
 | [0077](0077-official-auctions.md) | Official auctions: each session's official open and close, fills there as an option, and their share of the day (E7) | Accepted |
 | [0078](0078-trading-halts.md) | Trading halts and LULD pauses: recorded from Alpaca's statuses, no fill during one, a badge while it lasts (E8) | Accepted |
 | [0079](0079-date-field.md) | Dates as DD/MM/YYYY everywhere, and one date field: typed, or picked on a small calendar of the days it offers (the user's request, between G3 and G7) | Accepted |
+| [0080](0080-news.md) | News: Alpaca's headlines counted per bar, unusual against the symbol's usual, marks on the chart, a News tab with an event study against SPY (E9) | Accepted |
