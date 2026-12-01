@@ -127,12 +127,6 @@ export function parseAlerts(body: unknown): Alerts {
   throw new Error('Unexpected /api/alerts response');
 }
 
-function parseOne(body: unknown): Alert {
-  const alert = parseAlert(body);
-  if (alert === null) throw new Error('Unexpected alert');
-  return alert;
-}
-
 const ALERTS_KEY = ['alerts'];
 const ALERTS_POLL_MS = 5_000;
 
@@ -152,8 +146,10 @@ export function useAlertActions() {
     request.finally(() => void client.invalidateQueries({ queryKey: ALERTS_KEY }));
   const path = (id: string) => `/alerts/${encodeURIComponent(id)}`;
   return {
-    create: (body: AlertBody) => after(apiPost('/alerts', body, parseOne)),
-    setActive: (id: string, active: boolean) => after(apiPut(path(id), { active }, parseOne)),
+    // The list reloads with the answer in it: the response itself is not read.
+    create: (body: AlertBody) => after(apiPost('/alerts', body, () => undefined)),
+    setActive: (id: string, active: boolean) =>
+      after(apiPut(path(id), { active }, () => undefined)),
     remove: (id: string) => after(apiDelete(path(id))),
     clearLog: () => after(apiDelete('/alerts/log')),
   };

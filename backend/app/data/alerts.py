@@ -275,7 +275,6 @@ class AlertService:
             self._wake.wait(POLL_S)
             self._wake.clear()
             self._stop.wait(GAP_S)
-        self._subscription.close()
 
     def _check(self) -> None:
         now = self._clock()
