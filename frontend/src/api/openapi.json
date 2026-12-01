@@ -5875,23 +5875,10 @@
       },
       "AttributionOut": {
         "properties": {
-          "weighting": {
-            "type": "string",
-            "enum": [
-              "equal",
-              "risk_parity"
-            ],
-            "title": "Weighting"
-          },
-          "pnl": {
-            "type": "number",
-            "title": "Pnl",
-            "description": "What the sector's allocations added to the portfolio"
-          },
           "share": {
             "type": "number",
             "title": "Share",
-            "description": "pnl over the capital: the sectors' shares add up to the portfolio's total return"
+            "description": "What the sector's allocations added to the portfolio, over the capital: the sectors' shares add up to the portfolio's total return"
           },
           "allocations": {
             "type": "integer",
@@ -5905,8 +5892,6 @@
         },
         "type": "object",
         "required": [
-          "weighting",
-          "pnl",
           "share",
           "allocations",
           "skipped"

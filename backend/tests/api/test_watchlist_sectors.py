@@ -44,8 +44,7 @@ def test_the_split_adds_up_to_the_whole_run(api: TestClient) -> None:
     assert {r["trials"] for r in body["symbols"]} == {1}
     for k, whole in enumerate(body["portfolios"]):
         parts = [s["attribution"][k] for s in body["sectors"]]
-        assert {p["weighting"] for p in parts} == {whole["weighting"]}
-        assert sum(p["pnl"] for p in parts) == pytest.approx(
+        assert sum(p["share"] for p in parts) * CAPITAL == pytest.approx(
             whole["equity"][-1] - CAPITAL, rel=1e-9, abs=1e-6
         )
         assert sum(p["share"] for p in parts) == pytest.approx(
@@ -53,7 +52,7 @@ def test_the_split_adds_up_to_the_whole_run(api: TestClient) -> None:
         )
         assert sum(p["allocations"] for p in parts) == whole["strategy"]["trades"]
         assert sum(p["skipped"] for p in parts) == whole["skipped"]
-        assert any(p["pnl"] != 0 for p in parts)
+        assert any(p["share"] != 0 for p in parts)
 
 
 def test_a_sector_s_own_portfolio_is_the_run_of_its_stocks_against_its_etf(

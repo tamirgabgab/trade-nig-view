@@ -10,8 +10,6 @@ import { MetricsTable } from './MetricsTable.tsx';
 
 const ratio = (v: number | null | undefined) =>
   v === null || v === undefined ? '—' : v.toFixed(2);
-/** The equity chart of the sector picked: the table above it keeps the rest of the panel. */
-const CHART_HEIGHT = 200;
 
 /**
  * A watchlist run by sector (E4, ADR 0069), from the same runs as the Symbols tab (nothing ran
@@ -142,7 +140,7 @@ export function SectorResults({
             held={portfolio.buy_and_hold_equity}
             split={null}
             capital={query.settings.capital}
-            height={Math.max(CHART_HEIGHT, height - 40)}
+            height={height - 40}
             zone={zone}
           />
           <p className={f.note}>

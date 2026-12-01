@@ -2151,18 +2151,8 @@ export interface components {
         /** AttributionOut */
         AttributionOut: {
             /**
-             * Weighting
-             * @enum {string}
-             */
-            weighting: "equal" | "risk_parity";
-            /**
-             * Pnl
-             * @description What the sector's allocations added to the portfolio
-             */
-            pnl: number;
-            /**
              * Share
-             * @description pnl over the capital: the sectors' shares add up to the portfolio's total return
+             * @description What the sector's allocations added to the portfolio, over the capital: the sectors' shares add up to the portfolio's total return
              */
             share: number;
             /** Allocations */

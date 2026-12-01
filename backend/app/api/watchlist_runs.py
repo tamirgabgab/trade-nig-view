@@ -125,11 +125,9 @@ MAX_POINTS = 2000
 
 
 class AttributionOut(BaseModel):
-    weighting: Weighting
-    pnl: float = Field(description="What the sector's allocations added to the portfolio")
     share: float = Field(
-        description="pnl over the capital: the sectors' shares add up to the portfolio's total "
-        "return"
+        description="What the sector's allocations added to the portfolio, over the capital: the "
+        "sectors' shares add up to the portfolio's total return"
     )
     allocations: int
     skipped: int = Field(description="Its entries not taken")
@@ -285,13 +283,11 @@ def _sectors(
                 benchmark=None if etf is None else symbols[etf],
                 attribution=[
                     AttributionOut(
-                        weighting=w,
-                        pnl=float(c.added[both].sum()),
                         share=float(c.added[both].sum()) / capital,
                         allocations=int(c.taken[both].sum()),
                         skipped=int(c.skipped[both].sum()),
                     )
-                    for w, c in zip(WEIGHTINGS, whole, strict=True)
+                    for c in whole
                 ],
                 portfolios=[
                     _thinned(

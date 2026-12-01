@@ -66,8 +66,8 @@ const RUN = {
       symbols: ['AAPL', 'XLK'],
       benchmark: 'XLK',
       attribution: [
-        { weighting: 'equal', pnl: 3000, share: 0.03, allocations: 7, skipped: 0 },
-        { weighting: 'risk_parity', pnl: 1500, share: 0.015, allocations: 6, skipped: 1 },
+        { share: 0.03, allocations: 7, skipped: 0 },
+        { share: 0.015, allocations: 6, skipped: 1 },
       ],
       portfolios: [portfolio('equal', 109_000), portfolio('risk_parity', 105_000)],
     },
@@ -76,8 +76,8 @@ const RUN = {
       symbols: ['TSLA'],
       benchmark: null,
       attribution: [
-        { weighting: 'equal', pnl: 2000, share: 0.02, allocations: 4, skipped: 0 },
-        { weighting: 'risk_parity', pnl: 1000, share: 0.01, allocations: 4, skipped: 2 },
+        { share: 0.02, allocations: 4, skipped: 0 },
+        { share: 0.01, allocations: 4, skipped: 2 },
       ],
       portfolios: [portfolio('equal', 112_000), portfolio('risk_parity', 106_000)],
     },
@@ -86,8 +86,8 @@ const RUN = {
       symbols: ['XLE'],
       benchmark: 'XLE',
       attribution: [
-        { weighting: 'equal', pnl: -1000, share: -0.01, allocations: 1, skipped: 0 },
-        { weighting: 'risk_parity', pnl: -500, share: -0.005, allocations: 2, skipped: 0 },
+        { share: -0.01, allocations: 1, skipped: 0 },
+        { share: -0.005, allocations: 2, skipped: 0 },
       ],
       portfolios: [],
     },
