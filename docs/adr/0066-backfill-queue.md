@@ -27,6 +27,11 @@ and one row per US symbol in a corporate-actions table the queue fills.
   covered from 2016 with its first bar later (the table shows both). Only intent is stored, in one document of
   `app.db` (table `backfill`): whether it runs, the symbols marked for 1m, each symbol's last error, and the
   corporate-actions summaries. `OFFLINE=1` starts no worker: fixtures need none.
+- **From the provider that goes back to 2016.** A series' first download takes the first provider of
+  `DATA_PROVIDERS` that has it; with Yahoo ahead of Alpaca that is Yahoo's short window, which cannot be extended.
+  The queue replaces such a series by Alpaca's at once (`BarService.take_from_backfilled`, the switch of ADR 0042
+  without waiting for the series to go stale), and a job whose series is still not Alpaca's fails and says so; it
+  is never counted as done.
 - **Quotes download nothing.** `/api/quotes` reads `BarService.cached`: a symbol with no daily bars is `pending`
   (the row shows "…") and is asked of the queue; bars past their refresh interval are served as they are, asked
   again, and `pending` too, so the page polls every 3 s instead of 60 until they are in. A first download that

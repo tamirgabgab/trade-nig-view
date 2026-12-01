@@ -2538,11 +2538,6 @@ export interface components {
         /** BreadthResponse */
         BreadthResponse: {
             /**
-             * Group
-             * @description Null: every US stock of the sectors
-             */
-            group: string | null;
-            /**
              * Members
              * @description Members with bars
              */
@@ -2765,11 +2760,6 @@ export interface components {
         };
         /** CorrelationResponse */
         CorrelationResponse: {
-            /**
-             * Group
-             * @description Null: the sector ETFs and the market
-             */
-            group: string | null;
             /** Window */
             window: number;
             /**
@@ -6784,11 +6774,6 @@ export interface components {
         };
         /** RotationResponse */
         RotationResponse: {
-            /**
-             * Group
-             * @description Null: the sector ETFs against the market
-             */
-            group: string | null;
             benchmark: components["schemas"]["Named"] | null;
             /**
              * Basis

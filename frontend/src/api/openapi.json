@@ -6765,18 +6765,6 @@
       },
       "BreadthResponse": {
         "properties": {
-          "group": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Group",
-            "description": "Null: every US stock of the sectors"
-          },
           "members": {
             "type": "integer",
             "title": "Members",
@@ -6852,7 +6840,6 @@
         },
         "type": "object",
         "required": [
-          "group",
           "members",
           "counted50",
           "counted200",
@@ -7316,18 +7303,6 @@
       },
       "CorrelationResponse": {
         "properties": {
-          "group": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Group",
-            "description": "Null: the sector ETFs and the market"
-          },
           "window": {
             "type": "integer",
             "title": "Window"
@@ -7422,7 +7397,6 @@
         },
         "type": "object",
         "required": [
-          "group",
           "window",
           "basis",
           "symbols",
@@ -16428,18 +16402,6 @@
       },
       "RotationResponse": {
         "properties": {
-          "group": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Group",
-            "description": "Null: the sector ETFs against the market"
-          },
           "benchmark": {
             "anyOf": [
               {
@@ -16505,7 +16467,6 @@
         },
         "type": "object",
         "required": [
-          "group",
           "benchmark",
           "basis",
           "strength",

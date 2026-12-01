@@ -197,6 +197,40 @@ def test_after_start_the_newest_window_of_each_series_then_older_chunks_shallowe
     assert world.background == len(intraday)  # every Alpaca job is a background call
 
 
+def test_a_series_yahoo_filled_first_is_replaced_by_alpacas_not_counted_as_done(
+    world: World,
+) -> None:
+    """Yahoo ahead of Alpaca in DATA_PROVIDERS, and Yahoo serves intraday bars too (as the real
+    one does): a series' first download is Yahoo's short window, which cannot go back to 2016."""
+    minutes = BarFrame.concat([session(TODAY - timedelta(days=d)) for d in (2, 1, 0)])
+    world.yahoo.hourly = minutes
+    world.yahoo.minutes = {M5: minutes}
+    queue = world.queue()
+    queue.start()
+    assert drain(queue) is None
+    for info in (US1, US2):
+        for base in (H1, M5):
+            coverage = world.service.coverage(info, base)
+            assert coverage is not None
+            assert (coverage.source, ts_to_date(coverage.start_ts)) == ("alpaca", HISTORY_START)
+    assert [r.state for r in queue.status().rows] == ["done", "done", "done"]
+    # The index is not Alpaca's: its Yahoo series is left alone (and is not the queue's).
+    assert world.service.coverage(IDX, H1) is None
+
+    # With Alpaca failing the job is an error that names the order, and is tried again.
+    again = World(world.path / "second")
+    again.yahoo.hourly = minutes
+    again.alpaca.fail = ProviderError("down")
+    stuck = again.queue()
+    stuck.start()
+    drain(stuck)
+    row = stuck.status().rows[0]
+    assert row.state == "error"
+    assert row.error is not None
+    assert "put alpaca before it in DATA_PROVIDERS" in row.error
+    assert Job("refresh", "US1", H1) not in again.done
+
+
 def test_1m_only_for_the_symbols_marked(world: World) -> None:
     queue = world.queue()
     queue.mark("US2", True)

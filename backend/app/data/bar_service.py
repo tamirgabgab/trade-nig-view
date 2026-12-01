@@ -399,6 +399,21 @@ class BarService:
             p.id == AlpacaProvider.id and p.supports_intraday(info, base) for p in self._providers
         )
 
+    def take_from_backfilled(self, info: SymbolInfo, base: Interval) -> bool:
+        """Replace a cached series another provider filled by the backfilling provider's, now
+        (the backfill queue: with Yahoo ahead of Alpaca in ``DATA_PROVIDERS`` a series' first
+        download is Yahoo's short window, and only Alpaca's goes back to 2016). False when it
+        is Alpaca's already, or Alpaca is off or fails."""
+        key = series_key(base)
+        with self._lock_for(f"{info.symbol}|{key}"):
+            coverage = self._cache.coverage(info.symbol, key)
+            if coverage is None:
+                return False
+            switched = self._switch_to_alpaca(
+                info, base, coverage.source, self._today(), self._clock()
+            )
+            return switched is not None
+
     def extendable(self, coverage: Coverage | None) -> bool:
         """Whether older bars of a cached series can still be downloaded."""
         return self._extendable(coverage)

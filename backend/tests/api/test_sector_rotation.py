@@ -49,7 +49,7 @@ def aligned(
 def test_the_matrix_of_the_sector_etfs_and_the_market(e2e_client: TestClient) -> None:
     body = e2e_client.get("/api/sectors/correlation").json()
     assert [s["symbol"] for s in body["symbols"]] == SECTOR_SET
-    assert (body["group"], body["window"], body["basis"]) == (None, 63, "total")
+    assert (body["window"], body["basis"]) == (63, "total")
     assert (body["asynchronous"], body["survivorship"], body["pair"]) == (False, False, None)
     days, prices = aligned(SECTOR_SET)
     assert (body["days"], body["as_of"]) == (len(days), LAST.isoformat())
@@ -121,7 +121,7 @@ def point(body: Row, symbol: str) -> Row:
 
 def test_the_sector_etfs_rotate_around_the_market(e2e_client: TestClient) -> None:
     body = e2e_client.get("/api/sectors/rotation").json()
-    assert (body["group"], body["benchmark"]["symbol"], body["basis"]) == (None, "SPY", "total")
+    assert (body["benchmark"]["symbol"], body["basis"]) == ("SPY", "total")
     assert (body["strength"], body["momentum"], body["step"], body["trail"]) == (63, 21, 5, 8)
     assert [p["symbol"] for p in body["points"]] == ["XLK", "XLF"]
     assert not body["survivorship"]  # an ETF holds whatever its index held then
@@ -195,7 +195,7 @@ def union(stems: list[str], tail: int = 1200) -> tuple[list[date], list[list[flo
 
 def test_breadth_of_every_us_stock_over_the_last_year(e2e_client: TestClient) -> None:
     body = e2e_client.get("/api/sectors/breadth").json()
-    assert (body["group"], body["members"]) == (None, 4)
+    assert body["members"] == 4
     days, columns = union(STOCKS)
     first = next(i for i, d in enumerate(days) if d >= date(2025, 11, 20))  # a year before
     assert body["time"] == [d.isoformat() for d in days[first:]]
@@ -216,7 +216,7 @@ def test_breadth_of_one_group_over_three_years(e2e_client: TestClient) -> None:
     body = e2e_client.get(
         "/api/sectors/breadth", params={"group": "Information Technology", "years": 3}
     ).json()
-    assert (body["group"], body["members"]) == ("Information Technology", 3)
+    assert body["members"] == 3
     assert body["time"][0] == "2023-11-20"  # three years before the group's own last day
     days, columns = union(["AAPL", "NVDA", "MSFT"])
     first = days.index(date(2023, 11, 20))

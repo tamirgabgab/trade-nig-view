@@ -419,7 +419,6 @@ class PairSeries(BaseModel):
 
 
 class CorrelationResponse(BaseModel):
-    group: str | None = Field(description="Null: the sector ETFs and the market")
     window: int
     basis: Basis = Field(description="'price' whatever was asked when the set holds an index")
     symbols: list[Named] = Field(description="The rows and columns, in order")
@@ -456,7 +455,6 @@ class RotationPoint(BaseModel):
 
 
 class RotationResponse(BaseModel):
-    group: str | None = Field(description="Null: the sector ETFs against the market")
     benchmark: Named | None
     basis: Basis = Field(description="'price' whatever was asked against an index")
     strength: int
@@ -470,7 +468,6 @@ class RotationResponse(BaseModel):
 
 
 class BreadthResponse(BaseModel):
-    group: str | None = Field(description="Null: every US stock of the sectors")
     members: int = Field(description="Members with bars")
     counted50: int = Field(
         description="Members with a bar and a 50-day average on the last day: what its share "
@@ -544,7 +541,6 @@ def get_correlation(
     held = [(i, f) for i in infos if (f := daily.get(i)) is not None]
     symbols = [Named(symbol=i.symbol, display=i.display) for i, _ in held]
     answer = CorrelationResponse(
-        group=group,
         window=window,
         basis=basis,
         symbols=symbols,
@@ -633,7 +629,6 @@ def get_rotation(
             if not np.isnan(y[k])
         ]
     return RotationResponse(
-        group=group,
         benchmark=None if bench is None else Named(symbol=bench.symbol, display=bench.display),
         basis=basis,
         strength=strength,
@@ -666,7 +661,6 @@ def get_breadth(
     daily = Daily(service, queue, TAIL)
     frames = [f for i in infos if (f := daily.get(i)) is not None]
     answer = BreadthResponse(
-        group=group,
         members=len(frames),
         counted50=0,
         counted200=0,

@@ -9,12 +9,16 @@ import shutil
 from collections.abc import Iterator
 from datetime import date, timedelta
 from pathlib import Path
-from typing import Any
+from typing import Any, get_args
 
 import pytest
 from fastapi.testclient import TestClient
 
+from app.api.sectors import MARKET, RATES, groups
+from app.config import REPO_ROOT
+from app.data.universe import Universe
 from app.main import create_app
+from app.models.symbols import Sector
 from tests.api.conftest import E2E_DATA
 from tests.api.test_backfill import online, wait_for
 from tests.conftest import IsolatedSettings
@@ -68,6 +72,32 @@ def test_the_groups_come_from_the_universe(e2e_client: TestClient) -> None:
     assert body["periods"] == ["1W", "1M", "3M", "YTD", "1Y", "3Y"]
     assert (body["basis"], body["window"]) == ("total", 63)
     assert (body["missing"], body["failed"]) == ([], [])
+
+
+def test_the_real_universe_gives_eleven_sectors_and_tel_aviv() -> None:
+    """What the user opens first: ``backend/config/universe.toml`` itself (no bars needed)."""
+    universe = Universe.load(REPO_ROOT / "backend" / "config" / "universe.toml")
+    found = {g.name: g for g in groups(universe)}
+    assert list(found) == [*get_args(Sector), "Tel Aviv 35"]
+    for sector in get_args(Sector):
+        group = found[sector]
+        assert group.benchmark is not None
+        assert (group.benchmark.type, group.benchmark.currency) == ("etf", "USD"), sector
+        assert len(group.members) == 5, sector
+        assert {(m.type, m.currency, m.sector) for m in group.members} == {("stock", "USD", sector)}
+    tel_aviv = found["Tel Aviv 35"]
+    assert tel_aviv.benchmark is not None
+    assert (tel_aviv.benchmark.symbol, tel_aviv.benchmark.type) == ("TA35.TA", "index")
+    assert len(tel_aviv.members) == 12
+    assert {m.currency for m in tel_aviv.members} == {"ILS"}
+    # The market and the rate the conversion to dollars reads are there by these names.
+    market, rate = universe.resolve(MARKET), universe.resolve(RATES["ILS"])
+    assert market is not None
+    assert market.currency == "USD"
+    assert rate is not None
+    assert rate.currency == "ILS"
+    # Every US stock of the sectors: the default breadth group.
+    assert sum(len(found[s].members) for s in get_args(Sector)) == 55
 
 
 # ---------------------------------------------------------------- returns

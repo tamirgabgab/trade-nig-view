@@ -535,10 +535,7 @@ class BackfillQueue:
                 return self._check_actions(self._actions, info)
             with self._background():
                 if job.kind == "refresh":
-                    error = _refresh_error(self._service.history(info, job.base))
-                    if error is None:
-                        self._refreshed.add(job)
-                    return error
+                    return self._refresh(job, info)
                 # Not grown and still extendable never comes: an error, so it is not spun on.
                 # (Not extendable any more: a chart's scroll reached 2016 since the plan.)
                 grew = self._service.extend_back(info, job.base)
@@ -546,6 +543,24 @@ class BackfillQueue:
                 return "no older bars came" if left and not grew else None
         except DataUnavailableError as exc:
             return exc.detail
+
+    def _refresh(self, job: Job, info: SymbolInfo) -> str | None:
+        """The newest window of an intraday series, from the provider that can take it back to
+        2016: one another provider filled first (Yahoo ahead of Alpaca in ``DATA_PROVIDERS``) is
+        replaced now, or the job fails and says so, never counted as done."""
+        cached = self._service.history(info, job.base)
+        error = _refresh_error(cached)
+        if error is not None:
+            return error
+        if cached.source != AlpacaProvider.id and not self._service.take_from_backfilled(
+            info, job.base
+        ):
+            return (
+                f"its {job.base} bars came from {cached.source} and Alpaca could not replace "
+                "them: put alpaca before it in DATA_PROVIDERS"
+            )
+        self._refreshed.add(job)
+        return None
 
     def _refresh_daily(self, info: SymbolInfo) -> str | None:
         try:
