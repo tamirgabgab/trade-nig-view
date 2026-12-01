@@ -37,6 +37,7 @@ V2_PAGES: set[str] = {
     "market-regime",
     "mcginley",
     "moving-average",
+    "news",
     "obv",
     "opening-range",
     "order-flow",

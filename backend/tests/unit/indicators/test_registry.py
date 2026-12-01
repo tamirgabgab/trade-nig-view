@@ -27,7 +27,8 @@ SPECS = sorted(CATALOG.values(), key=lambda s: s.id)
 def clean_frame(n: int = 600) -> BarFrame:
     """Hourly-like bars, 7 per session (so session-anchored indicators have values), each with
     its order flow (buy, sell and unclassified volume: the order-flow indicator has values) and
-    its auctions (the auction-volume indicator's sizes)."""
+    its auctions (the auction-volume indicator's sizes) and its headline count (the news
+    indicator's, from the second bar: the first has no window)."""
     rng = np.random.default_rng(3)
     close = 100 + np.cumsum(rng.normal(0, 1, n))
     frame = BarFrame.from_columns(
@@ -42,6 +43,7 @@ def clean_frame(n: int = 600) -> BarFrame:
         frame,
         flow=rng.integers(1, 400, (n, 3)).astype(np.float64),
         auction=rng.integers(1, 400, (n, 4)).astype(np.float64),
+        news=np.concatenate([[np.nan], rng.poisson(2.0, n - 1).astype(np.float64)]),
     )
 
 

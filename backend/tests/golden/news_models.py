@@ -58,3 +58,24 @@ def golden_counts(
             continue
         out.append(float(sum(1 for h in times if start < h <= end)))
     return out
+
+
+def golden_news(
+    counts: list[float], length: int, factor: float, min_count: int
+) -> dict[str, list[float]]:
+    """The News indicator bar by bar: the median of the ``length`` bars before (sorted by hand),
+    the ratio to it (at least one), and the count on an unusual bar, 0 on another."""
+    out: dict[str, list[float]] = {"count": list(counts), "unusual": [], "ratio": []}
+    for t, n in enumerate(counts):
+        before = counts[t - length : t] if t >= length else []
+        if len(before) < length or any(math.isnan(x) for x in before) or math.isnan(n):
+            out["ratio"].append(math.nan)
+            out["unusual"].append(math.nan)
+            continue
+        ordered = sorted(before)
+        half = length // 2
+        median = ordered[half] if length % 2 else (ordered[half - 1] + ordered[half]) / 2
+        r = n / max(median, 1.0)
+        out["ratio"].append(r)
+        out["unusual"].append(n if n >= min_count and r >= factor else 0.0)
+    return out
