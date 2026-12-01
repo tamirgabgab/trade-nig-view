@@ -216,11 +216,15 @@ describe('the Watchlist section and its tabs', () => {
     expect(panel).toHaveTextContent('by its HAR-RV forecast');
   });
 
-  it('says of each symbol which fills missed their auction', async () => {
+  it('says of each symbol which fills missed their auction or a halt moved', async () => {
     const run = {
       ...RUN,
       symbols: [
-        row('AAPL', 0.05, 0.4),
+        {
+          ...row('AAPL', 0.05, 0.4),
+          halt_note:
+            '1 fill moved by a trading halt to the first price after it (none fills during one)',
+        },
         { ...row('SPY', 0.02, 0.1), auction_note: "2 fills took the bar's own price" },
       ],
     };
@@ -239,6 +243,9 @@ describe('the Watchlist section and its tabs', () => {
     await within(panel).findByRole('table', { name: 'Symbols' });
     expect(panel).toHaveTextContent(
       "Auction fills on 1 of 2 symbols: SPY: 2 fills took the bar's own price.",
+    );
+    expect(panel).toHaveTextContent(
+      'Trading halts on 1 of 2 symbols: AAPL: 1 fill moved by a trading halt to the first price after it (none fills during one).',
     );
   });
 

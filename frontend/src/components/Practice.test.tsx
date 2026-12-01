@@ -57,6 +57,9 @@ const result = (compared: boolean) => ({
   trades: [trade],
   open_at_end: true,
   unsized: compared ? 0 : 1,
+  halt_note: compared
+    ? null
+    : '1 fill moved by a trading halt to the first price after it (none fills during one)',
   time: ['2024-03-05', '2024-03-06', '2024-03-07'],
   equity: [100_000, 101_000, 103_000],
   buy_and_hold: metrics(0.01, 1),
@@ -171,6 +174,9 @@ describe('practice mode', () => {
     expect(within(bar).getByRole('button', { name: 'Sell' })).toBeEnabled();
     expect(within(panel).getByRole('alert')).toHaveTextContent('1 order opened nothing: no size');
     expect(panel).toHaveTextContent('The strategy stays hidden until End practice');
+    expect(panel).toHaveTextContent(
+      'Trading halts: 1 fill moved by a trading halt to the first price after it (none fills during one).',
+    );
     const running = within(panel).getByRole('table', { name: 'Practice' });
     expect(within(running).getAllByRole('row')[0]).toHaveTextContent('Net of costsYouBuy & hold');
 
@@ -191,6 +197,7 @@ describe('practice mode', () => {
     expect(within(table).getAllByRole('row')[0]).toHaveTextContent(
       'Net of costsYouStrategyBuy & hold',
     );
+    expect(panel).not.toHaveTextContent('Trading halts:');
     const list = await within(panel).findByRole('table', { name: 'Practice sessions' });
     expect(within(list).getAllByRole('row')[1]).toHaveTextContent(
       'AAPL2024-03-04 to 2024-03-073.00%-2.00%1.00%1',

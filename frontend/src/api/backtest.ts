@@ -46,6 +46,11 @@ export interface BacktestResult {
    * price for want of its auction, and why. Null when none did.
    */
   auctionNote: string | null;
+  /**
+   * With a recorded trading halt (E8): how many fills a halt moved to the first price after it.
+   * Null when none did.
+   */
+  haltNote: string | null;
 }
 
 const num = (v: unknown) => (typeof v === 'number' ? v : Number.NaN);
@@ -119,6 +124,7 @@ export function parseBacktest(body: unknown): BacktestResult {
     spread: (f('spread') ?? null) as Schemas['SpreadApplied'] | null,
     volatilityNote: typeof f('volatility_note') === 'string' ? String(f('volatility_note')) : null,
     auctionNote: typeof f('auction_note') === 'string' ? String(f('auction_note')) : null,
+    haltNote: typeof f('halt_note') === 'string' ? String(f('halt_note')) : null,
   };
 }
 

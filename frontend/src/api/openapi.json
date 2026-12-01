@@ -4800,6 +4800,28 @@
         }
       }
     },
+    "/api/halts": {
+      "get": {
+        "tags": [
+          "halts"
+        ],
+        "summary": "Get Halts",
+        "description": "Each symbol still halted (begun in the last 16 hours) and each resumed in the last 5\nminutes since its resumption came, in the order they began.",
+        "operationId": "get_halts_api_halts_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HaltsOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/practice/run": {
       "post": {
         "tags": [
@@ -6540,6 +6562,18 @@
             ],
             "title": "Auction Note",
             "description": "With the auction fills: how many fills at a session's open or close took the bar's own price for want of its auction, and why; null when none did"
+          },
+          "halt_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Halt Note",
+            "description": "How many fills a recorded trading halt moved to the first price after it (nothing fills during a halt); null when none did"
           }
         },
         "type": "object",
@@ -9218,6 +9252,93 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "HaltOut": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "halt",
+              "luld"
+            ],
+            "title": "Kind",
+            "description": "A halt, or a LULD volatility pause"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "description": "The exchange's reason, as it gave it"
+          },
+          "start": {
+            "type": "number",
+            "title": "Start",
+            "description": "UTC epoch seconds, the SIP's time"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End",
+            "description": "Its resumption, the SIP's time (null: still halted)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "kind",
+          "reason",
+          "start",
+          "end"
+        ],
+        "title": "HaltOut"
+      },
+      "HaltsOut": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "off",
+              "connecting",
+              "live",
+              "error"
+            ],
+            "title": "State",
+            "description": "The recording: off without Alpaca's keys (or offline)"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "delay_s": {
+            "type": "integer",
+            "title": "Delay S",
+            "description": "How late the statuses come (the delayed feed's minutes)"
+          },
+          "halts": {
+            "items": {
+              "$ref": "#/components/schemas/HaltOut"
+            },
+            "type": "array",
+            "title": "Halts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "detail",
+          "delay_s",
+          "halts"
+        ],
+        "title": "HaltsOut"
       },
       "HealthResponse": {
         "properties": {
@@ -14237,6 +14358,18 @@
             "type": "integer",
             "title": "Unsized",
             "description": "Entries with no size: a fixed risk without a stop %, or a volatility target or a VaR cap before its history"
+          },
+          "halt_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Halt Note",
+            "description": "Your fills a trading halt moved, as in /backtest"
           },
           "time": {
             "anyOf": [
@@ -21013,6 +21146,18 @@
             ],
             "title": "Auction Note",
             "description": "Its fills at the bar's price for want of an auction, as in /backtest"
+          },
+          "halt_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Halt Note",
+            "description": "Its fills a trading halt moved, as in /backtest"
           }
         },
         "type": "object",

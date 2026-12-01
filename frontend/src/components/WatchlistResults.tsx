@@ -141,6 +141,8 @@ export function WatchlistResults({
   const unsized = ran.filter((s) => typeof s.volatility_note === 'string');
   // The auction fills (E7) take the bar's price where a session's auction is missing.
   const missed = ran.filter((s) => typeof s.auction_note === 'string');
+  // A recorded trading halt (E8) moves the fills it covers to the first price after it.
+  const halted = ran.filter((s) => typeof s.halt_note === 'string');
   return (
     <>
       {unsized.length > 0 && (
@@ -154,6 +156,12 @@ export function WatchlistResults({
         <p className={f.note} role="status">
           Auction fills on {missed.length} of {ran.length} symbols:{' '}
           {missed.map((s) => `${s.symbol}: ${String(s.auction_note)}`).join('; ')}.
+        </p>
+      )}
+      {halted.length > 0 && (
+        <p className={f.note} role="status">
+          Trading halts on {halted.length} of {ran.length} symbols:{' '}
+          {halted.map((s) => `${s.symbol}: ${String(s.halt_note)}`).join('; ')}.
         </p>
       )}
       {asked && (

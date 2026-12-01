@@ -281,4 +281,17 @@ describe('StrategyBacktest', () => {
       "0.05% a fill, a session's open and close at its official auctions, each trade",
     );
   });
+
+  it('says which fills a trading halt moved', async () => {
+    const user = userEvent.setup();
+    const note =
+      '1 fill moved by a trading halt to the first price after it (none fills during one)';
+    stubApi({
+      '/api/strategy-profiles': { body: PROFILES },
+      '/api/backtest': { body: { ...BODY, halt_note: note } },
+    });
+    renderWithQuery(<StrategyBacktest strategy={STRATEGY} />);
+    await user.click(screen.getByRole('button', { name: 'Run backtest' }));
+    expect(await screen.findByText(/Trading halts:/)).toHaveTextContent(`Trading halts: ${note}.`);
+  });
 });

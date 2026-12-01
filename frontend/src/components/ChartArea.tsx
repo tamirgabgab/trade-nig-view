@@ -73,6 +73,7 @@ import { usePracticeQuery } from './usePracticeQuery.ts';
 import { RemoveConfirm } from './RemoveConfirm.tsx';
 import { LazyBoundary } from './LazyBoundary.tsx';
 import { LegendOHLC } from './LegendOHLC.tsx';
+import { HaltBadge } from './HaltBadge.tsx';
 import { MarketStatus } from './MarketStatus.tsx';
 import { SpreadLegend } from './SpreadLegend.tsx';
 import { SyntheticBadge } from './SyntheticBadge.tsx';
@@ -858,6 +859,7 @@ export function ChartArea({ className }: ChartAreaProps) {
             ) : (
               <>
                 <MarketStatus info={info} compact />
+                <HaltBadge symbol={info.symbol} full />
                 <CorporateActionsBadge symbol={info.symbol} className={styles.legendAction} />
               </>
             ))

@@ -13,6 +13,7 @@ import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { useWatchlistStore } from '../store/watchlistStore.ts';
 import { ActionMenu, type MenuItem } from './ActionMenu.tsx';
+import { HaltBadge } from './HaltBadge.tsx';
 import { SyntheticBadge } from './SyntheticBadge.tsx';
 import { usePresence } from './usePresence.ts';
 import { useWatchlistEditor } from './useWatchlistEditor.ts';
@@ -301,7 +302,10 @@ export function Watchlist() {
                           <SyntheticBadge />
                         </span>
                       ) : (
-                        info.display
+                        <>
+                          {info.display}
+                          <HaltBadge symbol={symbol} />
+                        </>
                       )}
                     </td>
                     <QuoteCells info={info} quote={quotes.get(symbol)} />
