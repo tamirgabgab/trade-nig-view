@@ -590,7 +590,8 @@ The backtest engine is verified the same way: a scalar golden model (`tests/gold
   e.g. `LayoutNotFoundError`, `InvalidStrategyError`), each with an HTTP status and a `code` (`symbol_not_found`,
   `revision_conflict`, `interval_unavailable`, `data_unavailable`, `invalid_params`, `invalid_plan`,
   `not_enough_history`, ...). One handler maps them to problem+json (`type`, `title`, `status`, `detail`, `instance`,
-  plus `code`). Provider failures (`ProviderError`, `RateLimitedError`) stay inside `BarService`. Unexpected errors →
+  plus `code`; a planner date error also names its input, `field`, and the date that clears it, `fix`, ADR 0081).
+  Provider failures (`ProviderError`, `RateLimitedError`) stay inside `BarService`. Unexpected errors →
   500 `internal_error` with a correlation id logged.
 - Validation errors from pydantic → 422 problem+json `validation_error` with the field errors; the number-range
   middleware answers the same way. The Host/Origin middleware answers 400 `invalid_host` / 403 `foreign_origin`.
@@ -599,7 +600,7 @@ The backtest engine is verified the same way: a scalar golden model (`tests/gold
 - Data validation (R1): bars are sorted by time; duplicates (the last one is kept), non-finite or non-positive prices,
   `high < max(open, close)`, `low > min(open, close)`, negative volume → bar dropped; the number of dropped duplicate/invalid bars is reported in the response's `warnings`
   (`app/data/validate.py`). Calendar-gap warnings (missing sessions) are not implemented (backlog).
-- Frontend: `api/client.ts` turns a problem+json into an `ApiError` (`status`, `code`, `detail`); load errors (chart,
+- Frontend: `api/client.ts` turns a problem+json into an `ApiError` (`status`, `code`, `detail`, `field`, `fix`); load errors (chart,
   watchlist, panels) are shown as inline states with a Retry button; toasts are used for undo, confirmations and save
   failures. Lazy-loaded parts (planner, Strategy tab, learn drawer) sit behind a `LazyBoundary`.
 
