@@ -260,3 +260,37 @@ picked from a small calendar. Answers:
   Favourites and the last six added are kept between visits.
 - The categories come from the registry (`category_label`, a new API field; no list in the frontend); all 41
   indicators appear; `opening_range` is marked intraday only (no number changes).
+
+#### The user's answers (2026-12-01, before G6 and G4)
+
+G6 and G4 run in one session, G6 first and closed in full before G4. The questions were asked together before any
+code, with two static mock-ups at 1440 × 900 for each new element (on `tokens.css`, illustrative data).
+
+| Question | Answer |
+|---|---|
+| G6-1: the result side before a run | B: a short guide to the tab (what it answers, three steps) with a Run button |
+| G6-2: an input error | A: under its field (the field framed in the down colour), the fix button beside the message; the result side keeps a short line with a link to the field |
+| G6-3: the result cards (Market, Apartment) | A: one headline (the net value on the sell day) with three secondary numbers, then three groups: Money, Costs, Returns. Compare stays factual |
+| G6-4: which errors get a fix button | Only the date errors with one answer (no data before or after a date; a series published until a date): the button moves the date there and does not run |
+| G4-1: the rotation tab | A: the graph large on the left, the table on the right, the player under the graph; a click on a row or a dot follows one sector |
+| G4-2: the correlation matrix | A: the full matrix in large cells with a diverging scale and its legend; the picked pair over time beside it |
+| G4-3: where the sector treemap lives | A: a new Research tab, "Map", at full width |
+| G4-4: the treemap's tile size | Equal tiles (the universe has no weights); the colour is the return |
+| G7 (open): the "Intraday only" tag | Muted text, no border (fits `.ux-profile.md` as it is) |
+
+#### G6 — Planner results
+
+- The fix comes from the backend as data, not from the message's text: a date error carries `fix: {field, date}` in
+  its problem body (ISO date); the frontend maps the field to the input and shows the date as DD/MM/YYYY.
+- No number changes: each tab's response and result text with AAPL from 2015 are kept before the round and compared
+  after it.
+- The "Recurring from" date field's calendar button no longer wraps onto its own line.
+
+#### G4 — Research at full width
+
+- Every tab uses the full width. Rotation: a tint per quadrant (tokens), each sector's colour, a player (a slider
+  over the trail's positions and a Play button) that starts only on a click, never loops, moves only by transform
+  and opacity and jumps without animation under reduced motion; the existing endpoint serves it (no backend change).
+- Correlation: larger cells, a diverging scale on the up and down colours, its legend.
+- Map: a squarified treemap (in-house, tested, no new dependency) of the sectors, coloured by the return over a
+  chosen period, with the survivorship note; reusable for G5's market overview.
