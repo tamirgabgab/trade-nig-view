@@ -18,8 +18,8 @@ const CORNERS = [
  * The rotation map: each symbol where its relative strength (across) and relative momentum (up)
  * stand around 100, with the trail of its positions up to `until` (the player's day; the last bar
  * at rest). Every symbol is named at its head, so none is told by colour alone (a sector's ETF
- * wears its sector's colour); the one pointed at (here or in the table) is drawn in the accent,
- * and a followed one stays in it while the others fade. The heads move by `transform` and the
+ * wears its sector's colour); the one pointed at (here or in the table) and the followed one are
+ * drawn in the accent while the others fade. The heads move by `transform` and the
  * trail's steps appear by `opacity` (G4), only while the player runs; nothing else is animated, and
  * under reduced motion the durations are zero (tokens.css).
  */
@@ -64,7 +64,7 @@ export function RotationChart({
   const y = scale([100 - half, 100 + half], [bottom, PAD]);
   const tick = Math.max(Math.round(half / 2), 1);
   const shown = (time: string) => until === null || time <= until;
-  const lit = active ?? followed;
+  const isLit = (symbol: string) => symbol === active || symbol === followed;
 
   return (
     <figure ref={ref} className={styles.figure}>
@@ -135,16 +135,16 @@ export function RotationChart({
         <text className={styles.tick} x={PAD} y={14}>
           ↑ relative momentum
         </text>
-        {/* The lit one last: on top of the others. */}
+        {/* The lit ones last: on top of the others. */}
         {[...placed]
-          .sort((a, b) => Number(a.symbol === lit) - Number(b.symbol === lit))
+          .sort((a, b) => Number(isLit(a.symbol)) - Number(isLit(b.symbol)))
           .map((p) => {
             const head = p.trail.filter((t) => shown(t.time)).at(-1);
             if (head === undefined) return null;
-            const on = p.symbol === lit;
+            const on = isLit(p.symbol);
             const faded = followed !== null && !on;
             const hidden = (time: string): CSSProperties | undefined =>
-              shown(time) ? undefined : { opacity: 0 };
+              shown(time) ? undefined : { opacity: 0, pointerEvents: 'none' };
             return (
               <g
                 key={p.symbol}

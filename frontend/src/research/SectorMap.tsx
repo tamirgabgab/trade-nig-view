@@ -128,7 +128,8 @@ export function SectorMap({
               </div>
               {group.members.map((row, m) => {
                 const tile = tiles[m];
-                if (tile === undefined) return null;
+                // A tile too small to see is left out, so no hidden button takes the focus.
+                if (tile === undefined || tile.w <= GAP || tile.h <= GAP) return null;
                 const value = row.returns[period] ?? null;
                 const text =
                   value === null

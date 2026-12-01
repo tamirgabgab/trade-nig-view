@@ -125,7 +125,7 @@ export function CorrelationTab({ basis, onEtfs }: { basis: Basis; onEtfs: () => 
                           return (
                             <td
                               key={column.symbol}
-                              style={{ background: i === j ? undefined : diverging(rho, 1) }}
+                              style={{ background: i === j ? undefined : diverging(rho, 1, 0) }}
                             >
                               {i === j ? (
                                 <span className={styles.diagonal}>{two(rho)}</span>

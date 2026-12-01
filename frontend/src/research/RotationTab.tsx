@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { errorText } from '../api/client.ts';
 import { useSymbols } from '../api/market.ts';
@@ -24,10 +24,11 @@ const one = (v: number | null) => (v === null ? '—' : v.toFixed(1));
 /** The player's pace: one position of the trail per step. */
 const STEP_MS = 700;
 
-/** A symbol on day `until` (null: the last bar, as the API gave it); null when not there yet. The
- *  quadrant follows the API's rule (`app.analysis.sectors.quadrant`): 100 itself counts as above. */
+/** A symbol on day `until` (null: the last bar, as the API gave it); null when not there yet. A
+ *  symbol with no trail (not enough bars) is as the API gave it on every day. The quadrant follows
+ *  the API's rule (`app.analysis.sectors.quadrant`): 100 itself counts as above. */
 function at(p: RotationPoint, until: string | null) {
-  if (until === null) return { x: p.x, y: p.y, quadrant: p.quadrant };
+  if (until === null || p.trail.length === 0) return { x: p.x, y: p.y, quadrant: p.quadrant };
   const t = p.trail.filter((s) => s.time <= until).at(-1);
   if (t === undefined) return null;
   const quadrant: Quadrant =
@@ -46,25 +47,39 @@ export function RotationTab({ basis, onEtfs }: { basis: Basis; onEtfs: () => voi
   const [momentum, setMomentum] = useState(21);
   const [active, setActive] = useState<string | null>(null);
   const [followed, setFollowed] = useState<string | null>(null);
-  // The player: a position of the trail (null: the last bar, at rest), and whether it runs.
-  const [frame, setFrame] = useState<number | null>(null);
+  // The player: the day shown (ISO; null: the last bar, at rest), and whether it runs. A day, not
+  // an index, so a refetch that adds days leaves it on the same date.
+  const [day, setDay] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
   const query = useRotation({ group, strength, momentum, basis });
-  const days = [...new Set(query.data?.points.flatMap((p) => p.trail.map((t) => t.time)))].sort();
+  const days = useMemo(
+    () => [...new Set(query.data?.points.flatMap((p) => p.trail.map((t) => t.time)))].sort(),
+    [query.data],
+  );
   const lastFrame = Math.max(days.length - 1, 0);
-  const shownFrame = Math.min(frame ?? lastFrame, lastFrame);
-  const until = frame === null ? null : (days[shownFrame] ?? null);
-  const running = playing && shownFrame < lastFrame;
-  // One step at a time until the last bar, then it stops: it never loops.
+  const shownFrame =
+    day === null
+      ? lastFrame
+      : Math.max(
+          days.findLastIndex((d) => d <= day),
+          0,
+        );
+  // One step at a time to the last bar, where it comes to rest; it never loops. It stays `playing`
+  // one step more, so the last move glides too.
   useEffect(() => {
-    if (!running) return;
-    const timer = setInterval(() => {
-      setFrame((f) => Math.min((f ?? 0) + 1, lastFrame));
+    if (!playing) return;
+    const timer = setTimeout(() => {
+      if (day === null) {
+        setPlaying(false);
+        return;
+      }
+      const next = shownFrame + 1;
+      setDay(next >= lastFrame ? null : (days[next] ?? null));
     }, STEP_MS);
     return () => {
-      clearInterval(timer);
+      clearTimeout(timer);
     };
-  }, [running, lastFrame]);
+  }, [playing, day, shownFrame, lastFrame, days]);
   const follow = (symbol: string) => {
     setFollowed((was) => (was === symbol ? null : symbol));
   };
@@ -73,7 +88,7 @@ export function RotationTab({ basis, onEtfs }: { basis: Basis; onEtfs: () => voi
     <T,>(set: (value: T) => void) =>
     (value: T) => {
       set(value);
-      setFrame(null);
+      setDay(null);
       setPlaying(false);
       setFollowed(null);
     };
@@ -131,15 +146,15 @@ export function RotationTab({ basis, onEtfs }: { basis: Basis; onEtfs: () => voi
               <div>
                 <RotationChart
                   points={data.points}
-                  until={until}
+                  until={day}
                   active={active}
                   followed={followed}
                   onActive={setActive}
                   onFollow={follow}
                   colourOf={colourOf}
-                  playing={running}
-                  label={`Rotation against ${against}${until === null ? '' : ` on ${formatDay(until)}`}: ${data.points
-                    .map((p) => [p, at(p, until)] as const)
+                  playing={playing}
+                  label={`Rotation against ${against}${day === null ? '' : ` on ${formatDay(day)}`}: ${data.points
+                    .map((p) => [p, at(p, day)] as const)
                     .filter(([, now]) => now?.quadrant != null)
                     .map(([p, now]) => `${p.display} ${now?.quadrant ?? ''}`)
                     .join(', ')}`}
@@ -150,17 +165,16 @@ export function RotationTab({ basis, onEtfs }: { basis: Basis; onEtfs: () => voi
                       type="button"
                       className={styles.choice}
                       onClick={() => {
-                        if (running) {
+                        if (playing) {
                           setPlaying(false);
                           return;
                         }
                         // From the start of the trail, or on from where it was paused.
-                        if (shownFrame >= lastFrame) setFrame(0);
-                        else setFrame(shownFrame);
+                        if (day === null) setDay(days[0] ?? null);
                         setPlaying(true);
                       }}
                     >
-                      {running ? 'Pause' : 'Play'}
+                      {playing ? 'Pause' : 'Play'}
                     </button>
                     <input
                       type="range"
@@ -172,7 +186,7 @@ export function RotationTab({ basis, onEtfs }: { basis: Basis; onEtfs: () => voi
                       onChange={(event) => {
                         setPlaying(false);
                         const next = Number(event.target.value);
-                        setFrame(next >= lastFrame ? null : next);
+                        setDay(next >= lastFrame ? null : (days[next] ?? null));
                       }}
                     />
                     <span className={styles.playerDay}>{formatDay(days[shownFrame] ?? '')}</span>
@@ -191,11 +205,13 @@ export function RotationTab({ basis, onEtfs }: { basis: Basis; onEtfs: () => voi
                 </thead>
                 <tbody>
                   {data.points.map((p) => {
-                    const now = at(p, until);
+                    const now = at(p, day);
                     return (
                       <tr
                         key={p.symbol}
-                        className={p.symbol === (active ?? followed) ? styles.pointed : undefined}
+                        className={
+                          p.symbol === active || p.symbol === followed ? styles.pointed : undefined
+                        }
                         onPointerEnter={() => {
                           setActive(p.symbol);
                         }}

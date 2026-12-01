@@ -306,6 +306,8 @@ describe('the Rotation tab', () => {
     expect(within(table).getByRole('row', { name: /^XLF/ })).toHaveTextContent(
       'XLF96.599.6Lagging',
     );
+    // A symbol with no trail reads the same on any day.
+    expect(within(table).getByRole('row', { name: /^NEW/ })).toHaveTextContent('not enough bars');
 
     // Play runs on to the last day and stops there: it never loops.
     await user.click(screen.getByRole('button', { name: 'Play' }));
@@ -318,6 +320,10 @@ describe('the Rotation tab', () => {
     );
     expect(slider).toHaveAttribute('aria-valuetext', '20/11/2026');
     expect(within(table).getByRole('row', { name: /^XLF/ })).toHaveTextContent('Improving');
+    // It comes to rest: the map reads the last bar again, as before a play.
+    expect(
+      screen.getByRole('img', { name: 'Rotation against SPY: XLK leading, XLF improving' }),
+    ).toBeInTheDocument();
 
     // A name in the table follows that symbol; a second click lets it go.
     const follow = within(table).getByRole('button', { name: /XLK/ });

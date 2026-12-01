@@ -26,12 +26,13 @@ export function yearsBack(iso: string, years: number): string {
 
 /**
  * A diverging cell colour (G4): the up colour for a positive value, the down colour for a negative
- * one, mixed into the background from 8% to 45% as |value| goes to `full`; none at zero (or none).
+ * one, mixed into the background from `floor`% to 45% as |value| goes to `full`; none at zero (or
+ * none).
  * The cell's text keeps the text colour (styles/tokens.test.ts checks it on the strongest mix).
  */
-export function diverging(value: number | null, full: number): string | undefined {
+export function diverging(value: number | null, full: number, floor = 8): string | undefined {
   if (value === null || value === 0) return undefined;
-  const share = Math.round(8 + 37 * Math.min(Math.abs(value) / full, 1));
+  const share = Math.round(floor + (45 - floor) * Math.min(Math.abs(value) / full, 1));
   const hue = value > 0 ? 'var(--color-up)' : 'var(--color-down)';
   return `color-mix(in srgb, ${hue} ${String(share)}%, var(--color-bg))`;
 }
