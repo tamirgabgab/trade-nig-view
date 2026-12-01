@@ -24,7 +24,7 @@ from app.data.sessions import local_wall_seconds
 from app.data.trading_calendar import calendar_for, nyse_hours
 from app.indicators.catalog import get_spec
 from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, Interval, date_to_ts
-from app.models.symbols import SymbolInfo, parse_session_start
+from app.models.symbols import MINUTES_PER_DAY, SymbolInfo, parse_session_start
 
 from .engine import BoolArray, Market
 from .profiles import TraderProfile
@@ -57,7 +57,8 @@ def session_flags(
     frame: BarFrame, interval: Interval, info: SymbolInfo, no_entry_minutes: int
 ) -> tuple[BoolArray, BoolArray, BoolArray]:
     """(session end, no entry, session open) per bar; all false for daily bars and 24-hour
-    markets."""
+    markets with a session start (futures, forex). A market that never closes (crypto) ends its
+    day at midnight of its time zone, UTC: the day's last bar is its session end (ADR 0070)."""
     none = np.zeros(len(frame), dtype=np.bool_)
     if not interval.is_intraday or info.session_start is not None or frame.session is None:
         return none, none.copy(), none.copy()
@@ -68,7 +69,7 @@ def session_flags(
     def close_minute(hours: str | None) -> int:
         return parse_session_start((hours or US_CASH_HOURS).partition("-")[2])
 
-    regular = close_minute(info.cash_hours)
+    regular = MINUTES_PER_DAY if info.always_open else close_minute(info.cash_hours)
     closes = np.where(
         friday & (info.friday_hours is not None), close_minute(info.friday_hours), regular
     )

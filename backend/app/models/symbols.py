@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-SymbolType = Literal["index", "etf", "stock", "future", "forex", "synthetic"]
+SymbolType = Literal["index", "etf", "stock", "future", "forex", "crypto", "synthetic"]
 Sector = Literal[
     "Information Technology",
     "Communication Services",
@@ -100,6 +100,12 @@ class SymbolInfo(BaseModel):
             if not sep or parse_session_start(start) >= parse_session_start(end):
                 raise ValueError(f"hours must be 'HH:MM-HH:MM' with start < end, not {value!r}")
         return value
+
+    @property
+    def always_open(self) -> bool:
+        """A market that never closes (crypto, E5, ADR 0070): every day is a session, and a day
+        runs from midnight to midnight in the symbol's time zone (UTC)."""
+        return self.type == "crypto"
 
     @property
     def session_start_minutes(self) -> int | None:

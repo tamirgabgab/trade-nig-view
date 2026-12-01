@@ -8505,7 +8505,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "index" | "etf" | "stock" | "future" | "forex" | "synthetic";
+            type: "index" | "etf" | "stock" | "future" | "forex" | "crypto" | "synthetic";
             /**
              * Group
              * @description Watchlist section, e.g. 'Indices'

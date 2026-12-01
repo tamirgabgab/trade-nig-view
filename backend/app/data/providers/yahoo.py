@@ -242,7 +242,9 @@ class YahooProvider:
         return events, last
 
     def supports_intraday(self, symbol: SymbolInfo, base: Interval) -> bool:
-        return base in INTRADAY_MAX_DAYS
+        """Not crypto (E5, ADR 0070): its intraday bars come from one venue only (Alpaca's), and
+        Yahoo's are another venue's prices and volume; its daily bars are Yahoo's."""
+        return base in INTRADAY_MAX_DAYS and not symbol.always_open
 
     def fetch_intraday(
         self, symbol: SymbolInfo, base: Interval, start: date, end: date

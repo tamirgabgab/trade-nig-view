@@ -5,6 +5,7 @@
 * ``tase``: Tel Aviv by its weekdays only (Sunday to Thursday, Monday to Friday from 2026-01-05),
   **without holidays**: the library's XTAE calendar fails to build (4.13.3, the 2026 change).
 * ``weekdays``: Monday to Friday, for 24-hour markets (futures, forex) and synthetic symbols.
+* ``always``: every day, for a market that never closes (crypto, E5): a day is a UTC day.
 
 Only this module imports ``exchange_calendars``.
 """
@@ -20,8 +21,13 @@ import pandas as pd
 from app.models.bars import IntArray
 from app.models.symbols import SymbolInfo
 
-CALENDARS = ("nyse", "tase", "weekdays")
-TIMEZONES = {"nyse": "America/New_York", "tase": "Asia/Jerusalem", "weekdays": "America/New_York"}
+CALENDARS = ("nyse", "tase", "weekdays", "always")
+TIMEZONES = {
+    "nyse": "America/New_York",
+    "tase": "Asia/Jerusalem",
+    "weekdays": "America/New_York",
+    "always": "UTC",
+}
 #: Exchanges trading on the NYSE calendar (US stocks, ETFs and cash indices).
 US_EXCHANGES = frozenset({"NYSE", "NASDAQ", "NYSE Arca", "NYSEARCA", "AMEX", "CBOE", "DJI", "SNP"})
 NYSE_FROM = date(1990, 1, 1)
@@ -31,7 +37,9 @@ _LAST = date(2100, 1, 1).toordinal() - _EPOCH
 
 
 def calendar_for(info: SymbolInfo) -> str:
-    """The calendar of a symbol, from its exchange."""
+    """The calendar of a symbol, from its exchange (a market that never closes: ``always``)."""
+    if info.always_open:
+        return "always"
     if info.exchange in US_EXCHANGES and info.session_start is None:
         return "nyse"
     return "tase" if info.exchange == "TASE" else "weekdays"
@@ -100,4 +108,6 @@ def sessions(name: str) -> tuple[IntArray, int, int]:
         return days, 0, _LAST - 1
     if name == "weekdays":
         return _weekmask_days(0, _LAST, (1, 2, 3, 4, 5)), 0, _LAST - 1
+    if name == "always":
+        return np.arange(_LAST, dtype=np.int64), 0, _LAST - 1
     raise ValueError(f"Unknown calendar {name!r} (one of {', '.join(CALENDARS)})")

@@ -61,7 +61,7 @@ from app.data.spread_profile import SpreadProfiles
 from app.data.universe import Universe
 from app.errors import ChartLabError
 from app.models.bars import FloatArray, IntArray, Interval
-from app.models.symbols import SymbolInfo, parse_session_start
+from app.models.symbols import MINUTES_PER_DAY, SymbolInfo, parse_session_start
 from app.storage.documents import DocumentStore
 
 router = APIRouter(tags=["watchlist"])
@@ -418,7 +418,10 @@ class ScreenResponse(BaseModel):
 def _close_minute(info: SymbolInfo, day: date) -> int:
     """The local minute a session of ``day`` ends: its Friday hours on a Friday, else its cash
     hours (the US 09:30-16:00 by default); a session that spans midnight ends where the next one
-    starts (CME futures 18:00, forex 17:00: a little late, never early)."""
+    starts (CME futures 18:00, forex 17:00: a little late, never early); a market that never
+    closes ends its day at midnight."""
+    if info.always_open:
+        return MINUTES_PER_DAY
     if info.session_start is not None:
         return parse_session_start(info.session_start)
     hours = info.friday_hours if day.weekday() == FRIDAY and info.friday_hours else info.cash_hours
@@ -437,7 +440,9 @@ def last_closed(times: IntArray, interval: Interval, info: SymbolInfo, now: date
     if interval.is_intraday:
         opened = datetime.fromtimestamp(int(times[last]), tz)
         end = opened.timestamp() + interval.seconds
-        if info.session_start is None:  # a session within the day: its close ends its last bar
+        # A session within the day: its close ends its last bar (never, where no bar crosses
+        # midnight: a market that never closes).
+        if info.session_start is None and not info.always_open:
             m = _close_minute(info, opened.date())
             close = opened.replace(hour=m // 60, minute=m % 60, second=0, microsecond=0)
             end = min(end, close.timestamp()) if close > opened else end

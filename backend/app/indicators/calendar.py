@@ -98,7 +98,13 @@ SPEC = IndicatorSpec(
             "auto",
             "Calendar",
             options=("auto", *CALENDARS),
-            option_labels=("By exchange", "NYSE", "TASE (weekdays)", "Monday to Friday"),
+            option_labels=(
+                "By exchange",
+                "NYSE",
+                "TASE (weekdays)",
+                "Monday to Friday",
+                "Every day",
+            ),
         ),
         ParamSpec(
             "zone",
