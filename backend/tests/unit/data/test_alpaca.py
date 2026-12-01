@@ -579,6 +579,44 @@ def test_background_calls_wait_while_the_chart_loads() -> None:
     assert order == ["chart", "background"]
 
 
+def test_bars_asked_in_the_background_wait_for_the_chart_and_hold_nothing_back() -> None:
+    """The backfill queue (E1): its bars are background calls, on the thread that says so."""
+    entered, release = threading.Event(), threading.Event()
+    order: list[str] = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        chart = request.url.params["timeframe"] == "1Min"
+        order.append("chart" if chart else "queue")
+        if chart:
+            entered.set()
+            release.wait(5)
+        return httpx2.Response(200, json={"bars": [], "next_page_token": None})
+
+    p = provider(handler)
+    day = date(2026, 11, 24)
+
+    def queue() -> None:
+        with p.background():
+            p.fetch_intraday(AAPL, Interval.MIN5, day, day)
+            loading.append(p._loading)  # pyright: ignore[reportPrivateUsage]
+        p.fetch_intraday(AAPL, Interval.MIN5, day, day)  # outside the block: a chart's load
+
+    loading: list[int] = []
+    chart = threading.Thread(target=p.fetch_intraday, args=(AAPL, Interval.MIN1, day, day))
+    chart.start()
+    assert entered.wait(5)
+    worker = threading.Thread(target=queue)
+    worker.start()
+    worker.join(0.2)
+    assert worker.is_alive()
+    assert order == ["chart"]
+    release.set()
+    chart.join(5)
+    worker.join(5)
+    assert order == ["chart", "queue", "queue"]
+    assert loading == [0]  # it never counted as a chart's load
+
+
 def test_1s_is_served_for_us_stocks_only() -> None:
     p = provider(serve()[0])
     assert isinstance(p, SpreadSource)  # the spread pane finds Alpaca by these methods

@@ -42,8 +42,11 @@ function QuoteCells({ info, quote }: { info: SymbolInfo; quote: Quote | undefine
     return (
       <>
         <td />
-        <td className={styles.dash} title={quote.error ?? 'No data'}>
-          {DASH}
+        <td
+          className={styles.dash}
+          title={quote.pending ? 'Downloading its history…' : (quote.error ?? 'No data')}
+        >
+          {quote.pending ? '…' : DASH}
         </td>
         <td className={styles.dash}>{DASH}</td>
         <td className={styles.dash}>{DASH}</td>

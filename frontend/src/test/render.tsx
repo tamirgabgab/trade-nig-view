@@ -34,6 +34,21 @@ const DEFAULTS: Record<string, () => Route> = {
   '/api/ideas': () => ({ body: [] }),
   // No corporate-actions check (as without Alpaca) unless a test stubs its own.
   '/api/data-quality/actions': () => () => Promise.resolve(new Response(null, { status: 204 })),
+  // No backfill and no stored checks (as with OFFLINE=1) unless a test stubs its own.
+  '/api/backfill': () => ({
+    body: {
+      enabled: false,
+      available: false,
+      running: false,
+      blocked: false,
+      current: null,
+      done_days: 0,
+      total_days: 0,
+      free_bytes: 0,
+      rows: [],
+    },
+  }),
+  '/api/data-quality/actions/all': () => ({ body: { enabled: false, rows: [] } }),
   // No leaderboard families (the Strategy tab shows a note) unless a test stubs its own.
   ...Object.fromEntries(
     ['day', 'swing', 'position', 'long_term'].map((p) => [

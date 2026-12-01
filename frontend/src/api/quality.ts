@@ -185,3 +185,53 @@ export function useCorporateActions(symbol: string) {
     retry: false,
   });
 }
+
+/** The stored check of one US stock or ETF (E1): the backfill queue checks each once a day. */
+export interface ActionsSummaryRow {
+  symbol: string;
+  display: string;
+  /** The day of its stored check; null: not yet. */
+  checked: string | null;
+  dividends: number;
+  splits: number;
+  disagreements: number;
+  other: number;
+  error: string | null;
+}
+
+export interface ActionsSummary {
+  /** False without both Alpaca and Yahoo: nothing is checked. */
+  enabled: boolean;
+  rows: ActionsSummaryRow[];
+}
+
+export function parseActionsSummary(body: unknown): ActionsSummary {
+  if (!isRecord(body) || !Array.isArray(body['rows'])) {
+    throw new Error('Unexpected /api/data-quality/actions/all response');
+  }
+  return {
+    enabled: fieldsOf<Schemas['ActionsSummaryResponse']>(body)('enabled') === true,
+    rows: (body['rows'] as unknown[]).filter(isRecord).map((item) => {
+      const row = fieldsOf<Schemas['ActionsSummaryRow']>(item);
+      return {
+        symbol: text(row('symbol')),
+        display: text(row('display')),
+        checked: textOrNull(row('checked')),
+        dividends: num(row('dividends')),
+        splits: num(row('splits')),
+        disagreements: num(row('disagreements')),
+        other: num(row('other')),
+        error: textOrNull(row('error')),
+      };
+    }),
+  };
+}
+
+/** The corporate-actions check of every US symbol, read from what the queue stored. */
+export function useActionsSummary() {
+  return useQuery({
+    queryKey: ['corporate-actions-all'],
+    queryFn: ({ signal }) => apiGet('/data-quality/actions/all', parseActionsSummary, { signal }),
+    refetchInterval: 60_000,
+  });
+}

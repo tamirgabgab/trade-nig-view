@@ -8,6 +8,8 @@ import {
   type SeriesQuality,
 } from '../api/quality.ts';
 import { useChartStore } from '../store/chartStore.ts';
+import { ActionsSummarySection } from './ActionsSummarySection.tsx';
+import { BackfillSection } from './BackfillSection.tsx';
 import { CorporateActionsSection } from './CorporateActionsSection.tsx';
 import styles from './DataQualityPanel.module.css';
 import { formatBarTime } from './formatClock.ts';
@@ -42,7 +44,8 @@ const fixed = (x: number | null, digits: number) => (x === null ? 'n/a' : x.toFi
  * Data quality (ADR 0045): every cached series of the chart's symbol (where it came from, its
  * span, bars, freshness and depth), read from the cache only; on request an Alpaca series
  * against Yahoo's bars of the same days (the A1 scoreboard); the corporate actions against
- * Yahoo's; and the spread by time of day.
+ * Yahoo's; and the spread by time of day. Then, for every symbol (E1): the backfill queue's
+ * table and the corporate-actions checks.
  */
 export function DataQualityPanel() {
   const symbol = useChartStore((s) => s.symbol);
@@ -139,6 +142,8 @@ export function DataQualityPanel() {
       )}
       <CorporateActionsSection symbol={symbol} />
       <SpreadProfileSection symbol={symbol} />
+      <BackfillSection />
+      <ActionsSummarySection />
     </div>
   );
 }

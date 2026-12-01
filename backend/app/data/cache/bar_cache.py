@@ -99,6 +99,14 @@ class BarCache:
             (None if row[2] is None else int(row[2])),
         )
 
+    def first_ts(self, symbol: str, interval: str) -> int | None:
+        """Time of a series' oldest bar: one index seek, whatever its size (the backfill table)."""
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT MIN(ts) FROM bars WHERE symbol = ? AND interval = ?", (symbol, interval)
+            ).fetchone()
+        return None if row[0] is None else int(row[0])
+
     def read(self, symbol: str, interval: str) -> BarFrame:
         with self._connect() as conn:
             rows = conn.execute(

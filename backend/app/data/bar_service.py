@@ -36,6 +36,7 @@ from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta
+from itertools import repeat
 from typing import Protocol, runtime_checkable
 
 import numpy as np
@@ -180,6 +181,8 @@ class Quote:
     change_pct: float | None = None
     stale: bool = False
     error: str | None = None
+    #: No daily bars cached yet: the backfill queue downloads them (E1).
+    pending: bool = False
     #: The last ``SPARK_BARS`` daily closes, oldest first (sparkline).
     spark: tuple[float, ...] = ()
     day_low: float | None = None
@@ -187,6 +190,10 @@ class Quote:
     #: Lowest low and highest high of the daily bars in the 365 days up to the last bar.
     low_52w: float | None = None
     high_52w: float | None = None
+
+
+DailyReader = Callable[[SymbolInfo], CachedBars | None]
+"""A symbol's daily bars without a download, or None while there are none."""
 
 
 @dataclass
@@ -356,6 +363,51 @@ class BarService:
         out._providers = ()
         out._breakers = {}
         return out
+
+    def cached(self, info: SymbolInfo, base: Interval) -> CachedBars | None:
+        """The cached series as it is, with no download and no wait for one: None while nothing
+        is cached, stale once its refresh interval has passed (E1: quotes and the sector views
+        read this and leave the downloading to the backfill queue)."""
+        key = series_key(base)
+        coverage = self._cache.coverage(info.symbol, key)
+        if coverage is None:
+            return None
+        ttl = self._ttl_s.get(base, self._refresh_ttl_s)
+        return CachedBars(
+            self._cache.read(info.symbol, key),
+            coverage.source,
+            stale=self._clock() - coverage.fetched_at >= ttl,
+            fetched_at=coverage.fetched_at,
+        )
+
+    def coverage(self, info: SymbolInfo, base: Interval) -> Coverage | None:
+        """What was asked of a provider for a series, read from the cache (nothing downloads)."""
+        return self._cache.coverage(info.symbol, series_key(base))
+
+    def first_bar(self, info: SymbolInfo, base: Interval) -> int | None:
+        """Time of a cached series' oldest bar (a symbol listed after 2016 has none before)."""
+        return self._cache.first_ts(info.symbol, series_key(base))
+
+    def backfills(self, info: SymbolInfo, base: Interval) -> bool:
+        """Whether a provider serves ``base`` bars of ``info`` back to 2016 (Alpaca's SIP): the
+        backfill queue's symbols, and the ones the daily collector leaves to it (E1)."""
+        return base.is_intraday and any(
+            p.id == AlpacaProvider.id and p.supports_intraday(info, base) for p in self._providers
+        )
+
+    def extendable(self, info: SymbolInfo, base: Interval) -> bool:
+        """Whether older bars of the cached series can still be downloaded."""
+        return self._extendable(self.coverage(info, base))
+
+    def paused(self, info: SymbolInfo, base: Interval) -> bool:
+        """Whether every provider of ``base`` bars of ``info`` is paused after repeated failures:
+        the backfill queue waits then, so its retries do not keep the chart's provider closed."""
+        serving = [
+            p
+            for p in self._providers
+            if (p.supports_intraday(info, base) if base.is_intraday else p.supports(info))
+        ]
+        return bool(serving) and not any(self._breakers[p.id].allow() for p in serving)
 
     def daily(self, info: SymbolInfo) -> CachedBars:
         """Return the cached daily history, downloading or refreshing it when needed."""
@@ -1149,8 +1201,10 @@ class BarService:
         )
         return dividend_adjust(with_factor), True
 
-    def quote(self, symbol: str) -> Quote:
-        """Last close and change vs the previous session (never raises)."""
+    def quote(self, symbol: str, read: DailyReader | None = None) -> Quote:
+        """Last close and change vs the previous session (never raises). ``read`` gives the daily
+        bars instead of ``daily`` (the backfill queue's cached ones, E1); None from it: the
+        symbol's first download is queued (``pending``)."""
         info = self._universe.resolve(symbol)
         if info is None:
             return Quote(
@@ -1160,9 +1214,11 @@ class BarService:
                 error="unknown symbol",
             )
         try:
-            daily = self.daily(info)
+            daily = self.daily(info) if read is None or is_synthetic(info) else read(info)
         except DataUnavailableError as exc:
             return Quote(symbol=info, error=exc.detail)
+        if daily is None:
+            return Quote(symbol=info, pending=True)
         frame = daily.frame
         if len(frame) == 0:
             return Quote(symbol=info, error="no data")
@@ -1185,10 +1241,10 @@ class BarService:
         previous = float(frame.close[-2])
         return replace(ranges, change=last - previous, change_pct=(last / previous - 1.0) * 100.0)
 
-    def quotes(self, symbols: Sequence[str]) -> list[Quote]:
+    def quotes(self, symbols: Sequence[str], read: DailyReader | None = None) -> list[Quote]:
         """Quotes for many symbols, fetched in parallel (each provider rate-limits itself)."""
         with ThreadPoolExecutor(max_workers=QUOTE_WORKERS) as pool:
-            return list(pool.map(self.quote, symbols))
+            return list(pool.map(self.quote, symbols, repeat(read)))
 
 
 def _newest_session(now: float) -> tuple[int, int, int]:

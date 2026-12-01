@@ -53,6 +53,8 @@ export interface Quote {
   changePct: number | null;
   stale: boolean;
   error: string | null;
+  /** Nothing cached yet: the backfill queue is downloading its history (E1). */
+  pending: boolean;
   /** The last 20 daily closes, oldest first. */
   spark: number[];
   dayLow: number | null;
@@ -136,6 +138,7 @@ export function parseQuotes(body: unknown): Quote[] {
       changePct: numOrNull(field('change_pct'), 'change_pct'),
       stale: field('stale') === true,
       error: strOrNull(field('error'), 'error'),
+      pending: field('pending') === true,
       spark: Array.isArray(field('spark'))
         ? (field('spark') as unknown[]).filter((v): v is number => typeof v === 'number')
         : [],
@@ -148,6 +151,8 @@ export function parseQuotes(body: unknown): Quote[] {
 }
 
 const QUOTES_POLL_MS = 60_000;
+/** While a shown symbol's history is still downloading: its row fills within seconds. */
+const PENDING_POLL_MS = 3000;
 
 export function useSymbols() {
   return useQuery({
@@ -157,7 +162,8 @@ export function useSymbols() {
   });
 }
 
-/** Quotes for `symbols`. The first call may take a while: it downloads each symbol's history. */
+/** Quotes for `symbols`, read from the cache: a symbol with no history yet is `pending` while
+ *  the backfill queue downloads it (E1), and the poll is quicker until none is. */
 function useQuotes(symbols: readonly string[]) {
   return useQuery({
     queryKey: ['quotes', symbols],
@@ -165,7 +171,8 @@ function useQuotes(symbols: readonly string[]) {
       apiGet(`/quotes?symbols=${encodeURIComponent(symbols.join(','))}`, parseQuotes, { signal }),
     enabled: symbols.length > 0,
     placeholderData: keepPreviousData,
-    refetchInterval: QUOTES_POLL_MS,
+    refetchInterval: (query) =>
+      query.state.data?.some((q) => q.pending) === true ? PENDING_POLL_MS : QUOTES_POLL_MS,
     staleTime: 30_000,
   });
 }
@@ -173,7 +180,7 @@ function useQuotes(symbols: readonly string[]) {
 /**
  * Quotes of the charted symbol and the shown watchlist (one shared query for the watchlist, the
  * card and the tape), each with its live price where one is streaming (A3). Not the whole
- * universe: a symbol's first quote downloads its history (E0).
+ * universe: a symbol's quote puts it at the head of the backfill queue (E0, E1).
  */
 export function useShownQuotes() {
   const chartSymbol = useChartStore((s) => s.symbol);

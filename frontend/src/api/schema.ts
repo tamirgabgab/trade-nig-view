@@ -184,6 +184,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/backfill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Backfill Status
+         * @description Every symbol's depth and state, and what the queue is doing.
+         */
+        get: operations["get_backfill_status_api_backfill_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/backfill/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Backfill
+         * @description Download 1h and 5m bars back to 2016 (and 1m for the symbols marked), in the background.
+         */
+        post: operations["start_backfill_api_backfill_start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/backfill/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pause Backfill
+         * @description Stop after the chunk that is downloading; Start continues from there.
+         */
+        post: operations["pause_backfill_api_backfill_pause_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/backfill/minute": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Mark Minute
+         * @description The symbols whose 1m bars are backfilled to 2016: the whole list, replacing the last.
+         */
+        put: operations["mark_minute_api_backfill_minute_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/quotes": {
         parameters: {
             query?: never;
@@ -194,6 +274,9 @@ export interface paths {
         /**
          * Get Quotes
          * @description Unadjusted last close vs previous close. Per-symbol failures are reported in ``error``.
+         *
+         *     Read from the cache: nothing downloads here (E1). A symbol with no daily bars yet, or with
+         *     stale ones, is asked of the backfill queue and is ``pending`` until its bars are in.
          */
         get: operations["get_quotes_api_quotes_get"];
         put?: never;
@@ -1235,6 +1318,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/data-quality/actions/all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Actions Summary
+         * @description The stored corporate-actions check of every US stock and ETF (E1): the backfill queue
+         *     checks each one once a day, so this reads no provider.
+         */
+        get: operations["get_actions_summary_api_data_quality_actions_all_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ideas/propose": {
         parameters: {
             query?: never;
@@ -1815,6 +1919,50 @@ export interface components {
             /** Disagreements */
             disagreements: number;
         };
+        /** ActionsSummaryResponse */
+        ActionsSummaryResponse: {
+            /**
+             * Enabled
+             * @description False without both Alpaca and Yahoo: nothing is checked
+             */
+            enabled: boolean;
+            /**
+             * Rows
+             * @description Every US stock and ETF
+             */
+            rows: components["schemas"]["ActionsSummaryRow"][];
+        };
+        /** ActionsSummaryRow */
+        ActionsSummaryRow: {
+            /** Symbol */
+            symbol: string;
+            /** Display */
+            display: string;
+            /**
+             * Checked
+             * @description The day of its stored check; null: not yet
+             */
+            checked: string | null;
+            /**
+             * Dividends
+             * @description Dividends compared, since 2016
+             */
+            dividends: number;
+            /** Splits */
+            splits: number;
+            /** Disagreements */
+            disagreements: number;
+            /**
+             * Other
+             * @description Its other corporate actions, listed only
+             */
+            other: number;
+            /**
+             * Error
+             * @description Why its last check failed
+             */
+            error: string | null;
+        };
         /** AssetDepth */
         AssetDepth: {
             /** Symbol */
@@ -1936,6 +2084,86 @@ export interface components {
             max: number;
             /** Step */
             step: number;
+        };
+        /** BackfillRow */
+        BackfillRow: {
+            /** Symbol */
+            symbol: string;
+            /** Display */
+            display: string;
+            daily: components["schemas"]["DepthOut"] | null;
+            /**
+             * Intraday
+             * @description By series ('1h', '5m', '1m'): the ones a provider serves back to 2016; null while nothing of it is cached
+             */
+            intraday: {
+                [key: string]: components["schemas"]["DepthOut"] | null;
+            };
+            /**
+             * Marked
+             * @description Its 1m bars are backfilled to 2016
+             */
+            marked: boolean;
+            /**
+             * Minute Bytes
+             * @description Disk the rest of its 1m series would take
+             */
+            minute_bytes: number | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "running" | "error" | "done" | "queued" | "idle";
+            /**
+             * Error
+             * @description The last failure of one of its downloads
+             */
+            error: string | null;
+            /** Error Series */
+            error_series: string | null;
+            /**
+             * Error At
+             * @description UTC epoch seconds
+             */
+            error_at: number | null;
+        };
+        /** BackfillStatus */
+        BackfillStatus: {
+            /**
+             * Enabled
+             * @description False with OFFLINE=1: fixtures only, nothing downloads
+             */
+            enabled: boolean;
+            /**
+             * Available
+             * @description A provider serves intraday bars back to 2016 (Alpaca)
+             */
+            available: boolean;
+            /**
+             * Running
+             * @description The intraday backfill is on (kept across restarts)
+             */
+            running: boolean;
+            /**
+             * Blocked
+             * @description Another process (scripts/backfill) is downloading
+             */
+            blocked: boolean;
+            current: components["schemas"]["CurrentJob"] | null;
+            /**
+             * Done Days
+             * @description Days of intraday history reached, over every series
+             */
+            done_days: number;
+            /** Total Days */
+            total_days: number;
+            /**
+             * Free Bytes
+             * @description Free disk where the cache is
+             */
+            free_bytes: number;
+            /** Rows */
+            rows: components["schemas"]["BackfillRow"][];
         };
         /** BacktestRequest */
         BacktestRequest: {
@@ -2411,6 +2639,18 @@ export interface components {
             /** Trades */
             trades: number;
         };
+        /** CurrentJob */
+        CurrentJob: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "daily" | "actions" | "refresh" | "extend";
+            /** Symbol */
+            symbol: string;
+            /** Series */
+            series: string;
+        };
         /** CurvePoint */
         CurvePoint: {
             /** Month */
@@ -2528,6 +2768,27 @@ export interface components {
             net_gain: number;
             /** Lots */
             lots: components["schemas"]["LotOut"][];
+        };
+        /** DepthOut */
+        DepthOut: {
+            /**
+             * Covered From
+             * Format: date
+             * @description First date asked of the provider
+             */
+            covered_from: string;
+            /**
+             * First
+             * @description The oldest bar there is; later for a newer listing
+             */
+            first: string | null;
+            /** Source */
+            source: string;
+            /**
+             * Complete
+             * @description Nothing older is left to download
+             */
+            complete: boolean;
         };
         /** Distribution */
         Distribution: {
@@ -4646,6 +4907,11 @@ export interface components {
             /** Exposure */
             exposure: number;
         };
+        /** MinuteRequest */
+        MinuteRequest: {
+            /** Symbols */
+            symbols: string[];
+        };
         /** ModelInfo */
         ModelInfo: {
             /**
@@ -5621,6 +5887,11 @@ export interface components {
             stale: boolean;
             /** Error */
             error: string | null;
+            /**
+             * Pending
+             * @description Nothing cached yet: its first download is queued
+             */
+            pending: boolean;
             /**
              * Spark
              * @description The last 20 daily closes, oldest first
@@ -9805,6 +10076,99 @@ export interface operations {
             };
         };
     };
+    get_backfill_status_api_backfill_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackfillStatus"];
+                };
+            };
+        };
+    };
+    start_backfill_api_backfill_start_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackfillStatus"];
+                };
+            };
+        };
+    };
+    pause_backfill_api_backfill_pause_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackfillStatus"];
+                };
+            };
+        };
+    };
+    mark_minute_api_backfill_minute_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MinuteRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackfillStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_quotes_api_quotes_get: {
         parameters: {
             query: {
@@ -11902,6 +12266,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_actions_summary_api_data_quality_actions_all_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionsSummaryResponse"];
                 };
             };
         };

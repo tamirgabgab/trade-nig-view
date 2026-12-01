@@ -14,7 +14,8 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, Field
 
-from app.api.deps import get_bar_service, get_corporate_actions
+from app.api.deps import get_backfill, get_bar_service, get_corporate_actions
+from app.data.backfill import BackfillQueue
 from app.data.bar_service import BarService
 from app.data.corporate_actions import CorporateActions, Kind, Status
 from app.data.providers.alpaca import serves
@@ -82,6 +83,22 @@ class ActionsResponse(BaseModel):
     rows: list[ActionRow]
     other: list[OtherAction] = Field(description="The symbol's other actions, listed only")
     disagreements: int
+
+
+class ActionsSummaryRow(BaseModel):
+    symbol: str
+    display: str
+    checked: date | None = Field(description="The day of its stored check; null: not yet")
+    dividends: int = Field(description="Dividends compared, since 2016")
+    splits: int
+    disagreements: int
+    other: int = Field(description="Its other corporate actions, listed only")
+    error: str | None = Field(description="Why its last check failed")
+
+
+class ActionsSummaryResponse(BaseModel):
+    enabled: bool = Field(description="False without both Alpaca and Yahoo: nothing is checked")
+    rows: list[ActionsSummaryRow] = Field(description="Every US stock and ETF")
 
 
 @router.get("/data-quality", response_model=QualityResponse)
@@ -169,4 +186,29 @@ def get_actions(
         rows=[ActionRow.model_validate(r, from_attributes=True) for r in check.rows],
         other=[OtherAction.model_validate(o, from_attributes=True) for o in check.other],
         disagreements=check.disagreements,
+    )
+
+
+@router.get("/data-quality/actions/all", response_model=ActionsSummaryResponse)
+def get_actions_summary(
+    queue: Annotated[BackfillQueue, Depends(get_backfill)],
+    actions: Annotated[CorporateActions | None, Depends(get_corporate_actions)],
+) -> ActionsSummaryResponse:
+    """The stored corporate-actions check of every US stock and ETF (E1): the backfill queue
+    checks each one once a day, so this reads no provider."""
+    return ActionsSummaryResponse(
+        enabled=actions is not None and queue.live,
+        rows=[
+            ActionsSummaryRow(
+                symbol=s.info.symbol,
+                display=s.info.display,
+                checked=s.checked,
+                dividends=s.dividends,
+                splits=s.splits,
+                disagreements=s.disagreements,
+                other=s.other,
+                error=s.error,
+            )
+            for s in queue.actions_summary()
+        ],
     )

@@ -5,6 +5,11 @@ it ever stored. Run once a day (``scripts/install-collector.ps1`` schedules it a
 this refreshes those base intervals for every symbol of every saved watchlist (the whole universe
 while none is saved), so local history grows without gaps even when the app stays closed.
 
+Only what cannot be recovered later is collected (E1, ADR 0066): a series Alpaca serves back to
+2016 is left to the backfill queue (``app.data.backfill``), which can download it any day, and
+this process would add a second token bucket against Alpaca's limit. Daily bars are refreshed
+for every symbol.
+
 ``--backfill SINCE SYMBOL...`` (e.g. ``--backfill 2016-01-01 AAPL SPY``) extends the Alpaca
 series of the symbols named back to ``SINCE`` instead (ADR 0042; about 60-100 MB of ``1m`` bars a
 symbol for ten years). Yahoo's series cannot go back: ``alpaca`` must be in ``DATA_PROVIDERS``.
@@ -27,6 +32,7 @@ from app.models.bars import Interval, ts_to_date
 from app.storage.documents import DocumentStore
 
 COLLECTED = (Interval.MIN1, Interval.MIN5, Interval.H1)
+"""The intraday bases: collected for a symbol unless the backfill queue has them."""
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -59,7 +65,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         info = universe.resolve(symbol)
         if info is None:
             continue
-        for base in COLLECTED:
+        for base in (Interval.D1, *COLLECTED):
+            if service.backfills(info, base):
+                continue
             try:
                 frame = service.history(info, base).frame
             except DataUnavailableError as exc:

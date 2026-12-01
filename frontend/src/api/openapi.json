@@ -582,13 +582,121 @@
         }
       }
     },
+    "/api/backfill": {
+      "get": {
+        "tags": [
+          "backfill"
+        ],
+        "summary": "Get Backfill Status",
+        "description": "Every symbol's depth and state, and what the queue is doing.",
+        "operationId": "get_backfill_status_api_backfill_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackfillStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/backfill/start": {
+      "post": {
+        "tags": [
+          "backfill"
+        ],
+        "summary": "Start Backfill",
+        "description": "Download 1h and 5m bars back to 2016 (and 1m for the symbols marked), in the background.",
+        "operationId": "start_backfill_api_backfill_start_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackfillStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/backfill/pause": {
+      "post": {
+        "tags": [
+          "backfill"
+        ],
+        "summary": "Pause Backfill",
+        "description": "Stop after the chunk that is downloading; Start continues from there.",
+        "operationId": "pause_backfill_api_backfill_pause_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackfillStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/backfill/minute": {
+      "put": {
+        "tags": [
+          "backfill"
+        ],
+        "summary": "Mark Minute",
+        "description": "The symbols whose 1m bars are backfilled to 2016: the whole list, replacing the last.",
+        "operationId": "mark_minute_api_backfill_minute_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MinuteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackfillStatus"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/quotes": {
       "get": {
         "tags": [
           "quotes"
         ],
         "summary": "Get Quotes",
-        "description": "Unadjusted last close vs previous close. Per-symbol failures are reported in ``error``.",
+        "description": "Unadjusted last close vs previous close. Per-symbol failures are reported in ``error``.\n\nRead from the cache: nothing downloads here (E1). A symbol with no daily bars yet, or with\nstale ones, is asked of the backfill queue and is ``pending`` until its bars are in.",
         "operationId": "get_quotes_api_quotes_get",
         "parameters": [
           {
@@ -3732,6 +3840,28 @@
         }
       }
     },
+    "/api/data-quality/actions/all": {
+      "get": {
+        "tags": [
+          "data quality"
+        ],
+        "summary": "Get Actions Summary",
+        "description": "The stored corporate-actions check of every US stock and ETF (E1): the backfill queue\nchecks each one once a day, so this reads no provider.",
+        "operationId": "get_actions_summary_api_data_quality_actions_all_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionsSummaryResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/ideas/propose": {
       "post": {
         "tags": [
@@ -4982,6 +5112,96 @@
         ],
         "title": "ActionsResponse"
       },
+      "ActionsSummaryResponse": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "description": "False without both Alpaca and Yahoo: nothing is checked"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ActionsSummaryRow"
+            },
+            "type": "array",
+            "title": "Rows",
+            "description": "Every US stock and ETF"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "rows"
+        ],
+        "title": "ActionsSummaryResponse"
+      },
+      "ActionsSummaryRow": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "display": {
+            "type": "string",
+            "title": "Display"
+          },
+          "checked": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked",
+            "description": "The day of its stored check; null: not yet"
+          },
+          "dividends": {
+            "type": "integer",
+            "title": "Dividends",
+            "description": "Dividends compared, since 2016"
+          },
+          "splits": {
+            "type": "integer",
+            "title": "Splits"
+          },
+          "disagreements": {
+            "type": "integer",
+            "title": "Disagreements"
+          },
+          "other": {
+            "type": "integer",
+            "title": "Other",
+            "description": "Its other corporate actions, listed only"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error",
+            "description": "Why its last check failed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "display",
+          "checked",
+          "dividends",
+          "splits",
+          "disagreements",
+          "other",
+          "error"
+        ],
+        "title": "ActionsSummaryRow"
+      },
       "AssetDepth": {
         "properties": {
           "symbol": {
@@ -5290,6 +5510,188 @@
           "step"
         ],
         "title": "Axis"
+      },
+      "BackfillRow": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "display": {
+            "type": "string",
+            "title": "Display"
+          },
+          "daily": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DepthOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "intraday": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/DepthOut"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Intraday",
+            "description": "By series ('1h', '5m', '1m'): the ones a provider serves back to 2016; null while nothing of it is cached"
+          },
+          "marked": {
+            "type": "boolean",
+            "title": "Marked",
+            "description": "Its 1m bars are backfilled to 2016"
+          },
+          "minute_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minute Bytes",
+            "description": "Disk the rest of its 1m series would take"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "running",
+              "error",
+              "done",
+              "queued",
+              "idle"
+            ],
+            "title": "State"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error",
+            "description": "The last failure of one of its downloads"
+          },
+          "error_series": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Series"
+          },
+          "error_at": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error At",
+            "description": "UTC epoch seconds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "display",
+          "daily",
+          "intraday",
+          "marked",
+          "minute_bytes",
+          "state",
+          "error",
+          "error_series",
+          "error_at"
+        ],
+        "title": "BackfillRow"
+      },
+      "BackfillStatus": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "description": "False with OFFLINE=1: fixtures only, nothing downloads"
+          },
+          "available": {
+            "type": "boolean",
+            "title": "Available",
+            "description": "A provider serves intraday bars back to 2016 (Alpaca)"
+          },
+          "running": {
+            "type": "boolean",
+            "title": "Running",
+            "description": "The intraday backfill is on (kept across restarts)"
+          },
+          "blocked": {
+            "type": "boolean",
+            "title": "Blocked",
+            "description": "Another process (scripts/backfill) is downloading"
+          },
+          "current": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CurrentJob"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "done_days": {
+            "type": "integer",
+            "title": "Done Days",
+            "description": "Days of intraday history reached, over every series"
+          },
+          "total_days": {
+            "type": "integer",
+            "title": "Total Days"
+          },
+          "free_bytes": {
+            "type": "integer",
+            "title": "Free Bytes",
+            "description": "Free disk where the cache is"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/BackfillRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "available",
+          "running",
+          "blocked",
+          "current",
+          "done_days",
+          "total_days",
+          "free_bytes",
+          "rows"
+        ],
+        "title": "BackfillStatus"
       },
       "BacktestRequest": {
         "properties": {
@@ -6393,6 +6795,35 @@
         ],
         "title": "CostRow"
       },
+      "CurrentJob": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "daily",
+              "actions",
+              "refresh",
+              "extend"
+            ],
+            "title": "Kind"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "series": {
+            "type": "string",
+            "title": "Series"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "symbol",
+          "series"
+        ],
+        "title": "CurrentJob"
+      },
       "CurvePoint": {
         "properties": {
           "month": {
@@ -6621,6 +7052,46 @@
           "lots"
         ],
         "title": "DepositOut"
+      },
+      "DepthOut": {
+        "properties": {
+          "covered_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Covered From",
+            "description": "First date asked of the provider"
+          },
+          "first": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First",
+            "description": "The oldest bar there is; later for a newer listing"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "complete": {
+            "type": "boolean",
+            "title": "Complete",
+            "description": "Nothing older is left to download"
+          }
+        },
+        "type": "object",
+        "required": [
+          "covered_from",
+          "first",
+          "source",
+          "complete"
+        ],
+        "title": "DepthOut"
       },
       "Distribution": {
         "properties": {
@@ -11272,6 +11743,25 @@
         ],
         "title": "Metrics"
       },
+      "MinuteRequest": {
+        "properties": {
+          "symbols": {
+            "items": {
+              "type": "string",
+              "maxLength": 20,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Symbols"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbols"
+        ],
+        "title": "MinuteRequest"
+      },
       "ModelInfo": {
         "properties": {
           "id": {
@@ -13538,6 +14028,11 @@
             ],
             "title": "Error"
           },
+          "pending": {
+            "type": "boolean",
+            "title": "Pending",
+            "description": "Nothing cached yet: its first download is queued"
+          },
           "spark": {
             "items": {
               "type": "number"
@@ -13602,6 +14097,7 @@
           "change_pct",
           "stale",
           "error",
+          "pending",
           "spark",
           "day_low",
           "day_high",

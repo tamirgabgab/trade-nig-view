@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 import logging
 from collections.abc import AsyncGenerator, Awaitable, Callable
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, nullcontext
 from http import HTTPStatus
 from typing import cast
 from urllib.parse import urlsplit
@@ -21,6 +21,7 @@ from app import __version__
 from app.api import (
     analysis,
     assistant,
+    backfill,
     backtest,
     bars,
     drawings,
@@ -59,6 +60,7 @@ from app.api import (
 from app.api.deps import LARGEST
 from app.backtest.python_loader import PythonStrategies
 from app.config import Settings, get_settings
+from app.data.backfill import BackfillQueue, FileLock
 from app.data.bar_service import BarService
 from app.data.cache.bar_cache import BarCache
 from app.data.cache.spread_cache import SpreadCache
@@ -134,6 +136,29 @@ def build_corporate_actions(
     return CorporateActions(alpaca.corporate_actions, service.yahoo_actions)
 
 
+def build_backfill(
+    settings: Settings,
+    providers: list[DataProvider],
+    service: BarService,
+    universe: Universe,
+    actions: CorporateActions | None,
+) -> BackfillQueue:
+    """The backfill queue (E1), working unless OFFLINE=1 (fixtures need no queue: every reader
+    loads them itself). Its Alpaca calls are background calls behind the chart's."""
+    alpaca = next((p for p in providers if isinstance(p, AlpacaProvider)), None)
+    queue = BackfillQueue(
+        service,
+        universe,
+        DocumentStore(settings.chartlab_data_dir / "app.db", "backfill", ChartLabError),
+        FileLock(settings.chartlab_data_dir / "backfill.lock"),
+        actions=actions,
+        background=nullcontext if alpaca is None else alpaca.background,
+    )
+    if not settings.offline:
+        queue.open()
+    return queue
+
+
 class OutOfRangeError(ValueError):
     pass
 
@@ -206,6 +231,7 @@ def close_stores(app: FastAPI) -> None:
     """Close the connections to ``app.db`` an app opened (a throw-away app, before its data
     directory is deleted)."""
     app.state.leaderboard_jobs.stop_all()  # its thread writes to the stores
+    app.state.backfill.stop()  # and this one to both databases; it closes its own store
     app.state.spread_profiles.stop()  # and this one to bars.db
     if app.state.live_feed is not None:
         app.state.live_feed.stop()
@@ -292,6 +318,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         live=live_feed,
     )
     app.state.corporate_actions = build_corporate_actions(providers, app.state.bar_service)
+    app.state.backfill = build_backfill(
+        settings, providers, app.state.bar_service, universe, app.state.corporate_actions
+    )
     spread_cache = SpreadCache(settings.chartlab_data_dir / "bars.db")
     app.state.spread_service = spread_service = SpreadService(providers, spread_cache)
     app.state.spread_profiles = SpreadProfiles(spread_service.source, spread_cache)
@@ -323,6 +352,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         symbols.router,
         synthetic.router,
         bars.router,
+        backfill.router,
         quotes.router,
         spread.router,
         live.router,

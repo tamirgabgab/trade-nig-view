@@ -1,0 +1,142 @@
+"""``/api/backfill``: the background download of every symbol's history (E1, ADR 0066).
+
+``GET`` is the table of the Data quality tab (each symbol's depth, state and last error, read
+from the cache and the stored intent: nothing downloads); ``start`` and ``pause`` run and stop
+the intraday backfill; ``PUT /minute`` is the list of symbols whose ``1m`` bars go back to 2016.
+"""
+
+from __future__ import annotations
+
+from datetime import date
+from typing import Annotated
+
+from fastapi import APIRouter, Depends
+from pydantic import BaseModel, Field
+
+from app.api.deps import get_backfill, get_bar_service
+from app.data.backfill import BackfillQueue, Depth, Kind, NotBackfillableError, RowState
+from app.data.bar_service import BarService
+from app.models.watchlists import MAX_SYMBOLS
+
+router = APIRouter(tags=["backfill"])
+
+
+class DepthOut(BaseModel):
+    covered_from: date = Field(description="First date asked of the provider")
+    first: date | None = Field(description="The oldest bar there is; later for a newer listing")
+    source: str
+    complete: bool = Field(description="Nothing older is left to download")
+
+
+class BackfillRow(BaseModel):
+    symbol: str
+    display: str
+    daily: DepthOut | None
+    intraday: dict[str, DepthOut | None] = Field(
+        description="By series ('1h', '5m', '1m'): the ones a provider serves back to 2016; "
+        "null while nothing of it is cached"
+    )
+    marked: bool = Field(description="Its 1m bars are backfilled to 2016")
+    minute_bytes: int | None = Field(description="Disk the rest of its 1m series would take")
+    state: RowState
+    error: str | None = Field(description="The last failure of one of its downloads")
+    error_series: str | None
+    error_at: int | None = Field(description="UTC epoch seconds")
+
+
+class CurrentJob(BaseModel):
+    kind: Kind
+    symbol: str
+    series: str
+
+
+class BackfillStatus(BaseModel):
+    enabled: bool = Field(description="False with OFFLINE=1: fixtures only, nothing downloads")
+    available: bool = Field(description="A provider serves intraday bars back to 2016 (Alpaca)")
+    running: bool = Field(description="The intraday backfill is on (kept across restarts)")
+    blocked: bool = Field(description="Another process (scripts/backfill) is downloading")
+    current: CurrentJob | None
+    done_days: int = Field(description="Days of intraday history reached, over every series")
+    total_days: int
+    free_bytes: int = Field(description="Free disk where the cache is")
+    rows: list[BackfillRow]
+
+
+class MinuteRequest(BaseModel):
+    symbols: list[Annotated[str, Field(min_length=1, max_length=20)]] = Field(
+        max_length=MAX_SYMBOLS
+    )
+
+
+def _depth(depth: Depth | None) -> DepthOut | None:
+    return None if depth is None else DepthOut.model_validate(depth, from_attributes=True)
+
+
+def _status(queue: BackfillQueue) -> BackfillStatus:
+    status = queue.status()
+    job = status.current
+    return BackfillStatus(
+        enabled=queue.live,
+        available=status.available,
+        running=status.running,
+        blocked=status.blocked,
+        current=None
+        if job is None
+        else CurrentJob(kind=job.kind, symbol=job.symbol, series=job.base.value),
+        done_days=status.done_days,
+        total_days=status.total_days,
+        free_bytes=status.free_bytes,
+        rows=[
+            BackfillRow(
+                symbol=r.info.symbol,
+                display=r.info.display,
+                daily=_depth(r.daily),
+                intraday={base.value: _depth(d) for base, d in r.intraday.items()},
+                marked=r.marked,
+                minute_bytes=r.minute_bytes,
+                state=r.state,
+                error=r.error,
+                error_series=r.error_series,
+                error_at=r.error_at,
+            )
+            for r in status.rows
+        ],
+    )
+
+
+Queue = Annotated[BackfillQueue, Depends(get_backfill)]
+
+
+@router.get("/backfill", response_model=BackfillStatus)
+def get_backfill_status(queue: Queue) -> BackfillStatus:
+    """Every symbol's depth and state, and what the queue is doing."""
+    return _status(queue)
+
+
+@router.post("/backfill/start", response_model=BackfillStatus)
+def start_backfill(queue: Queue) -> BackfillStatus:
+    """Download 1h and 5m bars back to 2016 (and 1m for the symbols marked), in the background."""
+    if not queue.live or not queue.available:
+        raise NotBackfillableError(
+            "No intraday backfill: it needs alpaca in DATA_PROVIDERS with its keys, not OFFLINE=1"
+        )
+    queue.start()
+    return _status(queue)
+
+
+@router.post("/backfill/pause", response_model=BackfillStatus)
+def pause_backfill(queue: Queue) -> BackfillStatus:
+    """Stop after the chunk that is downloading; Start continues from there."""
+    queue.pause()
+    return _status(queue)
+
+
+@router.put("/backfill/minute", response_model=BackfillStatus)
+def mark_minute(
+    queue: Queue,
+    service: Annotated[BarService, Depends(get_bar_service)],
+    body: MinuteRequest,
+) -> BackfillStatus:
+    """The symbols whose 1m bars are backfilled to 2016: the whole list, replacing the last."""
+    queue.mark([service.resolve(s).symbol for s in body.symbols])
+    return _status(queue)

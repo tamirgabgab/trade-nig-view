@@ -24,6 +24,7 @@ const QUOTE: Quote = {
   changePct: (2 / 188) * 100,
   stale: false,
   error: null,
+  pending: false,
   spark: [],
   dayLow: 187,
   dayHigh: 191,

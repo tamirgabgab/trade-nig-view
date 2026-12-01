@@ -8,6 +8,7 @@ from fastapi import Request
 
 from app.assistant.claude import ClaudeNotConfiguredError
 from app.backtest.python_loader import PythonStrategies
+from app.data.backfill import BackfillQueue
 from app.data.bar_service import BarService
 from app.data.corporate_actions import CorporateActions
 from app.data.live import LiveFeed
@@ -55,6 +56,10 @@ def get_live_feed(request: Request) -> LiveFeed | None:
 def get_corporate_actions(request: Request) -> CorporateActions | None:
     """None without both Alpaca and Yahoo among the providers (no keys, or OFFLINE=1)."""
     return cast("CorporateActions | None", request.app.state.corporate_actions)
+
+
+def get_backfill(request: Request) -> BackfillQueue:
+    return cast("BackfillQueue", request.app.state.backfill)
 
 
 def get_drawings(request: Request) -> DrawingsRepository:

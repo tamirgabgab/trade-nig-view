@@ -127,3 +127,29 @@
 .off {
   color: var(--color-warning, var(--color-down));
 }
+
+/* A symbol in a table of every symbol (E1): a click charts it. */
+.symbol {
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.symbol:hover {
+  color: var(--color-accent-text);
+}
+
+.symbol:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+/* The last error of a symbol: a row of its own under it, across the table. */
+.table td.rowError {
+  text-align: left;
+  overflow-wrap: anywhere;
+}

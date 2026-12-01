@@ -7,7 +7,8 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 
-from app.api.deps import get_bar_service
+from app.api.deps import get_backfill, get_bar_service
+from app.data.backfill import BackfillQueue
 from app.data.bar_service import BarService
 from app.models.bars import ts_to_date
 from app.models.watchlists import MAX_SYMBOLS as WATCHLIST_MAX
@@ -25,6 +26,7 @@ class QuoteOut(BaseModel):
     change_pct: float | None
     stale: bool
     error: str | None
+    pending: bool = Field(description="Nothing cached yet: its first download is queued")
     spark: list[float] = Field(description="The last 20 daily closes, oldest first")
     day_low: float | None
     day_high: float | None
@@ -35,9 +37,13 @@ class QuoteOut(BaseModel):
 @router.get("/quotes", response_model=list[QuoteOut])
 def get_quotes(
     service: Annotated[BarService, Depends(get_bar_service)],
+    queue: Annotated[BackfillQueue, Depends(get_backfill)],
     symbols: Annotated[str, Query(description="Comma-separated, e.g. 'AAPL,^GSPC'")],
 ) -> list[QuoteOut]:
-    """Unadjusted last close vs previous close. Per-symbol failures are reported in ``error``."""
+    """Unadjusted last close vs previous close. Per-symbol failures are reported in ``error``.
+
+    Read from the cache: nothing downloads here (E1). A symbol with no daily bars yet, or with
+    stale ones, is asked of the backfill queue and is ``pending`` until its bars are in."""
     requested = [s.strip() for s in symbols.split(",") if s.strip()][:MAX_SYMBOLS]
     return [
         QuoteOut(
@@ -48,11 +54,12 @@ def get_quotes(
             change_pct=q.change_pct,
             stale=q.stale,
             error=q.error,
+            pending=q.pending,
             spark=list(q.spark),
             day_low=q.day_low,
             day_high=q.day_high,
             low_52w=q.low_52w,
             high_52w=q.high_52w,
         )
-        for q in service.quotes(requested)
+        for q in service.quotes(requested, queue.daily if queue.live else None)
     ]

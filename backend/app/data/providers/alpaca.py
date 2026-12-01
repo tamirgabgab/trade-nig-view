@@ -190,6 +190,7 @@ class AlpacaProvider:
         self._factors: dict[tuple[str, int], float] = {}
         self._gate = threading.Condition()
         self._loading = 0  # chart loads running: background calls wait for none
+        self._thread = threading.local()  # .background: this thread is the backfill queue (E1)
 
     def supports(self, symbol: SymbolInfo) -> bool:
         return False  # no daily bars from Alpaca
@@ -222,6 +223,8 @@ class AlpacaProvider:
             return self.fetch_seconds(
                 symbol, date_to_ts(start), date_to_ts(end) + SECONDS_PER_DAY - 1
             )
+        if self._in_background():
+            return self._fetch_bars(symbol, base, start, end, extended=extended)
         with self._foreground():
             return self._fetch_bars(symbol, base, start, end, extended=extended)
 
@@ -243,7 +246,8 @@ class AlpacaProvider:
             "feed": "sip",
         }
         rows: list[dict[str, Any]] = []
-        for payload in self._pages(_path(symbol, "bars"), params):
+        pages = self._pages(_path(symbol, "bars"), params, background=self._in_background())
+        for payload in pages:
             rows += payload.get("bars") or []
         if extended:
             return extended_hours(frame_from_bars(rows), step, cut)
@@ -389,6 +393,19 @@ class AlpacaProvider:
                         if isinstance(r, dict)
                     )
         return found
+
+    @contextmanager
+    def background(self) -> Generator[None]:
+        """Bars this thread asks for inside the block are background calls (the backfill queue,
+        E1): each page waits while a chart loads, and none holds a chart's load back."""
+        self._thread.background = True
+        try:
+            yield
+        finally:
+            self._thread.background = False
+
+    def _in_background(self) -> bool:
+        return getattr(self._thread, "background", False)
 
     @contextmanager
     def _foreground(self) -> Generator[None]:

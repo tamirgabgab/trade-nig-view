@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import shutil
 import time
+from datetime import date
 from pathlib import Path
+from typing import ClassVar
 
 import pytest
 
@@ -17,7 +19,8 @@ from app.data.providers.fixtures import (
     read_intraday_fixture,
     write_intraday_fixture,
 )
-from app.models.bars import BarFrame
+from app.models.bars import BarFrame, Interval
+from app.models.symbols import SymbolInfo
 from app.storage.documents import DocumentStore
 
 TESTS = Path(__file__).parents[2]
@@ -56,10 +59,51 @@ def test_collects_each_base_of_every_watchlist_symbol(
     # AAA has no 1m bars, IDX no intraday, BBB nothing: reported, but something was collected.
     assert collect.main() == 0
     out = capsys.readouterr().out
+    assert "OK   AAA        1D " in out  # daily bars of every symbol (E1)
     assert "OK   AAA        5m " in out
     assert "OK   AAA        1h " in out
     assert "FAIL AAA        1m " in out
-    assert "3 symbols, 2 collected, 7 failed" in out
+    assert "3 symbols, 4 collected, 8 failed" in out
+
+
+def test_a_series_the_backfill_queue_has_is_left_to_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """E1: Alpaca keeps a symbol's intraday bars since 2016, so the collector, a second process
+    against Alpaca's rate limit, takes only its daily bars."""
+    daily = FixtureProvider(TESTS / "fixtures")
+
+    class Sip:
+        id = "alpaca"
+        asked: ClassVar[list[str]] = []
+
+        def supports(self, symbol: SymbolInfo) -> bool:
+            return False
+
+        def supports_intraday(self, symbol: SymbolInfo, base: Interval) -> bool:
+            return symbol.symbol == "AAA"
+
+        def fetch_daily(self, symbol: SymbolInfo, start: date, end: date) -> BarFrame:
+            raise AssertionError("no daily bars from Alpaca")
+
+        def fetch_intraday(
+            self, symbol: SymbolInfo, base: Interval, start: date, end: date
+        ) -> BarFrame:
+            self.asked.append(f"{symbol.symbol} {base}")
+            return BarFrame.empty()
+
+    def providers(_settings: Settings) -> list[DataProvider]:
+        return [daily, Sip()]
+
+    monkeypatch.setattr(collect, "get_settings", lambda: settings(tmp_path))
+    monkeypatch.setattr(collect, "build_providers", providers)
+    assert collect.main() == 0
+    out = capsys.readouterr().out
+    assert "OK   AAA        1D " in out
+    assert "AAA        5m" not in out
+    assert "AAA        1h" not in out
+    assert Sip.asked == []
+    assert "^IDX       1h" in out  # not Alpaca's: still collected (and failing here: no fixture)
 
 
 def test_offline_has_nothing_to_collect(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
