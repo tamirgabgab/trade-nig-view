@@ -1,4 +1,4 @@
-"""The official auctions (E7, ADR 0075): the listing exchange's price of a day, where each bar
+"""The official auctions (E7, ADR 0077): the listing exchange's price of a day, where each bar
 meets a session's auction, what a bar carries, the cache, and the service that downloads them.
 Hand vectors and the golden models of ``tests.golden.auction_models``; fakes, no network."""
 

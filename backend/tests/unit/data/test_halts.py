@@ -1,4 +1,4 @@
-"""Trading halts (E8, ADR 0076): what a status message says, where a bar meets a halt (by hand and
+"""Trading halts (E8, ADR 0078): what a status message says, where a bar meets a halt (by hand and
 against the golden model), the store, and the recorder on a scripted connection.
 
 No socket is opened: ``tests.fake_stream`` scripts the frames (the status fields Alpaca documents;

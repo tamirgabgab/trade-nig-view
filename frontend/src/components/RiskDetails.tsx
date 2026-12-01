@@ -1,27 +1,35 @@
 import { useState } from 'react';
 
-import { RISK_METHODS, type Risk, type RiskTail } from '../api/risk.ts';
+import { RISK_METHODS, type Risk } from '../api/risk.ts';
 import styles from './ForecastPanel.module.css';
-import { HORIZON_LABELS } from './volatilityFormat.ts';
-
-const LEVELS = [0.9, 0.95, 0.99];
-const pct = (x: number) => (Number.isFinite(x) ? `${(x * 100).toFixed(2)}%` : '—');
-const p = (x: number | null) => (x === null || !Number.isFinite(x) ? '—' : x.toFixed(2));
-const whole = (x: number) => x.toLocaleString(undefined, { maximumFractionDigits: 0 });
-const label = (h: string) => HORIZON_LABELS[h] ?? (h === 'bar' ? 'Next bar' : h);
+import { f2 as p, pct2 as pct, whole } from './formatStats.ts';
+import { RiskControls } from './RiskControls.tsx';
+import {
+  DEFAULT_RISK_VIEW,
+  resolveRiskView,
+  riskHorizonLabel as label,
+  riskHorizons,
+  type RiskView,
+} from './riskView.ts';
 
 /**
  * VaR and ES (the Risk tab and the learn widget): per horizon and level, every method's VaR /
  * ES for the side picked (a long's fall or a short's rise), optionally in money for a position;
  * the 1-bar backtests and the fitted tails.
  */
-export function RiskDetails({ risk, position }: { risk: Risk; position: number | null }) {
-  const [side, setSide] = useState<RiskTail>('long');
-  const [level, setLevel] = useState(0.99);
+export function RiskDetails({
+  risk,
+  position,
+  view: controlled,
+}: {
+  risk: Risk;
+  position: number | null;
+  /** The side, horizon and level picked above (the Risk tab); without it, its own selects. */
+  view?: RiskView;
+}) {
+  const [own, setOwn] = useState(DEFAULT_RISK_VIEW);
+  const { side, horizon, level } = resolveRiskView(risk, controlled ?? own);
   const rows = risk.estimates.filter((e) => e.tail === side && e.level === level);
-  const horizons = [...new Set(risk.estimates.map((e) => e.horizon))];
-  const [picked, setHorizon] = useState('bar');
-  const horizon = horizons.includes(picked) ? picked : 'bar';
   const cell = (horizon: string, method: string) =>
     rows.find((e) => e.horizon === horizon && e.method === method);
   const tests = risk.backtests.filter((b) => b.tail === side && b.level === level);
@@ -29,50 +37,15 @@ export function RiskDetails({ risk, position }: { risk: Risk; position: number |
 
   return (
     <>
-      <div className={styles.settings}>
-        <label className={styles.field}>
-          Side
-          <select
-            value={side}
-            onChange={(event) => {
-              setSide(event.target.value === 'short' ? 'short' : 'long');
-            }}
-          >
-            <option value="long">Long (a fall)</option>
-            <option value="short">Short (a rise)</option>
-          </select>
-        </label>
-        <label className={styles.field}>
-          Horizon
-          <select
-            value={horizon}
-            onChange={(event) => {
-              setHorizon(event.target.value);
-            }}
-          >
-            {horizons.map((h) => (
-              <option key={h} value={h}>
-                {label(h)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className={styles.field}>
-          Confidence
-          <select
-            value={level}
-            onChange={(event) => {
-              setLevel(Number(event.target.value));
-            }}
-          >
-            {LEVELS.map((l) => (
-              <option key={l} value={l}>
-                {Math.round(l * 100)} %
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
+      {controlled === undefined && (
+        <div className={styles.settings}>
+          <RiskControls
+            view={{ side, horizon, level }}
+            horizons={riskHorizons(risk)}
+            onChange={setOwn}
+          />
+        </div>
+      )}
       <section className={styles.section} aria-label="VaR and ES">
         <h3 className={styles.heading}>Loss over the {label(horizon).toLowerCase()}</h3>
         <table className={styles.table} aria-label="VaR and ES by method">
@@ -105,7 +78,12 @@ export function RiskDetails({ risk, position }: { risk: Risk; position: number |
       </section>
       <section className={styles.section} aria-label="Backtests">
         <h3 className={styles.heading}>Backtests of the next bar, out of sample</h3>
-        <div className={styles.scroll}>
+        <div
+          className={styles.scroll}
+          tabIndex={0}
+          role="group"
+          aria-label="VaR backtests, scrolls sideways"
+        >
           <table className={styles.table} aria-label="VaR backtests">
             <thead>
               <tr>

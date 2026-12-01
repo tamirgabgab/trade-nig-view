@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { freshStart } from './fixtures.ts';
+import { freshStart, openDetails } from './fixtures.ts';
 
 /** The drawings the backend has for AAPL (the e2e backend starts empty). */
 async function saved(page: Page) {
@@ -176,6 +176,10 @@ test('Trade plan tool: entry, target and stop open the tab with the chances', as
     .poll(async () => (await saved(page)).drawings.map((d) => d.type))
     .toEqual(['trade_plan']);
 
+  await expect(page.getByRole('region', { name: 'Headline' })).toContainText('expected', {
+    timeout: 30_000,
+  });
+  await openDetails(page);
   const chances = page.getByRole('table', { name: 'Plan chances' });
   await expect(chances.getByRole('row', { name: /Target first/ })).toContainText('%', {
     timeout: 30_000,

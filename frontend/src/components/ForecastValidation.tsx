@@ -39,7 +39,12 @@ export function ForecastValidation({ forecast }: { forecast: Forecast }) {
           ))}
         </select>
       </label>
-      <div className={styles.scroll}>
+      <div
+        className={styles.scroll}
+        tabIndex={0}
+        role="group"
+        aria-label="Validation out of sample, scrolls sideways"
+      >
         <table className={styles.table} aria-label="Validation out of sample">
           <thead>
             <tr>

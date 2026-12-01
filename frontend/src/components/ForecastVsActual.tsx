@@ -51,7 +51,12 @@ export function ForecastVsActual({
         ))}
       </ul>
       <ForecastFanChart closes={closes} forecast={forecast} outcomes={outcomes} history={HISTORY} />
-      <div className={styles.scroll}>
+      <div
+        className={styles.scroll}
+        tabIndex={0}
+        role="group"
+        aria-label="Forecast vs actual, scrolls sideways"
+      >
         <table className={styles.table} aria-label="Forecast vs actual">
           <thead>
             <tr>

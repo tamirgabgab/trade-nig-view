@@ -15,7 +15,7 @@ One job at a time, in this order (the newest data first):
    for it, the next five-minute chunk of trades and quotes of their recent sessions
    (``app.data.flow_service``), one chunk a job.
 
-**Auctions** (E7, ADR 0075) come after the corporate actions, whether or not the intraday
+**Auctions** (E7, ADR 0077) come after the corporate actions, whether or not the intraday
 backfill runs, as the daily bars do: every US stock's and ETF's official opening and closing
 auctions back to 2016 and each new session's (``app.data.auction_service``), a year a job.
 

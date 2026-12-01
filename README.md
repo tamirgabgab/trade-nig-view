@@ -9,8 +9,8 @@ backtester and a future **paper-only** agent.
 > Phase E (equities by sector) is in progress (E0 to E4 done: the universe, the backfill queue, the sector
 > research, backtests by sector, realized volatility from the 5m bars, official auctions, trading halts and order
 > flow; E5, crypto, is in progress);
-> Phase G (look and feel, [DESIGN_PLAN.md](docs/DESIGN_PLAN.md)) is in progress (G0 and G1 done: the foundations
-> and the shell); after them comes Phase 5, the paper-only agent.
+> Phase G (look and feel, [DESIGN_PLAN.md](docs/DESIGN_PLAN.md)) is in progress (G0, G1 and G2 done: the foundations,
+> the shell and the verdict cards); after them comes Phase 5, the paper-only agent.
 > Live status: [HANDOFF.md](HANDOFF.md) (Hebrew) · sequencing: [PLAN.md](PLAN.md) · rounds:
 > [docs/ROADMAP.md](docs/ROADMAP.md) · Phase 4: [docs/PHASE4_PLAN.md](docs/PHASE4_PLAN.md).
 
@@ -51,6 +51,8 @@ user's machine.
   forecast-vs-actual; volatility cone and HAR forecast; trade-plan probabilities (target first, stop first, Kelly).
 - VaR and ES by four methods with their backtests (Kupiec, Christoffersen, Acerbi-Szekely); market-regime tests
   (variance ratio, Hurst by DFA, multifractal spectrum).
+- Each of these tabs opens on a verdict card: the answer in words, one key number with its interval or test, and
+  "not tested" or "no evidence" where that is what the statistics hold; the full tables fold under it.
 
 **Backtesting (Phase 4)**
 - Four trader profiles (Day, Swing, Position, Long-term); strategies as rules, calendar rules, Python files checked

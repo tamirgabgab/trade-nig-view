@@ -1,4 +1,4 @@
-"""Recording the trading halts of the universe's US stocks and ETFs (E8, ADR 0076).
+"""Recording the trading halts of the universe's US stocks and ETFs (E8, ADR 0078).
 
 **One connection of its own** to Alpaca's stream of trading statuses (``STATUS_URL``: the delayed
 SIP feed, 15 minutes late on the free plan; a second connection to the IEX feed of the live

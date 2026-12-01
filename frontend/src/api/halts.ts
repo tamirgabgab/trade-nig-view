@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { apiGet, fieldsOf, isRecord, type Schemas } from './client.ts';
 
 /**
- * Trading halts (E8, ADR 0076), `GET /api/halts`: the universe's US stocks and ETFs still halted
+ * Trading halts (E8, ADR 0078), `GET /api/halts`: the universe's US stocks and ETFs still halted
  * and those resumed in the last minutes, recorded from Alpaca's statuses while the app runs, for
  * the badges of the watchlist and the chart's legend.
  */

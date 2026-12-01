@@ -1,19 +1,13 @@
 import type { Regime, RegimeLabel } from '../api/regime.ts';
 import styles from './ForecastPanel.module.css';
+import { f2, pct2 as pct, REGIME_LABELS as LABELS } from './formatStats.ts';
 
-const LABELS: Record<RegimeLabel, string> = {
-  trend: 'Trending',
-  random: 'Random',
-  reversion: 'Mean-reverting',
-};
 const ORDER: readonly RegimeLabel[] = ['trend', 'random', 'reversion'];
 const SHORT: Record<RegimeLabel, string> = {
   trend: 'Trend',
   random: 'Random',
   reversion: 'Revert',
 };
-const f2 = (x: number | null) => (x === null || !Number.isFinite(x) ? '—' : x.toFixed(2));
-const pct = (x: number) => (Number.isFinite(x) ? `${(x * 100).toFixed(2)}%` : '—');
 
 /**
  * The regime report (the Regime tab and the learn widget): the verdict and its test, Hurst and
@@ -133,7 +127,12 @@ export function RegimeDetails({ regime }: { regime: Regime }) {
       </section>
       <section className={styles.section} aria-label="Event study">
         <h3 className={styles.heading}>Did the rules work in their regime? ({r.forward} bars)</h3>
-        <div className={styles.scroll}>
+        <div
+          className={styles.scroll}
+          tabIndex={0}
+          role="group"
+          aria-label="Rule edge by regime, scrolls sideways"
+        >
           <table className={styles.table} aria-label="Rule edge by regime">
             <thead>
               <tr>

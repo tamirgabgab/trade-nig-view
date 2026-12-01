@@ -1,4 +1,4 @@
-# ADR 0076 — Trading halts and LULD pauses: recorded from Alpaca's statuses, no fill during one, a badge while it lasts (E8)
+# ADR 0078 — Trading halts and LULD pauses: recorded from Alpaca's statuses, no fill during one, a badge while it lasts (E8)
 
 - Status: Accepted (2026-12-01)
 

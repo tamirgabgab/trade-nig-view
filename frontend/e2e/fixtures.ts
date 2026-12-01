@@ -93,3 +93,8 @@ export async function freshStart(page: Page): Promise<void> {
   });
   await page.reload();
 }
+
+/** Opens the details folded under an analysis panel's verdict card (G2), once it has loaded. */
+export async function openDetails(page: Page): Promise<void> {
+  await page.locator('summary', { hasText: 'Details' }).click({ timeout: 30_000 });
+}

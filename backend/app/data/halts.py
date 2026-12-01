@@ -1,4 +1,4 @@
-r"""Trading halts of US stocks and ETFs (E8, ADR 0076): what a status message says, and where a
+r"""Trading halts of US stocks and ETFs (E8, ADR 0078): what a status message says, and where a
 halt keeps a bar's fills from its price.
 
 **A status message** of Alpaca's stream (``{"T":"s","S","sc","sm","rc","rm","t","z"}``) halts a

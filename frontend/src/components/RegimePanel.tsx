@@ -2,16 +2,20 @@ import { useRegime, type RegimeQuery } from '../api/regime.ts';
 import { barSeconds } from '../chart/visibleRange.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useReplayStore } from '../store/replayStore.ts';
+import { Fold } from './Fold.tsx';
 import { formatBarTime } from './formatClock.ts';
 import styles from './ForecastPanel.module.css';
 import { LearnLink } from './LearnLink.tsx';
 import { RegimeDetails } from './RegimeDetails.tsx';
+import { Skeleton } from './Skeleton.tsx';
 import { useDisplayTimeZone } from './useDisplayTimeZone.ts';
+import { VerdictCard } from './VerdictCard.tsx';
+import { regimeVerdict } from './verdicts.ts';
 
 /**
  * The Regime tab (P3 G1): is the chart's symbol trending, random or mean-reverting over the last
  * year, with significance, and which rules worked in each regime; at the last bar or, while
- * replaying, at the cursor.
+ * replaying, at the cursor. It opens on the verdict (G2); the tests are folded under it.
  */
 export function RegimePanel() {
   const zone = useDisplayTimeZone();
@@ -36,15 +40,16 @@ export function RegimePanel() {
           No regime: {result.error.message}
         </p>
       ) : regime === undefined ? (
-        <p className={styles.empty} role="status">
-          Testing the returns&apos; memory…
-        </p>
+        <Skeleton label="Testing the returns' memory…" />
       ) : (
         <>
-          <h3 className={`${styles.heading} ${styles.section}`}>
-            {regime.symbol} at {formatBarTime(regime.lastTime, zone)}
-          </h3>
-          <RegimeDetails regime={regime} />
+          <VerdictCard
+            title={`${regime.symbol} at ${formatBarTime(regime.lastTime, zone)}`}
+            verdict={regimeVerdict(regime)}
+          />
+          <Fold id="regime">
+            <RegimeDetails regime={regime} />
+          </Fold>
           <p className={`${styles.note} ${styles.section}`}>
             From past bars only (<LearnLink target="market-regime">how it is measured</LearnLink>).
             A research tool, not investment advice.

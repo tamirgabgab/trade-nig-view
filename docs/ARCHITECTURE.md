@@ -118,9 +118,9 @@ reads its index from `MacroService` (ADR 0032).
 | `data/scoreboard.py` | Alpaca's bars against Yahoo's on the bars both have (ADR 0042, 0045) |
 | `data/collect.py` | `python -m app.data.collect`: refreshes the daily bars of every watchlist symbol and the 1m, 5m and 1h series Alpaca does not keep (the scheduled collector); `--backfill` extends Alpaca series back toward 2016 (ADR 0017, 0042, 0066) |
 | `data/order_flow.py`, `data/flow_service.py`, `data/cache/flow_cache.py` | Order flow (ADR 0072): each price-setting trade a buy or a sell against the quote in force (Lee-Ready, the tick test at the midpoint), by A2a's and A2b's own rules; per-minute sums of the marked symbols' recent sessions, downloaded by the backfill queue in five-minute chunks; `BarFrame.flow` gives a bar its buy, sell and unclassified volume, `NaN` where not downloaded |
-| `data/auctions.py`, `data/auction_service.py`, `data/cache/auction_cache.py` | Official auctions (ADR 0075): each session's official open and close at its listing exchange, split-adjusted, downloaded by the backfill queue a year a job back to 2016 for every US stock and ETF; `BarFrame.auction` gives a bar the official open and close it opens and closes at (dividend-adjusted with the bars), for the auction fills and the Auction Volume indicator |
-| `data/halts.py`, `data/halt_feed.py`, `data/cache/halt_cache.py` | Trading halts (ADR 0076): Alpaca's delayed-SIP statuses of the universe's US symbols on a connection of their own while the app runs, each halt and resumption stored with the prices around it; `BarFrame.halt` says where a halt froze a bar, held its close or jumped inside it, for the engine's no-fill rule |
-| `data/backfill.py` | The backfill queue: one job at a time (asked daily bars, every symbol's daily bars, corporate-actions checks, the official auctions, then intraday bars back to 2016), resumable by the cache's coverage, behind a lock file; `python -m app.data.backfill` runs it without the app (ADR 0066, 0075) |
+| `data/auctions.py`, `data/auction_service.py`, `data/cache/auction_cache.py` | Official auctions (ADR 0077): each session's official open and close at its listing exchange, split-adjusted, downloaded by the backfill queue a year a job back to 2016 for every US stock and ETF; `BarFrame.auction` gives a bar the official open and close it opens and closes at (dividend-adjusted with the bars), for the auction fills and the Auction Volume indicator |
+| `data/halts.py`, `data/halt_feed.py`, `data/cache/halt_cache.py` | Trading halts (ADR 0078): Alpaca's delayed-SIP statuses of the universe's US symbols on a connection of their own while the app runs, each halt and resumption stored with the prices around it; `BarFrame.halt` says where a halt froze a bar, held its close or jumped inside it, for the engine's no-fill rule |
+| `data/backfill.py` | The backfill queue: one job at a time (asked daily bars, every symbol's daily bars, corporate-actions checks, the official auctions, then intraday bars back to 2016), resumable by the cache's coverage, behind a lock file; `python -m app.data.backfill` runs it without the app (ADR 0066, 0077) |
 | `data/synthetic.py`, `data/synthetic_returns.py`, `data/synthetic_shuffle.py`, `storage/synthetic.py` | Synthetic symbols (ADR 0031 to 0034): definitions in `app.db` (a lab scenario, a dwelling price index, a parametric symbol, a shuffled copy of a market symbol), attached to the `Universe` (`with_extra`) so every `resolve` sees them; hourly bars that aggregate to each kind's daily bars |
 | `data/cache/` | `BarCache` (SQLite `bars.db`) and its coverage bookkeeping (ADR 0005); `SpreadCache` in the same file |
 | `indicators/` | One file per indicator (pure function) + `registry.py` (spec dataclasses, param validation) + `catalog.py` (the 41 registered specs) + `ma.py` (`MA_TYPES` dispatcher) + `core.py` (sources, filters and rolling primitives) |
@@ -251,7 +251,7 @@ up to the cursor (`/api/practice/run`); ADR 0049.
 - **A backtest** (`POST /api/backtest`, `backtest/runs.py` + `engine.py`): signals read at the close of bar t fill at
   the open of t + 1 (same-bar fills only for calendar rules, ADR 0038), with sizing and the cost model (ADR 0046) and,
   on intraday bars, the measured spread (ADR 0061); optionally a session's open and close at its official auctions
-  (ADR 0075); and never during a recorded trading halt (ADR 0076). The answer has the strategy's metrics, buy-and-hold
+  (ADR 0077); and never during a recorded trading halt (ADR 0078). The answer has the strategy's metrics, buy-and-hold
   over the same bars and the hindsight ceiling (ADR 0037).
 - **Every configuration run is a trial**, recorded per rules structure and symbol (`api/trials.py`), so the Deflated
   Sharpe knows how many were tried (ADR 0047).
@@ -289,8 +289,8 @@ committed file is stale (ADR 0008). This section gives the rules and the map of 
 | `bars` | `/bars` | Validated OHLCV bars: intervals `1s` … `1M`, `adjusted`, `transform`, `until`, `before`/`limit` paging, `extended` hours (ADR 0017, 0042, 0045, 0052) |
 | `quotes` | `/quotes` | Last price, daily change, sparkline and ranges for the watchlist, read from the cache; `pending` while the queue downloads (ADR 0066) |
 | `sectors` | `/sectors` | Sector research: returns by sector and period with each row against its reference (`/returns`), one pair's relative strength and trend (`/strength`), a correlation matrix and a pair over time (`/correlation`), the rotation map (`/rotation`) and breadth (`/breadth`); read from the cache (ADR 0067, 0068) |
-| `backfill` | `/backfill` | The backfill queue's table (each symbol's depth, its auctions' depth, state and last error), `start`, `pause`, the 1m mark of a symbol (ADR 0066) and its order-flow mark, `flow` (ADR 0072, 0075) |
-| `halts` | `/halts` | The recorder's state and delay, and each halt still open and each just resumed, for the badges (ADR 0076) |
+| `backfill` | `/backfill` | The backfill queue's table (each symbol's depth, its auctions' depth, state and last error), `start`, `pause`, the 1m mark of a symbol (ADR 0066) and its order-flow mark, `flow` (ADR 0072, 0077) |
+| `halts` | `/halts` | The recorder's state and delay, and each halt still open and each just resumed, for the badges (ADR 0078) |
 | `live` | `/live` | Live prices as server-sent events; 204 without Alpaca or offline (ADR 0060) |
 | `spread` | `/spread` | The spread pane per bar to the second, and the spread by time of day (`/spread/profile`) (ADR 0055) |
 | `quality` | `/data-quality` | Cached series of a symbol, the Alpaca-vs-Yahoo scoreboard, corporate actions, and the stored check of every US symbol (`/actions/all`) (ADR 0045, 0061, 0066) |
@@ -316,7 +316,7 @@ committed file is stale (ADR 0008). This section gives the rules and the map of 
 | `withdraw_study` | `/planner/withdraw/study`, `/planner/withdraw/simulate` | One withdrawal plan over every start or over simulated worlds (ADR 0028) |
 | `strategies` | `/strategy-profiles`, `/strategies` | Trader profiles; saved strategies, examples and Python files; saving a proposed Python file (never replacing one); `/strategies/signals` (ADR 0036) |
 | `assistant` | `/assistant` | Whether a Claude key is set and the models to choose from; `/assistant/translate`: a described strategy into rules (ADR 0039) |
-| `backtest` | `/backtest` | Run a strategy on a symbol's history, optionally cut at a replay `cursor` (ADR 0037, 0044, 0049); `settings.auction_fills` and the `auction_note` (ADR 0075); the `halt_note` (ADR 0076) |
+| `backtest` | `/backtest` | Run a strategy on a symbol's history, optionally cut at a replay `cursor` (ADR 0037, 0044, 0049); `settings.auction_fills` and the `auction_note` (ADR 0077); the `halt_note` (ADR 0078) |
 | `research` | `/research` | Research in depth (`/research/run`), Claude's explanation, saved research (ADR 0041) |
 | `ideas` | `/ideas` | Claude's ideas toward a goal, backtested in and out of sample and saved; delete hides (ADR 0043) |
 | `evaluate` | `/evaluate` | Numbers a sweep may move, sweeps, walk-forward, the luck check (ADR 0047) |

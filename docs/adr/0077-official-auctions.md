@@ -1,4 +1,4 @@
-# ADR 0075 — Official auctions: each session's official open and close, fills there as an option, and their share of the day (E7)
+# ADR 0077 — Official auctions: each session's official open and close, fills there as an option, and their share of the day (E7)
 
 - Status: Accepted (2026-12-01)
 

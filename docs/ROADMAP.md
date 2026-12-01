@@ -605,9 +605,9 @@ data only (ADR 0040).
 - [x] E6 — realized volatility from the 5m bars and a HAR-RV forecast, a choice in the Volatility, Risk and Trade
   plan tabs and in a strategy's volatility size; every default as it was (ADR 0071)
 - [x] E7 — opening and closing auctions: each session's official open and close back to 2016 in the backfill queue,
-  fills there as a cost setting (off by default), the Auction Volume indicator (ADR 0075)
+  fills there as a cost setting (off by default), the Auction Volume indicator (ADR 0077)
 - [x] E8 — trading halts and LULD: recorded from Alpaca's delayed statuses while the app runs, no fill during a halt
-  in backtests and practice, a badge in the watchlist and the legend (ADR 0076)
+  in backtests and practice, a badge in the watchlist and the legend (ADR 0078)
 - [ ] E9 — news: marks on the chart, an event study, a "news today" rule, a news count
 - [x] E10 — order flow: each trade a buy or a sell against the quote in force, buy and sell volume and their
   imbalance per bar as an indicator, for the symbols marked in the Backfill table (ADR 0072)
@@ -678,7 +678,7 @@ the models per round are in [DESIGN_PLAN.md](DESIGN_PLAN.md). G0 first; G0 and G
   and units, a sector colour palette, empty-state and skeleton components (2026-12-01, ADR 0073)
 - [x] G1 — the shell: identity, a view switch, the chart's tools only on the chart, the right rail in labelled groups,
   the learn drawer narrows the chart (2026-12-01, ADR 0073)
-- [ ] G2 — verdict cards for Regime, Forecast, Risk, Volatility and Trade plan
+- [x] G2 — verdict cards for Regime, Forecast, Risk, Volatility and Trade plan (2026-12-01, ADR 0074)
 - [ ] G3 — backtest results: a KPI strip, equity and drawdown redrawn, a calendar heatmap of returns
 - [ ] G4 — Research at full width: colour per sector, quadrant tints, an animated rotation trail, a sector treemap
 - [ ] G5 — Market overview, a fourth view (after G4)

@@ -1,4 +1,4 @@
-"""SQLite store of the recorded trading halts (E8, ADR 0076), in the bar cache's file.
+"""SQLite store of the recorded trading halts (E8, ADR 0078), in the bar cache's file.
 
 Table::
 
