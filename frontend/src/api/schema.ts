@@ -264,6 +264,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/backfill/flow": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark Flow
+         * @description Mark or unmark one symbol for its order flow: the trades and quotes of its recent
+         *     sessions, classified and stored as sums a minute (E10). What is stored stays.
+         */
+        post: operations["mark_flow_api_backfill_flow_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/quotes": {
         parameters: {
             query?: never;
@@ -2242,6 +2263,21 @@ export interface components {
              */
             minute_bytes: number | null;
             /**
+             * Flow Marked
+             * @description Its order flow is downloaded (E10)
+             */
+            flow_marked: boolean;
+            /**
+             * Flow Done
+             * @description Recent sessions of its order flow stored whole, of `flow_sessions`; null: no provider has its trades and quotes
+             */
+            flow_done: number | null;
+            /**
+             * Flow Bytes
+             * @description Disk the rest of its order flow would take
+             */
+            flow_bytes: number | null;
+            /**
              * State
              * @enum {string}
              */
@@ -2289,6 +2325,11 @@ export interface components {
              * @description Free disk where the cache is
              */
             free_bytes: number;
+            /**
+             * Flow Sessions
+             * @description The recent sessions a marked symbol's order flow covers
+             */
+            flow_sessions: number;
             /** Rows */
             rows: components["schemas"]["BackfillRow"][];
         };
@@ -2856,7 +2897,7 @@ export interface components {
             symbol: string;
             /**
              * Series
-             * @description '1D', '1h', '5m', '1m', or 'actions' for a check
+             * @description '1D', '1h', '5m', '1m', 'actions' for a check, or 'flow' for a chunk of order flow
              */
             series: string;
         };
@@ -3431,6 +3472,16 @@ export interface components {
          * @enum {string}
          */
         FillMode: "close" | "open" | "mid" | "linear" | "piecewise" | "piecewise_random" | "estimated";
+        /** FlowRequest */
+        FlowRequest: {
+            /** Symbol */
+            symbol: string;
+            /**
+             * Marked
+             * @description Whether its order flow is downloaded
+             */
+            marked: boolean;
+        };
         /** ForecastParams */
         ForecastParams: {
             /**
@@ -10634,6 +10685,39 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["MinuteRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackfillStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mark_flow_api_backfill_flow_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FlowRequest"];
             };
         };
         responses: {

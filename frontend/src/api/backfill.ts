@@ -32,6 +32,12 @@ export interface BackfillRow {
   marked: boolean;
   /** Disk the rest of its 1m series would take; null where no provider has it. */
   minuteBytes: number | null;
+  /** Its order flow is downloaded (E10): the trades and quotes of its recent sessions. */
+  flowMarked: boolean;
+  /** Recent sessions of its order flow stored whole; null where no provider has its trades. */
+  flowDone: number | null;
+  /** Disk the rest of its order flow would take; null with `flowDone`. */
+  flowBytes: number | null;
   state: RowState;
   error: string | null;
   errorSeries: string | null;
@@ -45,11 +51,14 @@ export interface BackfillStatus {
   running: boolean;
   /** Another process (scripts/backfill) is downloading. */
   blocked: boolean;
-  /** `series` is '1D', '1h', '5m', '1m', or 'actions' for a corporate-actions check. */
+  /** `series` is '1D', '1h', '5m', '1m', 'actions' for a corporate-actions check, or 'flow' for
+   *  a chunk of order flow. */
   current: { symbol: string; series: string } | null;
   doneDays: number;
   totalDays: number;
   freeBytes: number;
+  /** The recent sessions a marked symbol's order flow covers. */
+  flowSessions: number;
   rows: BackfillRow[];
 }
 
@@ -85,12 +94,14 @@ export function parseBackfill(body: unknown): BackfillStatus {
     doneDays: num(field('done_days')),
     totalDays: num(field('total_days')),
     freeBytes: num(field('free_bytes')),
+    flowSessions: num(field('flow_sessions')),
     rows: (body['rows'] as unknown[]).filter(isRecord).map((item) => {
       const row = fieldsOf<Schemas['BackfillRow']>(item);
       const series = row('intraday');
       const state = STATES.find((s) => s === row('state'));
       if (state === undefined) throw new Error(`Unknown backfill state ${String(row('state'))}`);
       const minuteBytes = row('minute_bytes');
+      const [flowDone, flowBytes] = [row('flow_done'), row('flow_bytes')];
       return {
         symbol: text(row('symbol')),
         display: text(row('display')),
@@ -103,6 +114,9 @@ export function parseBackfill(body: unknown): BackfillStatus {
         ),
         marked: row('marked') === true,
         minuteBytes: typeof minuteBytes === 'number' ? minuteBytes : null,
+        flowMarked: row('flow_marked') === true,
+        flowDone: typeof flowDone === 'number' ? flowDone : null,
+        flowBytes: typeof flowBytes === 'number' ? flowBytes : null,
         state,
         error: textOrNull(row('error')),
         errorSeries: textOrNull(row('error_series')),
@@ -130,3 +144,6 @@ export const pauseBackfill = () => apiPost('/backfill/pause', {}, parseBackfill)
 /** Mark or unmark one symbol for 1m bars back to 2016 (one a call: two quick changes both hold). */
 export const markMinute = (symbol: string, marked: boolean) =>
   apiPost('/backfill/minute', { symbol, marked }, parseBackfill);
+/** Mark or unmark one symbol for its order flow (E10): what is stored stays when unmarked. */
+export const markFlow = (symbol: string, marked: boolean) =>
+  apiPost('/backfill/flow', { symbol, marked }, parseBackfill);

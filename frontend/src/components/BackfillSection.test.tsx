@@ -25,6 +25,9 @@ const ROWS = [
     },
     marked: false,
     minute_bytes: 98_000_000,
+    flow_marked: false,
+    flow_done: 0,
+    flow_bytes: 499_200,
     state: 'queued',
     error: null,
     error_series: null,
@@ -36,6 +39,9 @@ const ROWS = [
     intraday: {},
     marked: false,
     minute_bytes: null,
+    flow_marked: false,
+    flow_done: null,
+    flow_bytes: null,
     state: 'error',
     error: 'Yahoo rate limit for ^GSPC',
     error_series: '1D',
@@ -51,6 +57,7 @@ const status = (over: object = {}) => ({
   done_days: 1000,
   total_days: 4000,
   free_bytes: 58_200_000_000,
+  flow_sessions: 20,
   rows: ROWS,
   ...over,
 });
@@ -71,7 +78,7 @@ describe('BackfillSection', () => {
       within(aapl)
         .getAllByRole('cell')
         .map((c) => c.textContent),
-    ).toEqual(['1980', '2016', '2024…', '—', '']);
+    ).toEqual(['1980', '2016', '2024…', '—', '', '']); // the two marks: boxes, no text yet
     expect(within(aapl).getByText('2016')).toHaveAttribute(
       'title',
       'Asked from 2016-01-01, first bar 2016-01-04, Alpaca SIP, complete',
@@ -145,6 +152,55 @@ describe('BackfillSection', () => {
       { symbol: 'AAPL', marked: true },
       { symbol: 'AAPL', marked: false },
     ]);
+  });
+
+  it('shows what the order flow takes before a symbol is marked for it', async () => {
+    const user = userEvent.setup();
+    const sent: unknown[] = [];
+    const marked = { ...ROWS[0], flow_marked: true, flow_done: 3, flow_bytes: 424_320 };
+    stubApi({
+      '/api/backfill': { body: status() },
+      '/api/backfill/flow': (_url, init) => {
+        sent.push(JSON.parse(init?.body as string));
+        return jsonResponse(status({ rows: [marked, ROWS[1]] }));
+      },
+    });
+    render(<BackfillSection />);
+
+    const name = 'Download the order flow of AAPL';
+    const box = await screen.findByRole('checkbox', { name });
+    // No provider has an index's trades and quotes: nothing to mark there.
+    expect(screen.queryByRole('checkbox', { name: 'Download the order flow of SPX' })).toBeNull();
+    await user.click(box);
+    const dialog = screen.getByRole('alertdialog', { name: 'Download the order flow of AAPL?' });
+    expect(dialog).toHaveTextContent('Its 20 most recent sessions, and each new one');
+    expect(dialog).toHaveTextContent('About 0.5 MB on disk (58.2 GB free)');
+    expect(dialog).toHaveTextContent('only sums a minute are stored, never the trades');
+    expect(dialog).toHaveTextContent('an estimate, not measured');
+    expect(sent).toEqual([]); // nothing is marked, and nothing downloads, before the answer
+
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(box).not.toBeChecked();
+    await user.click(box);
+    await user.click(screen.getByRole('button', { name: 'Mark for order flow' }));
+    expect(await screen.findByRole('checkbox', { name })).toBeChecked();
+    expect(sent).toEqual([{ symbol: 'AAPL', marked: true }]);
+    // The sessions stored whole, of the twenty.
+    expect(screen.getByRole('row', { name: /AAPL/ })).toHaveTextContent('3/20');
+
+    await user.click(screen.getByRole('checkbox', { name })); // unmarking asks nothing
+    expect(sent).toEqual([
+      { symbol: 'AAPL', marked: true },
+      { symbol: 'AAPL', marked: false },
+    ]);
+  });
+
+  it('names a chunk of order flow as one', async () => {
+    stubApi({ '/api/backfill': { body: status({ current: { symbol: 'AAPL', series: 'flow' } }) } });
+    render(<BackfillSection />);
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Downloading the order flow of AAPL.',
+    );
   });
 
   it('names a corporate-actions check as one, not as a download', async () => {

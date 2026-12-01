@@ -1,6 +1,6 @@
 // Starts the backend for the Playwright tests: offline, on the synthetic e2e fixtures, with a
 // throw-away data directory. Cross-platform (Windows + Linux), so it is plain Node, not a shell.
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -11,6 +11,16 @@ const data = resolve(here, 'data');
 const backend = resolve(here, '..', '..', 'backend');
 const port = process.env.E2E_BACKEND_PORT ?? '8010';
 const dataDir = mkdtempSync(join(tmpdir(), 'chartlab-e2e-'));
+
+// The order flow of AAPL's last sessions (E10): offline no provider has trades and quotes, so the
+// run's cache is seeded as the backfill queue would fill it (e2e/data/seed_flow.py).
+const seeded = spawnSync('uv', ['run', 'python', join(data, 'seed_flow.py'), dataDir], {
+  cwd: backend,
+  stdio: 'inherit',
+  shell: process.platform === 'win32',
+  env: { ...process.env, PYTHONPATH: backend },
+});
+if (seeded.status !== 0) process.exit(seeded.status ?? 1);
 
 const child = spawn(
   'uv',

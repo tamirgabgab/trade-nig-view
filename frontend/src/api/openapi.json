@@ -690,6 +690,48 @@
         }
       }
     },
+    "/api/backfill/flow": {
+      "post": {
+        "tags": [
+          "backfill"
+        ],
+        "summary": "Mark Flow",
+        "description": "Mark or unmark one symbol for its order flow: the trades and quotes of its recent\nsessions, classified and stored as sums a minute (E10). What is stored stays.",
+        "operationId": "mark_flow_api_backfill_flow_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FlowRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackfillStatus"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/quotes": {
       "get": {
         "tags": [
@@ -6114,6 +6156,35 @@
             "title": "Minute Bytes",
             "description": "Disk the rest of its 1m series would take"
           },
+          "flow_marked": {
+            "type": "boolean",
+            "title": "Flow Marked",
+            "description": "Its order flow is downloaded (E10)"
+          },
+          "flow_done": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flow Done",
+            "description": "Recent sessions of its order flow stored whole, of `flow_sessions`; null: no provider has its trades and quotes"
+          },
+          "flow_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flow Bytes",
+            "description": "Disk the rest of its order flow would take"
+          },
           "state": {
             "type": "string",
             "enum": [
@@ -6157,6 +6228,9 @@
           "intraday",
           "marked",
           "minute_bytes",
+          "flow_marked",
+          "flow_done",
+          "flow_bytes",
           "state",
           "error",
           "error_series"
@@ -6209,6 +6283,11 @@
             "title": "Free Bytes",
             "description": "Free disk where the cache is"
           },
+          "flow_sessions": {
+            "type": "integer",
+            "title": "Flow Sessions",
+            "description": "The recent sessions a marked symbol's order flow covers"
+          },
           "rows": {
             "items": {
               "$ref": "#/components/schemas/BackfillRow"
@@ -6227,6 +6306,7 @@
           "done_days",
           "total_days",
           "free_bytes",
+          "flow_sessions",
           "rows"
         ],
         "title": "BackfillStatus"
@@ -7553,7 +7633,7 @@
           "series": {
             "type": "string",
             "title": "Series",
-            "description": "'1D', '1h', '5m', '1m', or 'actions' for a check"
+            "description": "'1D', '1h', '5m', '1m', 'actions' for a check, or 'flow' for a chunk of order flow"
           }
         },
         "type": "object",
@@ -8780,6 +8860,27 @@
           "estimated"
         ],
         "title": "FillMode"
+      },
+      "FlowRequest": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Symbol"
+          },
+          "marked": {
+            "type": "boolean",
+            "title": "Marked",
+            "description": "Whether its order flow is downloaded"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "marked"
+        ],
+        "title": "FlowRequest"
       },
       "ForecastParams": {
         "properties": {

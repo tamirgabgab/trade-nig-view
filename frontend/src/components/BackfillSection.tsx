@@ -4,6 +4,7 @@ import { Fragment, useState } from 'react';
 import {
   BACKFILL_KEY,
   INTRADAY,
+  markFlow,
   markMinute,
   pauseBackfill,
   startBackfill,
@@ -27,8 +28,9 @@ const STATE_LABEL: Record<BackfillRow['state'], string> = {
   idle: 'not started',
 };
 
-/** Symbol, 1D, the intraday series and the 1m mark. */
-const COLUMNS = INTRADAY.length + 3;
+/** Symbol, 1D, the intraday series, the 1m mark and the order flow. */
+const COLUMNS = INTRADAY.length + 4;
+type Mark = 'minute' | 'flow';
 
 /** A series' depth in a narrow cell: the year its bars start, or the year reached so far. */
 function depthText(depth: Depth | null | undefined): string {
@@ -61,7 +63,9 @@ function summary(s: BackfillStatus): string {
     const doing =
       series === 'actions'
         ? `Checking the corporate actions of ${symbol}`
-        : `Downloading ${symbol} ${series}`;
+        : series === 'flow'
+          ? `Downloading the order flow of ${symbol}`
+          : `Downloading ${symbol} ${series}`;
     return `${doing}.${reached}`;
   }
   if (s.running) return `Running: nothing is left to download right now.${reached}`;
@@ -70,15 +74,16 @@ function summary(s: BackfillStatus): string {
 
 /**
  * The backfill queue (E1, ADR 0066): every symbol's depth in each series, its state and its last
- * error, read from the cache; Start and Pause for the intraday bars back to 2016; and the mark
- * that adds a symbol's 1m bars, with the disk it takes shown before it is set.
+ * error, read from the cache; Start and Pause for the intraday bars back to 2016; the mark that
+ * adds a symbol's 1m bars; and the mark that downloads its order flow (E10, ADR 0072). Each mark
+ * shows what it takes before it is set.
  */
 export function BackfillSection() {
   const backfill = useBackfill();
   const client = useQueryClient();
   const setSymbol = useChartStore((s) => s.setSymbol);
   const [error, setError] = useState<string | null>(null);
-  const [marking, setMarking] = useState<BackfillRow | null>(null);
+  const [marking, setMarking] = useState<{ row: BackfillRow; what: Mark } | null>(null);
   const status = backfill.data;
 
   const apply = (change: Promise<BackfillStatus>) => {
@@ -92,8 +97,8 @@ export function BackfillSection() {
       },
     );
   };
-  const mark = (row: BackfillRow, on: boolean) => {
-    apply(markMinute(row.symbol, on));
+  const mark = (row: BackfillRow, what: Mark, on: boolean) => {
+    apply((what === 'flow' ? markFlow : markMinute)(row.symbol, on));
   };
 
   return (
@@ -139,6 +144,12 @@ export function BackfillSection() {
                     <th scope="col" title="Backfill its 1m bars to 2016">
                       1m to 2016
                     </th>
+                    <th
+                      scope="col"
+                      title={`Download its order flow: the trades and quotes of its ${String(status.flowSessions)} most recent sessions, and each new one`}
+                    >
+                      Order flow
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -171,10 +182,29 @@ export function BackfillSection() {
                               aria-label={`Backfill 1m bars of ${row.display} to 2016`}
                               checked={row.marked}
                               onChange={(event) => {
-                                if (event.target.checked) setMarking(row);
-                                else mark(row, false);
+                                if (event.target.checked) setMarking({ row, what: 'minute' });
+                                else mark(row, 'minute', false);
                               }}
                             />
+                          )}
+                        </td>
+                        <td>
+                          {row.flowDone !== null && (
+                            <label
+                              title={`${String(row.flowDone)} of its ${String(status.flowSessions)} recent sessions are stored`}
+                            >
+                              <input
+                                type="checkbox"
+                                aria-label={`Download the order flow of ${row.display}`}
+                                checked={row.flowMarked}
+                                onChange={(event) => {
+                                  if (event.target.checked) setMarking({ row, what: 'flow' });
+                                  else mark(row, 'flow', false);
+                                }}
+                              />
+                              {(row.flowMarked || row.flowDone > 0) &&
+                                ` ${String(row.flowDone)}/${String(status.flowSessions)}`}
+                            </label>
                           )}
                         </td>
                       </tr>
@@ -192,18 +222,34 @@ export function BackfillSection() {
               <p className={styles.note}>
                 A year: the series is complete from its first bar. A year and …: reached so far.
                 Hover a cell for its source and dates. +1m marks a symbol's 1m bars for 2016 too.
+                Order flow marks its trades and quotes for the Order Flow indicator: the sessions
+                stored whole are counted, and a session is downloaded after it closes.
               </p>
             </>
           )}
         </>
       )}
-      {marking !== null && status !== undefined && (
+      {marking !== null && status !== undefined && marking.what === 'minute' && (
         <ConfirmDialog
-          title={`Backfill the 1m bars of ${marking.display} to 2016?`}
-          message={`About ${formatBytes(marking.minuteBytes ?? 0)} on disk (${formatBytes(status.freeBytes)} free). They download in the background while the backfill runs; unmarking later keeps what is cached.`}
+          title={`Backfill the 1m bars of ${marking.row.display} to 2016?`}
+          message={`About ${formatBytes(marking.row.minuteBytes ?? 0)} on disk (${formatBytes(status.freeBytes)} free). They download in the background while the backfill runs; unmarking later keeps what is cached.`}
           confirmLabel="Mark for 1m"
           onConfirm={() => {
-            mark(marking, true);
+            mark(marking.row, 'minute', true);
+            setMarking(null);
+          }}
+          onCancel={() => {
+            setMarking(null);
+          }}
+        />
+      )}
+      {marking !== null && status !== undefined && marking.what === 'flow' && (
+        <ConfirmDialog
+          title={`Download the order flow of ${marking.row.display}?`}
+          message={`Its ${String(status.flowSessions)} most recent sessions, and each new one after it closes. About ${formatBytes(marking.row.flowBytes ?? 0)} on disk (${formatBytes(status.freeBytes)} free): only sums a minute are stored, never the trades. The download is the heavy part: every trade and quote of a session, roughly 2 to 10 minutes of Alpaca calls a session (an estimate, not measured), in the background after the bars, while the backfill runs. Unmarking later keeps what is stored.`}
+          confirmLabel="Mark for order flow"
+          onConfirm={() => {
+            mark(marking.row, 'flow', true);
             setMarking(null);
           }}
           onCancel={() => {
