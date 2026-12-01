@@ -26,7 +26,9 @@ class QuoteOut(BaseModel):
     change_pct: float | None
     stale: bool
     error: str | None
-    pending: bool = Field(description="Nothing cached yet: its first download is queued")
+    pending: bool = Field(
+        description="Its download is queued (no values yet) or its refresh is: ask again soon"
+    )
     spark: list[float] = Field(description="The last 20 daily closes, oldest first")
     day_low: float | None
     day_high: float | None
@@ -43,7 +45,8 @@ def get_quotes(
     """Unadjusted last close vs previous close. Per-symbol failures are reported in ``error``.
 
     Read from the cache: nothing downloads here (E1). A symbol with no daily bars yet, or with
-    stale ones, is asked of the backfill queue and is ``pending`` until its bars are in."""
+    bars past their refresh interval (served meanwhile), is asked of the backfill queue and is
+    ``pending`` until its bars are in."""
     requested = [s.strip() for s in symbols.split(",") if s.strip()][:MAX_SYMBOLS]
     return [
         QuoteOut(

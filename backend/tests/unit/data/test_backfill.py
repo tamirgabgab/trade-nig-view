@@ -199,7 +199,7 @@ def test_after_start_the_newest_window_of_each_series_then_older_chunks_shallowe
 
 def test_1m_only_for_the_symbols_marked(world: World) -> None:
     queue = world.queue()
-    queue.mark(["US2"])
+    queue.mark("US2", True)
     queue.start()
     drain(queue)
     minute = {j.symbol for j in world.done if j.base is M1}
@@ -215,9 +215,18 @@ def test_1m_only_for_the_symbols_marked(world: World) -> None:
 def test_marking_a_symbol_without_1m_history_is_refused(world: World) -> None:
     queue = world.queue()
     with pytest.raises(NotBackfillableError, match=r"\^IDX"):
-        queue.mark(["^IDX"])
+        queue.mark("^IDX", True)
     with pytest.raises(NotBackfillableError):
-        world.queue(alpaca=False).mark(["US1"])
+        world.queue(alpaca=False).mark("US1", True)
+
+
+def test_marks_are_one_symbol_a_call_so_two_changes_both_hold(world: World) -> None:
+    queue, script = world.queue(), world.queue()  # the app and scripts/backfill
+    queue.mark("US1", True)
+    script.mark("US2", True)
+    queue.mark("US1", False)
+    assert [r.info.symbol for r in queue.status().rows if r.marked] == ["US2"]
+    queue.mark("US1", False)  # unmarking twice is nothing
 
 
 def test_the_1m_estimate_counts_the_sessions_left(world: World) -> None:
@@ -290,12 +299,19 @@ def test_a_failed_job_backs_off_and_the_error_is_kept(world: World) -> None:
     assert "boom" in row.error
     calls = len(world.yahoo.calls)
 
-    # The same job waits a minute; the next symbol is tried meanwhile, and the queue's own wait
+    # Something asked during the wait does not end it (a quotes poll comes every few seconds).
+    queue.request("US2")
+    world.clock.now += 1
+    assert queue.step() == pytest.approx(delay - 1)
+    assert len(world.yahoo.calls) == calls
+
+    # After it the next job runs (the failed one waits its own minute), and the queue's wait
     # doubles with every failure in a row.
+    world.clock.now += delay
     second = queue.step()
     assert second is not None
     assert 10.0 <= second <= 20.0
-    assert world.yahoo.calls[calls][0] == "^IDX"
+    assert world.yahoo.calls[calls][0] == "US2"
 
     # The error survives a restart; a success clears it.
     queue.stop()
@@ -312,6 +328,7 @@ def test_a_job_is_not_retried_before_its_own_wait(world: World) -> None:
     world.yahoo.fail = ProviderError("boom")
     queue.step()  # US1 fails: its retry is a minute away
     world.yahoo.fail = None
+    world.clock.now += 11  # past the queue's own wait
     assert queue.step() == 0  # ^IDX
     assert queue.step() == 0  # US2
     wait = queue.step()
@@ -322,15 +339,54 @@ def test_a_job_is_not_retried_before_its_own_wait(world: World) -> None:
     assert world.done[-1] == Job("daily", "US1")
 
 
-def test_the_queue_waits_while_the_provider_is_paused(world: World) -> None:
-    queue = world.queue()
+def fail_twice(world: World, queue: BackfillQueue) -> None:
+    """Two failures in a row: Yahoo's breaker opens (its ten minutes are real time)."""
     world.yahoo.fail = ProviderError("boom")
-    queue.step()
-    queue.step()  # the second failure in a row opens Yahoo's breaker
+    for _ in range(2):
+        delay = queue.step()
+        assert delay is not None
+        world.clock.now += delay
+
+
+def test_the_queue_asks_nothing_of_a_paused_provider(world: World) -> None:
+    queue = world.queue()
+    fail_twice(world, queue)
     calls = len(world.yahoo.calls)
-    assert queue.step() == PAUSED_WAIT_S
-    assert queue.step() == PAUSED_WAIT_S
-    assert len(world.yahoo.calls) == calls  # nothing was asked of the paused provider
+    for _ in range(5):  # it looks again every half minute at most, and asks nothing
+        delay = queue.step()
+        assert delay is not None
+        assert 0 < delay <= PAUSED_WAIT_S
+        world.clock.now += delay
+    assert len(world.yahoo.calls) == calls
+    # A symbol with nothing cached says why, instead of "loading" for those ten minutes.
+    quote = world.service.quotes(["US2"], queue.daily)[0]
+    assert not quote.pending
+    assert quote.error is not None
+    assert "paused" in quote.error
+
+
+def test_a_paused_provider_does_not_hold_back_the_others(world: World) -> None:
+    queue = world.queue()
+    queue.start()
+    fail_twice(world, queue)  # Yahoo is paused; Alpaca works
+    assert drain(queue) == PAUSED_WAIT_S
+    assert {j.kind for j in world.done} == {"refresh", "extend"}
+    coverage = world.service.coverage(US1, M5)
+    assert coverage is not None
+    assert ts_to_date(coverage.start_ts) == HISTORY_START
+
+
+def test_an_error_of_a_series_no_longer_wanted_is_not_shown(world: World) -> None:
+    queue = world.queue()
+    queue.mark("US1", True)
+    store = DocumentStore(world.path / "app.db", "backfill", ChartLabError)
+    revision, document, _ = store.get("state") or (0, {}, "")
+    store.put("state", revision, {**document, "errors": {"US1": {"series": "1m", "text": "x"}}})
+    store.close()
+    assert queue.status().rows[0].error == "x"
+    queue.mark("US1", False)  # its 1m bars are not wanted: no job will ever clear the error
+    row = queue.status().rows[0]
+    assert (row.error, row.state) == (None, "idle")
 
 
 def test_an_unexpected_error_does_not_stop_the_queue(
@@ -342,9 +398,11 @@ def test_an_unexpected_error_does_not_stop_the_queue(
         raise OSError("disk full")
 
     monkeypatch.setattr(world.service, "daily", broken)
-    assert queue.step() != 0
+    delay = queue.step()
+    assert delay
     assert queue.status().rows[0].error == "disk full"
     monkeypatch.undo()
+    world.clock.now += delay
     assert queue.step() == 0  # the next symbol
 
 
@@ -394,17 +452,19 @@ def test_a_queue_waits_while_another_process_downloads(world: World) -> None:
     other.release()
 
 
-def test_pause_releases_the_lock(world: World) -> None:
-    lock = FileLock(world.path / "backfill.lock")
-    queue = world.queue(lock=lock)
+def test_pause_releases_the_lock_even_while_other_jobs_remain(world: World) -> None:
+    queue = world.queue()
     queue.start()
     for _ in range(5):
         queue.step()
     other = FileLock(world.path / "backfill.lock")
     assert not other.acquire()
     queue.pause()
-    assert queue.step() is None
-    assert other.acquire()
+    world.clock.now += 1000  # the daily bars are due again: a job that needs no lock
+    queue.request("US1")
+    assert queue.step() == 0
+    assert world.done[-1] == Job("daily", "US1")
+    assert other.acquire()  # released at once, not only when nothing is left
     other.release()
 
 
@@ -422,18 +482,22 @@ def test_the_daily_reader_never_downloads(world: World) -> None:
     assert (len(fresh.frame), fresh.stale) == (4, False)
 
     # Past its refresh interval it is served as it is and asked again; stale only once the
-    # refresh has failed.
+    # refresh has failed. Its quote is pending meanwhile, so the page asks again soon.
     world.clock.now += 1000
     world.yahoo.fail = ProviderError("down")
     old = queue.daily(US1)
     assert old is not None
     assert not old.stale
+    quote = world.service.quotes(["US1"], queue.daily)[0]
+    assert (quote.last, quote.pending, quote.stale) == (13.0, True, False)
     calls = len(world.yahoo.calls)
     queue.step()
     assert len(world.yahoo.calls) > calls
     failed = queue.daily(US1)
     assert failed is not None
     assert failed.stale
+    quote = world.service.quotes(["US1"], queue.daily)[0]
+    assert (quote.last, quote.pending, quote.stale) == (13.0, False, True)
 
 
 def test_quotes_read_through_the_queue_are_pending_until_downloaded(world: World) -> None:
@@ -491,6 +555,41 @@ def test_a_failed_check_is_stored_with_its_reason(world: World) -> None:
 
 
 # ---------------------------------------------------------------- the worker thread
+
+
+def test_a_job_names_its_series() -> None:
+    assert Job("extend", "US1", M5).series == "5m"
+    assert Job("actions", "US1").series == "actions"  # not "1D": a check, no download
+
+
+def test_the_thread_outlives_a_step_that_fails(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    queue = world.queue()
+    step, failed = queue.step, [False]
+
+    def flaky() -> float | None:
+        if not failed[0]:
+            failed[0] = True
+            raise OSError("app.db is locked")
+        return step()
+
+    monkeypatch.setattr(queue, "step", flaky)
+    queue.open()
+    for _ in range(200):
+        if failed[0]:
+            break
+        backfill.time.sleep(0.01)
+    assert queue.live  # it did not die
+    for _ in range(200):
+        if len(world.done) == 3:
+            break
+        world.clock.now += PAUSED_WAIT_S + 1  # the wait after the failure is over
+        queue.request("US1")  # wakes it
+        backfill.time.sleep(0.01)
+    queue.stop(5)
+    assert not queue.live
+    assert len(world.done) == 3
 
 
 def test_the_thread_downloads_what_is_asked_and_stops(world: World) -> None:

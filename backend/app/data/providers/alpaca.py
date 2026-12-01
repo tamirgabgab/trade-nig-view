@@ -246,8 +246,7 @@ class AlpacaProvider:
             "feed": "sip",
         }
         rows: list[dict[str, Any]] = []
-        pages = self._pages(_path(symbol, "bars"), params, background=self._in_background())
-        for payload in pages:
+        for payload in self._pages(_path(symbol, "bars"), params):
             rows += payload.get("bars") or []
         if extended:
             return extended_hours(frame_from_bars(rows), step, cut)
@@ -396,8 +395,12 @@ class AlpacaProvider:
 
     @contextmanager
     def background(self) -> Generator[None]:
-        """Bars this thread asks for inside the block are background calls (the backfill queue,
-        E1): each page waits while a chart loads, and none holds a chart's load back."""
+        """The backfill queue's download (E1): it waits here until no chart loads, and the bars
+        this thread then asks for inside the block do not count as a chart's load. The wait is
+        once, before the block: BarService holds a series' lock for a whole download, and a
+        chart of that series must not wait behind a queue that waits for other charts."""
+        with self._gate:
+            self._gate.wait_for(lambda: self._loading == 0)
         self._thread.background = True
         try:
             yield

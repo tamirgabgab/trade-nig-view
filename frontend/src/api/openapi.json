@@ -649,13 +649,13 @@
       }
     },
     "/api/backfill/minute": {
-      "put": {
+      "post": {
         "tags": [
           "backfill"
         ],
         "summary": "Mark Minute",
-        "description": "The symbols whose 1m bars are backfilled to 2016: the whole list, replacing the last.",
-        "operationId": "mark_minute_api_backfill_minute_put",
+        "description": "Mark or unmark one symbol for 1m bars back to 2016 (one a call: two changes both hold).",
+        "operationId": "mark_minute_api_backfill_minute_post",
         "requestBody": {
           "content": {
             "application/json": {
@@ -696,7 +696,7 @@
           "quotes"
         ],
         "summary": "Get Quotes",
-        "description": "Unadjusted last close vs previous close. Per-symbol failures are reported in ``error``.\n\nRead from the cache: nothing downloads here (E1). A symbol with no daily bars yet, or with\nstale ones, is asked of the backfill queue and is ``pending`` until its bars are in.",
+        "description": "Unadjusted last close vs previous close. Per-symbol failures are reported in ``error``.\n\nRead from the cache: nothing downloads here (E1). A symbol with no daily bars yet, or with\nbars past their refresh interval (served meanwhile), is asked of the backfill queue and is\n``pending`` until its bars are in.",
         "operationId": "get_quotes_api_quotes_get",
         "parameters": [
           {
@@ -6784,7 +6784,8 @@
           },
           "series": {
             "type": "string",
-            "title": "Series"
+            "title": "Series",
+            "description": "'1D', '1h', '5m', '1m', or 'actions' for a check"
           }
         },
         "type": "object",
@@ -11715,20 +11716,22 @@
       },
       "MinuteRequest": {
         "properties": {
-          "symbols": {
-            "items": {
-              "type": "string",
-              "maxLength": 20,
-              "minLength": 1
-            },
-            "type": "array",
-            "maxItems": 200,
-            "title": "Symbols"
+          "symbol": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Symbol"
+          },
+          "marked": {
+            "type": "boolean",
+            "title": "Marked",
+            "description": "Whether its 1m bars are backfilled to 2016 too"
           }
         },
         "type": "object",
         "required": [
-          "symbols"
+          "symbol",
+          "marked"
         ],
         "title": "MinuteRequest"
       },
@@ -14001,7 +14004,7 @@
           "pending": {
             "type": "boolean",
             "title": "Pending",
-            "description": "Nothing cached yet: its first download is queued"
+            "description": "Its download is queued (no values yet) or its refresh is: ask again soon"
           },
           "spark": {
             "items": {

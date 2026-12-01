@@ -56,7 +56,14 @@ function summary(s: BackfillStatus): string {
     return 'Daily bars download by themselves. Intraday bars back to 2016 need alpaca in DATA_PROVIDERS.';
   }
   if (s.blocked) return `Waiting: another backfill is running (scripts/backfill).${reached}`;
-  if (s.current !== null) return `Downloading ${s.current.symbol} ${s.current.series}.${reached}`;
+  if (s.current !== null) {
+    const { symbol, series } = s.current;
+    const doing =
+      series === 'actions'
+        ? `Checking the corporate actions of ${symbol}`
+        : `Downloading ${symbol} ${series}`;
+    return `${doing}.${reached}`;
+  }
   if (s.running) return `Running: nothing is left to download right now.${reached}`;
   return `Not running: daily bars only.${reached}`;
 }
@@ -86,8 +93,7 @@ export function BackfillSection() {
     );
   };
   const mark = (row: BackfillRow, on: boolean) => {
-    const marked = (status?.rows ?? []).filter((r) => r.marked).map((r) => r.symbol);
-    apply(markMinute(on ? [...marked, row.symbol] : marked.filter((s) => s !== row.symbol)));
+    apply(markMinute(row.symbol, on));
   };
 
   return (
@@ -184,8 +190,8 @@ export function BackfillSection() {
                 </tbody>
               </table>
               <p className={styles.note}>
-                A year: the series is complete from its first bar. A month: reached so far. Hover a
-                cell for its source and dates.
+                A year: the series is complete from its first bar. A year and …: reached so far.
+                Hover a cell for its source and dates. +1m marks a symbol's 1m bars for 2016 too.
               </p>
             </>
           )}

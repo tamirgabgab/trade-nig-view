@@ -252,12 +252,12 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
+        put?: never;
         /**
          * Mark Minute
-         * @description The symbols whose 1m bars are backfilled to 2016: the whole list, replacing the last.
+         * @description Mark or unmark one symbol for 1m bars back to 2016 (one a call: two changes both hold).
          */
-        put: operations["mark_minute_api_backfill_minute_put"];
-        post?: never;
+        post: operations["mark_minute_api_backfill_minute_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -276,7 +276,8 @@ export interface paths {
          * @description Unadjusted last close vs previous close. Per-symbol failures are reported in ``error``.
          *
          *     Read from the cache: nothing downloads here (E1). A symbol with no daily bars yet, or with
-         *     stale ones, is asked of the backfill queue and is ``pending`` until its bars are in.
+         *     bars past their refresh interval (served meanwhile), is asked of the backfill queue and is
+         *     ``pending`` until its bars are in.
          */
         get: operations["get_quotes_api_quotes_get"];
         put?: never;
@@ -2633,7 +2634,10 @@ export interface components {
         CurrentJob: {
             /** Symbol */
             symbol: string;
-            /** Series */
+            /**
+             * Series
+             * @description '1D', '1h', '5m', '1m', or 'actions' for a check
+             */
             series: string;
         };
         /** CurvePoint */
@@ -4894,8 +4898,13 @@ export interface components {
         };
         /** MinuteRequest */
         MinuteRequest: {
-            /** Symbols */
-            symbols: string[];
+            /** Symbol */
+            symbol: string;
+            /**
+             * Marked
+             * @description Whether its 1m bars are backfilled to 2016 too
+             */
+            marked: boolean;
         };
         /** ModelInfo */
         ModelInfo: {
@@ -5874,7 +5883,7 @@ export interface components {
             error: string | null;
             /**
              * Pending
-             * @description Nothing cached yet: its first download is queued
+             * @description Its download is queued (no values yet) or its refresh is: ask again soon
              */
             pending: boolean;
             /**
@@ -10121,7 +10130,7 @@ export interface operations {
             };
         };
     };
-    mark_minute_api_backfill_minute_put: {
+    mark_minute_api_backfill_minute_post: {
         parameters: {
             query?: never;
             header?: never;

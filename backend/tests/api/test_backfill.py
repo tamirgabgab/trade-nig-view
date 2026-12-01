@@ -49,9 +49,10 @@ def test_offline_there_is_nothing_to_start_or_mark(e2e_client: TestClient) -> No
     start = e2e_client.post("/api/backfill/start")
     assert start.status_code == 422
     assert start.json()["code"] == "not_backfillable"
-    mark = e2e_client.put("/api/backfill/minute", json={"symbols": ["AAPL"]})
+    mark = e2e_client.post("/api/backfill/minute", json={"symbol": "AAPL", "marked": True})
     assert mark.status_code == 422
-    assert e2e_client.put("/api/backfill/minute", json={"symbols": ["NOPE"]}).status_code == 404
+    unknown = e2e_client.post("/api/backfill/minute", json={"symbol": "NOPE", "marked": True})
+    assert unknown.status_code == 404
     assert e2e_client.post("/api/backfill/pause").json()["running"] is False
 
 
@@ -119,7 +120,7 @@ def test_every_daily_series_downloads_by_itself_and_quotes_only_read(online: Tes
 
 
 def test_start_mark_and_pause(online: TestClient) -> None:
-    marked = online.put("/api/backfill/minute", json={"symbols": ["aapl"]}).json()
+    marked = online.post("/api/backfill/minute", json={"symbol": "aapl", "marked": True}).json()
     aapl = next(r for r in marked["rows"] if r["symbol"] == "AAPL")
     assert aapl["marked"]
     assert aapl["minute_bytes"] > 80e6

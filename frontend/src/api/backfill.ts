@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 
-import { apiGet, apiPost, apiPut, fieldsOf, isRecord, type Schemas } from './client.ts';
+import { apiGet, apiPost, fieldsOf, isRecord, type Schemas } from './client.ts';
 
 /**
  * The background download of every symbol's history (E1, ADR 0066): each symbol's depth, state
@@ -45,6 +45,7 @@ export interface BackfillStatus {
   running: boolean;
   /** Another process (scripts/backfill) is downloading. */
   blocked: boolean;
+  /** `series` is '1D', '1h', '5m', '1m', or 'actions' for a corporate-actions check. */
   current: { symbol: string; series: string } | null;
   doneDays: number;
   totalDays: number;
@@ -126,6 +127,6 @@ export function useBackfill() {
 
 export const startBackfill = () => apiPost('/backfill/start', {}, parseBackfill);
 export const pauseBackfill = () => apiPost('/backfill/pause', {}, parseBackfill);
-/** The whole list of symbols whose 1m bars go back to 2016. */
-export const markMinute = (symbols: readonly string[]) =>
-  apiPut('/backfill/minute', { symbols }, parseBackfill);
+/** Mark or unmark one symbol for 1m bars back to 2016 (one a call: two quick changes both hold). */
+export const markMinute = (symbol: string, marked: boolean) =>
+  apiPost('/backfill/minute', { symbol, marked }, parseBackfill);

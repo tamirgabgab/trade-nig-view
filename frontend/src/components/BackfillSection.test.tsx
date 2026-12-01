@@ -137,11 +137,25 @@ describe('BackfillSection', () => {
     expect(
       await screen.findByRole('checkbox', { name: 'Backfill 1m bars of AAPL to 2016' }),
     ).toBeChecked();
-    expect(sent).toEqual([{ symbols: ['AAPL'] }]);
+    expect(sent).toEqual([{ symbol: 'AAPL', marked: true }]);
 
     // Unmarking asks nothing.
     await user.click(screen.getByRole('checkbox', { name: 'Backfill 1m bars of AAPL to 2016' }));
-    expect(sent).toEqual([{ symbols: ['AAPL'] }, { symbols: [] }]);
+    expect(sent).toEqual([
+      { symbol: 'AAPL', marked: true },
+      { symbol: 'AAPL', marked: false },
+    ]);
+  });
+
+  it('names a corporate-actions check as one, not as a download', async () => {
+    stubApi({
+      '/api/backfill': { body: status({ current: { symbol: 'AAPL', series: 'actions' } }) },
+    });
+    render(<BackfillSection />);
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Checking the corporate actions of AAPL.',
+    );
+    expect(screen.getByText(/A year and …: reached so far/)).toBeInTheDocument();
   });
 
   it('says why nothing downloads offline or without Alpaca', async () => {

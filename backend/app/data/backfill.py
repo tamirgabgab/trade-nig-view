@@ -91,6 +91,11 @@ class Job:
     symbol: str
     base: Interval = Interval.D1
 
+    @property
+    def series(self) -> str:
+        """What the job is about, as the table and the log name it."""
+        return "actions" if self.kind == "actions" else self.base.value
+
 
 @dataclass(frozen=True, slots=True)
 class Depth:
@@ -220,6 +225,7 @@ class BackfillQueue:
         self._streak = 0
         self._current: Job | None = None
         self._blocked = False
+        self._not_before = 0.0  # no job before this time: the wait after a failure
         #: A provider backfills intraday bars (Alpaca among the providers, not OFFLINE).
         self.available = any(self._targets(info, marked=True) for info in self._symbols)
 
@@ -228,7 +234,7 @@ class BackfillQueue:
     @property
     def live(self) -> bool:
         """The worker thread runs (not with OFFLINE=1): readers leave the downloading to it."""
-        return self._thread is not None
+        return self._thread is not None and self._thread.is_alive()
 
     def daily(self, info: SymbolInfo) -> CachedBars | None:
         """The cached daily bars of ``info`` with no download: None while there are none. Missing
@@ -240,6 +246,8 @@ class BackfillQueue:
             self.request(info.symbol)
         failed = self._daily_failed.get(info.symbol)
         if cached is None:
+            if failed is None and self._service.paused(info, Interval.D1):
+                failed = f"No daily data for {info.symbol}: paused after repeated failures"
             if failed is not None:
                 raise DataUnavailableError(failed)
             return None
@@ -269,15 +277,18 @@ class BackfillQueue:
         with self._wake:
             self._touch()
 
-    def mark(self, symbols: Sequence[str]) -> None:
-        """The symbols whose ``1m`` bars are backfilled to 2016 (the whole list)."""
-        marked: list[str] = []
-        for symbol in dict.fromkeys(symbols):
-            info = self._by_symbol.get(symbol)
-            if info is None or not self._service.backfills(info, Interval.MIN1):
-                raise NotBackfillableError(f"No provider has 1m bars of {symbol} back to 2016")
-            marked.append(info.symbol)
-        self._mutate(lambda d: d.update(minute=marked))
+    def mark(self, symbol: str, on: bool) -> None:
+        """Whether ``symbol``'s ``1m`` bars are backfilled to 2016 too. One symbol a call, so
+        two changes at once (two clicks, the app and ``scripts/backfill``) both hold."""
+        info = self._by_symbol.get(symbol)
+        if on and (info is None or not self._service.backfills(info, Interval.MIN1)):
+            raise NotBackfillableError(f"No provider has 1m bars of {symbol} back to 2016")
+
+        def change(document: Document) -> None:
+            marked = [s for s in _strings(document.get("minute")) if s != symbol]
+            document["minute"] = [*marked, symbol] if on else marked
+
+        self._mutate(change)
         with self._wake:
             self._touch()
 
@@ -309,7 +320,13 @@ class BackfillQueue:
             reached_all = daily is not None and all(
                 (d := intraday[b]) is not None and d.complete for b in targets
             )
+            # An error of a series no longer wanted (unmarked, or complete since) is not shown.
+            open_series = {"1D", "actions"} | {
+                b.value for b in targets if not ((d := intraday[b]) is not None and d.complete)
+            }
             error = errors.get(info.symbol)
+            if error is not None and error.get("series") not in open_series:
+                error = None
             row_state: RowState = (
                 "running"
                 if current is not None and current.symbol == info.symbol
@@ -396,7 +413,12 @@ class BackfillQueue:
 
     def _work(self) -> None:
         while True:
-            delay = self.step()
+            try:
+                delay = self.step()
+            except Exception:  # the thread outlives anything (a full disk, a locked app.db)
+                logger.exception("The backfill queue's step failed")
+                delay = PAUSED_WAIT_S
+                self._not_before = self._clock() + delay
             with self._wake:
                 if not self._stop and not self._dirty and delay != 0:
                     self._wake.wait(delay)
@@ -408,15 +430,23 @@ class BackfillQueue:
         """Run the next job. Returns the seconds to wait before the next step, or None when
         nothing is left until something is asked."""
         now = self._clock()
+        if now < self._not_before:  # a wait after a failure holds, whatever is asked meanwhile
+            return self._not_before - now
         job, wake_at = self._next(self._state(), now)
+        # The lock is held only while intraday bars download: asked, daily and actions jobs
+        # need none, and a paused or finished queue lets the other process in.
+        if job is None or job.kind not in ("refresh", "extend"):
+            self._file_lock.release()
+            self._blocked = False
+        else:
+            self._blocked = not self._file_lock.acquire()
+            if self._blocked:
+                return PAUSED_WAIT_S
         if job is None:
             return None if wake_at is None else max(wake_at - now, 0.0)
-        info = self._by_symbol[job.symbol]
-        if self._service.paused(info, job.base):
-            return PAUSED_WAIT_S
         self._current = job
         try:
-            error = self._run(job, info)
+            error = self._run(job, self._by_symbol[job.symbol])
         except Exception as exc:  # the worker outlives a job (a full disk, a bug)
             logger.exception("Backfill job %s failed", job)
             error = str(exc) or type(exc).__name__
@@ -424,37 +454,38 @@ class BackfillQueue:
             self._current = None
         if self._on_job is not None:
             self._on_job(job, error)
-        series = "actions" if job.kind == "actions" else job.base.value
         if error is None:
             self._fails.pop(job, None)
             self._retry_at.pop(job, None)
             self._streak = 0
-            self._clear_error(job.symbol, series)
+            self._clear_error(job.symbol, job.series)
             return 0.0
-        logger.warning("Backfill of %s %s: %s", job.symbol, series, error)
+        logger.warning("Backfill of %s %s: %s", job.symbol, job.series, error)
         self._mutate(
             lambda d: _records(d.setdefault("errors", {})).update(
-                {job.symbol: {"series": series, "text": error}}
+                {job.symbol: {"series": job.series, "text": error}}
             )
         )
         fails = self._fails[job] = self._fails.get(job, 0) + 1
         self._retry_at[job] = now + min(JOB_WAIT_MAX_S, JOB_WAIT_S * 2 ** (fails - 1))
         self._streak += 1
         wait = min(WAIT_MAX_S, WAIT_S * 2 ** (self._streak - 1))
-        return wait / 2 + self._rng.uniform(0.0, wait / 2)
+        self._not_before = now + wait / 2 + self._rng.uniform(0.0, wait / 2)
+        return self._not_before - now
 
     def _next(self, state: Document, now: float) -> tuple[Job | None, float | None]:
-        """(the first wanted job that may run now, when the earliest waiting one may)."""
+        """(the first wanted job that may run now, when the earliest waiting one may). A job
+        whose every provider is paused waits, and the jobs of a working provider go on."""
         wake_at: float | None = None
         for job in self._wanted(state):
             if self._always and self._fails.get(job, 0) >= MAX_FAILS:
                 continue  # scripts/backfill ends; the app keeps trying, an hour apart
             retry_at = self._retry_at.get(job, 0.0)
+            if retry_at <= now and self._service.paused(self._by_symbol[job.symbol], job.base):
+                retry_at = now + PAUSED_WAIT_S
             if retry_at <= now:
                 return job, None
             wake_at = retry_at if wake_at is None else min(wake_at, retry_at)
-        if self._blocked:
-            wake_at = now + PAUSED_WAIT_S if wake_at is None else min(wake_at, now + PAUSED_WAIT_S)
         return None, wake_at
 
     def _wanted(self, state: Document) -> Iterator[Job]:
@@ -471,11 +502,8 @@ class BackfillQueue:
             for info in self._symbols:
                 if serves(info) and stored.get(info.symbol, {}).get("checked") != today:
                     yield Job("actions", info.symbol)
-        wanted = self.available and (self._always or bool(state.get("running")))
-        self._blocked = wanted and not self._file_lock.acquire()
-        if wanted and not self._blocked:
+        if self.available and (self._always or state.get("running")):
             yield from self._intraday(set(_strings(state.get("minute"))))
-        self._file_lock.release()  # nothing to download now: another process may
 
     def _intraday(self, marked: set[str]) -> Iterator[Job]:
         """Each series' newest window once a run, then older chunks, the shallowest series first."""
@@ -510,9 +538,11 @@ class BackfillQueue:
                     if error is None:
                         self._refreshed.add(job)
                     return error
-                # False never comes while a series is extendable: an error, so it is not spun on.
+                # Not grown and still extendable never comes: an error, so it is not spun on.
+                # (Not extendable any more: a chart's scroll reached 2016 since the plan.)
                 grew = self._service.extend_back(info, job.base)
-                return None if grew else "no older bars came"
+                left = self._service.extendable(self._service.coverage(info, job.base))
+                return "no older bars came" if left and not grew else None
         except DataUnavailableError as exc:
             return exc.detail
 
@@ -645,16 +675,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     store = DocumentStore(settings.chartlab_data_dir / "app.db", "backfill", ChartLabError)
 
     def report(job: Job, error: str | None) -> None:
-        series = "actions" if job.kind == "actions" else job.base.value
         if error is not None:
-            print(f"FAIL {job.symbol:10} {series:7} {error}", flush=True)
+            print(f"FAIL {job.symbol:10} {job.series:7} {error}", flush=True)
             return
         info = universe.resolve(job.symbol)
         since = ""
         if info is not None and job.kind != "actions":
             coverage = service.coverage(info, job.base)
             since = "" if coverage is None else f" back to {ts_to_date(coverage.start_ts)}"
-        print(f"OK   {job.symbol:10} {series:7}{since}", flush=True)
+        print(f"OK   {job.symbol:10} {job.series:7}{since}", flush=True)
 
     lock = FileLock(settings.chartlab_data_dir / "backfill.lock")
     queue = BackfillQueue(
@@ -668,9 +697,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         on_job=report,
     )
     try:
-        if args:
-            marked = [r.info.symbol for r in queue.status().rows if r.marked]
-            queue.mark([*marked, *(s.upper() for s in args[1:])])
+        for symbol in args[1:]:
+            queue.mark(symbol.upper(), True)
         if not queue.available:
             print("No intraday backfill: alpaca is not in DATA_PROVIDERS, or its keys are missing.")
         elif not lock.acquire():

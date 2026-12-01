@@ -181,7 +181,7 @@ class Quote:
     change_pct: float | None = None
     stale: bool = False
     error: str | None = None
-    #: No daily bars cached yet: the backfill queue downloads them (E1).
+    #: The backfill queue is downloading its daily bars (none yet) or refreshing them (E1).
     pending: bool = False
     #: The last ``SPARK_BARS`` daily closes, oldest first (sparkline).
     spark: tuple[float, ...] = ()
@@ -1205,7 +1205,8 @@ class BarService:
     def quote(self, symbol: str, read: DailyReader | None = None) -> Quote:
         """Last close and change vs the previous session (never raises). ``read`` gives the daily
         bars instead of ``daily`` (the backfill queue's cached ones, E1); None from it: the
-        symbol's first download is queued (``pending``)."""
+        symbol's download is queued (``pending``), as is the refresh of bars past their interval
+        (they are served meanwhile, so the page asks again soon)."""
         info = self._universe.resolve(symbol)
         if info is None:
             return Quote(
@@ -1231,6 +1232,9 @@ class BarService:
             time=int(frame.time[-1]),
             last=last,
             stale=daily.stale,
+            pending=read is not None
+            and not daily.stale
+            and self._clock() - daily.fetched_at >= self._refresh_ttl_s,
             spark=tuple(float(c) for c in frame.close[-SPARK_BARS:]),
             day_low=float(frame.low[-1]),
             day_high=float(frame.high[-1]),

@@ -2,7 +2,7 @@
 
 ``GET`` is the table of the Data quality tab (each symbol's depth, state and last error, read
 from the cache and the stored intent: nothing downloads); ``start`` and ``pause`` run and stop
-the intraday backfill; ``PUT /minute`` is the list of symbols whose ``1m`` bars go back to 2016.
+the intraday backfill; ``POST /minute`` marks a symbol whose ``1m`` bars go back to 2016 too.
 """
 
 from __future__ import annotations
@@ -16,7 +16,6 @@ from pydantic import BaseModel, Field
 from app.api.deps import get_backfill, get_bar_service
 from app.data.backfill import BackfillQueue, Depth, NotBackfillableError, RowState
 from app.data.bar_service import BarService
-from app.models.watchlists import MAX_SYMBOLS
 
 router = APIRouter(tags=["backfill"])
 
@@ -45,7 +44,7 @@ class BackfillRow(BaseModel):
 
 class CurrentJob(BaseModel):
     symbol: str
-    series: str
+    series: str = Field(description="'1D', '1h', '5m', '1m', or 'actions' for a check")
 
 
 class BackfillStatus(BaseModel):
@@ -61,9 +60,8 @@ class BackfillStatus(BaseModel):
 
 
 class MinuteRequest(BaseModel):
-    symbols: list[Annotated[str, Field(min_length=1, max_length=20)]] = Field(
-        max_length=MAX_SYMBOLS
-    )
+    symbol: str = Field(min_length=1, max_length=20)
+    marked: bool = Field(description="Whether its 1m bars are backfilled to 2016 too")
 
 
 def _depth(depth: Depth | None) -> DepthOut | None:
@@ -78,7 +76,7 @@ def _status(queue: BackfillQueue) -> BackfillStatus:
         available=status.available,
         running=status.running,
         blocked=status.blocked,
-        current=None if job is None else CurrentJob(symbol=job.symbol, series=job.base.value),
+        current=None if job is None else CurrentJob(symbol=job.symbol, series=job.series),
         done_days=status.done_days,
         total_days=status.total_days,
         free_bytes=status.free_bytes,
@@ -126,12 +124,12 @@ def pause_backfill(queue: Queue) -> BackfillStatus:
     return _status(queue)
 
 
-@router.put("/backfill/minute", response_model=BackfillStatus)
+@router.post("/backfill/minute", response_model=BackfillStatus)
 def mark_minute(
     queue: Queue,
     service: Annotated[BarService, Depends(get_bar_service)],
     body: MinuteRequest,
 ) -> BackfillStatus:
-    """The symbols whose 1m bars are backfilled to 2016: the whole list, replacing the last."""
-    queue.mark([service.resolve(s).symbol for s in body.symbols])
+    """Mark or unmark one symbol for 1m bars back to 2016 (one a call: two changes both hold)."""
+    queue.mark(service.resolve(body.symbol).symbol, body.marked)
     return _status(queue)
