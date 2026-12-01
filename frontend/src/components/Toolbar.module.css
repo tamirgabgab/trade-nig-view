@@ -70,7 +70,7 @@
   }
 }
 
-/* Narrow windows: buttons of later rounds (Alert, Markets) leave the bar. */
+/* Narrow windows: buttons of later rounds (Markets) leave the bar. */
 @media (max-width: 1099px) {
   .bar .placeholder {
     display: none;

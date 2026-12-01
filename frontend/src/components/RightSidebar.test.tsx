@@ -56,9 +56,10 @@ describe('RightSidebar', () => {
       'Hide watchlist',
       'Show data window',
       'Show object tree',
+      'Show alerts',
     ]);
     expect(names(groups[3] as HTMLElement)).toEqual(['Show data quality', 'Show gaps']);
-    expect(names(groups[5] as HTMLElement)).toEqual(['Alerts', 'Calendar']);
+    expect(names(groups[5] as HTMLElement)).toEqual(['Calendar']);
     // The tooltip names the group; the button's name stays the action.
     const stats = screen.getByRole('button', { name: 'Show statistics' });
     expect(within(stats).getByTestId('tooltip')).toHaveTextContent('Analysis · Show statistics');

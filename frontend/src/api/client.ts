@@ -106,9 +106,10 @@ export { isRecord };
 /** The message to show for a failed request (an `ApiError` carries the problem's detail). */
 export const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
-/** DELETE `path` on top of `revision`; a missing document counts as deleted. */
-export async function apiDelete(path: string, revision: number): Promise<void> {
-  const response = await fetch(`/api${path}?revision=${String(revision)}`, { method: 'DELETE' });
+/** DELETE `path` (on top of `revision`, for a document); a missing one counts as deleted. */
+export async function apiDelete(path: string, revision?: number): Promise<void> {
+  const query = revision === undefined ? '' : `?revision=${String(revision)}`;
+  const response = await fetch(`/api${path}${query}`, { method: 'DELETE' });
   if (!response.ok && response.status !== 404) {
     const body: unknown = await response.json().catch(() => null);
     throw new ApiError(toProblem(response.status, response.statusText, body));

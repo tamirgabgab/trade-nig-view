@@ -1,0 +1,202 @@
+import { Bell, Pause, Play, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+
+import { useAlertActions, useAlerts, type Alert } from '../api/alerts.ts';
+import { errorText } from '../api/client.ts';
+import { useChartStore } from '../store/chartStore.ts';
+import { useUiStore } from '../store/uiStore.ts';
+import { ConfirmDialog } from './ConfirmDialog.tsx';
+import { EmptyState } from './EmptyState.tsx';
+import panel from './ForecastPanel.module.css';
+import { formatBarTime } from './formatClock.ts';
+import { plural } from './formatNumber.ts';
+import settings from './IndicatorSettingsPanel.module.css';
+import tree from './ObjectTree.module.css';
+import { Skeleton } from './Skeleton.tsx';
+import styles from './AlertsPanel.module.css';
+import { useDisplayTimeZone } from './useDisplayTimeZone.ts';
+
+const ICON = 15;
+
+type Permission = NotificationPermission | 'unsupported';
+
+const permissionNow = (): Permission =>
+  'Notification' in window ? Notification.permission : 'unsupported';
+
+/**
+ * The Alerts tab (G8, ADR 0081): each alert with its state (a click on it shows its symbol),
+ * pause or resume and delete (Undo in the toast), then the log of firings, newest first.
+ */
+export function AlertsPanel() {
+  const zone = useDisplayTimeZone();
+  const alerts = useAlerts();
+  const actions = useAlertActions();
+  const openModal = useUiStore((s) => s.openModal);
+  const showToast = useUiStore((s) => s.showToast);
+  const setSymbol = useChartStore((s) => s.setSymbol);
+  const [clearing, setClearing] = useState(false);
+  const [permission, setPermission] = useState(permissionNow);
+  const failed = (e: unknown) => {
+    showToast(`The alert could not be changed: ${errorText(e)}`);
+  };
+  const create = () => {
+    openModal('alert');
+  };
+  const status = (a: Alert) => {
+    const state = a.active ? 'Active' : a.fired > 0 && a.trigger === 'once' ? 'Fired' : 'Paused';
+    const how = a.trigger === 'once' ? 'only once' : 'every time';
+    const last = a.firedAt === null ? '' : `, last ${formatBarTime(Math.round(a.firedAt), zone)}`;
+    return `${state} · ${how}${a.fired > 0 ? ` · fired ${plural(a.fired, 'time')}${last}` : ''}`;
+  };
+  const data = alerts.data;
+
+  return (
+    <div className={panel.panel}>
+      <div className={styles.head}>
+        <button type="button" className={settings.primary} onClick={create}>
+          Create alert
+        </button>
+        {permission === 'default' && (
+          <button
+            type="button"
+            className={styles.link}
+            onClick={() => {
+              void Notification.requestPermission().then(setPermission);
+            }}
+          >
+            Allow browser notifications
+          </button>
+        )}
+      </div>
+      {permission === 'denied' && (
+        <p className={panel.empty}>
+          Browser notifications are blocked: allow them in this site&apos;s settings to be told
+          while ChartLab is in a background tab.
+        </p>
+      )}
+      <section className={tree.tree} aria-labelledby="alerts-list">
+        <h3 id="alerts-list" className={tree.heading}>
+          Your alerts
+        </h3>
+        {alerts.isError ? (
+          <p className={panel.empty} role="alert">
+            No alerts: {alerts.error.message}
+          </p>
+        ) : data === undefined ? (
+          <Skeleton label="Reading the alerts…" />
+        ) : data.alerts.length === 0 ? (
+          <EmptyState icon={<Bell size={20} />} action={{ label: 'Create alert', onClick: create }}>
+            Be told when a price crosses a level or an indicator meets a condition.
+          </EmptyState>
+        ) : (
+          <ul className={tree.list}>
+            {data.alerts.map((a) => (
+              <li
+                key={a.id}
+                className={`${tree.row} ${styles.row}`}
+                data-paused={!a.active || undefined}
+              >
+                <button
+                  type="button"
+                  className={`${tree.pick} ${styles.text}`}
+                  title={`Show ${a.symbol} on the chart`}
+                  onClick={() => {
+                    setSymbol(a.symbol);
+                  }}
+                >
+                  <span>{a.title}</span>
+                  <span className={styles.meta}>{status(a)}</span>
+                </button>
+                <button
+                  type="button"
+                  className={tree.action}
+                  aria-label={`${a.active ? 'Pause' : 'Resume'} ${a.title}`}
+                  title={a.active ? 'Pause' : 'Resume'}
+                  onClick={() => {
+                    actions.setActive(a.id, !a.active).catch(failed);
+                  }}
+                >
+                  {a.active ? <Pause size={ICON} /> : <Play size={ICON} />}
+                </button>
+                <button
+                  type="button"
+                  className={tree.action}
+                  aria-label={`Delete ${a.title}`}
+                  title="Delete"
+                  onClick={() => {
+                    actions
+                      .remove(a.id)
+                      .then(() => {
+                        showToast(`Deleted alert: ${a.title}`, () => {
+                          actions.create(a.body).catch(failed);
+                        });
+                      })
+                      .catch(failed);
+                  }}
+                >
+                  <Trash2 size={ICON} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      {data !== undefined && (
+        <section className={tree.tree} aria-labelledby="alerts-log">
+          <div className={styles.logHead}>
+            <h3 id="alerts-log" className={tree.heading}>
+              Log
+            </h3>
+            {data.log.length > 0 && (
+              <button
+                type="button"
+                className={styles.link}
+                onClick={() => {
+                  setClearing(true);
+                }}
+              >
+                Clear log
+              </button>
+            )}
+          </div>
+          {data.log.length === 0 ? (
+            <p className={tree.empty}>No alert has fired yet.</p>
+          ) : (
+            <ul className={tree.list}>
+              {data.log.map((f) => (
+                <li key={f.seq} className={`${tree.row} ${styles.row}`}>
+                  <span className={styles.text}>
+                    <span>{f.title}</span>
+                    <span className={styles.meta}>
+                      {formatBarTime(Math.round(f.time), zone)} · {f.price}
+                      {f.bar !== null && ` · bar ${formatBarTime(f.bar, zone)}`}
+                      {f.earlier > 0 && ` · and ${plural(f.earlier, 'earlier bar')}`}
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+      <p className={`${panel.note} ${panel.section}`}>
+        Checked on this computer while ChartLab runs: price alerts on every price, indicator alerts
+        when a bar closes. Not investment advice.
+      </p>
+      {clearing && data !== undefined && (
+        <ConfirmDialog
+          title="Clear the alert log?"
+          message={`The log's ${plural(data.log.length, 'firing')} will be gone; the alerts stay.`}
+          confirmLabel={`Clear ${plural(data.log.length, 'firing')}`}
+          onConfirm={() => {
+            setClearing(false);
+            actions.clearLog().catch(failed);
+          }}
+          onCancel={() => {
+            setClearing(false);
+          }}
+        />
+      )}
+    </div>
+  );
+}

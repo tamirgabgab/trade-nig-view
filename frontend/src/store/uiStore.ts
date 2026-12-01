@@ -21,6 +21,7 @@ export type View = 'chart' | 'planner' | 'research';
 
 export type SidebarTab =
   | 'watchlist'
+  | 'alerts'
   | 'objects'
   | 'data'
   | 'gaps'
@@ -56,7 +57,8 @@ export type Modal =
   | 'removeDrawings'
   | 'removeEverything'
   | 'synthetic'
-  | 'syntheticDelete';
+  | 'syntheticDelete'
+  | 'alert';
 
 /** Transient UI state (not persisted): which overlay is open. */
 export interface UiState {

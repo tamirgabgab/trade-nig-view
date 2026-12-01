@@ -172,6 +172,7 @@ export function usePaletteCommands(): Command[] {
     ...(
       [
         ['watchlist', 'watchlist', 'sidebar symbols'],
+        ['alerts', 'alerts', 'open tab alert log notifications price crossing'],
         ['objects', 'object tree', 'drawings indicators list hide lock'],
         ['data', 'data window', 'values crosshair ohlc'],
         ['gaps', 'gaps panel', 'structure gap list'],
@@ -193,6 +194,16 @@ export function usePaletteCommands(): Command[] {
         ui().showSidebar(tab, narrow);
       },
     })),
+    {
+      id: 'alert-create',
+      group: 'Chart',
+      label: 'Create alert…',
+      hint: 'Alt+A',
+      keywords: 'alert notify price crossing level indicator condition bell',
+      run: () => {
+        ui().openModal('alert');
+      },
+    },
     {
       id: 'learn-index',
       group: 'Learn',

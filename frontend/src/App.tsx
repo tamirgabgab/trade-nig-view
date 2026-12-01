@@ -1,6 +1,8 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, type CSSProperties } from 'react';
 
 import styles from './App.module.css';
+import { useAlertFirings } from './api/alerts.ts';
+import { AlertDialog } from './components/AlertDialog.tsx';
 import { BacktestPanel } from './components/BacktestPanel.tsx';
 import { BottomBar } from './components/BottomBar.tsx';
 import { ChartArea } from './components/ChartArea.tsx';
@@ -70,6 +72,7 @@ export function App() {
     root.style.setProperty('--text-scale', String(textScale));
   }, [theme, accent, textScale]);
   useAppHotkeys();
+  useAlertFirings();
   useLivePrices();
   // Undo/redo records every chart change from here on.
   useEffect(() => recordHistory(), []);
@@ -135,6 +138,7 @@ export function App() {
       <SettingsDialog />
       <LayoutDialogs />
       <LearnIndexDialog />
+      <AlertDialog />
     </div>
   );
 }

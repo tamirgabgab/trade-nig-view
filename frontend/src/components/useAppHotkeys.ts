@@ -52,6 +52,9 @@ export function useAppHotkeys(): void {
   useGlobalHotkey(opensPalette, () => {
     ui().openModal('palette');
   });
+  useGlobalHotkey(altKey('KeyA'), () => {
+    ui().openModal('alert');
+  });
   useGlobalHotkey(copiesSnapshot, () => {
     ui().requestSnapshot('copy');
   });

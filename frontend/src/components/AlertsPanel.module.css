@@ -1,0 +1,45 @@
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+}
+
+.text {
+  display: flex;
+  overflow: hidden;
+  flex: 1;
+  flex-direction: column;
+  padding: var(--space-1) 0;
+}
+
+.row .text {
+  height: auto; /* two lines: the alert and its state */
+}
+
+/* The log's heading keeps its own padding; Clear log sits at the right. */
+.logHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-right: var(--space-3);
+}
+
+.meta {
+  color: var(--color-text-muted);
+}
+
+.row[data-paused] .pick {
+  color: var(--color-text-muted);
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent-text);
+  font: inherit;
+  cursor: pointer;
+}

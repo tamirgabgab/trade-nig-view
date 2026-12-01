@@ -103,12 +103,15 @@ export function TopToolbar({ className }: TopToolbarProps) {
           <StructureMenu />
           <span className={styles.separator} aria-hidden="true" />
           <IconButton
-            className={styles.placeholder}
             label="Alert"
             tooltip="Create alert"
             text="Alert"
+            shortcut="Alt+A"
             icon={<BellPlus size={ICON_SIZE} />}
-            comingIn="a later phase"
+            aria-haspopup="dialog"
+            onClick={() => {
+              openModal('alert');
+            }}
           />
           <IconButton
             label="Replay"

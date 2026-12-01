@@ -19,6 +19,7 @@ import {
 import { lazy, Suspense, useEffect, useRef } from 'react';
 
 import { useUiStore, type SidebarTab } from '../store/uiStore.ts';
+import { AlertsPanel } from './AlertsPanel.tsx';
 import { DataQualityPanel } from './DataQualityPanel.tsx';
 import { DataWindow } from './DataWindow.tsx';
 import { GapsPanel } from './GapsPanel.tsx';
@@ -62,6 +63,7 @@ const TABS: {
   { tab: 'watchlist', title: 'Watchlist', icon: List, group: 'Market' },
   { tab: 'data', title: 'Data window', icon: TableProperties, group: 'Market' },
   { tab: 'objects', title: 'Object tree', icon: ListTree, group: 'Market' },
+  { tab: 'alerts', title: 'Alerts', icon: Bell, group: 'Market' },
   { tab: 'stats', title: 'Statistics', icon: Sigma, group: 'Analysis' },
   { tab: 'forecast', title: 'Forecast', icon: ChartSpline, group: 'Analysis' },
   { tab: 'volatility', title: 'Volatility', icon: Activity, group: 'Analysis' },
@@ -134,6 +136,7 @@ export function RightSidebar({ className }: RightSidebarProps) {
           <div className={styles.scroll}>
             {panel.shown === 'watchlist' && <Watchlist />}
             {panel.shown === 'objects' && <ObjectTree />}
+            {panel.shown === 'alerts' && <AlertsPanel />}
             {panel.shown === 'data' && <DataWindow />}
             {panel.shown === 'gaps' && <GapsPanel />}
             {panel.shown === 'stats' && <StatisticsPanel />}
@@ -199,14 +202,8 @@ export function RightSidebar({ className }: RightSidebarProps) {
             }}
           />
         </div>
-        {/* Last, on their own: what a later phase brings. */}
+        {/* Last, on its own: what a later phase brings. */}
         <div className={styles.railGroup} role="group" aria-label="Later">
-          <IconButton
-            label="Alerts"
-            icon={<Bell size={20} />}
-            comingIn="a later phase"
-            tooltipSide="left"
-          />
           <IconButton
             label="Calendar"
             icon={<CalendarRange size={20} />}

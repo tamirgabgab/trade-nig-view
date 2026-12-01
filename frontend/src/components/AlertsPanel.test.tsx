@@ -1,0 +1,112 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+import { useChartStore } from '../store/chartStore.ts';
+import { useUiStore } from '../store/uiStore.ts';
+import { alertsBody, FIRING, PRICE_ALERT } from '../test/alertsBody.ts';
+import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
+import { AlertsPanel } from './AlertsPanel.tsx';
+
+const calls: { method: string; path: string; body: unknown }[] = [];
+
+function stubAlerts(body: unknown) {
+  calls.length = 0;
+  stubApi({
+    '/api/alerts': (_url, init) => {
+      const method = init?.method ?? 'GET';
+      if (method === 'GET') return jsonResponse(body);
+      calls.push({ method, path: '/api/alerts', body: JSON.parse(init?.body as string) });
+      return jsonResponse({ ...PRICE_ALERT, id: 'a2' }, 201);
+    },
+    '/api/alerts/a1': (_url, init) => {
+      const method = init?.method ?? 'GET';
+      calls.push({ method, path: '/api/alerts/a1', body: init?.body ?? null });
+      return method === 'DELETE'
+        ? Promise.resolve(new Response(null, { status: 204 }))
+        : jsonResponse({ ...PRICE_ALERT, active: false });
+    },
+    '/api/alerts/log': (_url, init) => {
+      calls.push({ method: init?.method ?? 'GET', path: '/api/alerts/log', body: null });
+      return Promise.resolve(new Response(null, { status: 204 }));
+    },
+  });
+}
+
+const requestPermission = vi.fn(() => Promise.resolve('granted'));
+
+beforeEach(() => {
+  useUiStore.setState(useUiStore.getInitialState());
+  useChartStore.setState(useChartStore.getInitialState());
+  vi.stubGlobal('Notification', { permission: 'default', requestPermission });
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe('AlertsPanel', () => {
+  it('lists the alerts and the log; a click shows the symbol, pause and delete with undo', async () => {
+    stubAlerts(alertsBody(1));
+    const user = userEvent.setup();
+    renderWithQuery(<AlertsPanel />);
+    expect(await screen.findByText('Active · only once')).toBeInTheDocument();
+    const list = screen.getByRole('region', { name: 'Your alerts' });
+    const log = screen.getByRole('region', { name: 'Log' });
+    expect(within(log).getByText(FIRING.title)).toBeInTheDocument();
+    expect(
+      within(log).getByText(/431\.5 · bar Fri 20 Nov 2026 · and 2 earlier bars/),
+    ).toBeVisible();
+
+    await user.click(within(list).getByRole('button', { name: /^AAPL crossing up 200Active/ }));
+    expect(useChartStore.getState().symbol).toBe('AAPL');
+
+    await user.click(screen.getByRole('button', { name: 'Pause AAPL crossing up 200' }));
+    expect(calls.at(-1)).toEqual({
+      method: 'PUT',
+      path: '/api/alerts/a1',
+      body: '{"active":false}',
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Delete AAPL crossing up 200' }));
+    await waitFor(() => {
+      expect(useUiStore.getState().toast?.message).toBe('Deleted alert: AAPL crossing up 200');
+    });
+    expect(calls.at(-1)?.method).toBe('DELETE');
+    useUiStore.getState().toast?.undo?.();
+    await waitFor(() => {
+      expect(calls.at(-1)).toEqual({
+        method: 'POST',
+        path: '/api/alerts',
+        body: {
+          symbol: 'AAPL',
+          title: 'AAPL crossing up 200',
+          trigger: 'once',
+          rule: PRICE_ALERT.rule,
+        },
+      });
+    });
+  });
+
+  it('clears the log after a confirmation naming what goes', async () => {
+    stubAlerts(alertsBody(1));
+    const user = userEvent.setup();
+    renderWithQuery(<AlertsPanel />);
+    await user.click(await screen.findByRole('button', { name: 'Clear log' }));
+    const dialog = screen.getByRole('alertdialog', { name: 'Clear the alert log?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Clear 1 firing' }));
+    expect(calls.at(-1)).toEqual({ method: 'DELETE', path: '/api/alerts/log', body: null });
+  });
+
+  it('without alerts offers to create one, and asks for browser notifications', async () => {
+    stubAlerts(alertsBody(0, [], []));
+    const user = userEvent.setup();
+    renderWithQuery(<AlertsPanel />);
+    expect(await screen.findByText('No alert has fired yet.')).toBeInTheDocument();
+    const create = screen.getAllByRole('button', { name: 'Create alert' });
+    expect(create).toHaveLength(2); // the header's and the empty state's
+    await user.click(create[1] as HTMLElement);
+    expect(useUiStore.getState().modal).toBe('alert');
+    await user.click(screen.getByRole('button', { name: 'Allow browser notifications' }));
+    expect(requestPermission).toHaveBeenCalled();
+  });
+});
