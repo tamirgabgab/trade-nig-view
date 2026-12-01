@@ -8,8 +8,8 @@ backtester and a future **paper-only** agent.
 > and K, Phase A (Alpaca market data) and Review 3 (a review of the whole app, rounds V0–V8) are complete, and
 > Phase E (equities by sector) is in progress (E0 to E4 done: the universe, the backfill queue, the sector
 > research, backtests by sector, realized volatility from the 5m bars and order flow; E5, crypto, is in progress);
-> Phase G (look and feel, [DESIGN_PLAN.md](docs/DESIGN_PLAN.md)) is in progress (G0, G1 and G2 done: the foundations,
-> the shell and the verdict cards); after them comes Phase 5, the paper-only agent.
+> Phase G (look and feel, [DESIGN_PLAN.md](docs/DESIGN_PLAN.md)) is in progress (G0 to G3 done: the foundations,
+> the shell, the verdict cards and the backtest results); after them comes Phase 5, the paper-only agent.
 > Live status: [HANDOFF.md](HANDOFF.md) (Hebrew) · sequencing: [PLAN.md](PLAN.md) · rounds:
 > [docs/ROADMAP.md](docs/ROADMAP.md) · Phase 4: [docs/PHASE4_PLAN.md](docs/PHASE4_PLAN.md).
 
@@ -57,7 +57,9 @@ user's machine.
 - Four trader profiles (Day, Swing, Position, Long-term); strategies as rules, calendar rules, Python files checked
   for lookahead on every run, or described in words to Claude.
 - An engine with next-open fills, stops, targets and trailing stops inside the bar, a full cost model (commission,
-  slippage, borrow, and on intraday bars the bid-ask spread measured by time of day) and position sizing (fixed risk, volatility target, VaR cap); a strategy-tester results panel.
+  slippage, borrow, and on intraday bars the bid-ask spread measured by time of day) and position sizing (fixed risk, volatility target, VaR cap); a strategy-tester results panel that opens on
+  the key numbers against buy-and-hold, an equity on a log axis when the rule says so (Auto / Linear / Log), a thin
+  drawdown strip, and a calendar of the months and, for runs up to two years, of the days.
 - Honest evaluation: sweeps with PBO (CSCV), walk-forward, bootstrap luck checks and a Deflated Sharpe over every
   configuration ever tried on the same rules and symbol; Claude's ideas tested on a held-out 30 %.
 - Research in depth (by year, cost sweep, every number moved, by regime, against shuffled copies), watchlist runs
