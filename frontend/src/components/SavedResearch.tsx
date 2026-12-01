@@ -69,7 +69,6 @@ export function SavedResearch() {
       <h3 className={f.heading}>Saved research</h3>
       <div className={styles.actions}>
         <select
-          className={f.select}
           aria-label="Saved research"
           value={open?.name ?? ''}
           onChange={(event) => {

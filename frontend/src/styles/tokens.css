@@ -13,6 +13,8 @@
   --color-active: #2e2e2e;
   --color-border: #2a2a2a;
   --color-border-strong: #3a3a3a;
+  /* The fill of a form field (G0): a tint of the surface it sits on, so it shows on every panel. */
+  --color-field: rgb(255 255 255 / 6%);
 
   --color-text: #d1d4dc;
   --color-text-strong: #f0f3fa;
@@ -124,6 +126,7 @@
   --color-active: #e0e3eb;
   --color-border: #e0e3eb;
   --color-border-strong: #d1d4dc;
+  --color-field: rgb(19 23 34 / 5%);
 
   --color-text: #131722;
   --color-text-strong: #000000;

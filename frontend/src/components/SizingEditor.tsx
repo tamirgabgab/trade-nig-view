@@ -64,7 +64,6 @@ export function SizingEditor({
       <label className={f.field}>
         Position size
         <select
-          className={f.select}
           value={sizing.kind}
           onChange={(event) => {
             const next = KINDS.find((k) => k.kind === event.target.value);
@@ -99,7 +98,6 @@ export function SizingEditor({
         <label className={f.field}>
           Volatility forecast
           <select
-            className={f.select}
             value={sizing.forecast}
             onChange={(event) => {
               set({ forecast: event.target.value === 'har_rv' ? 'har_rv' : 'har' });

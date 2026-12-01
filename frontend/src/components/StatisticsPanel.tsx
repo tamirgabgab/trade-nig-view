@@ -83,7 +83,6 @@ export function StatisticsPanel() {
         <label className={styles.field}>
           Returns
           <select
-            className={styles.select}
             value={kind}
             onChange={(event) => {
               const returns = event.target.value as ReturnKind;
@@ -97,7 +96,6 @@ export function StatisticsPanel() {
         <label className={styles.field}>
           From
           <select
-            className={styles.select}
             value={basis}
             onChange={(event) => {
               const basis = event.target.value as ReturnBasis;

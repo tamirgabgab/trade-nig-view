@@ -27,7 +27,6 @@ export function ForecastValidation({ forecast }: { forecast: Forecast }) {
       <label className={styles.field}>
         Bars ahead
         <select
-          className={styles.select}
           value={h}
           onChange={(event) => {
             setH(Number(event.target.value));

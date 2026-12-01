@@ -134,7 +134,6 @@ export function StrategyBacktest({ strategy }: { strategy: Strategy }) {
           >
             Measured spread
             <select
-              className={f.select}
               value={settings.spread}
               onChange={(event) => {
                 setSettings({ ...settings, spread: event.target.value as CostSettings['spread'] });

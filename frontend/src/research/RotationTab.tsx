@@ -35,7 +35,6 @@ export function RotationTab({ basis, onEtfs }: { basis: Basis; onEtfs: () => voi
     <label className={styles.field}>
       {name}
       <select
-        className={styles.select}
         value={value}
         onChange={(event) => {
           set(Number(event.target.value));

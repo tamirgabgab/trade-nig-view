@@ -87,21 +87,8 @@
 
 .control {
   width: 100%;
-  height: 32px;
-  padding: 0 var(--space-2);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--color-bg);
-  color: var(--color-text-strong);
-  font: inherit;
-  font-variant-numeric: tabular-nums;
 }
 
-.control[aria-invalid='true'] {
-  border-color: var(--color-down);
-}
-
-.control:disabled,
 .check:has(input:disabled) {
   opacity: 0.5;
   cursor: not-allowed;
@@ -185,7 +172,6 @@
 }
 
 .iconButton:focus-visible,
-.control:focus-visible,
 .color:focus-visible,
 .secondary:focus-visible,
 .primary:focus-visible {

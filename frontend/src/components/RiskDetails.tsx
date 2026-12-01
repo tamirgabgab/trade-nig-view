@@ -33,7 +33,6 @@ export function RiskDetails({ risk, position }: { risk: Risk; position: number |
         <label className={styles.field}>
           Side
           <select
-            className={styles.select}
             value={side}
             onChange={(event) => {
               setSide(event.target.value === 'short' ? 'short' : 'long');
@@ -46,7 +45,6 @@ export function RiskDetails({ risk, position }: { risk: Risk; position: number |
         <label className={styles.field}>
           Horizon
           <select
-            className={styles.select}
             value={horizon}
             onChange={(event) => {
               setHorizon(event.target.value);
@@ -62,7 +60,6 @@ export function RiskDetails({ risk, position }: { risk: Risk; position: number |
         <label className={styles.field}>
           Confidence
           <select
-            className={styles.select}
             value={level}
             onChange={(event) => {
               setLevel(Number(event.target.value));

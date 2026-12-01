@@ -52,7 +52,6 @@ export function CorrelationTab({ basis, onEtfs }: { basis: Basis; onEtfs: () => 
         <label className={styles.field}>
           Window
           <select
-            className={styles.select}
             value={window}
             onChange={(event) => {
               setWindow(Number(event.target.value));

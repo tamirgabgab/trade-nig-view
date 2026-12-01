@@ -27,7 +27,6 @@ export function Leaderboard() {
       <label className={f.field}>
         Profile
         <select
-          className={f.select}
           value={profile}
           onChange={(event) => {
             setProfile(event.target.value as ProfileId);

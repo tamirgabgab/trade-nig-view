@@ -60,7 +60,6 @@ export function RelativeStrength({
         <label className={styles.field}>
           Symbol
           <select
-            className={styles.select}
             value={picked}
             onChange={(event) => {
               onSymbol(event.target.value);
@@ -83,7 +82,6 @@ export function RelativeStrength({
         <label className={styles.field}>
           Against
           <select
-            className={styles.select}
             value={benchmark}
             onChange={(event) => {
               setBenchmark(event.target.value);
@@ -117,7 +115,6 @@ export function RelativeStrength({
         <label className={styles.field}>
           Trend over
           <select
-            className={styles.select}
             value={window}
             onChange={(event) => {
               setWindow(Number(event.target.value));

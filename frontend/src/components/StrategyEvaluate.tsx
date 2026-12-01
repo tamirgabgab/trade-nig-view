@@ -95,7 +95,6 @@ export function StrategyEvaluate({ strategy }: { strategy: Strategy }) {
             <label className={f.field}>
               {i === 0 ? 'Number' : 'Second number'}
               <select
-                className={f.select}
                 value={n === undefined ? '' : n.path.join()}
                 onChange={(event) => {
                   const k = known.find((x) => x.path.join() === event.target.value);
@@ -133,7 +132,6 @@ export function StrategyEvaluate({ strategy }: { strategy: Strategy }) {
         <label className={f.field}>
           Best by
           <select
-            className={f.select}
             value={metric}
             onChange={(event) => {
               setMetric(event.target.value as Metric);

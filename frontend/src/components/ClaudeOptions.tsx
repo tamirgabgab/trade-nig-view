@@ -20,7 +20,6 @@ export function ClaudeOptions({
       <label className={f.field}>
         Model
         <select
-          className={f.select}
           value={model}
           onChange={(event) => {
             onModel(models.find((m) => m.id === event.target.value)?.id ?? model);
@@ -36,7 +35,6 @@ export function ClaudeOptions({
       <label className={f.field}>
         Effort
         <select
-          className={f.select}
           value={effort}
           onChange={(event) => {
             onEffort(EFFORTS.find((e) => e === event.target.value) ?? effort);

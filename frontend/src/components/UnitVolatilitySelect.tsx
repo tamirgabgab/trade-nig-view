@@ -13,7 +13,6 @@ export function UnitVolatilitySelect({
     <label className={styles.field}>
       Volatility by
       <select
-        className={styles.select}
         value={value}
         title="The realized choices need daily bars of a US stock or ETF with 5m bars"
         onChange={(event) => {

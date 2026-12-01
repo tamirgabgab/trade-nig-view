@@ -66,7 +66,6 @@ export function ForecastPanel() {
         <label className={styles.field}>
           Bars ahead
           <select
-            className={styles.select}
             value={settings.k}
             onChange={(event) => {
               set({ k: Number(event.target.value) });
@@ -82,7 +81,6 @@ export function ForecastPanel() {
         <label className={styles.field}>
           Model
           <select
-            className={styles.select}
             value={settings.model}
             onChange={(event) => {
               set({ model: event.target.value === 'a' ? 'a' : 'c' });
@@ -126,7 +124,6 @@ export function ForecastPanel() {
               <label className={styles.field}>
                 Ridge
                 <select
-                  className={styles.select}
                   value={settings.ridge}
                   onChange={(event) => {
                     set({ ridge: Number(event.target.value) });
@@ -143,7 +140,6 @@ export function ForecastPanel() {
             <label className={styles.field}>
               Past bars
               <select
-                className={styles.select}
                 value={settings.lags}
                 onChange={(event) => {
                   set({ lags: Number(event.target.value) });

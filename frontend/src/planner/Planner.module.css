@@ -150,7 +150,11 @@
 .rows input,
 .rows select {
   min-width: 0;
-  padding: 0 var(--space-1);
+  padding-left: var(--space-1);
+}
+
+.rows input {
+  padding-right: var(--space-1);
 }
 
 .rows th {

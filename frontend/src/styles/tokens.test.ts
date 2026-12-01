@@ -82,7 +82,13 @@ function oklab(c: Rgba, kind?: keyof typeof MACHADO): number[] {
     .map((x) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4));
   const [r = 0, g = 0, b = 0] = kind
     ? MACHADO[kind].map((row) =>
-        Math.min(1, Math.max(0, row.reduce((s, m, i) => s + m * (lin[i] ?? 0), 0))),
+        Math.min(
+          1,
+          Math.max(
+            0,
+            row.reduce((s, m, i) => s + m * (lin[i] ?? 0), 0),
+          ),
+        ),
       )
     : lin;
   const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
@@ -112,6 +118,8 @@ describe.each(THEMES.flatMap((t) => ACCENTS.map((a) => [t, a])))('%s theme, %s a
   const grounds = () => [
     ...SURFACES.map((s) => [s, c(s)] as const),
     ...PANELS.map((s) => [`accent-soft on ${s}`, over(c('--color-accent-soft'), c(s))] as const),
+    // A form field's translucent fill on every panel (G0).
+    ...PANELS.map((s) => [`field on ${s}`, over(c('--color-field'), c(s))] as const),
   ];
 
   it.each([

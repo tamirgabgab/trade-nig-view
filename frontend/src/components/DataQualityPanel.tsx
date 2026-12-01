@@ -88,7 +88,6 @@ export function DataQualityPanel() {
         <>
           <div className={styles.compare}>
             <select
-              className={styles.select}
               aria-label="Interval to compare"
               value={interval}
               onChange={(event) => {
