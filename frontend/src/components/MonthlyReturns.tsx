@@ -12,7 +12,8 @@ const pct = (v: number | null) => (v === null ? '—' : `${(v * 100).toFixed(1)}
 /** A cell's td (a function, not a component: one component per file). */
 function cell(key: number, value: number | null, title: string) {
   const { tone, strength } = shade(value);
-  const style = { '--shade': `${String(Math.round(strength * 70))}%` } as CSSProperties;
+  // At most 55 % of the colour: the cell's text keeps 4.5:1 on it in every theme.
+  const style = { '--shade': `${String(Math.round(strength * 55))}%` } as CSSProperties;
   return (
     <td key={key} className={styles[tone]} style={style} title={title}>
       {pct(value)}
