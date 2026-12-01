@@ -40,6 +40,7 @@ New York belongs to the next day, as its daily bar does).
 - **TASE**: its trading weekdays (Sunday to Thursday, Monday to Friday from 2026-01-05), **without holidays**: the
   library's Tel Aviv calendar cannot be built at the moment.
 - **Monday to Friday**: 24-hour markets (futures, forex) and synthetic symbols.
+- **Every day**: a market that never closes (crypto): every day is a trading day, and a day is a UTC day.
 
 The **time zone** of `hour` and `minute` is the symbol's own by default (New York for US symbols, Jerusalem for TASE
 ones); it can be set to New York, Jerusalem or UTC, for example to read a US stock in Israel time.

@@ -30,7 +30,7 @@ from app.data.sessions import local_wall_seconds
 from app.data.trading_calendar import calendar_for, nyse_hours
 from app.indicators.catalog import get_spec
 from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, IntArray, Interval, date_to_ts
-from app.models.symbols import SymbolInfo, parse_session_start
+from app.models.symbols import MINUTES_PER_DAY, SymbolInfo, parse_session_start
 
 from .engine import AuctionFills, BoolArray, Market
 from .profiles import TraderProfile
@@ -63,7 +63,8 @@ def session_flags(
     frame: BarFrame, interval: Interval, info: SymbolInfo, no_entry_minutes: int
 ) -> tuple[BoolArray, BoolArray, BoolArray]:
     """(session end, no entry, session open) per bar; all false for daily bars and 24-hour
-    markets."""
+    markets with a session start (futures, forex). A market that never closes (crypto) ends its
+    day at midnight of its time zone, UTC: the day's last bar is its session end (ADR 0070)."""
     none = np.zeros(len(frame), dtype=np.bool_)
     if not interval.is_intraday or info.session_start is not None or frame.session is None:
         return none, none.copy(), none.copy()
@@ -74,7 +75,7 @@ def session_flags(
     def close_minute(hours: str | None) -> int:
         return parse_session_start((hours or US_CASH_HOURS).partition("-")[2])
 
-    regular = close_minute(info.cash_hours)
+    regular = MINUTES_PER_DAY if info.always_open else close_minute(info.cash_hours)
     closes = np.where(
         friday & (info.friday_hours is not None), close_minute(info.friday_hours), regular
     )
@@ -166,7 +167,10 @@ def build_market(
 def _close_minute(info: SymbolInfo, day: date) -> int:
     """The local minute a session of ``day`` ends: its Friday hours on a Friday, else its cash
     hours (the US 09:30-16:00 by default); a session that spans midnight ends where the next one
-    starts (CME futures 18:00, forex 17:00: a little late, never early)."""
+    starts (CME futures 18:00, forex 17:00: a little late, never early); a market that never
+    closes ends its day at midnight."""
+    if info.always_open:
+        return MINUTES_PER_DAY
     if info.session_start is not None:
         return parse_session_start(info.session_start)
     hours = info.friday_hours if day.weekday() == FRIDAY and info.friday_hours else info.cash_hours
@@ -185,7 +189,9 @@ def last_closed(times: IntArray, interval: Interval, info: SymbolInfo, now: date
     if interval.is_intraday:
         opened = datetime.fromtimestamp(int(times[last]), tz)
         end = opened.timestamp() + interval.seconds
-        if info.session_start is None:  # a session within the day: its close ends its last bar
+        # A session within the day: its close ends its last bar (never, where no bar crosses
+        # midnight: a market that never closes).
+        if info.session_start is None and not info.always_open:
             m = _close_minute(info, opened.date())
             close = opened.replace(hour=m // 60, minute=m % 60, second=0, microsecond=0)
             end = min(end, close.timestamp()) if close > opened else end

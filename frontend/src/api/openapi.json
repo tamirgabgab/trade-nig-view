@@ -22635,6 +22635,7 @@
               "stock",
               "future",
               "forex",
+              "crypto",
               "synthetic"
             ],
             "title": "Type"

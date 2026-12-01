@@ -23,13 +23,14 @@ function localTime(now: Date, timeZone: string): { day: number; minutes: number 
  * known). Without `sessionStart`: Mon–Fri `cashHours` (09:30–16:00 by default; `fridayHours` on
  * Friday when set) in exchange time. With it (CME futures 18:00,
  * forex 17:00, ICE 20:00): from Sunday's session start to Friday 17:00, closed each weekday from
- * 17:00 until the next session starts.
+ * 17:00 until the next session starts. Crypto never closes (E5).
  */
 export function isMarketOpen(
   info: Pick<SymbolInfo, 'timezone' | 'sessionStart'> &
-    Partial<Pick<SymbolInfo, 'cashHours' | 'fridayHours'>>,
+    Partial<Pick<SymbolInfo, 'cashHours' | 'fridayHours' | 'type'>>,
   now: Date,
 ): boolean {
+  if (info.type === 'crypto') return true;
   const { day, minutes } = localTime(now, info.timezone);
   if (day === 0 || day === 6) {
     return day === 0 && info.sessionStart !== null && minutes >= minutesOf(info.sessionStart);

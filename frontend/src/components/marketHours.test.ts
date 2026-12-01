@@ -45,6 +45,14 @@ describe('isMarketOpen', () => {
     expect(isMarketOpen(tase, il('2026-11-22T12:00:00'))).toBe(false); // Sunday
   });
 
+  it('crypto never closes: a Saturday night and a weekday alike', () => {
+    const btc = { timezone: 'UTC', sessionStart: null, type: 'crypto' };
+    expect(isMarketOpen(btc, new Date('2026-11-21T23:30:00Z'))).toBe(true); // Saturday
+    expect(isMarketOpen(btc, new Date('2026-11-22T03:00:00Z'))).toBe(true); // Sunday
+    expect(isMarketOpen(btc, new Date('2026-11-24T12:00:00Z'))).toBe(true);
+    expect(isMarketOpen({ ...btc, type: 'stock' }, new Date('2026-11-21T23:30:00Z'))).toBe(false);
+  });
+
   it('uses the exchange time zone, not the browser one', () => {
     const tokyo = { timezone: 'Asia/Tokyo', sessionStart: null };
     // 10:00 in Tokyo on a Monday is 20:00 on Sunday in New York.
