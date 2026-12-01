@@ -6185,6 +6185,17 @@
             "title": "Flow Bytes",
             "description": "Disk the rest of its order flow would take"
           },
+          "auctions": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DepthOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its official opening and closing auctions (E7), back to 2016: null for a symbol without them (not a US stock or ETF) and while none are asked"
+          },
           "state": {
             "type": "string",
             "enum": [
@@ -6231,6 +6242,7 @@
           "flow_marked",
           "flow_done",
           "flow_bytes",
+          "auctions",
           "state",
           "error",
           "error_series"
@@ -6516,6 +6528,18 @@
             ],
             "title": "Volatility Note",
             "description": "Why the HAR-RV forecast the sizing reads has no value on this symbol (its entries are unsized); null when it has, or when the sizing does not read it"
+          },
+          "auction_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auction Note",
+            "description": "With the auction fills: how many fills at a session's open or close took the bar's own price for want of its auction, and why; null when none did"
           }
         },
         "type": "object",
@@ -6608,6 +6632,12 @@
             "title": "Spread",
             "description": "The measured bid-ask spread (A4b): each fill on an intraday bar pays half of the symbol's spread at its time of day, scaled to its year, once the symbol's table is sampled (`/spread/profile`). quoted: the bid-ask gap; paid: what trades paid against the mid. Until the table is ready, and on daily bars, none is paid",
             "default": "off"
+          },
+          "auction_fills": {
+            "type": "boolean",
+            "title": "Auction Fills",
+            "description": "E7: every fill at a session's open takes the listing exchange's official opening auction price, and every fill at its close the official closing one, with no half spread (US stocks and ETFs, from 2016, once the backfill has the days); a session without a stored auction fills at the bar's own price, counted in `auction_note`",
+            "default": false
           },
           "decide_after": {
             "type": "integer",
@@ -7633,7 +7663,7 @@
           "series": {
             "type": "string",
             "title": "Series",
-            "description": "'1D', '1h', '5m', '1m', 'actions' for a check, or 'flow' for a chunk of order flow"
+            "description": "'1D', '1h', '5m', '1m', 'actions' for a check, 'auctions' for a year of auctions, or 'flow' for a chunk of order flow"
           }
         },
         "type": "object",

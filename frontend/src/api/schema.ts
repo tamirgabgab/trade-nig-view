@@ -2277,6 +2277,8 @@ export interface components {
              * @description Disk the rest of its order flow would take
              */
             flow_bytes: number | null;
+            /** @description Its official opening and closing auctions (E7), back to 2016: null for a symbol without them (not a US stock or ETF) and while none are asked */
+            auctions: components["schemas"]["DepthOut"] | null;
             /**
              * State
              * @enum {string}
@@ -2405,6 +2407,11 @@ export interface components {
              * @description Why the HAR-RV forecast the sizing reads has no value on this symbol (its entries are unsized); null when it has, or when the sizing does not read it
              */
             volatility_note?: string | null;
+            /**
+             * Auction Note
+             * @description With the auction fills: how many fills at a session's open or close took the bar's own price for want of its auction, and why; null when none did
+             */
+            auction_note?: string | null;
         };
         /** BacktestSettings */
         BacktestSettings: {
@@ -2457,6 +2464,12 @@ export interface components {
              * @enum {string}
              */
             spread: "off" | "quoted" | "paid";
+            /**
+             * Auction Fills
+             * @description E7: every fill at a session's open takes the listing exchange's official opening auction price, and every fill at its close the official closing one, with no half spread (US stocks and ETFs, from 2016, once the backfill has the days); a session without a stored auction fills at the bar's own price, counted in `auction_note`
+             * @default false
+             */
+            auction_fills: boolean;
             /**
              * Decide After
              * @description Ended reversal windows, and closed trades on each side for a conflict, before the past decides
@@ -2897,7 +2910,7 @@ export interface components {
             symbol: string;
             /**
              * Series
-             * @description '1D', '1h', '5m', '1m', 'actions' for a check, or 'flow' for a chunk of order flow
+             * @description '1D', '1h', '5m', '1m', 'actions' for a check, 'auctions' for a year of auctions, or 'flow' for a chunk of order flow
              */
             series: string;
         };

@@ -32,6 +32,14 @@ bar). The equity is :math:`\text{cash} + s\,u\,P` for side
 The reversal and conflict decisions and the hindsight below take :math:`c` as the commission plus
 the slippage by the price.
 
+**Auction fills** (E7, ADR 0074; ``Settings.auction_fills``, ``Market.auction``): every fill at a
+session's open takes the listing exchange's official opening auction price, and every fill at a
+session's close its official closing one (what market-on-open and market-on-close orders get),
+in place of the bar's open and close, and pays no half spread there; the marks and the decisions
+read the same prices. A daily bar opens and closes a session; an intraday bar where it starts at
+the open or ends at the close. A session end without a stored auction fills at the bar's own
+price, as without the setting, and is counted by why (``Decisions.fell_back``).
+
 **Exits inside a bar** (stop, target, trailing stop; levels from the fill price, the ATR of the
 signal bar, the trailing level moved by each bar's extreme only after that bar): the open first,
 so a gap through a level fills at the open; when the stop and the target are both inside one bar,
@@ -101,6 +109,22 @@ class Fills:
         )
 
 
+#: Why a fill at a session's open or close took the bar's price, not an auction's (E7).
+FELL_BACK = ("market", "before_2016", "not_downloaded")
+
+
+@dataclass(frozen=True, slots=True, eq=False)
+class AuctionFills:
+    """The prices a run's fills at a session's open and close take (E7): the bars' open and close
+    with the official auctions' put in, where each end is an auction's (no spread is paid there),
+    and why a session's end has none (0, else 1 + its index in ``FELL_BACK``)."""
+
+    open: FloatArray
+    close: FloatArray
+    official: tuple[BoolArray, BoolArray]
+    missed: tuple[IntArray, IntArray]
+
+
 class MeasuredSpread(Protocol):
     """Half the measured bid-ask spread of a symbol's bars (``app.backtest.measured``)."""
 
@@ -130,6 +154,8 @@ class Settings:
     spread: MeasuredSpread | None = field(default=None, compare=False)
     # The HAR-RV forecast of a sizing that asks for it (E6); None: such a sizing opens nothing.
     realized: RealizedForecast | None = field(default=None, compare=False)
+    # A session's open and close fill at its official auctions where stored (E7).
+    auction_fills: bool = False
 
     def fee(self, units: float, value: float) -> float:
         """The commission of a fill of ``units`` worth ``value``."""
@@ -161,6 +187,7 @@ class Market:
     # Half the measured bid-ask spread, a fraction of the price, at each bar's open and at its
     # close (A4b); None charges none.
     half_spread: tuple[FloatArray, FloatArray] | None = None
+    auction: AuctionFills | None = None  # with the auction fills (E7)
 
 
 @dataclass(frozen=True, slots=True)
@@ -188,6 +215,8 @@ class Decisions:
     conflict_none: int = 0
     opposite: int = 0
     unsized: int = 0  # entries whose size could not be computed or rounded to nothing
+    #: Fills at a session's open or close at the bar's price for want of an auction, by why (E7).
+    fell_back: dict[str, int] = field(default_factory=dict[str, int])
     reversed: int = 0
     closed: int = 0
     held: int = 0
@@ -277,6 +306,9 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
     signals = when.only(signals, "next_open")  # the rest of the loop: decisions at the close
     f = market.frame
     o, h, lo, c = f.open, f.high, f.low, f.close
+    auction = market.auction
+    if auction is not None:  # a session's official open and close in place of the bar's (E7)
+        o, c = auction.open, auction.close
     n = len(f)
     # The decisions and the hindsight price a fill at its proportional costs (commission and
     # slippage by the price); the fixed ones, the range slippage and the borrow need the trade.
@@ -311,6 +343,12 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
         if half_open is not None and half_close is not None:
             ends = float(half_open[t]), float(half_close[t])
             half = max(ends) if at == INSIDE else ends[at]
+        if auction is not None and at != INSIDE:
+            if auction.official[at][t]:
+                half = 0.0  # an auction's price: no spread to cross (ADR 0055)
+            elif why := int(auction.missed[at][t]):
+                key = FELL_BACK[why - 1]
+                dec.fell_back[key] = dec.fell_back.get(key, 0) + 1
         gap = float(h[t - 1] - lo[t - 1]) if t > 0 else 0.0
         return settings.slipped(price, buy, gap, half)
 

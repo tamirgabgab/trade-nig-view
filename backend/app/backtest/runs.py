@@ -10,6 +10,7 @@ from http import HTTPStatus
 
 import numpy as np
 
+from app.data.auctions import CLOSE_PRICE, OPEN_PRICE
 from app.errors import ChartLabError
 from app.models.bars import BarFrame, FloatArray, Interval
 from app.models.symbols import SymbolInfo
@@ -83,7 +84,16 @@ def trade(
     if sizing.forecast == "har_rv" and settings.realized is not None:
         forecast = settings.realized.variance(info, frame, interval)
     market = build_market(
-        frame, interval, profile, info, exits.atr_length, start, sizing, halves, forecast
+        frame,
+        interval,
+        profile,
+        info,
+        exits.atr_length,
+        start,
+        sizing,
+        halves,
+        forecast,
+        auctions=settings.auction_fills,
     )
     max_trades = strategy.max_trades or profile.default_max_trades
     result = run(
@@ -118,20 +128,29 @@ def hold(
     frame: BarFrame, start: int, settings: Settings, info: SymbolInfo
 ) -> tuple[FloatArray, Metrics]:
     """Buy-and-hold over the bars from ``start``: bought with all the capital at the first open,
-    sold at the last close, each fill at the engine's costs; its equity and metrics (one trade)."""
+    sold at the last close, each fill at the engine's costs; its equity and metrics (one trade).
+    With the auction fills, a session's official open and close where the bars carry them."""
     spread = frame.high - frame.low
     spreads = (float(spread[start - 1]) if start > 0 else 0.0, float(spread[-2]))
     measured = None if settings.spread is None else settings.spread.halves(info, frame.time)
+    # The measured spread at the first open and at the last close.
+    halves = (0.0, 0.0) if measured is None else (float(measured[0][start]), float(measured[1][-1]))
+    opens, closes = frame.open, frame.close
+    if settings.auction_fills and frame.auction is not None:
+        official = frame.auction[:, OPEN_PRICE], frame.auction[:, CLOSE_PRICE]
+        opens = np.where(np.isfinite(official[0]), official[0], opens)
+        closes = np.where(np.isfinite(official[1]), official[1], closes)
+        halves = (
+            0.0 if np.isfinite(official[0][start]) else halves[0],
+            0.0 if np.isfinite(official[1][-1]) else halves[1],
+        )
     equity, units, buy, sell = buy_and_hold(
-        frame.open[start:],
-        frame.close[start:],
+        opens[start:],
+        closes[start:],
         settings,
         whole_units=whole_units(info),
         spreads=spreads,
-        # The measured spread at the first open and at the last close.
-        halves=(0.0, 0.0)
-        if measured is None
-        else (float(measured[0][start]), float(measured[1][-1])),
+        halves=halves,
     )
     pnl = float(equity[-1] - settings.capital)
     held = Trade(
