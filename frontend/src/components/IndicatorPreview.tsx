@@ -9,8 +9,8 @@ import {
   computeBody,
   defaultParams,
   parseCompute,
+  optionLabel,
   type IndicatorInfo,
-  type ParamValue,
 } from '../api/indicators.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useIndicatorPicks } from '../store/indicatorPicksStore.ts';
@@ -22,13 +22,6 @@ import { MiniChart } from './lab/MiniChart.tsx';
 /** Bars of the chart the preview is drawn on (G7). */
 export const PREVIEW_BARS = 120;
 const WIDTH = 340;
-
-function shown(spec: IndicatorInfo, name: string, value: ParamValue | undefined): string {
-  const param = spec.params.find((p) => p.name === name);
-  if (typeof value === 'boolean') return value ? 'on' : 'off';
-  const option = param?.options.indexOf(String(value)) ?? -1;
-  return option >= 0 ? (param?.optionLabels[option] ?? String(value)) : String(value);
-}
 
 /** The indicator on the chart's last bars, default inputs, as the backend computes it. */
 function PreviewChart({ spec }: { spec: IndicatorInfo }) {
@@ -116,12 +109,21 @@ export function IndicatorPreview({
       <PreviewChart spec={spec} />
       {spec.params.length > 0 && (
         <dl className={styles.inputs}>
-          {spec.params.map((p) => (
-            <div key={p.name}>
-              <dt>{p.label}</dt>
-              <dd>{shown(spec, p.name, params[p.name])}</dd>
-            </div>
-          ))}
+          {spec.params.map((p) => {
+            const value = params[p.name];
+            return (
+              <div key={p.name}>
+                <dt>{p.label}</dt>
+                <dd>
+                  {typeof value === 'boolean'
+                    ? value
+                      ? 'on'
+                      : 'off'
+                    : optionLabel(p, String(value))}
+                </dd>
+              </div>
+            );
+          })}
         </dl>
       )}
       <div className={styles.actions}>
