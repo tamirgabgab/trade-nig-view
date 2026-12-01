@@ -280,8 +280,9 @@ code, with two static mock-ups at 1440 × 900 for each new element (on `tokens.c
 
 #### G6 — Planner results
 
-- The fix comes from the backend as data, not from the message's text: a date error carries `fix: {field, date}` in
-  its problem body (ISO date); the frontend maps the field to the input and shows the date as DD/MM/YYYY.
+- The fix comes from the backend as data, not from the message's text: a date error carries `field` (the input) and
+  `fix` (an ISO date, when there is one) in its problem body (ADR 0081); the frontend maps the field to the input and
+  shows the date as DD/MM/YYYY.
 - No number changes: each tab's response and result text with AAPL from 2015 are kept before the round and compared
   after it.
 - The "Recurring from" date field's calendar button no longer wraps onto its own line.
