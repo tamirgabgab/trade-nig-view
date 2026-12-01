@@ -7,7 +7,8 @@ backtester and a future **paper-only** agent.
 > **Status (2026-12-01):** Phases 1–4 (charting, learning, research tools, backtesting), the planner phases H, J
 > and K, Phase A (Alpaca market data) and Review 3 (a review of the whole app, rounds V0–V8) are complete, and
 > Phase E (equities by sector) is in progress (E0 to E4 done: the universe, the backfill queue, the sector
-> research, backtests by sector, realized volatility from the 5m bars and order flow; E5, crypto, is in progress);
+> research, backtests by sector, realized volatility from the 5m bars, official auctions, trading halts and order
+> flow; E5, crypto, is in progress);
 > Phase G (look and feel, [DESIGN_PLAN.md](docs/DESIGN_PLAN.md)) is in progress (G0 and G1 done: the foundations
 > and the shell); after them comes Phase 5, the paper-only agent.
 > Live status: [HANDOFF.md](HANDOFF.md) (Hebrew) · sequencing: [PLAN.md](PLAN.md) · rounds:
@@ -27,7 +28,7 @@ user's machine.
   layouts, several watchlists, undo/redo, `Ctrl+K` palette.
 - **Live prices** for US stocks and ETFs (with Alpaca keys): the forming bar and the watchlist follow IEX's trades
   as they happen; the stored bars stay consolidated (SIP).
-- **40 indicators**, each verified like a DUT: a scalar golden model on every bar, TA-Lib where it applies, and
+- **41 indicators**, each verified like a DUT: a scalar golden model on every bar, TA-Lib where it applies, and
   property tests including no lookahead.
 - 20+ drawing tools (trend lines, Fibonacci, channels, ranges, XABCD and head-and-shoulders patterns, a trade plan),
   market structure (gap zones, pivots, previous-period levels) and a Data window.
@@ -88,6 +89,14 @@ user's machine.
   quote at its time (Lee-Ready, the tick test at the midpoint), summed per bar into buy volume, sell volume and
   their imbalance, as an indicator for intraday bars. A bar whose trades are not downloaded is empty, never a
   made-up value.
+- Official auctions of every US stock and ETF back to 2016, downloaded by the backfill queue (an Auctions column in
+  its table): a backtest can fill a session's open and close at the listing exchange's official prices with no
+  spread (off by default; a session without its auction fills at the bar's price, counted in the run's note), and
+  the Auction Volume indicator shows the opening and closing auctions' share of the day's volume.
+- Trading halts and LULD pauses of the universe's US symbols, recorded from Alpaca's statuses while the app runs
+  (15 minutes late on the free plan): "Halted" or "LULD pause" with the reason and the time in the watchlist and
+  the chart's legend, "Resumed" for a few minutes after. Nothing fills during a recorded halt in a backtest or in
+  practice: its orders, stops and targets fill at the first price after it, counted in the run's note.
 - A Research view for the sectors: returns by sector and period (1W to 3Y, total or price return) as a heatmap,
   each sector's members against its ETF and each ETF against SPY; one pair's relative strength line with the trend
   of its last sessions (a Tel Aviv share against its index, or against SPY in dollars); a correlation matrix of

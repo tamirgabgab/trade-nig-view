@@ -51,6 +51,10 @@ automatically, with a column in the Backfill table like the daily bars.
   at its last session's closing one; an intraday bar opens at one when it starts at its session's open, and
   closes at one when it ends at its session's close (the NYSE calendar, half days included). Any other bar
   meets none. The sizes are given on daily bars only.
+- **Dividend-adjusted like the bars** where they are (the backtest's and the chart's default, `app/data/adjust`):
+  the prices times their day's dividend factor (the day's daily `adj_close / close`), the sizes unchanged. (Found
+  by the round's review: placed split-adjusted only, they sat a price level away from the bars before a later
+  dividend.)
 
 **The auction fills** (`Settings.auction_fills`, `BacktestSettings.auction_fills`, default off)
 - **A fill at a session's open takes its official opening price and one at its close its official closing
@@ -59,8 +63,8 @@ automatically, with a column in the Backfill table like the daily bars.
   setting.
 - **A session end without a stored auction** fills at the bar's own price, as without the setting, and is
   counted by why: the symbol has no auctions (not a US stock or ETF), the day is before 2016, or it is not
-  downloaded yet. The response's `auction_note` says how many and why (null when none did); the watchlist run
-  says it of each symbol.
+  downloaded yet, once the fill is made (an entry that opens nothing is none). The response's `auction_note`
+  says how many and why (null when none did); the watchlist run says it of each symbol.
 - **Off, nothing moves**: every existing run, capture and golden is unchanged.
 
 **The indicator** (`auction_volume`, a registry entry; the frontend draws it with no change)
@@ -82,8 +86,8 @@ automatically, with a column in the Backfill table like the daily bars.
   the run without the setting.
 - **The service and the queue on fakes:** the order of the years, a new session after its delay, a split
   before and after the download, the jobs after the daily bars without a start, the wake, a failure's back-off.
-- **Through the API** with the cache filled by the test: the fills at the stored official open, the note's
-  counts, the indicator, the watchlist run.
+- **Through the API** with the cache filled by the test: the fills at the stored official open times the day's
+  dividend factor, the note's counts, the indicator, the watchlist run.
 
 ## Consequences
 - + A backtest can fill where a market-on-open or market-on-close order would, at the price it would get, and

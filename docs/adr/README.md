@@ -79,3 +79,4 @@ earlier one is listed in the earlier one's status ("amended by"); none has been 
 | [0072](0072-order-flow.md) | Order flow: each trade a buy or a sell against the quote, per bar, for the symbols marked (E10) | Accepted |
 | [0073](0073-look-and-feel-foundations-and-shell.md) | Look and feel I: a headline tier, the native controls styled once, number fields with separators and units, a sector palette; ChartLab's mark, a view switch, the rail in groups, a learn page beside the chart; 0072 is reserved for E10 (G0, G1) | Accepted |
 | [0074](0074-official-auctions.md) | Official auctions: each session's official open and close, fills there as an option, and their share of the day (E7) | Accepted |
+| [0075](0075-trading-halts.md) | Trading halts and LULD pauses: recorded from Alpaca's statuses, no fill during one, a badge while it lasts (E8) | Accepted |
