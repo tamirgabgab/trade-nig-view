@@ -140,6 +140,9 @@ export const DEFAULT_COSTS: CostSettings = {
   spread: 'quoted',
 };
 
+/** A crypto symbol's default commission a fill, % (the user's choice, E5, ADR 0070). */
+export const CRYPTO_COST_PCT = 0.25;
+
 export interface BacktestQuery {
   symbol: string;
   /** Null: the profile's default decision interval. */

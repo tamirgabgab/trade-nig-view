@@ -58,7 +58,7 @@ backtests rest on more than daily bars.
 | E5's scope | One round, the stream, the quotes and the measured spread included (not split into E5a and E5b) |
 | Daily crypto bars (E5) | Yahoo (the long history); intraday from Alpaca; the probe compares the two daily closes |
 | Crypto in the backfill queue (E5) | Like stocks: 1h and 5m after Start, 1m only for a marked symbol; the disk estimate counts 1,440 bars a day |
-| Default fees of a crypto backtest (E5) | 0.25% a side (the user can change it in every run) |
+| Default fees of a crypto backtest (E5) | 0.25% a side (the user can change it in every run): one commission field whose default follows the chart's symbol until a number is typed; a watchlist of stocks and crypto pays the one number shown, and the leaderboard keeps its own field |
 | The order of work | The crypto probe script first (the user runs it while E4 is built), E4 closed in full, then E5 in the same session from the probe's output |
 | Git | `main`, pushed after each round; the session's branch kept in sync |
 | ADRs | 0069 (E4), 0070 (E5) |

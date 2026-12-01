@@ -45,6 +45,8 @@ interface StrategyState {
   /** Draw the current strategy's signals on the chart. */
   show: boolean;
   settings: RunSettings;
+  /** The commission was typed: it no longer follows the chart symbol's default (E5). */
+  costTyped: boolean;
   /** The last backtest run: the tab, the results panel and the chart share it. */
   run: Run | null;
   /** The results panel under the chart is open. */
@@ -94,6 +96,7 @@ export const useStrategyStore = create<StrategyState>()((set) => ({
   current: null,
   show: false,
   settings: DEFAULT_COSTS,
+  costTyped: false,
   run: null,
   resultsOpen: false,
   showTrades: true,
