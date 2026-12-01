@@ -45,7 +45,7 @@ export interface CalendarYear {
 
 export const MS_PER_DAY = 86_400_000;
 /** Monday 0 … Sunday 6 (1970-01-01 was a Thursday). */
-export const weekday = (day: number) => (day + 3) % 7;
+export const weekday = (day: number) => (((day + 3) % 7) + 7) % 7; // before 1970 too
 
 /**
  * The days by year, a column a week (Monday first) and a row a weekday: five rows, or seven when

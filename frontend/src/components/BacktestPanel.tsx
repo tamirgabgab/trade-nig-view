@@ -9,11 +9,11 @@ import { useReplayStore } from '../store/replayStore.ts';
 import { useStrategyStore, type Evaluation, type ResultsTab } from '../store/strategyStore.ts';
 import styles from './BacktestPanel.module.css';
 import { DayCalendar } from './DayCalendar.tsx';
-import { dayReturns } from './dayReturns.ts';
 import { EquityChart } from './EquityChart.tsx';
 import f from './ForecastPanel.module.css';
 import { KpiStrip } from './KpiStrip.tsx';
 import { useDebounced } from './lab/useDebounced.ts';
+import { useBoxHeight } from './useBoxHeight.ts';
 import { LuckResults } from './LuckResults.tsx';
 import { MetricsTable } from './MetricsTable.tsx';
 import { MonthlyReturns } from './MonthlyReturns.tsx';
@@ -46,7 +46,7 @@ const EVALUATION_TABS: [Evaluation, string][] = [
 ];
 /** The panel's header, the chart's readout and the padding: the equity chart gets the rest. */
 const CHROME = 76;
-/** The KPI strip's height over the run tabs (G3). */
+/** The KPI strip's height on one line, until it is measured (G3). */
 const KPI_ROOM = 68;
 /** Room the chart above keeps, whatever height was saved (on a taller window). */
 const CHART_ROOM = 200;
@@ -69,7 +69,12 @@ export function BacktestPanel({ className }: { className?: string | undefined })
   const screen = useStrategyStore((s) => s.screen);
   const { setResultsOpen: setOpen, setResultsTab: setTab } = useStrategyStore.getState();
   const saved = usePanelWidthStore((s) => s.results);
-  const height = Math.max(Math.min(saved, window.innerHeight - CHART_ROOM), CHROME + 120);
+  const height = Math.max(
+    Math.min(saved, window.innerHeight - CHART_ROOM),
+    CHROME + KPI_ROOM + 120,
+  );
+  // The strip wraps on a narrow panel or a larger text: the chart gets what it leaves.
+  const [kpiRef, kpiHeight] = useBoxHeight(KPI_ROOM);
   const full = useBacktest(run?.query ?? null);
   // A replay of the run's symbol and bars (B6): only what is known at its bar.
   const replay = useReplayStore();
@@ -209,7 +214,7 @@ export function BacktestPanel({ className }: { className?: string | undefined })
           </p>
         )}
         {onRun && run !== null && data !== undefined && (
-          <KpiStrip strategy={data.strategy} held={data.buyAndHold} />
+          <KpiStrip ref={kpiRef} strategy={data.strategy} held={data.buyAndHold} />
         )}
         {onRun &&
           run !== null &&
@@ -221,7 +226,7 @@ export function BacktestPanel({ className }: { className?: string | undefined })
               held={data.buyAndHoldEquity}
               split={run.split}
               capital={run.query.settings.capital}
-              height={height - CHROME - KPI_ROOM}
+              height={height - CHROME - kpiHeight}
               zone={zone}
             />
           ) : tab === 'performance' ? (
@@ -237,12 +242,10 @@ export function BacktestPanel({ className }: { className?: string | undefined })
               {/* Days by session: not for weekly or monthly bars (their "days" are period ends). */}
               {data.interval !== '1W' && data.interval !== '1M' && (
                 <DayCalendar
-                  days={dayReturns(
-                    data.days,
-                    data.equity,
-                    data.buyAndHoldEquity,
-                    run.query.settings.capital,
-                  )}
+                  days={data.days}
+                  equity={data.equity}
+                  held={data.buyAndHoldEquity}
+                  capital={run.query.settings.capital}
                 />
               )}
             </>

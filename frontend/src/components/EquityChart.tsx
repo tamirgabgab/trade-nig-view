@@ -113,7 +113,11 @@ export function EquityChart({
           )}
         </span>
         <span className={styles.scale}>
-          {why !== null && <span className={styles.why}>{why}</span>}
+          {why !== null && (
+            <span className={styles.why} title={why}>
+              {why}
+            </span>
+          )}
           <label className={f.field}>
             Scale
             <select

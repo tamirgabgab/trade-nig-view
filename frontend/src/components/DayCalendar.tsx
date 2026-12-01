@@ -1,4 +1,6 @@
-import { calendarYears, MS_PER_DAY, type DayReturn } from './dayReturns.ts';
+import { useMemo } from 'react';
+
+import { calendarYears, dayReturns, MAX_CALENDAR_DAYS, MS_PER_DAY } from './dayReturns.ts';
 import styles from './DayCalendar.module.css';
 import { shade } from './equityCurve.ts';
 
@@ -17,11 +19,33 @@ const iso = (day: number) => new Date(day * MS_PER_DAY).toISOString().slice(0, 1
 /**
  * The strategy's net return by session (G3): a row of weeks per year, a square a day, green up and
  * red down, stronger for a bigger day (full at 3 %); a square's tooltip adds buy-and-hold's day.
- * Drawn for runs of up to two years of sessions.
+ * Drawn for runs of up to 504 sessions (two years of a stock's); a longer run gets a note instead.
  */
-export function DayCalendar({ days }: { days: readonly DayReturn[] }) {
-  const grid = calendarYears(days);
-  if (grid === null) return null;
+export function DayCalendar({
+  days,
+  equity,
+  held,
+  capital,
+}: {
+  /** The response's `days`, `equity` and `buy_and_hold_equity`, one per bar. */
+  days: readonly number[];
+  equity: readonly number[];
+  held: readonly number[];
+  capital: number;
+}) {
+  // Once per run, not on every render (a replay re-renders the panel on each step).
+  const [sessions, grid] = useMemo(() => {
+    const rows = dayReturns(days, equity, held, capital);
+    return [rows.length, calendarYears(rows)] as const;
+  }, [days, equity, held, capital]);
+  if (grid === null) {
+    return (
+      <p className={styles.note}>
+        The daily squares are drawn for runs of up to {MAX_CALENDAR_DAYS} sessions; this one has{' '}
+        {sessions}.
+      </p>
+    );
+  }
   const height = TOP + grid.rows * STEP;
   return (
     <div className={styles.calendar}>

@@ -68,6 +68,7 @@ describe('calendarYears', () => {
   it('draws seven rows when the run trades at weekends, and nothing past two years', () => {
     const sat = day('2024-01-06');
     expect(weekday(sat)).toBe(5);
+    expect(weekday(day('1965-03-01'))).toBe(0); // a Monday before 1970
     expect(calendarYears([{ day: sat, strategy: 0, held: 0 }])?.rows).toBe(7);
     const many = Array.from({ length: MAX_CALENDAR_DAYS + 1 }, (_, i) => ({
       day: i,

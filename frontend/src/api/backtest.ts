@@ -1,4 +1,4 @@
-import { useQuery, type QueryClient, type QueryKey } from '@tanstack/react-query';
+import { hashKey, useQuery, type QueryClient, type QueryKey } from '@tanstack/react-query';
 
 import { apiPost, fieldsOf, isRecord, type Schemas } from './client.ts';
 import { list, type Strategy } from './strategies.ts';
@@ -180,7 +180,8 @@ export function earlierCut(previous: BacktestQuery | null, next: BacktestQuery):
   if (previous?.cursor === undefined || next.cursor === undefined) return false;
   const { cursor: a, ...rest } = previous;
   const { cursor: b, ...nextRest } = next;
-  const same = (Object.keys(rest) as (keyof typeof rest)[]).every((k) => rest[k] === nextRest[k]);
+  // By value: a run asked again holds equal but new strategy and settings objects.
+  const same = hashKey([rest]) === hashKey([nextRest]);
   // Both are the run's bar times: dates ('YYYY-MM-DD') for daily bars, else epoch seconds.
   return same && typeof a === typeof b && a <= b;
 }

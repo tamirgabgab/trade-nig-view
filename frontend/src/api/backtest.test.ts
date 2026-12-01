@@ -25,9 +25,16 @@ describe('earlierCut', () => {
     // Another run, the full run, or nothing before.
     expect(earlierCut({ ...at('2024-01-02'), symbol: 'MSFT' }, at('2024-01-03'))).toBe(false);
     expect(
-      earlierCut({ ...at('2024-01-02'), settings: { ...DEFAULT_COSTS } }, at('2024-01-03')),
+      earlierCut(
+        { ...at('2024-01-02'), settings: { ...DEFAULT_COSTS, capital: 1 } },
+        at('2024-01-03'),
+      ),
     ).toBe(false);
     expect(earlierCut(RUN, at('2024-01-03'))).toBe(false);
+    // The same run asked again: equal settings in a new object.
+    expect(
+      earlierCut({ ...at('2024-01-02'), settings: { ...DEFAULT_COSTS } }, at('2024-01-03')),
+    ).toBe(true);
     expect(earlierCut(null, at('2024-01-03'))).toBe(false);
   });
 });
