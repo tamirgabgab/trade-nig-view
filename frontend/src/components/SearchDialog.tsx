@@ -43,8 +43,21 @@ interface SearchDialogProps<T> {
   /** Buttons under the list, given the highlighted item (symbol search: new or edit synthetic). */
   footer?: (active: T | undefined) => ReactNode;
   attrs?: OverlayAttrs;
-  /** Classes of the dialog's own CSS module (input, option) on top of the shared ones. */
-  classNames?: { input?: string | undefined; option?: string | undefined };
+  /** Classes of the dialog's own CSS module on top of the shared ones; `dialog` and `body` lay
+   *  out the columns when there is a `nav` or a `preview`. */
+  classNames?: {
+    input?: string | undefined;
+    option?: string | undefined;
+    dialog?: string | undefined;
+    body?: string | undefined;
+  };
+  /** A column before the list (the indicators' categories). */
+  nav?: ReactNode;
+  /** A column after the list, given the highlighted item (the indicator's preview). */
+  preview?: ((active: T | undefined) => ReactNode) | undefined;
+  /** Makes the list a tab stop with the arrows and Enter of the field; a printable key there is
+   *  offered first to this (true: it was used, e.g. F for a favourite), else typed in the field. */
+  onListKey?: (key: string, active: T) => boolean;
 }
 
 /**
@@ -70,17 +83,29 @@ export function SearchDialog<T>({
   footer,
   attrs,
   classNames,
+  nav,
+  preview,
+  onListKey,
 }: SearchDialogProps<T>) {
   const [query, setQuery] = useState(initialQuery);
-  const [active, setActive] = useState(0);
+  // The highlighted item by its key, so it stays highlighted when the results change around it
+  // (another section, a favourite toggled). When it leaves them, the item now at its place.
+  const [active, setActive] = useState<{ key: string | null; index: number }>({
+    key: null,
+    index: 0,
+  });
   const inputRef = useRef<HTMLInputElement>(null);
   const listId = useId();
   const groups = useMemo(() => search(query), [search, query]);
   const flat = groups.flatMap((g) => g.items);
   // Option ids by position: unique whatever the item keys contain.
   const optionId = (item: T) => `${listId}-${String(flat.indexOf(item))}`;
-  const activeIndex = Math.min(active, Math.max(flat.length - 1, 0));
+  const found = flat.findIndex((item) => itemKey(item) === active.key);
+  const activeIndex = found >= 0 ? found : Math.max(Math.min(active.index, flat.length - 1), 0);
   const activeItem = flat[activeIndex];
+  if (found < 0 && active.key !== null && activeItem !== undefined) {
+    setActive({ key: itemKey(activeItem), index: activeIndex }); // adopt it (React's derived state)
+  }
   const activeId = activeItem === undefined ? undefined : optionId(activeItem);
 
   useEffect(() => {
@@ -88,19 +113,86 @@ export function SearchDialog<T>({
       document.getElementById(activeId)?.scrollIntoView({ block: 'nearest' });
   }, [activeId]);
 
-  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+  const highlight = (item: T | undefined) => {
+    if (item !== undefined) setActive({ key: itemKey(item), index: flat.indexOf(item) });
+  };
+  /** The arrows and Enter, in the field or in the list; true when the key was one of them. */
+  const move = (event: KeyboardEvent) => {
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       const next = activeIndex + (event.key === 'ArrowDown' ? 1 : -1);
-      setActive(Math.max(Math.min(next, flat.length - 1), 0));
+      highlight(flat[Math.max(Math.min(next, flat.length - 1), 0)]);
     } else if (event.key === 'Enter') {
       event.preventDefault();
       if (activeItem !== undefined) onPick(activeItem);
-    }
+    } else return false;
+    return true;
+  };
+  const onListKeyDown = (event: KeyboardEvent<HTMLUListElement>) => {
+    if (onListKey === undefined || move(event)) return;
+    if (event.key.length !== 1 || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (activeItem !== undefined && onListKey(event.key, activeItem)) event.preventDefault();
+    else inputRef.current?.focus(); // the key is typed in the field
   };
 
+  const results = (
+    <div className={styles.results}>
+      <ul
+        id={listId}
+        role="listbox"
+        aria-label={listLabel}
+        className={styles.list}
+        tabIndex={onListKey === undefined ? undefined : 0}
+        aria-activedescendant={onListKey === undefined ? undefined : activeId}
+        onKeyDown={onListKeyDown}
+      >
+        {groups.map((group) => (
+          <li key={group.label} role="presentation">
+            <p className={styles.group} aria-hidden="true">
+              {group.label}
+            </p>
+            <ul role="group" aria-label={group.label} className={styles.list}>
+              {group.items.map((item) => (
+                <li
+                  key={itemKey(item)}
+                  id={optionId(item)}
+                  role="option"
+                  aria-selected={item === activeItem}
+                  {...itemAttrs?.(item)}
+                  className={[styles.option, classNames?.option].filter(Boolean).join(' ')}
+                  onMouseMove={() => {
+                    highlight(item);
+                  }}
+                  onClick={() => {
+                    onPick(item);
+                  }}
+                >
+                  {renderItem(item)}
+                </li>
+              ))}
+            </ul>
+          </li>
+        ))}
+      </ul>
+      {(() => {
+        const text = status(query, flat.length);
+        return text === null || text === undefined ? null : (
+          <p className={styles.empty} role="status">
+            {text}
+          </p>
+        );
+      })()}
+    </div>
+  );
+
   return (
-    <ModalShell title={title} onClose={onClose} attrs={attrs} initialFocus={inputRef}>
+    <ModalShell
+      title={title}
+      onClose={onClose}
+      attrs={attrs}
+      initialFocus={inputRef}
+      className={classNames?.dialog}
+    >
       <div className={styles.field}>
         <span className={styles.fieldIcon} aria-hidden="true">
           {icon}
@@ -120,51 +212,21 @@ export function SearchDialog<T>({
           value={query}
           onChange={(event) => {
             setQuery(normalize(event.target.value));
-            setActive(0);
+            setActive({ key: null, index: 0 });
           }}
-          onKeyDown={onKeyDown}
+          onKeyDown={move}
         />
       </div>
       {notice}
-      <div className={styles.results}>
-        <ul id={listId} role="listbox" aria-label={listLabel} className={styles.list}>
-          {groups.map((group) => (
-            <li key={group.label} role="presentation">
-              <p className={styles.group} aria-hidden="true">
-                {group.label}
-              </p>
-              <ul role="group" aria-label={group.label} className={styles.list}>
-                {group.items.map((item) => (
-                  <li
-                    key={itemKey(item)}
-                    id={optionId(item)}
-                    role="option"
-                    aria-selected={item === activeItem}
-                    {...itemAttrs?.(item)}
-                    className={[styles.option, classNames?.option].filter(Boolean).join(' ')}
-                    onMouseMove={() => {
-                      setActive(flat.indexOf(item));
-                    }}
-                    onClick={() => {
-                      onPick(item);
-                    }}
-                  >
-                    {renderItem(item)}
-                  </li>
-                ))}
-              </ul>
-            </li>
-          ))}
-        </ul>
-        {(() => {
-          const text = status(query, flat.length);
-          return text === null || text === undefined ? null : (
-            <p className={styles.empty} role="status">
-              {text}
-            </p>
-          );
-        })()}
-      </div>
+      {nav === undefined && preview === undefined ? (
+        results
+      ) : (
+        <div className={classNames?.body}>
+          {nav}
+          {results}
+          {preview?.(activeItem)}
+        </div>
+      )}
       {footer?.(activeItem)}
     </ModalShell>
   );

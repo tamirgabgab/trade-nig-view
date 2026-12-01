@@ -125,6 +125,11 @@
   list-style: none;
 }
 
+/* A list that takes the focus (the indicators): its ring inside, or the scroll clips it. */
+.list:focus-visible {
+  outline-offset: -2px;
+}
+
 .group {
   margin: 0;
   padding: var(--space-2) var(--space-4) var(--space-1);

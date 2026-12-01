@@ -64,7 +64,6 @@ export function DatePicker({
   const gridRef = useRef<HTMLDivElement>(null);
   // Move the focus to the active day only after a key in the grid or on open, not on a select.
   const focusDay = useRef(false);
-  const available = useMemo(() => new Set(days), [days]);
   const first = days[0];
   const last = days.at(-1);
 
@@ -89,6 +88,8 @@ export function DatePicker({
   }, [active]);
 
   const open = active !== null;
+  // Built while open only: a Planner field offers some 55,000 days.
+  const available = useMemo(() => (open ? new Set(days) : null), [open, days]);
   useEffect(() => {
     if (!open) return;
     const onPointerDown = (event: MouseEvent) => {
@@ -130,7 +131,10 @@ export function DatePicker({
   };
 
   const [year = 0, month = 1] = (active ?? '').split('-').map(Number);
-  const years = useMemo(() => [...new Set(days.map((day) => Number(day.slice(0, 4))))], [days]);
+  const years = useMemo(
+    () => (open ? [...new Set(days.map((day) => Number(day.slice(0, 4))))] : []),
+    [open, days],
+  );
   const goTo = (y: number, m: number) => {
     const target = `${String(y)}-${String(m).padStart(2, '0')}-01`;
     show(snapDay(days, target, 1), false);
@@ -169,7 +173,7 @@ export function DatePicker({
           else {
             const today = new Date().toISOString().slice(0, 10);
             show(
-              value !== undefined && available.has(value) ? value : snapDay(days, today, -1),
+              value !== undefined && days.includes(value) ? value : snapDay(days, today, -1),
               true,
             );
           }
@@ -263,7 +267,7 @@ export function DatePicker({
                   className={styles.day}
                   aria-label={formatDay(day)}
                   aria-pressed={day === value}
-                  disabled={!available.has(day)}
+                  disabled={available?.has(day) !== true}
                   tabIndex={day === active ? 0 : -1}
                   onClick={() => {
                     close(true);

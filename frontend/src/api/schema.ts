@@ -4428,6 +4428,11 @@ export interface components {
              */
             category: "moving_averages" | "bands" | "oscillators" | "volatility" | "volume" | "structure";
             /**
+             * Category Label
+             * @description The category's name in the UI
+             */
+            category_label: string;
+            /**
              * Overlay
              * @description True: drawn on the price pane; false: own pane
              */
@@ -4889,6 +4894,11 @@ export interface components {
              * @description Indicator category; null for concept pages
              */
             category: ("moving_averages" | "bands" | "oscillators" | "volatility" | "volume" | "structure") | null;
+            /**
+             * Category Label
+             * @description The category's name in the UI; null for concept pages
+             */
+            category_label?: string | null;
             /**
              * Indicator Id
              * @description Indicator the page is about; null for concepts

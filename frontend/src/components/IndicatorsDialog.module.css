@@ -4,6 +4,92 @@ li.option[aria-disabled='true'] {
   opacity: 0.6;
 }
 
+/* Three columns (ADR 0076): the groups, the list, the preview. */
+div.dialog {
+  width: min(980px, 100%);
+  height: min(620px, 86vh);
+  max-height: none;
+}
+
+.body {
+  display: grid;
+  grid-template-columns: 168px minmax(0, 1fr) 372px;
+  min-height: 0;
+  flex: 1;
+  border-top: 1px solid var(--color-border);
+}
+
+.body > * {
+  min-height: 0;
+}
+
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-y: auto;
+  padding: var(--space-2);
+  border-right: 1px solid var(--color-border);
+}
+
+.section {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.section:hover {
+  background: var(--color-hover);
+}
+
+.section[aria-pressed='true'] {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-text);
+}
+
+.count {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The list's rows: the star, the name over its one-line description, the tag. */
+li.option {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: var(--space-1) var(--space-3);
+}
+
+.star {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin-left: calc(-1 * var(--space-2));
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.starOn {
+  color: var(--color-warning);
+  fill: var(--color-warning);
+}
+
+.text {
+  display: grid;
+  min-width: 0;
+}
+
 .name {
   overflow: hidden;
   color: var(--color-text-strong);
@@ -16,8 +102,148 @@ li.option[aria-disabled='true'] {
   font-size: var(--font-size-sm);
 }
 
+.line {
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tag {
+  align-self: start;
+  justify-self: start;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
+}
+
+.preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  overflow-y: auto;
+  padding: var(--space-3) var(--space-4);
+  border-left: 1px solid var(--color-border);
+}
+
+.previewTitle {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+}
+
+.description {
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+}
+
+.previewNote {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+/* The chart's height while it loads, so the inputs under it do not jump. */
+.previewLoading {
+  min-height: 200px;
+}
+
+.inputs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  font-size: var(--font-size-sm);
+}
+
+.inputs div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.inputs dt {
+  color: var(--color-text-muted);
+}
+
+.inputs dd {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: auto;
+  padding-top: var(--space-2);
+}
+
+.add,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: 32px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.add {
+  border: 0;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: 500;
+}
+
+.add:hover:not(:disabled) {
+  background: var(--color-accent-hover);
+}
+
+.add:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.secondary {
+  border: 1px solid var(--color-border-strong);
+  background: transparent;
+}
+
+.secondary:hover {
+  background: var(--color-hover);
+}
+
 .notice {
   margin: 0 var(--space-4) var(--space-2);
   color: var(--color-warning);
   font-size: var(--font-size-sm);
+}
+
+/* Narrow windows: the groups become a row over the list; the dialog leaves the preview out. */
+@media (max-width: 760px) {
+  .body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .nav {
+    flex-direction: row;
+    overflow-x: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .section {
+    flex: none;
+    gap: var(--space-1);
+  }
 }

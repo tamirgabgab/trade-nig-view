@@ -16,6 +16,7 @@ const SECTIONS: { title: string; shortcuts: Shortcut[] }[] = [
       { keys: ['Ctrl+K'], action: 'Open the command palette (symbols, indicators, actions)' },
       { keys: ['A–Z'], action: 'Search a symbol (start typing a ticker)' },
       { keys: ['/'], action: 'Add an indicator' },
+      { keys: ['F'], action: 'Star the highlighted indicator (in the indicators list)' },
       { keys: ['?'], action: 'Show keyboard shortcuts' },
       { keys: ['Alt+S'], action: 'Copy the chart image' },
       { keys: ['Ctrl+S'], action: 'Save the layout' },

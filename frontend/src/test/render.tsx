@@ -225,6 +225,7 @@ function maSpec(id: string, name: string, length: number, color: string) {
     name,
     short_name: id.toUpperCase(),
     category: 'moving_averages',
+    category_label: 'Moving averages',
     overlay: true,
     inputs: ['open', 'high', 'low', 'close'],
     params: [
@@ -302,6 +303,7 @@ export const MA_CROSS_SPEC = {
   name: 'Moving Average Cross',
   short_name: 'MA Cross',
   category: 'moving_averages',
+  category_label: 'Moving averages',
   overlay: true,
   inputs: ['open', 'high', 'low', 'close', 'volume'],
   params: [

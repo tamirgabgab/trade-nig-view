@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from datetime import date
 from pathlib import Path
+from typing import get_args
 
 import numpy as np
 import pytest
@@ -13,6 +14,7 @@ from fastapi.testclient import TestClient
 from app.config import Settings
 from app.data.sessions import session_days
 from app.indicators.catalog import CATALOG
+from app.indicators.registry import CATEGORY_LABELS, Category
 from app.main import create_app
 from app.models.bars import date_to_ts
 from tests.conftest import IsolatedSettings
@@ -415,9 +417,21 @@ def test_response_endpoint_serves_every_indicator(client: TestClient, indicator:
     assert response.status_code == 200
 
 
-def test_only_vwap_and_the_order_flow_are_intraday_only(client: TestClient) -> None:
+def test_only_vwap_the_order_flow_and_the_opening_range_are_intraday_only(
+    client: TestClient,
+) -> None:
     infos = client.get("/api/indicators").json()
-    assert {i["id"] for i in infos if i["intraday_only"]} == {"vwap", "order_flow"}
+    assert {i["id"] for i in infos if i["intraday_only"]} == {"vwap", "order_flow", "opening_range"}
+
+
+def test_every_indicator_names_its_category_and_the_categories_come_in_the_ui_order(
+    client: TestClient,
+) -> None:
+    # The indicators dialog lists the categories as they first appear (ADR 0076).
+    infos = client.get("/api/indicators").json()
+    assert all(i["category_label"] == CATEGORY_LABELS[i["category"]] for i in infos)
+    first_seen = list(dict.fromkeys(i["category"] for i in infos))
+    assert first_seen == list(CATEGORY_LABELS) == list(get_args(Category))
 
 
 def test_the_calendar_takes_the_symbols_exchange(e2e_client: TestClient) -> None:

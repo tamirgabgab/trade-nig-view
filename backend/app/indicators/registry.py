@@ -24,6 +24,15 @@ CountFn = Callable[[Params], int]
 ParamType = Literal["int", "float", "bool", "enum", "source"]
 PlotStyle = Literal["line", "histogram", "area", "markers", "background"]
 Category = Literal["moving_averages", "bands", "oscillators", "volatility", "volume", "structure"]
+#: Each category's name in the UI, in the order the UI lists them (the indicators dialog, ADR 0076).
+CATEGORY_LABELS: dict[Category, str] = {
+    "moving_averages": "Moving averages",
+    "bands": "Bands & channels",
+    "oscillators": "Oscillators",
+    "volatility": "Volatility",
+    "volume": "Volume",
+    "structure": "Structure",
+}
 Input = Literal["open", "high", "low", "close", "volume"]
 
 #: Minimum warm-up history added before the requested range (ARCHITECTURE section 3.2).

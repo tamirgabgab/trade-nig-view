@@ -81,6 +81,44 @@ async function addIndicator(page: Page, query: string, name: string) {
   await page.mouse.move(0, 0);
 }
 
+test('the dialog: groups, a preview on the chart, favourites and the recently added', async ({
+  page,
+}) => {
+  await page.getByTestId('chart-canvas').click();
+  await page.keyboard.press('/');
+  const dialog = page.getByRole('dialog', { name: 'Indicators' });
+  const groups = dialog.getByRole('navigation', { name: 'Indicator groups' });
+  await expect(groups.getByRole('button', { name: /^All/ })).toContainText('41');
+  await groups.getByRole('button', { name: /^Oscillators/ }).click();
+  await dialog.getByRole('option', { name: /Relative Strength Index/ }).hover();
+  const preview = dialog.getByRole('region', { name: 'Preview' });
+  await expect(preview.getByRole('heading')).toContainText('Relative Strength Index');
+  await expect(preview.getByRole('img', { name: 'AAPL · 1D, the last 120 bars' })).toBeVisible();
+
+  // F in the list stars the highlighted indicator; the star survives a reload.
+  await dialog.getByRole('listbox', { name: 'Indicators' }).focus();
+  await page.keyboard.press('f');
+  await expect(groups.getByRole('button', { name: /^Favourites/ })).toContainText('1');
+  await preview.getByRole('button', { name: 'Add to chart' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('list', { name: 'RSI 14 pane' })).toBeVisible();
+
+  await page.reload();
+  await page.getByTestId('chart-canvas').click();
+  await page.keyboard.press('/');
+  await groups.getByRole('button', { name: /^Recently used/ }).click();
+  await expect(dialog.getByRole('option')).toHaveCount(1);
+  await expect(dialog.getByRole('option')).toContainText('Relative Strength Index');
+  await groups.getByRole('button', { name: /^Favourites/ }).click();
+  await expect(dialog.getByRole('option')).toHaveCount(1);
+
+  // An intraday-only indicator says why a daily chart shows no preview.
+  await groups.getByRole('button', { name: /^All/ }).click();
+  await dialog.getByRole('combobox', { name: 'Search indicators' }).fill('opening range');
+  await expect(dialog.getByRole('option').first()).toContainText('Intraday only');
+  await expect(preview).toContainText('on a 1D chart it draws nothing');
+});
+
 test('composites: Envelope with an EMA basis and MA Cross', async ({ page }) => {
   const closes = dailyRows('AAPL.csv').map((row) => adjusted(row).close);
 

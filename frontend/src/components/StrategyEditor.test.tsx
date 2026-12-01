@@ -15,6 +15,7 @@ const CALENDAR_SPEC = {
   name: 'Calendar',
   short_name: 'Calendar',
   category: 'structure',
+  category_label: 'Structure',
   overlay: false,
   inputs: [],
   params: [

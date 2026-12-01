@@ -33,9 +33,10 @@ interface MiniChartProps {
   /** Bars to mark on the price (event-study signals). */
   markers?: readonly number[];
   formatValue: (value: number) => string;
+  /** The drawing's width in px of its viewBox: drawn at this size, its text is the UI's. */
+  width?: number;
 }
 
-const W = 560;
 const PRICE_H = 150;
 const PANE_H = 96;
 const GAP = 10;
@@ -80,6 +81,7 @@ export function MiniChart({
   pane = null,
   markers = [],
   formatValue,
+  width: W = 560,
 }: MiniChartProps) {
   const titleId = useId();
   const [active, setActive] = useState<number | null>(null);

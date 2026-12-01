@@ -451,12 +451,18 @@ test('planner: withdrawals from a capital, on an assumed return and on the mix',
   await planner.getByRole('tab', { name: 'Withdraw' }).click();
   await withdraw.getByLabel('The account grows by').selectOption('mix');
   await expect(withdraw.getByText('Runs the Market tab’s mix: AAPL 100%')).toBeVisible();
-  await withdraw.getByLabel('Starts on', { exact: true }).fill('15/01/2010');
-  await withdraw.getByLabel('Starts on', { exact: true }).blur();
   await withdraw.getByLabel('Cost share %').fill('50');
   await withdraw.getByLabel('Withdrawal rule').selectOption('percent');
   await withdraw.getByLabel('Sold % a year').fill('4');
+  // A refused date holds the form back (it would run on the date before), and the field keeps
+  // the focus; Enter takes a date and runs the form, as the native date input did (ADR 0079).
+  const startsOn = withdraw.getByLabel('Starts on', { exact: true });
+  await startsOn.fill('31/02/2010');
   await withdraw.getByRole('button', { name: 'Run', exact: true }).click();
+  await expect(withdraw.getByRole('alert')).toHaveText('Not a date: type it as DD/MM/YYYY.');
+  await expect(startsOn).toBeFocused();
+  await startsOn.fill('15/01/2010');
+  await startsOn.press('Enter');
   await expect(
     withdraw.getByRole('heading', { name: 'Withdrawals: 15/01/2010 to 15/01/2020' }),
   ).toBeVisible();

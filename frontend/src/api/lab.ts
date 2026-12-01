@@ -217,6 +217,8 @@ export interface LearnEntry {
   title: string;
   kind: 'indicator' | 'concept';
   category: string | null;
+  /** The category's name in the UI; null for concept pages. */
+  categoryLabel: string | null;
   indicatorId: string | null;
 }
 
@@ -228,6 +230,7 @@ function parseIndex(body: unknown): LearnEntry[] {
     const slug = f('slug');
     const title = f('title');
     const category = f('category');
+    const categoryLabel = f('category_label');
     const indicatorId = f('indicator_id');
     if (typeof slug !== 'string' || typeof title !== 'string') return [];
     return [
@@ -236,6 +239,7 @@ function parseIndex(body: unknown): LearnEntry[] {
         title,
         kind: f('kind') === 'concept' ? 'concept' : 'indicator',
         category: typeof category === 'string' ? category : null,
+        categoryLabel: typeof categoryLabel === 'string' ? categoryLabel : null,
         indicatorId: typeof indicatorId === 'string' ? indicatorId : null,
       },
     ];

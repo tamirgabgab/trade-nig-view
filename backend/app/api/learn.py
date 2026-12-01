@@ -28,7 +28,13 @@ from app.config import Settings, get_settings
 from app.data.bar_service import BarService
 from app.errors import ChartLabError
 from app.indicators.catalog import CATALOG, get_spec
-from app.indicators.registry import Category, IndicatorSpec, bind_symbol, resolve_params
+from app.indicators.registry import (
+    CATEGORY_LABELS,
+    Category,
+    IndicatorSpec,
+    bind_symbol,
+    resolve_params,
+)
 from app.models.bars import BarFrame, FloatArray, Interval, ts_to_iso_dates
 from app.models.symbols import SymbolInfo
 
@@ -103,6 +109,9 @@ class LearnIndexEntry(BaseModel):
     title: str
     kind: Literal["indicator", "concept"]
     category: Category | None = Field(description="Indicator category; null for concept pages")
+    category_label: str | None = Field(
+        default=None, description="The category's name in the UI; null for concept pages"
+    )
     indicator_id: str | None = Field(description="Indicator the page is about; null for concepts")
 
 
@@ -138,6 +147,7 @@ def learn_index(settings: Annotated[Settings, Depends(get_settings)]) -> LearnIn
                 title=_page_title(settings.learn_dir / f"{slug}.md", spec.name),
                 kind="indicator",
                 category=spec.category,
+                category_label=CATEGORY_LABELS[spec.category],
                 indicator_id=spec.id,
             )
             for slug, spec in _indicator_pages().items()

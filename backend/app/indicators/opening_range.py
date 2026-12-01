@@ -70,6 +70,7 @@ SPEC = IndicatorSpec(
     warmup=lambda _p: 0,
     compute=compute,
     regular_session=True,
+    intraday_only=True,
     learn_slug="opening-range",
     description="The high and low of each session's first minutes, from the bar that closes "
     "them (intraday bars only).",

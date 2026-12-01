@@ -387,7 +387,8 @@ class IndicatorSpec:
 `GET /indicators` serialises everything except `warmup`/`compute`/`lookback`/`shift`/`display_shift`/`for_symbol`
 (`display_shift` is sent in the compute response instead; R3a: `ParamSpec` also has `label`, `step`, `options`;
 `OutputSpec` has `label`; `offset` is limited to `>= 0` so a plotted value never reads a later bar; R3b:
-`ParamSpec.option_labels`). Moving-average types live in one dispatcher, `app/indicators/ma.py` `MA_TYPES` (15 types
+`ParamSpec.option_labels`; G7, ADR 0076: `category_label`, the category's UI name from `CATEGORY_LABELS`, also on
+the learn index's indicator pages). Moving-average types live in one dispatcher, `app/indicators/ma.py` `MA_TYPES` (15 types
 with warm-up, lookback and minimum length), used by every MA indicator and composite. A `markers` output is drawn by
 `ChartEngine` as arrows on the main price series (`createSeriesMarkers`: +1 = `arrowUp` below the bar, −1 =
 `arrowDown` above it); legends skip it. A `background` output tints the chart behind the bars (the regime label,

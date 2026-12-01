@@ -1,6 +1,6 @@
 import { parseIndicatorList } from '../api/indicators.ts';
 import { INDICATORS } from '../test/render.tsx';
-import { opensIndicators, searchIndicators } from './indicatorSearch.ts';
+import { categories, opensIndicators, searchIndicators } from './indicatorSearch.ts';
 
 const SPECS = parseIndicatorList(INDICATORS);
 
@@ -33,10 +33,43 @@ describe('searchIndicators', () => {
       shortName: 'RSI',
       name: 'Relative Strength Index',
       category: 'oscillators' as const,
+      categoryLabel: 'Oscillators',
       description: '',
     };
     const groups = searchIndicators([{ ...ema, description: 'Recursive average' }, rsi], 'rsi');
     expect(groups.map((g) => g.label)).toEqual(['Oscillators', 'Moving averages']);
+  });
+});
+
+describe('dialog sections', () => {
+  const [ema] = SPECS;
+  if (ema === undefined) throw new Error('fixture');
+  const rsi = {
+    ...ema,
+    id: 'rsi',
+    shortName: 'RSI',
+    name: 'Relative Strength Index',
+    category: 'oscillators' as const,
+    categoryLabel: 'Oscillators',
+  };
+  const all = [...SPECS, rsi];
+  const picks = { favourites: ['rsi', 'sma'], recent: ['wma', 'gone', 'rsi'] };
+  const section = (s: string, q = '') =>
+    searchIndicators(all, q, s, picks).map((g) => [g.label, g.indicators.map((i) => i.id)]);
+
+  it('counts the categories in the order they first appear', () => {
+    expect(categories(all)).toEqual([
+      { id: 'moving_averages', label: 'Moving averages', count: 4 },
+      { id: 'oscillators', label: 'Oscillators', count: 1 },
+    ]);
+  });
+
+  it('lists one category, the favourites, or the recently added in their order', () => {
+    expect(section('oscillators')).toEqual([['Oscillators', ['rsi']]]);
+    expect(section('favourites')).toEqual([['Favourites', ['rsi', 'sma']]]);
+    expect(section('recent')).toEqual([['Recently used', ['wma', 'rsi']]]);
+    expect(section('recent', 'rsi')).toEqual([['Recently used', ['rsi']]]);
+    expect(section('recent', 'zzz')).toEqual([]);
   });
 });
 

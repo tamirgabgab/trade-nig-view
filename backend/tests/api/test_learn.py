@@ -46,6 +46,7 @@ def test_index_lists_every_indicator_page_once(client: TestClient) -> None:
         "title": "Relative Strength Index",
         "kind": "indicator",
         "category": "oscillators",
+        "category_label": "Oscillators",
         "indicator_id": "rsi",
     }
     assert by_slug["moving-average"]["indicator_id"] == "ma"
@@ -77,6 +78,7 @@ def test_concept_pages_are_listed_and_served_when_present(
             "title": "Combining indicators",
             "kind": "concept",
             "category": None,
+            "category_label": None,
             "indicator_id": None,
         }
         assert [p["kind"] for p in pages].count("concept") == 1  # only the pages that exist

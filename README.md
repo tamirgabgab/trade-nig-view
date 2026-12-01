@@ -28,7 +28,8 @@ user's machine.
   layouts, several watchlists, undo/redo, `Ctrl+K` palette.
 - **Live prices** for US stocks and ETFs (with Alpaca keys): the forming bar and the watchlist follow IEX's trades
   as they happen; the stored bars stay consolidated (SIP).
-- **42 indicators**, each verified like a DUT: a scalar golden model on every bar, TA-Lib where it applies, and
+- **42 indicators**, picked in a dialog of groups, favourites and recently used, with a preview of each on the
+  chart's last bars; each verified like a DUT: a scalar golden model on every bar, TA-Lib where it applies, and
   property tests including no lookahead.
 - 20+ drawing tools (trend lines, Fibonacci, channels, ranges, XABCD and head-and-shoulders patterns, a trade plan),
   market structure (gap zones, pivots, previous-period levels) and a Data window.

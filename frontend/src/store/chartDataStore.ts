@@ -2,15 +2,18 @@ import { create } from 'zustand';
 
 import type { Bar } from '../api/bars.ts';
 import type { Gap } from '../api/analysis.ts';
+import type { SeriesQuery } from '../api/indicators.ts';
 import type { IndicatorView } from '../components/useChartIndicators.ts';
 
-/** What the chart shows, for the panels outside it (Data Window, Gaps). */
+/** What the chart shows, for the panels outside it (Data Window, Gaps, the indicators dialog). */
 export interface ChartData {
   bars: readonly Bar[];
   decimals: number;
   hasVolume: boolean;
   views: readonly IndicatorView[];
   gaps: readonly Gap[];
+  /** The data set the bars come from (the indicators dialog's preview computes on it). */
+  series?: SeriesQuery | null;
 }
 
 export interface ChartDataState {

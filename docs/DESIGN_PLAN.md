@@ -1,7 +1,7 @@
 # Phase G — Look and feel (plan)
 
-- Status: **in progress.** G0 and G1 done (2026-12-01, one session, ADR 0073); G2, G3 and G7 in one session
-  (2026-12-01, ADR 0074 to 0076); the rest planned. Asked for by the
+- Status: **in progress.** G0 and G1 done (2026-12-01, one session, ADR 0073); G2, G3 and G7 done in one session
+  (2026-12-01, ADR 0074 to 0076, with the date field, ADR 0079); the rest planned. Asked for by the
   user on 2026-12-01, after Review 3: a broad UX/UI review of the whole app, to upgrade how it looks and to add
   interesting elements. The review is below; the user asked for the rounds G0–G9 to be written down and for G0 and
   G1 to run first, in one session.
@@ -258,5 +258,5 @@ picked from a small calendar. Answers:
   Add and Learn).
 - The keyboard as before: "/" opens, typing filters, the arrows move, Enter adds; F marks a favourite.
   Favourites and the last six added are kept between visits.
-- The categories come from the registry (`category_label`, a new API field; no list in the frontend); all 40
+- The categories come from the registry (`category_label`, a new API field; no list in the frontend); all 41
   indicators appear; `opening_range` is marked intraday only (no number changes).
