@@ -80,12 +80,14 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
     /** The option on screen when it ran: its results stay while the other one is shown. */
     slot: Slot;
   } | null>(null);
-  // The error, with the inputs it was for: an edit or the other option clears it.
+  // The error, with the inputs it was for (the Market tab's too, for a plan run from it): an
+  // edit or the other option clears it.
   const [failed, setFailed] = useState<{
     problem: PlannerProblem;
     settings: typeof settings;
+    form: typeof form;
   } | null>(null);
-  const error = failed?.settings === settings ? failed.problem : null;
+  const error = failed?.settings === settings && failed.form === form ? failed.problem : null;
   const apply = (field: string, day: string) => {
     if (field === 'withdraw_start') set({ start: day });
   };
@@ -137,7 +139,7 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
         });
       })
       .catch((cause: unknown) => {
-        setFailed({ problem: problemOf(cause), settings });
+        setFailed({ problem: problemOf(cause), settings, form });
         // Never an error above the results of an earlier, different plan.
         setShown(null);
       })

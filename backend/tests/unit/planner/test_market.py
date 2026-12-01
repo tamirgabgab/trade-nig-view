@@ -450,6 +450,31 @@ def test_a_date_error_in_a_mix_offers_the_date_every_asset_allows() -> None:
     assert fixed.value > 0
 
 
+def test_a_start_fix_leaves_room_for_any_timed_deposits_earlier_purchase() -> None:
+    """Every deposit moved to the fix still buys on a day with data, a timed one too."""
+    young = asset(first=date(2021, 1, 4))  # a Monday
+    first = int(young.days[0])
+    deposits = [Deposit(START, 1000.0), Deposit(START + timedelta(days=2), 1000.0)]
+    dep = np.array([[day_number(d.day)] for d in deposits], dtype=np.int64)
+    early = np.array([[0], [1]], dtype=np.int64)  # the second is bought the day before it
+    with pytest.raises(PlanError) as error:
+        run([young], deposits, buy_days=dep - early)
+    fix = error.value.fix
+    assert (error.value.field, fix) == ("deposits", date(1970, 1, 1) + timedelta(days=first + 1))
+    assert fix is not None
+    moved = [Deposit(fix, 1000.0), Deposit(fix, 1000.0)]
+    at_fix = np.full((2, 1), day_number(fix), dtype=np.int64)
+    assert run([young], moved, buy_days=at_fix - early).value > 0
+
+
+def test_a_sell_fix_is_offered_only_after_the_last_deposit() -> None:
+    """A sale on the stale asset's last bar would drop a deposit, so no date is offered."""
+    stale = shortened(asset(price=10.0), date(2022, 3, 31))
+    with pytest.raises(PlanError) as error:
+        run([stale], [Deposit(START, 1000.0), Deposit(date(2022, 3, 31), 1000.0)])
+    assert (error.value.field, error.value.fix) == ("sell", None)
+
+
 def test_a_full_dividend_tax_is_reported_not_zero() -> None:
     a = asset(price=10.0, dividends=True)
     result = run([a], [Deposit(START, 1000.0)], taxes=Taxes(gains=0.0, dividend=1.0))

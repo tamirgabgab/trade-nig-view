@@ -21,6 +21,15 @@ import { ProblemContext, problemOf, type PlannerProblem } from './plannerProblem
 
 type Status = 'idle' | 'running' | 'checking';
 
+/** `day` moved by `months` calendar months, clamped to the month's last day (as the backend). */
+function sameDayLater(day: string, months: number): string {
+  const [year = 0, month = 1, date = 1] = day.split('-').map(Number);
+  const last = new Date(Date.UTC(year, month + months, 0)).getUTCDate();
+  return new Date(Date.UTC(year, month - 1 + months, Math.min(date, last)))
+    .toISOString()
+    .slice(0, 10);
+}
+
 /**
  * The planner's market side: deposits into a mix of assets, sold on one day. The inputs on the
  * left are kept in the browser; the results come from POST /api/planner/market.
@@ -70,9 +79,15 @@ export function PlannerMarket({ hidden }: { hidden: boolean }) {
         deposits: form.deposits.map((d) =>
           d.date !== '' && d.date < day ? { ...d, date: day } : d,
         ),
-        recurring: form.recurring.map((r) =>
-          r.start !== '' && r.start < day ? { ...r, start: day } : r,
-        ),
+        // A moved series drops the payments before the fix, so it still ends when it did.
+        recurring: form.recurring.map((r) => {
+          if (r.start === '' || r.start >= day) return r;
+          let skipped = 0;
+          while (skipped < r.count && sameDayLater(r.start, skipped * r.everyMonths) < day) {
+            skipped += 1;
+          }
+          return { ...r, start: day, count: Math.max(1, r.count - skipped) };
+        }),
       });
     }
   };

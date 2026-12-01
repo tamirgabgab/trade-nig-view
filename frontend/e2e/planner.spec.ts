@@ -21,7 +21,7 @@ test('planner: deposits into AAPL give a row per deposit, the totals and the dat
   await expect(history.getByRole('row').nth(1)).toContainText(`AAPL${shown(first)}`);
 
   // One deposit of ₪10,000 and 119 monthly ones of ₪1,500 (the defaults): 120 rows.
-  await planner.getByRole('button', { name: 'Run' }).click();
+  await planner.getByRole('button', { name: 'Run', exact: true }).click();
   const deposits = planner.getByRole('table', { name: 'Deposits' });
   await expect(deposits.getByRole('row')).toHaveCount(121);
   await expect(deposits.getByRole('row').nth(1)).toContainText('02/01/2015₪10,000AAPL');
@@ -34,14 +34,14 @@ test('planner: deposits into AAPL give a row per deposit, the totals and the dat
 
   // Without the exchange rate the same plan buys at a rate of 1 (no "× rate" in the rows).
   await planner.getByLabel('Convert dollar assets by the USD/ILS rate').uncheck();
-  await planner.getByRole('button', { name: 'Run' }).click();
+  await planner.getByRole('button', { name: 'Run', exact: true }).click();
   await expect(planner.getByText('Bank of Israel rate is used')).toBeHidden();
   await expect(deposits.getByRole('row').nth(1)).not.toContainText('×');
 
   // A plan that cannot run says why; the inputs survive a reload.
   await planner.getByLabel('Deposit date 1', { exact: true }).fill('02/01/1990');
   await planner.getByLabel('Deposit date 1', { exact: true }).blur();
-  await planner.getByRole('button', { name: 'Run' }).click();
+  await planner.getByRole('button', { name: 'Run', exact: true }).click();
   await expect(planner.getByRole('alert')).toContainText(`AAPL has no data before ${shown(first)}`);
   // The earlier run's results are gone: never an error above someone else's numbers.
   await expect(deposits).toBeHidden();
@@ -74,7 +74,7 @@ test('planner: an apartment with one fixed track, a saved purchase-tax table and
   await home.getByRole('button', { name: 'Remove track 2' }).click();
   await home.getByLabel('Track 1 years').fill('20');
   await home.getByLabel('Track 1 rate %').fill('4');
-  await home.getByRole('button', { name: 'Run' }).click();
+  await home.getByRole('button', { name: 'Run', exact: true }).click();
   const cards = home.locator('dl');
   const card = (label: string) => cards.getByText(label, { exact: true }).locator('..');
   await expect(card('First payment')).toContainText('₪3,636');
@@ -95,19 +95,19 @@ test('planner: an apartment with one fixed track, a saved purchase-tax table and
   // An additional home pays 8% from the first shekel; an edited table is saved under a name.
   const table = home.getByLabel('Purchase tax table', { exact: true });
   await table.selectOption({ label: 'Additional home (2026)' });
-  await home.getByRole('button', { name: 'Run' }).click();
+  await home.getByRole('button', { name: 'Run', exact: true }).click();
   await expect(card('Purchase tax')).toContainText('₪80,000');
   await home.getByLabel('Purchase tax bracket 1 rate %').fill('5');
   await expect(home.getByText('Changed: save it under a name').first()).toBeVisible();
   await home.getByLabel('Purchase tax: name to save under').fill('Mine');
   await home.getByRole('button', { name: 'Save purchase tax table' }).click();
   await expect(table).toHaveValue('saved:Mine');
-  await home.getByRole('button', { name: 'Run' }).click();
+  await home.getByRole('button', { name: 'Run', exact: true }).click();
   await expect(card('Purchase tax')).toContainText('₪50,000');
 
   // A plan that cannot run says why, with no results of the earlier one under it.
   await home.getByLabel('Equity ₪').fill('1200000');
-  await home.getByRole('button', { name: 'Run' }).click();
+  await home.getByRole('button', { name: 'Run', exact: true }).click();
   await expect(home.getByRole('alert')).toContainText('The equity cannot exceed the price');
   await expect(cards).toBeHidden();
 
@@ -138,7 +138,7 @@ test('planner: the apartment against the same money in the market, for one plan 
   await planner.getByRole('tab', { name: 'Compare' }).click();
   const compare = planner.getByRole('tabpanel', { name: 'Compare' });
   await expect(home).toBeHidden();
-  await compare.getByRole('button', { name: 'Compare' }).click();
+  await compare.getByRole('button', { name: 'Compare', exact: true }).click();
   await expect(
     compare.getByRole('heading', { name: 'Apartment against market: 15/01/2015 to 15/01/2025' }),
   ).toBeVisible();
@@ -174,7 +174,7 @@ test('planner: the apartment against the same money in the market, for one plan 
   const liquidity = compare.getByRole('table', { name: 'Liquidity' });
   await expect(liquidity.getByRole('row').filter({ hasText: 'forced sale at −10%' })).toBeVisible();
   await compare.getByLabel('Forced sale discount %').fill('0');
-  await compare.getByRole('button', { name: 'Compare' }).click();
+  await compare.getByRole('button', { name: 'Compare', exact: true }).click();
   await expect(liquidity.getByRole('row').filter({ hasText: 'forced sale at −0%' })).toBeVisible();
   await expect(lead.locator('polyline')).toHaveCount(2);
   await compare.getByLabel('Forced sale discount %').fill('10');
@@ -199,7 +199,7 @@ test('planner: the apartment against the same money in the market, for one plan 
 
   // With its own account the apartment's side is renamed, and the mirror follows its deposits.
   await compare.getByLabel('Option A: its own market deposits').check();
-  await compare.getByRole('button', { name: 'Compare' }).click();
+  await compare.getByRole('button', { name: 'Compare', exact: true }).click();
   await expect(
     compare.getByRole('heading', { name: /^Apartment and account against market/ }),
   ).toBeVisible();
@@ -209,7 +209,7 @@ test('planner: the apartment against the same money in the market, for one plan 
   await planner.getByRole('tab', { name: 'Apartment' }).click();
   await home.getByLabel('Equity ₪').fill('99000000');
   await planner.getByRole('tab', { name: 'Compare' }).click();
-  await compare.getByRole('button', { name: 'Compare' }).click();
+  await compare.getByRole('button', { name: 'Compare', exact: true }).click();
   await expect(compare.getByRole('alert')).toContainText('The equity cannot exceed the price');
   await expect(compare.getByRole('heading', { name: 'Breakeven rates' })).toBeHidden();
 });
@@ -329,7 +329,7 @@ test('planner: two options of their own, a saved scenario and a CSV file', async
   await planner.getByRole('tab', { name: 'Compare' }).click();
   const compare = planner.getByRole('tabpanel', { name: 'Compare' });
   await compare.getByLabel('Option B: apartment').check();
-  await compare.getByRole('button', { name: 'Compare' }).click();
+  await compare.getByRole('button', { name: 'Compare', exact: true }).click();
   await expect(
     compare.getByRole('heading', { name: /^Apartment A against apartment B: 15\/01\/2015/ }),
   ).toBeVisible();
@@ -361,7 +361,7 @@ test('planner: two options of their own, a saved scenario and a CSV file', async
   ]);
 
   // The exit months as a file: raw numbers, a row a month checked.
-  await compare.getByRole('button', { name: 'Compare' }).click();
+  await compare.getByRole('button', { name: 'Compare', exact: true }).click();
   const [download] = await Promise.all([
     page.waitForEvent('download'),
     compare.getByRole('button', { name: 'Download CSV: exit months' }).click(),
@@ -609,7 +609,7 @@ test('planner: the charts draw their text at its own size in the narrow column a
   await planner.getByLabel('Convert dollar assets by the USD/ILS rate').uncheck();
   await planner.getByRole('tab', { name: 'Compare' }).click();
   const compare = planner.getByRole('tabpanel', { name: 'Compare' });
-  await compare.getByRole('button', { name: 'Compare' }).click();
+  await compare.getByRole('button', { name: 'Compare', exact: true }).click();
   const lead = compare.getByRole('img', { name: 'End value by exit month: Apartment and Market' });
   await expect(lead).toBeVisible();
   // One SVG unit is one pixel: a 12 px label is 12 px, not shrunk with the chart (about 8 before).

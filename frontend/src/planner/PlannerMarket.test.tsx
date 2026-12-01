@@ -77,7 +77,7 @@ describe('PlannerMarket', () => {
     });
     usePlannerStore.getState().update({
       deposits: [{ date: '1990-01-02', amount: 10_000, time: '' }],
-      recurring: [{ start: '1990-02-01', amount: 1500, everyMonths: 1, count: 12, indexed: false }],
+      recurring: [{ start: '1992-07-01', amount: 1500, everyMonths: 1, count: 12, indexed: false }],
     });
     renderWithQuery(<PlannerMarket hidden={false} />);
     await user.click(screen.getByRole('button', { name: 'Run' }));
@@ -95,6 +95,8 @@ describe('PlannerMarket', () => {
     await user.click(screen.getByRole('button', { name: 'Start on 29/01/1993' }));
     const { deposits, recurring } = usePlannerStore.getState().form;
     expect([deposits[0]?.date, recurring[0]?.start]).toEqual(['1993-01-29', '1993-01-29']);
+    // The series' seven payments before the fix are dropped, so it still ends by June 1993.
+    expect(recurring[0]?.count).toBe(5);
     expect(runs).toBe(1);
     expect(field).not.toHaveAttribute('aria-invalid');
     expect(screen.queryByText(/One input stops the run/)).not.toBeInTheDocument();

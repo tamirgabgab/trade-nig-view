@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { sanitizePersisted, usePlannerStore } from '../store/plannerStore.ts';
@@ -606,5 +606,10 @@ describe('PlannerWithdraw errors (ADR 0081)', () => {
     });
     expect(years).toHaveAccessibleDescription(/no data before 24\/12\/2001/);
     expect(screen.queryByRole('button', { name: /^Start on/ })).not.toBeInTheDocument();
+    // The run reads the Market tab's inputs too, so an edit there clears the error.
+    act(() => {
+      usePlannerStore.getState().update({ end: '2024-01-02' });
+    });
+    expect(years).not.toHaveAttribute('aria-invalid');
   });
 });
