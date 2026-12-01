@@ -252,4 +252,33 @@ describe('StrategyBacktest', () => {
       expect(screen.queryByText(/measured spread was charged/)).not.toBeInTheDocument();
     });
   });
+
+  it('asks for the auction fills and says which fills missed their auction', async () => {
+    const user = userEvent.setup();
+    const note =
+      "3 fills at a session's open or close took the bar's own price for want of its auction: 3 before 2016, where Alpaca's auctions begin";
+    stubApi({
+      '/api/strategy-profiles': { body: PROFILES },
+      '/api/backtest': (_url, init) => {
+        posted.push(JSON.parse(init?.body as string));
+        return jsonResponse({ ...BODY, auction_note: posted.length > 1 ? note : null });
+      },
+    });
+    renderWithQuery(<StrategyBacktest strategy={STRATEGY} />);
+    await user.click(screen.getByRole('button', { name: 'Run backtest' }));
+    await waitFor(() => {
+      expect(posted).toHaveLength(1);
+    });
+    expect(posted[0]).toMatchObject({ settings: { auction_fills: false } }); // off by default
+    expect(screen.queryByText(/Auction fills:/)).not.toBeInTheDocument();
+
+    await user.click(screen.getByText('More costs'));
+    await user.click(screen.getByRole('checkbox', { name: 'Auction fills' }));
+    await user.click(screen.getByRole('button', { name: 'Run backtest' }));
+    expect(await screen.findByText(/Auction fills:/)).toHaveTextContent(`Auction fills: ${note}.`);
+    expect(posted[1]).toMatchObject({ settings: { auction_fills: true } });
+    expect(screen.getByText(/official auctions, each trade/)).toHaveTextContent(
+      "0.05% a fill, a session's open and close at its official auctions, each trade",
+    );
+  });
 });

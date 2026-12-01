@@ -138,3 +138,15 @@ def test_the_indicator_reads_the_stored_days_and_nothing_else(client: TestClient
 def test_the_backfill_row_has_no_auctions_offline(client: TestClient) -> None:
     row = next(r for r in client.get("/api/backfill").json()["rows"] if r["symbol"] == "AAPL")
     assert row["auctions"] is None  # no provider of auctions offline, whatever is stored
+
+
+def test_a_watchlist_run_says_of_each_symbol_which_fills_missed_their_auction(
+    client: TestClient,
+) -> None:
+    body = {"symbols": ["AAPL"], "strategy": SMA_CROSS, "settings": {"auction_fills": True}}
+    r = client.post("/api/watchlist/run", json=body)
+    assert r.status_code == 200, r.text
+    (row,) = r.json()["symbols"]
+    assert "before 2016, where Alpaca's auctions begin" in row["auction_note"]
+    off = client.post("/api/watchlist/run", json=body | {"settings": {}}).json()
+    assert off["symbols"][0]["auction_note"] is None

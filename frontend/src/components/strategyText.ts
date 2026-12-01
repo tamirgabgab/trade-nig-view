@@ -102,6 +102,7 @@ export function costsText(s: CostSettings): string {
     ...(s.per_unit ? [`${String(s.per_unit)} a unit`] : []),
     ...(s.per_fill ? [`${String(s.per_fill)} a fill`] : []),
     ...(s.borrow_pct ? [`${String(s.borrow_pct)}% a year to borrow`] : []),
+    ...(s.auction_fills ? ["a session's open and close at its official auctions"] : []),
   ];
   return parts.join(', ');
 }

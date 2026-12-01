@@ -8756,6 +8756,11 @@ export interface components {
              * @description Why its sizing's HAR-RV forecast has no value, as in /backtest
              */
             volatility_note?: string | null;
+            /**
+             * Auction Note
+             * @description Its fills at the bar's price for want of an auction, as in /backtest
+             */
+            auction_note?: string | null;
         };
         /** SymbolSource */
         SymbolSource: {

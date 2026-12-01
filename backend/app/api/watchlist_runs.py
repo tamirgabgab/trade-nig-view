@@ -32,6 +32,7 @@ from app.api.backtest import (
     BacktestSettings,
     Ran,
     SpreadApplied,
+    auction_note,
     engine_settings,
     run_on,
     spread_applied,
@@ -108,6 +109,10 @@ class SymbolRun(BaseModel):
     )
     volatility_note: str | None = Field(
         default=None, description="Why its sizing's HAR-RV forecast has no value, as in /backtest"
+    )
+    auction_note: str | None = Field(
+        default=None,
+        description="Its fills at the bar's price for want of an auction, as in /backtest",
     )
 
 
@@ -368,6 +373,7 @@ def run_watchlist(
                 deflated_sharpe=dsr,
                 spread=spread_applied(settings, info, interval),
                 volatility_note=volatility_note(settings, info),
+                auction_note=auction_note(t.result.decisions.fell_back, info),
             )
         )
         ran.append(r)

@@ -18,7 +18,7 @@ const pct = formatFraction;
 
 /** Each fill's costs (B3), the first two shown, the rest under "More costs". */
 const COSTS: {
-  key: Exclude<keyof CostSettings, 'capital' | 'spread'>;
+  key: Exclude<keyof CostSettings, 'capital' | 'spread' | 'auction_fills'>;
   label: string;
   max: number;
   step: number;
@@ -144,6 +144,19 @@ export function StrategyBacktest({ strategy }: { strategy: Strategy }) {
               <option value="off">Off</option>
             </select>
           </label>
+          <label
+            className={f.check}
+            title="A fill at a session's open takes the listing exchange's official opening auction price, and one at its close the official closing price, with no half spread: what a market-on-open or market-on-close order gets. US stocks and ETFs, from 2016, once the backfill has the days; elsewhere the bar's own price."
+          >
+            <input
+              type="checkbox"
+              checked={settings.auction_fills}
+              onChange={(event) => {
+                setSettings({ ...settings, auction_fills: event.target.checked });
+              }}
+            />
+            Auction fills
+          </label>
         </div>
       </details>
       {shown && result.isFetching && (
@@ -194,6 +207,11 @@ export function StrategyBacktest({ strategy }: { strategy: Strategy }) {
                 isIntraday(data.interval as Interval),
               )}
           </p>
+          {data.auctionNote !== null && (
+            <p className={f.note} role="status">
+              Auction fills: {data.auctionNote}.
+            </p>
+          )}
           {data.volatilityNote !== null && (
             <p className={f.note} role="status">
               No HAR-RV forecast to size by: {data.volatilityNote}. No entry opened; no other

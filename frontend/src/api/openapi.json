@@ -21001,6 +21001,18 @@
             ],
             "title": "Volatility Note",
             "description": "Why its sizing's HAR-RV forecast has no value, as in /backtest"
+          },
+          "auction_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auction Note",
+            "description": "Its fills at the bar's price for want of an auction, as in /backtest"
           }
         },
         "type": "object",

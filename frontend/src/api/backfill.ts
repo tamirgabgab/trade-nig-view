@@ -38,6 +38,11 @@ export interface BackfillRow {
   flowDone: number | null;
   /** Disk the rest of its order flow would take; null with `flowDone`. */
   flowBytes: number | null;
+  /**
+   * Its official opening and closing auctions (E7), downloaded back to 2016 with the daily bars;
+   * null for a symbol without them (not a US stock or ETF) or with nothing asked yet.
+   */
+  auctions: Depth | null;
   state: RowState;
   error: string | null;
   errorSeries: string | null;
@@ -51,8 +56,8 @@ export interface BackfillStatus {
   running: boolean;
   /** Another process (scripts/backfill) is downloading. */
   blocked: boolean;
-  /** `series` is '1D', '1h', '5m', '1m', 'actions' for a corporate-actions check, or 'flow' for
-   *  a chunk of order flow. */
+  /** `series` is '1D', '1h', '5m', '1m', 'actions' for a corporate-actions check, 'auctions' for
+   *  a year of auctions, or 'flow' for a chunk of order flow. */
   current: { symbol: string; series: string } | null;
   doneDays: number;
   totalDays: number;
@@ -117,6 +122,7 @@ export function parseBackfill(body: unknown): BackfillStatus {
         flowMarked: row('flow_marked') === true,
         flowDone: typeof flowDone === 'number' ? flowDone : null,
         flowBytes: typeof flowBytes === 'number' ? flowBytes : null,
+        auctions: parseDepth(row('auctions')),
         state,
         error: textOrNull(row('error')),
         errorSeries: textOrNull(row('error_series')),

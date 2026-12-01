@@ -216,6 +216,32 @@ describe('the Watchlist section and its tabs', () => {
     expect(panel).toHaveTextContent('by its HAR-RV forecast');
   });
 
+  it('says of each symbol which fills missed their auction', async () => {
+    const run = {
+      ...RUN,
+      symbols: [
+        row('AAPL', 0.05, 0.4),
+        { ...row('SPY', 0.02, 0.1), auction_note: "2 fills took the bar's own price" },
+      ],
+    };
+    stubApi({ '/api/watchlist/run': () => jsonResponse(run) });
+    useStrategyStore.getState().showWatchlistRun({
+      symbols: ['AAPL', 'SPY'],
+      strategy: STRATEGY,
+      interval: null,
+      settings: { ...DEFAULT_COSTS, auction_fills: true },
+      start: null,
+      until: null,
+      target_volatility_pct: 10,
+    });
+    renderWithQuery(<BacktestPanel />);
+    const panel = screen.getByRole('region', { name: 'Results panel' });
+    await within(panel).findByRole('table', { name: 'Symbols' });
+    expect(panel).toHaveTextContent(
+      "Auction fills on 1 of 2 symbols: SPY: 2 fills took the bar's own price.",
+    );
+  });
+
   it('sorts the symbols, switches the portfolio and filters the screener', async () => {
     stubApi({
       '/api/watchlist/run': () => jsonResponse(RUN),
