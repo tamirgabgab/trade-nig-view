@@ -43,7 +43,7 @@ export interface CalendarYear {
   cells: { row: number; column: number; day: DayReturn }[];
 }
 
-const MS_PER_DAY = 86_400_000;
+export const MS_PER_DAY = 86_400_000;
 /** Monday 0 … Sunday 6 (1970-01-01 was a Thursday). */
 export const weekday = (day: number) => (day + 3) % 7;
 

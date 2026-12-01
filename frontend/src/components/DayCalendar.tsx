@@ -1,6 +1,4 @@
-import type { CSSProperties } from 'react';
-
-import { calendarYears, type DayReturn } from './dayReturns.ts';
+import { calendarYears, MS_PER_DAY, type DayReturn } from './dayReturns.ts';
 import styles from './DayCalendar.module.css';
 import { shade } from './equityCurve.ts';
 
@@ -14,7 +12,7 @@ const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const FULL = 0.03;
 
 const pct = (v: number | null) => (v === null ? '—' : `${(v * 100).toFixed(2)}%`);
-const iso = (day: number) => new Date(day * 86_400_000).toISOString().slice(0, 10);
+const iso = (day: number) => new Date(day * MS_PER_DAY).toISOString().slice(0, 10);
 
 /**
  * The strategy's net return by session (G3): a row of weeks per year, a square a day, green up and
@@ -28,24 +26,21 @@ export function DayCalendar({ days }: { days: readonly DayReturn[] }) {
   return (
     <div className={styles.calendar}>
       {grid.years.map((y) => {
-        const traded = y.cells.filter((c) => c.day.strategy !== null);
-        const up = traded.filter((c) => (c.day.strategy ?? 0) > 0).length;
-        const best = traded.reduce<(typeof traded)[number] | null>(
-          (a, c) => (a === null || (c.day.strategy ?? 0) > (a.day.strategy ?? 0) ? c : a),
-          null,
-        );
-        const worst = traded.reduce<(typeof traded)[number] | null>(
-          (a, c) => (a === null || (c.day.strategy ?? 0) < (a.day.strategy ?? 0) ? c : a),
-          null,
-        );
+        // The days with a return (none after a ruin), worst first.
+        const ranked = y.cells
+          .map((c) => ({ day: c.day.day, ret: c.day.strategy }))
+          .filter((d): d is { day: number; ret: number } => d.ret !== null)
+          .sort((a, b) => a.ret - b.ret);
+        const worst = ranked[0];
+        const best = ranked.at(-1);
         const summary =
-          `${String(y.year)}: ${String(y.cells.length)} sessions, ${String(up)} up` +
-          (best === null || worst === null
+          `${String(y.year)}: ${String(y.cells.length)} sessions, ${String(ranked.filter((d) => d.ret > 0).length)} up` +
+          (best === undefined || worst === undefined
             ? ''
-            : `; best ${pct(best.day.strategy)} on ${iso(best.day.day)}, worst ${pct(worst.day.strategy)} on ${iso(worst.day.day)}`);
+            : `; best ${pct(best.ret)} on ${iso(best.day)}, worst ${pct(worst.ret)} on ${iso(worst.day)}`);
         // A month's label over the column of its first day.
         const labels = MONTHS.map((name, m) => {
-          const first = y.cells.find((c) => new Date(c.day.day * 86_400_000).getUTCMonth() === m);
+          const first = y.cells.find((c) => new Date(c.day.day * MS_PER_DAY).getUTCMonth() === m);
           return first === undefined ? null : { name, column: first.column };
         }).filter((l) => l !== null);
         return (
@@ -77,14 +72,11 @@ export function DayCalendar({ days }: { days: readonly DayReturn[] }) {
                 )}
                 {y.cells.map(({ row, column, day }) => {
                   const { tone, strength } = shade(day.strategy, FULL);
-                  const style = {
-                    fillOpacity: tone === 'none' ? 1 : 0.2 + 0.8 * strength,
-                  } as CSSProperties;
                   return (
                     <rect
                       key={day.day}
                       className={styles[tone]}
-                      style={style}
+                      fillOpacity={tone === 'none' ? 1 : 0.2 + 0.8 * strength}
                       x={LEFT + column * STEP}
                       y={TOP + row * STEP}
                       width={CELL}
