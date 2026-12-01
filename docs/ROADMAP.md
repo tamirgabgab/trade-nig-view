@@ -592,7 +592,8 @@ data only (ADR 0040).
   shares in shekels), a "Sectors" watchlist, a check script (ADR 0064)
 - [x] E1 — data at scale: a resumable backfill queue (daily for all, 1h and 5m from 2016, 1m for marked symbols),
   quotes read from the cache, a corporate-actions table of every symbol, `scripts/backfill` (ADR 0066)
-- [ ] E2 — sector research I: returns by sector and period, relative strength against SPY
+- [x] E2 — sector research I: a full-window Research view with returns by sector and period (total or price) and
+  relative strength against a benchmark with its trend; Tel Aviv against its index, or SPY in dollars (ADR 0067)
 - [ ] E3 — sector research II: correlation, rotation and breadth
 - [ ] E4 — backtests by sector: watchlist runs and the leaderboard split by sector
 - [ ] E5 — crypto: 24/7 bars, quotes and live prices from Alpaca, a calendar without a close

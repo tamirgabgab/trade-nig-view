@@ -1,6 +1,6 @@
 # Phase E — Equities by sector, and more of Alpaca's market data (plan)
 
-- Status: **in progress**: E0 done and approved by the user on 2026-11-30 (ADR 0064); E1 done on 2026-12-01 (ADR 0066); next is E2. Asked for by the user on 2026-11-30, after Phase A.
+- Status: **in progress**: E0 done and approved by the user on 2026-11-30 (ADR 0064); E1 and E2 done on 2026-12-01 (ADR 0066, 0067); next is E3. Asked for by the user on 2026-11-30, after Phase A.
 - Rounds: E0 to E4 (sectors), then E5 to E11 (more of Alpaca's market data); sizes and models in the table under
   [Rounds](#rounds). One round per session. E1 to E4 run in order; E5 to E11 in any order the user picks, except
   E6, which needs E1's backfill.
@@ -109,7 +109,7 @@ context again. Prices and the effort notes are as in [REVIEW3_PLAN.md](REVIEW3_P
   new watchlist.
 - Tests: the queue's order, resume and back-off on fakes; no network.
 
-### E2 — Sector research I: returns and relative strength (M)
+### E2 — Sector research I: returns and relative strength (M) — done 2026-12-01 (ADR 0067)
 - A "Sectors" view in the Research area: returns by sector and period (1W, 1M, 3M, YTD, 1Y, 3Y, total return) as a
   heatmap; each sector's members against their ETF.
 - Relative strength against SPY (the ratio of closes, rebased) and its trend, for a sector or a stock.

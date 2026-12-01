@@ -68,6 +68,9 @@ user's machine.
   symbols on Start (1m for the symbols you mark, with the disk it takes shown first), resumable after a restart;
   the Data quality tab shows each symbol's depth, state and last error, and the corporate-actions check of every
   US symbol in one table. The watchlist never waits for a download.
+- A Research view for the sectors: returns by sector and period (1W to 3Y, total or price return) as a heatmap,
+  each sector's members against its ETF and each ETF against SPY; one pair's relative strength line with the trend
+  of its last sessions (a Tel Aviv share against its index, or against SPY in dollars).
 - Yahoo (default), Tiingo fallback, Alpaca SIP bars back to 2016, bars to the second from SIP trades, the
   bid-ask spread from SIP quotes and live prices from the IEX stream (market data only), a SQLite cache, a Data
   quality tab with the spread by time of day and Alpaca's dividends and splits checked against Yahoo's (a legend
