@@ -20,11 +20,6 @@ describe('EmptyState', () => {
     expect(onClick).toHaveBeenCalledOnce();
   });
 
-  it('has no button without an action', () => {
-    render(<EmptyState icon={<svg />}>Nothing yet.</EmptyState>);
-    expect(screen.queryByRole('button')).toBeNull();
-  });
-
   it('the Statistics tab picks the Statistics tool from its empty state', async () => {
     stubFetchJson(200, { symbols: [] });
     useDrawingStore.getState().setTool(null);
@@ -37,11 +32,11 @@ describe('EmptyState', () => {
 });
 
 describe('Skeleton', () => {
-  it('is a late status with its label and the rows asked for', () => {
-    const { container } = render(<Skeleton label="Loading the table" rows={3} />);
+  it('is a late status with its label, and rows only for the eye', () => {
+    const { container } = render(<Skeleton label="Loading the table" />);
     const status = screen.getByRole('status');
     expect(status).toHaveAttribute('data-late');
     expect(status).toHaveTextContent('Loading the table');
-    expect(container.querySelectorAll('[aria-hidden="true"]')).toHaveLength(3);
+    expect(container.querySelectorAll('[aria-hidden="true"]').length).toBeGreaterThan(0);
   });
 });

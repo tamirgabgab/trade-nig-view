@@ -190,7 +190,7 @@ export function ForecastPanel() {
           No forecast: {forecast.error.message}
         </p>
       ) : f === undefined ? (
-        <Skeleton label="Computing the forecast (tuning takes a second or two)…" rows={6} />
+        <Skeleton label="Computing the forecast (tuning takes a second or two)…" />
       ) : (
         <>
           <section className={styles.section} aria-label="Forecast">

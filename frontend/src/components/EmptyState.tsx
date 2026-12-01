@@ -13,7 +13,7 @@ export function EmptyState({
 }: {
   icon: ReactNode;
   children: ReactNode;
-  action?: { label: string; icon?: ReactNode; onClick: () => void } | undefined;
+  action: { label: string; onClick: () => void };
 }) {
   return (
     <div className={styles.empty}>
@@ -21,12 +21,9 @@ export function EmptyState({
         {icon}
       </span>
       <p className={styles.text}>{children}</p>
-      {action && (
-        <button type="button" className={styles.action} onClick={action.onClick}>
-          {action.icon}
-          {action.label}
-        </button>
-      )}
+      <button type="button" className={styles.action} onClick={action.onClick}>
+        {action.label}
+      </button>
     </div>
   );
 }
