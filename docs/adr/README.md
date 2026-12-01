@@ -74,3 +74,4 @@ earlier one is listed in the earlier one's status ("amended by"); none has been 
 | [0066](0066-backfill-queue.md) | The backfill queue: every symbol's history in the background, quotes read from the cache (E1) | Accepted |
 | [0067](0067-sector-returns-and-relative-strength.md) | Sector research I: returns by period and relative strength, in a full-window Research view (E2) | Accepted |
 | [0068](0068-sector-correlation-rotation-breadth.md) | Sector research II: correlation, a rotation formula of our own, breadth, and survivorship (E3) | Accepted |
+| [0069](0069-backtests-by-sector.md) | Backtests by sector: one run split by sector, a sector's own portfolio, the leaderboard read on a sector (E4) | Accepted |

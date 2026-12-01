@@ -597,7 +597,9 @@ data only (ADR 0040).
 - [x] E3 — sector research II: a correlation matrix and a pair over time, a rotation map by a formula of our own
   (relative strength against relative momentum, with trails), breadth and an advance/decline line, with the
   survivorship warning on every view of members (ADR 0068)
-- [ ] E4 — backtests by sector: watchlist runs and the leaderboard split by sector
+- [x] E4 — backtests by sector: a watchlist run split by sector (each sector's share of the one portfolio, and its
+  stocks alone on the full capital against its ETF) in a "Sectors" results tab; the leaderboard read on a sector's
+  symbols and filled from one (ADR 0069)
 - [ ] E5 — crypto: 24/7 bars, quotes and live prices from Alpaca, a calendar without a close
 - [ ] E6 — realized volatility from 5m bars and a HAR-RV forecast (after E1)
 - [ ] E7 — opening and closing auctions: a fill at the auction price, the closing volume

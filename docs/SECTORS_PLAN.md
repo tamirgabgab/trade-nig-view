@@ -1,6 +1,6 @@
 # Phase E — Equities by sector, and more of Alpaca's market data (plan)
 
-- Status: **in progress**: E0 done and approved by the user on 2026-11-30 (ADR 0064); E1, E2 and E3 done and approved by the user on 2026-12-01 (ADR 0066, 0067, 0068); next is E4. Asked for by the user on 2026-11-30, after Phase A.
+- Status: **in progress**: E0 done and approved by the user on 2026-11-30 (ADR 0064); E1, E2 and E3 done and approved by the user on 2026-12-01 (ADR 0066, 0067, 0068); E4 done on 2026-12-01 (ADR 0069), waiting for the user's demo; next is E5. Asked for by the user on 2026-11-30, after Phase A.
 - Rounds: E0 to E4 (sectors), then E5 to E11 (more of Alpaca's market data); sizes and models in the table under
   [Rounds](#rounds). One round per session. E1 to E4 run in order; E5 to E11 in any order the user picks, except
   E6, which needs E1's backfill.
@@ -142,7 +142,7 @@ context again. Prices and the effort notes are as in [REVIEW3_PLAN.md](REVIEW3_P
 - Breadth inside the universe: the share of members above their 50- and 200-day averages, and an advance/decline line.
 - Same test harness and learn pages as E2.
 
-### E4 — Backtests by sector (M)
+### E4 — Backtests by sector (M) — done 2026-12-01 (ADR 0069)
 - Watchlist runs (B5) on a sector's watchlist, with results split by sector; a one-capital portfolio per sector.
 - The leaderboard (B7) filtered by sector; the measured spread (A4b) where a symbol's table is sampled.
 - Tests: the split adds up to the whole run; a symbol's result does not change with the sector it is grouped in.
