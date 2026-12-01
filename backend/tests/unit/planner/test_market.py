@@ -429,6 +429,27 @@ def test_an_asset_that_stopped_trading_long_before_the_end_refuses_the_plan() ->
         run([stale], deposits)
 
 
+def test_a_date_error_in_a_mix_offers_the_date_every_asset_allows() -> None:
+    """The fix (ADR 0081) is the mix's, not the first failing asset's."""
+
+    def day_of(day: int) -> date:
+        return date(1970, 1, 1) + timedelta(days=day)
+
+    young, younger = asset(first=date(2021, 1, 1)), asset(first=date(2021, 6, 1))
+    with pytest.raises(PlanError) as early:
+        run([young, younger], [Deposit(START, 1000.0)])
+    assert (early.value.field, early.value.fix) == ("deposits", day_of(int(younger.days[0])))
+    run([young, younger], [Deposit(early.value.fix or START, 1000.0)])
+    stale = shortened(asset(price=10.0), date(2022, 6, 30))
+    staler = shortened(asset(price=10.0), date(2022, 3, 31))
+    with pytest.raises(PlanError) as late:
+        run([stale, staler], [Deposit(START, 1000.0)])
+    assert (late.value.field, late.value.fix) == ("sell", day_of(int(staler.days[-1])))
+    assert late.value.fix is not None
+    fixed = run_market([stale, staler], [Deposit(START, 1000.0)], late.value.fix, cpi=FLAT_CPI)
+    assert fixed.value > 0
+
+
 def test_a_full_dividend_tax_is_reported_not_zero() -> None:
     a = asset(price=10.0, dividends=True)
     result = run([a], [Deposit(START, 1000.0)], taxes=Taxes(gains=0.0, dividend=1.0))

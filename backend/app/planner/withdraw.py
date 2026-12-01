@@ -279,7 +279,12 @@ def sample(
     for a, whole in enumerate(assets):
         if days[0] < whole.days[0]:
             first = date(1970, 1, 1) + timedelta(days=int(whole.days[0]))
-            raise PlanError(f"{whole.symbol} has no data before {first}: start the plan later")
+            can_start = date(1970, 1, 1) + timedelta(days=max(int(x.days[0]) for x in assets))
+            raise PlanError(
+                f"{whole.symbol} has no data before {first}: start the plan later",
+                "withdraw_start",
+                can_start,
+            )
         # Only the bars from the first day on: the dividend factor is relative to that bar.
         first_bar = int(np.searchsorted(whole.days, int(days[0]), side="left"))
         if handed and (first_bar == len(whole.days) or whole.days[first_bar] != days[0]):
@@ -295,7 +300,10 @@ def sample(
         last = len(asset.days) - 1
         if last < 0 or days[-1] - asset.days[last] > MAX_STALE_DAYS:
             until = date(1970, 1, 1) + timedelta(days=int(whole.days[-1]))
-            raise PlanError(f"{whole.symbol} has no data after {until}: end the plan by then")
+            raise PlanError(
+                f"{whole.symbol} has no data after {until}: end the plan by then",
+                "withdraw_years",
+            )
         # A last date on a weekend or a holiday past the data sells on the last bar.
         i = np.minimum(np.searchsorted(asset.days, days, side="left"), last)
         i[0] = 0

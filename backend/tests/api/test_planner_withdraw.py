@@ -203,3 +203,17 @@ def test_a_ticker_with_no_data_is_unavailable_as_in_the_market_tab(client: TestC
     response = client.post("/api/planner/withdraw", json={**FLAT, **unknown, "start": "2010-01-15"})
     assert response.status_code == 503
     assert "NOPE" in response.json()["detail"]
+
+
+def test_a_start_before_the_data_names_the_start_and_its_fix(client: TestClient) -> None:
+    """The fix (ADR 0081): the first day of the mix's data, and the plan runs from it."""
+    early = {**FLAT, "start": "1999-01-15", "months": 12, "returns": {"mode": "mix"}}
+    body = client.post("/api/planner/withdraw", json=early).json()
+    assert body["field"] == "withdraw_start"
+    fixed = client.post("/api/planner/withdraw", json={**early, "start": body["fix"]})
+    assert fixed.status_code == 200, fixed.text
+    # The end is a number of years: the input is named, there is no date to offer.
+    late = {**FLAT, "start": "2020-01-15", "months": 120, "returns": {"mode": "mix"}}
+    body = client.post("/api/planner/withdraw", json=late).json()
+    assert body["field"] == "withdraw_years"
+    assert "fix" not in body
