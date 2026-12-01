@@ -119,15 +119,22 @@ class BarCache:
                 )
         return out
 
-    def read(self, symbol: str, interval: str, since_ts: int = 0) -> BarFrame:
-        """The cached bars, oldest first; only those from ``since_ts`` on when given (the sector
-        views read years of every symbol, not decades)."""
+    def read(self, symbol: str, interval: str, tail: int | None = None) -> BarFrame:
+        """The cached bars, oldest first; only the newest ``tail`` of them when given (the sector
+        views read a few years of every symbol, counted from each one's own last bar)."""
         with self._connect() as conn:
-            rows = conn.execute(
-                "SELECT ts, open, high, low, close, adj_close, volume FROM bars"
-                " WHERE symbol = ? AND interval = ? AND ts >= ? ORDER BY ts",
-                (symbol, interval, since_ts),
-            ).fetchall()
+            if tail is None:
+                rows = conn.execute(
+                    "SELECT ts, open, high, low, close, adj_close, volume FROM bars"
+                    " WHERE symbol = ? AND interval = ? ORDER BY ts",
+                    (symbol, interval),
+                ).fetchall()
+            else:
+                rows = conn.execute(
+                    "SELECT ts, open, high, low, close, adj_close, volume FROM bars"
+                    " WHERE symbol = ? AND interval = ? ORDER BY ts DESC LIMIT ?",
+                    (symbol, interval, tail),
+                ).fetchall()[::-1]
         if not rows:
             return BarFrame.empty()
         data = np.array(rows, dtype=np.float64)

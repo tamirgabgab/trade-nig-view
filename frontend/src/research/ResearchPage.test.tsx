@@ -50,6 +50,7 @@ const SECTORS = {
     },
   ],
   missing: [],
+  failed: [],
 };
 
 const STRENGTH = {
@@ -188,6 +189,40 @@ describe('ResearchPage', () => {
     );
   });
 
+  it('tells a failed download and a row without bars from a short history', async () => {
+    const user = userEvent.setup();
+    const none = Object.fromEntries(PERIODS.map((p) => [p, null]));
+    const empty = { last: null, returns: none, relative: null, trend: null, direction: null };
+    stub(undefined, {
+      ...SECTORS,
+      failed: ['GONE'],
+      groups: [
+        {
+          name: 'Financials',
+          benchmark: row('XLF', 0.01, empty),
+          members: [row('GONE', 0, empty), row('JPM', 0.02, { trend: null, direction: null })],
+          price_only: false,
+        },
+      ],
+    });
+    render(<ResearchPage className={undefined} />);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'No daily bars could be loaded for GONE',
+    );
+    await user.click(screen.getByRole('button', { name: /Financials/ }));
+    const gone = screen.getByRole('row', { name: /GONE/ });
+    expect(within(gone).getAllByRole('cell')[0]).toHaveAttribute(
+      'title',
+      'GONE: its daily bars are not here yet',
+    );
+    // JPM has years of bars: its trend is empty because its reference has none yet.
+    expect(
+      within(screen.getByRole('row', { name: /JPM/ })).getByRole('button', {
+        name: /Relative strength of JPM/,
+      }),
+    ).toHaveAttribute('title', 'XLF: its daily bars are not here yet');
+  });
+
   it('opens the relative strength of the row whose trend is clicked', async () => {
     const user = userEvent.setup();
     const asked = stub((url) => ({
@@ -244,6 +279,23 @@ describe('ResearchPage', () => {
     const status = await screen.findByRole('status');
     expect(status).toHaveTextContent('Both are in US dollars');
     expect(status).toHaveTextContent('Price returns on both sides: an index pays no dividends.');
+  });
+
+  it('names the basis the server used, and shows a failed list of sectors', async () => {
+    const user = userEvent.setup();
+    stub(() => ({ ...STRENGTH, basis: 'price' }));
+    const { unmount } = render(<ResearchPage className={undefined} />);
+    await user.click(await screen.findByRole('tab', { name: 'Relative strength' }));
+    // Total returns were asked; an index made it a price comparison, and the note says price.
+    expect(await screen.findByText(/The ratio of the two price series/)).toBeInTheDocument();
+    unmount();
+
+    stubApi({
+      '/api/sectors/returns': { status: 500, body: { title: 'x', status: 500, detail: 'boom' } },
+    });
+    render(<ResearchPage className={undefined} />);
+    await user.click(await screen.findByRole('tab', { name: 'Relative strength' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('boom');
   });
 
   it('shows why a strength cannot be drawn', async () => {

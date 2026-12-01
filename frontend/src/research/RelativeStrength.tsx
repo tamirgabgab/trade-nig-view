@@ -32,7 +32,8 @@ export function RelativeStrength({
   symbol: string | null;
   onSymbol: (symbol: string) => void;
 }) {
-  const sectors = useSectorReturns(basis, TREND_WINDOW).data;
+  const sectorsQuery = useSectorReturns(basis, TREND_WINDOW);
+  const sectors = sectorsQuery.data;
   const [benchmark, setBenchmark] = useState('');
   const [range, setRange] = useState<Range>('1Y');
   const [window, setWindow] = useState(TREND_WINDOW);
@@ -131,6 +132,16 @@ export function RelativeStrength({
         </label>
       </div>
       <div className={styles.page}>
+        {sectorsQuery.isError && (
+          <p className={styles.error} role="alert">
+            {errorText(sectorsQuery.error)}
+          </p>
+        )}
+        {sectors === undefined && !sectorsQuery.isError && (
+          <p className={styles.note} role="status">
+            Loading the sectors…
+          </p>
+        )}
         {strength.isError && (
           <p className={styles.error} role="alert">
             {errorText(strength.error)}
@@ -148,7 +159,10 @@ export function RelativeStrength({
                     : `Over the last ${String(data.window)} sessions its fitted line is ${TREND_WORD[data.direction]} (${signedPercent(fitted)}).`)}
               {data.inDollars &&
                 ' Both are in US dollars: the result carries the exchange rate’s own move.'}
-              {data.basis !== basis && ' Price returns on both sides: an index pays no dividends.'}
+              {data.basis === 'price' &&
+                basis === 'total' &&
+                !strength.isPlaceholderData &&
+                ' Price returns on both sides: an index pays no dividends.'}
             </p>
             <StrengthChart
               time={data.time}
@@ -159,9 +173,9 @@ export function RelativeStrength({
           </>
         )}
         <p className={styles.note}>
-          The ratio of the two {basis === 'total' ? 'total-return' : 'price'} series on the days
-          both trade, 100 at the first day shown. Above 100 the symbol has gained on its benchmark
-          since then; the dashed line is 100. Explained, with the formulas, in{' '}
+          The ratio of the two {(data?.basis ?? basis) === 'total' ? 'total-return' : 'price'}{' '}
+          series on the days both trade, 100 at the first day shown. Above 100 the symbol has gained
+          on its benchmark since then; the dashed line is 100. Explained, with the formulas, in{' '}
           <LearnLink target="relative-strength">Relative strength</LearnLink>.
         </p>
       </div>

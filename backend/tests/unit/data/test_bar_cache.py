@@ -104,3 +104,25 @@ def test_symbols_are_isolated(tmp_path: Path) -> None:
         source="a",
     )
     assert len(cache.read("BBB", "1D")) == 0
+
+
+def test_the_newest_bars_alone_can_be_read_and_the_depths_of_every_series(tmp_path: Path) -> None:
+    cache = BarCache(tmp_path / "bars.db")
+    frame = bars(DAYS, [1.0, 2.0, 3.0])
+    cache.store(
+        "AAA",
+        "1D",
+        frame,
+        covered_start_ts=date_to_ts(date(2025, 12, 1)),
+        covered_end_ts=date_to_ts(DAYS[-1]),
+        fetched_at=5.0,
+        source="yahoo",
+    )
+    # The sector views read a symbol's last bars, counted from its own end (E2).
+    assert cache.read("AAA", "1D", tail=2).equals(frame.take(slice(1, None)))
+    assert cache.read("AAA", "1D", tail=9).equals(frame)
+    assert len(cache.read("NOPE", "1D", tail=2)) == 0
+    # Asked from December, its first bar is in January: the backfill table shows both (E1).
+    coverage, first = cache.depths()[("AAA", "1D")]
+    assert (coverage.start_ts, coverage.source) == (date_to_ts(date(2025, 12, 1)), "yahoo")
+    assert first == date_to_ts(DAYS[0])

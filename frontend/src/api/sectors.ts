@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
-import { apiGet, fieldsOf, isRecord, type Schemas } from './client.ts';
+import { ApiError, apiGet, fieldsOf, isRecord, type Schemas } from './client.ts';
 
 /**
  * Sector research (E2, ADR 0067): returns by sector and period, each symbol against its
@@ -43,6 +43,8 @@ export interface SectorReturns {
   groups: SectorGroup[];
   /** Symbols whose daily bars are still downloading. */
   missing: string[];
+  /** Symbols with no bars and none coming (the download failed). */
+  failed: string[];
 }
 
 const text = (v: unknown): string => (typeof v === 'string' ? v : '');
@@ -80,7 +82,7 @@ export function parseSectorReturns(body: unknown): SectorReturns {
   }
   const field = fieldsOf<Schemas['SectorReturns']>(body);
   const periods = field('periods');
-  const missing = field('missing');
+  const strings = (v: unknown) => (Array.isArray(v) ? v.map(text) : []);
   return {
     periods: Array.isArray(periods) ? periods.map(text) : [],
     window: numOrNull(field('window')) ?? 0,
@@ -94,7 +96,8 @@ export function parseSectorReturns(body: unknown): SectorReturns {
         priceOnly: group('price_only') === true,
       };
     }),
-    missing: Array.isArray(missing) ? missing.map(text) : [],
+    missing: strings(field('missing')),
+    failed: strings(field('failed')),
   };
 }
 
@@ -174,5 +177,8 @@ export function useStrength(query: StrengthQuery) {
     placeholderData: keepPreviousData,
     staleTime: 60_000,
     retry: false,
+    // 503: a side's bars (or the exchange rate's) are still downloading; ask again by itself.
+    refetchInterval: (q) =>
+      q.state.error instanceof ApiError && q.state.error.status === 503 ? 3000 : false,
   });
 }

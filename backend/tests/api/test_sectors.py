@@ -66,7 +66,8 @@ def test_the_groups_come_from_the_universe(e2e_client: TestClient) -> None:
     assert tel_aviv["price_only"]  # an index pays no dividends
     assert body["market"]["symbol"] == "SPY"
     assert body["periods"] == ["1W", "1M", "3M", "YTD", "1Y", "3Y"]
-    assert (body["basis"], body["window"], body["missing"]) == ("total", 63, [])
+    assert (body["basis"], body["window"]) == ("total", 63)
+    assert (body["missing"], body["failed"]) == ([], [])
 
 
 # ---------------------------------------------------------------- returns
@@ -234,24 +235,24 @@ def rate_on(day: date) -> float:
     return 3.2 + 0.0004 * (day - date(2021, 1, 1)).days
 
 
-@pytest.fixture
-def with_rate(tmp_path: Path) -> Iterator[TestClient]:
-    """The e2e universe and the dollar's rate in shekels (the e2e backend itself has none: the
-    Planner's tests need it without Yahoo's USD/ILS)."""
+def app_with(tmp_path: Path, more: str, *, rate: bool) -> TestClient:
+    """The e2e universe and ``more`` symbols, offline, with or without the rate's bars (the e2e
+    backend itself has no rate: the Planner's tests need it without Yahoo's USD/ILS)."""
     fixtures = tmp_path / "fixtures"
     shutil.copytree(E2E_DATA / "daily", fixtures / "daily")
-    with (fixtures / "daily" / "ILS_X.csv").open("w", newline="", encoding="utf-8") as handle:
-        out = csv.writer(handle, lineterminator="\n")
-        out.writerow(["date", "open", "high", "low", "close", "adj_close", "volume"])
-        day = date(2021, 1, 1)
-        while day <= LAST:
-            if day.weekday() < 5:
-                r = round(rate_on(day), 6)
-                out.writerow([day.isoformat(), r, r, r, r, r, 0.0])
-            day += timedelta(days=1)
+    if rate:
+        with (fixtures / "daily" / "ILS_X.csv").open("w", newline="", encoding="utf-8") as handle:
+            out = csv.writer(handle, lineterminator="\n")
+            out.writerow(["date", "open", "high", "low", "close", "adj_close", "volume"])
+            day = date(2021, 1, 1)
+            while day <= LAST:
+                if day.weekday() < 5:
+                    r = round(rate_on(day), 6)
+                    out.writerow([day.isoformat(), r, r, r, r, r, 0.0])
+                day += timedelta(days=1)
     universe = tmp_path / "universe.toml"
     universe.write_text(
-        (E2E_DATA / "universe.toml").read_text(encoding="utf-8") + RATE_SYMBOL, encoding="utf-8"
+        (E2E_DATA / "universe.toml").read_text(encoding="utf-8") + more, encoding="utf-8"
     )
     settings = IsolatedSettings(
         offline=True,
@@ -259,7 +260,12 @@ def with_rate(tmp_path: Path) -> Iterator[TestClient]:
         universe_file=universe,
         fixtures_dir=fixtures,
     )
-    with TestClient(create_app(settings)) as client:
+    return TestClient(create_app(settings))
+
+
+@pytest.fixture
+def with_rate(tmp_path: Path) -> Iterator[TestClient]:
+    with app_with(tmp_path, RATE_SYMBOL, rate=True) as client:
         yield client
 
 
@@ -292,6 +298,40 @@ def test_two_currencies_without_a_rate_are_refused(e2e_client: TestClient) -> No
     assert refused.status_code == 422
     assert refused.json()["code"] == "invalid_pair"
     assert "no exchange rate to the dollar" in refused.json()["detail"]
+
+
+def test_a_rate_whose_bars_are_not_here_is_a_wait_not_a_refusal(tmp_path: Path) -> None:
+    # The rate is in the universe and its bars are not loaded: "try again", not "no rate".
+    with app_with(tmp_path, RATE_SYMBOL, rate=False) as client:
+        waiting = client.get("/api/sectors/strength?symbol=TEVA.TA&benchmark=SPY")
+    assert waiting.status_code == 503
+    assert waiting.json()["code"] == "data_unavailable"
+    assert "ILS=X" in waiting.json()["detail"]
+
+
+NO_BARS = """
+[[symbols]]
+symbol = "GONE"
+display = "GONE"
+name = "A stock no provider has"
+sector = "Financials"
+type = "stock"
+group = "Financials"
+exchange = "NYSE"
+"""
+
+
+def test_a_symbol_that_cannot_be_loaded_is_failed_not_downloading(tmp_path: Path) -> None:
+    with app_with(tmp_path, NO_BARS, rate=False) as client:
+        body = client.get("/api/sectors/returns").json()
+        strength = client.get("/api/sectors/strength?symbol=GONE")
+    # "missing" makes the page ask again every few seconds: only what is really on its way.
+    assert (body["missing"], body["failed"]) == ([], ["GONE"])
+    gone = member(body, "Financials", "GONE")
+    assert (gone["last"], gone["relative"], gone["trend"]) == (None, None, None)
+    assert set(gone["returns"].values()) == {None}
+    assert strength.status_code == 503
+    assert "No daily bars of GONE could be loaded" in strength.json()["detail"]
 
 
 def test_pairs_that_cannot_be_compared_are_refused(e2e_client: TestClient) -> None:

@@ -14,7 +14,7 @@ queue. The math is ``app.analysis.sectors``.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date
 from http import HTTPStatus
 from typing import Annotated, Literal
 
@@ -30,6 +30,7 @@ from app.analysis.sectors import (
     common_days,
     direction,
     period_return,
+    rebased,
     relative_strength,
     trend,
 )
@@ -55,8 +56,9 @@ MARKET = "SPY"
 """The market every sector is set against."""
 RATES = {"ILS": "ILS=X"}
 """The symbol quoting a currency per US dollar: a price in it divided by the rate is in dollars."""
-HISTORY = timedelta(days=3 * 366 + 45)
-"""Read for the heatmap: the longest period (3Y) and a margin for its anchor's base bar."""
+TAIL = 1200
+"""Bars read of each symbol for the heatmap, from its own last one: the longest period (3Y) is
+about 760 sessions, and about 1,100 days of a market that never closes."""
 
 Basis = Literal["total", "price"]
 
@@ -105,6 +107,9 @@ class SectorReturns(BaseModel):
     missing: list[str] = Field(
         description="Symbols with no daily bars cached yet (they are downloading)"
     )
+    failed: list[str] = Field(
+        description="Symbols with no daily bars and none coming (the download failed)"
+    )
 
 
 class StrengthResponse(BaseModel):
@@ -143,32 +148,47 @@ def groups(universe: Universe) -> list[Group]:
 
 class Daily:
     """Daily bars of the request's symbols, each read once and never downloaded: through the
-    backfill queue's cached reader (a missing symbol is asked of it), or the fixtures offline."""
+    backfill queue's cached reader (a symbol without bars is asked of it), or the fixtures
+    offline. ``tail`` reads each symbol's newest bars only, counted from its own last one."""
 
-    def __init__(self, service: BarService, queue: BackfillQueue, since: date | None) -> None:
-        # ``since`` cuts the cached read only: a fixture is small and ends on its own last day.
-        self._service, self._queue, self._since = service, queue, since
+    def __init__(self, service: BarService, queue: BackfillQueue, tail: int | None) -> None:
+        self._service, self._queue, self._tail = service, queue, tail
         self._frames: dict[str, BarFrame | None] = {}
-        self.missing: list[str] = []
+        self.missing: list[str] = []  # no bars yet: the queue is downloading them
+        self.failed: list[str] = []  # no bars and none coming: the download failed, no fixture
 
     def get(self, info: SymbolInfo) -> BarFrame | None:
         if info.symbol not in self._frames:
-            frame = self._read(info)
-            self._frames[info.symbol] = frame
-            if frame is None:
-                self.missing.append(info.symbol)
+            self._frames[info.symbol] = self._read(info)
         return self._frames[info.symbol]
 
     def _read(self, info: SymbolInfo) -> BarFrame | None:
         try:
             if self._queue.live:
-                cached = self._queue.daily(info, self._since)
-                frame = None if cached is None else cached.frame
+                cached = self._queue.daily(info, self._tail)
+                if cached is None:
+                    self.missing.append(info.symbol)
+                    return None
+                frame = cached.frame
             else:
                 frame = self._service.daily(info).frame
+                if self._tail is not None:
+                    frame = frame.take(slice(-self._tail, None))
         except DataUnavailableError:
+            frame = BarFrame.empty()
+        if len(frame) == 0:
+            self.failed.append(info.symbol)
             return None
-        return frame if frame is not None and len(frame) > 0 else None
+        return frame
+
+    def waiting(self) -> DataUnavailableError:
+        """The error of a request that cannot be answered without the symbols not here."""
+        if self.missing:
+            return DataUnavailableError(
+                f"The daily bars of {', '.join(self.missing)} are not here yet: they are "
+                "downloading, try again in a moment"
+            )
+        return DataUnavailableError(f"No daily bars of {', '.join(self.failed)} could be loaded")
 
 
 def _days(frame: BarFrame) -> IntArray:
@@ -200,15 +220,17 @@ def _row(
         days = _days(frame)
         returns = {p: _number(period_return(days, _prices(frame, basis), p)) for p in PERIODS}
         if reference is not None:
-            mine, theirs = _prices(frame, against), _prices(reference, against)
-            ref_days = _days(reference)
+            # On the days both have, so the two returns of a period span the same dates even
+            # when one side's last bar is newer (refreshed first, or the other is halted).
+            ia, ib = common_days(days, _days(reference))
+            shared, mine = days[ia], _prices(frame, against)[ia]
+            theirs = _prices(reference, against)[ib]
             relative = {
-                p: _number(period_return(days, mine, p) - period_return(ref_days, theirs, p))
+                p: _number(period_return(shared, mine, p) - period_return(shared, theirs, p))
                 for p in PERIODS
             }
-            ia, ib = common_days(days, ref_days)
             if len(ia) >= window:
-                fitted = float(trend(relative_strength(mine[ia], theirs[ib]), window)[-1])
+                fitted = float(trend(relative_strength(mine, theirs), window)[-1])
     return ReturnRow(
         symbol=info.symbol,
         display=info.display,
@@ -236,7 +258,7 @@ def get_returns(
     """Returns by sector and period (1W to 3Y, by calendar date from each symbol's last bar),
     total (dividends reinvested) or price; each sector's members against its ETF, each ETF
     against the market."""
-    daily = Daily(service, queue, service.today() - HISTORY)
+    daily = Daily(service, queue, TAIL)
     market_info = universe.resolve(MARKET)
     market = None if market_info is None else daily.get(market_info)
     out: list[SectorGroup] = []
@@ -271,6 +293,7 @@ def get_returns(
         else _row(market_info, market, basis, None, basis, window),
         groups=out,
         missing=daily.missing,
+        failed=daily.failed,
     )
 
 
@@ -294,11 +317,13 @@ def _dollars(
     if info.currency == "USD":
         return days, prices
     rate_info = universe.resolve(RATES.get(info.currency, ""))
-    rate = None if rate_info is None else daily.get(rate_info)
-    if rate is None:
+    if rate_info is None:
         raise InvalidPairError(
             f"{info.symbol} trades in {info.currency}: no exchange rate to the dollar is here"
         )
+    rate = daily.get(rate_info)
+    if rate is None:  # in the universe, its bars not here (yet)
+        raise daily.waiting()
     ia, ib = common_days(days, _days(rate))
     return days[ia], prices[ia] / rate.close[ib]
 
@@ -327,10 +352,7 @@ def get_strength(
     daily = Daily(service, queue, None)
     frame, bench_frame = daily.get(info), daily.get(bench)
     if frame is None or bench_frame is None:
-        raise DataUnavailableError(
-            f"The daily bars of {', '.join(daily.missing)} are not here yet: they are "
-            "downloading, try again in a moment"
-        )
+        raise daily.waiting()
     in_dollars = info.currency != bench.currency
     if in_dollars:
         days, prices = _dollars(info, frame, basis, daily, universe)
@@ -343,9 +365,8 @@ def get_strength(
     fitted = trend(rs, window)  # over the whole history: no warm-up at the first day shown
     shared = days[ia]
     first = 0 if since is None else int(np.searchsorted(shared, (since - date(1970, 1, 1)).days))
-    rs, fitted, shared = rs[first:], fitted[first:], shared[first:]
-    if len(rs) > 0:
-        rs = 100.0 * rs / rs[0]
+    start, rs = rebased(rs, first)
+    fitted, shared = fitted[start:], shared[start:]
     return StrengthResponse(
         symbol=info.symbol,
         benchmark=bench.symbol,

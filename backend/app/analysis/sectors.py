@@ -26,7 +26,8 @@ rebased to 100 at the first:
 .. math:: RS_t = 100 \cdot \frac{P_t / B_t}{P_0 / B_0}
 
 Above 100 the price has gained on the benchmark since the first day; the level depends on that
-day, its changes do not.
+day, its changes do not. Shown from a later day it is rebased there (``rebased``):
+:math:`RS'_t = 100 \cdot RS_t / RS_s`, with :math:`s` the first shown day that has a value.
 
 **Its trend** over a window of :math:`W` bars (``trend``): the least-squares line through
 :math:`\ln RS` of the last :math:`W` bars,
@@ -113,6 +114,18 @@ def relative_strength(price: FloatArray, benchmark: FloatArray) -> FloatArray:
     if len(ratio) == 0 or np.isnan(ratio[0]):
         return np.full(len(price), np.nan)
     return 100.0 * ratio / ratio[0]
+
+
+def rebased(rs: FloatArray, first: int = 0) -> tuple[int, FloatArray]:
+    """A relative strength shown from bar ``first``: (the first bar from there that has a
+    value, the values from it with 100 at it). A bar without a value (a price that was not
+    positive) cannot be the base: it would blank the whole line. Past the last value: the
+    length and nothing."""
+    valued = np.flatnonzero(~np.isnan(rs[first:]))
+    if len(valued) == 0:
+        return len(rs), rs[len(rs) :]
+    start = first + int(valued[0])
+    return start, 100.0 * rs[start:] / rs[start]
 
 
 def trend(x: FloatArray, window: int = TREND_WINDOW) -> FloatArray:

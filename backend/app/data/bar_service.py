@@ -347,10 +347,6 @@ class BarService:
     def provider_ids(self) -> tuple[str, ...]:
         return tuple(p.id for p in self._providers)
 
-    def today(self) -> date:
-        """The service's date (UTC), as its downloads count from it."""
-        return self._today()
-
     def resolve(self, symbol: str) -> SymbolInfo:
         info = self._universe.resolve(symbol)
         if info is None:
@@ -369,9 +365,9 @@ class BarService:
         return out
 
     def cached(
-        self, info: SymbolInfo, base: Interval, since: date | None = None
+        self, info: SymbolInfo, base: Interval, tail: int | None = None
     ) -> CachedBars | None:
-        """The cached series as it is (its bars from ``since`` on, when given), with no download
+        """The cached series as it is (its newest ``tail`` bars, when given), with no download
         and no wait for one: None while nothing is cached, stale once its refresh interval has
         passed (E1: quotes and the sector views read this and leave the downloading to the
         backfill queue)."""
@@ -381,7 +377,7 @@ class BarService:
             return None
         ttl = self._ttl_s.get(base, self._refresh_ttl_s)
         return CachedBars(
-            self._cache.read(info.symbol, key, 0 if since is None else date_to_ts(since)),
+            self._cache.read(info.symbol, key, tail),
             coverage.source,
             stale=self._clock() - coverage.fetched_at >= ttl,
             fetched_at=coverage.fetched_at,

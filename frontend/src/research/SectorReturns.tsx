@@ -39,6 +39,8 @@ interface RowProps {
   basis: Basis;
   /** What the row is set against (its sector's ETF, the market); null: nothing. */
   against: string | null;
+  /** The reference has bars (a row without bars says so itself). */
+  referenceReady: boolean;
   /** The basis of the comparison: price against an index, whatever the page shows. */
   relativeBasis: Basis;
   window: number;
@@ -48,6 +50,13 @@ interface RowProps {
 
 /** The cells of one symbol (a plain function: the file's one component is the table). */
 function cells({ row, periods, basis, against, relativeBasis, window, ...on }: RowProps) {
+  // Why a cell or a trend is empty: no bars yet is not a short history.
+  const waiting =
+    row.last === null
+      ? `${row.display}: its daily bars are not here yet`
+      : !on.referenceReady && against !== null
+        ? `${against}: its daily bars are not here yet`
+        : null;
   return (
     <>
       {periods.map((period) => {
@@ -65,7 +74,9 @@ function cells({ row, periods, basis, against, relativeBasis, window, ...on }: R
             style={{ background: heat(value, period) }}
             title={
               value === null
-                ? `${row.display} ${period}: its history does not reach back that far`
+                ? row.last === null
+                  ? `${row.display}: its daily bars are not here yet`
+                  : `${row.display} ${period}: its history does not reach back that far`
                 : `${row.display} ${period}: ${signedPercent(value, 2)} (${BASIS_WORD[basis]})${versus}`
             }
           >
@@ -84,7 +95,7 @@ function cells({ row, periods, basis, against, relativeBasis, window, ...on }: R
             aria-label={`Relative strength of ${row.display} against ${against}: ${trendText(row.trend, row.direction)}`}
             title={
               row.direction === null
-                ? `Fewer than ${String(window)} sessions shared with ${against}`
+                ? (waiting ?? `Fewer than ${String(window)} sessions shared with ${against}`)
                 : `Against ${against}, the fitted line of its relative strength changed ${signedPercent(row.trend, 2)} over ${String(window)} sessions: open the chart`
             }
             onClick={() => {
@@ -162,6 +173,12 @@ export function SectorReturns({
           Still downloading: {data.missing.join(', ')}. Their rows fill in by themselves.
         </p>
       )}
+      {data.failed.length > 0 && (
+        <p className={styles.error} role="alert">
+          No daily bars could be loaded for {data.failed.join(', ')}: see Backfill in the Data
+          quality tab.
+        </p>
+      )}
       <table className={styles.table} aria-label="Returns by sector">
         <thead>
           <tr>
@@ -186,7 +203,13 @@ export function SectorReturns({
                 {symbol(market)}
                 <span className={styles.name}>the market</span>
               </th>
-              {cells({ row: market, against: null, relativeBasis: basis, ...shared })}
+              {cells({
+                row: market,
+                against: null,
+                referenceReady: false,
+                relativeBasis: basis,
+                ...shared,
+              })}
             </tr>
           )}
           {data.groups.map((group) => {
@@ -213,6 +236,7 @@ export function SectorReturns({
                     cells({
                       row: bench,
                       against: bench.relative === null ? null : (market?.display ?? null),
+                      referenceReady: market?.last != null,
                       relativeBasis: basis,
                       ...shared,
                     })}
@@ -224,7 +248,13 @@ export function SectorReturns({
                         {symbol(row)}
                         <span className={styles.name}>{row.name}</span>
                       </th>
-                      {cells({ row, against: bench?.display ?? null, relativeBasis, ...shared })}
+                      {cells({
+                        row,
+                        against: bench?.display ?? null,
+                        referenceReady: bench?.last != null,
+                        relativeBasis,
+                        ...shared,
+                      })}
                     </tr>
                   ))}
                 {shown && group.priceOnly && bench !== null && (

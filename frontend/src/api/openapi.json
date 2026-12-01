@@ -17057,6 +17057,14 @@
             "type": "array",
             "title": "Missing",
             "description": "Symbols with no daily bars cached yet (they are downloading)"
+          },
+          "failed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Failed",
+            "description": "Symbols with no daily bars and none coming (the download failed)"
           }
         },
         "type": "object",
@@ -17066,7 +17074,8 @@
           "window",
           "market",
           "groups",
-          "missing"
+          "missing",
+          "failed"
         ],
         "title": "SectorReturns"
       },

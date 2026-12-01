@@ -133,10 +133,10 @@
   color: var(--color-text-strong);
 }
 
+/* The difference from the reference, under the return: the plain text colour, not the strong. */
 .relative {
   display: block;
   color: var(--color-text);
-  font-size: var(--font-size-xs);
 }
 
 .name {

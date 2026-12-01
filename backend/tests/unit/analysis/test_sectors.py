@@ -16,6 +16,7 @@ from app.analysis.sectors import (
     direction,
     months_back,
     period_return,
+    rebased,
     relative_strength,
     trend,
 )
@@ -158,6 +159,22 @@ def test_relative_strength_has_no_base_without_a_first_price() -> None:
     rs = relative_strength(np.array([10.0, 11.0, 12.0]), np.array([100.0, 0.0, 100.0]))
     np.testing.assert_allclose(rs, [100.0, np.nan, 120.0])
     assert len(relative_strength(np.array([]), np.array([]))) == 0
+
+
+def test_a_later_first_day_is_rebased_at_its_first_value() -> None:
+    rs = np.array([100.0, 110.0, 121.0, 133.1])
+    start, cut = rebased(rs, 1)
+    assert start == 1
+    np.testing.assert_allclose(cut, [100.0, 110.0, 121.0])
+    # A day without a value cannot be the base (it would blank the whole line): the next is.
+    start, cut = rebased(np.array([100.0, np.nan, 121.0, 133.1]), 1)
+    assert start == 2
+    np.testing.assert_allclose(cut, [100.0, 110.0])
+    start, cut = rebased(np.array([100.0, np.nan]), 1)
+    assert (start, len(cut)) == (2, 0)
+    start, cut = rebased(rs, 9)  # past the end
+    assert (start, len(cut)) == (4, 0)
+    assert rebased(np.array([]))[0] == 0
 
 
 # ---------------------------------------------------------------- the trend

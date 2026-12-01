@@ -7134,6 +7134,11 @@ export interface components {
              * @description Symbols with no daily bars cached yet (they are downloading)
              */
             missing: string[];
+            /**
+             * Failed
+             * @description Symbols with no daily bars and none coming (the download failed)
+             */
+            failed: string[];
         };
         /**
          * SequenceOut
