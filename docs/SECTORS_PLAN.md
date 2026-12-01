@@ -63,6 +63,21 @@ backtests rest on more than daily bars.
 | Git | `main`, pushed after each round; the session's branch kept in sync |
 | ADRs | 0069 (E4), 0070 (E5) |
 
+## The user's answers for E6 and E10 (2026-12-01, one session)
+
+| Question | Answer |
+|---|---|
+| Where the estimator is chosen (E6) | A selector in each tool: a new option in the Volatility tab's selector, a selector in Risk and in Trade plan, and a field of the strategy's sizing, saved with it; every default stays what it is |
+| What the new estimator gives VaR, ES and the trade plan (E6) | Two options in the selector: the realized volatility of the last month (the direct swap of Yang-Zhang) and the HAR-RV forecast of the next day (walk-forward, refitted every 20 bars) |
+| When the new estimator cannot be computed (E6) | A clear message and no number: no 5m bars (Tel Aviv, indices, futures), an interval other than daily, or too short a history. A backtest's entries stay unsized, are counted and the run's note says why; nothing falls back to another estimator |
+| The realized volatility as a line on the chart (E6) | Not in this round: the tabs and the sizing only, the HV indicator is left as it is |
+| How far back the order flow of a marked symbol goes (E10) | The 20 most recent sessions, and every new session after them |
+| The resolution of the stored sums (E10) | A minute: the indicator on bars of 1m and longer; only sums are stored, never the trades |
+| A trade without a valid quote at its time (E10) | The tick test (a price above the last different price is a buy, below it a sell); with no earlier different price in its session it is unclassified |
+| The indicator's outputs (E10) | Buy volume, sell volume and the imbalance in percent, with a length over which the sums run; the unclassified share in the legend |
+| Git | `main` only, pushed after each round; the branch that holds E5's work in progress is left alone |
+| ADRs | 0071 (E6), 0072 (E10); 0070 stays reserved for E5 |
+
 ## The proposed symbols (confirmed in E0, each checked on the user's machine)
 
 | Sector | ETF | Stocks (existing ones in bold) |
