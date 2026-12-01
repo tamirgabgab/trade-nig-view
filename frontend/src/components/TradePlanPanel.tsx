@@ -257,7 +257,7 @@ export function TradePlanPanel() {
               </section>
             )}
           </Fold>
-          <p className={styles.note}>
+          <p className={`${styles.note} ${styles.section}`}>
             From past bars only (<LearnLink target="trade-plan">how it is measured</LearnLink>). A
             research tool, not investment advice.
           </p>

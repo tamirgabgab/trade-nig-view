@@ -75,6 +75,7 @@
 
 .fact dt {
   color: var(--color-text-muted);
+  white-space: nowrap;
 }
 
 .fact dd {
