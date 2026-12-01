@@ -54,6 +54,15 @@ describe('the verdict panels (G2)', () => {
     expect(screen.queryByRole('region', { name: 'Headline' })).toBeNull();
   });
 
+  it('records the fold on the click, even if the panel unmounts it before the toggle event', async () => {
+    stubFetchJson(200, RISK_BODY);
+    const { unmount } = renderWithQuery(<RiskPanel />);
+    await screen.findByRole('region', { name: 'Headline' });
+    fireEvent.click(screen.getByText('Details'));
+    unmount(); // as a skeleton would, straight after the click
+    expect(useFoldStore.getState().open.risk).toBe(true);
+  });
+
   it("shows the replay cursor's verdict, never a later one, while a step back loads", async () => {
     let release: (() => void) | null = null;
     vi.stubGlobal(
