@@ -36,8 +36,6 @@ when bar t has none (the session still trading): the last complete session, one 
 
 from __future__ import annotations
 
-import math
-
 import numpy as np
 
 from app.analysis import volatility as vol
@@ -133,32 +131,17 @@ def cone(
     """``app.analysis.volatility.cone`` of the realized variance ``rv`` (one value per bar of the
     daily ``frame``): the windows are means of :math:`RV`, the forecast is HAR-RV, and the scores
     are QLIKE against the realized variance of the next h bars."""
-    n = len(frame)
-    if n < hv.MIN_WINDOW + 1:
+    if len(frame) < hv.MIN_WINDOW + 1:
         return None
     per_year = float(hv.bars_per_year(frame.time)[-1])
     horizons: list[vol.Horizon] = []
     walks: dict[int, FloatArray] = {}
     for label, h in vol.horizon_bars(per_year).items():
         v = vol.trailing_mean(rv, h)
-        values = np.sqrt(v[np.isfinite(v)])
-        if len(values) < vol.MIN_WINDOWS or not np.isfinite(v[-1]):
+        if np.isfinite(v).sum() < vol.MIN_WINDOWS or not np.isfinite(v[-1]):
             continue
-        now = math.sqrt(float(v[-1]))
-        x, y = har_design(rv, h)
-        wf = vol.walk_forward(x, y, h, n - 1)
-        walks[h] = wf[:, 2]
-        horizons.append(
-            vol.Horizon(
-                label=label,
-                bars=h,
-                current=now,
-                ci=vol.current_ci(rv[-h:], h, float(v[-1])),
-                percentiles=tuple(float(p) for p in np.percentile(values, vol.PERCENTILES)),
-                rank=float(100 * np.mean(values <= now)),
-                forecast=vol.har_forecast(x, y, wf, v, h, n - 1),
-            )
-        )
+        row, walks[h] = vol.horizon(label, h, v, *har_design(rv, h), rv[-h:])
+        horizons.append(row)
     if not horizons:
         return None
     main = next((hz for hz in horizons if hz.label == squeeze_horizon), horizons[0])

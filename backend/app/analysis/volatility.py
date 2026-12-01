@@ -307,6 +307,28 @@ def har_forecast(
 # --- the cone -----------------------------------------------------------------------------------
 
 
+def horizon(
+    label: Label, h: int, v: FloatArray, x: Matrix, y: FloatArray, terms: FloatArray
+) -> tuple[Horizon, FloatArray]:
+    """The cone's row of the h-bar variance ``v`` (a value at the last bar) and its walk-forward
+    mean forecasts: ``x``, ``y`` the HAR regression of the horizon, ``terms`` the h per-bar terms
+    behind today's value."""
+    n = len(v)
+    values = np.sqrt(np.maximum(v[np.isfinite(v)], 0.0))
+    now = math.sqrt(max(float(v[-1]), 0.0))
+    wf = walk_forward(x, y, h, n - 1)
+    row = Horizon(
+        label=label,
+        bars=h,
+        current=now,
+        ci=current_ci(terms, h, float(v[-1])),
+        percentiles=tuple(float(p) for p in np.percentile(values, PERCENTILES)),
+        rank=float(100 * np.mean(values <= now)),
+        forecast=har_forecast(x, y, wf, v, h, n - 1),
+    )
+    return row, wf[:, 2]
+
+
 def _ci_terms(frame: BarFrame, estimator: str, h: int) -> FloatArray:
     """The h per-bar terms whose mean is (about) the estimator over the last h bars."""
     tail = frame.take(slice(len(frame) - h - 1, None))
@@ -483,25 +505,11 @@ def cone(
     har_walk: dict[int, FloatArray] = {}  # h -> walk-forward mean variance forecasts
     for label, h in spans.items():
         v = hv.rolling_variance(frame, estimator, h)
-        values = np.sqrt(np.maximum(v[np.isfinite(v)], 0.0))
-        if len(values) < MIN_WINDOWS or not np.isfinite(v[-1]):
+        if np.isfinite(v).sum() < MIN_WINDOWS or not np.isfinite(v[-1]):
             continue
-        now = math.sqrt(max(float(v[-1]), 0.0))
         x, y = har_features(frame, h), har_target(frame, estimator, h)
-        wf = walk_forward(x, y, h, n - 1)
-        har_walk[h] = wf[:, 2]
-        forecast = har_forecast(x, y, wf, v, h, n - 1)
-        horizons.append(
-            Horizon(
-                label=label,
-                bars=h,
-                current=now,
-                ci=current_ci(_ci_terms(frame, estimator, h), h, float(v[-1])),
-                percentiles=tuple(float(p) for p in np.percentile(values, PERCENTILES)),
-                rank=float(100 * np.mean(values <= now)),
-                forecast=forecast,
-            )
-        )
+        row, har_walk[h] = horizon(label, h, v, x, y, _ci_terms(frame, estimator, h))
+        horizons.append(row)
     if not horizons:
         return None
     main = next((hz for hz in horizons if hz.label == squeeze_horizon), horizons[0])

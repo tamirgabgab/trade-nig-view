@@ -204,8 +204,7 @@ class BacktestResponse(BaseModel):
 
 
 def volatility_note(settings: Settings, info: SymbolInfo) -> str | None:
-    source = settings.realized
-    return source.note(info) if isinstance(source, RealizedSizing) else None
+    return None if settings.realized is None else settings.realized.note(info)
 
 
 def spread_applied(

@@ -112,6 +112,8 @@ class RealizedForecast(Protocol):
 
     def variance(self, info: SymbolInfo, frame: BarFrame, interval: Interval) -> FloatArray: ...
 
+    def note(self, info: SymbolInfo) -> str | None: ...
+
 
 @dataclass(frozen=True, slots=True)
 class Settings:
