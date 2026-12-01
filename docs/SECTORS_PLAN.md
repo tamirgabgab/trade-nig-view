@@ -44,6 +44,25 @@ backtests rest on more than daily bars.
 | Git | `main`, pushed after each round; the session's branch kept in sync |
 | ADRs | 0066 (E1), 0067 (E2), 0068 (E3) |
 
+## The user's answers for E4 and E5 (2026-12-01, one session)
+
+| Question | Answer |
+|---|---|
+| A sector's ETF in a watchlist run (E4) | The sector's benchmark: the sector's portfolio holds its stocks only and is set against buying and holding the ETF; the ETF keeps its own row in the symbols table |
+| What the split by sector shows (E4) | Both: the one portfolio's result attributed to each sector (the parts add up to the whole), and a separate portfolio per sector on the full capital |
+| The leaderboard by sector (E4) | A filter over the rows that exist (no new run; a note that the numbers were chosen on all the symbols), and a button that fills the profile's symbol list with the sector's stocks (the run starts only when the user clicks) |
+| Where the split lives (E4) | A "Sectors" tab in the Strategy results, next to Symbols, Portfolio and Screener |
+| Crypto symbols (E5) | BTC, ETH and SOL against the dollar; each checked by the probe, one Alpaca does not serve is dropped |
+| Where a crypto day ends (E5) | Midnight UTC (the probe confirms what Alpaca's and Yahoo's daily bars use) |
+| The Day profile on crypto (E5) | Flat at the day's boundary: the position closes on the day's last bar, no entry in its last 15 minutes |
+| E5's scope | One round, the stream, the quotes and the measured spread included (not split into E5a and E5b) |
+| Daily crypto bars (E5) | Yahoo (the long history); intraday from Alpaca; the probe compares the two daily closes |
+| Crypto in the backfill queue (E5) | Like stocks: 1h and 5m after Start, 1m only for a marked symbol; the disk estimate counts 1,440 bars a day |
+| Default fees of a crypto backtest (E5) | 0.25% a side (the user can change it in every run) |
+| The order of work | The crypto probe script first (the user runs it while E4 is built), E4 closed in full, then E5 in the same session from the probe's output |
+| Git | `main`, pushed after each round; the session's branch kept in sync |
+| ADRs | 0069 (E4), 0070 (E5) |
+
 ## The proposed symbols (confirmed in E0, each checked on the user's machine)
 
 | Sector | ETF | Stocks (existing ones in bold) |

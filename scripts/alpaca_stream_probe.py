@@ -108,8 +108,8 @@ class Tape:
 
 
 class Probe:
-    def __init__(self, key: str, secret: str) -> None:
-        self._key, self._secret = key, secret
+    def __init__(self, key: str, secret: str, report: Path = REPORT) -> None:
+        self._key, self._secret, self._report = key, secret, report
         self.report: list[str] = []
         self.tapes: list[Tape] = []
         self.files: dict[Path, str] = {}  # REST bodies, saved with the tapes
@@ -134,10 +134,12 @@ class Probe:
         return self.tapes[-1]
 
     def open(self, feed: str, tape: Tape) -> ClientConnection:
-        """Connect and read the welcome frame."""
+        """Connect to ``feed`` (``v2/`` unless it names its own version) and read the welcome
+        frame."""
+        path = feed if "/" in feed else f"v2/{feed}"
         # legacy: the connection itself, kept open across steps (not a `with` block).
-        ws = connect(f"{STREAM}/v2/{feed}", open_timeout=15, legacy=True)
-        tape.note(f"connected to v2/{feed}")
+        ws = connect(f"{STREAM}/{path}", open_timeout=15, legacy=True)
+        tape.note(f"connected to {path}")
         tape.note(f"welcome: {brief(receive(ws, tape, REPLY_S) or [])}")
         return ws
 
@@ -151,7 +153,7 @@ class Probe:
         for t in self.tapes:
             lines = "\n".join(json.dumps(x) for x in t.lines)
             texts[RECORDINGS / f"stream-{t.name}.jsonl"] = lines + "\n"
-        texts[REPORT] = "\n".join(self.report) + "\n"
+        texts[self._report] = "\n".join(self.report) + "\n"
         for text in texts.values():
             if self._key in text or self._secret in text:
                 raise SystemExit("An Alpaca key appeared in the output: nothing was saved.")
