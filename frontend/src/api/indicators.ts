@@ -144,14 +144,13 @@ function parseIndicator(item: unknown): IndicatorInfo {
   const fill = field('level_fill');
   if (!Array.isArray(params) || !Array.isArray(outputs)) throw new Error('Unexpected indicator');
   const category = str(field('category'), 'category');
-  const label = field('category_label');
   return {
     id: str(field('id'), 'id'),
     version: Number(field('version')),
     name: str(field('name'), 'name'),
     shortName: str(field('short_name'), 'short_name'),
     category: category as IndicatorCategory,
-    categoryLabel: typeof label === 'string' ? label : category,
+    categoryLabel: str(field('category_label'), 'category_label'),
     overlay: field('overlay') === true,
     params: (params as unknown[]).map(parseParam),
     outputs: (outputs as unknown[]).map(parseOutput),

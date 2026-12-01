@@ -10,7 +10,10 @@ import { IndicatorPreview } from './IndicatorPreview.tsx';
 import styles from './IndicatorsDialog.module.css';
 import { categories, searchIndicators, type Section } from './indicatorSearch.ts';
 import { SearchDialog } from './SearchDialog.tsx';
+import { useMediaQuery } from './useMediaQuery.ts';
 import { usePresence } from './usePresence.ts';
+
+const NARROW_PREVIEW = '(max-width: 760px)';
 
 /**
  * The indicator picker (ADR 0076), in three columns: the groups (all, favourites, recently used,
@@ -27,6 +30,14 @@ export function IndicatorsDialog() {
   const recent = useIndicatorPicks((s) => s.recent);
   const toggleFavourite = useIndicatorPicks((s) => s.toggleFavourite);
   const [section, setSection] = useState<Section>('all');
+  // Every visit starts on All: a group left picked would hide what the user types next.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setSection('all');
+  }
+  // Below 760 px the preview has no room (the CSS stacks the groups over the list).
+  const narrow = useMediaQuery(NARROW_PREVIEW);
   const specs = registry.data;
   const search = useCallback(
     (query: string) =>
@@ -114,23 +125,26 @@ export function IndicatorsDialog() {
           ))}
         </nav>
       }
-      preview={(spec) =>
-        spec === undefined ? (
-          <div className={styles.preview} />
-        ) : (
-          <IndicatorPreview
-            spec={spec}
-            full={full}
-            onAdd={() => {
-              addIndicator(spec);
-              close();
-            }}
-            onLearn={() => {
-              openLearn(`${PAGE_PREFIX}${spec.learnSlug}`);
-              close();
-            }}
-          />
-        )
+      preview={
+        narrow
+          ? undefined
+          : (spec) =>
+              spec === undefined ? (
+                <div className={styles.preview} />
+              ) : (
+                <IndicatorPreview
+                  spec={spec}
+                  full={full}
+                  onAdd={() => {
+                    addIndicator(spec);
+                    close();
+                  }}
+                  onLearn={() => {
+                    openLearn(`${PAGE_PREFIX}${spec.learnSlug}`);
+                    close();
+                  }}
+                />
+              )
       }
       notice={
         full && (
@@ -144,7 +158,12 @@ export function IndicatorsDialog() {
         if (registry.isError)
           return 'Could not load the indicator list. Check that the backend is running.';
         if (count > 0) return null;
-        if (query.trim() !== '') return `No indicator matches “${query.trim()}”.`;
+        if (query.trim() !== '') {
+          const group = sections.find((s) => s.id === section);
+          return section === 'all' || group === undefined
+            ? `No indicator matches “${query.trim()}”.`
+            : `No indicator in ${group.label} matches “${query.trim()}”.`;
+        }
         if (section === 'favourites')
           return 'No favourites yet: press F on an indicator in the list, or its star.';
         if (section === 'recent') return 'Nothing added yet: the last six you add show here.';

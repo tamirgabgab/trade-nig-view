@@ -55,10 +55,11 @@ beforeEach(() => {
   stubApi({
     '/api/indicators': () => jsonResponse([...INDICATORS, RSI, ORB]),
     '/api/indicators/compute': (_url, init) => {
-      computes.push((JSON.parse(init?.body as string) as { id: string }).id);
+      const { id } = JSON.parse(init?.body as string) as { id: string };
+      computes.push(id);
       return jsonResponse(
         {
-          id: 'sma',
+          id,
           version: 1,
           params: {},
           time: AAPL_BARS.map((b) => b.time),
@@ -141,6 +142,40 @@ describe('IndicatorsDialog', () => {
     await user.click(list);
     await user.keyboard('F');
     expect(useIndicatorPicks.getState().favourites).toHaveLength(1);
+  });
+
+  it('opens on All again, and names the group a search finds nothing in', async () => {
+    const { user, dialog } = await open();
+    await user.click(within(nav(dialog)).getByRole('button', { name: /Oscillators/ }));
+    await user.type(within(dialog).getByRole('combobox'), 'ema');
+    expect(within(dialog).getByText('No indicator in Oscillators matches “ema”.')).toBeVisible();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name: 'Indicators' })).not.toBeInTheDocument();
+    act(() => {
+      useUiStore.getState().openModal('indicators');
+    });
+    const again = await screen.findByRole('dialog', { name: 'Indicators' });
+    expect(within(nav(again)).getByRole('button', { name: /^All/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
+  it('keeps the highlight in place when its indicator leaves the list', async () => {
+    useIndicatorPicks.setState({ favourites: ['ema', 'rsi', 'sma'] });
+    const { user, dialog } = await open();
+    await user.click(within(nav(dialog)).getByRole('button', { name: /Favourites/ }));
+    const list = within(dialog).getByRole('listbox', { name: 'Indicators' });
+    await user.click(list);
+    await user.keyboard('{ArrowDown}');
+    const selected = () =>
+      within(dialog)
+        .getAllByRole('option')
+        .find((o) => o.getAttribute('aria-selected') === 'true');
+    expect(selected()).toHaveTextContent(/Relative Strength Index/);
+    await user.keyboard('f');
+    // The next one takes its place, not the first.
+    expect(selected()).toHaveTextContent(/Simple Moving Average/);
   });
 
   it('previews the highlighted indicator on the chart and adds it', async () => {

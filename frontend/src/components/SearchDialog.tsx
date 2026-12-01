@@ -54,7 +54,7 @@ interface SearchDialogProps<T> {
   /** A column before the list (the indicators' categories). */
   nav?: ReactNode;
   /** A column after the list, given the highlighted item (the indicator's preview). */
-  preview?: (active: T | undefined) => ReactNode;
+  preview?: ((active: T | undefined) => ReactNode) | undefined;
   /** Makes the list a tab stop with the arrows and Enter of the field; a printable key there is
    *  offered first to this (true: it was used, e.g. F for a favourite), else typed in the field. */
   onListKey?: (key: string, active: T) => boolean;
@@ -89,19 +89,23 @@ export function SearchDialog<T>({
 }: SearchDialogProps<T>) {
   const [query, setQuery] = useState(initialQuery);
   // The highlighted item by its key, so it stays highlighted when the results change around it
-  // (another section, a favourite toggled); the first one when it is not among them.
-  const [activeKey, setActiveKey] = useState<string | null>(null);
+  // (another section, a favourite toggled). When it leaves them, the item now at its place.
+  const [active, setActive] = useState<{ key: string | null; index: number }>({
+    key: null,
+    index: 0,
+  });
   const inputRef = useRef<HTMLInputElement>(null);
   const listId = useId();
   const groups = useMemo(() => search(query), [search, query]);
   const flat = groups.flatMap((g) => g.items);
   // Option ids by position: unique whatever the item keys contain.
   const optionId = (item: T) => `${listId}-${String(flat.indexOf(item))}`;
-  const activeIndex = Math.max(
-    flat.findIndex((item) => itemKey(item) === activeKey),
-    0,
-  );
+  const found = flat.findIndex((item) => itemKey(item) === active.key);
+  const activeIndex = found >= 0 ? found : Math.max(Math.min(active.index, flat.length - 1), 0);
   const activeItem = flat[activeIndex];
+  if (found < 0 && active.key !== null && activeItem !== undefined) {
+    setActive({ key: itemKey(activeItem), index: activeIndex }); // adopt it (React's derived state)
+  }
   const activeId = activeItem === undefined ? undefined : optionId(activeItem);
 
   useEffect(() => {
@@ -110,7 +114,7 @@ export function SearchDialog<T>({
   }, [activeId]);
 
   const highlight = (item: T | undefined) => {
-    if (item !== undefined) setActiveKey(itemKey(item));
+    if (item !== undefined) setActive({ key: itemKey(item), index: flat.indexOf(item) });
   };
   /** The arrows and Enter, in the field or in the list; true when the key was one of them. */
   const move = (event: KeyboardEvent) => {
@@ -208,7 +212,7 @@ export function SearchDialog<T>({
           value={query}
           onChange={(event) => {
             setQuery(normalize(event.target.value));
-            setActiveKey(null);
+            setActive({ key: null, index: 0 });
           }}
           onKeyDown={move}
         />

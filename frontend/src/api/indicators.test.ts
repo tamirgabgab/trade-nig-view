@@ -18,6 +18,7 @@ const MA_CROSS = {
   name: 'Moving Average Cross',
   short_name: 'MA Cross',
   category: 'moving_averages',
+  category_label: 'Moving averages',
   overlay: true,
   params: [
     {
@@ -148,6 +149,10 @@ describe('indicator registry', () => {
   it('rejects malformed registry entries', () => {
     expect(() => parseIndicatorList({})).toThrow();
     expect(() => parseIndicatorList([{ ...INDICATORS[0], category: 3 }])).toThrow(/category/);
+    // The registry names every category (ADR 0076): the frontend has no list of its own.
+    expect(() => parseIndicatorList([{ ...INDICATORS[0], category_label: null }])).toThrow(
+      /category_label/,
+    );
     expect(() =>
       parseIndicatorList([{ ...INDICATORS[0], params: [{ name: 'x', type: 'date' }] }]),
     ).toThrow(/param type/);

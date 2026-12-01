@@ -22,6 +22,7 @@ const PREV_HLC = {
   name: 'Previous Period High/Low/Close',
   short_name: 'Prev HLC',
   category: 'structure',
+  category_label: 'Structure',
   overlay: true,
   inputs: ['high', 'low', 'close'],
   params: [

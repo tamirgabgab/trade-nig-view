@@ -40,6 +40,7 @@ const OBV_SPEC = {
   name: 'On Balance Volume',
   short_name: 'OBV',
   category: 'volume',
+  category_label: 'Volume',
   overlay: false,
   inputs: ['close', 'volume'],
   params: [],

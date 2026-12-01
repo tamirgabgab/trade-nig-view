@@ -221,8 +221,7 @@ li.option {
   font-size: var(--font-size-sm);
 }
 
-/* Narrow windows: the groups become a row over the list, and the preview goes (Enter or a click
-   still adds). */
+/* Narrow windows: the groups become a row over the list; the dialog leaves the preview out. */
 @media (max-width: 760px) {
   .body {
     grid-template-columns: minmax(0, 1fr);
@@ -239,9 +238,5 @@ li.option {
   .section {
     flex: none;
     gap: var(--space-1);
-  }
-
-  .preview {
-    display: none;
   }
 }
