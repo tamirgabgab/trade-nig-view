@@ -594,7 +594,9 @@ data only (ADR 0040).
   quotes read from the cache, a corporate-actions table of every symbol, `scripts/backfill` (ADR 0066)
 - [x] E2 — sector research I: a full-window Research view with returns by sector and period (total or price) and
   relative strength against a benchmark with its trend; Tel Aviv against its index, or SPY in dollars (ADR 0067)
-- [ ] E3 — sector research II: correlation, rotation and breadth
+- [x] E3 — sector research II: a correlation matrix and a pair over time, a rotation map by a formula of our own
+  (relative strength against relative momentum, with trails), breadth and an advance/decline line, with the
+  survivorship warning on every view of members (ADR 0068)
 - [ ] E4 — backtests by sector: watchlist runs and the leaderboard split by sector
 - [ ] E5 — crypto: 24/7 bars, quotes and live prices from Alpaca, a calendar without a close
 - [ ] E6 — realized volatility from 5m bars and a HAR-RV forecast (after E1)

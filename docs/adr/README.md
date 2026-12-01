@@ -73,3 +73,4 @@ earlier one is listed in the earlier one's status ("amended by"); none has been 
 | [0065](0065-review3-v7-v8-tests-ci-scripts.md) | Review 3, V7 and V8: tests in any order, a round closes on its CI run, an install tried again until it succeeds | Accepted |
 | [0066](0066-backfill-queue.md) | The backfill queue: every symbol's history in the background, quotes read from the cache (E1) | Accepted |
 | [0067](0067-sector-returns-and-relative-strength.md) | Sector research I: returns by period and relative strength, in a full-window Research view (E2) | Accepted |
+| [0068](0068-sector-correlation-rotation-breadth.md) | Sector research II: correlation, a rotation formula of our own, breadth, and survivorship (E3) | Accepted |

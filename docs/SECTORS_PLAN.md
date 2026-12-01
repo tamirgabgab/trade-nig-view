@@ -1,6 +1,6 @@
 # Phase E — Equities by sector, and more of Alpaca's market data (plan)
 
-- Status: **in progress**: E0 done and approved by the user on 2026-11-30 (ADR 0064); E1 and E2 done on 2026-12-01 (ADR 0066, 0067); next is E3. Asked for by the user on 2026-11-30, after Phase A.
+- Status: **in progress**: E0 done and approved by the user on 2026-11-30 (ADR 0064); E1, E2 and E3 done on 2026-12-01 (ADR 0066, 0067, 0068), waiting for the user's approval; next is E4. Asked for by the user on 2026-11-30, after Phase A.
 - Rounds: E0 to E4 (sectors), then E5 to E11 (more of Alpaca's market data); sizes and models in the table under
   [Rounds](#rounds). One round per session. E1 to E4 run in order; E5 to E11 in any order the user picks, except
   E6, which needs E1's backfill.
@@ -116,7 +116,7 @@ context again. Prices and the effort notes are as in [REVIEW3_PLAN.md](REVIEW3_P
 - `app/analysis/sectors.py`, pure numpy, formulas in docstrings; golden scalar models, hand vectors and properties
   (including no lookahead); learn pages.
 
-### E3 — Sector research II: correlation, rotation and breadth (M)
+### E3 — Sector research II: correlation, rotation and breadth (M) — done 2026-12-01 (ADR 0068)
 - A correlation matrix of daily log returns over a chosen window (rolling, by sector or by member).
 - Sector rotation: relative strength against relative momentum, a quadrant chart with each sector's recent trail
   (an RRG-style chart; the published RRG formula is proprietary, so a documented formula and an ADR).
