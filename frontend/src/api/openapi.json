@@ -5171,11 +5171,6 @@
             "type": "integer",
             "title": "Disagreements"
           },
-          "other": {
-            "type": "integer",
-            "title": "Other",
-            "description": "Its other corporate actions, listed only"
-          },
           "error": {
             "anyOf": [
               {
@@ -5197,7 +5192,6 @@
           "dividends",
           "splits",
           "disagreements",
-          "other",
           "error"
         ],
         "title": "ActionsSummaryRow"
@@ -5596,18 +5590,6 @@
               }
             ],
             "title": "Error Series"
-          },
-          "error_at": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Error At",
-            "description": "UTC epoch seconds"
           }
         },
         "type": "object",
@@ -5620,8 +5602,7 @@
           "minute_bytes",
           "state",
           "error",
-          "error_series",
-          "error_at"
+          "error_series"
         ],
         "title": "BackfillRow"
       },
@@ -6797,16 +6778,6 @@
       },
       "CurrentJob": {
         "properties": {
-          "kind": {
-            "type": "string",
-            "enum": [
-              "daily",
-              "actions",
-              "refresh",
-              "extend"
-            ],
-            "title": "Kind"
-          },
           "symbol": {
             "type": "string",
             "title": "Symbol"
@@ -6818,7 +6789,6 @@
         },
         "type": "object",
         "required": [
-          "kind",
           "symbol",
           "series"
         ],

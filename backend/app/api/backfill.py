@@ -14,7 +14,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
 from app.api.deps import get_backfill, get_bar_service
-from app.data.backfill import BackfillQueue, Depth, Kind, NotBackfillableError, RowState
+from app.data.backfill import BackfillQueue, Depth, NotBackfillableError, RowState
 from app.data.bar_service import BarService
 from app.models.watchlists import MAX_SYMBOLS
 
@@ -41,11 +41,9 @@ class BackfillRow(BaseModel):
     state: RowState
     error: str | None = Field(description="The last failure of one of its downloads")
     error_series: str | None
-    error_at: int | None = Field(description="UTC epoch seconds")
 
 
 class CurrentJob(BaseModel):
-    kind: Kind
     symbol: str
     series: str
 
@@ -80,9 +78,7 @@ def _status(queue: BackfillQueue) -> BackfillStatus:
         available=status.available,
         running=status.running,
         blocked=status.blocked,
-        current=None
-        if job is None
-        else CurrentJob(kind=job.kind, symbol=job.symbol, series=job.base.value),
+        current=None if job is None else CurrentJob(symbol=job.symbol, series=job.base.value),
         done_days=status.done_days,
         total_days=status.total_days,
         free_bytes=status.free_bytes,
@@ -97,7 +93,6 @@ def _status(queue: BackfillQueue) -> BackfillStatus:
                 state=r.state,
                 error=r.error,
                 error_series=r.error_series,
-                error_at=r.error_at,
             )
             for r in status.rows
         ],

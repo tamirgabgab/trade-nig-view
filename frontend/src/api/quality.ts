@@ -195,7 +195,6 @@ export interface ActionsSummaryRow {
   dividends: number;
   splits: number;
   disagreements: number;
-  other: number;
   error: string | null;
 }
 
@@ -220,7 +219,6 @@ export function parseActionsSummary(body: unknown): ActionsSummary {
         dividends: num(row('dividends')),
         splits: num(row('splits')),
         disagreements: num(row('disagreements')),
-        other: num(row('other')),
         error: textOrNull(row('error')),
       };
     }),

@@ -112,7 +112,6 @@ class Row:
     state: RowState
     error: str | None
     error_series: str | None
-    error_at: int | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -134,7 +133,6 @@ class ActionsSummary:
     dividends: int
     splits: int
     disagreements: int
-    other: int
     error: str | None
 
 
@@ -222,12 +220,15 @@ class BackfillQueue:
         self._streak = 0
         self._current: Job | None = None
         self._blocked = False
-        #: The worker thread runs (not with OFFLINE=1): readers leave the downloading to it.
-        self.live = False
         #: A provider backfills intraday bars (Alpaca among the providers, not OFFLINE).
         self.available = any(self._targets(info, marked=True) for info in self._symbols)
 
     # ------------------------------------------------------------------ what readers call
+
+    @property
+    def live(self) -> bool:
+        """The worker thread runs (not with OFFLINE=1): readers leave the downloading to it."""
+        return self._thread is not None
 
     def daily(self, info: SymbolInfo) -> CachedBars | None:
         """The cached daily bars of ``info`` with no download: None while there are none. Missing
@@ -296,7 +297,7 @@ class BackfillQueue:
             intraday = {
                 b: self._depth(depths.get((info.symbol, b.value)), b)
                 for b in INTRADAY
-                if self._backfills(info, b)
+                if self._service.backfills(info, b)
             }
             targets = self._targets(info, marked=info.symbol in marked)
             for base in targets:
@@ -336,7 +337,6 @@ class BackfillQueue:
                     state=row_state,
                     error=None if error is None else str(error.get("text", "")),
                     error_series=None if error is None else str(error.get("series", "")),
-                    error_at=None if error is None else _int(error.get("at")),
                 )
             )
         return Status(
@@ -367,7 +367,6 @@ class BackfillQueue:
                     dividends=_int(row.get("dividends")) or 0,
                     splits=_int(row.get("splits")) or 0,
                     disagreements=_int(row.get("disagreements")) or 0,
-                    other=_int(row.get("other")) or 0,
                     error=error if isinstance(error, str) else None,
                 )
             )
@@ -377,7 +376,6 @@ class BackfillQueue:
 
     def open(self) -> None:
         """Start the worker thread (the app; ``run`` is the same loop without one)."""
-        self.live = True
         self._thread = threading.Thread(target=self._work, daemon=True, name="backfill")
         self._thread.start()
 
@@ -434,10 +432,9 @@ class BackfillQueue:
             self._clear_error(job.symbol, series)
             return 0.0
         logger.warning("Backfill of %s %s: %s", job.symbol, series, error)
-        at = int(now)
         self._mutate(
             lambda d: _records(d.setdefault("errors", {})).update(
-                {job.symbol: {"series": series, "text": error, "at": at}}
+                {job.symbol: {"series": series, "text": error}}
             )
         )
         fails = self._fails[job] = self._fails.get(job, 0) + 1
@@ -546,7 +543,6 @@ class BackfillQueue:
                 "dividends": sum(r.kind == "dividend" for r in check.rows),
                 "splits": sum(r.kind == "split" for r in check.rows),
                 "disagreements": check.disagreements,
-                "other": len(check.other),
                 "error": None,
             }
         self._mutate(lambda d: _records(d.setdefault("actions", {})).update({info.symbol: row}))
@@ -555,13 +551,12 @@ class BackfillQueue:
 
     # ------------------------------------------------------------------ helpers
 
-    def _backfills(self, info: SymbolInfo, base: Interval) -> bool:
-        return self._service.backfills(info, base)
-
     def _targets(self, info: SymbolInfo, *, marked: bool) -> list[Interval]:
         """The intraday series of ``info`` the queue takes back to 2016."""
         return [
-            b for b in INTRADAY if (b is not Interval.MIN1 or marked) and self._backfills(info, b)
+            b
+            for b in INTRADAY
+            if (b is not Interval.MIN1 or marked) and self._service.backfills(info, b)
         ]
 
     def _depth(self, held: tuple[Coverage, int | None] | None, base: Interval) -> Depth | None:

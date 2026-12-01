@@ -285,7 +285,7 @@ def test_a_failed_job_backs_off_and_the_error_is_kept(world: World) -> None:
     assert delay is not None
     assert 5.0 <= delay <= 10.0  # w/2 + U(0, w/2) with w = 10 s
     row = queue.status().rows[0]
-    assert (row.state, row.error_series, row.error_at) == ("error", "1D", int(NOW))
+    assert (row.state, row.error_series) == ("error", "1D")
     assert row.error is not None
     assert "boom" in row.error
     calls = len(world.yahoo.calls)

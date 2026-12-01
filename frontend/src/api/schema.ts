@@ -1953,11 +1953,6 @@ export interface components {
             /** Disagreements */
             disagreements: number;
             /**
-             * Other
-             * @description Its other corporate actions, listed only
-             */
-            other: number;
-            /**
              * Error
              * @description Why its last check failed
              */
@@ -2121,11 +2116,6 @@ export interface components {
             error: string | null;
             /** Error Series */
             error_series: string | null;
-            /**
-             * Error At
-             * @description UTC epoch seconds
-             */
-            error_at: number | null;
         };
         /** BackfillStatus */
         BackfillStatus: {
@@ -2641,11 +2631,6 @@ export interface components {
         };
         /** CurrentJob */
         CurrentJob: {
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "daily" | "actions" | "refresh" | "extend";
             /** Symbol */
             symbol: string;
             /** Series */

@@ -28,7 +28,6 @@ const ROWS = [
     state: 'queued',
     error: null,
     error_series: null,
-    error_at: null,
   },
   {
     symbol: '^GSPC',
@@ -40,7 +39,6 @@ const ROWS = [
     state: 'error',
     error: 'Yahoo rate limit for ^GSPC',
     error_series: '1D',
-    error_at: 1_700_000_000,
   },
 ];
 
@@ -95,9 +93,7 @@ describe('BackfillSection', () => {
       '/api/backfill': { body: status() },
       '/api/backfill/start': (url) => {
         calls.push(url.pathname);
-        return jsonResponse(
-          status({ running: true, current: { kind: 'extend', symbol: 'AAPL', series: '5m' } }),
-        );
+        return jsonResponse(status({ running: true, current: { symbol: 'AAPL', series: '5m' } }));
       },
       '/api/backfill/pause': (url) => {
         calls.push(url.pathname);
@@ -192,7 +188,6 @@ describe('ActionsSummarySection', () => {
     dividends: 40,
     splits: 1,
     disagreements: 0,
-    other: 0,
     error: null,
     ...over,
   });

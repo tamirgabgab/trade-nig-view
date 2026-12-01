@@ -92,7 +92,6 @@ class ActionsSummaryRow(BaseModel):
     dividends: int = Field(description="Dividends compared, since 2016")
     splits: int
     disagreements: int
-    other: int = Field(description="Its other corporate actions, listed only")
     error: str | None = Field(description="Why its last check failed")
 
 
@@ -206,7 +205,6 @@ def get_actions_summary(
                 dividends=s.dividends,
                 splits=s.splits,
                 disagreements=s.disagreements,
-                other=s.other,
                 error=s.error,
             )
             for s in queue.actions_summary()
