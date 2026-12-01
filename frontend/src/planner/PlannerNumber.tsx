@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 
 import panel from '../components/IndicatorSettingsPanel.module.css';
+import { NumberInput } from '../components/NumberInput.tsx';
 
 /** The largest number the backend takes in a body (ADR 0056): a field never goes past it. */
 export const LARGEST = 1e15;
@@ -13,6 +14,8 @@ export interface PlannerNumberProps {
   max?: number;
   step?: number;
   disabled?: boolean;
+  /** Shown inside the field (₪, %): see NumberInput. */
+  unit?: string | undefined;
   onChange: (value: number) => void;
 }
 
@@ -28,15 +31,17 @@ export function PlannerNumber({
   max = LARGEST,
   step = 1,
   disabled = false,
+  unit,
   onChange,
 }: PlannerNumberProps) {
   const [draft, setDraft] = useState<string | null>(null);
   const before = useRef(value);
   const valid = (typed: number) => Number.isFinite(typed) && typed >= min && typed <= max;
   return (
-    <input
+    <NumberInput
       className={panel.control}
-      type="number"
+      boxClassName={panel.control}
+      unit={unit}
       aria-label={label}
       min={min}
       max={max}
