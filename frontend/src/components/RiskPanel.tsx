@@ -58,9 +58,11 @@ export function RiskPanel() {
           onCommit={setPosition}
         />
         <UnitVolatilitySelect value={volatility} onChange={setVolatility} />
-        {risk !== undefined && (
-          <RiskControls view={view} horizons={riskHorizons(risk)} onChange={setView} />
-        )}
+        <RiskControls
+          view={view}
+          horizons={risk === undefined ? [view.horizon] : riskHorizons(risk)}
+          onChange={setView}
+        />
       </div>
       {result.isError ? (
         <p className={styles.empty} role="alert">

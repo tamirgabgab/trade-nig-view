@@ -5,7 +5,8 @@ import styles from './VerdictCard.module.css';
 
 /**
  * Everything a panel showed before G2, folded under its verdict card (a native `<details>`): closed
- * at first, then open or closed as the user left it, per panel.
+ * at first, then open or closed as the user left it, per panel. The details stay mounted while
+ * closed, so their own selects keep their state.
  */
 export function Fold({ id, children }: { id: FoldId; children: ReactNode }) {
   const open = useFoldStore((s) => s.open[id]);
@@ -19,7 +20,7 @@ export function Fold({ id, children }: { id: FoldId; children: ReactNode }) {
       }}
     >
       <summary className={styles.summary}>Details</summary>
-      {open && children}
+      {children}
     </details>
   );
 }

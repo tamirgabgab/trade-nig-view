@@ -7,7 +7,7 @@ import { formatPrice } from './formatNumber.ts';
 import { f2, pct1, pct2, REGIME_LABELS, rMultiple, whole } from './formatStats.ts';
 import { riskHorizonLabel, type RiskView } from './riskView.ts';
 import { atLevel } from './forecastOutcome.ts';
-import { HORIZON_LABELS, pct0, volScale } from './volatilityFormat.ts';
+import { expansionEvidence, HORIZON_LABELS, pct0, volScale } from './volatilityFormat.ts';
 
 /**
  * The headline each analysis panel opens on (G2, ADR 0074): the answer first, with the interval, the
@@ -28,6 +28,8 @@ export interface Verdict {
 }
 
 const ALPHA = 0.05;
+// Three decimals beside a 0.05 test, so a p just under or over it reads as such.
+const p3 = (x: number | null) => (x === null || !Number.isFinite(x) ? '—' : x.toFixed(3));
 
 /**
  * Regime: the first word from `label` (the bootstrap test at 5 %), the second from
@@ -134,7 +136,7 @@ export function riskVerdict(r: Risk, view: RiskView, position: number | null): V
         ? []
         : [
             ['Breaches (next bar)', `${String(b.breaches)} / ${b.expected.toFixed(0)}`],
-            ['Rate p · cluster p · ES p', ps.map(f2).join(' · ')],
+            ['Rate p · cluster p · ES p', ps.map(p3).join(' · ')],
           ],
   };
 }
@@ -166,14 +168,7 @@ export function volatilityVerdict(
         ? { rank: main.rank, threshold: null, label: 'Rank in the history' }
         : null;
   const ci = (x: number | null) => (x === null ? '—' : (x * k).toFixed(0));
-  const evidence =
-    s === null || s.p === null || s.ci[0] === null || s.ci[1] === null
-      ? null
-      : s.ci[0] > s.baseRate
-        ? 'more likely than after any bar'
-        : s.ci[1] < s.baseRate
-          ? 'less likely than after any bar'
-          : 'no evidence either way';
+  const evidence = expansionEvidence(s);
   const horizon = HORIZON_LABELS[v.main]?.toLowerCase() ?? v.main;
   return {
     verdict: {
@@ -182,7 +177,7 @@ export function volatilityVerdict(
           ? 'In a squeeze'
           : gauge === null
             ? 'No rank'
-            : `Rank ${gauge.rank.toFixed(0)} of 100`,
+            : `Rank ${gauge.rank.toFixed(0)} of 100 · ${gauge.threshold === null ? 'history' : 'last year'}`,
       alert: false,
       key: `${(main.current * k).toFixed(1)}%`,
       keyNote: `${annual ? 'a year' : 'a bar'}, over a ${horizon}`,
@@ -221,7 +216,7 @@ export function tradePlanVerdict(plan: TradePlan): Verdict {
     badge: noEdge ? `${side} · no edge` : side,
     alert: false,
     key: rMultiple(s.evR),
-    keyNote: `expected (${pct1(s.evReturn)}), ${s.paths.toLocaleString()} past paths`,
+    keyNote: `expected (${pct1(s.evReturn)}), ${String(s.paths)} past paths`,
     caption: `No interval on the mean. Target first ${pct1(s.pTarget)} (${pct1(
       s.pTargetBounds[0],
     )}–${pct1(s.pTargetBounds[1])} by the order inside a bar), stop first ${pct1(s.pStop)}.`,

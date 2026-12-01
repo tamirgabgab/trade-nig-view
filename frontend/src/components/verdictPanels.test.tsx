@@ -39,12 +39,13 @@ describe('the verdict panels (G2)', () => {
     const card = await screen.findByRole('region', { name: 'Headline' });
     expect(card).toHaveTextContent('5.00%');
     expect(card).toHaveTextContent('Backtest: rejected at 5 %');
-    expect(screen.queryByRole('table', { name: 'VaR and ES by method' })).toBeNull();
+    const table = screen.getByRole('table', { name: 'VaR and ES by method', hidden: true });
+    expect(table).not.toBeVisible();
     fireEvent.click(screen.getByText('Details'));
     await waitFor(() => {
       expect(useFoldStore.getState().open.risk).toBe(true);
     });
-    const table = screen.getByRole('table', { name: 'VaR and ES by method' });
+    expect(table).toBeVisible();
     // The card and the table read the same selects (one set, above the card).
     expect(screen.getAllByLabelText('Horizon')).toHaveLength(1);
     fireEvent.change(screen.getByLabelText('Horizon'), { target: { value: 'week' } });

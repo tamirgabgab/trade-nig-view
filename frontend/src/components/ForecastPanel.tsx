@@ -62,6 +62,38 @@ export function ForecastPanel() {
   const verdict = f === undefined ? null : forecastVerdict(f, decimals);
   const outcomes = f === undefined || bars === undefined ? [] : forecastOutcomes(f, bars);
 
+  // A forecast from a past bar (asked for, or a replay) shows what happened above the details.
+  const comparing = outcomes.length > 0 && bars !== undefined;
+  const versus = f !== undefined && (
+    <section className={styles.section} aria-label="Forecast vs actual">
+      <h3 className={styles.heading}>
+        Forecast vs actual{' '}
+        <span className={styles.how}>
+          <LearnLink target="forecasting#one-forecast-against-what-happened">
+            How to read it
+          </LearnLink>
+        </span>
+      </h3>
+      {comparing ? (
+        <ForecastVsActual
+          forecast={f}
+          bars={bars}
+          outcomes={outcomes}
+          decimals={decimals}
+          zone={zone}
+        />
+      ) : (
+        <p className={styles.note}>
+          {!realBars
+            ? 'Switch to candles or bars: this chart type does not show the real closes.'
+            : replaying
+              ? 'Step forward (Shift+→ or Play) to reveal the actual bars against the forecast.'
+              : 'Right-click a past bar on the chart and pick "Forecast from this bar" to see a forecast against what happened next, or replay.'}
+        </p>
+      )}
+    </section>
+  );
+
   return (
     <div className={styles.panel}>
       <div className={styles.settings}>
@@ -204,6 +236,7 @@ export function ForecastPanel() {
               verdict={verdict}
             />
           )}
+          {comparing && versus}
           <Fold id="forecast">
             <section className={styles.section} aria-label="Forecast">
               <h3 className={styles.heading}>
@@ -211,33 +244,7 @@ export function ForecastPanel() {
               </h3>
               <ForecastHorizons forecast={f} decimals={decimals} />
             </section>
-            <section className={styles.section} aria-label="Forecast vs actual">
-              <h3 className={styles.heading}>
-                Forecast vs actual{' '}
-                <span className={styles.how}>
-                  <LearnLink target="forecasting#one-forecast-against-what-happened">
-                    How to read it
-                  </LearnLink>
-                </span>
-              </h3>
-              {outcomes.length > 0 && bars !== undefined ? (
-                <ForecastVsActual
-                  forecast={f}
-                  bars={bars}
-                  outcomes={outcomes}
-                  decimals={decimals}
-                  zone={zone}
-                />
-              ) : (
-                <p className={styles.note}>
-                  {!realBars
-                    ? 'Switch to candles or bars: this chart type does not show the real closes.'
-                    : replaying
-                      ? 'Step forward (Shift+→ or Play) to reveal the actual bars against the forecast.'
-                      : 'Right-click a past bar on the chart and pick "Forecast from this bar" to see a forecast against what happened next, or replay.'}
-                </p>
-              )}
-            </section>
+            {!comparing && versus}
             <section className={styles.section} aria-label="Validation">
               <h3 className={styles.heading}>
                 Validation out of sample{' '}

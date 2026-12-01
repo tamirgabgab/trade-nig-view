@@ -1,7 +1,8 @@
 import type { Volatility } from '../api/volatility.ts';
 import styles from './ForecastPanel.module.css';
 import { VolatilityCone } from './VolatilityCone.tsx';
-import { HORIZON_LABELS, pct0, pct1, volScale } from './volatilityFormat.ts';
+import { pct1 } from './formatStats.ts';
+import { expansionEvidence, HORIZON_LABELS, pct0, volScale } from './volatilityFormat.ts';
 
 /**
  * Everything the cone says (the Volatility tab and the learn widget): the cone, the numbers per
@@ -17,14 +18,7 @@ export function VolatilityDetails({ v, annual }: { v: Volatility; annual: boolea
   const realized = v.estimator === 'realized_5m';
   // The reference the others' bias is measured against: the 1h bars, or the 5m ones (E6).
   const reference = realized ? '5m' : v.realized ? '1h' : null;
-  const evidence =
-    s === null || s.p === null || s.ci[0] === null || s.ci[1] === null
-      ? null
-      : s.ci[0] > s.baseRate
-        ? 'more likely than after any bar'
-        : s.ci[1] < s.baseRate
-          ? 'less likely than after any bar'
-          : 'no evidence either way (the interval holds the base rate)';
+  const evidence = expansionEvidence(s);
 
   return (
     <>

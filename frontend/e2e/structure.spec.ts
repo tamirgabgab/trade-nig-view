@@ -221,6 +221,8 @@ test('forecast vs actual: from a past bar by the context menu, with the calibrat
   await expect(vs.getByRole('row')).toHaveCount(6, { timeout: 30_000 }); // header + 5 bars
   await expect(page.getByRole('status').filter({ hasText: /^5 of 5 bars:/ })).toBeVisible();
   await expect(page.getByRole('img', { name: /with the 5 actual closes/ })).toBeVisible();
+  // The comparison asked for is above the card's details; the calibration is in them.
+  await openDetails(page);
   await expect(page.getByRole('img', { name: /PIT histogram/ })).toBeVisible();
   await page.mouse.move(0, 0);
   await page.screenshot({ path: 'test-results/forecast-vs-actual.png' });
@@ -273,8 +275,10 @@ test('U3: compare two symbols, the forecast tooltip and click, Go to date, palet
   }
   await expect(tooltip).toContainText('Median close');
   await expect(tooltip).toContainText('P(up)');
-  // A click inside the fan (down that column) opens the Forecast tab.
-  const forecastTab = page.getByRole('region', { name: 'Forecast vs actual' });
+  // A click inside the fan (down that column) opens the Forecast tab, on its card.
+  const forecastTab = page
+    .getByRole('region', { name: 'Headline' })
+    .filter({ hasText: 'median close' });
   for (let y = 0.1; y < 0.9 && !(await forecastTab.isVisible()); y += 0.04) {
     await page.mouse.click(column, box.y + box.height * y);
   }

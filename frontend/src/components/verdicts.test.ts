@@ -152,7 +152,7 @@ describe('riskVerdict', () => {
     expect(v?.alert).toBe(true);
     expect(v?.facts).toEqual([
       ['Breaches (next bar)', '30 / 10'],
-      ['Rate p · cluster p · ES p', '0.00 · — · 0.01'],
+      ['Rate p · cluster p · ES p', '0.000 · — · 0.010'],
     ]);
   });
 
@@ -165,6 +165,10 @@ describe('riskVerdict', () => {
       expect(v?.badge).toBe('Backtest: rejected at 5 %');
     }
     expect(riskVerdict(withTest({ ...p, kupiec: 0.05 }), view, null)?.alert).toBe(false);
+    // A p just under 0.05 reads as under it beside the badge.
+    expect(riskVerdict(withTest({ ...p, kupiec: 0.046 }), view, null)?.facts[1]?.[1]).toBe(
+      '0.046 · 0.500 · 0.500',
+    );
     expect(
       riskVerdict(withTest({ kupiec: null, christoffersen: null, z2P: 0.5 }), view, null)?.alert,
     ).toBe(false);
@@ -207,8 +211,10 @@ describe('volatilityVerdict', () => {
       `95 %: ${(0.015 * 100 * Math.sqrt(252)).toFixed(0)}–—% · rank in the history 70`,
     );
     expect(out?.gauge).toEqual({ rank: 70, threshold: null, label: 'Rank in the history' });
-    expect(out?.verdict.badge).toBe('Rank 70 of 100');
-    expect(out?.verdict.facts).toEqual([['×1.5 expansion', '25%, no evidence either way']]);
+    expect(out?.verdict.badge).toBe('Rank 70 of 100 · history');
+    expect(out?.verdict.facts).toEqual([
+      ['×1.5 expansion', '25%, no evidence either way (the interval holds the base rate)'],
+    ]);
   });
 
   it('uses the squeeze rank and its threshold, and names an active squeeze', () => {
@@ -218,7 +224,7 @@ describe('volatilityVerdict', () => {
     expect(out?.verdict.key).toBe('2.0%');
     expect(out?.verdict.keyNote).toBe('a bar, over a month');
     expect(volatilityVerdict(withSqueeze({ rank: 40 }), false)?.verdict.badge).toBe(
-      'Rank 40 of 100',
+      'Rank 40 of 100 · last year',
     );
   });
 
@@ -279,7 +285,7 @@ describe('tradePlanVerdict', () => {
     const v = tradePlanVerdict(plan);
     expect(v.badge).toBe('Long · 10 bars');
     expect(v.key).toBe('0.12R');
-    expect(v.keyNote).toBe(`expected (0.4%), ${(1500).toLocaleString()} past paths`);
+    expect(v.keyNote).toBe('expected (0.4%), 1500 past paths');
     expect(v.caption).toBe(
       'No interval on the mean. Target first 30.0% (28.0%–31.0% by the order inside a bar), stop first 60.0%.',
     );

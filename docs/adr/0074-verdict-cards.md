@@ -26,22 +26,26 @@ the headline rules as written.
   - *Risk:* the FHS VaR at the side, horizon and confidence picked, ES second (in money with a position). The
     backtests are of the next bar only: there the badge is "Backtest: rejected at 5 %" when any of the Kupiec,
     Christoffersen or Z2 p-values is below 0.05 (in the down colour), else "not rejected", never "passes"; on a
-    longer horizon it says "Backtested on the next bar only".
+    longer horizon it says "Backtested on the next bar only". The card prints these p-values with 3 decimals (the
+    table's 2 could show "0.05" beside "rejected").
   - *Volatility:* the main horizon's volatility with its 95 % interval (the table's units and rounding). The gauge
     is the squeeze's rank among the last year with its threshold shaded when the response has one, else the rank
-    in the history with no zone; the badge is "In a squeeze" or that same rank, so the bar and the words never
-    disagree. The expansion's evidence is the details' own wording.
+    in the history with no zone; the badge is "In a squeeze" or that same rank, named ("· last year" or "· history"),
+    so the bar and the words never disagree. The expansion's evidence is the details' own wording.
   - *Trade plan:* the expected result in R over the past paths, with "No interval on the mean"; target first with the
     range the order inside a bar leaves (not a confidence interval); "no edge" when Kelly is not positive, as the
     table says. With no path that reached the entry, that sentence.
 - **One set of formatters** (`components/formatStats.ts`) for the cards and the tables, so a number reads the same in
   both; a test renders each card's key next to its details and finds it there.
 - **The details fold** under the card in a native `<details>` ("Details"), closed at first and then as the user left
-  it, per panel (`store/foldStore.ts`, `chartlab.folds`). Nothing shown before G2 is removed; the "From past bars
-  only … not investment advice" note stays visible under the fold.
+  it, per panel (`store/foldStore.ts`, `chartlab.folds`). The details stay mounted while closed, so their own selects
+  keep their state. Nothing shown before G2 is removed; the "From past bars only … not investment advice" note stays
+  visible under the fold. What the user asked to compare is not folded: a forecast from a past bar (the context
+  menu, or a replay) shows "Forecast vs actual" above the details, and a plan drawn in the past shows "What
+  happened" under its card.
 - **Risk's selects** (side, horizon, confidence) move to the panel's settings row, above the card, so the card and
   the tables read one view; the learn page's widget keeps its own selects. E6's "Volatility by" and estimator
-  selects, and E6's message with no number, are unchanged.
+  selects, and E6's message with no number, are unchanged. The selects stay while a new response loads.
 - **Loading** uses G0's `Skeleton`; the error paths are unchanged.
 - **Replay** shows the cursor's verdict, never a later one: the card is computed from the response, which already
   follows `keepsPrevious` (a step back shows the skeleton, not the later answer); a test holds a step back's
@@ -60,7 +64,6 @@ the headline rules as written.
 
 ## Consequences
 - A first look at a panel is one card; the tables are one click away and stay open once opened.
-- The Forecast-vs-actual comparison is inside the fold: during a replay it shows once the details are open.
 
 ## Alternatives considered
 - **A summary line instead of a card:** rejected by the user (option A, a badge and one key number).

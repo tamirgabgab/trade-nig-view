@@ -162,6 +162,12 @@ export function TradePlanPanel() {
       ) : (
         <>
           <VerdictCard title="Trade plan" verdict={tradePlanVerdict(plan)} />
+          {plan.actual !== null && (
+            <p className={`${styles.summary} ${styles.section}`}>
+              What happened: {ACTUAL[plan.actual]}
+              {plan.actualR === null ? '' : ` (${r(plan.actualR)})`}.
+            </p>
+          )}
           <Fold id="trade_plan">
             <section className={styles.section} aria-label="Chances">
               <h3 className={styles.heading}>Chances ({s?.paths ?? 0} past paths)</h3>
@@ -229,12 +235,6 @@ export function TradePlanPanel() {
                     </tr>
                   </tbody>
                 </table>
-              )}
-              {plan.actual !== null && (
-                <p className={styles.summary}>
-                  What happened: {ACTUAL[plan.actual]}
-                  {plan.actualR === null ? '' : ` (${r(plan.actualR)})`}.
-                </p>
               )}
             </section>
             <section className={styles.section} aria-label="Heat map">
