@@ -56,7 +56,7 @@ export function TopToolbar({ className }: TopToolbarProps) {
   const undo = useHistoryStore((s) => s.undo);
   const redo = useHistoryStore((s) => s.redo);
   return (
-    <header className={[styles.bar, className].join(' ')} role="toolbar" aria-label="Chart toolbar">
+    <header className={[styles.bar, className].join(' ')} role="toolbar" aria-label="App toolbar">
       <Brand />
       <ViewSwitch />
       {chart && (

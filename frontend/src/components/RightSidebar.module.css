@@ -184,6 +184,15 @@
   border-top: 1px solid var(--color-border-strong);
 }
 
+/* A short window: the lines go, so all 15 buttons still fit under the top and bottom bars. */
+@media (max-height: 699px) {
+  .railGroup + .railGroup {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+}
+
 .up {
   color: var(--color-up-text);
 }

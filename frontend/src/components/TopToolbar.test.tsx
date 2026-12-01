@@ -64,7 +64,7 @@ describe('TopToolbar', () => {
   it("shows the chart's controls on the chart only", async () => {
     const user = userEvent.setup();
     renderWithQuery(<TopToolbar />);
-    const bar = screen.getByRole('toolbar', { name: 'Chart toolbar' });
+    const bar = screen.getByRole('toolbar', { name: 'App toolbar' });
     for (const name of [...CHART_ONLY, ...EVERY_VIEW]) {
       expect(within(bar).getByRole('button', { name })).toBeInTheDocument();
     }

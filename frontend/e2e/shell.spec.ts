@@ -29,7 +29,7 @@ test('the view switch leads to every view and back; the chart keeps its controls
   page,
 }) => {
   const views = page.getByRole('navigation', { name: 'Views' });
-  const bar = page.getByRole('toolbar', { name: 'Chart toolbar' });
+  const bar = page.getByRole('toolbar', { name: 'App toolbar' });
   await expect(views.getByRole('button', { name: 'Chart' })).toHaveAttribute(
     'aria-current',
     'page',

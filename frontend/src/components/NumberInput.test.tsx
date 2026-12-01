@@ -54,6 +54,21 @@ describe('NumberInput', () => {
     expect(container.querySelector('[aria-hidden="true"]')).toBeNull();
   });
 
+  it('shows the plain number when the grouped one does not fit the field', () => {
+    const wide = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(200);
+    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(50);
+    const { container, rerender } = render(
+      <NumberInput aria-label="Amount" value={1000000} onChange={() => undefined} />,
+    );
+    const input = screen.getByRole('spinbutton', { name: 'Amount' });
+    expect(container).not.toHaveTextContent('1,000,000');
+    expect(input).not.toHaveAttribute('data-grouped');
+    // A new value that fits is grouped again.
+    wide.mockReturnValue(40);
+    rerender(<NumberInput aria-label="Amount" value={2000000} onChange={() => undefined} />);
+    expect(container).toHaveTextContent('2,000,000');
+  });
+
   it('calls the given focus and blur handlers', () => {
     const [onFocus, onBlur] = [vi.fn(), vi.fn()];
     render(

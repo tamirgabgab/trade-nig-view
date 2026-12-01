@@ -26,12 +26,14 @@ export function NumberInput({
   ...props
 }: NumberInputProps) {
   const [editing, setEditing] = useState(false);
+  // A value whose commas make it wider than the field: it is shown plain (its own text fits).
+  const [plain, setPlain] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const layer = useRef<HTMLSpanElement>(null);
-  const number = typeof value === 'number' ? value : Number(value);
+  const text = String(value);
   const grouped =
-    !editing && String(value).trim() !== '' && Math.abs(number) >= 1000
-      ? groupThousands(String(value))
+    !editing && plain !== text && text.trim() !== '' && Math.abs(Number(value)) >= 1000
+      ? groupThousands(text)
       : null;
 
   // The layer sits where the input draws its text: inside its border and padding, same alignment.
@@ -42,7 +44,10 @@ export function NumberInput({
     layer.current.style.left = px(style.paddingLeft, style.borderLeftWidth);
     layer.current.style.right = px(style.paddingRight, style.borderRightWidth);
     layer.current.style.justifyContent = style.textAlign === 'right' ? 'flex-end' : 'flex-start';
-  });
+    const shown = layer.current.firstElementChild;
+    if (shown instanceof HTMLElement && shown.offsetWidth > layer.current.clientWidth)
+      setPlain(text);
+  }, [grouped, text]);
 
   return (
     <span className={[styles.box, boxClassName].filter(Boolean).join(' ')} data-unit={unit}>
@@ -63,7 +68,7 @@ export function NumberInput({
       />
       {grouped !== null && (
         <span ref={layer} className={styles.grouped} aria-hidden="true">
-          {grouped}
+          <span>{grouped}</span>
         </span>
       )}
       {unit !== undefined && (

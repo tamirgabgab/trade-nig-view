@@ -18,6 +18,7 @@ import { SyntheticSymbolDialog } from './components/SyntheticSymbolDialog.tsx';
 import { TopToolbar } from './components/TopToolbar.tsx';
 import { useAppHotkeys } from './components/useAppHotkeys.ts';
 import { NARROW_QUERY, useMediaQuery } from './components/useMediaQuery.ts';
+import { usePresence } from './components/usePresence.ts';
 import { useLivePrices } from './components/useLivePrices.ts';
 import { recordHistory } from './store/historyStore.ts';
 import { PANEL_WIDTHS, usePanelWidthStore } from './store/panelWidthStore.ts';
@@ -54,9 +55,10 @@ export function App() {
   const learnWidth = usePanelWidthStore((s) => s.learn);
   const sidePanel = usePanelWidthStore((s) => s.sidebar);
   const docked = useUiStore((s) => s.watchlist.docked);
-  const learnOpen = useUiStore((s) => s.learnFor !== null && s.view === 'chart');
+  // Through the drawer's exit too (the same presence as ChartArea's), so it never jumps over the chart.
+  const learnOnChart = usePresence(useUiStore((s) => (s.view === 'chart' ? s.learnFor : null)));
   const narrow = useMediaQuery(NARROW_QUERY);
-  const learnColumn = learnOpen && !narrow;
+  const learnColumn = learnOnChart.shown !== null && !narrow;
   // The chart keeps 400px beside the left toolbar and the rail (100px) and a docked side panel;
   // the drawer gives way down to its own minimum.
   const chrome = 500 + (docked ? sidePanel : 0);

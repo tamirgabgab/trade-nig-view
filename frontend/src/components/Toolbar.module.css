@@ -72,7 +72,7 @@
 
 /* Narrow windows: buttons of later rounds (Alert, Markets) leave the bar. */
 @media (max-width: 1099px) {
-  .placeholder {
+  .bar .placeholder {
     display: none;
   }
 }

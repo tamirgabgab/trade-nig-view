@@ -60,7 +60,7 @@ describe('App shell', () => {
   it('renders the five layout regions', () => {
     renderWithQuery(<App />);
 
-    expect(screen.getByRole('toolbar', { name: 'Chart toolbar' })).toBeInTheDocument();
+    expect(screen.getByRole('toolbar', { name: 'App toolbar' })).toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: 'Drawing tools' })).toBeInTheDocument();
     expect(screen.getByRole('main', { name: 'Chart' })).toBeInTheDocument();
     expect(

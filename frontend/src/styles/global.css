@@ -60,7 +60,11 @@ button {
   border-color: var(--color-border-strong);
 }
 
-:where(select, textarea, input):disabled {
+:where(
+  select,
+  textarea,
+  input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file'])
+):disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
