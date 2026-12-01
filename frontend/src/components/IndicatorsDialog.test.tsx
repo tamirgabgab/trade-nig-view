@@ -194,6 +194,16 @@ describe('IndicatorsDialog', () => {
     expect(screen.queryByRole('dialog', { name: 'Indicators' })).not.toBeInTheDocument();
   });
 
+  it('computes only the indicator the highlight settles on', async () => {
+    publishChart();
+    const { user } = await open();
+    await screen.findByRole('img', { name: /the last 3 bars/ });
+    computes = [];
+    await user.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}');
+    await screen.findByRole('img', { name: /the last 3 bars/ });
+    expect(computes).toHaveLength(1);
+  });
+
   it('says why there is no preview: no chart, a daily chart, an error', async () => {
     const { user, dialog } = await open();
     const preview = () => within(dialog).getByRole('region', { name: 'Preview' });
