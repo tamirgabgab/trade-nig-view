@@ -88,6 +88,7 @@ class Exits(BaseModel):
 
 
 SizingKind = Literal["equity", "units", "money", "risk", "volatility"]
+VolatilityForecast = Literal["har", "har_rv"]
 
 
 class Sizing(BaseModel):
@@ -96,7 +97,10 @@ class Sizing(BaseModel):
     * ``equity``: ``value`` % of the equity (100: all of it, as in B1);
     * ``units``: ``value`` units; ``money``: ``value`` in the symbol's currency;
     * ``risk``: the units that lose ``value`` % of the equity at the stop (``exits.stop``);
-    * ``volatility``: ``value`` % a year of target volatility over the HAR forecast's.
+    * ``volatility``: ``value`` % a year of target volatility over the forecast's: the HAR
+      forecast from the OHLC bars (``forecast`` ``har``, the default), or the HAR-RV forecast
+      from the realized variance of the 5m bars (``har_rv``, E6: daily bars of a symbol that has
+      them; elsewhere it has no value and the entries are unsized).
 
     ``var_cap``: at most this % of the equity as the position's one-bar 99 % VaR (historical,
     the 250 bars before); null: no cap.
@@ -107,11 +111,14 @@ class Sizing(BaseModel):
     kind: SizingKind = "equity"
     value: float = Field(default=100, gt=0, le=1e12)
     var_cap: float | None = Field(default=None, gt=0, le=100)
+    forecast: VolatilityForecast = "har"
 
     @model_validator(mode="after")
     def _percent(self) -> Self:
         if self.kind in ("equity", "risk") and self.value > 100:  # noqa: PLR2004 - a percent
             raise ValueError(f"sizing.value: {self.kind} is a percent of the equity (at most 100)")
+        if self.forecast != "har" and self.kind != "volatility":
+            raise ValueError("sizing.forecast: only a volatility sizing reads a forecast")
         return self
 
 

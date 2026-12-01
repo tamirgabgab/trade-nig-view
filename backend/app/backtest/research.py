@@ -352,6 +352,10 @@ def structure_key(strategy: Strategy, python_params: Sequence[ParamSpec] = ()) -
     size's), and with them; the first groups the trials of one set of rules (B4, ADR 0047). Both
     on its defaults filled in: one configuration however it was written."""
     full: dict[str, Any] = strategy.model_dump(mode="json", exclude={"description"})
+    # The default forecast is left out: the keys of the trials stored before E6 do not move.
+    forecast = full["sizing"].pop("forecast")
+    if forecast != "har":
+        full["sizing"]["forecast"] = forecast
     if isinstance(strategy, RulesStrategy):
         for ind, out in zip(strategy.indicators, full["indicators"], strict=True):
             out["params"] = resolve_params(get_spec(ind.id), ind.params)
@@ -365,6 +369,8 @@ def structure_key(strategy: Strategy, python_params: Sequence[ParamSpec] = ()) -
             node = node[key]
         node[path[-1]] = None
     bare["sizing"] = {"kind": strategy.sizing.kind, "capped": strategy.sizing.var_cap is not None}
+    if forecast != "har":
+        bare["sizing"]["forecast"] = forecast
 
     def digest(d: dict[str, Any]) -> str:
         return hashlib.sha1(json.dumps(d, sort_keys=True).encode()).hexdigest()  # noqa: S324 - a key

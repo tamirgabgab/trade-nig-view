@@ -212,7 +212,7 @@ def run_research(
     ev = evaluate(body, service, files)
     frame, strategy = ev.bars.frame, body.strategy
     start = start_of(frame, ev.interval, body.start)
-    settings = engine_settings(body.settings, ev.profile, profiles)
+    settings = engine_settings(body.settings, ev.profile, profiles, service)
     main = _runner(ev, start)(ev.signals, strategy, settings)
     info = ev.bars.symbol
     tr.record_run(
@@ -253,7 +253,13 @@ def run_research(
         watchlist=_watchlist(ev, body, settings, service, files),
         regimes=rs.by_regime(ev.source("regime", None, {})["regime"], start, trades, decided),
         volatility=rs.by_volatility(
-            har_volatility(frame, main.market.bars_per_year), start, trades, decided
+            # The forecast the run sized by, when it sized by one (as a watchlist's risk parity).
+            har_volatility(frame, main.market.bars_per_year)
+            if main.market.vol is None
+            else main.market.vol,
+            start,
+            trades,
+            decided,
         ),
         luck=luck,
         luck_note=luck_note,

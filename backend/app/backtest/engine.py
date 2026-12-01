@@ -73,7 +73,7 @@ from typing import Literal, Protocol
 import numpy as np
 import numpy.typing as npt
 
-from app.models.bars import BarFrame, FloatArray, IntArray
+from app.models.bars import BarFrame, FloatArray, IntArray, Interval
 from app.models.symbols import SymbolInfo
 
 from .signals import SIGNAL_NAMES, Signals
@@ -107,6 +107,12 @@ class MeasuredSpread(Protocol):
     def halves(self, info: SymbolInfo, times: IntArray) -> tuple[FloatArray, FloatArray] | None: ...
 
 
+class RealizedForecast(Protocol):
+    """The HAR-RV forecast a volatility sizing reads (E6, ``app.api.realized``)."""
+
+    def variance(self, info: SymbolInfo, frame: BarFrame, interval: Interval) -> FloatArray: ...
+
+
 @dataclass(frozen=True, slots=True)
 class Settings:
     capital: float = 100_000.0
@@ -120,6 +126,8 @@ class Settings:
     borrow: float = 0.0  # a short's borrow a year, a fraction of its value
     # Half the measured spread, per symbol (A4b); None charges none. Set for intraday runs only.
     spread: MeasuredSpread | None = field(default=None, compare=False)
+    # The HAR-RV forecast of a sizing that asks for it (E6); None: such a sizing opens nothing.
+    realized: RealizedForecast | None = field(default=None, compare=False)
 
     def fee(self, units: float, value: float) -> float:
         """The commission of a fill of ``units`` worth ``value``."""
@@ -145,7 +153,7 @@ class Market:
     session_open: BoolArray  # Day: a new session's first bar (flat at its open if still held)
     bars_per_year: float
     whole_units: bool = False  # stocks and ETFs trade in whole units
-    vol: FloatArray | None = None  # the HAR volatility forecast a year at each close (sizing)
+    vol: FloatArray | None = None  # the volatility forecast a year at each close (sizing)
     var_long: FloatArray | None = None  # one-bar 99 % VaR of a long, a fraction, at each close
     var_short: FloatArray | None = None
     # Half the measured bid-ask spread, a fraction of the price, at each bar's open and at its

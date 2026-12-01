@@ -100,9 +100,12 @@ def build_market(
     start: int,
     sizing: Sizing | None = None,
     half_spread: tuple[FloatArray, FloatArray] | None = None,
+    realized: FloatArray | None = None,
 ) -> Market:
     """The engine's view of ``frame`` for ``profile`` (bars a year over the bars from ``start``);
-    ``half_spread``: the measured one at each bar's open and close, when its fills pay it."""
+    ``half_spread``: the measured one at each bar's open and close, when its fills pay it;
+    ``realized``: the HAR-RV forecast of the variance of a bar, known at each close, for a sizing
+    that reads it (without it such a sizing has no forecast and opens nothing)."""
     end, no_entry, first = (
         session_flags(frame, interval, info, profile.no_entry_last_minutes)
         if not profile.overnight
@@ -112,6 +115,11 @@ def build_market(
     per_year = (len(frame) - start - 1) / years if years > 0 else float("nan")
     size = sizing or Sizing()
     long_var, short_var = var99(frame) if size.var_cap is not None else (None, None)
+    vol = None
+    if size.kind == "volatility" and size.forecast == "har":
+        vol = har_volatility(frame, per_year)
+    elif size.kind == "volatility":
+        vol = np.full(len(frame), np.nan) if realized is None else np.sqrt(realized * per_year)
     return Market(
         frame=frame,
         atr=get_spec("atr").run(frame, {"length": atr_length})["atr"],
@@ -121,7 +129,7 @@ def build_market(
         session_open=first,
         bars_per_year=per_year,
         whole_units=whole_units(info),
-        vol=har_volatility(frame, per_year) if size.kind == "volatility" else None,
+        vol=vol,
         var_long=long_var,
         var_short=short_var,
         half_spread=half_spread,

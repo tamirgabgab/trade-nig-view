@@ -137,7 +137,7 @@ def run_practice(
         exits=Exits(on_opposite=False),
         max_trades=10_000,
     )
-    settings = engine_settings(body.settings, profile, profiles)
+    settings = engine_settings(body.settings, profile, profiles, service)
     you = trade(
         frame, interval, profile, info, Signals(**flags), by_hand, settings, first, stops=stops
     )

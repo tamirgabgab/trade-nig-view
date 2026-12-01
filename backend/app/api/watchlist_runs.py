@@ -35,6 +35,7 @@ from app.api.backtest import (
     engine_settings,
     run_on,
     spread_applied,
+    volatility_note,
 )
 from app.api.deps import (
     get_bar_service,
@@ -104,6 +105,9 @@ class SymbolRun(BaseModel):
     note: str | None = Field(default=None, description="Why the symbol was skipped")
     spread: SpreadApplied | None = Field(
         default=None, description="The measured spread its fills paid, as in /backtest"
+    )
+    volatility_note: str | None = Field(
+        default=None, description="Why its sizing's HAR-RV forecast has no value, as in /backtest"
     )
 
 
@@ -338,7 +342,7 @@ def run_watchlist(
     ran: list[Ran] = []
     rows: list[SymbolRun] = []
     python = tr.params_of(body.strategy, files)
-    settings = engine_settings(body.settings, PROFILES[body.strategy.profile], profiles)
+    settings = engine_settings(body.settings, PROFILES[body.strategy.profile], profiles, service)
     interval, dates = body.interval, (body.start, body.until)
     seen: set[str] = set()
     for symbol in body.symbols:  # in order, each instrument once (an alias is the same one)
@@ -363,6 +367,7 @@ def run_watchlist(
                 trials=tried.count,
                 deflated_sharpe=dsr,
                 spread=spread_applied(settings, info, interval),
+                volatility_note=volatility_note(settings, info),
             )
         )
         ran.append(r)

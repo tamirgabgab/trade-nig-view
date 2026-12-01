@@ -18,12 +18,13 @@ from app.api import research as research_api
 from app.api.strategies import signals_of
 from app.backtest import research as rs
 from app.backtest.engine import Settings, Trade
+from app.backtest.examples import EXAMPLES
 from app.backtest.metrics import Metrics
 from app.backtest.profiles import PROFILES, ProfileId
 from app.backtest.python_loader import PythonStrategies
 from app.backtest.runs import start_of, trade
 from app.backtest.signals import IndicatorSource
-from app.backtest.strategy import PythonStrategy, RulesStrategy
+from app.backtest.strategy import PythonStrategy, RulesStrategy, Sizing
 from app.data.resample import resample
 from app.data.synthetic_shuffle import shuffled
 from app.models.bars import BarFrame, Interval, date_to_ts
@@ -405,3 +406,22 @@ def test_the_luck_check_shuffles_only_the_days_traded() -> None:
     assert luck is not None
     assert total > 3  # the drift: over +300 % in the days traded
     assert max(abs(c - total) for c in luck.copy_returns) / (1 + total) < 0.05
+
+
+def test_the_keys_of_the_stored_trials_did_not_move_with_the_sizings_forecast() -> None:
+    """E6 added ``sizing.forecast``. The keys below were computed before it: a configuration
+    tried before must still be found, or its rerun would count as a new trial (ADR 0071)."""
+    cross = next(s for n, s in EXAMPLES.items() if "MA 20/50" in n)
+    assert rs.structure_key(cross) == (
+        "8f74e473f7e3cdaf28582f1941d8e4ddf4ad01c2",
+        "49a5678b409005f0a54806ee82bda1c02fe98f16",
+    )
+    sized = Sizing(kind="volatility", value=15, var_cap=2)
+    ohlc = cross.model_copy(update={"sizing": sized})
+    assert rs.structure_key(ohlc) == (
+        "9d5a60883a4da56f741ab74edd21906d6a91f9d8",
+        "b3cfaa0345a8ea9a7832c839d8f471d959a12930",
+    )
+    # The HAR-RV forecast is another set of rules, and another configuration.
+    realized = cross.model_copy(update={"sizing": sized.model_copy(update={"forecast": "har_rv"})})
+    assert set(rs.structure_key(realized)).isdisjoint(rs.structure_key(ohlc))

@@ -287,7 +287,7 @@ def sweep(
     ev = evaluate(body, service, files)
     frame, info, interval = ev.bars.frame, ev.bars.symbol, ev.interval
     start = start_of(frame, interval, body.start)
-    settings = engine_settings(body.settings, ev.profile, profiles)
+    settings = engine_settings(body.settings, ev.profile, profiles, service)
     axes = _axes(body.axes, _numbers(body.strategy, files), MAX_SWEEP)
     count = math.prod(len(a.values) for a in axes)
     need = count * len(frame) * 70  # the points' runs and returns (tracemalloc, V4-7)
@@ -522,7 +522,7 @@ def walk_forward(  # noqa: PLR0915 - the windows in order: choose in sample, tra
     ev = evaluate(body, service, files)
     frame, info, interval, profile = ev.bars.frame, ev.bars.symbol, ev.interval, ev.profile
     start = start_of(frame, interval, body.start)
-    settings = engine_settings(body.settings, profile, profiles)
+    settings = engine_settings(body.settings, profile, profiles, service)
     known = _numbers(body.strategy, files)
     axes = _axes(body.axes, known, MAX_WALK) if body.axes else _default_axes(known)
     grid = _points(body.strategy, axes, ev, files)
@@ -709,7 +709,7 @@ def luck(
     ev = evaluate(body, service, files)
     frame, info = ev.bars.frame, ev.bars.symbol
     start = start_of(frame, ev.interval, body.start)
-    settings = engine_settings(body.settings, ev.profile, profiles)
+    settings = engine_settings(body.settings, ev.profile, profiles, service)
     t = trade(frame, ev.interval, ev.profile, info, ev.signals, body.strategy, settings, start)
     python = tr.params_of(body.strategy, files)
     tried = tr.record_run(trials, body.strategy, info.symbol, ev.interval, t.metrics, python)

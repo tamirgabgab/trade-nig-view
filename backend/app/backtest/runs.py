@@ -79,7 +79,12 @@ def trade(
     stop %, by the bar it fills at: B6's practice)."""
     exits, sizing = strategy.exits, strategy.sizing
     halves = None if settings.spread is None else settings.spread.halves(info, frame.time)
-    market = build_market(frame, interval, profile, info, exits.atr_length, start, sizing, halves)
+    forecast = None
+    if sizing.forecast == "har_rv" and settings.realized is not None:
+        forecast = settings.realized.variance(info, frame, interval)
+    market = build_market(
+        frame, interval, profile, info, exits.atr_length, start, sizing, halves, forecast
+    )
     max_trades = strategy.max_trades or profile.default_max_trades
     result = run(
         market,

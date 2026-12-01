@@ -276,7 +276,7 @@ def propose_ideas(  # noqa: PLR0915 - one request's steps in order: load, split,
     # Each load keeps its newest bars (HISTORY_LIMIT): the first bar traded is found by its time.
     in_start = int(np.searchsorted(inside.frame.time, int(frame.time[start])))
     assert len(inside.frame) - in_start == split.in_sample_bars  # noqa: S101 - the same bars twice
-    settings = engine_settings(body.settings, profile, profiles)
+    settings = engine_settings(body.settings, profile, profiles, service)
     _, held_in = hold(inside.frame, in_start, settings, info)
     _, held_out = hold(frame, cut, settings, info)
 

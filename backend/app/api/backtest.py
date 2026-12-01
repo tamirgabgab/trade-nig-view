@@ -23,6 +23,7 @@ from app.api.deps import (
     get_spread_profiles,
     get_trials,
 )
+from app.api.realized import RealizedSizing
 from app.api.strategies import (
     Evaluated,
     SignalsRequest,
@@ -195,6 +196,16 @@ class BacktestResponse(BaseModel):
         description="The measured spread the fills paid; null: none (off, daily bars, or the "
         "symbol's table is not sampled yet: it is queued)",
     )
+    volatility_note: str | None = Field(
+        default=None,
+        description="Why the HAR-RV forecast the sizing reads has no value on this symbol (its "
+        "entries are unsized); null when it has, or when the sizing does not read it",
+    )
+
+
+def volatility_note(settings: Settings, info: SymbolInfo) -> str | None:
+    source = settings.realized
+    return source.note(info) if isinstance(source, RealizedSizing) else None
 
 
 def spread_applied(
@@ -211,12 +222,18 @@ def spread_applied(
 
 
 def engine_settings(
-    s: BacktestSettings, profile: TraderProfile, profiles: SpreadProfiles
+    s: BacktestSettings,
+    profile: TraderProfile,
+    profiles: SpreadProfiles,
+    service: BarService | None = None,
 ) -> Settings:
     """The engine's settings from the request's (the cost from percent to a fraction);
-    ``profiles``: the tables the measured spread is read from, for this request."""
+    ``profiles``: the tables the measured spread is read from, for this request; ``service``:
+    where a sizing by the HAR-RV forecast reads the 5m bars (without it such a sizing has no
+    forecast: the leaderboard's families size by the OHLC one)."""
     return Settings(
         spread=None if s.spread == "off" else TableSpread(profiles, s.spread),
+        realized=None if service is None else RealizedSizing(service),
         capital=s.capital,
         cost=s.cost_pct / 100,
         decide_after=s.decide_after,
@@ -297,7 +314,7 @@ def backtest(
         n = bar_index(frame.time, body.cursor) + 1
         frame, signals = frame.take(slice(0, n)), signals.head(n)
     start = start_of(frame, ev.interval, body.start)
-    settings = engine_settings(body.settings, profile, profiles)
+    settings = engine_settings(body.settings, profile, profiles, service)
     args = (frame, ev.interval, profile, ev.bars.symbol, signals, strategy, settings, start)
     main = trade(*args)
     if body.cursor is None:  # a replay's view is the same configuration, partly
@@ -350,4 +367,5 @@ def backtest(
         equity=result.equity.tolist(),
         buy_and_hold_equity=hold_equity.tolist(),
         spread=spread_applied(settings, ev.bars.symbol, ev.interval),
+        volatility_note=volatility_note(settings, ev.bars.symbol),
     )
