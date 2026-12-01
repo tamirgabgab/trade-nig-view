@@ -647,9 +647,7 @@ class BackfillQueue:
                 )
                 if stepped is not None:
                     # A job that downloads nothing is an error, so the queue does not spin on it.
-                    what = {"auctions": "auctions", "news": "news"}.get(
-                        job.kind, "chunk of order flow"
-                    )
+                    what = "chunk of order flow" if job.kind == "flow" else job.kind
                     return None if stepped.step(info) else f"no {what} came"
                 if job.kind == "refresh":
                     return self._refresh(job, info)

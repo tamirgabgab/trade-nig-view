@@ -61,9 +61,9 @@ SIP_DELAY_S = 16 * 60
 """The free plan's 15 minutes, plus a minute against clock skew."""
 PAGE_LIMIT = 10_000
 HALT_PAGE = 100
-#: Headlines a page of ``/v1beta1/news`` (its largest, to be confirmed by the news probe).
-NEWS_PAGE = 50
 """Trades asked around a halt: enough to pass a burst of odd lots to a price-setting trade."""
+NEWS_PAGE = 50
+"""Headlines a page of ``/v1beta1/news`` (its largest, to be confirmed by the news probe)."""
 SLICE_S = 5 * 60
 """Trades are asked in slices of this many seconds, each paged on its own, ``PARALLEL`` at once:
 a busy symbol's half hour is several pages, and the token bucket (the free plan's 200 calls a
