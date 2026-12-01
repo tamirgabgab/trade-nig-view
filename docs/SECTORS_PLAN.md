@@ -1,6 +1,6 @@
 # Phase E — Equities by sector, and more of Alpaca's market data (plan)
 
-- Status: **in progress**: E0 done and approved by the user on 2026-11-30 (ADR 0064); E1, E2 and E3 done on 2026-12-01 (ADR 0066, 0067, 0068), waiting for the user's approval; next is E4. Asked for by the user on 2026-11-30, after Phase A.
+- Status: **in progress**: E0 done and approved by the user on 2026-11-30 (ADR 0064); E1, E2 and E3 done and approved by the user on 2026-12-01 (ADR 0066, 0067, 0068); next is E4. Asked for by the user on 2026-11-30, after Phase A.
 - Rounds: E0 to E4 (sectors), then E5 to E11 (more of Alpaca's market data); sizes and models in the table under
   [Rounds](#rounds). One round per session. E1 to E4 run in order; E5 to E11 in any order the user picks, except
   E6, which needs E1's backfill.
@@ -100,7 +100,7 @@ context again. Prices and the effort notes are as in [REVIEW3_PLAN.md](REVIEW3_P
 - Risks: the agorot unit; TASE's holidays and hours for intraday bars (daily only here); the live snapshot covers
   every watchlist symbol every 5 s (one batched call), the IEX stream stays at 30 symbols.
 
-### E1 — Data at scale (M) — done 2026-12-01 (ADR 0066)
+### E1 — Data at scale (M) — done, approved 2026-12-01 (ADR 0066)
 - A background backfill queue: one symbol at a time, rate-limited, resumable after a restart, the newest data first.
   Daily for all; 1h and 5m from 2016 for the US symbols (about 20 MB each at 5m, about 1 GB in all); 1m from 2016
   for the symbols the user marks (about 100 MB each), with the disk estimate shown before it starts.
@@ -109,14 +109,14 @@ context again. Prices and the effort notes are as in [REVIEW3_PLAN.md](REVIEW3_P
   new watchlist.
 - Tests: the queue's order, resume and back-off on fakes; no network.
 
-### E2 — Sector research I: returns and relative strength (M) — done 2026-12-01 (ADR 0067)
+### E2 — Sector research I: returns and relative strength (M) — done, approved 2026-12-01 (ADR 0067)
 - A "Sectors" view in the Research area: returns by sector and period (1W, 1M, 3M, YTD, 1Y, 3Y, total return) as a
   heatmap; each sector's members against their ETF.
 - Relative strength against SPY (the ratio of closes, rebased) and its trend, for a sector or a stock.
 - `app/analysis/sectors.py`, pure numpy, formulas in docstrings; golden scalar models, hand vectors and properties
   (including no lookahead); learn pages.
 
-### E3 — Sector research II: correlation, rotation and breadth (M) — done 2026-12-01 (ADR 0068)
+### E3 — Sector research II: correlation, rotation and breadth (M) — done, approved 2026-12-01 (ADR 0068)
 - A correlation matrix of daily log returns over a chosen window (rolling, by sector or by member).
 - Sector rotation: relative strength against relative momentum, a quadrant chart with each sector's recent trail
   (an RRG-style chart; the published RRG formula is proprietary, so a documented formula and an ADR).
