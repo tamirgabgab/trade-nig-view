@@ -1,0 +1,354 @@
+"""``/api/agents`` (AG0): the account against ``/backtest`` and a watchlist's portfolio (rtol
+1e-12), no lookahead at any cursor (bars of several lengths and markets), determinism, the hash's
+refusals, the in-sample marks, the journal's appends and look-backs, a forward agent's clock."""
+
+from __future__ import annotations
+
+from dataclasses import replace
+from datetime import UTC, date, datetime
+from typing import Any, cast
+
+import numpy as np
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from hypothesis import HealthCheck, given, settings
+from hypothesis import strategies as st
+
+from app.agent.runner import cursor_of
+from app.api import agents as agents_api
+from app.backtest.python_loader import PythonStrategies
+from app.data import bar_service
+from app.data.adjust import dividend_adjust
+from app.models.bars import BarFrame
+from app.storage.documents import DocumentStore
+from tests.api.test_strategies import SMA_CROSS
+
+SWING: dict[str, Any] = SMA_CROSS | {
+    "profile": "swing",
+    "indicators": [{"id": "sma", "params": {"length": 10}}],
+}
+WINDOW = {"start": "2020-01-02", "mode": "replay", "end": "2021-12-31"}
+#: Two profiles, bars of a day and of an hour, a market that never closes.
+MIXED: dict[str, Any] = {
+    "profile": "position",
+    "strategies": [
+        {"strategy": "cross", "symbols": ["AAPL", "SPY"]},
+        {"strategy": "swing", "symbols": ["AAPL", "BTC-USD"]},
+    ],
+    "start": "2026-10-01",
+    "mode": "replay",
+    "end": "2026-11-20",
+}
+RTOL = 1e-12
+
+
+def _state(api: TestClient) -> Any:
+    """The app's stores: a test reaching past the API."""
+    return cast(FastAPI, api.app).state
+
+
+def _overrides(api: TestClient) -> dict[Any, Any]:
+    return cast(FastAPI, api.app).dependency_overrides
+
+
+def _save(api: TestClient, name: str, strategy: dict[str, Any]) -> None:
+    r = api.put(f"/api/strategies/{name}", json={"revision": 0, "strategy": strategy})
+    assert r.status_code == 200, r.text
+
+
+def _agent(api: TestClient, definition: dict[str, Any], name: str = "agent") -> str:
+    r = api.post("/api/agents", json={"name": name, "definition": definition})
+    assert r.status_code == 200, r.text
+    return str(r.json()["id"])
+
+
+def _run(api: TestClient, agent: str, cursor: str | int | None = None) -> Any:
+    r = api.post(f"/api/agents/{agent}/run", json={"cursor": cursor})
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def _single(symbols: list[str], **window: Any) -> dict[str, Any]:
+    return {
+        "profile": "position",
+        "strategies": [{"strategy": "cross", "symbols": symbols}],
+        **(WINDOW | window),
+    }
+
+
+def _key(row: dict[str, Any]) -> tuple[Any, ...]:
+    keys = ("kind", "known_at", "bar_time", "strategy", "symbol", "interval", "action", "side")
+    return tuple(row[k] for k in (*keys, "reason", "units", "price", "at"))
+
+
+def _events(rows: list[dict[str, Any]], upto: int | None = None) -> list[tuple[Any, ...]]:
+    return [
+        _key(r)
+        for r in rows
+        if r["kind"] in ("order", "fill") and (upto is None or r["known_at"] <= upto)
+    ]
+
+
+def _journal(api: TestClient, agent: str) -> list[dict[str, Any]]:
+    r = api.get(f"/api/agents/{agent}/journal")
+    assert r.status_code == 200, r.text
+    return list(r.json())
+
+
+@pytest.fixture
+def saved(api: TestClient) -> TestClient:
+    _save(api, "cross", SMA_CROSS)
+    _save(api, "swing", SWING)
+    return api
+
+
+def test_an_agent_on_one_symbol_is_its_backtest(saved: TestClient) -> None:
+    ran = _run(saved, _agent(saved, _single(["AAPL"])))
+    body = {"symbol": "AAPL", "strategy": SMA_CROSS, "start": WINDOW["start"]}
+    bt = saved.post("/api/backtest", json=body | {"until": WINDOW["end"]}).json()
+    np.testing.assert_allclose(ran["equity"], bt["equity"], rtol=RTOL)
+    fills = [r for r in ran["appended"] if r["kind"] == "fill"]
+    entries = [f["price"] for f in fills if f["action"] == "entry"]
+    exits = [f["price"] for f in fills if f["action"] == "exit"]
+    assert entries == pytest.approx([t["entry_price"] for t in bt["trades"]], rel=RTOL)
+    closed = [t for t in bt["trades"] if t["reason"] != "end"]
+    assert exits == pytest.approx([t["exit_price"] for t in closed], rel=RTOL)
+    held = [t for t in bt["trades"] if t["reason"] == "end"]
+    assert [p["entry_price"] for p in ran["positions"]] == [t["entry_price"] for t in held]
+    assert ran["metrics"]["total_return"] == pytest.approx(bt["strategy"]["total_return"], rel=RTOL)
+
+
+def test_an_agent_on_symbols_is_their_watchlist_portfolio(saved: TestClient) -> None:
+    symbols = ["AAPL", "SPY", "MSFT"]
+    ran = _run(saved, _agent(saved, _single(symbols)))
+    body = {"strategy": SMA_CROSS, "symbols": symbols, "start": WINDOW["start"]}
+    portfolio = saved.post("/api/watchlist/run", json=body | {"until": WINDOW["end"]}).json()
+    equal = portfolio["portfolios"][0]
+    assert equal["weighting"] == "equal"
+    np.testing.assert_allclose(ran["equity"], equal["equity"], rtol=RTOL)
+    np.testing.assert_allclose(ran["buy_and_hold_equity"], equal["buy_and_hold_equity"], rtol=RTOL)
+    for name, value in equal["strategy"].items():
+        expected = value if value is None else pytest.approx(value, rel=RTOL, nan_ok=True)
+        assert ran["metrics"][name] == expected, name
+
+
+def test_each_sleeve_of_two_profiles_trades_as_its_strategy_alone(saved: TestClient) -> None:
+    ran = _run(saved, _agent(saved, MIXED))
+    fills = [r for r in ran["appended"] if r["kind"] == "fill"]
+    assert {r["interval"] for r in fills} == {"1D", "1h"}
+    for name, strategy in (("cross", SMA_CROSS), ("swing", SWING)):
+        for symbol in next(s["symbols"] for s in MIXED["strategies"] if s["strategy"] == name):
+            body = {"symbol": symbol, "strategy": strategy, "start": MIXED["start"]}
+            bt = saved.post("/api/backtest", json=body | {"until": MIXED["end"]}).json()
+            mine = [f for f in fills if (f["strategy"], f["symbol"]) == (name, symbol)]
+            assert [f["price"] for f in mine if f["action"] == "entry"] == pytest.approx(
+                [t["entry_price"] for t in bt["trades"]], rel=RTOL
+            )
+    # One capital: a third of it a sleeve at most (four sleeves, one with no bar yet at first).
+    assert all(f["units"] >= 0 for f in fills)
+    assert ran["equity"][-1] > 0
+
+
+@settings(
+    max_examples=12, deadline=None, suppress_health_check=[HealthCheck.function_scoped_fixture]
+)
+@given(cursor=st.integers(cursor_of(date(2026, 10, 2)), cursor_of(date(2026, 11, 19))))
+def test_an_agent_at_a_cursor_is_the_agent_to_the_end_cut_there(
+    saved: TestClient, cursor: int
+) -> None:
+    """No lookahead: what an agent wrote to a moment (its orders, its fills, its account before
+    the sale at the cursor) is what an agent to the end wrote to that moment."""
+    full = getattr(saved, "full", None)
+    if full is None:
+        agent = _agent(saved, MIXED)
+        full = (_run(saved, agent), _journal(saved, agent))
+        saved.full = full  # type: ignore[attr-defined] - one full run for every example
+    ran, rows = full
+    part = _run(saved, _agent(saved, MIXED), cursor)
+    assert _events(part["appended"]) == _events(rows, cursor)
+    n = len(part["time"])
+    assert part["time"] == ran["time"][:n]
+    assert part["equity"][:-1] == ran["equity"][: n - 1]
+    assert max(part["time"]) <= cursor
+
+
+def test_the_same_agent_writes_the_same_journal(saved: TestClient) -> None:
+    first, second = _agent(saved, MIXED, "one"), _agent(saved, MIXED, "two")
+    for agent in (first, second):
+        _run(saved, agent, "2026-10-20")
+        _run(saved, agent)
+    a, b = _journal(saved, first), _journal(saved, second)
+    assert [_key(r) for r in a] == [_key(r) for r in b]
+    assert [r["detail"] for r in a] == [r["detail"] for r in b]  # the hash, each run's equity
+    assert saved.get(f"/api/agents/{first}").json()["hash"] == a[0]["detail"]["hash"]
+
+
+def test_a_run_appends_what_became_known_and_a_look_back_nothing(saved: TestClient) -> None:
+    agent = _agent(saved, _single(["AAPL", "SPY"]))
+    first = _run(saved, agent, "2020-12-31")
+    assert [r["kind"] for r in first["appended"]][:1] == ["start"]
+    assert first["appended"][-1]["kind"] == "run"
+    assert first["appended"][-1]["known_at"] == cursor_of(date(2020, 12, 31))
+    later = _run(saved, agent)
+    assert later["diverged"] is False
+    assert all(r["known_at"] > cursor_of(date(2020, 12, 31)) for r in later["appended"])
+    back = _run(saved, agent, "2021-06-30")
+    assert (back["appended"], back["diverged"]) == ([], False)
+    rows = _journal(saved, agent)
+    assert [r["seq"] for r in rows] == list(range(1, len(rows) + 1))
+    assert len(rows) == len(first["appended"]) + len(later["appended"])
+    # The full run's events are the two runs' together.
+    whole = _run(saved, _agent(saved, _single(["AAPL", "SPY"])))
+    assert _events(whole["appended"]) == _events(rows)
+
+
+def test_a_strategy_that_peeks_ahead_is_refused_before_it_starts(saved: TestClient) -> None:
+    _save(saved, "peek", {"kind": "python", "profile": "position", "module": "cheat"})
+    peek = {**_single(["AAPL"]), "strategies": [{"strategy": "peek", "symbols": ["AAPL"]}]}
+    agent = _agent(saved, peek)
+    r = saved.post(f"/api/agents/{agent}/run", json={"cursor": "2020-06-30"})
+    assert (r.status_code, r.json()["code"]) == (422, "strategy_lookahead")
+    assert saved.get(f"/api/agents/{agent}").json()["hash"] is None
+    assert _journal(saved, agent) == []
+
+
+def test_bars_that_changed_since_a_run_show_as_diverged(
+    saved: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A new dividend rescales the history before it (the cache is downloaded again): the
+    journal keeps the prices as they were known, the run says they changed."""
+    agent = _agent(saved, _single(["AAPL"]))
+    kept = _run(saved, agent, "2020-12-31")["appended"]
+
+    def rescaled(frame: BarFrame) -> BarFrame:
+        f = dividend_adjust(frame)
+        return replace(
+            f, open=f.open * 0.99, high=f.high * 0.99, low=f.low * 0.99, close=f.close * 0.99
+        )
+
+    monkeypatch.setattr(bar_service, "dividend_adjust", rescaled)
+    later = _run(saved, agent)
+    assert later["diverged"] is True
+    rows = _journal(saved, agent)
+    assert rows[: len(kept)] == kept
+    assert rows[-1]["kind"] == "run"
+    assert rows[-1]["detail"]["diverged"] is True
+
+
+def test_a_started_agent_refuses_any_change(saved: TestClient) -> None:
+    definition = _single(["AAPL"])
+    agent = _agent(saved, definition)
+    edited = saved.put(
+        f"/api/agents/{agent}?revision=1",
+        json={"name": "renamed", "definition": {**definition, "start": "2020-02-03"}},
+    )
+    assert edited.status_code == 200  # a draft
+    _run(saved, agent, "2020-06-30")
+    started = saved.get(f"/api/agents/{agent}").json()
+    assert started["hash"] is not None
+    assert started["frozen"][0]["name"] == "cross"
+    r = saved.put(f"/api/agents/{agent}?revision=3", json={"name": "x", "definition": definition})
+    assert (r.status_code, r.json()["code"]) == (409, "agent_started")
+    # The saved strategy changes: the agent keeps its copy.
+    saved.put("/api/strategies/cross", json={"revision": 1, "strategy": SWING})
+    assert _run(saved, agent, "2020-12-31")["diverged"] is False
+    # Someone edits the stored definition: the hash refuses it.
+    store: DocumentStore = _state(saved).agents
+    found = store.get(agent)
+    assert found is not None
+    revision, document, _ = found
+    changed = cast(dict[str, Any], document["definition"]) | {"settings": {"capital": 1_000_000}}
+    store.put(agent, revision, document | {"definition": changed})
+    r = saved.post(f"/api/agents/{agent}/run", json={})
+    assert (r.status_code, r.json()["code"]) == (409, "agent_started")
+
+
+def test_a_python_file_changed_since_the_start_is_refused(saved: TestClient) -> None:
+    module = {"kind": "python", "profile": "position", "module": "breakout_weekly_trend"}
+    _save(saved, "weekly", module)
+    agent = _agent(
+        saved, {**_single(["AAPL"]), "strategies": [{"strategy": "weekly", "symbols": ["AAPL"]}]}
+    )
+    _run(saved, agent, "2020-06-30")
+    files: PythonStrategies = _state(saved).python_strategies
+    path = files.load("breakout_weekly_trend").path
+    path.write_text(path.read_text(encoding="utf-8") + "\n# tuned\n", encoding="utf-8")
+    r = saved.post(f"/api/agents/{agent}/run", json={})
+    assert r.status_code == 409
+    assert "Python file changed" in r.json()["detail"]
+
+
+@pytest.mark.parametrize(
+    ("window", "sample"),
+    [
+        ({"start": "2020-01-02", "end": "2020-12-31"}, "in_sample"),
+        ({"start": "2020-06-01", "end": "2021-12-31"}, "partly"),
+        ({"start": "2021-02-01", "end": "2021-12-31"}, "out_of_sample"),
+    ],
+)
+def test_bars_up_to_the_models_data_are_in_sample(
+    saved: TestClient, window: dict[str, str], sample: str
+) -> None:
+    model = {"data_until": "2021-01-01", "symbols": ["AAPL"], "holdout_from": None}
+    store: DocumentStore = _state(saved).strategies
+    store.put("model", 0, {"schema_version": 1, "strategy": SMA_CROSS, "model": model})
+    definition = {
+        **_single(["AAPL"], **window),
+        "strategies": [{"strategy": "model", "symbols": ["AAPL"]}],
+    }
+    ran = _run(saved, _agent(saved, definition))
+    assert ran["samples"] == [{"strategy": "model", "data_until": "2021-01-01", "sample": sample}]
+    limit = cursor_of(date(2021, 1, 1)) - 86_400
+    for r in ran["appended"]:
+        if r["kind"] in ("order", "fill"):
+            assert r["in_sample"] is (r["bar_time"] <= limit)
+
+
+def test_a_strategy_of_the_users_own_is_in_sample_until_it_was_saved(saved: TestClient) -> None:
+    ran = _run(saved, _agent(saved, _single(["AAPL"])))
+    [sample] = ran["samples"]
+    assert sample["data_until"] == datetime.now(UTC).date().isoformat()  # saved by the fixture
+    assert sample["sample"] == "in_sample"
+
+
+def test_a_forward_agent_runs_to_the_clock(saved: TestClient) -> None:
+    friday = datetime(2026, 11, 20, 20, 30, tzinfo=UTC)  # 15:30 in New York: the day not closed
+    _overrides(saved)[agents_api.clock] = lambda: friday
+    definition = _single(["AAPL"], mode="forward", start="2026-06-01", end=None)
+    agent = _agent(saved, definition)
+    ran = _run(saved, agent)
+    assert ran["cursor"] == int(friday.timestamp())
+    assert ran["time"][-1] < int(friday.timestamp())  # Thursday's close
+    r = saved.post(f"/api/agents/{agent}/run", json={"cursor": "2026-11-19"})
+    assert (r.status_code, r.json()["code"]) == (422, "invalid_agent")
+    after = datetime(2026, 11, 21, tzinfo=UTC)
+    _overrides(saved)[agents_api.clock] = lambda: after
+    later = _run(saved, agent)
+    assert later["time"][-1] > ran["time"][-1]
+    assert later["diverged"] is False
+
+
+def test_what_an_agent_cannot_run_is_refused_and_leaves_a_draft(saved: TestClient) -> None:
+    r = saved.post(
+        "/api/agents",
+        json={"name": "x", "definition": _single(["AAPL", "TEVA.TA"])},
+    )
+    assert (r.status_code, r.json()["code"]) == (422, "invalid_agent")  # shekels: AG2
+    agent = _agent(saved, _single(["AAPL"]))
+    after = saved.post(f"/api/agents/{agent}/run", json={"cursor": "2022-01-03"})
+    assert (after.status_code, after.json()["code"]) == (422, "invalid_agent")
+    before = saved.post(f"/api/agents/{agent}/run", json={"cursor": "2019-12-31"})
+    assert (before.status_code, before.json()["code"]) == (422, "too_few_bars")
+    assert saved.get(f"/api/agents/{agent}").json()["hash"] is None
+    assert _journal(saved, agent) == []
+
+
+def test_deleting_an_agent_deletes_its_journal(saved: TestClient) -> None:
+    agent = _agent(saved, _single(["AAPL"]))
+    _run(saved, agent, "2020-06-30")
+    revision = saved.get(f"/api/agents/{agent}").json()["revision"]
+    assert saved.delete(f"/api/agents/{agent}?revision={revision}").status_code == 204
+    assert saved.get(f"/api/agents/{agent}/journal").status_code == 404
+    assert _state(saved).agent_journal.rows(agent) == []
+    assert saved.get("/api/agents").json() == []

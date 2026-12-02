@@ -354,7 +354,8 @@ def golden_run(  # noqa: PLR0912, PLR0915 - a model is one long, plain loop
                     st["order"] = ("reverse", -p["side"], why)
                 else:
                     st["order"] = ("close", 0, why)
-                orders.append((t, *st["order"]))
+                action, side, reason = st["order"]
+                orders.append((t, action, side, reason))
             elif opposite and exits.on_opposite:
                 counts["opp"] += 1
                 if hindsight and last:
@@ -415,7 +416,8 @@ def golden_run(  # noqa: PLR0912, PLR0915 - a model is one long, plain loop
             elif se:
                 st["order"] = ("open", -1, "")
             if st["order"] is not None:
-                orders.append((t, *st["order"]))
+                action, side, reason = st["order"]
+                orders.append((t, action, side, reason))
     open_at_end, marked = st["pos"] is not None, equity[-1]
     if open_at_end:
         finish(n - 1, closes[n - 1], "end", True)

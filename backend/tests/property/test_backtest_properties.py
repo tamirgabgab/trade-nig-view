@@ -56,6 +56,30 @@ def test_a_run_to_a_bar_is_the_prefix_of_the_full_run(case: dict[str, object], c
     assert part.trades[: len(closed)] == closed
 
 
+@settings(max_examples=150, deadline=None)
+@given(case=cases(), cut=st.floats(0.3, 0.95))
+def test_a_run_deciding_its_last_close_is_the_full_run_to_there(
+    case: dict[str, object], cut: float
+) -> None:
+    """AG0: a run to bar k that decides at its last close orders and fills as the full run did to
+    k, marks k's close as the full run's equity there, and orders there what the full run did."""
+    full = run(**{**case, "hindsight": False, "decide_last": False})  # type: ignore[arg-type]
+    m = case["market"]
+    assert isinstance(m, Market)
+    k = int(len(m.frame) * cut)
+    start = int(case["start"])  # type: ignore[call-overload]
+    if k <= start + 2 or any(t.reason == "ruin" for t in full.trades):
+        return
+    part = run(**{**_prefix(case, k), "decide_last": True})  # type: ignore[arg-type]
+    last = k - 1
+    assert part.marked == full.equity[last - start]
+    assert part.orders == [o for o in full.orders if o.index <= last]
+    fills = [e for e in full.executions if e.index <= last]
+    assert [e for e in part.executions if e.reason != "end"] == fills
+    if not part.open_at_end:
+        assert part.marked == part.equity[-1]
+
+
 def _compounded(r: Run, capital: float) -> float:
     return capital * float(np.prod([1 + t.ret for t in r.trades]))
 

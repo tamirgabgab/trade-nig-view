@@ -212,7 +212,8 @@ def close_times(times: IntArray, interval: Interval, info: SymbolInfo) -> IntArr
     elif interval is Interval.W1:  # the next Monday's midnight
         wall = (days - (days + 3) % 7 + 7) * SECONDS_PER_DAY
     else:  # the next month's first midnight
-        first = (days.astype("datetime64[D]").astype("datetime64[M]") + 1).astype("datetime64[D]")
+        month = days.astype("datetime64[D]").astype("datetime64[M]")
+        first = (month + np.timedelta64(1, "M")).astype("datetime64[D]")
         wall = first.astype(np.int64) * SECONDS_PER_DAY
     return _utc(wall, info.timezone)
 

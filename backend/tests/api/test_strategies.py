@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, cast
 
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
+
+from app.storage.documents import DocumentStore
 
 _CLOSE = {"price": "close"}
 
@@ -75,7 +78,7 @@ def test_save_load_list_delete(api: TestClient) -> None:
 def test_a_saved_model_keeps_its_data_only_while_its_rules_stay(api: TestClient) -> None:
     """AG0: a model saved before AG0 has its data's last day in its description only; a new
     description keeps it, other rules are another model."""
-    store = api.app.state.strategies  # type: ignore[attr-defined]
+    store: DocumentStore = cast(FastAPI, api.app).state.strategies
     old = SMA_CROSS | {"description": "Cross (length 20). ... Data to 2026-11-28."}
     store.put("Position — v1", 0, {"schema_version": 1, "strategy": old})
     store.put("Mine", 0, {"schema_version": 1, "strategy": old})
