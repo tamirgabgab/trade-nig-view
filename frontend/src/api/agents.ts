@@ -1,5 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
+import type { CostSettings } from './backtest.ts';
 import { apiDelete, apiGet, apiPost, isRecord, type Schemas } from './client.ts';
 import type { ProfileId } from './strategies.ts';
 
@@ -87,8 +88,11 @@ export const runAgent = (id: string) =>
     (b) => need(b, 'equity', 'run') as unknown as AgentRun,
   );
 
-export const createAgent = (name: string, definition: AgentDefinition) =>
-  apiPost('/agents', { name, definition }, (b) => need(b, 'id', 'agent') as unknown as Agent);
+/** The backend fills in the settings the panel does not set (`decide_after`, ...). */
+export const createAgent = (
+  name: string,
+  definition: Omit<AgentDefinition, 'settings'> & { settings: CostSettings },
+) => apiPost('/agents', { name, definition }, (b) => need(b, 'id', 'agent') as unknown as Agent);
 
 export const deleteAgent = (agent: Agent) => apiDelete(agentPath(agent.id), agent.revision);
 
