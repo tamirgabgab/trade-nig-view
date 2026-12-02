@@ -18,7 +18,12 @@ and answers what E5 is built on, each on one line of ``data/alpaca-crypto-probe.
    quotes, trades and bars, the snapshot and the order book;
 7. the other locations (``us-1``, ``eu-1``), for the record;
 8. the stream: the frames of a session, 20 s of trades, quotes and bars and how late they
-   arrive, and whether it can stay open beside the stocks' ``iex`` stream.
+   arrive, and whether it can stay open beside the stocks' ``iex`` stream;
+9. with ``--more`` (only these, into ``data/alpaca-crypto-probe-more.txt``): what E5 would
+   otherwise take from the stocks' code. The quote in force across midnight (``sort=desc``,
+   ``limit=1``), pages of 10,000 quotes and trades, each symbol's first quote and trade, a
+   10 s window at a midnight mark and at a quiet hour, and minutes without trades (``n=0``)
+   against their quotes: what such a bar's prices are.
 
 Bodies go to ``data/alpaca-recordings/crypto-*.json`` and the stream's frames to
 ``stream-crypto*.jsonl`` (never committed). Nothing is printed or saved if a key appears in it.
@@ -27,6 +32,7 @@ Market data only: the two data hosts, no trading or account endpoint.
 
 from __future__ import annotations
 
+import math
 import statistics
 import sys
 import time
@@ -52,6 +58,7 @@ from app.config import REPO_ROOT, get_settings
 from app.data.providers import yahoo
 
 REPORT = REPO_ROOT / "data" / "alpaca-crypto-probe.txt"
+MORE = REPO_ROOT / "data" / "alpaca-crypto-probe-more.txt"
 ROOT = "/v1beta3/crypto"
 SYMBOLS = ["BTC/USD", "ETH/USD", "SOL/USD"]
 SINCE = "2015-01-01T00:00:00Z"
@@ -361,18 +368,148 @@ def run(probe: Probe) -> None:
     probe.step("8b crypto beside iex", lambda: beside_stocks(probe))
 
 
+# ---------------------------------------------------------------- 9: --more
+
+
+def rows_of(body: dict[str, Any], kind: str, symbol: str) -> list[Frame]:
+    found: dict[str, list[Frame]] = body.get(kind) or {}
+    return found.get(symbol) or []
+
+
+def stamp(ts: datetime) -> str:
+    return ts.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def before_midnight(rest: Rest, symbol: str) -> str:
+    """The quote in force at today's 00:00 UTC: the last one of yesterday, newest first."""
+    midnight = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
+    start = stamp(midnight - timedelta(days=1))
+    end = (midnight - timedelta(seconds=1)).strftime("%Y-%m-%dT%H:%M:%S") + ".999999999Z"
+    code, body = rest.get("quotes", symbols=symbol, start=start, end=end, limit=1, sort="desc")
+    rows = rows_of(body, "quotes", symbol)
+    if code != 200:  # noqa: PLR2004
+        return failed(code, body)
+    token = "yes" if body.get("next_page_token") else "no"
+    return f"{len(rows)} row(s), next-token {token}: {rows[0] if rows else '-'}"
+
+
+def big_page(rest: Rest, kind: str, symbol: str, hours: int) -> str:
+    """One page of ``limit=10000`` over ``hours`` hours ending an hour ago."""
+    end = datetime.now(UTC) - timedelta(hours=1)
+    start = end - timedelta(hours=hours)
+    code, body = rest.get(kind, symbols=symbol, start=stamp(start), end=stamp(end), limit=10000)
+    rows = rows_of(body, kind, symbol)
+    if code != 200:  # noqa: PLR2004
+        return failed(code, body)
+    token = str(body.get("next_page_token") or "")
+    text = f"{len(rows)} {kind} in {hours} h, next-token {'yes' if token else 'no'}"
+    if rows:
+        text += f", first {rows[0]['t']}, last {rows[-1]['t']}"
+    if token:
+        params: dict[str, str | int] = {
+            "symbols": symbol,
+            "start": stamp(start),
+            "end": stamp(end),
+            "limit": 10000,
+            "page_token": token,
+        }
+        _, more = rest.get(kind, **params)
+        text += f" | next page: {len(rows_of(more, kind, symbol))}"
+    return text
+
+
+def first_rows(rest: Rest, symbol: str) -> str:
+    parts: list[str] = []
+    for kind in ("quotes", "trades"):
+        code, body = rest.get(kind, symbols=symbol, start=SINCE, limit=1)
+        rows = rows_of(body, kind, symbol)
+        parts.append(f"first {kind[:-1]} {rows[0]['t'] if rows else failed(code, body)}")
+    return ", ".join(parts)
+
+
+def mark(rest: Rest, symbol: str, at: datetime) -> str:
+    """The quotes of the 10 s from ``at`` (a spread sample) and the one in force before it."""
+    end = (at + timedelta(seconds=9)).strftime("%Y-%m-%dT%H:%M:%S") + ".999999999Z"
+    code, body = rest.get("quotes", symbols=symbol, start=stamp(at), end=end, limit=10000)
+    if code != 200:  # noqa: PLR2004
+        return failed(code, body)
+    rows = rows_of(body, "quotes", symbol)
+    start = stamp(at - timedelta(days=1))
+    last = (at - timedelta(seconds=1)).strftime("%Y-%m-%dT%H:%M:%S") + ".999999999Z"
+    _, prior = rest.get("quotes", symbols=symbol, start=start, end=last, limit=1, sort="desc")
+    held = rows_of(prior, "quotes", symbol)
+    age = lag_s(at.timestamp(), str(held[0]["t"])) if held else math.nan
+    return f"{len(rows)} quotes in 10 s; the one in force before it is {age:.1f} s old"
+
+
+def mid(q: Frame) -> float:
+    return (float(q["bp"]) + float(q["ap"])) / 2
+
+
+def quiet_minutes(rest: Rest, symbol: str) -> str:
+    """Minutes of the last hour without trades (``n=0``) against their quotes: is the bar's
+    open the first quote's midpoint, its close the last one's, its range theirs?"""
+    end = datetime.now(UTC).replace(second=0, microsecond=0) - timedelta(minutes=5)
+    start = end - timedelta(hours=1)
+    _, bars, _ = rest.bars(symbol, "1Min", stamp(start), stamp(end))
+    quiet = [b for b in bars if int(b.get("n") or 0) == 0][:3]
+    busy = [b for b in bars if int(b.get("n") or 0) > 0][:1]
+    if not quiet:
+        return f"{len(bars)} minutes, none without trades"
+    parts = [f"{len(bars)} minutes, {sum(int(b.get('n') or 0) == 0 for b in bars)} with n=0"]
+    for b in quiet + busy:
+        t0 = datetime.fromisoformat(str(b["t"]).replace("Z", "+00:00"))
+        last = (t0 + timedelta(seconds=59)).strftime("%Y-%m-%dT%H:%M:%S") + ".999999999Z"
+        _, body = rest.get("quotes", symbols=symbol, start=stamp(t0), end=last, limit=10000)
+        q = [r for r in rows_of(body, "quotes", symbol) if float(r["bp"]) > 0]
+        mids = [mid(r) for r in q]
+        text = f"{str(b['t'])[11:16]} n={b['n']} o={b['o']} h={b['h']} l={b['l']} c={b['c']}"
+        if mids:
+            text += (
+                f" | {len(q)} quotes: first mid {mids[0]:.6g}, last {mids[-1]:.6g}, "
+                f"max {max(mids):.6g}, min {min(mids):.6g}, "
+                f"max ask {max(float(r['ap']) for r in q):.6g}, "
+                f"min bid {min(float(r['bp']) for r in q):.6g}"
+            )
+        parts.append(text)
+    return " | ".join(parts)
+
+
+def more(probe: Probe) -> None:
+    probe.line("when", f"{datetime.now(UTC):%Y-%m-%d %H:%M:%S %A} UTC")
+    yesterday = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(
+        days=1
+    )
+    with httpx2.Client(base_url=DATA, headers=probe.headers(), timeout=60.0) as client:
+        rest = Rest(probe, client)
+        for s in SYMBOLS:
+            probe.step(f"9a in force at 00:00 {slug(s)}", lambda s=s: before_midnight(rest, s))
+        probe.step("9b quotes page BTCUSD", lambda: big_page(rest, "quotes", SYMBOLS[0], 1))
+        probe.step("9c trades page BTCUSD", lambda: big_page(rest, "trades", SYMBOLS[0], 24))
+        for s in SYMBOLS:
+            probe.step(f"9d first rows {slug(s)}", lambda s=s: first_rows(rest, s))
+        for s in SYMBOLS:
+            for hour in (0, 3, 15):
+                at = yesterday + timedelta(hours=hour)
+                probe.step(f"9e mark {hour:02d}:00 {slug(s)}", lambda s=s, at=at: mark(rest, s, at))
+        for s in SYMBOLS:
+            probe.step(f"9f n=0 minutes {slug(s)}", lambda s=s: quiet_minutes(rest, s))
+
+
 def main() -> int:
     settings = get_settings()
     key, secret = settings.alpaca_api_key_id, settings.alpaca_api_secret_key
     if key is None or secret is None:
         print("The Alpaca keys are empty in .env: run scripts/alpaca-keys.ps1 first.")
         return 1
-    probe = Probe(key.get_secret_value(), secret.get_secret_value(), REPORT)
+    extra = "--more" in sys.argv[1:]
+    report = MORE if extra else REPORT
+    probe = Probe(key.get_secret_value(), secret.get_secret_value(), report)
     try:
-        run(probe)
+        (more if extra else run)(probe)
     finally:
         probe.save()
-    print(f"\nSaved {REPORT} and {RECORDINGS / 'crypto-*.json'} (not committed).")
+    print(f"\nSaved {report} and {RECORDINGS / 'crypto-*.json'} (not committed).")
     return 0
 
 

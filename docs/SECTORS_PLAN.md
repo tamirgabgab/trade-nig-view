@@ -66,6 +66,42 @@ than daily bars.
 | Git | `main`, pushed after each round; the session's branch kept in sync |
 | ADRs | 0069 (E4), 0070 (E5) |
 
+## What the crypto probe measured (2026-12-02, before E5's code)
+
+`scripts/alpaca_crypto_probe.py`, run by the user on 2026-12-02 at 15:09 UTC (a Wednesday) on the paper account
+(free plan); the report stays in `data/alpaca-crypto-probe.txt` on the user's machine, the bodies in
+`data/alpaca-recordings/` (never committed).
+
+| Question | Measured |
+|---|---|
+| The REST endpoints | `/v1beta3/crypto/us/{bars,quotes,trades}` with the symbols in `symbols=`; the answer is keyed by symbol (`{"bars": {"BTC/USD": [...]}}`); `latest/{quotes,trades,bars}`, `snapshots` and `latest/orderbooks` answer too |
+| The symbol | Only `BTC/USD` (the pattern `^[A-Z]+x?/[A-Z]+$`); `BTCUSD` and `BTC-USD` answer 400; several symbols in one call work |
+| Depth | Bars of BTC, ETH and SOL from 2021-01-01 (the first minute at 06:00 UTC on `us`, 00:00 on `us-1` and `eu-1`); Yahoo's daily series from 2014-09-17 (BTC), 2017-11-09 (ETH), 2020-04-10 (SOL) |
+| The daily bar | Starts at 00:00 UTC, on Alpaca and on Yahoo; Alpaca's 1Day bar is exactly its UTC day's minutes (open, high, low, close and volume) |
+| Yahoo's close against Alpaca's | Within 3.3 bp on BTC and ETH and 7.3 bp on SOL over a week |
+| The volume | Yahoo's is dollars over every exchange (BTC about $6·10^10 a day); Alpaca's is coins on its own venue (BTC about 10 a day) |
+| A Saturday's minutes | 1,439 of 1,440 bars; 779 (BTC) and about 1,240 (ETH, SOL) without volume: a minute without trades still has a bar (`n=0`), with prices |
+| 5Min, 1Hour, 4Hour bars | 288, 24 and 6 a day, on the UTC clock (00:00, 04:00, ...) |
+| A delay | None like the stocks' 15 minutes: the newest 1Min bar opened 93 s before the call |
+| A page | 10,000 bars, `next_page_token`; `x-ratelimit-limit` 200 |
+| Quotes | `ap, as, bp, bs, t` (no exchange, no condition); median spread over a minute 3.0 bp (BTC) and 10.2 bp (SOL) in 2026, 12.8 bp in 2025, 38.5 bp in 2023; none in a minute of 2021 |
+| Trades | `i, p, s, t, tks` (the taker's side, no condition); sparse: none in a minute of 2026-11-24 (BTC, SOL), 4 BTC trades in 70 s of stream |
+| The stream | `wss://stream.data.alpaca.markets/v1beta3/crypto/us`: `authenticated`; trades, quotes and bars subscribed; 391 quotes, 4 trades and a bar a minute in 70 s; about 2 s late; `S` is `BTC/USD` |
+| Beside the stocks' `iex` stream | Both connections authenticate; the `iex` one works on after it |
+
+## The user's answers for E5 (2026-12-02, after the probe)
+
+| Question | Answer |
+|---|---|
+| Markets (G5) | Tiles only: BTC, ETH and SOL in the top row, live; not in the sector map, Movers or Breadth |
+| Research (sectors) | Left out: a coin has no GICS sector (a watchlist backtest keeps it under "No sector") |
+| Compare across weekends | As today: the compared line takes only the main chart's bars |
+| The volume | Each as its source serves it, with the unit named: daily and longer in dollars over every exchange (Yahoo), intraday in coins on Alpaca's venue; nothing converted |
+| The live price | The midpoint of the latest quote (trades are too sparse to move a price) |
+| The measured spread's marks | Every hour on the hour UTC, 24 a day; the 20 most recent UTC days and one a quarter |
+| More features on crypto | Realized volatility (E6) on UTC days, and charts to the second built from Alpaca's crypto trades (with the spread pane); order flow (E10), news (E9), auctions (E7) and halts (E8) stay off for crypto |
+| `npm audit` (cross-spawn 7.0.6, pulled by eslint) | Fixed in the lock file, a separate commit |
+
 ## The user's answers for E6 and E10 (2026-12-01, one session)
 
 | Question | Answer |
