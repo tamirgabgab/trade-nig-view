@@ -15,6 +15,7 @@ from app.indicators.catalog import CATALOG
 from app.indicators.registry import resolve_params
 from app.models.bars import Interval
 from app.models.layouts import (
+    GRID_CHARTS,
     SCHEMA_VERSION,
     DocumentName,
     Grid,
@@ -125,10 +126,12 @@ def put_layout(
     store: Annotated[DocumentStore, Depends(get_layouts)],
 ) -> LayoutDocument:
     """Create (``revision`` 0) or replace a layout; a stale ``revision`` is a 409. A v1 body (one
-    chart's fields at the top) is saved as that chart alone."""
-    layout = body.model_copy(
-        update={"charts": [_checked_chart(chart, universe) for chart in body.charts]}
-    )
+    chart's fields at the top) is saved as that chart alone. A hidden chart whose symbol left the
+    universe (a deleted synthetic one) is dropped: the layout must stay savable."""
+    shown = GRID_CHARTS[body.grid]
+    hidden = [c for c in body.charts[shown:] if universe.resolve(c.symbol) is not None]
+    charts = [_checked_chart(chart, universe) for chart in [*body.charts[:shown], *hidden]]
+    layout = body.model_copy(update={"charts": charts})
     document: Document = {
         "schema_version": SCHEMA_VERSION,
         **layout.model_dump(mode="json", by_alias=True, exclude={"revision"}),

@@ -209,11 +209,20 @@ def test_the_grid_shows_charts_the_layout_has(
     assert response.json()["code"] == "validation_error"
 
 
-def test_an_unknown_symbol_in_any_chart_is_a_422(client: TestClient) -> None:
+def test_an_unknown_symbol_in_a_shown_chart_is_a_422(client: TestClient) -> None:
     charts = four_charts(client)
-    charts[3]["symbol"] = "NOPE"
-    body = {"revision": 0, "grid": "1x2", "charts": charts}  # even a hidden chart
+    charts[1]["symbol"] = "NOPE"
+    body = {"revision": 0, "grid": "1x2", "charts": charts}
     assert client.put("/api/layouts/G", json=body).json()["code"] == "invalid_layout"
+
+
+def test_a_hidden_chart_whose_symbol_left_the_universe_is_dropped(client: TestClient) -> None:
+    # A deleted synthetic symbol leaves the layouts as they are: they must stay savable.
+    charts = four_charts(client)
+    charts[2]["symbol"] = "NOPE"
+    body = {"revision": 0, "grid": "1x2", "charts": charts}
+    doc = client.put("/api/layouts/G", json=body).json()
+    assert [c["symbol"] for c in doc["charts"]] == [charts[i]["symbol"] for i in (0, 1, 3)]
 
 
 def test_a_v1_body_is_one_chart(client: TestClient) -> None:
