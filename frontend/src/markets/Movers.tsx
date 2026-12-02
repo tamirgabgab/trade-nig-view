@@ -164,7 +164,7 @@ export function Movers({
           )}
           <p className={styles.meta}>
             {list === 'volume'
-              ? `The volume of ${when}${running ? ' so far' : ''} over the mean of the 20 sessions before it, of ${String(current.length)} of ${String(held)} stocks.`
+              ? `The volume of ${barDay === null ? '' : formatDay(barDay)}${running ? ' so far' : ''} over the mean of the 20 sessions before it, of ${String(current.length)} of ${String(held)} stocks.`
               : `${day ? `The change on ${when}` : `The ${period} total return to ${when}`}, of the ${String(counted.length)} of ${String(held)} stocks priced on that day.`}
           </p>
         </>

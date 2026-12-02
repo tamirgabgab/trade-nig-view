@@ -51,5 +51,5 @@ tab; a sector's title opens Research. No dividends or splits.
   the survivorship warning is shown for every period but the day.
 - Refreshed every minute (every 3 s while bars are still downloading); the US stocks and ETFs move with the stream.
 - Below 1100 px the column goes under the map; 375 px is out of the profile's scope.
-- The view switch now has four views: below 1100 px the fullscreen button leaves the top bar (F11 remains), as
-  the Alert button does, so the chart's bar fits at 960 px.
+- The view switch now has four views: below 1100 px the chart's fullscreen button leaves the top bar (F11
+  remains), as the Alert button does, so the chart's bar fits at 960 px. The other views keep it.

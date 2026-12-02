@@ -71,7 +71,7 @@
 }
 
 /* Narrow windows: the Alert button (Alt+A, the palette and the Alerts tab create one) and the
-   fullscreen button (F11) leave the bar, so the four views fit at 960 px. */
+   chart's fullscreen button (F11) leave the bar, so the four views fit at 960 px. */
 @media (max-width: 1099px) {
   .bar .wideOnly {
     display: none;

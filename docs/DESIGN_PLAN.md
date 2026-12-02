@@ -315,6 +315,16 @@ The user asked for most of the plan's seven elements, not all, and for every que
 - Map: a squarified treemap (in-house, tested, no new dependency) of the sectors, coloured by the return over a
   chosen period, with the survivorship note; reusable for G5's market overview.
 
+#### G5 — Market overview (ADR 0084)
+
+- A fourth view of what is already served: `/api/markets/overview` reads the cache with `/sectors`' reader and
+  functions (no new number but the volume ratio), `/api/markets/macro` stands apart (it may refresh from the
+  network). The live prices are merged by the page, by the watchlist's rule.
+- Each market (US, Tel Aviv) is ranked and counted on its own day, the day most of its stocks have; one stock ahead
+  does not move it. A bar's date and a live trade's session are kept apart.
+- The shared treemap moved to `research/SectorTreemap.tsx`; Research's Map is unchanged (compared before and after).
+- With four views the chart's fullscreen button leaves the top bar below 1100 px (F11 remains).
+
 #### G8 — Alerts (ADR 0082)
 
 The user asked (2026-12-01) to take the recommended option for every open question; the answers taken:

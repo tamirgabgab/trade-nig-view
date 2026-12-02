@@ -88,6 +88,22 @@ describe('Movers', () => {
     expect(await screen.findByText(/^The volume of 24\/11\/2026 over/)).toBeInTheDocument();
   });
 
+  it('ranks the volume of the bars’ day, not of the live trades ahead of them', async () => {
+    const user = userEvent.setup();
+    clock.now = new Date('2026-11-25T16:00:00Z');
+    const live = { session: '2026-11-25', live: true };
+    render(
+      <Movers
+        groups={groups([row('AAPL', 0.01, live), row('NVDA', 0.03, live)])}
+        period="1D"
+        onChart={vi.fn()}
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: 'Volume' }));
+    // Yesterday's bars hold the whole day's volume: of their date, and not so far.
+    expect(await screen.findByText(/^The volume of 24\/11\/2026 over/)).toBeInTheDocument();
+  });
+
   it('says a market without daily bars is still downloading', () => {
     const none = row('AAPL', 0, { time: null, session: null, change: null });
     render(<Movers groups={groups([none])} period="1D" onChart={vi.fn()} />);
