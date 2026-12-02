@@ -10,7 +10,8 @@ const price = (q: MarketQuote) => (q.last === null ? '—' : formatPrice(q.last,
 /**
  * The index tiles (G5-2, G5-8): each index's last close and day, from the cache (an index is not
  * streamed, so it is as late as its source), its last 20 closes, and under a US index the ETF that
- * tracks it, priced live in market hours. A tile, or its ETF's line, charts it.
+ * tracks it, priced live in market hours. The coins' tiles come first, priced live themselves at
+ * their quotes' midpoint, on their UTC day (E5). A tile, or its ETF's line, charts it.
  */
 export function IndexTiles({
   tiles,
@@ -23,15 +24,19 @@ export function IndexTiles({
     <ul className={styles.tiles} aria-label="Indexes">
       {tiles.map((tile) => {
         const { proxy } = tile;
-        const when = tile.time === null ? '' : formatDay(tile.time);
+        const when = tile.session === null ? '' : formatDay(tile.session);
         return (
           <li key={tile.symbol} className={styles.tile}>
             <button
               type="button"
               className={styles.tileMain}
               // The name starts with what the tile shows, in its order (WCAG 2.5.3).
-              aria-label={`${tile.display} ${when} ${price(tile)} ${signedPercent(tile.change, 2)}: ${tile.name}. Chart it`}
-              title={`${tile.name}: its last close, of ${when}, against the close before`}
+              aria-label={`${tile.display} ${when} ${price(tile)} ${signedPercent(tile.change, 2)}${tile.live ? ' live' : ''}: ${tile.name}. Chart it`}
+              title={
+                tile.live
+                  ? `${tile.name}: its quotes' midpoint now, against the close of the UTC day before`
+                  : `${tile.name}: its last close, of ${when}, against the close before`
+              }
               onClick={() => {
                 onChart(tile.symbol);
               }}
@@ -43,6 +48,7 @@ export function IndexTiles({
               <span className={styles[direction(tile.change)]}>
                 {signedPercent(tile.change, 2)}
               </span>
+              {tile.live && ' live'}
               <Sparkline values={tile.spark} width={64} height={20} />
             </button>
             {proxy !== null && (

@@ -7,6 +7,7 @@ import {
   isSecondInterval,
   useBarHistory,
   useCompareBars,
+  volumeUnit,
   type Bar,
 } from '../api/bars.ts';
 import { useBacktest } from '../api/backtest.ts';
@@ -425,6 +426,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
     (s) => s.status?.state === 'live' && s.status.streamed.includes(shownSymbol),
   );
   const info = symbols?.find((s) => s.symbol === shownSymbol);
+  const unit = volumeUnit(info, shownInterval);
   const watermark = showWatermark ? `${info?.display ?? shownSymbol} · ${shownInterval}` : null;
   const display = useMemo(
     () => ({
@@ -859,8 +861,18 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
   // What the side panels (Data window, Gaps) show.
   const setChartData = useChartDataStore((s) => s.setData);
   useEffect(() => {
-    if (active) setChartData({ bars, decimals, hasVolume, views: indicators.views, gaps, series });
-  }, [setChartData, bars, decimals, hasVolume, indicators.views, gaps, series, active]);
+    if (active) {
+      setChartData({
+        bars,
+        decimals,
+        hasVolume,
+        volumeUnit: unit,
+        views: indicators.views,
+        gaps,
+        series,
+      });
+    }
+  }, [setChartData, bars, decimals, hasVolume, unit, indicators.views, gaps, series, active]);
   // A gap picked in the Gaps panel, a trade in the results: scroll the chart to it, once the bars
   // of the chart's symbol are here (a trade of another symbol switches the chart first). One older
   // than them loads older pages until it is in; a bar not found otherwise drops the request (each
@@ -1075,6 +1087,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
         values={legendValues(bars, hoverIndex, liveBar)}
         decimals={decimals}
         hasVolume={hasVolume}
+        volumeUnit={unit}
         status={status}
         badge={
           info &&

@@ -33,6 +33,11 @@ export function formatVolume(value: number): string {
   return COMPACT.format(value);
 }
 
+/** "1.2K BTC": a value and its unit, where it has one. */
+export function withUnit(text: string, unit = ''): string {
+  return unit === '' ? text : `${text} ${unit}`;
+}
+
 /** Value with an explicit sign, e.g. 0.38 -> "+0.38", -1.2 -> "-1.20", 0 -> "0.00". */
 export function formatSigned(value: number, decimals: number): string {
   const text = formatPrice(value, decimals);

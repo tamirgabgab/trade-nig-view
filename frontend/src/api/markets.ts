@@ -265,7 +265,7 @@ export function useMarketsOverview() {
     return {
       ...polled,
       indexes: polled.indexes.map((tile) => ({
-        ...tile,
+        ...live(tile), // a coin's own tile is live (E5); an index is not streamed
         proxy: tile.proxy === null ? null : live(tile.proxy),
       })),
       groups: polled.groups.map((g) => ({

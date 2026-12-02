@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 import type { Interval } from '../api/bars.ts';
-import { direction, formatChange, formatPrice, formatVolume } from './formatNumber.ts';
+import { direction, formatChange, formatPrice, formatVolume, withUnit } from './formatNumber.ts';
 import styles from './LegendOHLC.module.css';
 import type { LegendValues } from './legendValues.ts';
 import { usePriceFlash, type PriceFlash } from './usePriceFlash.ts';
@@ -13,6 +13,8 @@ interface LegendOHLCProps {
   values: LegendValues | null;
   decimals: number;
   hasVolume: boolean;
+  /** Beside the volume where it is not shares (`volumeUnit`). */
+  volumeUnit?: string;
   /** One line on what the symbol is, under the title (E0). */
   about?: string | null | undefined;
   /** Short status next to the title, e.g. "Loading NVDA…" or "Cached data". */
@@ -63,6 +65,7 @@ export function LegendOHLC({
   values,
   decimals,
   hasVolume,
+  volumeUnit = '',
   status,
   about = null,
   children,
@@ -104,7 +107,7 @@ export function LegendOHLC({
       )}
       {values && hasVolume && (
         <div className={styles.row}>
-          <Field name="Vol" value={formatVolume(values.volume)} tone={tone} />
+          <Field name="Vol" value={withUnit(formatVolume(values.volume), volumeUnit)} tone={tone} />
         </div>
       )}
       {children}

@@ -1,5 +1,6 @@
 import { AAPL_BARS, barsBody } from '../test/render.tsx';
 import {
+  volumeUnit,
   barsPath,
   isInterval,
   mergePages,
@@ -92,6 +93,18 @@ describe('history pages', () => {
     );
     expect(olderCursor(page(['2026-11-19'], false))).toBeUndefined();
     expect(olderCursor(page([], true))).toBeUndefined();
+  });
+});
+
+describe('volumeUnit', () => {
+  const btc = { type: 'crypto', display: 'BTC' };
+  it("names a coin's volume: dollars on Yahoo's daily bars, coins on Alpaca's intraday ones", () => {
+    expect(volumeUnit(btc, '1D')).toBe('USD');
+    expect(volumeUnit(btc, '1W')).toBe('USD');
+    expect(volumeUnit(btc, '1h')).toBe('BTC');
+    expect(volumeUnit(btc, '5s')).toBe('BTC');
+    expect(volumeUnit({ type: 'stock', display: 'AAPL' }, '1m')).toBe(''); // shares, unnamed
+    expect(volumeUnit(undefined, '1D')).toBe('');
   });
 });
 

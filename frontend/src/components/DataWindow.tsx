@@ -2,7 +2,7 @@ import { useChartDataStore } from '../store/chartDataStore.ts';
 import styles from './DataWindow.module.css';
 import { formatBarTime } from './formatClock.ts';
 import { useDisplayTimeZone } from './useDisplayTimeZone.ts';
-import { formatChange, formatPrice, formatVolume } from './formatNumber.ts';
+import { formatChange, formatPrice, formatVolume, withUnit } from './formatNumber.ts';
 import { legendValues } from './legendValues.ts';
 
 /** Every value of the bar under the crosshair (the last bar when it is off the chart). */
@@ -28,7 +28,9 @@ export function DataWindow() {
         ? '—'
         : formatChange(values.change, values.changePct, data.decimals),
     ],
-    ...(data.hasVolume ? [['Volume', formatVolume(values.volume)] as [string, string]] : []),
+    ...(data.hasVolume
+      ? [['Volume', withUnit(formatVolume(values.volume), data.volumeUnit)] as [string, string]]
+      : []),
   ];
 
   return (

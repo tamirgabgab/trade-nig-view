@@ -48,6 +48,15 @@ export const isIntraday = (interval: Interval) =>
   isSecondInterval(interval) || isMinuteInterval(interval) || interval.endsWith('h');
 
 /**
+ * The unit of a symbol's volume where it is not shares, named beside it (E5): a coin's daily and
+ * longer bars are Yahoo's, in dollars over every exchange; its intraday bars are Alpaca's, in coins.
+ */
+export const volumeUnit = (
+  info: { type: string; display: string } | undefined,
+  interval: Interval,
+) => (info?.type !== 'crypto' ? '' : isIntraday(interval) ? info.display : 'USD');
+
+/**
  * One OHLCV bar. Daily and longer bars carry the session date as 'YYYY-MM-DD'; intraday bars
  * (1m … 4h) carry UTC epoch seconds of the bar start.
  */

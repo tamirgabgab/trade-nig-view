@@ -50,6 +50,9 @@ from app.models.symbols import SymbolInfo
 router = APIRouter(tags=["markets"])
 
 TILES: tuple[tuple[str, str | None], ...] = (
+    ("BTC-USD", None),  # the coins first, priced live themselves (E5)
+    ("ETH-USD", None),
+    ("SOL-USD", None),
     ("^GSPC", "SPY"),
     ("^NDX", "QQQ"),
     ("^DJI", "DIA"),
@@ -57,8 +60,8 @@ TILES: tuple[tuple[str, str | None], ...] = (
     ("TA35.TA", None),
     ("^TA125.TA", None),
 )
-"""The index tiles, each with the ETF that tracks it (priced live) where there is one; a symbol
-not in the universe is left out."""
+"""The tiles: the coins, then the indexes, each with the ETF that tracks it (priced live) where
+there is one; a symbol not in the universe is left out."""
 MARKET_NAMES = {"USD": "US", "ILS": "Tel Aviv"}
 VOLUME_WINDOW = 20
 """The sessions before the last bar its volume is set against."""

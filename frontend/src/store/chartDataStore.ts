@@ -10,6 +10,8 @@ export interface ChartData {
   bars: readonly Bar[];
   decimals: number;
   hasVolume: boolean;
+  /** Beside the volume where it is not shares (`volumeUnit`). */
+  volumeUnit?: string;
   views: readonly IndicatorView[];
   gaps: readonly Gap[];
   /** The data set the bars come from (the indicators dialog's preview computes on it). */
