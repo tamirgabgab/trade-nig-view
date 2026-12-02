@@ -6,6 +6,14 @@ short side for the long-only run. Position families size by a 15 % volatility ta
 3 ATR stop (the plan: trends with volatility sizing); Long-term families hold all the equity and
 leave by their rules only. A breakout reads the channel of the bars before (``ago: 1``): the
 Donchian window includes the bar itself.
+
+**Order types** (AG1a, ADR 0088): beside the families above, whose entries are market orders at
+the next open, each profile has two that place a priced order. A pullback or a reversion with a
+**limit** under the signal bar's close: the distance is an axis whose 0 is the market order, so
+each window chooses the order type with its distance, and every choice is a trial. A breakout by
+a **stop** at the channel itself: while the close is on a side of the channel's middle (of VWAP,
+for the opening range), a stop rests at that side's edge for the next bar; the other side's
+signal does not close a position (``on_opposite`` off), the exit channel does.
 """
 
 from __future__ import annotations
@@ -17,7 +25,7 @@ from typing import Any, Literal
 
 from .profiles import ProfileId
 from .research import with_number
-from .strategy import RulesStrategy, SideRules
+from .strategy import EntryOrder, RulesStrategy, SideRules
 
 Side = Literal["long", "both"]
 SIDES: tuple[Side, ...] = ("long", "both")
@@ -41,10 +49,14 @@ class Family:
     axes: tuple[Axis, ...]
 
     def at(self, side: Side, values: Sequence[float]) -> RulesStrategy:
-        """The strategy of ``side`` with the axes' numbers set to ``values``."""
+        """The strategy of ``side`` with the axes' numbers set to ``values`` (a limit's distance
+        of 0: a market order at the next open)."""
         s = variant(self.strategy, side)
         for a, v in zip(self.axes, values, strict=True):
-            s = with_number(s, a.path, v, a.integer)
+            if a.path == _LIMIT and v == 0:
+                s = s.model_copy(update={"entry": EntryOrder()})
+            else:
+                s = with_number(s, a.path, v, a.integer)
         assert isinstance(s, RulesStrategy)  # noqa: S101 - with_number keeps the kind
         return s
 
@@ -76,6 +88,53 @@ def _steps(first: int, last: int, step: int) -> tuple[float, ...]:
 
 
 _CLOSE = {"price": "close"}
+_LIMIT: tuple[str | int, ...] = ("entry", "offset", "value")
+#: The order axis: a market order, or a limit this many ATRs under the close (over, for a short).
+_LIMIT_AXIS = Axis("Limit under the close, ATR (0: market)", _LIMIT, (0.0, 0.25, 0.5, 1.0), False)
+
+
+def _limit(bars: int) -> dict[str, Any]:
+    """A limit half an ATR from the close, good for ``bars`` bars."""
+    return {
+        "kind": "limit",
+        "offset": {"kind": "atr", "value": 0.5},
+        "time_in_force": "bars",
+        "bars": bars,
+    }
+
+
+def _stop_at(i: int, upper: str, lower: str) -> dict[str, Any]:
+    """A stop at indicator ``i``'s edge of each side, for the next bar."""
+    return {
+        "kind": "stop",
+        "long_at": _ind(i, upper),
+        "short_at": _ind(i, lower),
+        "time_in_force": "bars",
+        "bars": 1,
+    }
+
+
+def _channel_stop(entry: int, leave: int) -> dict[str, Any]:
+    """A stop at the ``entry`` channel's edge while the close is on that side of its middle; out
+    on a close beyond the ``leave`` channel of the bars before."""
+    middle = _ind(entry, "basis")
+    return {
+        "entry": _stop_at(entry, "upper", "lower"),
+        "long": {
+            "entry": [_c(_CLOSE, "gt", middle)],
+            "exit": [_c(_CLOSE, "crosses_below", _ind(leave, "lower", 1))],
+        },
+        "short": {
+            "entry": [_c(_CLOSE, "lt", middle)],
+            "exit": [_c(_CLOSE, "crosses_above", _ind(leave, "upper", 1))],
+        },
+    }
+
+
+def _no_opposite(profile: dict[str, Any]) -> dict[str, Any]:
+    return {**profile, "exits": {**profile.get("exits", {}), "on_opposite": False}}
+
+
 _POSITION: dict[str, Any] = {
     "profile": "position",
     "exits": {"stop": {"kind": "atr", "value": 3}},
@@ -220,6 +279,47 @@ FAMILIES: tuple[Family, ...] = (
             "exit": [_c(_RSI, "lt", {"value": 30})],
         },
     ),
+    _family(
+        "rsi_pullback_limit",
+        "Pullback in a trend, by a limit",
+        (Axis("RSI length", _length(0), (2.0, 3.0, 4.0, 5.0, 7.0, 10.0, 14.0)), _LIMIT_AXIS),
+        {**_POSITION, "exits": {**_POSITION["exits"], "time_stop_bars": 10}},
+        description="Pullback in a trend (the RSI under 30 above the weekly SMA 30, out over 70 "
+        "or after 10 days), entered by a limit order under the signal day's close, good for 3 "
+        "days: the leaderboard chooses its distance, or a market order. 15 % volatility target, "
+        "3 ATR stop.",
+        entry=_limit(3),
+        indicators=[
+            {"id": "rsi", "params": {"length": 4}},
+            {"id": "sma", "params": {"length": 30}, "interval": "1W"},
+        ],
+        long={
+            "entry": [_c(_RSI, "lt", {"value": 30}) + _c(_CLOSE, "gt", _RSI_TREND)],
+            "exit": [_c(_RSI, "gt", {"value": 70})],
+        },
+        short={
+            "entry": [_c(_RSI, "gt", {"value": 70}) + _c(_CLOSE, "lt", _RSI_TREND)],
+            "exit": [_c(_RSI, "lt", {"value": 30})],
+        },
+    ),
+    _family(
+        "channel_breakout_stop",
+        "Channel breakout, by a stop",
+        (
+            Axis("Entry channel", _length(0), _steps(20, 120, 10)),
+            Axis("Exit channel", _length(1), _steps(10, 60, 10)),
+        ),
+        _no_opposite(_POSITION),
+        description="A buy stop at the highest high of the last N days while the close is in "
+        "the channel's upper half (filled the moment the price breaks out, not at the next "
+        "open), out on a close below the lowest low of the last M; short in the mirror case. "
+        "15 % volatility target, 3 ATR stop.",
+        indicators=[
+            {"id": "donchian", "params": {"length": 55}},
+            {"id": "donchian", "params": {"length": 20}},
+        ],
+        **_channel_stop(0, 1),
+    ),
     # --- Long-term: weekly decisions, the monthly trend as context -----------------------------
     _family(
         "weekly_trend",
@@ -270,6 +370,35 @@ FAMILIES: tuple[Family, ...] = (
         "10-month rule), short while it is below.",
         indicators=[{"id": "sma", "params": {"length": 10}, "interval": "1M"}],
         **_trend(_CLOSE, _ind(0, "ma")),
+    ),
+    _family(
+        "weekly_trend_limit",
+        "Weekly trend, by a limit",
+        (Axis("SMA, weeks", _length(0), _steps(10, 60, 5)), _LIMIT_AXIS),
+        _LONG_TERM,
+        description="Long while the close is above the weekly SMA, short while it is below, "
+        "entered by a limit order under the signal week's close, good for 2 weeks: the "
+        "leaderboard chooses its distance, or a market order.",
+        entry=_limit(2),
+        indicators=[{"id": "sma", "params": {"length": 40}}],
+        **_trend(_CLOSE, _ind(0, "ma")),
+    ),
+    _family(
+        "weekly_breakout_stop",
+        "Weekly channel breakout, by a stop",
+        (
+            Axis("Entry channel, weeks", _length(0), (13.0, 26.0, 39.0, 52.0)),
+            Axis("Exit channel, weeks", _length(1), (4.0, 8.0, 13.0, 26.0)),
+        ),
+        _no_opposite(_LONG_TERM),
+        description="A buy stop at the highest high of the last N weeks while the close is in "
+        "the channel's upper half, out on a close below the lowest low of the last M; short in "
+        "the mirror case.",
+        indicators=[
+            {"id": "donchian", "params": {"length": 52}},
+            {"id": "donchian", "params": {"length": 13}},
+        ],
+        **_channel_stop(0, 1),
     ),
     _forecast(_POSITION, "5 days ahead (refitted monthly)", 5, "month", 500),
     _forecast(_LONG_TERM, "4 weeks ahead (refitted monthly)", 4, "month", 250),
@@ -347,6 +476,45 @@ FAMILIES: tuple[Family, ...] = (
         ],
         **_breakout(0, 1),
     ),
+    _family(
+        "hourly_pullback_limit",
+        "Pullback in a daily trend, by a limit",
+        (Axis("RSI length, hours", _length(0), (2.0, 3.0, 5.0, 7.0, 14.0)), _LIMIT_AXIS),
+        {**_SWING, "exits": {**_SWING["exits"], "time_stop_bars": 21}},
+        description="Pullback in a daily trend (the hourly RSI under 30 above the daily SMA 20, "
+        "out over 70 or after 21 hours), entered by a limit order under the signal hour's close, "
+        "good for 7 hours: the leaderboard chooses its distance, or a market order. 3 ATR stop.",
+        entry=_limit(7),
+        indicators=[
+            {"id": "rsi", "params": {"length": 3}},
+            {"id": "sma", "params": {"length": 20}, "interval": "1D"},
+        ],
+        long={
+            "entry": [_c(_RSI, "lt", {"value": 30}) + _c(_CLOSE, "gt", _RSI_TREND)],
+            "exit": [_c(_RSI, "gt", {"value": 70})],
+        },
+        short={
+            "entry": [_c(_RSI, "gt", {"value": 70}) + _c(_CLOSE, "lt", _RSI_TREND)],
+            "exit": [_c(_RSI, "lt", {"value": 30})],
+        },
+    ),
+    _family(
+        "hourly_breakout_stop",
+        "Hourly channel breakout, by a stop",
+        (
+            Axis("Entry channel, hours", _length(0), (14.0, 21.0, 35.0, 70.0, 140.0)),
+            Axis("Exit channel, hours", _length(1), (7.0, 14.0, 21.0, 35.0)),
+        ),
+        _no_opposite(_SWING),
+        description="A buy stop at the highest high of the last N hours while the close is in "
+        "the channel's upper half, out on a close below the lowest low of the last M; short in "
+        "the mirror case. 3 ATR stop.",
+        indicators=[
+            {"id": "donchian", "params": {"length": 35}},
+            {"id": "donchian", "params": {"length": 14}},
+        ],
+        **_channel_stop(0, 1),
+    ),
     _forecast(_SWING, "a session ahead (7 hours, refitted weekly)", 7, "week", 500),
     # --- Day: 5-minute decisions, flat at the close ----------------------------------------------
     _family(
@@ -417,6 +585,52 @@ FAMILIES: tuple[Family, ...] = (
             "entry": [
                 _c(_CLOSE, "crosses_below", _ind(0, "lower", 1)) + _c(_CLOSE, "lt", _ind(1, "ma"))
             ],
+        },
+    ),
+    _family(
+        "vwap_reversion_limit",
+        "Reversion to VWAP, by a limit",
+        (Axis("RSI length, bars", _length(1), (3.0, 5.0, 7.0, 14.0)), _LIMIT_AXIS),
+        {**_DAY, "exits": {"time_stop_bars": 12}},
+        description="Reversion to VWAP (the RSI under 25 below it, over 75 above it; out when "
+        "the close crosses VWAP, after an hour or at the session's close), entered by a limit "
+        "order under the signal bar's close, good for 6 bars: the leaderboard chooses its "
+        "distance, or a market order.",
+        entry=_limit(6),
+        indicators=[{"id": "vwap"}, {"id": "rsi", "params": {"length": 5}}],
+        long={
+            "entry": [_c(_ind(1, "rsi"), "lt", {"value": 25}) + _c(_CLOSE, "lt", _ind(0, "vwap"))],
+            "exit": [_c(_CLOSE, "crosses_above", _ind(0, "vwap"))],
+        },
+        short={
+            "entry": [_c(_ind(1, "rsi"), "gt", {"value": 75}) + _c(_CLOSE, "gt", _ind(0, "vwap"))],
+            "exit": [_c(_CLOSE, "crosses_below", _ind(0, "vwap"))],
+        },
+    ),
+    _family(
+        "opening_range_stop",
+        "Opening-range breakout, by a stop",
+        (
+            Axis(
+                "Opening range, minutes",
+                ("indicators", 0, "params", "minutes"),
+                (5.0, 15.0, 30.0, 45.0, 60.0),
+            ),
+            Axis("Stop, ATR", ("exits", "stop", "value"), (1.0, 1.5, 2.0, 3.0), integer=False),
+        ),
+        {**_DAY, "exits": {"stop": {"kind": "atr", "value": 2}, "on_opposite": False}},
+        description="A buy stop at the opening range's high while the close is above VWAP, a "
+        "sell stop at its low while below; out on a close back through the other side, the "
+        "stop, or the session's close.",
+        entry=_stop_at(0, "high", "low"),
+        indicators=[{"id": "opening_range", "params": {"minutes": 30}}, {"id": "vwap"}],
+        long={
+            "entry": [_c(_CLOSE, "gt", _ind(1, "vwap")) + _c(_CLOSE, "lt", _ind(0, "high"))],
+            "exit": [_c(_CLOSE, "crosses_below", _ind(0, "low"))],
+        },
+        short={
+            "entry": [_c(_CLOSE, "lt", _ind(1, "vwap")) + _c(_CLOSE, "gt", _ind(0, "low"))],
+            "exit": [_c(_CLOSE, "crosses_above", _ind(0, "high"))],
         },
     ),
     _forecast(_DAY, "an hour ahead (12 bars, refitted each session)", 12, "day", 500),

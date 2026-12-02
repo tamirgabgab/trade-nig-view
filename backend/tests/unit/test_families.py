@@ -169,3 +169,47 @@ def test_long_histories_are_cut_without_a_change(monkeypatch: pytest.MonkeyPatch
         np.testing.assert_allclose(b.equity, a.equity, rtol=1e-9)
         assert a.sharpes.keys() == b.sharpes.keys()
         np.testing.assert_allclose(list(b.sharpes.values()), list(a.sharpes.values()), rtol=1e-9)
+
+
+def test_a_limit_axis_zero_is_the_market_order() -> None:
+    """AG1a: the order axis carries the order type as a number: 0 is the market order at the next
+    open (the sibling family's own entry), any other value the limit's distance in ATRs."""
+    family = next(f for f in FAMILIES if f.id == "rsi_pullback_limit")
+    plain = next(f for f in FAMILIES if f.id == "rsi_pullback")
+    market_order = family.at("both", [4, 0])
+    assert market_order.entry.kind == "market"
+    same = plain.at("both", [4, 10]).model_copy(update={"description": market_order.description})
+    assert market_order == same  # the pullback family's point, order and all
+    limit = family.at("long", [4, 0.25])
+    assert (limit.entry.kind, limit.entry.bars) == ("limit", 3)
+    assert limit.entry.offset is not None
+    assert limit.entry.offset.value == 0.25
+    assert not limit.short.entry
+
+
+def test_every_profile_has_a_limit_and_a_stop_family() -> None:
+    for profile in ProfileId:
+        kinds = {f.strategy.entry.kind for f in families_of(profile)}
+        assert {"market", "limit", "stop"} <= kinds, profile
+
+
+def test_each_order_type_of_a_window_is_a_trial_and_the_walk_trades_the_chosen_one() -> None:
+    """The leaderboard walks the order type forward: every point (the market order and each
+    limit distance) is traded in sample on each window and recorded as a trial, and the model
+    is one of them."""
+    family = next(f for f in FAMILIES if f.id == "rsi_pullback_limit")
+    listings = [daily(ProfileId.POSITION, "S1")]
+    points = [p for p in family.points("long") if p[0][0] == 4]  # one RSI length, 4 orders
+    assert [v[1] for v, _ in points] == [0, 0.25, 0.5, 1]
+    position = PROFILES[ProfileId.POSITION]
+    holdout = lb.holdout_start(listings)
+    walked = lb.walk(
+        points, listings, position, Interval.D1, SETTINGS, holdout, 2, 1,
+        key=lambda s: s.entry.model_dump_json(),
+    )  # fmt: skip
+    assert walked.windows
+    (run,) = walked.runs
+    assert len(run.sharpes) == 4 * len(walked.windows)  # each order type, each window
+    assert walked.values in [v for v, _ in points]
+    assert walked.model is not None
+    assert walked.model.entry.kind in ("market", "limit")
