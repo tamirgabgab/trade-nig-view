@@ -29,7 +29,7 @@ import numpy as np
 from app.api.backtest import engine_settings
 from app.api.strategies import signals_of, source_of
 from app.backtest.engine import AT_CLOSE, AT_OPEN, Settings
-from app.backtest.market import YEAR_SECONDS, close_times, first_bar
+from app.backtest.market import YEAR_SECONDS, close_times, first_bar, open_times
 from app.backtest.metrics import Metrics, compute
 from app.backtest.portfolio import Combined, Sleeve, combine, held_equally
 from app.backtest.profiles import PROFILES
@@ -81,9 +81,8 @@ class SleeveRun:
         if r.open_at_end:
             trades[-1] = replace(trades[-1], exit_index=len(equity))
             equity[-1] = r.marked
-        return Sleeve(
-            self.closes[s:], equity, trades, opens=self.frame.time[s:], sold=float(r.equity[-1])
-        )
+        opens = open_times(self.frame.time[s:], self.interval, self.info)
+        return Sleeve(self.closes[s:], equity, trades, opens=opens, sold=float(r.equity[-1]))
 
 
 @dataclass(frozen=True, slots=True, eq=False)

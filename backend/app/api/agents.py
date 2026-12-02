@@ -5,8 +5,10 @@ here sends an order anywhere. An agent is a draft until its first run, which fre
 (``app.agent.definition``) and starts its journal (``app.agent.journal``); from then on a change
 is refused (a new agent), and every run checks the hash first. A run appends to the journal what
 became known after the last run's cursor; what it computes again before that cursor is compared
-with the journal (``diverged``: the bars changed, e.g. a provisional bar made final). A cursor at
-or before the last run's appends nothing: a look back.
+with the journal: an event the journal does not hold is appended too (late: its bar came after
+that run), and one of the journal's it no longer computes is ``gone`` (its bars changed, e.g. a
+provisional bar made final, a dividend that rescaled the history); either makes the run
+``diverged``, once. A cursor at or before the last run's appends nothing: a look back.
 """
 
 from __future__ import annotations
@@ -15,7 +17,7 @@ import hashlib
 import uuid
 from datetime import UTC, date, datetime
 from http import HTTPStatus
-from typing import Annotated, Literal
+from typing import Annotated, Literal, cast
 
 from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, Field, TypeAdapter
@@ -128,7 +130,7 @@ class SampleOut(BaseModel):
     )
 
 
-class RunResponse(BaseModel):
+class AgentRunResponse(BaseModel):
     cursor: int = Field(description="UTC epoch s")
     time: list[int] = Field(description="When each bar on the account's grid closed (UTC epoch s)")
     equity: list[float] = Field(description="Marked at each close; the last: sold at the cursor")
@@ -140,7 +142,8 @@ class RunResponse(BaseModel):
     samples: list[SampleOut]
     appended: list[JournalRow] = Field(description="What this run wrote to the journal")
     diverged: bool = Field(
-        description="What it computed again before the last run's cursor differs from the journal"
+        description="Before the last run's cursor, it computed an event the journal does not "
+        "hold (appended, late) or no longer computes one it holds (gone)"
     )
 
 
@@ -312,7 +315,7 @@ def agent_journal(
     return journal.rows(agent_id)
 
 
-@router.post("/agents/{agent_id}/run", response_model=RunResponse)
+@router.post("/agents/{agent_id}/run", response_model=AgentRunResponse)
 def agent_run(
     agent_id: DocumentName,
     body: RunRequest,
@@ -323,7 +326,7 @@ def agent_run(
     files: Annotated[PythonStrategies, Depends(get_python_strategies)],
     profiles: Annotated[SpreadProfiles, Depends(get_spread_profiles)],
     now: Annotated[datetime, Depends(clock)],
-) -> RunResponse:
+) -> AgentRunResponse:
     """The agent to the cursor: freezes a draft first; refused when it changed since."""
     revision, document = _get(store, agent_id)
     definition = AgentDefinition.model_validate(document["definition"])
@@ -336,18 +339,28 @@ def agent_run(
     cursor = _cursor(definition, body, now)
     live = definition.mode == "forward"
     ran = run_agent(definition, frozen, cursor, live, service, files, profiles)
-    appended, diverged, advanced = _new_rows(ran, rows)
-    wall = datetime.now(UTC).isoformat(timespec="seconds")
-    if started is None:  # the first run: frozen from now on, the hash the journal's first row
+    last = max((r.known_at or 0 for r in rows if r.kind == "run"), default=None)
+    appended, gone = _new_rows(ran, rows, last)
+    late = 0 if last is None else sum((e.known_at or 0) <= last for e in appended)
+    diverged = bool(late or gone)
+    if last is None or cursor > last:
+        equity = float(ran.account.equity[-1])
+        detail: dict[str, object] = {
+            "equity": equity,
+            "diverged": diverged,
+            "late": late,
+            "gone": gone,
+        }
+        appended.append(JournalRow(kind="run", known_at=cursor, detail=detail))
+    else:  # a look back writes nothing
+        appended = []
+    if started is None:  # the first run: frozen from now on
         block = _Started(hash=hashed, strategies=frozen).model_dump(mode="json")
         store.put(agent_id, revision, document | {"frozen": block})
+    if not rows:  # the journal's first row: the hash (a first run's, or one whose append failed)
         appended.insert(0, JournalRow(kind="start", detail={"hash": hashed}))
-    if advanced:
-        end = float(ran.account.equity[-1])
-        appended.append(
-            JournalRow(kind="run", known_at=cursor, detail={"equity": end, "diverged": diverged})
-        )
-    journal.append(agent_id, [r.model_copy(update={"wall": wall}) for r in appended])
+    wall = now.isoformat(timespec="seconds")
+    journal.append(agent_id, [r.model_copy(update={"wall": wall}) for r in appended], len(rows))
     return _response(ran, journal.rows(agent_id)[len(rows) :], diverged)
 
 
@@ -356,8 +369,11 @@ def _verify(
 ) -> None:
     """The definition and its copies as they started (the document's hash and the journal's),
     and each Python file as it was then."""
-    start = rows[0].detail if rows and rows[0].kind == "start" else None
-    if stored != hashed or start is None or start.get("hash") != hashed:
+    first = rows[0] if rows else None  # none: the first run's append failed
+    journaled = first is None or (
+        first.kind == "start" and (first.detail or {}).get("hash") == hashed
+    )
+    if stored != hashed or not journaled:
         raise AgentStartedError("This agent changed since it started: create a new one")
     for f in frozen:
         if _source(f.strategy, files) != f.source_sha256:
@@ -397,20 +413,36 @@ def _key(r: JournalRow) -> tuple[object, ...]:
     )
 
 
-def _new_rows(ran: AgentRun, rows: list[JournalRow]) -> tuple[list[JournalRow], bool, bool]:
-    """The events after the last run's cursor, whether those before it differ from the
-    journal's, and whether the cursor moved on."""
-    last = max((r.known_at or 0 for r in rows if r.kind == "run"), default=None)
+def _new_rows(
+    ran: AgentRun, rows: list[JournalRow], last: int | None
+) -> tuple[list[JournalRow], list[int]]:
+    """The events to write: those after the last run's cursor (``last``), and those before it the
+    journal does not hold (late); and the journal's events up to the cursor this run no longer
+    computes (gone, by seq; those an earlier run found gone are not counted again)."""
     if last is None:
-        return list(ran.events), False, True
+        return list(ran.events), []
     upto = min(last, ran.cursor)
-    again = [_key(e) for e in ran.events if (e.known_at or 0) <= upto]
-    kept = [_key(r) for r in rows if r.kind in ("order", "fill") and (r.known_at or 0) <= upto]
-    new = [e for e in ran.events if (e.known_at or 0) > last]
-    return new, again != kept, ran.cursor > last
+    found = {
+        s
+        for r in rows
+        if r.kind == "run"
+        for s in cast(list[int], (r.detail or {}).get("gone", []))
+    }
+    held: dict[tuple[object, ...], list[int]] = {}
+    for r in rows:
+        if r.kind in ("order", "fill") and (r.known_at or 0) <= upto and r.seq not in found:
+            held.setdefault(_key(r), []).append(r.seq)
+    new: list[JournalRow] = []
+    for e in ran.events:  # each known by the cursor
+        seqs = held.get(_key(e)) if (e.known_at or 0) <= last else None
+        if seqs:
+            seqs.pop(0)
+        else:
+            new.append(e)
+    return new, sorted(s for seqs in held.values() for s in seqs)
 
 
-def _response(ran: AgentRun, appended: list[JournalRow], diverged: bool) -> RunResponse:
+def _response(ran: AgentRun, appended: list[JournalRow], diverged: bool) -> AgentRunResponse:
     positions: list[PositionOut] = []
     pending: list[PendingOut] = []
     by_strategy: dict[str, tuple[int, int, date]] = {}  # first and last day traded, data's end
@@ -445,7 +477,7 @@ def _response(ran: AgentRun, appended: list[JournalRow], diverged: bool) -> RunR
         first_day, last_day = int(days[r.start]), int(days[last])
         was = by_strategy.get(r.frozen.name, (first_day, last_day, r.frozen.data_until))
         by_strategy[r.frozen.name] = (min(was[0], first_day), max(was[1], last_day), was[2])
-    return RunResponse(
+    return AgentRunResponse(
         cursor=ran.cursor,
         time=[int(t) for t in ran.account.times],
         equity=ran.account.equity.tolist(),

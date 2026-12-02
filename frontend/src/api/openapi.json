@@ -2871,7 +2871,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__api__scenario__RunResponse"
+                  "$ref": "#/components/schemas/RunResponse"
                 }
               }
             }
@@ -5163,7 +5163,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__api__agents__RunResponse"
+                  "$ref": "#/components/schemas/AgentRunResponse"
                 }
               }
             }
@@ -6786,6 +6786,96 @@
           "definition"
         ],
         "title": "AgentOut"
+      },
+      "AgentRunResponse": {
+        "properties": {
+          "cursor": {
+            "type": "integer",
+            "title": "Cursor",
+            "description": "UTC epoch s"
+          },
+          "time": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Time",
+            "description": "When each bar on the account's grid closed (UTC epoch s)"
+          },
+          "equity": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Equity",
+            "description": "Marked at each close; the last: sold at the cursor"
+          },
+          "metrics": {
+            "$ref": "#/components/schemas/Metrics"
+          },
+          "buy_and_hold": {
+            "$ref": "#/components/schemas/Metrics",
+            "description": "The sleeves' symbols in equal weight"
+          },
+          "buy_and_hold_equity": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Buy And Hold Equity"
+          },
+          "positions": {
+            "items": {
+              "$ref": "#/components/schemas/PositionOut"
+            },
+            "type": "array",
+            "title": "Positions",
+            "description": "Open at the cursor (the equity sold them)"
+          },
+          "pending": {
+            "items": {
+              "$ref": "#/components/schemas/PendingOut"
+            },
+            "type": "array",
+            "title": "Pending",
+            "description": "Ordered at the last close, for the next open"
+          },
+          "samples": {
+            "items": {
+              "$ref": "#/components/schemas/SampleOut"
+            },
+            "type": "array",
+            "title": "Samples"
+          },
+          "appended": {
+            "items": {
+              "$ref": "#/components/schemas/JournalRow"
+            },
+            "type": "array",
+            "title": "Appended",
+            "description": "What this run wrote to the journal"
+          },
+          "diverged": {
+            "type": "boolean",
+            "title": "Diverged",
+            "description": "Before the last run's cursor, it computed an event the journal does not hold (appended, late) or no longer computes one it holds (gone)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cursor",
+          "time",
+          "equity",
+          "metrics",
+          "buy_and_hold",
+          "buy_and_hold_equity",
+          "positions",
+          "pending",
+          "samples",
+          "appended",
+          "diverged"
+        ],
+        "title": "AgentRunResponse"
       },
       "AgentStrategy": {
         "properties": {
@@ -12520,7 +12610,7 @@
               }
             ],
             "title": "Detail",
-            "description": "start: the hash; run: the equity"
+            "description": "start: the hash; run: the equity, whether it diverged, the rows of the journal it no longer computes (`gone`, by seq)"
           }
         },
         "type": "object",
@@ -19992,6 +20082,118 @@
         "type": "object",
         "title": "RunRequest"
       },
+      "RunResponse": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          },
+          "months": {
+            "type": "integer",
+            "title": "Months",
+            "description": "The scenario's term"
+          },
+          "spent": {
+            "type": "number",
+            "title": "Spent",
+            "description": "What each option puts in before the end"
+          },
+          "x": {
+            "$ref": "#/components/schemas/OptionOut"
+          },
+          "y": {
+            "$ref": "#/components/schemas/OptionOut"
+          },
+          "difference": {
+            "type": "number",
+            "title": "Difference",
+            "description": "The end value of x minus that of y"
+          },
+          "difference_real": {
+            "type": "number",
+            "title": "Difference Real"
+          },
+          "breakeven": {
+            "$ref": "#/components/schemas/BreakevenOut"
+          },
+          "average": {
+            "$ref": "#/components/schemas/AverageOut",
+            "description": "Net worth averaged over the exit months"
+          },
+          "decomposition": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DecompositionOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Of the first apartment; null: none, or its return does not exist"
+          },
+          "sensitivity": {
+            "items": {
+              "$ref": "#/components/schemas/MoveOut"
+            },
+            "type": "array",
+            "title": "Sensitivity"
+          },
+          "lead": {
+            "$ref": "#/components/schemas/LeadOut"
+          },
+          "liquidity": {
+            "$ref": "#/components/schemas/LiquidityOut"
+          },
+          "correlation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CorrelationOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null: no apartment or account, or no history (reads the dwelling index)"
+          },
+          "paths": {
+            "$ref": "#/components/schemas/PathsOut"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "months",
+          "spent",
+          "x",
+          "y",
+          "difference",
+          "difference_real",
+          "breakeven",
+          "average",
+          "decomposition",
+          "sensitivity",
+          "lead",
+          "liquidity",
+          "correlation",
+          "paths",
+          "warnings"
+        ],
+        "title": "RunResponse"
+      },
       "Sale": {
         "type": "string",
         "enum": [
@@ -27404,96 +27606,6 @@
         ],
         "title": "YearRow"
       },
-      "app__api__agents__RunResponse": {
-        "properties": {
-          "cursor": {
-            "type": "integer",
-            "title": "Cursor",
-            "description": "UTC epoch s"
-          },
-          "time": {
-            "items": {
-              "type": "integer"
-            },
-            "type": "array",
-            "title": "Time",
-            "description": "When each bar on the account's grid closed (UTC epoch s)"
-          },
-          "equity": {
-            "items": {
-              "type": "number"
-            },
-            "type": "array",
-            "title": "Equity",
-            "description": "Marked at each close; the last: sold at the cursor"
-          },
-          "metrics": {
-            "$ref": "#/components/schemas/Metrics"
-          },
-          "buy_and_hold": {
-            "$ref": "#/components/schemas/Metrics",
-            "description": "The sleeves' symbols in equal weight"
-          },
-          "buy_and_hold_equity": {
-            "items": {
-              "type": "number"
-            },
-            "type": "array",
-            "title": "Buy And Hold Equity"
-          },
-          "positions": {
-            "items": {
-              "$ref": "#/components/schemas/PositionOut"
-            },
-            "type": "array",
-            "title": "Positions",
-            "description": "Open at the cursor (the equity sold them)"
-          },
-          "pending": {
-            "items": {
-              "$ref": "#/components/schemas/PendingOut"
-            },
-            "type": "array",
-            "title": "Pending",
-            "description": "Ordered at the last close, for the next open"
-          },
-          "samples": {
-            "items": {
-              "$ref": "#/components/schemas/SampleOut"
-            },
-            "type": "array",
-            "title": "Samples"
-          },
-          "appended": {
-            "items": {
-              "$ref": "#/components/schemas/JournalRow"
-            },
-            "type": "array",
-            "title": "Appended",
-            "description": "What this run wrote to the journal"
-          },
-          "diverged": {
-            "type": "boolean",
-            "title": "Diverged",
-            "description": "What it computed again before the last run's cursor differs from the journal"
-          }
-        },
-        "type": "object",
-        "required": [
-          "cursor",
-          "time",
-          "equity",
-          "metrics",
-          "buy_and_hold",
-          "buy_and_hold_equity",
-          "positions",
-          "pending",
-          "samples",
-          "appended",
-          "diverged"
-        ],
-        "title": "RunResponse"
-      },
       "app__api__evaluate__AxisOut": {
         "properties": {
           "what": {
@@ -27595,118 +27707,6 @@
           "symbols"
         ],
         "title": "WindowOut"
-      },
-      "app__api__scenario__RunResponse": {
-        "properties": {
-          "start": {
-            "type": "string",
-            "format": "date",
-            "title": "Start"
-          },
-          "end": {
-            "type": "string",
-            "format": "date",
-            "title": "End"
-          },
-          "months": {
-            "type": "integer",
-            "title": "Months",
-            "description": "The scenario's term"
-          },
-          "spent": {
-            "type": "number",
-            "title": "Spent",
-            "description": "What each option puts in before the end"
-          },
-          "x": {
-            "$ref": "#/components/schemas/OptionOut"
-          },
-          "y": {
-            "$ref": "#/components/schemas/OptionOut"
-          },
-          "difference": {
-            "type": "number",
-            "title": "Difference",
-            "description": "The end value of x minus that of y"
-          },
-          "difference_real": {
-            "type": "number",
-            "title": "Difference Real"
-          },
-          "breakeven": {
-            "$ref": "#/components/schemas/BreakevenOut"
-          },
-          "average": {
-            "$ref": "#/components/schemas/AverageOut",
-            "description": "Net worth averaged over the exit months"
-          },
-          "decomposition": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/DecompositionOut"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Of the first apartment; null: none, or its return does not exist"
-          },
-          "sensitivity": {
-            "items": {
-              "$ref": "#/components/schemas/MoveOut"
-            },
-            "type": "array",
-            "title": "Sensitivity"
-          },
-          "lead": {
-            "$ref": "#/components/schemas/LeadOut"
-          },
-          "liquidity": {
-            "$ref": "#/components/schemas/LiquidityOut"
-          },
-          "correlation": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/CorrelationOut"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Null: no apartment or account, or no history (reads the dwelling index)"
-          },
-          "paths": {
-            "$ref": "#/components/schemas/PathsOut"
-          },
-          "warnings": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Warnings"
-          }
-        },
-        "type": "object",
-        "required": [
-          "start",
-          "end",
-          "months",
-          "spent",
-          "x",
-          "y",
-          "difference",
-          "difference_real",
-          "breakeven",
-          "average",
-          "decomposition",
-          "sensitivity",
-          "lead",
-          "liquidity",
-          "correlation",
-          "paths",
-          "warnings"
-        ],
-        "title": "RunResponse"
       },
       "app__api__scenario__WindowOut": {
         "properties": {

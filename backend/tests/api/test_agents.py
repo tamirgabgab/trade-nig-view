@@ -4,6 +4,7 @@ refusals, the in-sample marks, the journal's appends and look-backs, a forward a
 
 from __future__ import annotations
 
+import sqlite3
 from dataclasses import replace
 from datetime import UTC, date, datetime
 from typing import Any, cast
@@ -15,12 +16,14 @@ from fastapi.testclient import TestClient
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
+from app.agent import runner
 from app.agent.runner import cursor_of
 from app.api import agents as agents_api
+from app.backtest.market import close_times
 from app.backtest.python_loader import PythonStrategies
 from app.data import bar_service
 from app.data.adjust import dividend_adjust
-from app.models.bars import BarFrame
+from app.models.bars import SECONDS_PER_DAY, BarFrame
 from app.storage.documents import DocumentStore
 from tests.api.test_strategies import SMA_CROSS
 
@@ -228,12 +231,61 @@ def test_bars_that_changed_since_a_run_show_as_diverged(
         )
 
     monkeypatch.setattr(bar_service, "dividend_adjust", rescaled)
-    later = _run(saved, agent)
+    later = _run(saved, agent, "2021-06-30")
     assert later["diverged"] is True
     rows = _journal(saved, agent)
     assert rows[: len(kept)] == kept
-    assert rows[-1]["kind"] == "run"
+    gone = rows[-1]["detail"]["gone"]
+    fills = [r["seq"] for r in kept if r["kind"] == "fill"]
     assert rows[-1]["detail"]["diverged"] is True
+    assert gone == fills  # every price changed: each fill again, at the new prices (late)
+    assert rows[-1]["detail"]["late"] == len(fills)
+    # Once: the next run finds the journal as it computes it.
+    assert _run(saved, agent)["diverged"] is False
+
+
+def test_bars_that_came_after_a_run_are_journaled_late(
+    saved: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A forward run before the provider served the last bars: the next run writes their events,
+    known before its cursor, and says the run diverged."""
+    seen = cursor_of(date(2020, 12, 31))
+    hidden = seen - 60 * SECONDS_PER_DAY
+
+    def lagging(times: Any, interval: Any, info: Any) -> Any:
+        real = close_times(times, interval, info)
+        return np.where(real > hidden, real + 10**9, real)  # not served yet: never closed
+
+    agent = _agent(saved, _single(["AAPL"]))
+    with monkeypatch.context() as m:
+        m.setattr(runner, "close_times", lagging)
+        _run(saved, agent, seen)
+    later = _run(saved, agent)
+    late = [r for r in later["appended"] if r["kind"] != "run" and r["known_at"] <= seen]
+    assert late
+    assert all(r["known_at"] > hidden for r in late)
+    assert later["diverged"] is True
+    whole = _run(saved, _agent(saved, _single(["AAPL"])))
+    assert sorted(_events(_journal(saved, agent))) == sorted(_events(whole["appended"]))
+
+
+def test_a_first_run_whose_journal_was_not_written_runs_again(
+    saved: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    agent = _agent(saved, _single(["AAPL"]))
+    journal = _state(saved).agent_journal
+
+    def fails(*_: object) -> None:
+        raise sqlite3.OperationalError("disk I/O error")
+
+    with monkeypatch.context() as m:
+        m.setattr(journal, "append", fails)
+        with pytest.raises(sqlite3.OperationalError):
+            _run(saved, agent, "2020-06-30")
+    assert saved.get(f"/api/agents/{agent}").json()["hash"] is not None  # frozen, no journal
+    ran = _run(saved, agent, "2020-06-30")
+    assert ran["appended"][0]["kind"] == "start"
+    assert ran["appended"][0]["detail"]["hash"] == saved.get(f"/api/agents/{agent}").json()["hash"]
 
 
 def test_a_started_agent_refuses_any_change(saved: TestClient) -> None:

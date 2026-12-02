@@ -7,7 +7,8 @@ equity). Each row has the wall-clock time it was written, the bar it is about an
 closed (``known_at``), where the bars came from and whether the bar is in the strategy's sample.
 
 SQLite enforces the rest: a row is never updated, and none is deleted while its agent exists;
-deleting the agent (its document in ``agents``) deletes its rows in the same statement.
+deleting the agent (its document in ``agents``) deletes its rows in the same statement. A run
+writes after the rows it read, or not at all (two runs at once: the second is refused).
 """
 
 from __future__ import annotations
@@ -16,11 +17,13 @@ import json
 import sqlite3
 import threading
 from collections.abc import Sequence
+from http import HTTPStatus
 from pathlib import Path
 from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from app.errors import ChartLabError
 from app.storage.documents import connect
 
 Kind = Literal["start", "order", "fill", "run"]
@@ -84,6 +87,13 @@ _COLUMNS = (
 )
 
 
+class JournalChangedError(ChartLabError):
+    """Another run wrote to the journal since this one read it."""
+
+    status = HTTPStatus.CONFLICT
+    code = "journal_changed"
+
+
 class JournalRow(BaseModel):
     seq: int = Field(default=0, description="Its place in the agent's journal (0: not written)")
     wall: str = Field(default="", description="When it was written (UTC, ISO 8601)")
@@ -109,7 +119,9 @@ class JournalRow(BaseModel):
     price: float | None = None
     at: str | None = Field(default=None, description="Where in its bar: open, close or inside")
     detail: dict[str, object] | None = Field(
-        default=None, description="start: the hash; run: the equity"
+        default=None,
+        description="start: the hash; run: the equity, whether it diverged, the rows of the "
+        "journal it no longer computes (`gone`, by seq)",
     )
 
 
@@ -123,11 +135,14 @@ class Journal:
         with self._lock, self._conn:
             self._conn.executescript(_SCHEMA)
 
-    def append(self, agent: str, rows: Sequence[JournalRow]) -> None:
-        """Write ``rows`` after the agent's last one, all or none."""
+    def append(self, agent: str, rows: Sequence[JournalRow], after: int) -> None:
+        """Write ``rows`` after the agent's ``after`` rows (the ones its run read), all or none."""
         marks = ", ".join("?" * (len(_COLUMNS) + 1))
         sql = f"INSERT INTO agent_journal (agent, {', '.join(_COLUMNS)}) VALUES ({marks})"  # noqa: S608 - fixed columns
         with self._lock, self._conn:
+            count = "SELECT COUNT(*) FROM agent_journal WHERE agent = ?"
+            if self._conn.execute(count, (agent,)).fetchone()[0] != after:
+                raise JournalChangedError("Another run of this agent wrote meanwhile: run it again")
             self._conn.executemany(sql, [(agent, *_values(r)) for r in rows])
 
     def rows(self, agent: str) -> list[JournalRow]:

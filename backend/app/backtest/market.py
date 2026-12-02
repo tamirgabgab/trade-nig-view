@@ -164,23 +164,27 @@ def build_market(
     )
 
 
-def _close_minutes(info: SymbolInfo, days: IntArray) -> IntArray:
-    """The local minute a session of each day ends: its Friday hours on a Friday, else its cash
-    hours (the US 09:30-16:00 by default); a session that spans midnight ends where the next one
-    starts (CME futures 18:00, forex 17:00: a little late, never early); a market that never
-    closes ends its day at midnight."""
+def _session_minutes(info: SymbolInfo, days: IntArray) -> tuple[IntArray, IntArray]:
+    """The local minutes a session of each day starts and ends (from its day's midnight): its
+    Friday hours on a Friday, else its cash hours (the US 09:30-16:00 by default); a session that
+    spans midnight runs from where the day before's starts to where the next one starts (CME
+    futures 18:00, forex 17:00: a little late, never early); a market that never closes runs its
+    day from midnight to midnight."""
+    n = len(days)
     if info.always_open:
-        return np.full(len(days), MINUTES_PER_DAY)
+        return np.zeros(n, dtype=np.int64), np.full(n, MINUTES_PER_DAY)
     if info.session_start is not None:
-        return np.full(len(days), parse_session_start(info.session_start))
+        start = parse_session_start(info.session_start)
+        return np.full(n, start - MINUTES_PER_DAY), np.full(n, start)
 
-    def end(hours: str | None) -> int:
-        return parse_session_start((hours or US_CASH_HOURS).partition("-")[2])
+    def edges(hours: str | None) -> tuple[int, int]:
+        start, _, end = (hours or US_CASH_HOURS).partition("-")
+        return parse_session_start(start), parse_session_start(end)
 
     friday = (days + 3) % 7 == FRIDAY  # 1970-01-01 was a Thursday
-    return np.where(
-        friday & (info.friday_hours is not None), end(info.friday_hours), end(info.cash_hours)
-    )
+    usual = edges(info.cash_hours)
+    short = edges(info.friday_hours) if info.friday_hours else usual
+    return np.where(friday, short[0], usual[0]), np.where(friday, short[1], usual[1])
 
 
 def _utc(wall: IntArray, timezone: str) -> IntArray:
@@ -204,11 +208,11 @@ def close_times(times: IntArray, interval: Interval, info: SymbolInfo) -> IntArr
             return end
         wall = local_wall_seconds(times, info.timezone)
         days = wall // SECONDS_PER_DAY
-        close = days * SECONDS_PER_DAY + 60 * _close_minutes(info, days)
+        close = days * SECONDS_PER_DAY + 60 * _session_minutes(info, days)[1]
         return np.where(close > wall, np.minimum(end, times + (close - wall)), end)
     days = times // SECONDS_PER_DAY
     if interval is Interval.D1:
-        wall = days * SECONDS_PER_DAY + 60 * _close_minutes(info, days)
+        wall = days * SECONDS_PER_DAY + 60 * _session_minutes(info, days)[1]
     elif interval is Interval.W1:  # the next Monday's midnight
         wall = (days - (days + 3) % 7 + 7) * SECONDS_PER_DAY
     else:  # the next month's first midnight
@@ -216,6 +220,16 @@ def close_times(times: IntArray, interval: Interval, info: SymbolInfo) -> IntArr
         first = (month + np.timedelta64(1, "M")).astype("datetime64[D]")
         wall = first.astype(np.int64) * SECONDS_PER_DAY
     return _utc(wall, info.timezone)
+
+
+def open_times(times: IntArray, interval: Interval, info: SymbolInfo) -> IntArray:
+    """When each bar opens (UTC epoch seconds): an intraday bar at its time; a daily bar at its
+    session's start (a CME future's: the evening before); a weekly or monthly bar at its first
+    day's (its time)."""
+    if interval.is_intraday:
+        return times
+    days = times // SECONDS_PER_DAY
+    return _utc(days * SECONDS_PER_DAY + 60 * _session_minutes(info, days)[0], info.timezone)
 
 
 def last_closed(times: IntArray, interval: Interval, info: SymbolInfo, now: datetime) -> int:

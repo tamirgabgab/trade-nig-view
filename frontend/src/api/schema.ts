@@ -2426,6 +2426,51 @@ export interface components {
              */
             frozen?: components["schemas"]["Frozen"][] | null;
         };
+        /** AgentRunResponse */
+        AgentRunResponse: {
+            /**
+             * Cursor
+             * @description UTC epoch s
+             */
+            cursor: number;
+            /**
+             * Time
+             * @description When each bar on the account's grid closed (UTC epoch s)
+             */
+            time: number[];
+            /**
+             * Equity
+             * @description Marked at each close; the last: sold at the cursor
+             */
+            equity: number[];
+            metrics: components["schemas"]["Metrics"];
+            /** @description The sleeves' symbols in equal weight */
+            buy_and_hold: components["schemas"]["Metrics"];
+            /** Buy And Hold Equity */
+            buy_and_hold_equity: number[];
+            /**
+             * Positions
+             * @description Open at the cursor (the equity sold them)
+             */
+            positions: components["schemas"]["PositionOut"][];
+            /**
+             * Pending
+             * @description Ordered at the last close, for the next open
+             */
+            pending: components["schemas"]["PendingOut"][];
+            /** Samples */
+            samples: components["schemas"]["SampleOut"][];
+            /**
+             * Appended
+             * @description What this run wrote to the journal
+             */
+            appended: components["schemas"]["JournalRow"][];
+            /**
+             * Diverged
+             * @description Before the last run's cursor, it computed an event the journal does not hold (appended, late) or no longer computes one it holds (gone)
+             */
+            diverged: boolean;
+        };
         /** AgentStrategy */
         AgentStrategy: {
             /**
@@ -5058,7 +5103,7 @@ export interface components {
             at?: string | null;
             /**
              * Detail
-             * @description start: the hash; run: the equity
+             * @description start: the hash; run: the equity, whether it diverged, the rows of the journal it no longer computes (`gone`, by seq)
              */
             detail?: {
                 [key: string]: unknown;
@@ -8191,6 +8236,52 @@ export interface components {
              * @description A replay's: a day (all of it, to the midnight UTC after it) or a moment (UTC epoch s); null: its end. A forward agent runs to now and takes none
              */
             cursor?: string | number | null;
+        };
+        /** RunResponse */
+        RunResponse: {
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /**
+             * Months
+             * @description The scenario's term
+             */
+            months: number;
+            /**
+             * Spent
+             * @description What each option puts in before the end
+             */
+            spent: number;
+            x: components["schemas"]["OptionOut"];
+            y: components["schemas"]["OptionOut"];
+            /**
+             * Difference
+             * @description The end value of x minus that of y
+             */
+            difference: number;
+            /** Difference Real */
+            difference_real: number;
+            breakeven: components["schemas"]["BreakevenOut"];
+            /** @description Net worth averaged over the exit months */
+            average: components["schemas"]["AverageOut"];
+            /** @description Of the first apartment; null: none, or its return does not exist */
+            decomposition: components["schemas"]["DecompositionOut"] | null;
+            /** Sensitivity */
+            sensitivity: components["schemas"]["MoveOut"][];
+            lead: components["schemas"]["LeadOut"];
+            liquidity: components["schemas"]["LiquidityOut"];
+            /** @description Null: no apartment or account, or no history (reads the dwelling index) */
+            correlation: components["schemas"]["CorrelationOut"] | null;
+            paths: components["schemas"]["PathsOut"];
+            /** Warnings */
+            warnings: string[];
         };
         /**
          * Sale
@@ -11398,51 +11489,6 @@ export interface components {
              */
             trades: number;
         };
-        /** RunResponse */
-        app__api__agents__RunResponse: {
-            /**
-             * Cursor
-             * @description UTC epoch s
-             */
-            cursor: number;
-            /**
-             * Time
-             * @description When each bar on the account's grid closed (UTC epoch s)
-             */
-            time: number[];
-            /**
-             * Equity
-             * @description Marked at each close; the last: sold at the cursor
-             */
-            equity: number[];
-            metrics: components["schemas"]["Metrics"];
-            /** @description The sleeves' symbols in equal weight */
-            buy_and_hold: components["schemas"]["Metrics"];
-            /** Buy And Hold Equity */
-            buy_and_hold_equity: number[];
-            /**
-             * Positions
-             * @description Open at the cursor (the equity sold them)
-             */
-            positions: components["schemas"]["PositionOut"][];
-            /**
-             * Pending
-             * @description Ordered at the last close, for the next open
-             */
-            pending: components["schemas"]["PendingOut"][];
-            /** Samples */
-            samples: components["schemas"]["SampleOut"][];
-            /**
-             * Appended
-             * @description What this run wrote to the journal
-             */
-            appended: components["schemas"]["JournalRow"][];
-            /**
-             * Diverged
-             * @description What it computed again before the last run's cursor differs from the journal
-             */
-            diverged: boolean;
-        };
         /** AxisOut */
         app__api__evaluate__AxisOut: {
             /** What */
@@ -11485,52 +11531,6 @@ export interface components {
              * @description Symbols that took part in the choice
              */
             symbols: number;
-        };
-        /** RunResponse */
-        app__api__scenario__RunResponse: {
-            /**
-             * Start
-             * Format: date
-             */
-            start: string;
-            /**
-             * End
-             * Format: date
-             */
-            end: string;
-            /**
-             * Months
-             * @description The scenario's term
-             */
-            months: number;
-            /**
-             * Spent
-             * @description What each option puts in before the end
-             */
-            spent: number;
-            x: components["schemas"]["OptionOut"];
-            y: components["schemas"]["OptionOut"];
-            /**
-             * Difference
-             * @description The end value of x minus that of y
-             */
-            difference: number;
-            /** Difference Real */
-            difference_real: number;
-            breakeven: components["schemas"]["BreakevenOut"];
-            /** @description Net worth averaged over the exit months */
-            average: components["schemas"]["AverageOut"];
-            /** @description Of the first apartment; null: none, or its return does not exist */
-            decomposition: components["schemas"]["DecompositionOut"] | null;
-            /** Sensitivity */
-            sensitivity: components["schemas"]["MoveOut"][];
-            lead: components["schemas"]["LeadOut"];
-            liquidity: components["schemas"]["LiquidityOut"];
-            /** @description Null: no apartment or account, or no history (reads the dwelling index) */
-            correlation: components["schemas"]["CorrelationOut"] | null;
-            paths: components["schemas"]["PathsOut"];
-            /** Warnings */
-            warnings: string[];
         };
         /** WindowOut */
         app__api__scenario__WindowOut: {
@@ -13270,7 +13270,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__api__scenario__RunResponse"];
+                    "application/json": components["schemas"]["RunResponse"];
                 };
             };
             /** @description Validation Error */
@@ -14907,7 +14907,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__api__agents__RunResponse"];
+                    "application/json": components["schemas"]["AgentRunResponse"];
                 };
             };
             /** @description Validation Error */

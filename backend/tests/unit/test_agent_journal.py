@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 from app.agent.definition import AgentDefinition, AgentStrategy, Frozen, digest
-from app.agent.journal import Journal, JournalRow
+from app.agent.journal import Journal, JournalChangedError, JournalRow
 from app.api.backtest import BacktestSettings
 from app.backtest.profiles import ProfileId
 from app.backtest.strategy import PythonStrategy
@@ -39,8 +39,8 @@ def test_rows_come_back_in_order_and_are_never_changed(
     agents, journal, path = stores
     agents.put("a", 0, {"schema_version": 1})
     start = JournalRow(kind="start", wall="2026-12-02T10:00:00+00:00", detail={"hash": "h"})
-    journal.append("a", [start, _order(200)])
-    journal.append("a", [_order(300)])
+    journal.append("a", [start, _order(200)], 0)
+    journal.append("a", [_order(300)], 2)
     rows = journal.rows("a")
     assert [(r.seq, r.kind, r.known_at) for r in rows] == [
         (1, "start", None),
@@ -63,7 +63,7 @@ def test_deleting_an_agent_deletes_its_rows_only(
     agents, journal, _ = stores
     for name in ("a", "b"):
         agents.put(name, 0, {"schema_version": 1})
-        journal.append(name, [_order(200)])
+        journal.append(name, [_order(200)], 0)
     agents.delete("a", 1)
     assert journal.rows("a") == []
     assert [r.known_at for r in journal.rows("b")] == [200]
@@ -76,8 +76,18 @@ def test_a_batch_is_written_whole_or_not_at_all(
     bad = JournalRow.model_construct(kind="fill", units=1.0)  # a row without its NOT NULL wall
     bad.wall = None  # type: ignore[assignment] - what SQLite refuses
     with pytest.raises(sqlite3.IntegrityError):
-        journal.append("a", [_order(200), bad])
+        journal.append("a", [_order(200), bad], 0)
     assert journal.rows("a") == []
+
+
+def test_a_run_writes_after_the_rows_it_read_or_not_at_all(
+    stores: tuple[DocumentStore, Journal, Path],
+) -> None:
+    _, journal, _ = stores
+    journal.append("a", [_order(200)], 0)
+    with pytest.raises(JournalChangedError):  # another run wrote since this one read none
+        journal.append("a", [_order(200)], 0)
+    assert [r.known_at for r in journal.rows("a")] == [200]
 
 
 DEFINITION = AgentDefinition(

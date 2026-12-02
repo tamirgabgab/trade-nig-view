@@ -1,5 +1,6 @@
-"""``close_times`` (AG0) against a scalar model, one bar at a time in ``zoneinfo`` (the rules
-``last_closed`` read before it did): every market kind, every interval, across DST changes."""
+"""``close_times`` and ``open_times`` (AG0) against a scalar model, one bar at a time in
+``zoneinfo`` (the rules ``last_closed`` read before them): every market kind, every interval,
+across DST changes."""
 
 from __future__ import annotations
 
@@ -10,7 +11,7 @@ import numpy as np
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from app.backtest.market import close_times
+from app.backtest.market import close_times, open_times
 from app.models.bars import Interval
 from app.models.symbols import SymbolInfo, parse_session_start
 
@@ -30,13 +31,20 @@ MARKETS = [US, TASE, CME, COIN]
 INTERVALS = [Interval.MIN5, Interval.H1, Interval.D1, Interval.W1, Interval.M1]
 
 
-def _close_minute(info: SymbolInfo, day: date) -> int:
+def _minutes(info: SymbolInfo, day: date) -> tuple[int, int]:
+    """(start, end) of ``day``'s session, local minutes from its midnight."""
     if info.always_open:
-        return 24 * 60
+        return 0, 24 * 60
     if info.session_start is not None:
-        return parse_session_start(info.session_start)
+        start = parse_session_start(info.session_start)
+        return start - 24 * 60, start
     hours = info.friday_hours if day.weekday() == 4 and info.friday_hours else info.cash_hours
-    return parse_session_start((hours or "09:30-16:00").partition("-")[2])
+    start, _, end = (hours or "09:30-16:00").partition("-")
+    return parse_session_start(start), parse_session_start(end)
+
+
+def _close_minute(info: SymbolInfo, day: date) -> int:
+    return _minutes(info, day)[1]
 
 
 def _local(day: date, minutes: int, tz: ZoneInfo) -> int:
@@ -81,6 +89,16 @@ def test_each_bar_closes_where_the_scalar_model_says(
     times = np.array(sorted({base + s * 300 // unit * unit for s in steps}), dtype=np.int64)
     got = close_times(times, interval, info)
     assert got.tolist() == [_model(int(t), interval, info) for t in times]
+    assert open_times(times, interval, info).tolist() == [
+        _open(int(t), interval, info) for t in times
+    ]
+
+
+def _open(t: int, interval: Interval, info: SymbolInfo) -> int:
+    if interval.is_intraday:
+        return t
+    day = date(1970, 1, 1) + timedelta(days=t // 86_400)
+    return _local(day, _minutes(info, day)[0], ZoneInfo(info.timezone))
 
 
 def test_a_us_session_ends_its_last_bar_early_and_a_day_at_its_close() -> None:
@@ -91,3 +109,13 @@ def test_a_us_session_ends_its_last_bar_early_and_a_day_at_its_close() -> None:
     day = (date(2026, 7, 2) - date(1970, 1, 1)).days * 86_400
     closed = datetime(2026, 7, 2, 16, tzinfo=ZoneInfo("America/New_York"))
     assert close_times(np.array([day]), Interval.D1, US).tolist() == [int(closed.timestamp())]
+
+
+def test_a_futures_day_opens_the_evening_before_and_a_short_friday_keeps_its_cash_hours() -> None:
+    day = (date(2026, 7, 2) - date(1970, 1, 1)).days * 86_400
+    evening = datetime(2026, 7, 1, 17, tzinfo=ZoneInfo("America/Chicago"))
+    assert open_times(np.array([day]), Interval.D1, CME).tolist() == [int(evening.timestamp())]
+    friday = (date(2026, 7, 3) - date(1970, 1, 1)).days * 86_400
+    unset = TASE.model_copy(update={"friday_hours": ""})  # none: its cash hours, not the US's
+    closed = datetime(2026, 7, 3, 17, 25, tzinfo=ZoneInfo("Asia/Jerusalem"))
+    assert close_times(np.array([friday]), Interval.D1, unset).tolist() == [int(closed.timestamp())]
