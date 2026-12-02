@@ -24,11 +24,11 @@ from __future__ import annotations
 
 import copy
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 
-from app.analysis.conditions import BoolArray, Condition, evaluate
+from app.analysis.conditions import BoolArray, Condition, Operand, evaluate, operand_series
 from app.data.resample import period_keys
 from app.indicators.catalog import get_spec
 from app.indicators.registry import bind_symbol, resolve_params
@@ -48,16 +48,26 @@ class Signals:
     long_exit: BoolArray
     short_entry: BoolArray
     short_exit: BoolArray
+    # The base of each side's entry order at each bar (AG1a, ``EntryOrder.long_at``); None: the
+    # close.
+    long_at: FloatArray | None = field(default=None, kw_only=True)
+    short_at: FloatArray | None = field(default=None, kw_only=True)
 
     @property
     def conflict(self) -> BoolArray:
         return self.long_entry & self.short_entry
 
-    def head(self, n: int) -> Signals:
-        """The signals of the first ``n`` bars (each uses those bars only)."""
+    def between(self, start: int, end: int) -> Signals:
+        """The signals of bars ``start`` to ``end`` (each uses the bars up to its own only)."""
         return Signals(
-            self.long_entry[:n], self.long_exit[:n], self.short_entry[:n], self.short_exit[:n]
+            *(getattr(self, name)[start:end] for name in SIGNAL_NAMES),
+            long_at=None if self.long_at is None else self.long_at[start:end],
+            short_at=None if self.short_at is None else self.short_at[start:end],
         )
+
+    def head(self, n: int) -> Signals:
+        """The signals of the first ``n`` bars."""
+        return self.between(0, n)
 
 
 SIGNAL_NAMES = ("long_entry", "long_exit", "short_entry", "short_exit")
@@ -181,9 +191,15 @@ def rule_signals(strategy: RulesStrategy, source: IndicatorSource) -> Signals:
         if strategy.filters
         else np.ones(len(frame), dtype=np.bool_)
     )
+
+    def base(at: Operand | None) -> FloatArray | None:
+        return None if at is None else operand_series(at, frame, outputs)
+
     return Signals(
         long_entry=any_group(strategy.long.entry, frame, outputs) & gate,
         long_exit=any_group(strategy.long.exit, frame, outputs),
         short_entry=any_group(strategy.short.entry, frame, outputs) & gate,
         short_exit=any_group(strategy.short.exit, frame, outputs),
+        long_at=base(strategy.entry.long_at),
+        short_at=base(strategy.entry.short_at),
     )

@@ -41,7 +41,7 @@ from .market import YEAR_SECONDS
 from .metrics import Metrics, compute
 from .profiles import TraderProfile
 from .runs import hold, trade
-from .signals import SIGNAL_NAMES, IndicatorSource, Signals, rule_signals, session_opening
+from .signals import IndicatorSource, Signals, rule_signals, session_opening
 from .strategy import RulesStrategy
 
 #: The share of the span kept for the final check (C3's 30 %).
@@ -217,7 +217,7 @@ def walk(  # noqa: PLR0912, PLR0915 - one loop over the windows: choose, then tr
                         interval,
                         profile,
                         x.info,
-                        _between(sig, a0, b),
+                        sig.between(a0, b),
                         strategy,
                         settings,
                         a - a0,
@@ -248,7 +248,7 @@ def walk(  # noqa: PLR0912, PLR0915 - one loop over the windows: choose, then tr
                         interval,
                         profile,
                         x.info,
-                        _between(sig, b0, e),
+                        sig.between(b0, e),
                         model[1],
                         replace(settings, capital=track.equity),
                         b - b0,
@@ -274,10 +274,6 @@ def walk(  # noqa: PLR0912, PLR0915 - one loop over the windows: choose, then tr
 def _cut(frame: BarFrame, start: int) -> int:
     """The first bar a run from ``start`` is built on (``LONG``)."""
     return max(0, start - WARM) if len(frame) > LONG else 0
-
-
-def _between(signals: Signals, start: int, end: int) -> Signals:
-    return Signals(*(getattr(signals, name)[start:end] for name in SIGNAL_NAMES))
 
 
 def _finish(x: Listing, track: _Track, settings: Settings) -> SymbolRun:

@@ -1,5 +1,6 @@
 """B1 properties of the engine: no lookahead, compounding, determinism, a strategy that never
-trades (ADR 0037; with B3's sizing and costs, ADR 0046)."""
+trades (ADR 0037; with B3's sizing and costs, ADR 0046), on market and on priced entry orders
+(AG1a, ADR 0088: the cases draw the order's kind and its time in force)."""
 
 from __future__ import annotations
 
@@ -9,7 +10,7 @@ import numpy as np
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from app.backtest.engine import Market, Run, Settings, run
+from app.backtest.engine import Entry, Market, Run, Settings, run
 from app.backtest.signals import Signals
 from app.backtest.strategy import Sizing
 from tests.golden.test_backtest_golden import cases
@@ -35,7 +36,16 @@ def _prefix(case: dict[str, object], k: int) -> dict[str, object]:
         half_spread=None if m.half_spread is None else (m.half_spread[0][:k], m.half_spread[1][:k]),
     )
     sig = Signals(s.long_entry[:k], s.long_exit[:k], s.short_entry[:k], s.short_exit[:k])
-    return {**case, "market": cut, "signals": sig, "hindsight": False}
+    e = case["entry"]
+    if isinstance(e, Entry):  # the prices of the orders made up to the cut (AG1a)
+        e = replace(
+            e,
+            long=e.long[:k],
+            short=e.short[:k],
+            long_limit=None if e.long_limit is None else e.long_limit[:k],
+            short_limit=None if e.short_limit is None else e.short_limit[:k],
+        )
+    return {**case, "market": cut, "signals": sig, "hindsight": False, "entry": e}
 
 
 @settings(max_examples=150, deadline=None)

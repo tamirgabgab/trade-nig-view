@@ -269,7 +269,7 @@ def _call(
         raise e.error from None
     except Exception as e:  # reported with the line of the user's file
         raise PythonStrategyError(_where(e, module.path)) from None
-    return Signals(**arrays)
+    return Signals(*(arrays[name] for name in SIGNAL_NAMES))
 
 
 def prefix_cuts(n: int) -> list[int]:

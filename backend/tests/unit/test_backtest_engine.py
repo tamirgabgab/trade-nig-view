@@ -53,7 +53,7 @@ def signals(n: int, **at: Sequence[int]) -> Signals:
     }
     for name, idx in at.items():
         arrays[name][list(idx)] = True
-    return Signals(**arrays)
+    return Signals(*arrays.values())
 
 
 def flat(price: float) -> tuple[float, float, float, float]:

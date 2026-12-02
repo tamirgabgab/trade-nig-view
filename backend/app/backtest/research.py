@@ -43,7 +43,7 @@ from app.models.bars import FloatArray, IntArray
 from .engine import Trade
 from .metrics import Metrics
 from .profiles import PROFILES
-from .strategy import RulesStrategy, Strategy
+from .strategy import RulesStrategy, Strategy, stable_json
 
 #: Each number of the strategy is moved by these fractions, one at a time (the user, 2026-11-28).
 STEPS = (-0.5, -0.25, -0.1, 0.1, 0.25, 0.5)
@@ -309,13 +309,19 @@ def numbers(
             if base is not None:
                 path = ("params", p.name)
                 yield f"{strategy.module} {p.name}", base, p.type == "int", p.min, p.max, path
-    for name in ("stop", "target", "trailing"):
+    for name in ("stop", "target", "trailing", "break_even"):
         level = getattr(strategy.exits, name)
         if level is not None:
             yield f"exits.{name}", level.value, False, 1e-9, 1000.0, ("exits", name, "value")
     if strategy.exits.time_stop_bars is not None:
         path = ("exits", "time_stop_bars")
         yield "exits.time_stop_bars", strategy.exits.time_stop_bars, True, 1, 10_000, path
+    for name in ("offset", "limit"):  # a priced entry order's (AG1a): numbers to validate too
+        level = getattr(strategy.entry, name)
+        if level is not None:
+            yield f"entry.{name}", level.value, False, 1e-9, 1000.0, ("entry", name, "value")
+    if strategy.entry.bars is not None:
+        yield "entry.bars", strategy.entry.bars, True, 1, 10_000, ("entry", "bars")
     cap = strategy.max_trades or default_max_trades
     yield "max_trades", cap, True, 1, 10_000, ("max_trades",)
 
@@ -329,9 +335,11 @@ def variants(
         strategy, default_max_trades, python_params
     ):
         for step, value in _steps(base, integer, low, high):
-            out.append(
-                Variant(what, base, value, step, with_number(strategy, path, value, integer))
-            )
+            try:
+                moved = with_number(strategy, path, value, integer)
+            except ValueError:
+                continue  # a value the strategy's own rules refuse (a target past the second)
+            out.append(Variant(what, base, value, step, moved))
     return out
 
 
@@ -351,7 +359,8 @@ def structure_key(strategy: Strategy, python_params: Sequence[ParamSpec] = ()) -
     """(structure, config): hashes of the strategy without the numbers a variation moves (and its
     size's), and with them; the first groups the trials of one set of rules (B4, ADR 0047). Both
     on its defaults filled in: one configuration however it was written."""
-    full: dict[str, Any] = strategy.model_dump(mode="json", exclude={"description"})
+    full = stable_json(strategy)
+    del full["description"]
     # The default forecast is left out: the keys of the trials stored before E6 do not move.
     forecast = full["sizing"].pop("forecast")
     if forecast != "har":
