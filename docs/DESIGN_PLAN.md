@@ -342,3 +342,22 @@ The user asked (2026-12-01) to take the recommended option for every open questi
 - **Create alert** opens from the top bar's Alert button, Alt+A and the command palette, prefilled with the last
   close or the indicator's last value; a chart under a minute offers price alerts only.
 - At most 100 alerts and two indicators an alert; the last 200 firings are kept.
+
+#### The user's answers (2026-12-02, before G9)
+
+Asked before any code, with two mock-ups at 1440 × 900 for each new element (on the real components and tokens,
+on the E2E fixtures). The two questions left unanswered took the recommended option, as the user asked.
+
+| Question | Answer |
+|---|---|
+| G9-1: the layout picker | 1A: one button in the top bar, next to the Layout menu; its menu holds the four grids and the four sync toggles. The view switch's words fold one step earlier, and below 1000 px the Shortcuts button leaves the bar (`?` remains). Commands in Ctrl+K too |
+| G9: the grids | 1, 2 side by side, 2 stacked, 4 (2 × 2) |
+| G9: the sync toggles | Crosshair and Time range on, Symbol and Interval off. Time range covers scrolling, zoom, the range buttons and Go to date. Drawings follow the symbol as today (every chart of a symbol shows its drawings), no toggle |
+| G9-2: the active chart | 2A: a 1 px accent frame around it, 1 px border lines between the charts. Picked by a click or the keyboard focus inside a chart, or Alt+1 to Alt+4. The top bar, the rail's panels, Create alert, replay, undo/redo, hotkeys and the palette act on it |
+| G9: what each chart has | Symbol, interval, chart type, scale (% / log / auto), ADJ / ETH / SPR, Compare, indicators with their settings and pane heights, the visible range. Global: settings, theme, drawings (by symbol), the Structure toggles. Gaps and news marks on every chart; the forecast, signals and Strategy trades on the active chart only (their tabs read it) |
+| G9: replay | All charts on one cursor: the active chart drives it, every chart shows only the bars closed by then (a daily bar appears once the hourly chart passed the end of its day). The active chart and the grid are locked meanwhile, as the interval is today |
+| G9: the crosshair across intervals and sessions | The first bar of the other chart overlapping the time span of the bar under the pointer (a daily bar → that day's first hour); when that market was closed, the last bar before it (as of). The other charts show the vertical line only, and their legends that bar |
+| G9: the time range across intervals | The same time span: every chart shows from the same date to the same date. A chart that cannot hold that many bars keeps its right edge at the same time and zooms out as far as it can |
+| G9: switching grids | Hidden charts are kept in the layout file and come back as they were. A chart opened for the first time copies the active chart's symbol, interval and chart type, without indicators |
+| G9: a narrow window (960 px) | 3A (recommended, unanswered): the grid stays as picked; each legend keeps to its pane's width |
+| G9: performance and the live feed | Recommended, unanswered: every chart is live; the shown charts' symbols come first in the stream (the active one at its head), then the watchlist |
