@@ -35,6 +35,9 @@ import { useUiStore } from './store/uiStore.ts';
 const PlannerPage = lazy(() =>
   import('./planner/PlannerPage.tsx').then((m) => ({ default: m.PlannerPage })),
 );
+const MarketsPage = lazy(() =>
+  import('./markets/MarketsPage.tsx').then((m) => ({ default: m.MarketsPage })),
+);
 const ResearchPage = lazy(() =>
   import('./research/ResearchPage.tsx').then((m) => ({ default: m.ResearchPage })),
 );
@@ -114,6 +117,19 @@ export function App() {
             }
           >
             <PlannerPage className={styles.planner} />
+          </Suspense>
+        </LazyBoundary>
+      )}
+      {view === 'markets' && (
+        <LazyBoundary className={`${styles.planner} ${styles.loading}`}>
+          <Suspense
+            fallback={
+              <p className={`${styles.planner} ${styles.loading}`} role="status" data-late="">
+                Loading the markets…
+              </p>
+            }
+          >
+            <MarketsPage className={styles.planner} />
           </Suspense>
         </LazyBoundary>
       )}

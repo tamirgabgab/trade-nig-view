@@ -35,7 +35,7 @@ const EVERY_VIEW = [
 ];
 
 describe('TopToolbar', () => {
-  it('switches views; the open one is current, Markets waits for G5', async () => {
+  it('switches views; the open one is current', async () => {
     const user = userEvent.setup();
     renderWithQuery(<TopToolbar />);
     const views = screen.getByRole('navigation', { name: 'Views' });
@@ -51,9 +51,8 @@ describe('TopToolbar', () => {
     await user.click(button('Research'));
     expect(useUiStore.getState().view).toBe('research');
 
-    expect(button('Markets')).toHaveAttribute('aria-disabled', 'true');
     await user.click(button('Markets'));
-    expect(useUiStore.getState().view).toBe('research');
+    expect(useUiStore.getState().view).toBe('markets');
 
     await user.click(button('Planner'));
     expect(useUiStore.getState().view).toBe('planner');

@@ -75,7 +75,7 @@ export function SectorTreemap({
                 <button
                   type="button"
                   className={`${styles.mapName} ${styles.inline}`}
-                  title={`Open ${group.name} in Research`}
+                  title="Open Research"
                   onClick={() => {
                     onSector(group.name);
                   }}

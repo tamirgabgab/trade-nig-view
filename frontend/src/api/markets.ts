@@ -223,6 +223,10 @@ export function parseMacro(body: unknown): MacroValue[] {
   });
 }
 
+/** The day's change ('1D': the price, live where streamed) or a period's return. */
+export const valueOf = (q: Returns, period: string): number | null =>
+  period === '1D' ? q.change : (q.returns[period] ?? null);
+
 /** The cache is read again every minute; every few seconds while a symbol is downloading. */
 const REFRESH_MS = 60_000;
 

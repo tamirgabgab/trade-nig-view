@@ -39,6 +39,7 @@ export function diverging(value: number | null, full: number, floor = 8): string
 
 /** The return that takes a period's strongest colour: a week moves less than three years. */
 export const HEAT_FULL: Record<string, number> = {
+  '1D': 0.03,
   '1W': 0.05,
   '1M': 0.1,
   '3M': 0.15,

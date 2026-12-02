@@ -173,6 +173,19 @@ test('the research pages', async ({ page }) => {
   await expectAccessible(page, 'research: breadth');
 });
 
+test('the markets page', async ({ page }) => {
+  await page.getByRole('button', { name: 'Markets', exact: true }).click();
+  const markets = page.getByRole('region', { name: 'Markets' });
+  await expect(markets.getByRole('region', { name: 'Israel' })).toContainText('since');
+  await expectAccessible(page, 'markets');
+  await markets
+    .getByRole('region', { name: 'Movers' })
+    .getByRole('button', { name: 'Volume' })
+    .click();
+  await markets.getByRole('combobox', { name: 'Period' }).selectOption('1Y');
+  await expectAccessible(page, 'markets: a year, by volume');
+});
+
 test('a backtest, its results and a practice session', async ({ page }) => {
   test.setTimeout(120_000);
   await page.getByRole('button', { name: 'Show strategy' }).click();

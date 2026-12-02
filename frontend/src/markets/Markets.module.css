@@ -1,0 +1,239 @@
+/* The market overview (G5, ADR 0084): a dashboard over the whole window. */
+.page {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The index tiles: one row at 1280 px, wrapping below. */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.tile,
+.card {
+  min-width: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+}
+
+.tileMain,
+.proxy,
+.symbol {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tileMain {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px var(--space-2);
+  align-items: end;
+  padding: var(--space-2) var(--space-3);
+}
+
+.tileHead {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: var(--space-2);
+  justify-content: space-between;
+  min-width: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.tileHead strong {
+  overflow: hidden;
+  color: var(--color-text-strong);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.value {
+  grid-column: 1 / -1;
+  color: var(--color-text-strong);
+  font-size: var(--font-size-2xl);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.proxy {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: 28px;
+  padding: 0 var(--space-3);
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.proxy strong {
+  color: var(--color-text);
+  font-weight: 500;
+}
+
+.tileMain:hover,
+.proxy:hover,
+.symbol:hover {
+  background: var(--color-hover);
+}
+
+.tileMain:focus-visible,
+.proxy:focus-visible,
+.symbol:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.up {
+  color: var(--color-up-text);
+}
+
+.down {
+  color: var(--color-down-text);
+}
+
+.flat {
+  color: var(--color-text-muted);
+}
+
+/* The map large on the left, the cards beside it; below 1100 px the cards go under the map, two
+   abreast. */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+@media (max-width: 1099px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .column {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    align-items: start;
+  }
+}
+
+.card {
+  padding: var(--space-3);
+}
+
+.cardHead {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 var(--space-2);
+}
+
+.title {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-size: var(--font-size-xl);
+  font-weight: 600;
+}
+
+.meta {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+/* A card's rows: a symbol, its name and a number or two. */
+.list {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.list th,
+.list td {
+  height: 28px;
+  padding: 0 var(--space-1);
+  font-weight: 400;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.list thead th {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.list th:first-child {
+  text-align: left;
+}
+
+.list .name {
+  overflow: hidden;
+  color: var(--color-text-muted);
+  text-align: left;
+  text-overflow: ellipsis;
+}
+
+.symbol {
+  min-height: 28px;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-strong);
+  font-weight: 600;
+}
+
+.unusual {
+  color: var(--color-text-strong);
+  font-weight: 600;
+}
+
+/* The macro values: a name, then the value and when, then the change from the one before. */
+.macro {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.macro dt {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.macro dd {
+  margin: 2px 0 0;
+}
+
+.macroValue {
+  color: var(--color-text-strong);
+  font-size: var(--font-size-xl);
+  font-weight: 600;
+}

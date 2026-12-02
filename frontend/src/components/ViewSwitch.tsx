@@ -3,21 +3,24 @@ import type { ReactNode } from 'react';
 
 import { useUiStore, type View } from '../store/uiStore.ts';
 import { IconButton } from './IconButton.tsx';
-import toolbar from './Toolbar.module.css';
 import styles from './ViewSwitch.module.css';
 
 const ICON_SIZE = 16;
 
-/** In the switch's order; a view without `view` is not built yet (Markets, G5). The tooltip leads
- * with a verb; the name is the visible word. */
-const VIEWS: { view?: View; label: string; tooltip: string; icon: ReactNode }[] = [
+/** In the switch's order. The tooltip leads with a verb; the name is the visible word. */
+const VIEWS: { view: View; label: string; tooltip: string; icon: ReactNode }[] = [
   {
     view: 'chart',
     label: 'Chart',
     tooltip: 'Go to the chart',
     icon: <ChartCandlestick size={ICON_SIZE} />,
   },
-  { label: 'Markets', tooltip: 'Go to the markets', icon: <LayoutGrid size={ICON_SIZE} /> },
+  {
+    view: 'markets',
+    label: 'Markets',
+    tooltip: 'Go to the markets: indexes, sectors, movers',
+    icon: <LayoutGrid size={ICON_SIZE} />,
+  },
   {
     view: 'research',
     label: 'Research',
@@ -41,7 +44,7 @@ export function ViewSwitch() {
       {VIEWS.map(({ view, label, tooltip, icon }) => (
         <IconButton
           key={label}
-          className={view === undefined ? `${styles.item} ${toolbar.placeholder}` : styles.item}
+          className={styles.item}
           label={label}
           tooltip={tooltip}
           // The word is the switch's own (not IconButton's `text`): it folds at its own width.
@@ -51,10 +54,9 @@ export function ViewSwitch() {
               <span className={styles.word}>{label}</span>
             </>
           }
-          comingIn={view === undefined ? 'G5' : undefined}
           aria-current={view === current ? 'page' : undefined}
           onClick={() => {
-            if (view !== undefined && view !== current) setView(view);
+            if (view !== current) setView(view);
           }}
         />
       ))}

@@ -70,11 +70,10 @@
   }
 }
 
-/* Narrow windows: the Alert button (Alt+A, the palette and the Alerts tab create one) and buttons of
-   later rounds (Markets) leave the bar. */
+/* Narrow windows: the Alert button (Alt+A, the palette and the Alerts tab create one) leaves the
+   bar. */
 @media (max-width: 1099px) {
-  .bar .wideOnly,
-  .bar .placeholder {
+  .bar .wideOnly {
     display: none;
   }
 }

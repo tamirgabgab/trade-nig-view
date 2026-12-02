@@ -1,0 +1,156 @@
+import { useState } from 'react';
+
+import { marketDay, valueOf, type MarketGroup, type StockRow } from '../api/markets.ts';
+import { formatDay } from '../components/calendar.ts';
+import { direction } from '../components/formatNumber.ts';
+import research from '../research/Research.module.css';
+import { signedPercent } from '../research/format.ts';
+import styles from './Markets.module.css';
+
+/** Each list's length (G5-7). */
+const SHOWN = 5;
+const LISTS = [
+  ['up', 'Up'],
+  ['down', 'Down'],
+  ['volume', 'Volume'],
+] as const;
+type List = (typeof LISTS)[number][0];
+
+/**
+ * The movers (G5-7, G5-9): one market at a time, the US first, so a part day is never set against
+ * a full one. Up and Down follow the period (the day's change, live where streamed; else the
+ * period's return); Volume ranks the last bar's volume against the 20 sessions before it. Only the
+ * stocks of the market's newest session count (`marketDay`). A symbol charts it.
+ */
+export function Movers({
+  groups,
+  period,
+  onChart,
+}: {
+  groups: readonly MarketGroup[];
+  period: string;
+  onChart: (symbol: string) => void;
+}) {
+  const markets = [...new Set(groups.map((g) => g.market))];
+  const [picked, setPicked] = useState('US');
+  const [list, setList] = useState<List>('up');
+  const market = markets.includes(picked) ? picked : (markets[0] ?? '');
+  const { held, session, today, barDay, current } = marketDay(groups, market);
+  const day = period === '1D';
+  const counted = day ? today : current;
+  const on = day ? session : barDay;
+  // A live row of the bars' own session: that session is still running, its volume is so far.
+  const running = current.some((r) => r.live && r.session === barDay);
+
+  let rows: [StockRow, number][];
+  if (list === 'volume') {
+    rows = current
+      .flatMap((r): [StockRow, number][] => (r.volumeRatio === null ? [] : [[r, r.volumeRatio]]))
+      .sort((a, b) => b[1] - a[1]);
+  } else {
+    const sign = list === 'up' ? 1 : -1;
+    rows = counted
+      .flatMap((r): [StockRow, number][] => {
+        const v = valueOf(r, period);
+        return v === null || v * sign <= 0 ? [] : [[r, v]];
+      })
+      .sort((a, b) => (b[1] - a[1]) * sign);
+  }
+  const when = on === null ? '' : formatDay(on);
+  const choose = <T,>(
+    label: string,
+    options: readonly (readonly [T, string])[],
+    value: T,
+    set: (v: T) => void,
+  ) => (
+    <div className={research.group} role="group" aria-label={label}>
+      {options.map(([id, name]) => (
+        <button
+          key={String(id)}
+          type="button"
+          className={research.choice}
+          aria-pressed={value === id}
+          onClick={() => {
+            set(id);
+          }}
+        >
+          {name}
+        </button>
+      ))}
+    </div>
+  );
+
+  return (
+    <section className={styles.card} aria-labelledby="markets-movers">
+      <div className={styles.cardHead}>
+        <h2 id="markets-movers" className={styles.title}>
+          Movers
+        </h2>
+        {choose(
+          'Market',
+          markets.map((m) => [m, m] as const),
+          market,
+          setPicked,
+        )}
+      </div>
+      {choose('List', LISTS, list, setList)}
+      <table
+        className={styles.list}
+        aria-label={`${market}: ${list === 'volume' ? 'volume against its average' : `${list} ${day ? 'on the day' : `over ${period}`}`}`}
+      >
+        <colgroup>
+          <col style={{ width: '30%' }} />
+          <col />
+          <col style={{ width: '25%' }} />
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col">Symbol</th>
+            <th scope="col" className={styles.name}>
+              Name
+            </th>
+            <th scope="col">{list === 'volume' ? 'Volume' : day ? 'Day' : period}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.slice(0, SHOWN).map(([row, value]) => (
+            <tr key={row.symbol}>
+              <th scope="row">
+                <button
+                  type="button"
+                  className={styles.symbol}
+                  title={`Chart ${row.display}`}
+                  onClick={() => {
+                    onChart(row.symbol);
+                  }}
+                >
+                  {row.display}
+                </button>
+              </th>
+              <td className={styles.name} title={`${row.name} (${row.sector})`}>
+                {row.name}
+              </td>
+              {list === 'volume' ? (
+                <td>{value.toFixed(1)}×</td>
+              ) : (
+                <td className={styles[direction(value)]}>{signedPercent(value)}</td>
+              )}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {rows.length === 0 && (
+        <p className={styles.meta}>
+          {list === 'volume'
+            ? 'No stock has 20 sessions of volume before its last.'
+            : `No stock ${list === 'up' ? 'rose' : 'fell'} ${day ? `on ${when}` : `over ${period}`}.`}
+        </p>
+      )}
+      <p className={styles.meta}>
+        {list === 'volume'
+          ? `The volume of ${formatDay(barDay ?? '')}${running ? ' so far' : ''} over the mean of the 20 sessions before it, of ${String(current.length)} of ${String(held)} stocks.`
+          : `${day ? `The change on ${when}` : `The ${period} total return to ${when}`}, of the ${String(counted.length)} of ${String(held)} stocks priced on that day.`}
+      </p>
+    </section>
+  );
+}

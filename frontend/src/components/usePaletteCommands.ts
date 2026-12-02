@@ -224,6 +224,15 @@ export function usePaletteCommands(): Command[] {
     })),
     // The palette opens on the chart only, so it leads away from it; the view switch leads back.
     {
+      id: 'go-markets',
+      group: 'View',
+      label: 'Go to markets',
+      keywords: 'overview indexes sectors map movers breadth news macro page',
+      run: () => {
+        ui().setView('markets');
+      },
+    },
+    {
       id: 'go-research',
       group: 'View',
       label: 'Go to research',
