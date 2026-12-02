@@ -18,7 +18,9 @@ from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 
 from app import __version__
+from app.agent.journal import Journal
 from app.api import (
+    agents,
     alerts,
     analysis,
     assistant,
@@ -312,6 +314,8 @@ def close_stores(app: FastAPI) -> None:
         "trials",
         "practice",
         "leaderboard",
+        "agents",
+        "agent_journal",
         "synthetic",
     )
     for name in stores:
@@ -418,6 +422,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     app.state.trials = DocumentStore(app_db, "trials", ChartLabError)
     app.state.practice = DocumentStore(app_db, "practice", practice.PracticeNotFoundError)
     app.state.leaderboard = DocumentStore(app_db, "leaderboard", leaderboard.RowNotFoundError)
+    app.state.agents = DocumentStore(app_db, "agents", agents.AgentNotFoundError)
+    app.state.agent_journal = Journal(app_db)  # after "agents": its triggers name it
     app.state.leaderboard_jobs = leaderboard.Jobs()
     app.state.alerts = AlertService(
         DocumentStore(app_db, "alerts", AlertNotFoundError), app.state.bar_service, live_feed
@@ -466,6 +472,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         ideas.router,
         evaluate.router,
         watchlist_runs.router,
+        agents.router,
         halts.router,
         alerts.router,
         news.router,

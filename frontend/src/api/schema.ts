@@ -1098,7 +1098,8 @@ export interface paths {
         get: operations["get_strategy_api_strategies__name__get"];
         /**
          * Put Strategy
-         * @description Create (``revision`` 0) or replace a strategy; a stale ``revision`` is a 409.
+         * @description Create (``revision`` 0) or replace a strategy; a stale ``revision`` is a 409. A saved
+         *     model keeps its data while only its description changes: other rules are another model.
          */
         put: operations["put_strategy_api_strategies__name__put"];
         post?: never;
@@ -1708,6 +1709,95 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/agents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Agents
+         * @description The agents, newest first.
+         */
+        get: operations["list_agents_api_agents_get"];
+        put?: never;
+        /**
+         * Create Agent
+         * @description A draft agent: edited freely until its first run.
+         */
+        post: operations["create_agent_api_agents_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/agents/{agent_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Agent */
+        get: operations["get_agent_api_agents__agent_id__get"];
+        /**
+         * Put Agent
+         * @description A draft's new definition; a started agent's is refused: a change is a new agent.
+         */
+        put: operations["put_agent_api_agents__agent_id__put"];
+        post?: never;
+        /**
+         * Delete Agent
+         * @description The agent and its journal, in one statement.
+         */
+        delete: operations["delete_agent_api_agents__agent_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/agents/{agent_id}/journal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Agent Journal
+         * @description Every row, in the order written.
+         */
+        get: operations["agent_journal_api_agents__agent_id__journal_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/agents/{agent_id}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Agent Run
+         * @description The agent to the cursor: freezes a draft first; refused when it changed since.
+         */
+        post: operations["agent_run_api_agents__agent_id__run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/halts": {
         parameters: {
             query?: never;
@@ -2276,6 +2366,77 @@ export interface components {
         ActiveIn: {
             /** Active */
             active: boolean;
+        };
+        /** AgentDefinition */
+        AgentDefinition: {
+            /** @description A label: whose account this is. Each strategy trades by its own profile */
+            profile: components["schemas"]["ProfileId"];
+            /** Strategies */
+            strategies: components["schemas"]["AgentStrategy"][];
+            /**
+             * Currency
+             * @description The account's: its symbols trade in it (others: AG2)
+             * @default USD
+             * @constant
+             */
+            currency: "USD";
+            /** @description The capital and the costs */
+            settings?: components["schemas"]["BacktestSettings"];
+            /**
+             * Start
+             * Format: date
+             * @description The first session traded
+             */
+            start: string;
+            /**
+             * Mode
+             * @description replay: a window of the past, to `end`; forward: to the last closed bar now
+             * @enum {string}
+             */
+            mode: "replay" | "forward";
+            /**
+             * End
+             * @description A replay's last session (inclusive)
+             */
+            end?: string | null;
+        };
+        /** AgentIn */
+        AgentIn: {
+            /** Name */
+            name: string;
+            definition: components["schemas"]["AgentDefinition"];
+        };
+        /** AgentOut */
+        AgentOut: {
+            /** Id */
+            id: string;
+            /** Revision */
+            revision: number;
+            /** Name */
+            name: string;
+            definition: components["schemas"]["AgentDefinition"];
+            /**
+             * Hash
+             * @description Since its first run: frozen
+             */
+            hash?: string | null;
+            /**
+             * Frozen
+             * @description Its strategies as its first run copied them
+             */
+            frozen?: components["schemas"]["Frozen"][] | null;
+        };
+        /** AgentStrategy */
+        AgentStrategy: {
+            /**
+             * Strategy
+             * @description A saved strategy's name
+             */
+            strategy: string;
+            /** Symbols */
+            symbols: string[];
+            /** @description A decision interval of the strategy's profile; null = its first */
+            interval?: components["schemas"]["Interval"] | null;
         };
         /** Alert */
         Alert: {
@@ -3879,6 +4040,27 @@ export interface components {
              */
             group_delay: (number | null)[];
         };
+        /**
+         * Frozen
+         * @description A strategy as the agent froze it.
+         */
+        Frozen: {
+            /** Name */
+            name: string;
+            /** Strategy */
+            strategy: components["schemas"]["RulesStrategy"] | components["schemas"]["PythonStrategy"];
+            /**
+             * Data Until
+             * Format: date
+             * @description The last day of the data it was made on: in-sample
+             */
+            data_until: string;
+            /**
+             * Source Sha256
+             * @description A Python strategy's file
+             */
+            source_sha256?: string | null;
+        };
         /** GapInfo */
         GapInfo: {
             /**
@@ -4799,6 +4981,89 @@ export interface components {
          * @enum {string}
          */
         Interval: "1s" | "5s" | "10s" | "15s" | "30s" | "1m" | "2m" | "5m" | "10m" | "15m" | "30m" | "90m" | "1h" | "4h" | "1D" | "1W" | "1M";
+        /** JournalRow */
+        JournalRow: {
+            /**
+             * Seq
+             * @description Its place in the agent's journal (0: not written)
+             * @default 0
+             */
+            seq: number;
+            /**
+             * Wall
+             * @description When it was written (UTC, ISO 8601)
+             * @default
+             */
+            wall: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "start" | "order" | "fill" | "run";
+            /**
+             * Known At
+             * @description When its bar closed (UTC epoch s); a run's: its cursor
+             */
+            known_at?: number | null;
+            /**
+             * Bar Time
+             * @description Its bar's time (UTC epoch s)
+             */
+            bar_time?: number | null;
+            /** Strategy */
+            strategy?: string | null;
+            /** Symbol */
+            symbol?: string | null;
+            /** Interval */
+            interval?: string | null;
+            /**
+             * Source
+             * @description Where its bars came from
+             */
+            source?: string | null;
+            /**
+             * Provisional
+             * @description Its bar was not final yet (Yahoo's)
+             * @default false
+             */
+            provisional: boolean;
+            /**
+             * In Sample
+             * @description Its bar's day is in its strategy's data (`data_until`)
+             */
+            in_sample?: boolean | null;
+            /**
+             * Action
+             * @description order: open, close or reverse; fill: entry or exit
+             */
+            action?: string | null;
+            /**
+             * Side
+             * @description 1 long, -1 short, 0 flat (a close)
+             */
+            side?: number | null;
+            /** Reason */
+            reason?: string | null;
+            /**
+             * Units
+             * @description A fill's, in the account (0: not taken)
+             */
+            units?: number | null;
+            /** Price */
+            price?: number | null;
+            /**
+             * At
+             * @description Where in its bar: open, close or inside
+             */
+            at?: string | null;
+            /**
+             * Detail
+             * @description start: the hash; run: the equity
+             */
+            detail?: {
+                [key: string]: unknown;
+            } | null;
+        };
         /** LabForecastRequest */
         LabForecastRequest: {
             /** Source */
@@ -6504,6 +6769,30 @@ export interface components {
             /** Y */
             y: components["schemas"]["WorthPoint"][];
         };
+        /** PendingOut */
+        PendingOut: {
+            /** Strategy */
+            strategy: string;
+            /** Symbol */
+            symbol: string;
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "open" | "close" | "reverse";
+            /**
+             * Side
+             * @description The side it leaves the sleeve on: 1 long, -1 short, 0 flat
+             */
+            side: number;
+            /** Reason */
+            reason: string;
+            /**
+             * Decided At
+             * @description Its bar (UTC epoch s): it fills at the next open
+             */
+            decided_at: number;
+        };
         /** PlanSummary */
         PlanSummary: {
             /**
@@ -6584,6 +6873,35 @@ export interface components {
             equity: number[];
             /** Buy And Hold Equity */
             buy_and_hold_equity: number[];
+        };
+        /** PositionOut */
+        PositionOut: {
+            /** Strategy */
+            strategy: string;
+            /** Symbol */
+            symbol: string;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "long" | "short";
+            /**
+             * Units
+             * @description In the account
+             */
+            units: number;
+            /**
+             * Entry Time
+             * @description Its entry's bar (UTC epoch s)
+             */
+            entry_time: number;
+            /** Entry Price */
+            entry_price: number;
+            /**
+             * Price
+             * @description Its last close
+             */
+            price: number;
         };
         /** PracticeRequest */
         PracticeRequest: {
@@ -7866,51 +8184,13 @@ export interface components {
              */
             rows: components["schemas"]["RowOut"][];
         };
-        /** RunResponse */
-        RunResponse: {
+        /** RunRequest */
+        RunRequest: {
             /**
-             * Start
-             * Format: date
+             * Cursor
+             * @description A replay's: a day (all of it, to the midnight UTC after it) or a moment (UTC epoch s); null: its end. A forward agent runs to now and takes none
              */
-            start: string;
-            /**
-             * End
-             * Format: date
-             */
-            end: string;
-            /**
-             * Months
-             * @description The scenario's term
-             */
-            months: number;
-            /**
-             * Spent
-             * @description What each option puts in before the end
-             */
-            spent: number;
-            x: components["schemas"]["OptionOut"];
-            y: components["schemas"]["OptionOut"];
-            /**
-             * Difference
-             * @description The end value of x minus that of y
-             */
-            difference: number;
-            /** Difference Real */
-            difference_real: number;
-            breakeven: components["schemas"]["BreakevenOut"];
-            /** @description Net worth averaged over the exit months */
-            average: components["schemas"]["AverageOut"];
-            /** @description Of the first apartment; null: none, or its return does not exist */
-            decomposition: components["schemas"]["DecompositionOut"] | null;
-            /** Sensitivity */
-            sensitivity: components["schemas"]["MoveOut"][];
-            lead: components["schemas"]["LeadOut"];
-            liquidity: components["schemas"]["LiquidityOut"];
-            /** @description Null: no apartment or account, or no history (reads the dwelling index) */
-            correlation: components["schemas"]["CorrelationOut"] | null;
-            paths: components["schemas"]["PathsOut"];
-            /** Warnings */
-            warnings: string[];
+            cursor?: string | number | null;
         };
         /**
          * Sale
@@ -7940,6 +8220,22 @@ export interface components {
              *     }
              */
             betterment: components["schemas"]["BettermentIn"];
+        };
+        /** SampleOut */
+        SampleOut: {
+            /** Strategy */
+            strategy: string;
+            /**
+             * Data Until
+             * Format: date
+             */
+            data_until: string;
+            /**
+             * Sample
+             * @description The bars traded to the cursor against the data the strategy was made on
+             * @enum {string}
+             */
+            sample: "in_sample" | "partly" | "out_of_sample";
         };
         /**
          * Samples
@@ -7978,6 +8274,28 @@ export interface components {
              * @enum {string}
              */
             side: "long" | "both";
+        };
+        /**
+         * SavedModel
+         * @description Where a leaderboard model comes from (AG0, ADR 0086): the data it was chosen on.
+         */
+        SavedModel: {
+            /**
+             * Data Until
+             * Format: date
+             * @description The last day of the data the model was chosen and checked on: a window up to it is in-sample
+             */
+            data_until: string;
+            /**
+             * Symbols
+             * @description The symbols it was walked forward on (empty: saved before AG0)
+             */
+            symbols?: string[];
+            /**
+             * Holdout From
+             * @description Its holdout's first day
+             */
+            holdout_from?: string | null;
         };
         /** SavedResearch */
         SavedResearch: {
@@ -9062,6 +9380,8 @@ export interface components {
             updated_at: string;
             /** Strategy */
             strategy: components["schemas"]["RulesStrategy"] | components["schemas"]["PythonStrategy"];
+            /** @description A leaderboard model's data; null for a strategy of the user's */
+            model?: components["schemas"]["SavedModel"] | null;
         };
         /** StrategyExample */
         StrategyExample: {
@@ -11078,6 +11398,51 @@ export interface components {
              */
             trades: number;
         };
+        /** RunResponse */
+        app__api__agents__RunResponse: {
+            /**
+             * Cursor
+             * @description UTC epoch s
+             */
+            cursor: number;
+            /**
+             * Time
+             * @description When each bar on the account's grid closed (UTC epoch s)
+             */
+            time: number[];
+            /**
+             * Equity
+             * @description Marked at each close; the last: sold at the cursor
+             */
+            equity: number[];
+            metrics: components["schemas"]["Metrics"];
+            /** @description The sleeves' symbols in equal weight */
+            buy_and_hold: components["schemas"]["Metrics"];
+            /** Buy And Hold Equity */
+            buy_and_hold_equity: number[];
+            /**
+             * Positions
+             * @description Open at the cursor (the equity sold them)
+             */
+            positions: components["schemas"]["PositionOut"][];
+            /**
+             * Pending
+             * @description Ordered at the last close, for the next open
+             */
+            pending: components["schemas"]["PendingOut"][];
+            /** Samples */
+            samples: components["schemas"]["SampleOut"][];
+            /**
+             * Appended
+             * @description What this run wrote to the journal
+             */
+            appended: components["schemas"]["JournalRow"][];
+            /**
+             * Diverged
+             * @description What it computed again before the last run's cursor differs from the journal
+             */
+            diverged: boolean;
+        };
         /** AxisOut */
         app__api__evaluate__AxisOut: {
             /** What */
@@ -11120,6 +11485,52 @@ export interface components {
              * @description Symbols that took part in the choice
              */
             symbols: number;
+        };
+        /** RunResponse */
+        app__api__scenario__RunResponse: {
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /**
+             * Months
+             * @description The scenario's term
+             */
+            months: number;
+            /**
+             * Spent
+             * @description What each option puts in before the end
+             */
+            spent: number;
+            x: components["schemas"]["OptionOut"];
+            y: components["schemas"]["OptionOut"];
+            /**
+             * Difference
+             * @description The end value of x minus that of y
+             */
+            difference: number;
+            /** Difference Real */
+            difference_real: number;
+            breakeven: components["schemas"]["BreakevenOut"];
+            /** @description Net worth averaged over the exit months */
+            average: components["schemas"]["AverageOut"];
+            /** @description Of the first apartment; null: none, or its return does not exist */
+            decomposition: components["schemas"]["DecompositionOut"] | null;
+            /** Sensitivity */
+            sensitivity: components["schemas"]["MoveOut"][];
+            lead: components["schemas"]["LeadOut"];
+            liquidity: components["schemas"]["LiquidityOut"];
+            /** @description Null: no apartment or account, or no history (reads the dwelling index) */
+            correlation: components["schemas"]["CorrelationOut"] | null;
+            paths: components["schemas"]["PathsOut"];
+            /** Warnings */
+            warnings: string[];
         };
         /** WindowOut */
         app__api__scenario__WindowOut: {
@@ -12859,7 +13270,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RunResponse"];
+                    "application/json": components["schemas"]["app__api__scenario__RunResponse"];
                 };
             };
             /** @description Validation Error */
@@ -14263,6 +14674,240 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ScreenResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_agents_api_agents_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentOut"][];
+                };
+            };
+        };
+    };
+    create_agent_api_agents_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_agent_api_agents__agent_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agent_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_agent_api_agents__agent_id__put: {
+        parameters: {
+            query: {
+                /** @description Revision the client last read */
+                revision: number;
+            };
+            header?: never;
+            path: {
+                agent_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentOut"];
+                };
+            };
+            /** @description Started (frozen), or saved meanwhile (problem+json) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_agent_api_agents__agent_id__delete: {
+        parameters: {
+            query: {
+                /** @description Revision the client last read */
+                revision: number;
+            };
+            header?: never;
+            path: {
+                agent_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No agent with this id (problem+json) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    agent_journal_api_agents__agent_id__journal_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agent_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JournalRow"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    agent_run_api_agents__agent_id__run_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agent_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["app__api__agents__RunResponse"];
                 };
             };
             /** @description Validation Error */

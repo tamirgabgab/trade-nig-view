@@ -2871,7 +2871,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RunResponse"
+                  "$ref": "#/components/schemas/app__api__scenario__RunResponse"
                 }
               }
             }
@@ -3210,7 +3210,7 @@
           "strategies"
         ],
         "summary": "Put Strategy",
-        "description": "Create (``revision`` 0) or replace a strategy; a stale ``revision`` is a 409.",
+        "description": "Create (``revision`` 0) or replace a strategy; a stale ``revision`` is a 409. A saved\nmodel keeps its data while only its description changes: other rules are another model.",
         "operationId": "put_strategy_api_strategies__name__put",
         "parameters": [
           {
@@ -4848,6 +4848,339 @@
         }
       }
     },
+    "/api/agents": {
+      "get": {
+        "tags": [
+          "agents"
+        ],
+        "summary": "List Agents",
+        "description": "The agents, newest first.",
+        "operationId": "list_agents_api_agents_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AgentOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Agents Api Agents Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "agents"
+        ],
+        "summary": "Create Agent",
+        "description": "A draft agent: edited freely until its first run.",
+        "operationId": "create_agent_api_agents_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/agents/{agent_id}": {
+      "get": {
+        "tags": [
+          "agents"
+        ],
+        "summary": "Get Agent",
+        "operationId": "get_agent_api_agents__agent_id__get",
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "title": "Agent Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "agents"
+        ],
+        "summary": "Put Agent",
+        "description": "A draft's new definition; a started agent's is refused: a change is a new agent.",
+        "operationId": "put_agent_api_agents__agent_id__put",
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "title": "Agent Id"
+            }
+          },
+          {
+            "name": "revision",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Revision the client last read",
+              "title": "Revision"
+            },
+            "description": "Revision the client last read"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Started (frozen), or saved meanwhile (problem+json)"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "agents"
+        ],
+        "summary": "Delete Agent",
+        "description": "The agent and its journal, in one statement.",
+        "operationId": "delete_agent_api_agents__agent_id__delete",
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "title": "Agent Id"
+            }
+          },
+          {
+            "name": "revision",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Revision the client last read",
+              "title": "Revision"
+            },
+            "description": "Revision the client last read"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No agent with this id (problem+json)"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/agents/{agent_id}/journal": {
+      "get": {
+        "tags": [
+          "agents"
+        ],
+        "summary": "Agent Journal",
+        "description": "Every row, in the order written.",
+        "operationId": "agent_journal_api_agents__agent_id__journal_get",
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "title": "Agent Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/JournalRow"
+                  },
+                  "title": "Response Agent Journal Api Agents  Agent Id  Journal Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/agents/{agent_id}/run": {
+      "post": {
+        "tags": [
+          "agents"
+        ],
+        "summary": "Agent Run",
+        "description": "The agent to the cursor: freezes a draft first; refused when it changed since.",
+        "operationId": "agent_run_api_agents__agent_id__run_post",
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "title": "Agent Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/app__api__agents__RunResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/halts": {
       "get": {
         "tags": [
@@ -6316,6 +6649,182 @@
           "active"
         ],
         "title": "ActiveIn"
+      },
+      "AgentDefinition": {
+        "properties": {
+          "profile": {
+            "$ref": "#/components/schemas/ProfileId",
+            "description": "A label: whose account this is. Each strategy trades by its own profile"
+          },
+          "strategies": {
+            "items": {
+              "$ref": "#/components/schemas/AgentStrategy"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Strategies"
+          },
+          "currency": {
+            "type": "string",
+            "const": "USD",
+            "title": "Currency",
+            "description": "The account's: its symbols trade in it (others: AG2)",
+            "default": "USD"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/BacktestSettings",
+            "description": "The capital and the costs"
+          },
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start",
+            "description": "The first session traded"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "replay",
+              "forward"
+            ],
+            "title": "Mode",
+            "description": "replay: a window of the past, to `end`; forward: to the last closed bar now"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End",
+            "description": "A replay's last session (inclusive)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "profile",
+          "strategies",
+          "start",
+          "mode"
+        ],
+        "title": "AgentDefinition"
+      },
+      "AgentIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "definition": {
+            "$ref": "#/components/schemas/AgentDefinition"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "definition"
+        ],
+        "title": "AgentIn"
+      },
+      "AgentOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "definition": {
+            "$ref": "#/components/schemas/AgentDefinition"
+          },
+          "hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hash",
+            "description": "Since its first run: frozen"
+          },
+          "frozen": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Frozen"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frozen",
+            "description": "Its strategies as its first run copied them"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "revision",
+          "name",
+          "definition"
+        ],
+        "title": "AgentOut"
+      },
+      "AgentStrategy": {
+        "properties": {
+          "strategy": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Strategy",
+            "description": "A saved strategy's name"
+          },
+          "symbols": {
+            "items": {
+              "type": "string",
+              "maxLength": 20,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Symbols"
+          },
+          "interval": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Interval"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A decision interval of the strategy's profile; null = its first"
+          }
+        },
+        "type": "object",
+        "required": [
+          "strategy",
+          "symbols"
+        ],
+        "title": "AgentStrategy"
       },
       "Alert": {
         "properties": {
@@ -9922,6 +10431,58 @@
         ],
         "title": "FrequencyInfo"
       },
+      "Frozen": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "strategy": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/RulesStrategy"
+              },
+              {
+                "$ref": "#/components/schemas/PythonStrategy"
+              }
+            ],
+            "title": "Strategy",
+            "discriminator": {
+              "propertyName": "kind",
+              "mapping": {
+                "python": "#/components/schemas/PythonStrategy",
+                "rules": "#/components/schemas/RulesStrategy"
+              }
+            }
+          },
+          "data_until": {
+            "type": "string",
+            "format": "date",
+            "title": "Data Until",
+            "description": "The last day of the data it was made on: in-sample"
+          },
+          "source_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Sha256",
+            "description": "A Python strategy's file"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "strategy",
+          "data_until"
+        ],
+        "title": "Frozen",
+        "description": "A strategy as the agent froze it."
+      },
       "GapInfo": {
         "properties": {
           "time": {
@@ -11766,6 +12327,207 @@
         ],
         "title": "Interval",
         "description": "Bar intervals served by the API.\n\nFive are downloaded (the *base* intervals): ``1s``, ``1m``, ``5m``, ``1h`` and ``1D``. ``5s``,\n``10s``, ``15s`` and ``30s`` are resampled from ``1s`` (built from SIP trades, Alpaca only,\n``app.data.seconds``); ``2m`` from ``1m``; ``10m``, ``15m``, ``30m`` and ``90m`` from ``5m``\n(Yahoo has no 10m); ``4h`` from ``1h``; ``1W`` and ``1M`` from ``1D``."
+      },
+      "JournalRow": {
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "title": "Seq",
+            "description": "Its place in the agent's journal (0: not written)",
+            "default": 0
+          },
+          "wall": {
+            "type": "string",
+            "title": "Wall",
+            "description": "When it was written (UTC, ISO 8601)",
+            "default": ""
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "start",
+              "order",
+              "fill",
+              "run"
+            ],
+            "title": "Kind"
+          },
+          "known_at": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Known At",
+            "description": "When its bar closed (UTC epoch s); a run's: its cursor"
+          },
+          "bar_time": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bar Time",
+            "description": "Its bar's time (UTC epoch s)"
+          },
+          "strategy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Strategy"
+          },
+          "symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symbol"
+          },
+          "interval": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interval"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source",
+            "description": "Where its bars came from"
+          },
+          "provisional": {
+            "type": "boolean",
+            "title": "Provisional",
+            "description": "Its bar was not final yet (Yahoo's)",
+            "default": false
+          },
+          "in_sample": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "In Sample",
+            "description": "Its bar's day is in its strategy's data (`data_until`)"
+          },
+          "action": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action",
+            "description": "order: open, close or reverse; fill: entry or exit"
+          },
+          "side": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Side",
+            "description": "1 long, -1 short, 0 flat (a close)"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "units": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Units",
+            "description": "A fill's, in the account (0: not taken)"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At",
+            "description": "Where in its bar: open, close or inside"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail",
+            "description": "start: the hash; run: the equity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "JournalRow"
       },
       "LabForecastRequest": {
         "properties": {
@@ -15829,6 +16591,51 @@
         "title": "PathsOut",
         "description": "Each option's net worth along the plan, before any exit cost or tax: its apartment's value\nless its loan while held, plus its account's market value\n(``app.planner.study.worth_path``); on the apartment's month dates, else the account's month\nends."
       },
+      "PendingOut": {
+        "properties": {
+          "strategy": {
+            "type": "string",
+            "title": "Strategy"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "open",
+              "close",
+              "reverse"
+            ],
+            "title": "Action"
+          },
+          "side": {
+            "type": "integer",
+            "title": "Side",
+            "description": "The side it leaves the sleeve on: 1 long, -1 short, 0 flat"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "decided_at": {
+            "type": "integer",
+            "title": "Decided At",
+            "description": "Its bar (UTC epoch s): it fills at the next open"
+          }
+        },
+        "type": "object",
+        "required": [
+          "strategy",
+          "symbol",
+          "action",
+          "side",
+          "reason",
+          "decided_at"
+        ],
+        "title": "PendingOut"
+      },
       "PlanSummary": {
         "properties": {
           "paths": {
@@ -15986,6 +16793,56 @@
           "buy_and_hold_equity"
         ],
         "title": "PortfolioOut"
+      },
+      "PositionOut": {
+        "properties": {
+          "strategy": {
+            "type": "string",
+            "title": "Strategy"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "long",
+              "short"
+            ],
+            "title": "Side"
+          },
+          "units": {
+            "type": "number",
+            "title": "Units",
+            "description": "In the account"
+          },
+          "entry_time": {
+            "type": "integer",
+            "title": "Entry Time",
+            "description": "Its entry's bar (UTC epoch s)"
+          },
+          "entry_price": {
+            "type": "number",
+            "title": "Entry Price"
+          },
+          "price": {
+            "type": "number",
+            "title": "Price",
+            "description": "Its last close"
+          }
+        },
+        "type": "object",
+        "required": [
+          "strategy",
+          "symbol",
+          "side",
+          "units",
+          "entry_time",
+          "entry_price",
+          "price"
+        ],
+        "title": "PositionOut"
       },
       "PracticeRequest": {
         "properties": {
@@ -19113,117 +19970,27 @@
         ],
         "title": "RunOut"
       },
-      "RunResponse": {
+      "RunRequest": {
         "properties": {
-          "start": {
-            "type": "string",
-            "format": "date",
-            "title": "Start"
-          },
-          "end": {
-            "type": "string",
-            "format": "date",
-            "title": "End"
-          },
-          "months": {
-            "type": "integer",
-            "title": "Months",
-            "description": "The scenario's term"
-          },
-          "spent": {
-            "type": "number",
-            "title": "Spent",
-            "description": "What each option puts in before the end"
-          },
-          "x": {
-            "$ref": "#/components/schemas/OptionOut"
-          },
-          "y": {
-            "$ref": "#/components/schemas/OptionOut"
-          },
-          "difference": {
-            "type": "number",
-            "title": "Difference",
-            "description": "The end value of x minus that of y"
-          },
-          "difference_real": {
-            "type": "number",
-            "title": "Difference Real"
-          },
-          "breakeven": {
-            "$ref": "#/components/schemas/BreakevenOut"
-          },
-          "average": {
-            "$ref": "#/components/schemas/AverageOut",
-            "description": "Net worth averaged over the exit months"
-          },
-          "decomposition": {
+          "cursor": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/DecompositionOut"
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "integer"
               },
               {
                 "type": "null"
               }
             ],
-            "description": "Of the first apartment; null: none, or its return does not exist"
-          },
-          "sensitivity": {
-            "items": {
-              "$ref": "#/components/schemas/MoveOut"
-            },
-            "type": "array",
-            "title": "Sensitivity"
-          },
-          "lead": {
-            "$ref": "#/components/schemas/LeadOut"
-          },
-          "liquidity": {
-            "$ref": "#/components/schemas/LiquidityOut"
-          },
-          "correlation": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/CorrelationOut"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Null: no apartment or account, or no history (reads the dwelling index)"
-          },
-          "paths": {
-            "$ref": "#/components/schemas/PathsOut"
-          },
-          "warnings": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Warnings"
+            "title": "Cursor",
+            "description": "A replay's: a day (all of it, to the midnight UTC after it) or a moment (UTC epoch s); null: its end. A forward agent runs to now and takes none"
           }
         },
         "type": "object",
-        "required": [
-          "start",
-          "end",
-          "months",
-          "spent",
-          "x",
-          "y",
-          "difference",
-          "difference_real",
-          "breakeven",
-          "average",
-          "decomposition",
-          "sensitivity",
-          "lead",
-          "liquidity",
-          "correlation",
-          "paths",
-          "warnings"
-        ],
-        "title": "RunResponse"
+        "title": "RunRequest"
       },
       "Sale": {
         "type": "string",
@@ -19264,6 +20031,36 @@
         },
         "type": "object",
         "title": "SaleIn"
+      },
+      "SampleOut": {
+        "properties": {
+          "strategy": {
+            "type": "string",
+            "title": "Strategy"
+          },
+          "data_until": {
+            "type": "string",
+            "format": "date",
+            "title": "Data Until"
+          },
+          "sample": {
+            "type": "string",
+            "enum": [
+              "in_sample",
+              "partly",
+              "out_of_sample"
+            ],
+            "title": "Sample",
+            "description": "The bars traded to the cursor against the data the strategy was made on"
+          }
+        },
+        "type": "object",
+        "required": [
+          "strategy",
+          "data_until",
+          "sample"
+        ],
+        "title": "SampleOut"
       },
       "Samples": {
         "properties": {
@@ -19376,6 +20173,43 @@
           "side"
         ],
         "title": "SaveRequest"
+      },
+      "SavedModel": {
+        "properties": {
+          "data_until": {
+            "type": "string",
+            "format": "date",
+            "title": "Data Until",
+            "description": "The last day of the data the model was chosen and checked on: a window up to it is in-sample"
+          },
+          "symbols": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Symbols",
+            "description": "The symbols it was walked forward on (empty: saved before AG0)"
+          },
+          "holdout_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Holdout From",
+            "description": "Its holdout's first day"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data_until"
+        ],
+        "title": "SavedModel",
+        "description": "Where a leaderboard model comes from (AG0, ADR 0086): the data it was chosen on."
       },
       "SavedResearch": {
         "properties": {
@@ -21740,6 +22574,17 @@
                 "rules": "#/components/schemas/RulesStrategy"
               }
             }
+          },
+          "model": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SavedModel"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A leaderboard model's data; null for a strategy of the user's"
           }
         },
         "type": "object",
@@ -26559,6 +27404,96 @@
         ],
         "title": "YearRow"
       },
+      "app__api__agents__RunResponse": {
+        "properties": {
+          "cursor": {
+            "type": "integer",
+            "title": "Cursor",
+            "description": "UTC epoch s"
+          },
+          "time": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Time",
+            "description": "When each bar on the account's grid closed (UTC epoch s)"
+          },
+          "equity": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Equity",
+            "description": "Marked at each close; the last: sold at the cursor"
+          },
+          "metrics": {
+            "$ref": "#/components/schemas/Metrics"
+          },
+          "buy_and_hold": {
+            "$ref": "#/components/schemas/Metrics",
+            "description": "The sleeves' symbols in equal weight"
+          },
+          "buy_and_hold_equity": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Buy And Hold Equity"
+          },
+          "positions": {
+            "items": {
+              "$ref": "#/components/schemas/PositionOut"
+            },
+            "type": "array",
+            "title": "Positions",
+            "description": "Open at the cursor (the equity sold them)"
+          },
+          "pending": {
+            "items": {
+              "$ref": "#/components/schemas/PendingOut"
+            },
+            "type": "array",
+            "title": "Pending",
+            "description": "Ordered at the last close, for the next open"
+          },
+          "samples": {
+            "items": {
+              "$ref": "#/components/schemas/SampleOut"
+            },
+            "type": "array",
+            "title": "Samples"
+          },
+          "appended": {
+            "items": {
+              "$ref": "#/components/schemas/JournalRow"
+            },
+            "type": "array",
+            "title": "Appended",
+            "description": "What this run wrote to the journal"
+          },
+          "diverged": {
+            "type": "boolean",
+            "title": "Diverged",
+            "description": "What it computed again before the last run's cursor differs from the journal"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cursor",
+          "time",
+          "equity",
+          "metrics",
+          "buy_and_hold",
+          "buy_and_hold_equity",
+          "positions",
+          "pending",
+          "samples",
+          "appended",
+          "diverged"
+        ],
+        "title": "RunResponse"
+      },
       "app__api__evaluate__AxisOut": {
         "properties": {
           "what": {
@@ -26660,6 +27595,118 @@
           "symbols"
         ],
         "title": "WindowOut"
+      },
+      "app__api__scenario__RunResponse": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          },
+          "months": {
+            "type": "integer",
+            "title": "Months",
+            "description": "The scenario's term"
+          },
+          "spent": {
+            "type": "number",
+            "title": "Spent",
+            "description": "What each option puts in before the end"
+          },
+          "x": {
+            "$ref": "#/components/schemas/OptionOut"
+          },
+          "y": {
+            "$ref": "#/components/schemas/OptionOut"
+          },
+          "difference": {
+            "type": "number",
+            "title": "Difference",
+            "description": "The end value of x minus that of y"
+          },
+          "difference_real": {
+            "type": "number",
+            "title": "Difference Real"
+          },
+          "breakeven": {
+            "$ref": "#/components/schemas/BreakevenOut"
+          },
+          "average": {
+            "$ref": "#/components/schemas/AverageOut",
+            "description": "Net worth averaged over the exit months"
+          },
+          "decomposition": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DecompositionOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Of the first apartment; null: none, or its return does not exist"
+          },
+          "sensitivity": {
+            "items": {
+              "$ref": "#/components/schemas/MoveOut"
+            },
+            "type": "array",
+            "title": "Sensitivity"
+          },
+          "lead": {
+            "$ref": "#/components/schemas/LeadOut"
+          },
+          "liquidity": {
+            "$ref": "#/components/schemas/LiquidityOut"
+          },
+          "correlation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CorrelationOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null: no apartment or account, or no history (reads the dwelling index)"
+          },
+          "paths": {
+            "$ref": "#/components/schemas/PathsOut"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "months",
+          "spent",
+          "x",
+          "y",
+          "difference",
+          "difference_real",
+          "breakeven",
+          "average",
+          "decomposition",
+          "sensitivity",
+          "lead",
+          "liquidity",
+          "correlation",
+          "paths",
+          "warnings"
+        ],
+        "title": "RunResponse"
       },
       "app__api__scenario__WindowOut": {
         "properties": {
