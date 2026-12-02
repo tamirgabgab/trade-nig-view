@@ -80,10 +80,10 @@ leave it.
 
 | View | What it is for | Chapter |
 |---|---|---|
-| Chart | One to four charts of a symbol: intervals, indicators, drawings, alerts, replay, and a sidebar of tabs for the watchlist, analysis, strategies and data | [The chart](learn:guide-chart), [Indicators and analysis](learn:guide-indicators-and-analysis), [Data](learn:guide-data) |
-| Markets | The day at a glance: index tiles, the sectors' map, movers, breadth, news and Israel's macro numbers | to come |
-| Research | Sectors compared: returns, relative strength, correlation, rotation, breadth | to come |
-| Planner | Home against the market, withdrawals and synthetic symbols, in shekels | to come |
+| Chart | One to four charts of a symbol: intervals, indicators, drawings, alerts, replay, and a sidebar of tabs for the watchlist, analysis, strategies and data | [The chart](learn:guide-chart), [Indicators and analysis](learn:guide-indicators-and-analysis), [Data](learn:guide-data), [Strategies](learn:guide-strategies) |
+| Markets | The day at a glance: index tiles, the sectors' map, movers, breadth, news and Israel's macro numbers | [Markets](learn:guide-markets) |
+| Research | Sectors compared: returns, relative strength, correlation, rotation, breadth | [Research](learn:guide-research) |
+| Planner | Home against the market, withdrawals and synthetic symbols, in shekels | [Planner](learn:guide-planner) |
 
 ## Help inside the app
 

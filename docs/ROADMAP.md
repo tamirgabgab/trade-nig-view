@@ -736,7 +736,11 @@ control with a line, screenshots taken automatically, the concepts and limits of
   the 42 learn pages, and each analysis tab (what it is for, its controls, how to use it, what it does not tell you)
 - [x] UG3 — Data: the sources and their delays, what is kept, offline mode, Data quality and the backfill, corporate
   actions, gaps, live prices, seconds and the spread, ETH, crypto, auctions and halts, order flow, the scripts
-- [ ] UG4 — Strategies
-- [ ] UG5 — Markets, Research and the Planner
+- [x] UG4 — Strategies: the profiles, the three ways to build a strategy, the backtest (fills, exits, sizing,
+  costs), Research, Evaluate (sweep, walk-forward, luck, the trial count and the Deflated Sharpe), the watchlist run,
+  portfolio, sectors and screener, ideas, the leaderboard, replay and practice, and the limits; the walk runs them
+- [x] UG5 — Markets, Research and the Planner: the market overview, the six Research tabs and survivorship, the
+  Planner's four sides with where each tax number comes from, and the synthetic symbols; a `?` on each view that
+  follows its tab
 - [ ] UG6 — The paper agent (after AG2)
 - [ ] UG7 — Closing: troubleshooting, FAQ, glossary, a read-through, no "todo" left
