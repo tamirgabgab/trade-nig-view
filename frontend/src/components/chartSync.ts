@@ -10,9 +10,10 @@ import { shownCharts, useWorkspaceStore } from '../store/workspaceStore.ts';
 
 /**
  * The crosshair and the visible time span the shown charts share (G9, ADR 0085), by time: one
- * chart's bars map onto another's through `syncTime`. One chart drives at a time, the one under
- * the pointer, else the active one; only its moves are passed on, so a chart moved by the others
- * never echoes back. A single chart shares nothing (it behaves as before G9).
+ * chart's bars map onto another's through `syncTime`. The chart under the pointer leads the
+ * crosshair. The active chart leads the span (its keys, buttons and replay steps), except while a
+ * wheel or a drag moves another one; only the leader's moves are passed on, so a chart moved by
+ * the others never echoes back. A single chart shares nothing (it behaves as before G9).
  */
 
 /** What a chart gives the others. */
@@ -25,29 +26,46 @@ export interface SyncMember {
   show(range: LogicalRange): void;
 }
 
+/** How long a wheel or a drag on a chart other than the active one leads the span after it. */
+const MOVE_MS = 300;
+
 const members = new Map<number, SyncMember>();
 /** The chart under the pointer. */
 let pointer: number | null = null;
-/** The span the charts share: the driving chart's latest. */
+/** The other charts mark a bar of the pointer's chart. */
+let following = false;
+/** The chart a wheel or a drag moved last, and until when it leads the span. */
+let moved = { slot: -1, until: 0 };
+/** The span the charts share: the leading chart's latest. */
 let shared: TimeRange | null = null;
 
 const sync = () => useWorkspaceStore.getState().sync;
 const several = () => shownCharts(useWorkspaceStore.getState()) > 1;
+
+/** The other charts stop marking `slot`'s bar. */
+function letGo(slot: number): void {
+  if (!following) return;
+  following = false;
+  for (const [other, member] of members) if (other !== slot) member.follow(null);
+}
 
 /** Chart `slot` takes part while it is shown; returns the leave function. */
 export function joinChartSync(slot: number, member: SyncMember): () => void {
   members.set(slot, member);
   return () => {
     if (members.get(slot) !== member) return;
+    if (pointer === slot) {
+      letGo(slot);
+      pointer = null;
+    }
     members.delete(slot);
-    if (pointer === slot) pointer = null;
   };
 }
 
 /** The pointer entered chart `slot` (null: it left the charts). */
 export function setPointerChart(slot: number | null): void {
   if (slot === pointer) return;
-  if (pointer !== null) shareHover(pointer, null);
+  if (pointer !== null) letGo(pointer);
   pointer = slot;
   // Its own crosshair from now on.
   if (slot !== null) members.get(slot)?.follow(null);
@@ -55,15 +73,25 @@ export function setPointerChart(slot: number | null): void {
 
 /** Chart `slot`'s crosshair moved to bar `index`: the others mark the bar at that time. */
 export function shareHover(slot: number, index: number | null): void {
-  if (slot !== pointer || !several() || !sync().crosshair) return;
+  if (slot !== pointer) return;
   const from = members.get(slot)?.clock();
-  const span =
-    from === undefined || index === null ? null : barSpan(from.starts, index, from.length);
+  // Off the bars, or the sync turned off meanwhile: the others let go.
+  if (index === null || from === undefined || !several() || !sync().crosshair) {
+    letGo(slot);
+    return;
+  }
+  const span = barSpan(from.starts, index, from.length);
+  following = true;
   for (const [other, member] of members) {
     if (other === slot) continue;
     const { starts, length } = member.clock();
-    member.follow(span === null ? null : barAtSpan(starts, length, span));
+    member.follow(barAtSpan(starts, length, span));
   }
+}
+
+/** A wheel or a drag moves chart `slot`: it leads the span until a moment after. */
+export function moveChart(slot: number): void {
+  moved = { slot, until: performance.now() + MOVE_MS };
 }
 
 function sharedOn(member: SyncMember): LogicalRange | null {
@@ -71,11 +99,11 @@ function sharedOn(member: SyncMember): LogicalRange | null {
   return shared === null || starts.length === 0 ? null : fromTimeRange(starts, length, shared);
 }
 
-/** Chart `slot` shows `range`: when it drives, the others show the same time span. */
+/** Chart `slot` shows `range`: when it leads, the others show the same time span. */
 export function shareRange(slot: number, range: LogicalRange | null): void {
-  const driver = pointer ?? useWorkspaceStore.getState().active;
+  const leader = performance.now() < moved.until ? moved.slot : useWorkspaceStore.getState().active;
   const from = members.get(slot)?.clock();
-  if (range === null || slot !== driver || from === undefined || from.starts.length === 0) return;
+  if (range === null || slot !== leader || from === undefined || from.starts.length === 0) return;
   // Kept with one chart too: a chart shown next takes it.
   shared = toTimeRange(from.starts, from.length, range);
   if (!several() || !sync().time) return;

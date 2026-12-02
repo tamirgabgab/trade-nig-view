@@ -96,6 +96,7 @@ import { NARROW_QUERY } from './useMediaQuery.ts';
 import { usePresence } from './usePresence.ts';
 import {
   joinChartSync,
+  moveChart,
   setPointerChart,
   shareHover,
   shareRange,
@@ -370,9 +371,12 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
   );
   useEffect(() => {
     if (!active) return;
-    const end = replayOn && cursorIndex >= 0 ? barSpan(starts, cursorIndex, barLength)[1] : null;
+    // From all the bars: the cursor bar ends where the next one starts (a month bar is not 31
+    // days). shortcut: a session's last intraday bar on a chart without extended hours ends one
+    // bar after its start, up to a bar past the close; exact once intraday pages carry sessions.
+    const end = replayOn && cursorIndex >= 0 ? barSpan(allStarts, cursorIndex, barLength)[1] : null;
     if (useReplayStore.getState().cutoff !== end) useReplayStore.setState({ cutoff: end });
-  }, [active, replayOn, cursorIndex, starts, barLength]);
+  }, [active, replayOn, cursorIndex, allStarts, barLength]);
   // The crosshair and time span shared with the other charts (G9). The clock is the bars the
   // chart draws in this commit (set before ChartView's effects give them to the engine); a new data
   // set shares its view once it has taken the shared span (`adopted`), not its default one before.
@@ -509,9 +513,20 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
     registerViewCapture(slot, capture);
     return () => {
       registerViewCapture(slot, null);
-      // Hidden by the grid (G9): this view comes back with it, and is saved meanwhile.
+      // Hidden by the grid (G9): this view comes back with it, and is saved meanwhile. Not when
+      // another layout took this place (its own view is pending) or left it empty.
       const data = latest.current.data;
-      if (data === undefined || slot < shownCharts(useWorkspaceStore.getState())) return;
+      const workspace = useWorkspaceStore.getState();
+      const kept = workspace.charts[slot]?.chart;
+      if (
+        data === undefined ||
+        slot < shownCharts(workspace) ||
+        useLayoutStore.getState().pending[slot] !== undefined ||
+        kept?.symbol !== data.symbol ||
+        kept.interval !== data.interval
+      ) {
+        return;
+      }
       const view = { symbol: data.symbol, interval: data.interval, ...capture() };
       useLayoutStore.setState((s) => ({ pending: { ...s.pending, [slot]: view } }));
     };
@@ -583,6 +598,11 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
 
   // A layout just opened: once its bars are in, restore its pane sizes and visible bars.
   const pendingView = useLayoutStore((s) => s.pending[slot]);
+  useEffect(() => {
+    // The chart moved on (another symbol or interval, a fallback): that view no longer applies.
+    if (pendingView === undefined) return;
+    if (pendingView.symbol !== symbol || pendingView.interval !== interval) clearPending(slot);
+  }, [pendingView, symbol, interval, slot]);
   useEffect(() => {
     const engine = engineRef.current;
     if (pendingView === undefined || engine === null || data === undefined || history.isLoading) {
@@ -1008,7 +1028,8 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
   );
 
   return (
-    // A click or focus in a chart makes it the active one; the pointer over it drives the sync.
+    // A click or focus in a chart makes it the active one; the pointer over it leads the
+    // crosshair, a wheel or a drag on it the time span (G9).
     <div
       className={several && active ? `${styles.area} ${styles.active}` : styles.area}
       role={several ? 'group' : undefined}
@@ -1026,6 +1047,12 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
       }}
       onPointerEnter={() => {
         setPointerChart(slot);
+      }}
+      onPointerMoveCapture={(event) => {
+        if (event.buttons !== 0) moveChart(slot);
+      }}
+      onWheelCapture={() => {
+        moveChart(slot);
       }}
       onPointerLeave={() => {
         setPointerChart(null);

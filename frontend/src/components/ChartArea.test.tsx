@@ -4,13 +4,14 @@ import userEvent from '@testing-library/user-event';
 
 import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useChartStore } from '../store/chartStore.ts';
+import { useLayoutStore } from '../store/layoutStore.ts';
 import { useNewsStore } from '../store/newsStore.ts';
 import { useReplayStore } from '../store/replayStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
 import { useStructureStore } from '../store/structureStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
-import { setGrid, useWorkspaceStore } from '../store/workspaceStore.ts';
+import { GRID_CHARTS, setGrid, useWorkspaceStore } from '../store/workspaceStore.ts';
 import { engines, liveEngine } from '../test/fakeChartEngine.ts';
 import { NEWS_BODY } from '../test/newsBody.ts';
 import {
@@ -992,16 +993,18 @@ describe('several charts (G9)', () => {
     setPointerChart(null);
     useReplayStore.setState(useReplayStore.getInitialState());
     useWorkspaceStore.setState(useWorkspaceStore.getInitialState());
+    useLayoutStore.setState({ pending: {} });
   });
+
+  /** The charts the grid shows. */
+  function Grid() {
+    const count = useWorkspaceStore((s) => GRID_CHARTS[s.grid]);
+    return Array.from({ length: count }, (_, slot) => <ChartArea key={slot} slot={slot} />);
+  }
 
   async function renderTwo() {
     stubBars();
-    renderWithQuery(
-      <>
-        <ChartArea slot={0} />
-        <ChartArea slot={1} />
-      </>,
-    );
+    renderWithQuery(<Grid />);
     const live = () => engines.filter((e) => !e.disposed && e.calls.at(-1)?.bars.length === 3);
     await waitFor(() => {
       expect(live()).toHaveLength(2);
@@ -1031,6 +1034,43 @@ describe('several charts (G9)', () => {
     fireEvent.pointerLeave(groups[1] as HTMLElement);
     expect(first.syncedCrosshair).toBeNull();
     expect(close(groups[0])).toBe('342.56');
+  });
+
+  it('a chart hidden by the grid keeps its view, unless another layout took its place', async () => {
+    const pending = () => useLayoutStore.getState().pending[1];
+    await renderTwo();
+    act(() => {
+      setGrid('1x1');
+    });
+    expect(pending()).toMatchObject({ symbol: 'AAPL', interval: '1D' });
+
+    act(() => {
+      useLayoutStore.setState({ pending: {} });
+      setGrid('1x2');
+    });
+    await waitFor(() => {
+      expect(screen.getAllByRole('group', { name: /^Chart \d: / })).toHaveLength(2);
+    });
+    // A layout of one chart opened, its hidden second chart on another symbol.
+    const view = { symbol: 'MSFT', interval: '1W' as const, visibleRange: null, stretches: {} };
+    act(() => {
+      useWorkspaceStore.setState((s) => ({
+        grid: '1x1',
+        charts: s.charts.map((c, i) =>
+          i === 1 && c ? { ...c, chart: { ...c.chart, symbol: 'MSFT', interval: '1W' } } : c,
+        ),
+      }));
+      useLayoutStore.setState({ pending: { 1: view } });
+    });
+    expect(pending()).toEqual(view);
+  });
+
+  it('forgets a saved view its chart no longer shows', async () => {
+    useLayoutStore.setState({
+      pending: { 0: { symbol: 'MSFT', interval: '1D', visibleRange: null, stretches: {} } },
+    });
+    await renderTwo();
+    expect(useLayoutStore.getState().pending[0]).toBeUndefined();
   });
 
   it('a replay on the active chart: the other one shows only the bars closed by its cursor', async () => {

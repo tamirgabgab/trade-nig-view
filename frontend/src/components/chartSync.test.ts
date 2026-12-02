@@ -2,6 +2,7 @@ import type { LogicalRange } from '../chart/seriesData.ts';
 import { DEFAULT_SYNC, useWorkspaceStore } from '../store/workspaceStore.ts';
 import {
   joinChartSync,
+  moveChart,
   setPointerChart,
   shareHover,
   shareRange,
@@ -61,6 +62,21 @@ describe('the crosshair', () => {
     expect(day.followed).toEqual([null, 4, null]);
   });
 
+  it('lets go when the sync is turned off or the pointer’s chart leaves', () => {
+    setPointerChart(1);
+    shareHover(1, 7);
+    expect(day.followed).toEqual([1]);
+    useWorkspaceStore.setState({ sync: { ...DEFAULT_SYNC, crosshair: false } });
+    shareHover(1, 8);
+    shareHover(1, 9); // once
+    expect(day.followed).toEqual([1, null]);
+
+    useWorkspaceStore.setState({ sync: DEFAULT_SYNC });
+    shareHover(1, 8);
+    leave[1]?.(); // chart 2 hidden under the pointer
+    expect(day.followed).toEqual([1, null, 1, null]);
+  });
+
   it('shares nothing with one chart shown or the sync off', () => {
     setPointerChart(0);
     useWorkspaceStore.setState({ sync: { ...DEFAULT_SYNC, crosshair: false } });
@@ -72,7 +88,7 @@ describe('the crosshair', () => {
 });
 
 describe('the time span', () => {
-  it('the driving chart shows the others the same span', () => {
+  it('the leading chart shows the others the same span', () => {
     // The active chart drives: noon of day 4 to noon of day 6, nights before 14:00 on chart 1.
     shareRange(0, { from: 4, to: 6 });
     expect(hour.shown).toEqual([{ from: 27.5, to: 41.5 }]);
@@ -80,7 +96,10 @@ describe('the time span', () => {
     shareRange(1, { from: 0, to: 6 }); // not the driver: ignored
     expect(day.shown).toEqual([]);
 
-    setPointerChart(1); // under the pointer: it drives
+    setPointerChart(1); // the pointer alone does not lead the span
+    shareRange(1, { from: 0, to: 6 });
+    expect(day.shown).toEqual([]);
+    moveChart(1); // a wheel or a drag on it: it leads
     shareRange(1, { from: 7, to: 13 }); // the middles of day 1's 14:00 and 20:00 bars
     expect(day.shown).toHaveLength(1);
     expect(day.shown[0]?.from).toBeCloseTo(0.5 + 14.5 / 24);
