@@ -4426,22 +4426,6 @@
         "summary": "Get Overview",
         "description": "The market overview, read from the cache. The members are today's leaders of their\nsectors: over past years they look better than their sectors were (survivorship).",
         "operationId": "get_overview_api_markets_overview_get",
-        "parameters": [
-          {
-            "name": "basis",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "enum": [
-                "total",
-                "price"
-              ],
-              "type": "string",
-              "default": "total",
-              "title": "Basis"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -4449,16 +4433,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/MarketsOverview"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -13436,11 +13410,6 @@
             "title": "Day",
             "description": "Its stocks' newest session"
           },
-          "members": {
-            "type": "integer",
-            "title": "Members",
-            "description": "Its stocks with bars"
-          },
           "above50": {
             "anyOf": [
               {
@@ -13469,7 +13438,6 @@
         "required": [
           "name",
           "day",
-          "members",
           "above50",
           "above200"
         ],
@@ -13856,14 +13824,6 @@
       },
       "MarketsOverview": {
         "properties": {
-          "basis": {
-            "type": "string",
-            "enum": [
-              "total",
-              "price"
-            ],
-            "title": "Basis"
-          },
           "periods": {
             "items": {
               "type": "string",
@@ -13922,7 +13882,6 @@
         },
         "type": "object",
         "required": [
-          "basis",
           "periods",
           "indexes",
           "groups",

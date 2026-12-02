@@ -5464,11 +5464,6 @@ export interface components {
              */
             day: string | null;
             /**
-             * Members
-             * @description Its stocks with bars
-             */
-            members: number;
-            /**
              * Above50
              * @description Percent above their 50-day average (/breadth)
              */
@@ -5670,11 +5665,6 @@ export interface components {
         };
         /** MarketsOverview */
         MarketsOverview: {
-            /**
-             * Basis
-             * @enum {string}
-             */
-            basis: "total" | "price";
             /** Periods */
             periods: ("1W" | "1M" | "3M" | "YTD" | "1Y" | "3Y")[];
             /** Indexes */
@@ -13876,9 +13866,7 @@ export interface operations {
     };
     get_overview_api_markets_overview_get: {
         parameters: {
-            query?: {
-                basis?: "total" | "price";
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
@@ -13892,15 +13880,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MarketsOverview"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

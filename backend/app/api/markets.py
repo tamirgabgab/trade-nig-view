@@ -2,8 +2,8 @@
 
 ``/markets/overview`` reads the daily bars from the cache and never downloads (E1), as
 ``/sectors`` does, through the same reader: the index tiles (each US index with its ETF, which
-the page prices live), every sector's stocks with the day's change and their returns over the
-periods of ``/sectors/returns`` (by the same function), the volume of their last bar against
+the page prices live), every sector's stocks with the day's change and their total returns over
+the periods of ``/sectors/returns`` (by the same function), the volume of their last bar against
 the sessions before it, each market's breadth (by ``/sectors/breadth``'s function) and the
 headlines of the US stocks' last session (by the News indicator's rule, E9).
 
@@ -34,7 +34,7 @@ from app.api.deps import (
     get_news_service,
     get_universe,
 )
-from app.api.sectors import TAIL, TREND_WINDOW, Basis, Daily, breadth_of, groups, return_row
+from app.api.sectors import TAIL, TREND_WINDOW, Daily, breadth_of, groups, return_row
 from app.data.backfill import BackfillQueue
 from app.data.bar_service import BarService
 from app.data.news_service import NewsService
@@ -105,7 +105,6 @@ class MarketGroup(BaseModel):
 class MarketBreadth(BaseModel):
     name: str
     day: date | None = Field(description="Its stocks' newest session")
-    members: int = Field(description="Its stocks with bars")
     above50: float | None = Field(description="Percent above their 50-day average (/breadth)")
     above200: float | None
 
@@ -129,7 +128,6 @@ class NewsSummary(BaseModel):
 
 
 class MarketsOverview(BaseModel):
-    basis: Basis
     periods: list[Period]
     indexes: list[IndexTile]
     groups: list[MarketGroup]
@@ -177,8 +175,8 @@ def volume_ratio(volume: FloatArray, window: int = VOLUME_WINDOW) -> float | Non
     return _float(float(volume[-1]) / before) if before > 0 else None
 
 
-def _returns(info: SymbolInfo, frame: BarFrame | None, basis: Basis) -> Returns:
-    row = return_row(info, frame, basis, None, basis, TREND_WINDOW)
+def _returns(info: SymbolInfo, frame: BarFrame | None) -> Returns:
+    row = return_row(info, frame, "total", None, "total", TREND_WINDOW)
     return Returns(**_quote(info, frame).model_dump(), returns=row.returns)
 
 
@@ -188,7 +186,6 @@ def get_overview(
     queue: Annotated[BackfillQueue, Depends(get_backfill)],
     universe: Annotated[Universe, Depends(get_universe)],
     news: Annotated[NewsService, Depends(get_news_service)],
-    basis: Basis = "total",
 ) -> MarketsOverview:
     """The market overview, read from the cache. The members are today's leaders of their
     sectors: over past years they look better than their sectors were (survivorship)."""
@@ -220,7 +217,7 @@ def get_overview(
                 continue
             frame = daily.get(info)
             row = StockRow(
-                **_returns(info, frame, basis).model_dump(),
+                **_returns(info, frame).model_dump(),
                 sector=group.name,
                 volume_ratio=None if frame is None else volume_ratio(frame.volume),
             )
@@ -231,7 +228,7 @@ def get_overview(
             MarketGroup(
                 name=group.name,
                 market=market,
-                benchmark=None if bench is None else _returns(bench, daily.get(bench), basis),
+                benchmark=None if bench is None else _returns(bench, daily.get(bench)),
                 members=rows,
             )
         )
@@ -245,7 +242,6 @@ def get_overview(
             MarketBreadth(
                 name=name,
                 day=day,
-                members=wide.members,
                 above50=wide.above50[-1] if wide.above50 else None,
                 above200=wide.above200[-1] if wide.above200 else None,
             )
@@ -254,7 +250,6 @@ def get_overview(
             us_day = day
 
     return MarketsOverview(
-        basis=basis,
         periods=list(PERIODS),
         indexes=indexes,
         groups=out,

@@ -1,9 +1,8 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import { apiGet, fieldsOf, isRecord, type Schemas } from './client.ts';
 import { liveTick, useLiveStore, type LiveTick } from './live.ts';
-import type { Basis } from './sectors.ts';
 
 /**
  * The market overview (G5, ADR 0084): the index tiles, every sector's stocks with the day's
@@ -58,7 +57,6 @@ export interface MarketBreadth {
   name: string;
   /** Its stocks' newest session. */
   day: string | null;
-  members: number;
   /** Percent of its stocks above their 50- and 200-day averages. */
   above50: number | null;
   above200: number | null;
@@ -84,7 +82,6 @@ export interface NewsSummary {
 }
 
 export interface MarketsOverview {
-  basis: Basis;
   periods: string[];
   indexes: IndexTile[];
   groups: MarketGroup[];
@@ -149,7 +146,6 @@ export function parseOverview(body: unknown): MarketsOverview {
   const field = fieldsOf<Schemas['MarketsOverview']>(body);
   const news = fieldsOf<Schemas['NewsSummary']>(body['news']);
   return {
-    basis: field('basis') === 'price' ? 'price' : 'total',
     periods: strings(field('periods')),
     indexes: records(field('indexes')).map((tile) => {
       const spark = tile['spark'];
@@ -179,7 +175,6 @@ export function parseOverview(body: unknown): MarketsOverview {
       return {
         name: text(market('name')),
         day: textOrNull(market('day')),
-        members: numOrNull(market('members')) ?? 0,
         above50: numOrNull(market('above50')),
         above200: numOrNull(market('above200')),
       };
@@ -254,11 +249,10 @@ export function withLiveQuote<T extends MarketQuote>(
 }
 
 /** The overview, with the live prices of the symbols the stream has. */
-export function useMarketsOverview(basis: Basis) {
+export function useMarketsOverview() {
   const query = useQuery({
-    queryKey: ['markets', 'overview', basis],
-    queryFn: ({ signal }) => apiGet(`/markets/overview?basis=${basis}`, parseOverview, { signal }),
-    placeholderData: keepPreviousData,
+    queryKey: ['markets', 'overview'],
+    queryFn: ({ signal }) => apiGet('/markets/overview', parseOverview, { signal }),
     refetchInterval: (q) => ((q.state.data?.missing.length ?? 0) > 0 ? 3000 : REFRESH_MS),
   });
   const prices = useLiveStore((s) => s.prices);

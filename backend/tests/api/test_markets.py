@@ -64,16 +64,14 @@ def test_the_tiles_are_the_indexes_the_universe_has_each_with_its_etf(overview: 
     assert spx["proxy"]["change"] == pytest.approx(spy[-1] / spy[-2] - 1, rel=1e-12)
 
 
-@pytest.mark.parametrize("basis", ["total", "price"])
-def test_the_returns_are_those_of_the_sectors_page(e2e_client: TestClient, basis: str) -> None:
-    mine = e2e_client.get("/api/markets/overview", params={"basis": basis}).json()
-    theirs = e2e_client.get("/api/sectors/returns", params={"basis": basis}).json()
-    assert mine["periods"] == theirs["periods"]
-    for group, other in zip(mine["groups"], theirs["groups"], strict=True):
+def test_the_returns_are_those_of_the_sectors_page(e2e_client: TestClient, overview: Row) -> None:
+    theirs = e2e_client.get("/api/sectors/returns", params={"basis": "total"}).json()
+    assert overview["periods"] == theirs["periods"]
+    for group, other in zip(overview["groups"], theirs["groups"], strict=True):
         assert group["name"] == other["name"]
         assert group["benchmark"]["returns"] == other["benchmark"]["returns"]
         assert [m["returns"] for m in group["members"]] == [m["returns"] for m in other["members"]]
-    assert [g["market"] for g in mine["groups"]] == ["US", "US", "Tel Aviv"]
+    assert [g["market"] for g in overview["groups"]] == ["US", "US", "Tel Aviv"]
 
 
 def test_a_stock_has_its_day_and_its_volume_against_the_sessions_before(overview: Row) -> None:
@@ -92,9 +90,8 @@ def test_each_market_has_the_breadth_of_the_sectors_page(
     breadth = e2e_client.get("/api/sectors/breadth").json()  # every US stock of the sectors
     us = market(overview, "US")
     assert (us["above50"], us["above200"]) == (breadth["above50"][-1], breadth["above200"][-1])
-    assert (us["members"], us["day"]) == (breadth["members"], LAST.isoformat())
-    tel_aviv = market(overview, "Tel Aviv")
-    assert tel_aviv["members"] == 1
+    assert us["day"] == LAST.isoformat()
+    assert market(overview, "Tel Aviv")["above50"] is not None
 
 
 @pytest.fixture

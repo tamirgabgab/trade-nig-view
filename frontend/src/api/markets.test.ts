@@ -121,7 +121,6 @@ describe('parsers', () => {
       change: 0.005,
     };
     const body = parseOverview({
-      basis: 'total',
       periods: ['1W', '1M'],
       indexes: [{ ...quote, symbol: '^GSPC', spark: [1, 2, 'x'], proxy: quote }],
       groups: [
@@ -132,7 +131,7 @@ describe('parsers', () => {
           members: [{ ...quote, returns: {}, sector: 'IT', volume_ratio: 2.5 }],
         },
       ],
-      markets: [{ name: 'US', day: '2026-11-20', members: 4, above50: 50, above200: null }],
+      markets: [{ name: 'US', day: '2026-11-20', above50: 50, above200: null }],
       news: { offered: false, day: '2026-11-20', covered: 0, headlines: 0, top: [] },
       missing: [],
       failed: ['XLF'],

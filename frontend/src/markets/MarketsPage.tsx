@@ -24,7 +24,7 @@ const DAY = '1D';
  * mounted under the page; a symbol charts it.
  */
 export function MarketsPage({ className }: { className: string | undefined }) {
-  const query = useMarketsOverview('total');
+  const query = useMarketsOverview();
   const [period, setPeriod] = useState(DAY);
   const data = query.data;
   const chart = (symbol: string) => {
