@@ -1,7 +1,10 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-import type { LayoutState } from '../api/layouts.ts';
+import type { ChartLayout } from '../api/layouts.ts';
+
+/** A chart's saved view, applied once its bars are in (or kept while it is hidden). */
+export type PendingView = Pick<ChartLayout, 'visibleRange' | 'stretches' | 'symbol' | 'interval'>;
 
 const DEFAULT_LAYOUT = 'Unnamed';
 
@@ -13,8 +16,16 @@ export interface LayoutStoreState {
   /** Its revision on the backend (0 = not saved yet). */
   revision: number;
   status: LayoutStatus;
-  /** Visible range and pane sizes of a layout just opened, applied once its bars are in. */
-  pending: Pick<LayoutState, 'visibleRange' | 'stretches' | 'symbol' | 'interval'> | null;
+  /** Visible range and pane sizes of each chart of a layout just opened (or hidden by the grid),
+   *  by its place in the grid; applied once its bars are in. */
+  pending: Partial<Record<number, PendingView>>;
+}
+
+/** Forget a chart's pending view (applied, or its chart changed). */
+export function clearPending(slot: number): void {
+  useLayoutStore.setState((s) => ({
+    pending: Object.fromEntries(Object.entries(s.pending).filter(([k]) => Number(k) !== slot)),
+  }));
 }
 
 /** Which layout is open (remembered between visits) and how its saving goes. */
@@ -24,7 +35,7 @@ export const useLayoutStore = create<LayoutStoreState>()(
       name: DEFAULT_LAYOUT,
       revision: 0,
       status: 'loading',
-      pending: null,
+      pending: {},
     }),
     {
       name: 'chartlab.layout',

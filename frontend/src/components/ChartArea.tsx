@@ -1,5 +1,5 @@
 import { ChevronsRight, Pencil } from 'lucide-react';
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import {
   extendedHoursOn,
@@ -36,14 +36,16 @@ import type { ForecastView } from '../chart/forecastLayer.ts';
 import type { GapZone } from '../chart/gapLayer.ts';
 import type { LogicalRange } from '../chart/seriesData.ts';
 import type { NewsMark, SignalMark } from '../chart/signalMarkers.ts';
+import { barSpan, barStarts, closedBy, intervalSeconds } from '../chart/syncTime.ts';
+import { zoneOffsetSeconds } from '../chart/timeZone.ts';
 import type { TradeBox } from '../chart/tradeLayer.ts';
 import { barSeconds, logicalRangeFrom, RANGE_INTERVAL, rangeStart } from '../chart/visibleRange.ts';
-import { DEFAULT_SYMBOL, useChartStore } from '../store/chartStore.ts';
+import { DEFAULT_SYMBOL, useChartStore, type ChartSettings } from '../store/chartStore.ts';
 import { useIndicatorStore } from '../store/indicatorStore.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
 import { useForecastOriginStore } from '../store/forecastOriginStore.ts';
-import { useLayoutStore } from '../store/layoutStore.ts';
+import { clearPending, useLayoutStore } from '../store/layoutStore.ts';
 import { useNewsStore } from '../store/newsStore.ts';
 import { useReplayStore } from '../store/replayStore.ts';
 import { usePracticeStore } from '../store/practiceStore.ts';
@@ -53,6 +55,15 @@ import { useStrategyStore } from '../store/strategyStore.ts';
 import { useStructureStore } from '../store/structureStore.ts';
 import { useThemeStore } from '../store/themeStore.ts';
 import { EMPHASIS_MS, useUiStore } from '../store/uiStore.ts';
+import {
+  activateChart,
+  shownCharts,
+  updateChart,
+  useChartInstances,
+  useChartSetting,
+  useWorkspaceStore,
+} from '../store/workspaceStore.ts';
+import { NO_DRAWINGS, type DrawingView } from '../drawings/types.ts';
 import styles from './ChartArea.module.css';
 import { ChartView, type FocusRequest } from './ChartView.tsx';
 import { IconButton } from './IconButton.tsx';
@@ -74,7 +85,6 @@ import { useChartForecast } from './useChartForecast.ts';
 import { useChartSignals } from './useChartSignals.ts';
 import { usePracticeQuery } from './usePracticeQuery.ts';
 import { RemoveConfirm } from './RemoveConfirm.tsx';
-import { LazyBoundary } from './LazyBoundary.tsx';
 import { LegendOHLC } from './LegendOHLC.tsx';
 import { HaltBadge } from './HaltBadge.tsx';
 import { MarketStatus } from './MarketStatus.tsx';
@@ -82,13 +92,19 @@ import { SpreadLegend } from './SpreadLegend.tsx';
 import { SyntheticBadge } from './SyntheticBadge.tsx';
 import { legendValues } from './legendValues.ts';
 import { presentLines } from './presentLines.ts';
-import { Toast } from './Toast.tsx';
 import { NARROW_QUERY } from './useMediaQuery.ts';
 import { usePresence } from './usePresence.ts';
+import {
+  joinChartSync,
+  setPointerChart,
+  shareHover,
+  shareRange,
+  sharedRange,
+} from './chartSync.ts';
 import { useChartIndicators } from './useChartIndicators.ts';
 import { useChartSnapshot } from './useChartSnapshot.ts';
 import { useLiveBar } from './useLiveBar.ts';
-import { useDrawingManager, useDrawingsSync } from './useDrawings.ts';
+import { useDrawingManager, useSymbolDrawings } from './useDrawings.ts';
 import { useDelayedFlag } from './useDelayedFlag.ts';
 import { altKey, stepsReplay } from './keyTarget.ts';
 import { ReplayBar } from './ReplayBar.tsx';
@@ -96,13 +112,9 @@ import { useGlobalHotkey } from './useGlobalHotkey.ts';
 import { useDisplayTimeZone } from './useDisplayTimeZone.ts';
 import { datesIn } from './calendar.ts';
 
-// Markdown + KaTeX load with the first learn page, not with the chart.
-const LearnDrawer = lazy(() =>
-  import('./LearnDrawer.tsx').then((m) => ({ default: m.LearnDrawer })),
-);
-
 interface ChartAreaProps {
-  className?: string | undefined;
+  /** The chart's place in the grid (G9); the only one by default. */
+  slot?: number;
 }
 
 const DEFAULT_DECIMALS = 2;
@@ -116,41 +128,76 @@ export const LOAD_OLDER_THRESHOLD = 50;
 const PROGRESS_DELAY_MS = 150;
 const SKELETON_DELAY_MS = 1000;
 
-/** Chart region: the selected symbol's chart (type, scale, range from the store) and its legend. */
-export function ChartArea({ className }: ChartAreaProps) {
-  const symbol = useChartStore((s) => s.symbol);
-  const interval = useChartStore((s) => s.interval);
-  const chartType = useChartStore((s) => s.chartType);
-  const scaleMode = useChartStore((s) => s.scaleMode);
-  const autoScale = useChartStore((s) => s.autoScale);
-  const adjusted = useChartStore((s) => s.adjusted);
-  const rangeRequest = useChartStore((s) => s.rangeRequest);
-  const setSymbol = useChartStore((s) => s.setSymbol);
+/**
+ * One chart of the grid (G9, ADR 0085) with its legend: its symbol, interval, settings and
+ * indicators (the chart and indicator stores' when it is the active one). The toolbar, panels,
+ * hotkeys, replay, forecast, signals and trades act on the active chart; a click or focus in
+ * another makes it the active one. Memoised: it re-renders from its own stores only.
+ */
+export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
+  const active = useWorkspaceStore((s) => s.active === slot);
+  const several = useWorkspaceStore((s) => shownCharts(s) > 1);
+  const symbol = useChartSetting(slot, 'symbol');
+  const interval = useChartSetting(slot, 'interval');
+  const chartType = useChartSetting(slot, 'chartType');
+  const scaleMode = useChartSetting(slot, 'scaleMode');
+  const autoScale = useChartSetting(slot, 'autoScale');
+  const adjusted = useChartSetting(slot, 'adjusted');
+  const instances = useChartInstances(slot);
+  // Range buttons act on the active chart.
+  const rangeRequest = useChartStore((s) => (active ? s.rangeRequest : null));
+  // A change this chart makes itself (a fallback symbol, the axis's auto-fit).
+  const setChart = useCallback(
+    (patch: Partial<ChartSettings>) => {
+      if (useWorkspaceStore.getState().active !== slot) updateChart(slot, patch);
+      else if (patch.symbol !== undefined) useChartStore.getState().setSymbol(patch.symbol);
+      else if (patch.interval !== undefined) useChartStore.getState().setInterval(patch.interval);
+      else useChartStore.setState(patch);
+    },
+    [slot],
+  );
   const symbolList = useSymbols();
   const symbols = symbolList.data;
   const symbolsLoading = symbolList.isLoading;
   const transform = transformFor(chartType);
   // Minute charts follow the market; a replay shows a fixed past.
   const live = useReplayStore((s) => s.mode === 'off');
-  const extendedSetting = useChartStore((s) => s.extended);
+  const extendedSetting = useChartSetting(slot, 'extended');
   const extended = extendedHoursOn(
     extendedSetting,
     interval,
     symbols?.find((s) => s.symbol === symbol)?.hasExtendedHours === true,
   );
   const history = useBarHistory({ symbol, interval, adjusted, transform, extended }, live);
-  const hoverIndex = useChartDataStore((s) => s.hoverIndex);
+  // The bar under the crosshair: this chart's own, or another chart's at the same time (G9).
+  const [hoverIndex, setHover] = useState<number | null>(null);
   const setHoverIndex = useChartDataStore((s) => s.setHoverIndex);
+  useEffect(() => {
+    if (active) setHoverIndex(hoverIndex);
+  }, [active, hoverIndex, setHoverIndex]);
+  const onHover = useCallback(
+    (index: number | null) => {
+      setHover(index);
+      shareHover(slot, index);
+    },
+    [slot],
+  );
   const [paneLayout, setPaneLayout] = useState<PaneLayout>({});
   // The chunks (CHUNK_S) of the first and last visible bar of a chart to the second: the spread
   // pane loads those (set only when the view crosses a chunk, not on every scroll frame).
   const [spreadSpan, setSpreadSpan] = useState<readonly [number, number] | null>(null);
-  const setAutoScale = useChartStore((s) => s.setAutoScale);
-  const learn = usePresence(useUiStore((s) => s.learnFor));
-  const covered = useUiStore((s) => s.view !== 'chart');
+  const onAutoScaleChange = useCallback(
+    (on: boolean) => {
+      setChart({ autoScale: on });
+    },
+    [setChart],
+  );
   // The chart engine, for one-shot actions (jump to latest, reset view, snapshot).
   const engineRef = useRef<ChartEngine | null>(null);
+  // Drawings are edited on the active chart (a manager on its engine); the others show theirs.
   const attachDrawings = useDrawingManager();
+  const activeRef = useRef(active);
+  const drawingsRef = useRef<DrawingView>(NO_DRAWINGS);
   const gapZonesRef = useRef<readonly GapZone[]>([]);
   const forecastRef = useRef<ForecastView | null>(null);
   const compareRef = useRef<readonly CompareBars[]>([]);
@@ -177,7 +224,8 @@ export function ChartArea({ className }: ChartAreaProps) {
   const onEngine = useCallback(
     (engine: ChartEngine | null) => {
       engineRef.current = engine;
-      attachDrawings(engine);
+      attachDrawings(activeRef.current ? engine : null);
+      if (!activeRef.current) engine?.setDrawings(drawingsRef.current);
       engine?.setGaps(gapZonesRef.current);
       engine?.setForecast(forecastRef.current);
       engine?.setCompare(compareRef.current);
@@ -238,11 +286,13 @@ export function ChartArea({ className }: ChartAreaProps) {
     },
     [attachDrawings, forecastAt],
   );
-  useDrawingsSync(symbol);
   // Alt+R: back to the latest bars at the default zoom.
-  useGlobalHotkey(altKey('KeyR'), () => {
-    engineRef.current?.resetView();
-  });
+  useGlobalHotkey(
+    (event) => active && altKey('KeyR')(event),
+    () => {
+      engineRef.current?.resetView();
+    },
+  );
   // The right-click point, and the bar under it (for "Forecast from this bar").
   const [menuAt, setMenuAt] = useState<{
     x: number;
@@ -258,7 +308,7 @@ export function ChartArea({ className }: ChartAreaProps) {
   }, []);
   const [offLatest, setOffLatest] = useState(false);
   // Until the first indicator is ever added (uids are never reused, so seq counts additions).
-  const firstRun = useIndicatorStore((s) => s.seq === 0);
+  const firstRun = useIndicatorStore((s) => s.seq === 0) && active;
   const theme = useThemeStore((s) => s.theme);
   const timeZone = useDisplayTimeZone();
   const upColor = useSettingsStore((s) => s.upColor);
@@ -273,28 +323,74 @@ export function ChartArea({ className }: ChartAreaProps) {
   const emphasis = useUiStore((s) => s.emphasis);
   const setEmphasis = useUiStore((s) => s.setEmphasis);
   useEffect(() => {
-    if (emphasis === null) return;
+    if (emphasis === null || !active) return;
     const timer = window.setTimeout(() => {
       setEmphasis(null);
     }, EMPHASIS_MS);
     return () => {
       window.clearTimeout(timer);
     };
-  }, [emphasis, setEmphasis]);
+  }, [emphasis, setEmphasis, active]);
 
   const data = history.data;
   const allBars = history.bars;
-  // Bar replay (R7): only the bars up to the cursor are shown.
+  // Bar starts on the UTC clock (a daily bar from its exchange's midnight), to line this chart's
+  // bars up with the other charts' by time (G9).
+  const zone = symbols?.find((s) => s.symbol === (data?.symbol ?? symbol))?.timezone;
+  const allStarts = useMemo(() => {
+    const last = allBars.at(-1);
+    const at = last === undefined ? 0 : barSeconds(last.time);
+    return barStarts(allBars, zone === undefined ? 0 : zoneOffsetSeconds(at, zone));
+  }, [allBars, zone]);
+  const barLength = intervalSeconds(data?.interval ?? interval);
+  // Bar replay (R7): only the bars up to the cursor are shown. It runs on the active chart; the
+  // others show the bars closed by the end of its cursor's bar (G9).
   const replay = useReplayStore();
-  const replayOn = replay.mode === 'on' && replay.symbol === symbol && replay.cursor !== null;
+  const replayOn =
+    active && replay.mode === 'on' && replay.symbol === symbol && replay.cursor !== null;
+  const cutoff = !active && replay.mode === 'on' ? replay.cutoff : null;
+  const replaying = replayOn || cutoff !== null;
   const cursorIndex = useMemo(() => {
     if (!replayOn || replay.cursor === null) return -1;
     const at = barSeconds(replay.cursor);
     return allBars.findLastIndex((bar) => barSeconds(bar.time) <= at);
   }, [replayOn, replay.cursor, allBars]);
+  const upTo = replayOn
+    ? cursorIndex + 1
+    : cutoff !== null
+      ? closedBy(allStarts, barLength, cutoff)
+      : allBars.length;
   const bars = useMemo(
-    () => (replayOn ? allBars.slice(0, cursorIndex + 1) : allBars),
-    [replayOn, allBars, cursorIndex],
+    () => (upTo === allBars.length ? allBars : allBars.slice(0, upTo)),
+    [allBars, upTo],
+  );
+  const starts = useMemo(
+    () => (bars.length === allStarts.length ? allStarts : allStarts.slice(0, bars.length)),
+    [allStarts, bars.length],
+  );
+  useEffect(() => {
+    if (!active) return;
+    const end = replayOn && cursorIndex >= 0 ? barSpan(starts, cursorIndex, barLength)[1] : null;
+    if (useReplayStore.getState().cutoff !== end) useReplayStore.setState({ cutoff: end });
+  }, [active, replayOn, cursorIndex, starts, barLength]);
+  // The crosshair and time span shared with the other charts (G9).
+  const clock = useRef({ starts, length: barLength });
+  useEffect(() => {
+    clock.current = { starts, length: barLength };
+  });
+  useEffect(
+    () =>
+      joinChartSync(slot, {
+        clock: () => clock.current,
+        follow: (index) => {
+          engineRef.current?.setSyncedCrosshair(index);
+          setHover(index);
+        },
+        show: (range) => {
+          engineRef.current?.setVisibleRange(range);
+        },
+      }),
+    [slot],
   );
   const shownCount = useRef(bars.length);
   useEffect(() => {
@@ -343,19 +439,20 @@ export function ChartArea({ className }: ChartAreaProps) {
   useEffect(() => {
     if (symbols === undefined || symbols.length === 0) return;
     if (symbols.some((s) => s.symbol === symbol)) return;
-    setSymbol(symbols.find((s) => s.symbol === DEFAULT_SYMBOL)?.symbol ?? symbols[0]?.symbol ?? '');
-  }, [symbols, symbol, setSymbol]);
+    setChart({
+      symbol: symbols.find((s) => s.symbol === DEFAULT_SYMBOL)?.symbol ?? symbols[0]?.symbol ?? '',
+    });
+  }, [symbols, symbol, setChart]);
 
   // A synthetic symbol has no minute bars: on one, a minute interval moves to 1h. A symbol without
   // bars to the second moves from a second interval to 1m.
-  const setInterval = useChartStore((s) => s.setInterval);
   useEffect(() => {
     if (isSynthetic(selected) && MINUTE_INTERVALS.some((m) => m.interval === interval)) {
-      setInterval('1h');
+      setChart({ interval: '1h' });
     } else if (selected !== undefined && !selected.hasSeconds && isSecondInterval(interval)) {
-      setInterval(isSynthetic(selected) ? '1h' : '1m');
+      setChart({ interval: isSynthetic(selected) ? '1h' : '1m' });
     }
-  }, [selected, interval, setInterval]);
+  }, [selected, interval, setChart]);
 
   // Scrolling near the oldest loaded bar fetches the page before it. The handler must be stable
   // (ChartView re-creates the chart when it changes), so it reads the latest state from a ref.
@@ -364,34 +461,36 @@ export function ChartArea({ className }: ChartAreaProps) {
     latest.current = history;
   });
 
-  useChartSnapshot(engineRef, {
-    bars,
-    decimals,
-    info,
-    symbol: shownSymbol,
-    interval: shownInterval,
-  });
-  const onVisibleRangeChange = useCallback((range: LogicalRange | null) => {
-    const h = latest.current;
-    if (range !== null && range.from < LOAD_OLDER_THRESHOLD && h.hasOlder && !h.isLoadingOlder) {
-      h.loadOlder();
-    }
-    setOffLatest(range !== null && range.to < shownCount.current - 1);
-    const shown = h.bars;
-    if (range !== null && h.data !== undefined && isSecondInterval(h.data.interval)) {
-      const chunk = (i: number) => {
-        const bar = shown[Math.min(Math.max(Math.round(i), 0), shown.length - 1)];
-        return bar === undefined ? 0 : Math.floor(barSeconds(bar.time) / CHUNK_S) * CHUNK_S;
-      };
-      const [from, to] = [chunk(range.from), chunk(range.to)];
-      setSpreadSpan((span) => (span?.[0] === from && span[1] === to ? span : [from, to]));
-    }
-    scheduleSave();
-  }, []);
+  useChartSnapshot(
+    engineRef,
+    { bars, decimals, info, symbol: shownSymbol, interval: shownInterval },
+    active,
+  );
+  const onVisibleRangeChange = useCallback(
+    (range: LogicalRange | null) => {
+      const h = latest.current;
+      if (range !== null && range.from < LOAD_OLDER_THRESHOLD && h.hasOlder && !h.isLoadingOlder) {
+        h.loadOlder();
+      }
+      setOffLatest(range !== null && range.to < shownCount.current - 1);
+      const shown = h.bars;
+      if (range !== null && h.data !== undefined && isSecondInterval(h.data.interval)) {
+        const chunk = (i: number) => {
+          const bar = shown[Math.min(Math.max(Math.round(i), 0), shown.length - 1)];
+          return bar === undefined ? 0 : Math.floor(barSeconds(bar.time) / CHUNK_S) * CHUNK_S;
+        };
+        const [from, to] = [chunk(range.from), chunk(range.to)];
+        setSpreadSpan((span) => (span?.[0] === from && span[1] === to ? span : [from, to]));
+      }
+      shareRange(slot, range);
+      scheduleSave();
+    },
+    [slot],
+  );
 
   // The layout reads the pane sizes and the visible bars from the chart when it saves.
   useEffect(() => {
-    registerViewCapture(() => {
+    const capture = () => {
       const engine = engineRef.current;
       const shown = latest.current.bars;
       const range = engine?.visibleLogicalRange() ?? null;
@@ -402,11 +501,17 @@ export function ChartArea({ className }: ChartAreaProps) {
         stretches: engine?.paneStretches() ?? {},
         visibleRange: from === undefined || to === undefined ? null : { from, to },
       };
-    });
-    return () => {
-      registerViewCapture(null);
     };
-  }, []);
+    registerViewCapture(slot, capture);
+    return () => {
+      registerViewCapture(slot, null);
+      // Hidden by the grid (G9): this view comes back with it, and is saved meanwhile.
+      const data = latest.current.data;
+      if (data === undefined || slot < shownCharts(useWorkspaceStore.getState())) return;
+      const view = { symbol: data.symbol, interval: data.interval, ...capture() };
+      useLayoutStore.setState((s) => ({ pending: { ...s.pending, [slot]: view } }));
+    };
+  }, [slot]);
 
   // Range buttons: once bars of the range's interval are in, load older pages until the range's
   // start is covered (or history ends), then show it. The focus is derived from the loaded bars;
@@ -458,7 +563,7 @@ export function ChartArea({ className }: ChartAreaProps) {
   );
   // Computed over all the loaded bars (a replay step does not ask the backend again) and shown up
   // to the cursor: every indicator's value at bar k uses only bars <= k (tested for each one).
-  const computed = useChartIndicators(series, allBars);
+  const computed = useChartIndicators(series, allBars, instances);
   const indicators = useMemo(() => {
     if (bars.length === allBars.length) return computed;
     const cut = <T extends { values: readonly (number | null)[] }>(o: T): T => ({
@@ -473,10 +578,12 @@ export function ChartArea({ className }: ChartAreaProps) {
   }, [computed, bars.length, allBars.length]);
 
   // A layout just opened: once its bars are in, restore its pane sizes and visible bars.
-  const pendingView = useLayoutStore((s) => s.pending);
+  const pendingView = useLayoutStore((s) => s.pending[slot]);
   useEffect(() => {
     const engine = engineRef.current;
-    if (pendingView === null || engine === null || data === undefined || history.isLoading) return;
+    if (pendingView === undefined || engine === null || data === undefined || history.isLoading) {
+      return;
+    }
     if (data.symbol !== pendingView.symbol || data.interval !== pendingView.interval) return;
     engine.setPaneStretches(pendingView.stretches);
     const range = pendingView.visibleRange;
@@ -487,8 +594,8 @@ export function ChartArea({ className }: ChartAreaProps) {
       };
       engine.setVisibleRange({ from: index(range.from), to: index(range.to) });
     }
-    useLayoutStore.setState({ pending: null });
-  }, [pendingView, data, history.isLoading, times]);
+    clearPending(slot);
+  }, [pendingView, data, history.isLoading, times, slot]);
 
   // Gap zones of the loaded bars (Structure menu), shared with the Gaps panel.
   const structure = useStructureStore();
@@ -506,14 +613,14 @@ export function ChartArea({ className }: ChartAreaProps) {
           ? []
           : [
               // In a replay the deepest fill so far is unknown (the backend's is over all bars).
-              !replayOn
+              !replaying
                 ? g
                 : g.filledTime !== null && barIndex.has(g.filledTime)
                   ? g
                   : { ...g, filledTime: null, fillPrice: null },
             ],
       ),
-    [allGaps, barIndex, replayOn],
+    [allGaps, barIndex, replaying],
   );
   useEffect(() => {
     gapZonesRef.current = gaps.map((g) => ({
@@ -530,6 +637,36 @@ export function ChartArea({ className }: ChartAreaProps) {
   const sameSeries = data?.symbol === symbol && data.interval === interval;
   const ownBars = !history.isLoading && sameSeries;
 
+  // Drawings: the active chart's manager, or this symbol's drawings read-only.
+  const readOnly = useSymbolDrawings(symbol, !active);
+  const hideAll = useDrawingStore((s) => s.hideAll);
+  useEffect(() => {
+    if (activeRef.current !== active) {
+      activeRef.current = active;
+      attachDrawings(active ? engineRef.current : null);
+    }
+    drawingsRef.current = { ...NO_DRAWINGS, drawings: sameSeries ? readOnly : [], hideAll };
+    if (!active) engineRef.current?.setDrawings(drawingsRef.current);
+  }, [active, attachDrawings, readOnly, hideAll, sameSeries]);
+
+  // A new data set (another symbol or interval, a chart just shown) takes the time span the
+  // charts share, unless a saved layout or a range button sets its view.
+  const viewKey = `${shownSymbol}|${shownInterval}`;
+  const adopted = useRef<string | null>(null);
+  useEffect(() => {
+    if (!ownBars || bars.length === 0 || adopted.current === viewKey) return;
+    adopted.current = viewKey;
+    const range = pendingView === undefined && rangeRequest === null ? sharedRange(slot) : null;
+    if (range !== null) engineRef.current?.setVisibleRange(range);
+  }, [ownBars, bars.length, viewKey, pendingView, rangeRequest, slot]);
+  // Time sync turned on, or more charts shown: the others take the active chart's span.
+  const timeSync = useWorkspaceStore((s) => s.sync.time);
+  useEffect(() => {
+    if (active && timeSync && several) {
+      shareRange(slot, engineRef.current?.visibleLogicalRange() ?? null);
+    }
+  }, [active, timeSync, several, slot]);
+
   // The Strategy tab's signals (P4 B0): computed over the whole history, so in a replay only those
   // up to the cursor have a bar here (a signal never depends on later bars). Hidden while the user
   // practises (B6): the strategy shows only once the practice ends. They are of the chart's
@@ -539,7 +676,7 @@ export function ChartArea({ className }: ChartAreaProps) {
   const practice = usePractice(usePracticeQuery()).data; // null query: no practice
   useEffect(() => {
     signalMarksRef.current =
-      signals === undefined || practising || !sameSeries
+      signals === undefined || practising || !sameSeries || !active
         ? []
         : SIGNAL_KINDS.flatMap((kind) =>
             signals.times[kind].flatMap((time) => {
@@ -548,7 +685,7 @@ export function ChartArea({ className }: ChartAreaProps) {
             }),
           );
     engineRef.current?.setSignals(signalMarksRef.current);
-  }, [signals, barIndex, practising, sameSeries]);
+  }, [signals, barIndex, practising, sameSeries, active]);
 
   // The unusual news bars (E9) while their marks are on, on the chart's own bars (in a replay those
   // up to the cursor: a bar's count never depends on later bars).
@@ -577,6 +714,7 @@ export function ChartArea({ className }: ChartAreaProps) {
   const backtest = useBacktest(run?.query ?? null).data;
   useEffect(() => {
     const own =
+      active &&
       showTrades &&
       ownBars &&
       run?.query.strategy === tabStrategy && // the tab's strategy, as the tab shows its result
@@ -584,6 +722,7 @@ export function ChartArea({ className }: ChartAreaProps) {
       backtest.symbol === symbol &&
       backtest.interval === interval;
     const mine =
+      active &&
       ownBars &&
       practice !== undefined &&
       practice.symbol === symbol &&
@@ -628,24 +767,25 @@ export function ChartArea({ className }: ChartAreaProps) {
     replayOn,
     practising,
     practice,
+    active,
   ]);
 
   // The forecast (Structure menu), one query shared with the Forecast tab; drawn from its origin
   // bar (the last one, the frozen replay origin or a past bar), so a stale symbol's forecast is
   // not drawn; the actual closes shown after it get a dot in their band's colour.
-  const forecast = useChartForecast(structure.forecast);
+  const forecast = useChartForecast(structure.forecast && active);
   useEffect(() => {
-    const f = structure.forecast && ownBars ? forecast.data : undefined;
+    const f = structure.forecast && ownBars && active ? forecast.data : undefined;
     const origin = f === undefined ? undefined : barIndex.get(f.lastTime);
     forecastRef.current =
       f === undefined || origin === undefined
         ? null
         : forecastView(f, origin, transform === 'none' ? bars : []); // Heikin Ashi: no real closes
     engineRef.current?.setForecast(forecastRef.current);
-  }, [structure.forecast, forecast.data, barIndex, bars, transform, ownBars]);
+  }, [structure.forecast, forecast.data, barIndex, bars, transform, ownBars, active]);
 
   // Compare: the other symbols' bars, drawn as lines on the chart's own bar times.
-  const compareSymbols = useChartStore((s) => s.compare);
+  const compareSymbols = useChartSetting(slot, 'compare');
   // A synthetic symbol has no minute bars: on a minute chart it is listed, not requested.
   // On a second chart only symbols with seconds are requested (each loads a session of trades).
   const fetched = useMemo(
@@ -686,8 +826,8 @@ export function ChartArea({ className }: ChartAreaProps) {
   // A past-bar forecast ends with another symbol or interval, a replay, or the forecast off.
   const setForecastOrigin = useForecastOriginStore((s) => s.setOrigin);
   useEffect(() => {
-    setForecastOrigin(null);
-  }, [symbol, interval, setForecastOrigin]);
+    if (active) setForecastOrigin(null);
+  }, [symbol, interval, setForecastOrigin, active]);
   useEffect(() => {
     if (replay.mode !== 'off' || !structure.forecast) setForecastOrigin(null);
   }, [replay.mode, structure.forecast, setForecastOrigin]);
@@ -695,8 +835,8 @@ export function ChartArea({ className }: ChartAreaProps) {
   // What the side panels (Data window, Gaps) show.
   const setChartData = useChartDataStore((s) => s.setData);
   useEffect(() => {
-    setChartData({ bars, decimals, hasVolume, views: indicators.views, gaps, series });
-  }, [setChartData, bars, decimals, hasVolume, indicators.views, gaps, series]);
+    if (active) setChartData({ bars, decimals, hasVolume, views: indicators.views, gaps, series });
+  }, [setChartData, bars, decimals, hasVolume, indicators.views, gaps, series, active]);
   // A gap picked in the Gaps panel, a trade in the results: scroll the chart to it, once the bars
   // of the chart's symbol are here (a trade of another symbol switches the chart first). One older
   // than them loads older pages until it is in; a bar not found otherwise drops the request (each
@@ -704,7 +844,7 @@ export function ChartArea({ className }: ChartAreaProps) {
   const focusBar = useChartDataStore((s) => s.focus);
   const focused = useRef(0);
   useEffect(() => {
-    if (focusBar === null || focusBar.seq === focused.current || !ownBars) return;
+    if (focusBar === null || focusBar.seq === focused.current || !ownBars || !active) return;
     const index = barIndex.get(focusBar.time);
     const h = latest.current;
     const older = barSeconds(focusBar.time) < (times[0] ?? -Infinity);
@@ -714,16 +854,16 @@ export function ChartArea({ className }: ChartAreaProps) {
     }
     focused.current = focusBar.seq;
     if (index !== undefined) engineRef.current?.showBar(index);
-  }, [focusBar, barIndex, times, ownBars, history.isLoadingOlder]);
+  }, [focusBar, barIndex, times, ownBars, history.isLoadingOlder, active]);
   const shownLines = useMemo(
-    () => presentLines(indicators.lines, legendFocus, emphasis),
-    [indicators.lines, legendFocus, emphasis],
+    () => presentLines(indicators.lines, active ? legendFocus : null, active ? emphasis : null),
+    [indicators.lines, legendFocus, emphasis, active],
   );
 
   // The spread pane (SPR, A2b): bars to the second of a symbol with SIP quotes, in a pane of its
   // own, the visible chunks loaded newest first.
   const spreadOn =
-    useChartStore((s) => s.spread) && isSecondInterval(shownInterval) && info?.hasSeconds === true;
+    useChartSetting(slot, 'spread') && isSecondInterval(shownInterval) && info?.hasSeconds === true;
   const spreadChunks = useMemo(() => {
     if (!spreadOn || spreadSpan === null) return [];
     const [from, to] = spreadSpan;
@@ -769,9 +909,9 @@ export function ChartArea({ className }: ChartAreaProps) {
 
   // Replay: another symbol ends it; picking marks the bar under the pointer, a click starts there.
   useEffect(() => {
-    if (replay.mode !== 'off' && replay.symbol !== symbol) replay.exit();
-  }, [replay, symbol]);
-  const picking = replay.mode === 'picking';
+    if (active && replay.mode !== 'off' && replay.symbol !== symbol) replay.exit();
+  }, [replay, symbol, active]);
+  const picking = active && replay.mode === 'picking';
   useEffect(() => {
     engineRef.current?.setReplayPick(picking ? hoverIndex : null);
   }, [picking, hoverIndex]);
@@ -822,9 +962,9 @@ export function ChartArea({ className }: ChartAreaProps) {
   // Leaving the replay: back to the present.
   const wasReplaying = useRef(false);
   useEffect(() => {
-    if (wasReplaying.current && !replayOn) engineRef.current?.scrollToLatest();
-    wasReplaying.current = replayOn;
-  }, [replayOn]);
+    if (wasReplaying.current && !replaying) engineRef.current?.scrollToLatest();
+    wasReplaying.current = replaying;
+  }, [replaying]);
   const step = useCallback(() => {
     const next = allBars[cursorIndex + 1];
     if (next === undefined) {
@@ -866,250 +1006,256 @@ export function ChartArea({ className }: ChartAreaProps) {
   );
 
   return (
-    <main
-      className={[styles.area, className].join(' ')}
-      aria-label="Chart"
+    // A click or focus in a chart makes it the active one; the pointer over it drives the sync.
+    <div
+      className={several && active ? `${styles.area} ${styles.active}` : styles.area}
+      role={several ? 'group' : undefined}
+      aria-label={
+        several
+          ? `Chart ${String(slot + 1)}: ${name} ${interval}${active ? ' (active)' : ''}`
+          : undefined
+      }
       aria-busy={history.isLoading}
+      onPointerDownCapture={() => {
+        activateChart(slot);
+      }}
+      onFocusCapture={() => {
+        activateChart(slot);
+      }}
+      onPointerEnter={() => {
+        setPointerChart(slot);
+      }}
+      onPointerLeave={() => {
+        setPointerChart(null);
+      }}
     >
-      {/* Under the planner: out of the Tab order (the learn drawer opens over the planner). */}
-      <div className={styles.contents} inert={covered}>
-        {showProgress && (
-          <div
-            className={styles.progress}
-            role="progressbar"
-            aria-label={history.isLoadingOlder ? 'Loading older bars' : `Loading ${name}`}
-          />
-        )}
-        <LegendOHLC
-          title={info?.name ?? shownSymbol}
-          about={info ? symbolLine(info) : null}
-          interval={shownInterval}
-          exchange={info?.exchange ?? ''}
-          values={legendValues(bars, hoverIndex, liveBar)}
-          decimals={decimals}
-          hasVolume={hasVolume}
-          status={status}
-          badge={
-            info &&
-            (isSynthetic(info) ? (
-              <>
-                <SyntheticBadge />
-                <IconButton
-                  className={styles.legendAction}
-                  label={`Edit ${info.display}`}
-                  icon={<Pencil size={12} />}
-                  onClick={() => {
-                    useUiStore.getState().openModal('synthetic', info.symbol);
-                  }}
-                />
-              </>
-            ) : (
-              <>
-                <MarketStatus info={info} compact />
-                <HaltBadge symbol={info.symbol} full />
-                <CorporateActionsBadge symbol={info.symbol} className={styles.legendAction} />
-                {hasNews(info) && !isSecondInterval(shownInterval) && (
-                  <NewsToggle className={styles.legendAction} />
-                )}
-              </>
-            ))
-          }
-          flashKey={
-            // Not while another data set loads (the old bars are still shown): no false flash.
-            hoverIndex === null && !history.isLoading
-              ? `${shownSymbol}|${shownInterval}|${String(adjusted)}|${chartType}`
-              : null
-          }
-        >
-          <CompareLegend compare={compared} time={bars[hoverIndex ?? bars.length - 1]?.time} />
-          <IndicatorLegend
-            views={priceViews}
-            hoverIndex={hoverIndex}
-            barCount={bars.length}
-            decimals={decimals}
-          />
-          {data !== undefined && isIntraday(data.interval) && !isSynthetic(info) && (
-            <p
-              className={styles.hint}
-              title={
-                data.source === 'alpaca'
-                  ? 'Consolidated (SIP) bars from Alpaca, back to 2016: older ones download as you scroll back (collect-intraday.ps1 -Backfill gets them ahead of time).'
-                  : 'Older bars stay in the local cache once downloaded, so this history grows (scripts/install-collector.ps1 collects it daily).'
-              }
-            >
-              <button
-                type="button"
-                className={styles.hintLink}
-                onClick={() => {
-                  useUiStore.getState().openSidebar('quality');
-                }}
-              >
-                {historyDepth(
-                  data.interval,
-                  data.historyStart,
-                  data.providerWindowDays,
-                  bars.at(-1)?.time,
-                  timeZone,
-                  data.source,
-                )}
-              </button>
-            </p>
-          )}
-          {data !== undefined && data.provisionalFrom !== null && (
-            <p
-              className={styles.hint}
-              title="The free consolidated (SIP) data is 15 minutes behind: the newest bars come from Yahoo until SIP serves them. With live prices on, the forming bar follows IEX's trades (one venue), and a minute Yahoo has not served yet is drawn from them alone, without volume."
-            >
-              From {formatBarTime(data.provisionalFrom, timeZone).slice(-5)}: provisional (
-              {streamed ? 'Yahoo, live price IEX' : 'Yahoo'}), SIP is 15 min behind
-            </p>
-          )}
-          {firstRun && bars.length > 0 && (
-            <p className={styles.hint}>
-              Press <kbd>/</kbd> to add an indicator
-            </p>
-          )}
-        </LegendOHLC>
-        {paneViews.map((view) => {
-          const top = paneLayout[view.instance.uid];
-          return top === undefined ? null : (
-            <div key={view.instance.uid} className={styles.paneLegend} style={{ top }}>
-              <IndicatorLegend
-                views={[view]}
-                hoverIndex={hoverIndex}
-                barCount={bars.length}
-                decimals={decimals}
-                label={`${view.label} pane`}
-              />
-            </div>
-          );
-        })}
-        {spreadOn && paneLayout['spread'] !== undefined && (
-          <div className={styles.paneLegend} style={{ top: paneLayout['spread'] }}>
-            <SpreadLegend
-              bar={spreadBars[hoverIndex ?? bars.length - 1]}
-              loaded={spread.loaded}
-              total={spread.total}
-              error={spread.error}
-            />
-          </div>
-        )}
-        <ChartView
-          bars={bars}
-          decimals={decimals}
-          hasVolume={hasVolume}
-          provisionalFrom={data?.provisionalFrom ?? null}
-          regularHours={history.regularHours}
-          viewKey={`${shownSymbol}|${shownInterval}`}
-          display={display}
-          timeZone={timeZone}
-          chartType={chartType}
-          scaleMode={scaleMode}
-          autoScale={autoScale}
-          focus={focus}
-          lines={lines}
-          onHover={setHoverIndex}
-          onVisibleRangeChange={onVisibleRangeChange}
-          onPaneLayout={setPaneLayout}
-          onAutoScaleChange={setAutoScale}
-          onEngine={onEngine}
-          onContextMenu={(at) => {
-            const i = engineRef.current?.barIndexAtClientX(at.x) ?? -1;
-            setMenuAt({ ...at, bar: bars[i] ?? null, index: i });
-          }}
-          theme={`${theme}/${accent}`}
-          backdrop={backdrop}
+      {showProgress && (
+        <div
+          className={styles.progress}
+          role="progressbar"
+          aria-label={history.isLoadingOlder ? 'Loading older bars' : `Loading ${name}`}
         />
-        {forecastHover !== null && structure.forecast && forecast.data !== undefined && (
-          <ForecastTooltip
-            forecast={forecast.data}
-            h={forecastHover.h}
-            x={forecastHover.x}
-            y={forecastHover.y}
-            left={forecastHover.left}
-            up={forecastHover.up}
-            decimals={decimals}
-          />
-        )}
-        {offLatest && (
-          <IconButton
-            className={styles.latest}
-            label="Scroll to the latest bar"
-            icon={<ChevronsRight size={18} />}
-            tooltipSide="left"
-            onClick={() => {
-              engineRef.current?.scrollToLatest();
-            }}
-          />
-        )}
-        {contextMenu.shown !== null && (
-          <ChartContextMenu
-            at={contextMenu.shown}
-            decimals={decimals}
-            forecastBar={
-              replay.mode === 'off' &&
-              contextMenu.shown.bar !== null &&
-              contextMenu.shown.index >= MIN_FORECAST_BARS + structure.forecastSettings.k &&
-              contextMenu.shown.bar.time !== bars.at(-1)?.time
-                ? contextMenu.shown.bar.time
-                : null
+      )}
+      <LegendOHLC
+        title={info?.name ?? shownSymbol}
+        about={info ? symbolLine(info) : null}
+        interval={shownInterval}
+        exchange={info?.exchange ?? ''}
+        values={legendValues(bars, hoverIndex, liveBar)}
+        decimals={decimals}
+        hasVolume={hasVolume}
+        status={status}
+        badge={
+          info &&
+          (isSynthetic(info) ? (
+            <>
+              <SyntheticBadge />
+              <IconButton
+                className={styles.legendAction}
+                label={`Edit ${info.display}`}
+                icon={<Pencil size={12} />}
+                onClick={() => {
+                  useUiStore.getState().openModal('synthetic', info.symbol);
+                }}
+              />
+            </>
+          ) : (
+            <>
+              <MarketStatus info={info} compact />
+              <HaltBadge symbol={info.symbol} full />
+              <CorporateActionsBadge symbol={info.symbol} className={styles.legendAction} />
+              {hasNews(info) && !isSecondInterval(shownInterval) && (
+                <NewsToggle className={styles.legendAction} />
+              )}
+            </>
+          ))
+        }
+        flashKey={
+          // Not while another data set loads (the old bars are still shown): no false flash.
+          hoverIndex === null && !history.isLoading
+            ? `${shownSymbol}|${shownInterval}|${String(adjusted)}|${chartType}`
+            : null
+        }
+      >
+        <CompareLegend compare={compared} time={bars[hoverIndex ?? bars.length - 1]?.time} />
+        <IndicatorLegend
+          views={priceViews}
+          hoverIndex={hoverIndex}
+          barCount={bars.length}
+          decimals={decimals}
+        />
+        {data !== undefined && isIntraday(data.interval) && !isSynthetic(info) && (
+          <p
+            className={styles.hint}
+            title={
+              data.source === 'alpaca'
+                ? 'Consolidated (SIP) bars from Alpaca, back to 2016: older ones download as you scroll back (collect-intraday.ps1 -Backfill gets them ahead of time).'
+                : 'Older bars stay in the local cache once downloaded, so this history grows (scripts/install-collector.ps1 collects it daily).'
             }
-            attrs={contextMenu.attrs}
-            onClose={closeContextMenu}
-            onResetView={() => {
-              engineRef.current?.resetView();
-            }}
-          />
-        )}
-        <RemoveConfirm views={indicators.views} />
-        {replay.mode !== 'off' && replay.symbol === symbol && (
-          <ReplayBar bars={allBars} cursorIndex={cursorIndex} onStep={step} />
-        )}
-        <DrawingFloatToolbar />
-        <IndicatorSettingsPanel views={indicators.views} />
-        <DrawingSettingsPanel />
-        {history.isLoadingOlder && (
-          <p className={styles.olderPill} role="status">
-            Loading older bars…
+          >
+            <button
+              type="button"
+              className={styles.hintLink}
+              onClick={() => {
+                useUiStore.getState().openSidebar('quality');
+              }}
+            >
+              {historyDepth(
+                data.interval,
+                data.historyStart,
+                data.providerWindowDays,
+                bars.at(-1)?.time,
+                timeZone,
+                data.source,
+              )}
+            </button>
           </p>
         )}
-        {showSkeleton && (
-          <div className={styles.skeleton} aria-hidden="true">
-            {Array.from({ length: 24 }, (_, i) => (
-              <span key={i} style={{ height: `${String(30 + ((i * 37) % 45))}%` }} />
-            ))}
-          </div>
+        {data !== undefined && data.provisionalFrom !== null && (
+          <p
+            className={styles.hint}
+            title="The free consolidated (SIP) data is 15 minutes behind: the newest bars come from Yahoo until SIP serves them. With live prices on, the forming bar follows IEX's trades (one venue), and a minute Yahoo has not served yet is drawn from them alone, without volume."
+          >
+            From {formatBarTime(data.provisionalFrom, timeZone).slice(-5)}: provisional (
+            {streamed ? 'Yahoo, live price IEX' : 'Yahoo'}), SIP is 15 min behind
+          </p>
         )}
-        {history.isError && (
-          <div className={styles.overlay} role="alert">
-            <p className={styles.overlayTitle}>
-              Could not load {name} ({interval})
-            </p>
-            <p className={styles.overlayText}>{history.error?.message}</p>
-            <button type="button" className={styles.retry} onClick={history.refetch}>
-              Try again
-            </button>
-          </div>
+        {firstRun && bars.length > 0 && (
+          <p className={styles.hint}>
+            Press <kbd>/</kbd> to add an indicator
+          </p>
         )}
-        {data !== undefined && bars.length === 0 && !history.isError && !history.isLoading && (
-          <div className={styles.overlay}>
-            <p className={styles.overlayTitle}>No bars for {name}</p>
-          </div>
-        )}
-      </div>
-      <Toast />
-      {learn.shown !== null && (
-        <LazyBoundary className={styles.drawerFailed}>
-          <Suspense fallback={null}>
-            <LearnDrawer
-              key={learn.key}
-              views={indicators.views}
-              learnFor={learn.shown}
-              attrs={learn.attrs}
+      </LegendOHLC>
+      {paneViews.map((view) => {
+        const top = paneLayout[view.instance.uid];
+        return top === undefined ? null : (
+          <div key={view.instance.uid} className={styles.paneLegend} style={{ top }}>
+            <IndicatorLegend
+              views={[view]}
+              hoverIndex={hoverIndex}
+              barCount={bars.length}
+              decimals={decimals}
+              label={`${view.label} pane`}
             />
-          </Suspense>
-        </LazyBoundary>
+          </div>
+        );
+      })}
+      {spreadOn && paneLayout['spread'] !== undefined && (
+        <div className={styles.paneLegend} style={{ top: paneLayout['spread'] }}>
+          <SpreadLegend
+            bar={spreadBars[hoverIndex ?? bars.length - 1]}
+            loaded={spread.loaded}
+            total={spread.total}
+            error={spread.error}
+          />
+        </div>
       )}
-    </main>
+      <ChartView
+        bars={bars}
+        decimals={decimals}
+        hasVolume={hasVolume}
+        provisionalFrom={data?.provisionalFrom ?? null}
+        regularHours={history.regularHours}
+        viewKey={viewKey}
+        display={display}
+        timeZone={timeZone}
+        chartType={chartType}
+        scaleMode={scaleMode}
+        autoScale={autoScale}
+        focus={focus}
+        lines={lines}
+        onHover={onHover}
+        onVisibleRangeChange={onVisibleRangeChange}
+        onPaneLayout={setPaneLayout}
+        onAutoScaleChange={onAutoScaleChange}
+        onEngine={onEngine}
+        onContextMenu={(at) => {
+          const i = engineRef.current?.barIndexAtClientX(at.x) ?? -1;
+          setMenuAt({ ...at, bar: bars[i] ?? null, index: i });
+        }}
+        theme={`${theme}/${accent}`}
+        backdrop={backdrop}
+      />
+      {forecastHover !== null && structure.forecast && forecast.data !== undefined && (
+        <ForecastTooltip
+          forecast={forecast.data}
+          h={forecastHover.h}
+          x={forecastHover.x}
+          y={forecastHover.y}
+          left={forecastHover.left}
+          up={forecastHover.up}
+          decimals={decimals}
+        />
+      )}
+      {offLatest && (
+        <IconButton
+          className={styles.latest}
+          label="Scroll to the latest bar"
+          icon={<ChevronsRight size={18} />}
+          tooltipSide="left"
+          onClick={() => {
+            engineRef.current?.scrollToLatest();
+          }}
+        />
+      )}
+      {active && contextMenu.shown !== null && (
+        <ChartContextMenu
+          at={contextMenu.shown}
+          decimals={decimals}
+          forecastBar={
+            replay.mode === 'off' &&
+            contextMenu.shown.bar !== null &&
+            contextMenu.shown.index >= MIN_FORECAST_BARS + structure.forecastSettings.k &&
+            contextMenu.shown.bar.time !== bars.at(-1)?.time
+              ? contextMenu.shown.bar.time
+              : null
+          }
+          attrs={contextMenu.attrs}
+          onClose={closeContextMenu}
+          onResetView={() => {
+            engineRef.current?.resetView();
+          }}
+        />
+      )}
+      {active && (
+        <>
+          <RemoveConfirm views={indicators.views} />
+          {replay.mode !== 'off' && replay.symbol === symbol && (
+            <ReplayBar bars={allBars} cursorIndex={cursorIndex} onStep={step} />
+          )}
+          <DrawingFloatToolbar />
+          <IndicatorSettingsPanel views={indicators.views} />
+          <DrawingSettingsPanel />
+        </>
+      )}
+      {history.isLoadingOlder && (
+        <p className={styles.olderPill} role="status">
+          Loading older bars…
+        </p>
+      )}
+      {showSkeleton && (
+        <div className={styles.skeleton} aria-hidden="true">
+          {Array.from({ length: 24 }, (_, i) => (
+            <span key={i} style={{ height: `${String(30 + ((i * 37) % 45))}%` }} />
+          ))}
+        </div>
+      )}
+      {history.isError && (
+        <div className={styles.overlay} role="alert">
+          <p className={styles.overlayTitle}>
+            Could not load {name} ({interval})
+          </p>
+          <p className={styles.overlayText}>{history.error?.message}</p>
+          <button type="button" className={styles.retry} onClick={history.refetch}>
+            Try again
+          </button>
+        </div>
+      )}
+      {data !== undefined && bars.length === 0 && !history.isError && !history.isLoading && (
+        <div className={styles.overlay}>
+          <p className={styles.overlayTitle}>No bars for {name}</p>
+        </div>
+      )}
+    </div>
   );
-}
+});

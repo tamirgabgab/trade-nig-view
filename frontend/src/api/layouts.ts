@@ -4,11 +4,19 @@ import {
   type IndicatorInstance,
 } from '../store/indicatorStore.ts';
 import { sanitizeCompare } from '../store/chartStore.ts';
+import {
+  GRID_CHARTS,
+  isGrid,
+  MAX_CHARTS,
+  sanitizeSync,
+  type Grid,
+  type SyncSettings,
+} from '../store/workspaceStore.ts';
 import { isInterval, type Interval } from './bars.ts';
 import { apiDelete, apiGet, apiPut, ApiError, isRecord } from './client.ts';
 
-/** A layout: everything that makes the chart look the way it does (ARCHITECTURE §5.3). */
-export interface LayoutState {
+/** One chart of a layout: everything that makes it look the way it does (ARCHITECTURE §5.3). */
+export interface ChartLayout {
   symbol: string;
   interval: Interval;
   chartType: ChartType;
@@ -24,6 +32,15 @@ export interface LayoutState {
   compare: string[];
 }
 
+/** A layout (schema v2, G9): its charts (the hidden ones too), how they are shown, which is
+ *  active and what they share. */
+export interface LayoutState {
+  grid: Grid;
+  active: number;
+  sync: SyncSettings;
+  charts: ChartLayout[];
+}
+
 export interface SavedLayout extends LayoutState {
   name: string;
   revision: number;
@@ -33,8 +50,10 @@ export interface LayoutSummary {
   name: string;
   revision: number;
   updatedAt: string;
+  /** The active chart's. */
   symbol: string;
   interval: string;
+  grid: Grid;
 }
 
 const path = (name: string) => `/layouts/${encodeURIComponent(name)}`;
@@ -45,6 +64,15 @@ const time = (v: unknown) => (typeof v === 'string' || typeof v === 'number' ? v
 function layoutBody(revision: number, state: LayoutState): Record<string, unknown> {
   return {
     revision,
+    grid: state.grid,
+    active: state.active,
+    sync: state.sync,
+    charts: state.charts.map(chartBody),
+  };
+}
+
+function chartBody(state: ChartLayout): Record<string, unknown> {
+  return {
     symbol: state.symbol,
     interval: state.interval,
     chart_type: state.chartType,
@@ -71,9 +99,27 @@ function layoutBody(revision: number, state: LayoutState): Record<string, unknow
 
 /** A stored layout; malformed parts fall back to defaults instead of failing the load. */
 function parseLayout(body: unknown): SavedLayout {
-  if (!isRecord(body) || typeof body['name'] !== 'string' || typeof body['symbol'] !== 'string') {
+  const raw = isRecord(body) && Array.isArray(body['charts']) ? (body['charts'] as unknown[]) : [];
+  const charts = raw
+    .slice(0, MAX_CHARTS)
+    .flatMap((c) => (isRecord(c) && typeof c['symbol'] === 'string' ? [parseChart(c)] : []));
+  if (!isRecord(body) || typeof body['name'] !== 'string' || charts.length === 0) {
     throw new Error('Unexpected layout response');
   }
+  const grid =
+    isGrid(body['grid']) && GRID_CHARTS[body['grid']] <= charts.length ? body['grid'] : '1x1';
+  const active = Number(body['active']);
+  return {
+    name: body['name'],
+    revision: typeof body['revision'] === 'number' ? body['revision'] : 0,
+    grid,
+    active: Number.isInteger(active) && active >= 0 && active < GRID_CHARTS[grid] ? active : 0,
+    sync: sanitizeSync(body['sync']),
+    charts,
+  };
+}
+
+function parseChart(body: Record<string, unknown>): ChartLayout {
   const raw = Array.isArray(body['indicators']) ? (body['indicators'] as unknown[]) : [];
   const stretches: Record<string, number> = {};
   const instances = raw.flatMap((item) => {
@@ -100,9 +146,7 @@ function parseLayout(body: unknown): SavedLayout {
   const to = isRecord(range) ? time(range['to']) : null;
   const { interval, chart_type: chartType, scale_mode: scaleMode } = body;
   return {
-    name: body['name'],
-    revision: typeof body['revision'] === 'number' ? body['revision'] : 0,
-    symbol: body['symbol'],
+    symbol: text(body['symbol']),
     interval: isInterval(interval) ? interval : '1D',
     chartType: isChartType(chartType) ? chartType : 'candles',
     scaleMode: isScaleMode(scaleMode) ? scaleMode : 'normal',
@@ -126,6 +170,7 @@ function parseSummaries(body: unknown): LayoutSummary[] {
             updatedAt: text(l['updated_at']),
             symbol: text(l['symbol']),
             interval: text(l['interval']),
+            grid: isGrid(l['grid']) ? l['grid'] : '1x1',
           },
         ]
       : [],

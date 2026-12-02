@@ -14,6 +14,9 @@ export interface ReplayState {
   symbol: string | null;
   /** Time of the last bar shown (the replay cursor); null until a start bar is picked. */
   cursor: Bar['time'] | null;
+  /** When the cursor's bar ends (UTC seconds), set by the chart replaying: the other charts show
+   *  only their bars closed by then (G9). */
+  cutoff: number | null;
   playing: boolean;
   speed: ReplaySpeed;
   /** Bumped by a jump (a new start bar): the chart then scrolls to the cursor. */
@@ -41,6 +44,7 @@ export const useReplayStore = create<ReplayState>()((set) => ({
   mode: 'off',
   symbol: null,
   cursor: null,
+  cutoff: null,
   playing: false,
   speed: 1,
   jumps: 0,
@@ -51,7 +55,14 @@ export const useReplayStore = create<ReplayState>()((set) => ({
   },
   start: (symbol, day) => {
     usePracticeStore.getState().cancel(); // a practice ends with its replay
-    set({ mode: 'picking', symbol, cursor: null, playing: false, startDay: day ?? null });
+    set({
+      mode: 'picking',
+      symbol,
+      cursor: null,
+      cutoff: null,
+      playing: false,
+      startDay: day ?? null,
+    });
   },
   setCursor: (cursor, jump = false) => {
     set((s) => ({
@@ -75,6 +86,7 @@ export const useReplayStore = create<ReplayState>()((set) => ({
       mode: 'off',
       symbol: null,
       cursor: null,
+      cutoff: null,
       playing: false,
       startDay: null,
       forecastFrom: null,

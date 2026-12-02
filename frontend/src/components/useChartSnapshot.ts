@@ -25,6 +25,7 @@ interface SnapshotInput {
 export function useChartSnapshot(
   engineRef: RefObject<ChartEngine | null>,
   input: SnapshotInput,
+  enabled: boolean,
 ): void {
   const request = useUiStore((s) => s.snapshot);
   const showToast = useUiStore((s) => s.showToast);
@@ -70,8 +71,10 @@ export function useChartSnapshot(
 
   useEffect(() => {
     const engine = engineRef.current;
-    if (request === null || engine === null || request.seq === handled.current) return;
+    if (request === null || request.seq === handled.current) return;
+    // Of several charts (G9), the active one answers; the others let it pass.
+    if (enabled && engine === null) return;
     handled.current = request.seq;
-    take(engine.snapshot(), request.mode);
-  }, [request, engineRef, take]);
+    if (enabled && engine !== null) take(engine.snapshot(), request.mode);
+  }, [request, engineRef, take, enabled]);
 }

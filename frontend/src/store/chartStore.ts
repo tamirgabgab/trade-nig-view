@@ -57,7 +57,8 @@ export interface ChartState {
   selectRange: (id: RangeId) => void;
 }
 
-type Persisted = Pick<
+/** One chart's own settings, as remembered (each chart of the workspace has its own, G9). */
+export type ChartSettings = Pick<
   ChartState,
   | 'symbol'
   | 'interval'
@@ -83,7 +84,7 @@ export function sanitizeCompare(value: unknown): string[] {
 }
 
 /** Keep only well-formed persisted values; anything else falls back to the defaults. */
-export function sanitizePersisted(persisted: unknown): Persisted {
+export function sanitizePersisted(persisted: unknown): ChartSettings {
   const record =
     typeof persisted === 'object' && persisted !== null
       ? (persisted as Record<string, unknown>)
@@ -108,8 +109,24 @@ export function sanitizePersisted(persisted: unknown): Persisted {
   };
 }
 
+/** The settings of a chart state, without its range buttons' state. */
+export function chartSettings(state: ChartSettings): ChartSettings {
+  return {
+    symbol: state.symbol,
+    interval: state.interval,
+    chartType: state.chartType,
+    scaleMode: state.scaleMode,
+    autoScale: state.autoScale,
+    adjusted: state.adjusted,
+    extended: state.extended,
+    spread: state.spread,
+    compare: state.compare,
+  };
+}
+
 /**
- * Chart selection and display settings, remembered in localStorage between visits.
+ * The active chart's selection and display settings (the other charts' are in the workspace
+ * store), remembered in localStorage between visits.
  * If storage is unavailable (private window, blocked site data) the app still works with defaults.
  */
 export const useChartStore = create<ChartState>()(
@@ -186,17 +203,7 @@ export const useChartStore = create<ChartState>()(
       name: 'chartlab.chart',
       version: 2,
       storage: createJSONStorage(() => localStorage),
-      partialize: (state): Persisted => ({
-        symbol: state.symbol,
-        interval: state.interval,
-        chartType: state.chartType,
-        scaleMode: state.scaleMode,
-        autoScale: state.autoScale,
-        adjusted: state.adjusted,
-        extended: state.extended,
-        spread: state.spread,
-        compare: state.compare,
-      }),
+      partialize: (state): ChartSettings => chartSettings(state),
       // Version 1 stored only symbol + interval; sanitizing fills the new fields with defaults.
       migrate: (persisted) => sanitizePersisted(persisted),
       merge: (persisted, current) => ({ ...current, ...sanitizePersisted(persisted) }),

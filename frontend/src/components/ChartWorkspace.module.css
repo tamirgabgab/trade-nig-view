@@ -1,0 +1,46 @@
+.workspace {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-bg);
+  min-width: 0;
+  min-height: 0;
+}
+
+/* One to four charts; the 1px gaps show the background as the line between them. */
+.grid {
+  display: grid;
+  flex: 1;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  gap: 1px;
+  min-width: 0;
+  min-height: 0;
+  background: var(--color-border);
+}
+
+.grid[data-grid='1x2'] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.grid[data-grid='2x1'] {
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+
+.grid[data-grid='2x2'] {
+  grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr));
+}
+
+/* The learn drawer's place, when its code cannot be loaded. */
+.drawerFailed {
+  position: fixed;
+  top: calc(var(--size-topbar) + var(--space-3));
+  right: var(--space-3);
+  z-index: 60;
+  max-width: 320px;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-overlay);
+}

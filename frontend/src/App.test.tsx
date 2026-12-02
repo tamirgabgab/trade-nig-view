@@ -3,7 +3,6 @@ import userEvent from '@testing-library/user-event';
 
 import { App } from './App.tsx';
 import { newDrawing } from './drawings/manager.ts';
-import { useChartDataStore } from './store/chartDataStore.ts';
 import { useChartStore } from './store/chartStore.ts';
 import { useDrawingStore } from './store/drawingStore.ts';
 import { useReplayStore } from './store/replayStore.ts';
@@ -253,7 +252,7 @@ describe('App shell', () => {
     expect(screen.getByRole('toolbar', { name: 'Bar replay' })).toHaveTextContent('Click a bar');
     // The pointer on the first bar marks it; a click starts the replay there.
     act(() => {
-      useChartDataStore.getState().setHoverIndex(0);
+      liveEngine().hover(0); // the crosshair on the first bar
     });
     expect(liveEngine().replayPick).toBe(0);
     // The bar under the click (one bar per 10 px in the fake chart), not the last hover.
@@ -261,7 +260,7 @@ describe('App shell', () => {
     fireEvent.pointerUp(window, { button: 0, clientX: 3 });
     expect(useDrawingStore.getState().drawings).toEqual([]);
     act(() => {
-      useChartDataStore.getState().setHoverIndex(null);
+      liveEngine().hover(null);
     });
     await waitFor(() => {
       expect(liveEngine().calls.at(-1)?.bars).toHaveLength(1);

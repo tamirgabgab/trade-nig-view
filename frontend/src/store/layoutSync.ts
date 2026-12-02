@@ -2,44 +2,68 @@ import {
   deleteLayout,
   fetchLayout,
   saveLayout,
+  type ChartLayout,
   type LayoutState,
   type SavedLayout,
 } from '../api/layouts.ts';
 import { ApiError } from '../api/client.ts';
-import { useChartStore } from './chartStore.ts';
+import { useChartStore, type ChartSettings } from './chartStore.ts';
 import { useHistoryStore } from './historyStore.ts';
 import { useIndicatorStore } from './indicatorStore.ts';
 import { useLayoutStore } from './layoutStore.ts';
 import { useReplayStore } from './replayStore.ts';
 import { useUiStore } from './uiStore.ts';
+import {
+  chartAt,
+  loadChart,
+  MAX_CHARTS,
+  useWorkspaceStore,
+  type ChartSlot,
+} from './workspaceStore.ts';
 
 /**
  * Layout persistence (R6): the open layout is saved to the backend a moment after every change
- * (and when the page closes); opening, renaming and copying layouts. Plain functions over the
- * stores, like `indicatorActions`.
+ * (and when the page closes); opening, renaming and copying layouts. A layout holds every chart of
+ * the workspace (G9). Plain functions over the stores, like `indicatorActions`.
  */
 
 export const SAVE_DELAY_MS = 1000;
 
-type ViewCapture = () => Pick<LayoutState, 'stretches' | 'visibleRange'>;
-let captureView: ViewCapture = () => ({ stretches: {}, visibleRange: null });
+type View = Pick<ChartLayout, 'stretches' | 'visibleRange'>;
+type ViewCapture = () => View;
+const NO_VIEW: View = { stretches: {}, visibleRange: null };
+const captures = new Map<number, ViewCapture>();
 
-/** The chart registers how to read its pane sizes and visible range (null on unmount). */
-export function registerViewCapture(capture: ViewCapture | null): void {
-  captureView = capture ?? (() => ({ stretches: {}, visibleRange: null }));
+/** Each shown chart registers how to read its pane sizes and visible range (null on unmount). */
+export function registerViewCapture(slot: number, capture: ViewCapture | null): void {
+  if (capture === null) captures.delete(slot);
+  else captures.set(slot, capture);
 }
 
-/** The view to save: a layout just opened keeps its own until its bars are in. */
-function view(): Pick<LayoutState, 'stretches' | 'visibleRange'> {
-  const pending = useLayoutStore.getState().pending;
-  return pending === null
-    ? captureView()
-    : { stretches: pending.stretches, visibleRange: pending.visibleRange };
+/** A chart's view to save: one just opened (or hidden) keeps its own until its bars are in. */
+function view(slot: number): View {
+  const pending = useLayoutStore.getState().pending[slot];
+  if (pending !== undefined) {
+    return { stretches: pending.stretches, visibleRange: pending.visibleRange };
+  }
+  return captures.get(slot)?.() ?? NO_VIEW;
 }
 
-/** The chart as it is now, as a layout. */
-export function currentLayout(): LayoutState {
-  const c = useChartStore.getState();
+/** The charts opened in the workspace, in grid order (the active one from its stores). */
+function openCharts(): ChartSlot[] {
+  const charts: ChartSlot[] = [];
+  for (let slot = 0; slot < MAX_CHARTS; slot++) {
+    const chart = chartAt(slot);
+    if (chart === null) break;
+    charts.push(chart);
+  }
+  return charts;
+}
+
+/** The fields of a chart's settings a layout keeps (ETH and SPR stay with the browser). */
+function saved(
+  c: Omit<ChartSettings, 'extended' | 'spread'>,
+): Omit<ChartLayout, 'indicators' | 'stretches' | 'visibleRange'> {
   return {
     symbol: c.symbol,
     interval: c.interval,
@@ -48,60 +72,67 @@ export function currentLayout(): LayoutState {
     autoScale: c.autoScale,
     adjusted: c.adjusted,
     compare: c.compare,
-    indicators: useIndicatorStore.getState().instances,
-    // A layout just opened shows its own view once its bars are in; until then that is the view.
-    ...view(),
+  };
+}
+
+/** The workspace as it is now, as a layout. */
+export function currentLayout(): LayoutState {
+  const { grid, active, sync } = useWorkspaceStore.getState();
+  return {
+    grid,
+    active,
+    sync,
+    // A chart just opened shows its own view once its bars are in; until then that is the view.
+    charts: openCharts().map((c, slot) => ({
+      ...saved(c.chart),
+      indicators: c.instances,
+      ...view(slot),
+    })),
   };
 }
 
 /** What the user changes in a layout, as one string (the view moves by itself as bars load). */
 function choices(): string {
-  const c = useChartStore.getState();
-  const chart = [
-    c.symbol,
-    c.interval,
-    c.chartType,
-    c.scaleMode,
-    c.autoScale,
-    c.adjusted,
-    c.compare,
-  ];
-  return JSON.stringify([chart, useIndicatorStore.getState().instances]);
+  const { grid, active, sync } = useWorkspaceStore.getState();
+  const charts = openCharts().map((c) => [saved(c.chart), c.instances]);
+  return JSON.stringify([grid, active, sync, charts]);
 }
 
-/** Show a saved layout: chart settings and indicators now, view once its bars are in. */
+/** Show a saved layout: charts and indicators now, each chart's view once its bars are in. */
 export function applyLayout(layout: SavedLayout): void {
-  // Another chart: a replay of this one ends.
+  // Other charts: a replay of these ends.
   useReplayStore.getState().exit();
-  useChartStore.setState({
-    symbol: layout.symbol,
-    interval: layout.interval,
-    chartType: layout.chartType,
-    scaleMode: layout.scaleMode,
-    autoScale: layout.autoScale,
-    adjusted: layout.adjusted,
-    compare: layout.compare,
-    range: null,
-    rangeRequest: null,
+  const charts = Array.from({ length: MAX_CHARTS }, (_, slot): ChartSlot | null => {
+    const chart = layout.charts[slot];
+    if (chart === undefined) return null;
+    // ETH and SPR are not in the file: a chart keeps this browser's.
+    const kept = chartAt(slot)?.chart;
+    return {
+      chart: { ...saved(chart), extended: kept?.extended ?? false, spread: kept?.spread ?? false },
+      instances: chart.indicators,
+    };
   });
-  const seq = Math.max(
-    useIndicatorStore.getState().seq,
-    ...layout.indicators.map((i) => Number(/-(\d+)$/.exec(i.uid)?.[1] ?? 0)),
-  );
-  useUiStore.getState().forgetIndicator();
-  useIndicatorStore.setState({ instances: layout.indicators, seq });
+  const { grid, active, sync } = layout;
+  useWorkspaceStore.setState({ grid, active, sync, charts });
+  const shown = charts[active];
+  if (shown) loadChart(shown);
   useLayoutStore.setState({
     name: layout.name,
     revision: layout.revision,
     status: 'saved',
-    pending: {
-      symbol: layout.symbol,
-      interval: layout.interval,
-      visibleRange: layout.visibleRange,
-      stretches: layout.stretches,
-    },
+    pending: Object.fromEntries(
+      layout.charts.map((c, slot) => [
+        slot,
+        {
+          symbol: c.symbol,
+          interval: c.interval,
+          visibleRange: c.visibleRange,
+          stretches: c.stretches,
+        },
+      ]),
+    ),
   });
-  // Another chart: its history is not this one's.
+  // Other charts: their history is not these ones'.
   useHistoryStore.getState().clear();
 }
 
@@ -247,6 +278,7 @@ export function startLayoutSync(retryMs = [2000, 5000, 10_000, 30_000]): () => v
   const offIndicators = useIndicatorStore.subscribe((s, prev) => {
     if (s.instances !== prev.instances) scheduleSave();
   });
+  const offWorkspace = useWorkspaceStore.subscribe(scheduleSave);
   const onPageHide = () => {
     void saveNow(true);
   };
@@ -257,6 +289,7 @@ export function startLayoutSync(retryMs = [2000, 5000, 10_000, 30_000]): () => v
     window.clearTimeout(retry);
     offChart();
     offIndicators();
+    offWorkspace();
     window.removeEventListener('pagehide', onPageHide);
     window.clearTimeout(timer);
   };
