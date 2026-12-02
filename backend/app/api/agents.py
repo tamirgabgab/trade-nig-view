@@ -38,7 +38,7 @@ from app.backtest.metrics import Metrics
 from app.backtest.profiles import PROFILES
 from app.backtest.python_loader import PythonStrategies
 from app.backtest.signals import bar_days
-from app.backtest.strategy import PythonStrategy, RulesStrategy, Strategy
+from app.backtest.strategy import OrderKind, PythonStrategy, RulesStrategy, Strategy
 from app.data.bar_service import BarService
 from app.data.spread_profile import SpreadProfiles
 from app.errors import ChartLabError
@@ -120,6 +120,9 @@ class PendingOut(BaseModel):
     side: int = Field(description="The side it leaves the sleeve on: 1 long, -1 short, 0 flat")
     reason: str
     decided_at: int = Field(description="Its bar (UTC epoch s): it fills at the next open")
+    order: OrderKind = Field(default="market", description="The entry's order (AG1a)")
+    price: float | None = Field(default=None, description="A priced order's limit or stop")
+    limit: float | None = Field(default=None, description="A stop-limit's limit")
 
 
 class SampleOut(BaseModel):
@@ -469,9 +472,12 @@ def _response(ran: AgentRun, appended: list[JournalRow], diverged: bool) -> Agen
                 side=o.side,
                 reason=o.reason,
                 decided_at=int(r.frame.time[o.index]),
+                order=o.kind,
+                price=o.price,
+                limit=o.limit,
             )
-            for o in result.orders
-            if o.index == last
+            for o in (result.waiting,)
+            if o is not None and o.action in ("open", "close", "reverse")
         ]
         days = bar_days(r.frame, r.interval)
         first_day, last_day = int(days[r.start]), int(days[last])
