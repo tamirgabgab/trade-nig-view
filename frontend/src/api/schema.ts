@@ -5460,7 +5460,7 @@ export interface components {
             name: string;
             /**
              * Day
-             * @description Its stocks' newest session
+             * @description Its newest session: the last day at least half its stocks traded (/sectors/breadth's calendar), what the shares are of
              */
             day: string | null;
             /**

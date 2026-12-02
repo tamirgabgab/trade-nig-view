@@ -104,7 +104,10 @@ class MarketGroup(BaseModel):
 
 class MarketBreadth(BaseModel):
     name: str
-    day: date | None = Field(description="Its stocks' newest session")
+    day: date | None = Field(
+        description="Its newest session: the last day at least half its stocks traded "
+        "(/sectors/breadth's calendar), what the shares are of"
+    )
     above50: float | None = Field(description="Percent above their 50-day average (/breadth)")
     above200: float | None
 
@@ -207,6 +210,7 @@ def get_overview(
 
     out: list[MarketGroup] = []
     frames: dict[str, list[tuple[StockRow, BarFrame, SymbolInfo]]] = {}
+    us: list[SymbolInfo] = []
     for group in groups(universe):
         bench = group.benchmark
         currency = "" if bench is None else bench.currency
@@ -222,6 +226,8 @@ def get_overview(
                 volume_ratio=None if frame is None else volume_ratio(frame.volume),
             )
             rows.append(row)
+            if market == MARKET_NAMES["USD"]:
+                us.append(info)
             if frame is not None:
                 frames.setdefault(market, []).append((row, frame, info))
         out.append(
@@ -236,8 +242,8 @@ def get_overview(
     markets: list[MarketBreadth] = []
     us_day: date | None = None
     for name, held in frames.items():
-        day = max(r.time for r, _, _ in held if r.time is not None)
         wide = breadth_of([f for _, f, _ in held], 1, [], [])
+        day = date.fromisoformat(wide.time[-1]) if wide.time else None
         markets.append(
             MarketBreadth(
                 name=name,
@@ -254,23 +260,28 @@ def get_overview(
         indexes=indexes,
         groups=out,
         markets=markets,
-        news=_news(news, frames.get(MARKET_NAMES["USD"], []), us_day),
+        news=_news(news, us, frames.get(MARKET_NAMES["USD"], []), us_day),
         missing=daily.missing,
         failed=daily.failed,
     )
 
 
 def _news(
-    news: NewsService, held: list[tuple[StockRow, BarFrame, SymbolInfo]], day: date | None
+    news: NewsService,
+    us: list[SymbolInfo],
+    held: list[tuple[StockRow, BarFrame, SymbolInfo]],
+    day: date | None,
 ) -> NewsSummary:
-    """The headlines of the US stocks' newest session, by the News indicator's default rule."""
+    """The headlines of the US stocks' newest session (``day``), by the News indicator's default
+    rule; ``us`` are all the US stocks, ``held`` those with daily bars."""
     params = resolve_params(news_indicator.SPEC, {})
     length, factor, least = int(params["length"]), float(params["factor"]), int(params["min_count"])
     rows: list[NewsRow] = []
     for row, frame, info in held:
         if row.time != day:  # behind the session: its last bar's headlines are of another day
             continue
-        n = news.attach(info, Interval.D1, frame).news  # cached headlines, offline too
+        # Cached headlines, offline too; the rule reads the last bar and the `length` before it.
+        n = news.attach(info, Interval.D1, frame.take(slice(-(length + 2), None))).news
         if n is None or not math.isfinite(n[-1]):  # not downloaded that far: unknown, not 0
             continue
         rows.append(
@@ -288,7 +299,7 @@ def _news(
         reverse=True,
     )
     return NewsSummary(
-        offered=any(news.offered(info) for _, _, info in held),
+        offered=any(news.offered(info) for info in us),
         day=day,
         covered=len(rows),
         headlines=sum(r.count for r in rows),

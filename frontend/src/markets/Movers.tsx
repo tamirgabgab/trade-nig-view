@@ -1,8 +1,11 @@
 import { useState } from 'react';
 
+import { useSymbols } from '../api/market.ts';
 import { marketDay, valueOf, type MarketGroup, type StockRow } from '../api/markets.ts';
 import { formatDay } from '../components/calendar.ts';
 import { direction } from '../components/formatNumber.ts';
+import { isMarketOpen } from '../components/marketHours.ts';
+import { useNow } from '../components/useNow.ts';
 import research from '../research/Research.module.css';
 import { signedPercent } from '../research/format.ts';
 import styles from './Markets.module.css';
@@ -15,6 +18,10 @@ const LISTS = [
   ['volume', 'Volume'],
 ] as const;
 type List = (typeof LISTS)[number][0];
+
+/** `now`'s date ('YYYY-MM-DD') where the market is. */
+const localDate = (now: Date, timeZone: string) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone }).format(now);
 
 /**
  * The movers (G5-7, G5-9): one market at a time, the US first, so a part day is never set against
@@ -39,8 +46,11 @@ export function Movers({
   const day = period === '1D';
   const counted = day ? today : current;
   const on = day ? session : barDay;
-  // A live row of the bars' own session: that session is still running, its volume is so far.
-  const running = current.some((r) => r.live && r.session === barDay);
+  // The bars are of today where the market is, and it is open: their volume is the day's so far.
+  const info = useSymbols().data?.find((s) => s.symbol === current[0]?.symbol);
+  const now = useNow(60_000);
+  const running =
+    info !== undefined && barDay === localDate(now, info.timezone) && isMarketOpen(info, now);
 
   let rows: [StockRow, number][];
   if (list === 'volume') {
@@ -94,63 +104,71 @@ export function Movers({
         )}
       </div>
       {choose('List', LISTS, list, setList)}
-      <table
-        className={styles.list}
-        aria-label={`${market}: ${list === 'volume' ? 'volume against its average' : `${list} ${day ? 'on the day' : `over ${period}`}`}`}
-      >
-        <colgroup>
-          <col style={{ width: '30%' }} />
-          <col />
-          <col style={{ width: '25%' }} />
-        </colgroup>
-        <thead>
-          <tr>
-            <th scope="col">Symbol</th>
-            <th scope="col" className={styles.name}>
-              Name
-            </th>
-            <th scope="col">{list === 'volume' ? 'Volume' : day ? 'Day' : period}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.slice(0, SHOWN).map(([row, value]) => (
-            <tr key={row.symbol}>
-              <th scope="row">
-                <button
-                  type="button"
-                  className={styles.symbol}
-                  title={`Chart ${row.display}`}
-                  onClick={() => {
-                    onChart(row.symbol);
-                  }}
-                >
-                  {row.display}
-                </button>
-              </th>
-              <td className={styles.name} title={`${row.name} (${row.sector})`}>
-                {row.name}
-              </td>
-              {list === 'volume' ? (
-                <td>{value.toFixed(1)}×</td>
-              ) : (
-                <td className={styles[direction(value)]}>{signedPercent(value)}</td>
-              )}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {rows.length === 0 && (
+      {held === 0 ? (
         <p className={styles.meta}>
-          {list === 'volume'
-            ? 'No stock has 20 sessions of volume before its last.'
-            : `No stock ${list === 'up' ? 'rose' : 'fell'} ${day ? `on ${when}` : `over ${period}`}.`}
+          No {market} stock has its daily bars yet: they are downloading.
         </p>
+      ) : (
+        <>
+          <table
+            className={styles.list}
+            aria-label={`${market}: ${list === 'volume' ? 'volume against its average' : `${list} ${day ? 'on the day' : `over ${period}`}`}`}
+          >
+            <colgroup>
+              <col style={{ width: '30%' }} />
+              <col />
+              <col style={{ width: '25%' }} />
+            </colgroup>
+            <thead>
+              <tr>
+                <th scope="col">Symbol</th>
+                <th scope="col" className={styles.name}>
+                  Name
+                </th>
+                <th scope="col">{list === 'volume' ? 'Volume' : day ? 'Day' : period}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.slice(0, SHOWN).map(([row, value]) => (
+                <tr key={row.symbol}>
+                  <th scope="row">
+                    <button
+                      type="button"
+                      className={styles.symbol}
+                      title={`Chart ${row.display}`}
+                      onClick={() => {
+                        onChart(row.symbol);
+                      }}
+                    >
+                      {row.display}
+                    </button>
+                  </th>
+                  <td className={styles.name} title={`${row.name} (${row.sector})`}>
+                    {row.name}
+                  </td>
+                  {list === 'volume' ? (
+                    <td>{value.toFixed(1)}×</td>
+                  ) : (
+                    <td className={styles[direction(value)]}>{signedPercent(value)}</td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {rows.length === 0 && (
+            <p className={styles.meta}>
+              {list === 'volume'
+                ? 'No stock has 20 sessions of volume before its last.'
+                : `No stock ${list === 'up' ? 'rose' : 'fell'} ${day ? `on ${when}` : `over ${period}`}.`}
+            </p>
+          )}
+          <p className={styles.meta}>
+            {list === 'volume'
+              ? `The volume of ${when}${running ? ' so far' : ''} over the mean of the 20 sessions before it, of ${String(current.length)} of ${String(held)} stocks.`
+              : `${day ? `The change on ${when}` : `The ${period} total return to ${when}`}, of the ${String(counted.length)} of ${String(held)} stocks priced on that day.`}
+          </p>
+        </>
       )}
-      <p className={styles.meta}>
-        {list === 'volume'
-          ? `The volume of ${formatDay(barDay ?? '')}${running ? ' so far' : ''} over the mean of the 20 sessions before it, of ${String(current.length)} of ${String(held)} stocks.`
-          : `${day ? `The change on ${when}` : `The ${period} total return to ${when}`}, of the ${String(counted.length)} of ${String(held)} stocks priced on that day.`}
-      </p>
     </section>
   );
 }

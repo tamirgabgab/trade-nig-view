@@ -1,9 +1,19 @@
-import { render, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import type { ReactElement } from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { MarketGroup, StockRow } from '../api/markets.ts';
+import { renderWithQuery, stubApi, SYMBOLS } from '../test/render.tsx';
 import { Movers } from './Movers.tsx';
+
+const clock = vi.hoisted(() => ({ now: new Date('2026-11-24T16:00:00Z') })); // 11:00 in New York
+vi.mock('../components/useNow.ts', () => ({ useNow: () => clock.now }));
+
+const render = (ui: ReactElement) => {
+  stubApi({ '/api/symbols': { body: SYMBOLS } });
+  return renderWithQuery(ui);
+};
 
 const row = (symbol: string, change: number, over: Partial<StockRow> = {}): StockRow => ({
   symbol,
@@ -32,6 +42,10 @@ const shown = () =>
     .map((cell) => cell.textContent);
 
 describe('Movers', () => {
+  beforeEach(() => {
+    clock.now = new Date('2026-11-24T16:00:00Z');
+  });
+
   it('ranks the day of the live trades, and says how many stocks it is of', () => {
     const live = { session: '2026-11-25', live: true };
     render(
@@ -46,13 +60,13 @@ describe('Movers', () => {
     expect(screen.getByText(/of the 2 of 3 stocks priced on that day/)).toBeInTheDocument();
   });
 
-  it('says a running session’s volume is so far, and charts a symbol', async () => {
+  it('says the volume of a session still open is so far, and charts a symbol', async () => {
     const user = userEvent.setup();
     const onChart = vi.fn();
-    render(
+    const { unmount } = render(
       <Movers
         groups={groups([
-          row('AAPL', 0.01, { live: true, volumeRatio: 0.4 }),
+          row('AAPL', 0.01, { volumeRatio: 0.4 }),
           row('NVDA', 0.03, { volumeRatio: 0.9 }),
           row('MSFT', -0.02, { volumeRatio: null }),
         ])}
@@ -62,9 +76,25 @@ describe('Movers', () => {
     );
     await user.click(screen.getByRole('button', { name: 'Volume' }));
     expect(shown()).toEqual(['NVDA', 'AAPL']);
-    expect(screen.getByText(/The volume of 24\/11\/2026 so far/)).toBeInTheDocument();
+    expect(await screen.findByText(/The volume of 24\/11\/2026 so far/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'NVDA' }));
     expect(onChart).toHaveBeenCalledWith('NVDA');
+    unmount();
+
+    // After the close the day's volume is whole.
+    clock.now = new Date('2026-11-24T22:00:00Z');
+    render(<Movers groups={groups([row('AAPL', 0.01)])} period="1D" onChart={vi.fn()} />);
+    await user.click(screen.getByRole('button', { name: 'Volume' }));
+    expect(await screen.findByText(/^The volume of 24\/11\/2026 over/)).toBeInTheDocument();
+  });
+
+  it('says a market without daily bars is still downloading', () => {
+    const none = row('AAPL', 0, { time: null, session: null, change: null });
+    render(<Movers groups={groups([none])} period="1D" onChart={vi.fn()} />);
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(
+      screen.getByText('No US stock has its daily bars yet: they are downloading.'),
+    ).toBeInTheDocument();
   });
 
   it('follows the period, and ranks each market on its own', async () => {

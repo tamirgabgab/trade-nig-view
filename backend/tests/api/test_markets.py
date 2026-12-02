@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import csv
 import shutil
-from collections.abc import Iterator
+from collections.abc import Callable
 from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
@@ -94,32 +94,44 @@ def test_each_market_has_the_breadth_of_the_sectors_page(
     assert market(overview, "Tel Aviv")["above50"] is not None
 
 
-@pytest.fixture
-def behind(tmp_path: Path) -> Iterator[TestClient]:
-    """The e2e universe with JPM's last bar cut: its newest session is the day before the
-    others'."""
+def edited(tmp_path: Path, stem: str, edit: Callable[[list[str]], list[str]]) -> TestClient:
+    """A client of the e2e universe with the lines of one daily file edited."""
     fixtures = tmp_path / "fixtures"
     shutil.copytree(E2E_DATA / "daily", fixtures / "daily")
     shutil.copytree(E2E_DATA / "macro", fixtures / "macro")
-    path = fixtures / "daily" / "JPM.csv"
-    path.write_text(
-        "".join(path.read_text(encoding="utf-8").splitlines(keepends=True)[:-1]), encoding="utf-8"
+    path = fixtures / "daily" / f"{stem}.csv"
+    lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
+    path.write_text("".join(edit(lines)), encoding="utf-8")
+    return TestClient(
+        create_app(
+            IsolatedSettings(
+                offline=True,
+                chartlab_data_dir=tmp_path / "data",
+                universe_file=E2E_DATA / "universe.toml",
+                fixtures_dir=fixtures,
+            )
+        )
     )
-    settings = IsolatedSettings(
-        offline=True,
-        chartlab_data_dir=tmp_path / "data",
-        universe_file=E2E_DATA / "universe.toml",
-        fixtures_dir=fixtures,
-    )
-    with TestClient(create_app(settings)) as client:
-        yield client
 
 
-def test_a_stock_behind_its_market_keeps_its_own_last_bar(behind: TestClient) -> None:
-    body = behind.get("/api/markets/overview").json()
-    jpm = member(body, "JPM")
-    assert jpm["time"] == "2026-11-19"
-    assert market(body, "US")["day"] == LAST.isoformat()  # the newest of its stocks
+def test_a_stock_behind_its_market_keeps_its_own_last_bar(tmp_path: Path) -> None:
+    with edited(tmp_path, "JPM", lambda lines: lines[:-1]) as client:
+        body = client.get("/api/markets/overview").json()
+    assert member(body, "JPM")["time"] == "2026-11-19"
+    assert market(body, "US")["day"] == LAST.isoformat()
+
+
+def test_one_stock_ahead_is_not_its_markets_day(tmp_path: Path) -> None:
+    # A stray bar of AAPL alone (a holiday, or the first stock the queue refreshed): the market's
+    # day is the one at least half its stocks traded, and so is the news's.
+    def ahead(lines: list[str]) -> list[str]:
+        return [*lines, lines[-1].replace("2026-11-20", "2026-11-23", 1)]
+
+    with edited(tmp_path, "AAPL", ahead) as client:
+        body = client.get("/api/markets/overview").json()
+    assert member(body, "AAPL")["time"] == "2026-11-23"
+    assert market(body, "US")["day"] == LAST.isoformat()
+    assert body["news"]["day"] == LAST.isoformat()
 
 
 def headline(when: datetime, k: int) -> Headline:

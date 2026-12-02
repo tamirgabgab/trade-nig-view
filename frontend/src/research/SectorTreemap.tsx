@@ -43,6 +43,7 @@ export function SectorTreemap({
   onSector?: ((name: string) => void) | undefined;
 }) {
   const [ref, width] = useChartWidth();
+  const day = period === '1D';
   const shown = groups.filter((g) => g.members.length > 0);
   const height = Math.round(Math.min(Math.max(width * 0.5, 420), 640));
   const boxes = squarify(
@@ -96,13 +97,13 @@ export function SectorTreemap({
               const { value } = row;
               const text =
                 value === null
-                  ? `${row.display}, ${row.name}: its history does not reach back ${period}`
-                  : `${row.display}, ${row.name}: ${signedPercent(value, 2)} over ${period}`;
+                  ? `${row.display}, ${row.name}: ${day ? 'not priced on its market’s day' : `its history does not reach back ${period}`}`
+                  : `${row.display}, ${row.name}: ${signedPercent(value, 2)} ${day ? 'on the day' : `over ${period}`}`;
               // The name starts with what the tile shows (WCAG 2.5.3); the title has the rest.
               const name =
                 value === null
-                  ? `${row.display}: ${row.name}, no history back ${period}. Chart it`
-                  : `${row.display} ${signedPercent(value)}: ${row.name}, ${period}. Chart it`;
+                  ? `${row.display}: ${row.name}, ${day ? 'not priced on the day' : `no history back ${period}`}. Chart it`
+                  : `${row.display} ${signedPercent(value)}: ${row.name}, ${day ? 'the day' : period}. Chart it`;
               return (
                 <button
                   key={row.symbol}

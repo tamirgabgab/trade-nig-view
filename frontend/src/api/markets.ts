@@ -287,21 +287,25 @@ export function useMacroValues() {
   });
 }
 
-const newest = (days: (string | null)[]) =>
-  days.reduce<string | null>((n, d) => (d !== null && (n === null || d > n) ? d : n), null);
+/** The newest day at least half of `days` have reached, as `/sectors/breadth`'s calendar: one
+ *  stock ahead (a stray bar on a holiday, the first the queue refreshed, the first live trade) does
+ *  not make its market's day. */
+function majority(days: (string | null)[]): string | null {
+  const known = days.filter((d): d is string => d !== null).sort((a, b) => b.localeCompare(a));
+  return known[Math.ceil(known.length / 2) - 1] ?? null;
+}
 
 /**
- * A market's stocks, and the ones each of its numbers is counted of; a stock behind (its last
- * price or bar of a session before the others') is left out, so a part day is never set against a
- * full one. `today`: those priced on its newest `session` (after the live prices), whose change is
- * the day's. `current`: those whose last bar is of its newest bar's day (`barDay`), whose returns
- * and volume are of one day. The two differ only while a live trade is of a session the cached
- * daily bars have not reached yet.
+ * A market's stocks, and the ones each of its numbers is counted of; a stock behind or ahead of
+ * its market's day is left out, so a part day is never set against a full one. `today`: those
+ * priced on its `session` (after the live prices), whose change is the day's. `current`: those
+ * whose last bar is of its `barDay`, whose returns and volume are of one day. The two differ only
+ * while live trades are of a session the cached daily bars have not reached yet.
  */
 export function marketDay(groups: readonly MarketGroup[], market: string) {
   const all = groups.filter((g) => g.market === market).flatMap((g) => g.members);
-  const session = newest(all.map((r) => r.session));
-  const barDay = newest(all.map((r) => r.time));
+  const session = majority(all.map((r) => r.session));
+  const barDay = majority(all.map((r) => r.time));
   return {
     /** Its stocks with a daily bar. */
     held: all.filter((r) => r.time !== null).length,

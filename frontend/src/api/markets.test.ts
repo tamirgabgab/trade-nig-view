@@ -107,6 +107,13 @@ describe('marketDay', () => {
     expect(us.current.map((r) => r.symbol)).toEqual(['AAPL', 'MSFT', 'NVDA']);
     expect(us.barDay).toBe('2026-11-24');
   });
+
+  it('takes the day at least half its stocks have, not one stock ahead', () => {
+    const ahead = { time: '2026-11-25', session: '2026-11-25', live: true };
+    const us = marketDay([group('US', [row('AAPL', ahead), row('MSFT'), row('NVDA')])], 'US');
+    expect([us.session, us.barDay]).toEqual(['2026-11-24', '2026-11-24']);
+    expect(us.today.map((r) => r.symbol)).toEqual(['MSFT', 'NVDA']);
+  });
 });
 
 describe('parsers', () => {
