@@ -641,7 +641,8 @@ The backtest engine is verified the same way: a scalar golden model (`tests/gold
 ## 11. Extensibility hooks for Phase 5
 
 Phases 2 (learn pages), 3 (built-in indicators and tools designed with the user) and 4 (strategies and backtesting,
-plan in `docs/PHASE4_PLAN.md`) are complete. What Phase 5 (the paper agent) builds on:
+plan in `docs/PHASE4_PLAN.md`) are complete. What Phase 5 (the paper agent, planned in `docs/PHASE5_PLAN.md`:
+recommendations per trader profile and live paper accounts) builds on:
 
 | Need | Already present |
 |---|---|
@@ -652,4 +653,4 @@ plan in `docs/PHASE4_PLAN.md`) are complete. What Phase 5 (the paper agent) buil
 | Probabilities | The forecast (quantiles k bars ahead), the volatility engine (HAR forecast), VaR/ES and the regime label are causal and per-bar: usable as filters or sizing inputs |
 | Synthetic markets | `analysis/synthetic.py` scenarios and the synthetic symbols (parametric, shuffled copies) for known-answer tests |
 | Live data | The IEX live feed and the provisional tail (prices only, never stored) |
-| P5 | No broker interface by design; the agent will only ever run on replay windows and delayed data |
+| P5 | No broker interface by design; the agent runs on replay windows and, forward, on closed bars as they arrive, with virtual money only |

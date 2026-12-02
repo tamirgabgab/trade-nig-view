@@ -34,6 +34,7 @@
 | P4 | Strategies and backtesting by trader profile (Day, Swing, Position, Long-term), rounds B0–B7 ([PHASE4_PLAN.md](PHASE4_PLAN.md)) | XL | B0 ✅, B1 ✅ (2026-11-28, ADR 0036, 0037); C0 ✅ (ADR 0038); C1 ✅ (ADR 0039); C2 ✅ (ADR 0041); C3 ✅ (ADR 0043); B2 ✅ (ADR 0044); B3 ✅ (ADR 0046); B4 ✅ (ADR 0047); B5 ✅ (ADR 0048); B6 ✅ (ADR 0049); B7a ✅ (ADR 0050); B7b ✅ (ADR 0051): Phase 4 complete |
 | R3V | Review 3: a broad review of the whole app that finds problems and fixes them, rounds V0–V8 ([REVIEW3_PLAN.md](REVIEW3_PLAN.md)); before P5 | XL | done (2026-12-01): V0 and V1a reviewed (2026-11-29, [REVIEW3.md](REVIEW3.md)); V1a's 15 findings closed (ADRs 0053, 0054) and approved (2026-11-30); V4's 17 findings and V0-1 closed (ADR 0056) and approved (2026-11-30); V1b reviewed, fixed (ADR 0057) and approved (2026-11-30); V2 reviewed, fixed (ADR 0058) and approved (2026-11-30); V3 reviewed, fixed (ADR 0059) and approved (2026-11-30); V5a, V5b and V5c reviewed, fixed (ADR 0062) and approved (2026-11-30); V6 reviewed, fixed (ADR 0063) and approved (2026-11-30); V7 and V8 reviewed and fixed in one session (ADR 0065, 2026-11-30) and approved (2026-12-01) |
 | PG | Look and feel: a review of the whole UI (2026-12-01) and rounds G0–G9: foundations, the shell, verdict cards, backtest KPIs, Research at full width, a market overview, the planner's results, the indicators dialog, alerts, several charts ([DESIGN_PLAN.md](DESIGN_PLAN.md)) | XL | G0 to G9 done (2026-12-01 to 2026-12-02, ADR 0073 to 0085); the date round, G5 and G9 await their demo |
+| P5 | The paper agent: recommendations for each trader profile and live paper accounts with their profit and loss over time, rounds AG0–AG8 ([PHASE5_PLAN.md](PHASE5_PLAN.md)); paper only | XL | planned (2026-12-02); the open questions are in the plan |
 
 ---
 
@@ -694,7 +695,25 @@ the models per round are in [DESIGN_PLAN.md](DESIGN_PLAN.md). G0 first; G0 and G
 - [x] G9 — several charts at once (1, 2 side by side, 2 stacked or 4), each its own symbol, interval and indicators,
   the crosshair and the time span synced by time, one replay cursor, layouts of every chart (2026-12-02, ADR 0085)
 
-### Phase 5 — Paper trading agent
-- Rule-based agent first (strategies from P4) running on replay windows and delayed data; later ML/LLM-assisted
-  research assistant. Evaluated only with P4 tooling. **Paper only — no broker adapter exists.** Real trading would be a
-  separate, newly designed phase that the user must explicitly start.
+### Phase 5 — Paper trading agent (planned)
+Planned on 2026-12-02 with the user; the plan, the design principles and the open questions are in
+[PHASE5_PLAN.md](PHASE5_PLAN.md). **The user's two bottom lines:** the agent recommends future investments for each
+trader profile (Day, Swing, Position, Long-term), and it runs live on a paper account that starts with an amount of
+money, so its profit or loss shows over time. **Paper only — no broker adapter exists**, no order is sent anywhere,
+and a recommendation is a model's output with its evidence, not financial advice. Real trading would be a separate,
+newly designed phase that the user must explicitly start. Evaluated only with P4 tooling.
+- [ ] AG0 — the frame: an agent document frozen by a hash, a paper account, an append-only journal, the runner on
+  the backtest engine (equal to a backtest on the same bars)
+- [ ] AG1 — recommendations per profile: the action, entry, stop, target and size, P(up) and the expected move, the
+  model's evidence, a "no edge" state; the Agents view
+- [ ] AG2 — live paper accounts: the agent on the real clock (closed bars only), profit and loss over time against
+  buy-and-hold, notifications; the live accounts start counting time here
+- [ ] AG3 — reconciliation: the journal against a fresh run on the final data, each difference with its reason;
+  execution realism against the quotes and the auctions
+- [ ] AG4 — a recommended portfolio per profile and a risk manager (exposure limits, a daily loss stop, a drawdown
+  kill switch)
+- [ ] AG5 — honest evaluation: the expectation band, the minimum track record length, calibration of the
+  recommendations, v1 against v2 on paper
+- [ ] AG6 — ML: a meta-labeling filter on the recommendations, walked forward with purging and an embargo
+- [ ] AG7 — Claude: each recommendation explained, a periodic review whose hypotheses become Ideas
+- [ ] AG8 — learn pages and the phase's close

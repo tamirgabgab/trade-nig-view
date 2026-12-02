@@ -12,7 +12,8 @@ backtester and a future **paper-only** agent.
 > Phase G (look and feel, [DESIGN_PLAN.md](docs/DESIGN_PLAN.md)) is in progress (G0 to G9 done: the foundations,
 > the shell, the verdict cards, the backtest results, Research at full width, the market overview, the planner's
 > results, the indicators dialog, alerts and several charts at once; dates as DD/MM/YYYY with a calendar field);
-> after them comes Phase 5, the paper-only agent.
+> after them comes Phase 5, the paper-only agent (planned 2026-12-02: recommendations for each trader profile and
+> live paper accounts, [PHASE5_PLAN.md](docs/PHASE5_PLAN.md)).
 > Live status: [HANDOFF.md](HANDOFF.md) (Hebrew) · sequencing: [PLAN.md](PLAN.md) · rounds:
 > [docs/ROADMAP.md](docs/ROADMAP.md) · Phase 4: [docs/PHASE4_PLAN.md](docs/PHASE4_PLAN.md).
 

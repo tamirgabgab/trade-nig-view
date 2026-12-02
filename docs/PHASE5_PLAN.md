@@ -1,0 +1,241 @@
+# Phase 5 — The paper agent: recommendations and live paper accounts (plan)
+
+- Status: **planned** (2026-12-02). Asked for by the user on 2026-12-02. Rounds AG0 to AG8; sizes and models in the
+  table under [Rounds](#rounds). One round per session unless the user decides otherwise.
+- **The user's two bottom lines (2026-12-02):**
+  1. **Recommendations:** the agent recommends future investments for each trader profile (Day, Swing, Position,
+     Long-term).
+  2. **A live paper account:** it starts with an amount of money and runs live; over time the user sees how much it
+     earned or lost.
+  Both are delivered by AG0 to AG2. AG3 to AG8 make the numbers trustworthy and add ML and Claude.
+- The open questions are under [Open questions](#open-questions-for-the-user). Each round's session asks the ones it
+  depends on before implementing.
+
+## Goal
+
+Phase 4 answers "did it work in the past?". Phase 5 answers the next question: **does it work on data the model has
+never seen, when it must decide in real time, with delayed data and data that is revised after the decision?** And
+it turns the answer into what the user uses every day: a list of recommendations per profile, and a paper account
+per profile whose profit or loss is shown over time.
+
+In verification terms: the backtester is the golden model, the agent is the DUT running on "silicon" (the real
+clock, provisional bars, SIP 15 minutes late), and a scoreboard compares the two decision by decision; every
+difference has a stated reason.
+
+## Constraints (every round)
+
+- **Paper only** (`CLAUDE.md` §10): the money is virtual. No order is sent anywhere: no broker adapter interface, no
+  Alpaca trading or account endpoint, and no paper orders through Alpaca either (`docs/ALPACA_PLAN.md`: "Phase 5's
+  agent stays inside ChartLab"). `tests/unit/test_alpaca_safety.py` keeps holding. Real-money trading would be a
+  separate, newly designed phase that only the user can start.
+- **Not financial advice:** a recommendation is the output of a model, shown with the evidence for it. Acting on one
+  outside the app is the user's own decision; the app says so where recommendations are shown.
+- **One implementation:** the agent's accounting is the backtest engine's (`app/backtest/engine.py`, `portfolio.py`),
+  its signals the strategies' (`signals.py`, `python_loader.py`), its indicators the registry's. No second
+  accounting.
+- **No lookahead:** decisions on closed bars only (`last_closed`, `app/backtest/market.py`); fills at the next bar's
+  open, as the engine's.
+- **No numeric change** to indicators, the engine or the golden models; the agent only composes them.
+
+## Design principles
+
+1. **The agent is a deterministic function** of its definition and the bars up to the last closed bar. At each new
+   closed bar it runs the engine again from its first bar (as practice does, ADR 0049), so its result equals the
+   backtest on the same bars by construction.
+2. **An append-only journal** records each decision as it happened: the wall-clock time, the bar it was made on, the
+   data's source (provisional, SIP, Yahoo) and the recommendation or order it produced. It is never edited.
+3. **Pre-registration:** an agent's definition is frozen by a hash when it starts. Any change starts a new agent
+   (and a new paper account) beside the old one, which stays in the history. So the forward period's trial count is
+   1: its statistics need no multiple-testing correction.
+4. **A replay window is not evidence.** A window that ends before the model's data's last day is in-sample (the
+   model was chosen on it) and is marked so. Replay is for the mechanics and for known-answer tests on synthetic
+   markets; evidence comes from forward data.
+5. **"No edge" is an answer.** When a profile has no model that beats buy-and-hold after costs, its recommendation
+   says so ("no edge found: hold the index") instead of inventing picks. ADR 0050 expects most models on real symbols
+   to land below a Deflated Sharpe of 0.95.
+6. **Recommend only where validated:** on the symbols the profile's model was walked forward on, unless the
+   leaderboard is run on more (open question 4).
+7. **Proof takes time.** By the minimum track record length (Bailey and López de Prado),
+
+   $$\text{MinTRL} = 1 + \Big[1 - \hat\gamma_3\,\widehat{SR} + \tfrac{\hat\gamma_4 - 1}{4}\,\widehat{SR}^2\Big]\Big(\frac{z_\alpha}{\widehat{SR} - SR^*}\Big)^2$$
+
+   (per-bar Sharpe, skewness $\gamma_3$, kurtosis $\gamma_4$), a strategy with an annual Sharpe of 1 needs about 2.7
+   years of forward daily returns to be significant at 95 %. The phase is far better at catching a broken model
+   than at proving a good one; so the live accounts start as early as possible (AG2), and the later rounds are
+   built while they run.
+
+## What Phase 5 builds on
+
+| Need | Already present |
+|---|---|
+| Accounting | The engine: next-open fills, stops, sizing, costs, the measured spread, auctions, halts (ADR 0037, 0046, 0061, 0077, 0078) |
+| A run up to a moment | `cursor` on `/api/backtest`; practice turns orders into signals and runs the engine again (ADR 0049) |
+| Several symbols on one capital | `app/backtest/portfolio.py` (B5, ADR 0048) |
+| Validated models | Each profile's leaderboard and the saved "<Profile> — vN" strategies (ADR 0050, 0051) |
+| Signals on the last closed bar | The screener (`app/api/watchlist_runs.py`, B5) |
+| Probabilities and size | The forecast indicator (`forecast`, P(up) and the expected move), the trade plan (T1), VaR, the HAR volatility forecast, the regime |
+| A live background loop | `AlertService` (`app/data/alerts.py`, G8): a thread woken by live trades and bar closes |
+| Notifications | A toast and a browser notification (G8, ADR 0082) |
+| Live prices | The IEX stream and the provisional tail (ADR 0060); SIP 15 minutes late (ADR 0042) |
+| Honest evaluation | Trials, the Deflated Sharpe, walk-forward, the luck check (B4, ADR 0047) |
+| Claude | The SDK, structured output, what may be sent (C1, C3; ADR 0039, 0043) |
+
+## Rounds
+
+| Round | What | Size | Needs | Recommended model (effort) | Economical model (effort) | What the economical one risks |
+|---|---|---|---|---|---|---|
+| AG0 | The frame: an agent document, a paper account, the journal, the runner (backend) | L | — | Opus 5.5 (high) | Sonnet 5.5 (high) | The equivalence with the engine and the no-lookahead proof |
+| AG1 | **Recommendations per profile** and the Agents view | L | AG0 | Opus 5.5 (high) | Sonnet 5.5 (high) | A recommendation that says more than its evidence allows |
+| AG2 | **Live paper accounts**: the agent on the real clock, profit and loss over time, notifications | L | AG1 | Opus 5.5 (xhigh) | Opus 5.5 (high) | Decisions on an open bar, decisions taken twice after a restart |
+| AG3 | Reconciliation: the journal against a fresh run, execution realism | M–L | AG2 | Opus 5.5 (high) | Sonnet 5.5 (high) | A difference classified with the wrong reason |
+| AG4 | A recommended portfolio per profile and a risk manager (kill switch) | L | AG2 | Opus 5.5 (high) | Sonnet 5.5 (high) | Risk gates that change results silently |
+| AG5 | Honest evaluation of the recommendations and the accounts | M | AG2 | Opus 5.5 (medium) | Sonnet 5.5 (high) | Statistics shown before they mean something |
+| AG6 | ML: a meta-labeling filter on the recommendations | L | AG5 | Opus 5.5 (high) | Opus 5.5 (medium) | Leakage between training and test windows |
+| AG7 | Claude: each recommendation explained, a periodic review | M | AG5 | Sonnet 5.5 (high) | Sonnet 5.5 (medium) | Sending what Claude must not see (holdout, keys) |
+| AG8 | Learn pages and the phase's close | M | all | Sonnet 5.5 (high) | Sonnet 5.5 (medium) | Little |
+
+Order: AG0 → AG1 → AG2 is the core; after it both bottom lines are there and the live accounts start counting time.
+AG3 to AG7 in any order after AG2 (AG6 and AG7 after AG5); AG8 last.
+
+### AG0 — The frame (backend)
+
+- **The agent document** (`DocumentStore("agents")`): a name, a profile, the saved strategy (or strategies) with
+  their symbols and decision interval, the starting capital and its currency, the costs, the start date and the mode
+  (a replay window or forward). Frozen by a hash when it starts.
+- **The journal:** append-only (its own SQLite table in `app.db`), one row per decision: wall-clock time, bar time,
+  data source, the action, the size, the fill once known.
+- **The runner:** the engine per symbol and `portfolio.py` for the account, run to a cursor; nothing of its own in
+  the accounting.
+- **The model's data's last day** is carried as a field of the saved model (today the leaderboard run has `until`
+  and the saved model states it in its description); a window before it is marked in-sample.
+- **API:** create, read, delete an agent; run it on a window.
+- **Tests:** an agent on a window equals the backtest of the same strategy (rtol 1e-12, the scoreboard of a golden
+  model); the agent at bar t equals the agent on `bars[:t+1]` (no lookahead); the same input gives the same journal.
+
+### AG1 — Recommendations per profile, and the Agents view
+
+The first bottom line.
+- **A recommendation** (one per symbol and profile, on the last closed bar of the profile's decision interval):
+  - the action: buy, sell (short where the model trades both sides), close, hold, or nothing;
+  - the entry (the next open), the stop and the target, and the size for the account's capital (the strategy's
+    sizing, the VaR cap);
+  - the forecast's P(up) and expected move at the profile's horizon, after costs;
+  - the context: the regime, the volatility percentile, the news count;
+  - the evidence: the model's out-of-sample Deflated Sharpe, its holdout result, its forward record so far (from
+    AG2) and its MinTRL.
+- **The board:** for each profile the top recommendations ranked by their expected value after costs and the model's
+  evidence, and the profile's "no edge" state when its model does not beat buy-and-hold.
+- **The cadence** (each profile's own; a notification when the list changes):
+
+  | Profile | Updated | What it is |
+  |---|---|---|
+  | Day | before the open, then at every closed 5m bar | trades inside the session; stale within minutes |
+  | Swing | at every closed 1h bar; a summary at the week's start | trades of a few days |
+  | Position | at every daily close; a summary at the month's start | positions for weeks |
+  | Long-term | at every weekly close; a summary each quarter | mostly an allocation: what to hold, against SPY |
+
+- **"As of" a past date:** the board as it would have been, marked in-sample before the model's data's last day.
+- **The Agents view** (a fifth view, open question 8): the four profiles' boards, each agent's status, its
+  account (AG2) and its journal; the agent's trades on the chart through the existing `TradeLayer`.
+- **Tests:** the board on a synthetic market with a planted edge ranks the edged symbol first and shows "no edge" on
+  a random walk; E2E of the view.
+
+### AG2 — Live paper accounts
+
+The second bottom line.
+- **An account per profile:** a starting amount (open question 1), its date; the equity now; profit and loss in
+  money and in percent since the start and today; open positions with their profit or loss at the live price;
+  closed trades with their reason (from the journal).
+- **The equity curve since the start** against two lines: the same amount in buy-and-hold from the same day, and the
+  band the backtest expected (AG5 refines it).
+- **On the real clock:** `AgentService`, a thread like the alerts', woken when a bar of a followed symbol closes. It
+  runs the agent to `last_closed` and appends the new decisions to the journal; a fill is recorded when the next
+  bar's open arrives. During the session positions are marked at the IEX live price; the final number settles when
+  SIP arrives (15 minutes), shown as provisional until then. Tel Aviv shares are marked from Yahoo's bars (no live
+  stream).
+- **When the app was closed:** decisions on bars that closed meanwhile are taken at start and marked "late". Running
+  the backend in the background in market hours (a Windows scheduled task like the collector's) is open question 3.
+- **Notifications:** each order, fill and risk event, through G8's toast and browser notification.
+- **Pause, Resume, Retire,** each a journal row. A reset starts a new account; the old one stays in the history.
+- **Tests:** a fake clock with bars arriving one by one; no decision on an open bar; a restart takes no decision
+  twice; the account's equity equals the engine's on the same bars.
+
+### AG3 — Reconciliation and execution realism
+
+- **The scoreboard:** run the agent again on the final data (SIP) from its start and compare with the journal.
+  Each decision is the same or different; each difference gets a reason from a closed list: a provisional bar
+  revised by SIP, a late decision, a halt, a corporate action, a missing bar.
+- **Execution realism:** each fill's price as the engine assumed it, against the SIP quote (bid or ask) at the
+  decision's instant (A2b) and the official auction price (E7): the implementation shortfall in bps.
+- **Calibration:** what was measured comes back as a proposed cost setting for the backtester ("assumed X bps,
+  measured Y bps"); applied only by the user.
+- **Tests:** planted differences (a revised bar, a halt) are caught with the right reason.
+
+### AG4 — A recommended portfolio and a risk manager
+
+- **Several models on one account,** from one or several profiles: weights fixed, equal, or risk parity (B5).
+- **Limits:** maximum exposure, maximum per symbol, the number of positions, a daily loss that stops new entries
+  until the next session, and a drawdown kill switch (flat at the next open, the agent stopped).
+- **Every block is counted and journaled** ("blocked: daily loss"), never silent.
+- **The recommended portfolio:** how a given capital splits across a profile's recommendations under the limits.
+- **Tests:** a golden model of the gates; properties (never more than the equity; flat after the kill switch).
+
+### AG5 — Honest evaluation
+
+- **The expectation band** from the bootstrap of the model's out-of-sample and holdout returns; the forward record
+  drawn on it.
+- **MinTRL** for each account ("about N more months before this result means something").
+- **The forward Deflated Sharpe** with a trial count of 1; decay over time; against buy-and-hold and the user's
+  practice sessions (B6); v1 against v2 side by side on paper.
+- **Calibration of the recommendations:** when P(up) said 60 %, did it happen 60 % of the time (reliability
+  diagram, Brier score); hit rate and average win and loss.
+- **Tests:** on synthetic markets a planted edge stays in its band, and an edge that disappears midway is caught.
+
+### AG6 — ML: meta-labeling
+
+- **A secondary model** that predicts whether a recommendation's trade will earn after costs, from features that
+  exist: the regime, the volatility percentile, the forecast's P(up), the news count, the order-flow imbalance, the
+  spread.
+- **Trained walk-forward** with purging and an embargo. Each configuration counts among the trials.
+- **Shown as:** the same trades with and without the filter.
+- **The dependency** is open question 6.
+- **Tests:** a planted relation on synthetic data is found; no leakage across the embargo.
+
+### AG7 — Claude as a research assistant
+
+- **Each recommendation explained in words** ("why"), from the same numbers the board shows.
+- **A periodic review:** what happened, the differences, the regime. Its hypotheses become Ideas (C3), each walked
+  forward and counted.
+- **Rules:** Claude never changes a running agent and never sees the holdout (ADR 0043).
+- **An optional "Claude as the trader" experiment, on clean data only:** synthetic symbols, shuffled copies, or data
+  after the model's training cutoff. On real history it remembers the future (lookahead through its training data),
+  which a replay cannot block.
+
+### AG8 — Learn pages and the close
+
+- Learn pages: paper trading and forward testing (incubation, pre-registration, MinTRL); "Backtest vs live: why
+  they differ"; risk limits and the kill switch; meta-labeling; reading a recommendation.
+- The phase's review, the docs, and a guide to running the live accounts on the user's machine.
+
+## Out of scope
+
+Real orders; Alpaca's paper trading API; a broker adapter; options; leverage or margin; an order-book simulation;
+outside notification services (email, phone).
+
+## Open questions for the user
+
+Asked 2026-12-02; the recommended answer first. Each round's session asks again the ones it depends on.
+
+| # | Question | Recommended | Round |
+|---|---|---|---|
+| 1 | The starting amount of each paper account | The same amount for each of the four profiles (e.g. $10,000), editable per account | AG2 |
+| 2 | The accounts' currency | Dollars for US symbols; shekels for Tel Aviv shares; a total in shekels at the representative rate | AG2 |
+| 3 | Run the backend in the background in market hours (a scheduled task, the computer kept awake)? | Yes, as an option; "late" decisions when it did not run | AG2 |
+| 4 | Which symbols are recommended | The symbols each profile's model was validated on; the leaderboard on all 97 later | AG1 |
+| 5 | How many recommendations per profile | The top 5, plus "no edge" when there is none | AG1 |
+| 6 | The ML dependency | A logistic regression in numpy (no new dependency) first; scikit-learn or LightGBM only with the user's approval | AG6 |
+| 7 | Claude's role | Explains and reviews; the trader experiment on clean data only, optional | AG7 |
+| 8 | Where the agent lives in the UI | A fifth view, "Agents" | AG1 |
+| 9 | Who decides | Autonomous on paper; a "propose and approve" mode later if wanted | AG2 |
+| 10 | Crypto (E5, on its own branch) as a 24/7 market for the live accounts | After E5 is merged into `main` | AG2 |
+| 11 | When to start | After the pending demos (the date round, G5, G9) are approved | AG0 |
