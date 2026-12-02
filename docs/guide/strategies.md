@@ -128,7 +128,8 @@ function `signals(bars, params, ind)` that returns the long and short entries an
 - **The lookahead check:** before a run, the signals are computed again on shorter stretches of the history (a
   sixth, two sixths … and all but the last bar); a signal that changes once later bars are added refuses the run
   and names the bar. It catches most look-ahead, not all.
-- A file runs with the app's own rights: run only code you have read. Its signals always fill at the next open.
+- A file runs with the app's own rights: run only code you have read. Its signals fill at the next open unless the strategy carries an entry order (see
+  [How orders fill](#how-orders-fill)).
 
 ### Saving a strategy
 
@@ -177,8 +178,9 @@ decision interval of the profile (otherwise the profile's first one). The indica
   yet: a leaderboard model can carry one, and the rule editor keeps it when you edit the rules. A limit fills only
   when the bar trades **through** its price (a touch fills nothing), at the open when the bar opens beyond it, and
   pays no slippage or spread; a stop fills at its price, or at the open when the bar gaps through it, and pays both.
-  An order the side's exit, the other side's entry or a new entry replaces is cancelled; one that outlives its time
-  expires.
+  A new entry of the same side replaces the waiting order at the new close's price; the other side's entry, the
+  side's own exit signal and, on the Day profile, the session's last minutes cancel it; an order that outlives its
+  time in force expires.
 - One position at a time, entered only when flat: no adding to a position, no leverage, never more than the
   equity. Idle cash earns no interest.
 - Stops, targets and trailing stops fill inside a bar at their level, or at the open when the bar opened beyond
@@ -376,6 +378,8 @@ An entry with no cash left, or no forecast, is skipped and counted. The benchmar
 symbols with an equal share each. Idle cash earns nothing.
 
 ### By sector
+
+![A watchlist run split by sector](img/watchlist-sectors.png)
 
 **Sectors** splits the same portfolio by the symbols' sectors in the universe (the 11 sector ETFs' groups, Tel Aviv
 35, and **No sector** for the rest):
