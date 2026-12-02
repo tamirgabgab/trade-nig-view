@@ -6,6 +6,7 @@ import {
   activateChart,
   chartAt,
   DEFAULT_SYNC,
+  loadChart,
   sanitizeWorkspace,
   setGrid,
   setSync,
@@ -52,6 +53,12 @@ describe('sanitizeWorkspace', () => {
     expect(saved.sync).toEqual({ ...DEFAULT_SYNC, symbol: true });
     expect(saved.charts[1]?.chart).toMatchObject({ symbol: 'NVDA', interval: '1D' });
     expect(sanitizeWorkspace({ grid: '1x2', active: 5, charts: [{}, {}] }).active).toBe(1);
+    // The active chart's own settings are the chart store's; any other shown one must be saved.
+    expect(sanitizeWorkspace({ grid: '1x2', active: 1, charts: [{}, null] }).grid).toBe('1x2');
+    expect(sanitizeWorkspace({ grid: '1x2', active: 1, charts: [null, {}] })).toMatchObject({
+      grid: '1x1',
+      active: 0,
+    });
   });
 });
 
@@ -96,6 +103,19 @@ describe('the workspace', () => {
     expect(useHistoryStore.getState().past).toEqual(pastOfFirst);
     expect(symbols()).toEqual(['MSFT', 'NVDA', null, null]);
     stopHistory();
+  });
+
+  it('new indicator uids stay unique across the charts', () => {
+    setGrid('1x2');
+    const rsi = { uid: 'rsi-9', id: 'rsi', params: {}, styles: {}, visible: true };
+    useWorkspaceStore.setState((s) => ({
+      charts: s.charts.map((c, i) => (i === 1 && c ? { ...c, instances: [rsi] } : c)),
+    }));
+    // A layout opened: the active chart's settings are loaded, the others kept.
+    const own = chartAt(0);
+    if (own === null) throw new Error('chart 1 expected');
+    loadChart({ ...own, instances: [] });
+    expect(useIndicatorStore.getState().add('ema', {})).toBe('ema-10');
   });
 
   it('does not activate a hidden chart, nor any during a replay', () => {

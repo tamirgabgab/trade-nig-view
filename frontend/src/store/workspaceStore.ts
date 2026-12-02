@@ -85,17 +85,17 @@ export function sanitizeWorkspace(persisted: unknown): WorkspaceState {
     return isRecord(slot) ? sanitizeSlot(slot['chart'], slot['instances']) : null;
   });
   let grid = isGrid(record['grid']) ? record['grid'] : '1x1';
-  if (charts.slice(1, GRID_CHARTS[grid]).includes(null)) grid = '1x1';
-  const active = record['active'];
-  return {
-    grid,
-    active:
-      typeof active === 'number' && Number.isInteger(active) && active >= 0
-        ? Math.min(active, GRID_CHARTS[grid] - 1)
-        : 0,
-    sync: sanitizeSync(record['sync']),
-    charts,
-  };
+  const saved = record['active'];
+  let active =
+    typeof saved === 'number' && Number.isInteger(saved) && saved >= 0
+      ? Math.min(saved, GRID_CHARTS[grid] - 1)
+      : 0;
+  // Every shown chart but the active one (the chart store's) must have been saved.
+  if (charts.slice(0, GRID_CHARTS[grid]).some((chart, i) => chart === null && i !== active)) {
+    grid = '1x1';
+    active = 0;
+  }
+  return { grid, active, sync: sanitizeSync(record['sync']), charts };
 }
 
 export const useWorkspaceStore = create<WorkspaceState>()(
@@ -153,9 +153,15 @@ export function loadChart(slot: ChartSlot): void {
     withoutRecording(() => {
       useUiStore.getState().forgetIndicator();
       useChartStore.setState({ ...slot.chart, range: null, rangeRequest: null });
+      // Past every chart's uids: a new indicator's uid is unique across the charts.
+      const uids = useWorkspaceStore
+        .getState()
+        .charts.flatMap((chart) => chart?.instances ?? [])
+        .concat(slot.instances)
+        .map((i) => uidSeq(i.uid));
       useIndicatorStore.setState((s) => ({
         instances: slot.instances,
-        seq: Math.max(s.seq, ...slot.instances.map((i) => uidSeq(i.uid))),
+        seq: Math.max(s.seq, ...uids),
       }));
     });
   } finally {
