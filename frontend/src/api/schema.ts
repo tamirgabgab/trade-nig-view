@@ -644,7 +644,8 @@ export interface paths {
         /**
          * Put Layout
          * @description Create (``revision`` 0) or replace a layout; a stale ``revision`` is a 409. A v1 body (one
-         *     chart's fields at the top) is saved as that chart alone.
+         *     chart's fields at the top) is saved as that chart alone. A hidden chart whose symbol left the
+         *     universe (a deleted synthetic one) is dropped: the layout must stay savable.
          */
         put: operations["put_layout_api_layouts__name__put"];
         post?: never;
