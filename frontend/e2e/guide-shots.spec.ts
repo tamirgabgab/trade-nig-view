@@ -111,5 +111,13 @@ test('data', async ({ page }) => {
   await page.mouse.move(0, 0); // the rail button's tooltip would cover the table
   await page.waitForTimeout(1000);
   await sidebar.screenshot(shot('data-quality'));
-  await sidebar.getByRole('region', { name: 'Backfill' }).screenshot(shot('backfill'));
+  // The heading, the status line and the table: the note under it runs into the bottom bar.
+  const region = sidebar.getByRole('region', { name: 'Backfill' });
+  const box = await region.boundingBox();
+  const table = await region.getByRole('table').boundingBox();
+  if (box === null || table === null) throw new Error('no backfill table');
+  await page.screenshot({
+    ...shot('backfill'),
+    clip: { ...box, height: table.y + table.height - box.y + 8 },
+  });
 });
