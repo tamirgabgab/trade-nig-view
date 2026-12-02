@@ -70,25 +70,32 @@
   }
 }
 
-/* Below 1120 px the chart's bar leaves out the keyboard shortcuts button (? and the palette open
-   them), so the chart grid button (G9) fits. */
-@media (max-width: 1119px) {
+/* Below 1160 px the chart's bar leaves out the keyboard shortcuts button (? and the palette open
+   them), so the chart grid button (G9) and the five views fit. */
+@media (max-width: 1159px) {
   .bar .roomyOnly {
     display: none;
   }
 }
 
 /* Narrow windows: the Alert button (Alt+A, the palette and the Alerts tab create one) and the
-   chart's fullscreen button (F11) leave the bar, so the four views fit at 960 px. */
-@media (max-width: 1099px) {
+   chart's fullscreen button (F11) leave the bar, so the five views fit at 960 px. */
+@media (max-width: 1119px) {
   .bar .wideOnly {
     display: none;
   }
 }
 
 /* Narrower still: a short symbol's button shrinks. */
-@media (max-width: 999px) {
+@media (max-width: 1019px) {
   .symbolButton {
     min-width: 72px;
+  }
+}
+
+/* Below 1000 px the chart's theme button leaves too (Settings and the palette switch the theme). */
+@media (max-width: 999px) {
+  .bar .ampleOnly {
+    display: none;
   }
 }

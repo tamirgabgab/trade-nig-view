@@ -21,8 +21,9 @@ What is saved where, in short:
 ![The top toolbar](img/top-toolbar.png)
 
 From left to right: the views, the symbol, intervals, chart type, indicators, alerts, replay, undo, the grid, the
-layout, and the app's buttons at the right end. At narrow widths the keyboard-shortcuts button (below 1,120 px),
-Alert and Fullscreen (below 1,100 px) are hidden; their shortcuts and the command palette still work.
+layout, and the app's buttons at the right end. At narrow widths the keyboard-shortcuts button (below 1,160 px),
+Alert and Fullscreen (below 1,120 px) and the theme button (below 1,000 px) are hidden; their shortcuts, Settings
+and the command palette still work.
 
 ### Views
 

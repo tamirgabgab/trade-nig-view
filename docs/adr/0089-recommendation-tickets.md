@@ -54,6 +54,10 @@ board. Paper only (CLAUDE.md §10): a board is a model's output, not financial a
   agent is shown as its last run left it (`GET /api/agents/{id}/run`, nothing written). "A model's output, not
   financial advice" is on the screen. The Strategy tab now says a strategy's entry order and scale-out (read
   only), and a backtest counts its expired and cancelled entry orders.
+- **The top bar folds one button's width earlier** for the fifth view (measured, no page scroll from 960 px):
+  the views' words go below 1560 px (was 1440), the Shortcuts button below 1160 (1120), the Alert and
+  fullscreen buttons below 1120 (1100), the symbol button shrinks below 1020 (1000), and below 1000 the chart's
+  theme button leaves too (Settings and the palette switch the theme).
 
 ## Consequences
 - A ticket is the model's decision at the close as the agent would make it, with the same fills, cap and sizing:
