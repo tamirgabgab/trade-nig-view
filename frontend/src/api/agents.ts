@@ -10,11 +10,9 @@ import type { ProfileId } from './strategies.ts';
 
 export type Board = Schemas['BoardOut'];
 export type Ticket = Schemas['Ticket'];
-export type Evidence = Schemas['Evidence'];
 export type Agent = Schemas['AgentOut'];
 export type AgentDefinition = Schemas['AgentDefinition'];
 export type AgentRun = Schemas['AgentRunResponse'];
-export type AgentTrade = Schemas['AgentTradeOut'];
 export type JournalRow = Schemas['JournalRow'];
 export type SavedModel = Schemas['SavedModel'];
 
@@ -38,7 +36,7 @@ export interface BoardQuery {
   asOf: string | null;
 }
 
-export function boardPath({ profile, model, capital, asOf }: BoardQuery): string {
+function boardPath({ profile, model, capital, asOf }: BoardQuery): string {
   const params = new URLSearchParams({ capital: String(capital) });
   if (model !== null) params.set('model', model);
   if (asOf !== null) params.set('as_of', asOf);

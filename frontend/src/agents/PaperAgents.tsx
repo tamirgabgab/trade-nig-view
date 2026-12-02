@@ -9,6 +9,7 @@ import {
   useAgentView,
   type Agent,
 } from '../api/agents.ts';
+import { DEFAULT_COSTS } from '../api/backtest.ts';
 import { isInterval, isIntraday } from '../api/bars.ts';
 import { useProfiles } from '../api/strategies.ts';
 import { errorText } from '../api/client.ts';
@@ -32,9 +33,6 @@ const TABS = [
 ] as const;
 type Tab = (typeof TABS)[number][0];
 
-/** The capital an agent starts with (its settings', else the default). */
-const capitalOf = (agent: Agent) => agent.definition.settings?.capital ?? 100_000;
-
 function Kpi({ term, value }: { term: string; value: string }) {
   return (
     <div className={styles.kpi}>
@@ -57,7 +55,7 @@ function AgentDetail({ agent, onDeleted }: { agent: Agent; onDeleted: () => void
   const symbols = agent.definition.strategies.flatMap((s) => s.symbols);
   const [symbol, setSymbol] = useState(symbols[0] ?? '');
   const d = agent.definition;
-  const capital = capitalOf(agent);
+  const capital = d.settings?.capital ?? DEFAULT_COSTS.capital;
   const r = view.data;
   const rows = journal.data ?? [];
   const expired = rows.filter((row) => row.kind === 'order' && row.action === 'expire').length;

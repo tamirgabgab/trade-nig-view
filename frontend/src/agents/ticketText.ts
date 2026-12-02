@@ -9,7 +9,7 @@ import { formatPrice, groupThousands } from '../components/formatNumber.ts';
 type Action = Ticket['action'];
 type Order = NonNullable<Ticket['order']>;
 
-export const ACTIONS: Record<Action, string> = {
+const ACTIONS: Record<Action, string> = {
   buy: 'Buy',
   sell_short: 'Sell short',
   reverse: 'Reverse',
@@ -27,7 +27,7 @@ export const ORDER_KINDS: Record<Order['kind'], string> = {
 };
 
 /** Why the model closes, as the ticket says it. */
-export const REASONS: Record<string, string> = {
+const REASONS: Record<string, string> = {
   exit: 'its exit rule fired',
   time: 'its time stop',
   opposite: 'the other side’s entry',
