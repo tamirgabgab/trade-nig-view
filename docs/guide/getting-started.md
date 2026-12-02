@@ -54,19 +54,24 @@ to the page.
 |---|---|---|
 | `ALPACA_API_KEY_ID`, `ALPACA_API_SECRET_KEY` | Alpaca's market data: intraday bars from 2016, seconds, the live price, quotes and the bid-ask spread, auctions, halts, news, crypto's intraday bars | Yahoo's bars only (minutes for the last 30 to 60 days), no live price |
 | `ANTHROPIC_API_KEY` | Claude in the Strategy tab: translating a strategy in your own words, proposing ideas | Those buttons are off; everything else works |
-| `TIINGO_API_KEY` and the others in `.env.example` | Fallback sources of daily bars | Yahoo alone |
+| `TIINGO_API_KEY` | A fallback source of US stocks' and ETFs' daily bars | Yahoo alone |
 
+- Alpaca also needs its name in `.env`'s provider list, first: `DATA_PROVIDERS=alpaca,yahoo,tiingo` (the default,
+  `yahoo,tiingo`, leaves the keys unused). [The sources](learn:guide-data#the-sources) explains which source serves
+  what.
 - `.\scripts\alpaca-keys.ps1` opens `.env` in Notepad: paste each key right after its `=`, save and close; run it
   again to check that both keys are set. Paper-account keys are enough and preferred: ChartLab reads Alpaca's market data only
   (`data.alpaca.markets` and its stream) and never calls a trading or account endpoint.
-- `.\scripts\alpaca-probe.ps1` prints what your keys can read (the feed, the history, the stream).
+- `.\scripts\alpaca-probe.ps1` prints what your keys can read over REST (the feeds, the history, trades and
+  quotes); the stream has its own probe ([The scripts](learn:guide-data#the-scripts)).
 - Restart the app after changing `.env`.
 
 ## Offline mode
 
-`OFFLINE=1` in `.env` serves only the snapshots committed in `backend\fixtures` and never touches the network. The
-badge at the right end of the bottom bar says **API offline data**. Use it on a plane, or to see the app exactly
-as its tests see it.
+`OFFLINE=1` in `.env` serves only the snapshots in `backend\fixtures` and never touches the network. The badge at
+the right end of the bottom bar says **API offline data**. The bar snapshots are made by
+`.\scripts\make-fixtures.ps1`; until it has run, only the macro numbers are there and the charts are empty
+([Offline mode](learn:guide-data#offline-mode)).
 
 ## The four views
 
@@ -75,7 +80,7 @@ leave it.
 
 | View | What it is for | Chapter |
 |---|---|---|
-| Chart | One to four charts of a symbol: intervals, indicators, drawings, alerts, replay, and a sidebar of tabs for the watchlist, analysis, strategies and data | [The chart](learn:guide-chart) |
+| Chart | One to four charts of a symbol: intervals, indicators, drawings, alerts, replay, and a sidebar of tabs for the watchlist, analysis, strategies and data | [The chart](learn:guide-chart), [Indicators and analysis](learn:guide-indicators-and-analysis), [Data](learn:guide-data) |
 | Markets | The day at a glance: index tiles, the sectors' map, movers, breadth, news and Israel's macro numbers | to come |
 | Research | Sectors compared: returns, relative strength, correlation, rotation, breadth | to come |
 | Planner | Home against the market, withdrawals and synthetic symbols, in shekels | to come |
@@ -89,4 +94,5 @@ leave it.
 - **Tooltips:** hold the pointer over any icon for its name and shortcut. `?` on the chart lists every keyboard
   shortcut.
 - An indicator's **Learn** button (in its legend row, or in the Indicators dialog) opens its page: the formula, the
-  defaults, how to read it, its pitfalls and an exercise.
+  defaults, how to read it, its pitfalls and an exercise. [Reading the indicators by
+  family](learn:guide-indicators-and-analysis#reading-the-indicators-by-family) lists them all.
