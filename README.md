@@ -25,8 +25,9 @@ user's machine.
 ## Highlights
 
 **The user guide** (in the app, first in Learn pages, and in [docs/guide](docs/guide/getting-started.md))
-- Getting started and The chart so far: every control with a line, screenshots of the test data, and a `?` on each
-  sidebar tab and dialog that opens its section; a coverage test fails when a control has no line in the guide.
+- Getting started, The chart, Indicators and analysis, and Data so far: every control with a line, screenshots of
+  the test data, and a `?` on each sidebar tab and dialog that opens its section; a coverage test fails when a
+  control has no line in the guide.
 
 **Charting**
 - Candles, hollow, bars, line, area and Heikin Ashi; log and % scales; intervals from 1s to monthly (seconds built

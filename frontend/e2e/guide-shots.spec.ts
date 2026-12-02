@@ -2,7 +2,8 @@ import { join } from 'node:path';
 
 import { test, type Page } from '@playwright/test';
 
-import { freshStart } from './fixtures.ts';
+import { freshStart, openDetails } from './fixtures.ts';
+import { measure, undo } from './guideWalk.ts';
 
 /**
  * The user guide's screenshots (docs/guide/img), taken on the E2E data at 1280 px and twice the
@@ -55,4 +56,60 @@ test('the chart', async ({ page }) => {
   await page.getByRole('menuitemradio', { name: 'Four charts' }).click();
   await page.waitForTimeout(1500);
   await page.screenshot(shot('several-charts'));
+});
+
+test('indicators and analysis', async ({ page }) => {
+  await chartWithIndicators(page);
+  await page.getByTestId('chart-canvas').click();
+  await page.keyboard.press('/');
+  const dialog = page.getByRole('dialog', { name: 'Indicators' });
+  await dialog.getByRole('region', { name: 'Preview' }).waitFor();
+  await page.waitForTimeout(1500);
+  await dialog.screenshot(shot('indicators-dialog'));
+  await page.keyboard.press('Escape');
+
+  await measure(
+    page,
+    'Statistics',
+    [
+      [0.35, 0.3],
+      [0.65, 0.3],
+    ],
+    true,
+  );
+  await page.getByRole('region', { name: 'Returns' }).waitFor();
+  await page.waitForTimeout(500);
+  await page.screenshot(shot('statistics'));
+  await undo(page);
+
+  await measure(page, 'Trade plan', [
+    [0.45, 0.4],
+    [0.6, 0.25],
+    [0.6, 0.5],
+  ]);
+  await page
+    .getByRole('region', { name: 'Headline' })
+    .filter({ hasText: 'expected' })
+    .waitFor({ timeout: 30_000 });
+  await page.waitForTimeout(500);
+  await page.screenshot(shot('trade-plan'));
+  await undo(page);
+
+  const sidebar = page.getByRole('complementary', { name: 'Watchlist and details' });
+  await page.getByRole('button', { name: 'Show risk' }).click();
+  await openDetails(page);
+  await page.waitForTimeout(500);
+  await sidebar.screenshot(shot('risk'));
+});
+
+test('data', async ({ page }) => {
+  await freshStart(page);
+  await page.getByTestId('chart-canvas').waitFor();
+  await page.getByRole('button', { name: 'Show data quality' }).click();
+  const sidebar = page.getByRole('complementary', { name: 'Watchlist and details' });
+  await sidebar.getByRole('region', { name: 'Backfill' }).waitFor();
+  await page.mouse.move(0, 0); // the rail button's tooltip would cover the table
+  await page.waitForTimeout(1000);
+  await sidebar.screenshot(shot('data-quality'));
+  await sidebar.getByRole('region', { name: 'Backfill' }).screenshot(shot('backfill'));
 });

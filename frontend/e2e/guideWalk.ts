@@ -1,6 +1,6 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
-import { freshStart } from './fixtures.ts';
+import { clearDrawings, freshStart, openDetails } from './fixtures.ts';
 
 /** The roles a user acts on: their accessible names are what the guide must explain. */
 const ROLES = new Set([
@@ -81,11 +81,43 @@ async function settled(page: Page, surface: string): Promise<string[]> {
 }
 
 /** The sidebar tabs whose controls are partly folded under their verdict card's Details. */
-const FOLDED = new Set(['Forecast', 'Volatility', 'Regime', 'Risk', 'News']);
+const FOLDED = new Set(['forecast', 'volatility', 'regime', 'risk', 'news']);
 
-/** Opens the Details under the open analysis tab's verdict card, once it has loaded. */
-async function unfold(page: Page): Promise<void> {
-  await page.locator('summary', { hasText: 'Details' }).click({ timeout: 30_000 });
+/** Picks a tool of the measurement group and draws it through `points` (fractions of the chart). */
+export async function measure(
+  page: Page,
+  tool: string,
+  points: (readonly [number, number])[],
+  drag = false,
+): Promise<void> {
+  const box = await page.getByTestId('chart-canvas').boundingBox();
+  if (box === null) throw new Error('no chart');
+  const at = (x: number, y: number) => [box.x + box.width * x, box.y + box.height * y] as const;
+  await page.getByRole('button', { name: 'Forecasting and measurement tools: all tools' }).click();
+  await page.getByRole('menuitemradio', { name: tool, exact: true }).click();
+  const [first, ...rest] = points;
+  if (first === undefined) return;
+  if (drag) {
+    await page.mouse.move(...at(...first));
+    await page.mouse.down();
+    for (const p of rest) await page.mouse.move(...at(...p), { steps: 6 });
+    await page.mouse.up();
+  } else {
+    for (const p of points) {
+      await page.mouse.move(...at(...p), { steps: 4 });
+      await page.mouse.click(...at(...p));
+    }
+  }
+  await page.keyboard.press('Escape');
+  await page.mouse.move(0, 0);
+}
+
+/** The top toolbar's Undo: a drawing undone, unlike one removed, leaves no Undo toast behind. */
+export async function undo(page: Page): Promise<void> {
+  await page
+    .getByRole('toolbar', { name: 'App toolbar' })
+    .getByRole('button', { name: 'Undo', exact: true })
+    .click();
 }
 
 /**
@@ -96,6 +128,7 @@ async function unfold(page: Page): Promise<void> {
  */
 export async function walkApp(page: Page): Promise<Map<string, string>> {
   await page.setViewportSize({ width: 1920, height: 1080 });
+  await clearDrawings(page); // the walk draws two and waits for none
   await freshStart(page);
   await page.getByTestId('chart-canvas').waitFor();
   const found = new Map<string, string>();
@@ -182,43 +215,38 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
         name,
         async () => {
           await show.click();
-          if (FOLDED.has(name)) await unfold(page);
+          if (FOLDED.has(name)) await openDetails(page);
         },
         async () => {},
       );
   }
 
-  // The tabs a drawing feeds: a Statistics range, then a Trade plan; both removed after.
-  const box = await page.getByTestId('chart-canvas').boundingBox();
-  if (box === null) throw new Error('no chart');
-  const at = (x: number, y: number) => [box.x + box.width * x, box.y + box.height * y] as const;
-  const measureTool = async (name: string) => {
-    await button('Forecasting and measurement tools: all tools').click();
-    await page.getByRole('menuitemradio', { name, exact: true }).click();
-  };
-  await measureTool('Statistics');
-  await page.mouse.move(...at(0.3, 0.3));
-  await page.mouse.down();
-  await page.mouse.move(...at(0.6, 0.3), { steps: 6 });
-  await page.mouse.up();
-  await page.keyboard.press('Escape');
+  // The tabs a drawing feeds: a Statistics range, then a Trade plan; both undone after.
+  await measure(
+    page,
+    'Statistics',
+    [
+      [0.3, 0.3],
+      [0.6, 0.3],
+    ],
+    true,
+  );
   await collect('Statistics, with a range');
-  await measureTool('Trade plan');
-  for (const [x, y] of [
+  await measure(page, 'Trade plan', [
     [0.4, 0.4],
     [0.5, 0.25],
     [0.5, 0.5],
-  ] as const) {
-    await page.mouse.move(...at(x, y), { steps: 4 });
-    await page.mouse.click(...at(x, y));
-  }
-  await page.keyboard.press('Escape');
-  await unfold(page);
+  ]);
+  await openDetails(page);
   await collect('Trade plan, with a plan');
-  // Undone rather than removed: a removal leaves an Undo toast for a while.
-  await page.keyboard.press('Control+z');
-  await page.keyboard.press('Control+z');
-  await button('Nothing to remove').waitFor();
+  await undo(page);
+  await undo(page);
+  await expect
+    .poll(async () => {
+      const saved = await page.request.get('/api/drawings/AAPL');
+      return ((await saved.json()) as { drawings: unknown[] }).drawings.length;
+    })
+    .toBe(0);
 
   // The other views, tab by tab.
   const views = page.getByRole('navigation', { name: 'Views' });

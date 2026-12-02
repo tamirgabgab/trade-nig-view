@@ -66,8 +66,8 @@ Alert and Fullscreen (below 1,100 px) are hidden; their shortcuts and the comman
 
 ### Indicators and market structure
 
-- **Indicators** (`/` on the chart): the indicators dialog, to add, star and learn an indicator. The Indicators
-  and analysis chapter covers it.
+- **Indicators** (`/` on the chart): the indicators dialog, to add, star and learn an indicator
+  ([The indicators dialog](learn:guide-indicators-and-analysis#the-indicators-dialog)).
 - **Structure** menu, overlays that need no settings:
   - **Gaps:** shaded zones from a gap's bar to the bar that filled it, or to the right edge while it is open; gaps
     of 1 % and more by default (the Gaps tab changes the size).
@@ -228,8 +228,8 @@ Changes apply as you make them and are kept in this browser for every chart.
   the regular trading hours; holidays are not known); the open, high, low and close of the bar under the crosshair
   (or of the last bar, live when the price streams) and its change against the previous bar's close. Below: the
   sector and industry, and **Vol** with its unit (`Vol … USD` for a coin's daily bars, `BTC` for its minutes).
-  - Badges when they apply: a halt, a corporate action that may affect the history (it opens the Data quality
-    tab), the edit pencil of a synthetic symbol.
+  - Badges when they apply: a halt, Alpaca and Yahoo disagreeing on the symbol's dividends or splits (it opens the
+    Data quality tab), the edit pencil of a synthetic symbol.
 - **An indicator's row** (and an oscillator's in its own pane): its values at the crosshair, and four buttons:
   **Hide** (or Show), **Edit settings**, **Learn** (its learn page) and **Remove** (with Undo). Holding the pointer
   over a row fades the other indicators.
@@ -244,7 +244,8 @@ Changes apply as you make them and are kept in this browser for every chart.
 - **The notes under the legend** on intraday bars: how far back the bars go and where older ones come from (a
   click opens the Data quality tab); and, for the last bars, that they are **provisional** (drawn faded): Yahoo's
   bars and the live price fill the time until the SIP's bars arrive 15 minutes later, a coin's until Alpaca's
-  minute bars arrive a minute later. They are replaced by the final bars, which can differ.
+  minute bars arrive a minute later. They are replaced by the final bars, which can differ
+  ([How late each one is](learn:guide-data#how-late-each-one-is)).
 - **Press / to add an indicator** shows until the first indicator is ever added.
 - **Charting by TradingView**: the chart library's attribution, a link to its site.
 
@@ -278,9 +279,10 @@ Changes apply as you make them and are kept in this browser for every chart.
 
 - **The rail** of icons on the far right opens a tab; a second click on the open tab closes the panel. Its groups:
   - **Market:** **Watchlist**, **Data window**, **Object tree**, **Alerts**;
-  - **Analysis:** **Statistics**, **Forecast**, **Volatility**, **Regime**, **Risk**, **Trade plan**, **News** (the
-    Indicators and analysis chapter);
-  - **Strategy** (the Strategies chapter); **Data:** **Data quality** and **Gaps** (the Data chapter);
+  - **Analysis:** **Statistics**, **Forecast**, **Volatility**, **Regime**, **Risk**, **Trade plan**, **News** ([The
+    analysis tabs](learn:guide-indicators-and-analysis#the-analysis-tabs));
+  - **Strategy** (the Strategies chapter); **Data:** **Data quality** and **Gaps**
+    ([Data quality](learn:guide-data#data-quality), [Gaps](learn:guide-data#gaps));
   - **Learn pages:** the list of this guide's chapters and the learn pages; **Calendar**: a later phase.
 - **Resize the side panel:** drag its left edge (or `←` `→` on it); a double-click returns it to 320 px. Below
   1,100 px the panel floats over the chart and closes with `Esc` or a click outside.

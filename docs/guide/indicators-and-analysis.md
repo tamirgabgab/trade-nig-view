@@ -41,8 +41,8 @@ or an "Add …" command of the command palette (`Ctrl+K`).
   per indicator (two RSIs, two panes). An indicator cannot be moved to another pane.
 - **Pane height:** drag the line between two panes. The heights are saved with the layout.
 - **Levels:** oscillators draw their reference lines, dashed, and shade the band between them: RSI 30, 50 and 70,
-  Stochastic 20, 50 and 80, MACD 0, Hurst 0.5, Volatility Percentile 10 and 90. They come with the indicator and
-  cannot be edited.
+  Stochastic 20, 50 and 80, MACD 0, Hurst 0.5 and Volatility Percentile 10 and 90, among others. They come with the
+  indicator and cannot be edited.
 - **Its legend row** (top left for an overlay, at the top of its pane otherwise): the indicator's label (its short
   name and the inputs that differ from the defaults, e.g. `RSI 14`, `EMA 20 hl2`) and its values at the crosshair,
   or at the last bar. A `—` is a bar with no value yet (the **warm-up**, see
@@ -119,7 +119,7 @@ the oscillator, not of the price.
 - [Forecast: P(up)](learn:forecast-probability): the chance, estimated from the past, that the close is higher in
   a few bars.
 
-### Volatility
+### Volatility indicators
 
 How much the price moves, whichever way. Volatility clusters: calm and wild periods each tend to last, which is
 why it can be estimated and, roughly, forecast, while the direction cannot.
@@ -187,14 +187,15 @@ extremes, and how the returns change from bar to bar.
   - a histogram of the returns with a normal curve of the same mean and spread, drawn for comparison only (it is
     not a test);
   - the number of returns, the mean, the standard deviation (of the sample), the smallest and largest return;
-  - the mean and the volatility annualised, with the bars a year they assume;
+  - the mean and the volatility annualised, with the bars a year they use;
   - **Curvature**: the same table for the change of the return from one bar to the next.
 - **How to use it:** draw one range over a calm stretch and one over a wild one, select each in turn, and
   compare the spreads and the extremes against the normal curve.
 
 What it does not tell you:
-- The annualised figures multiply by the number of bars a year that the chart's loaded history implies, and
-  assume independent returns; on a short range they are rough.
+- The annualised figures multiply by the number of bars a year that the chart's loaded history implies; scaling
+  the volatility by the square root of that number holds only for independent returns. On a short range they are
+  rough.
 - A range is a sample you picked: a spread measured on it says nothing about the next range.
 - On a Heikin Ashi chart the bars are averages, not prices, and the tab says so; switch to candles for real
   returns.
@@ -224,7 +225,11 @@ single line, and how well that kind of forecast has done on this symbol before.
   - **Validation out of sample**: the same forecast made at each of the last 500 bars from its own past only,
     scored against a **naive** forecast (the history's distribution, without any input): the loss against naive
     (lower is better), how often the close fell inside the 50, 80 and 95 % bands, the $R^2$ of the return against
-    a zero-return guess, and the share of directions right; then the calibration charts.
+    a zero-return guess, and the share of directions right; then the calibration charts. Its own **Bars ahead**
+    picks which of the forecast's bars ahead these scores are for (1 at first).
+- **How to use it:** read the 80 % range rather than the median, then open the validation at the same number of
+  bars ahead: a band is worth what its coverage was. Right-click an older bar, **Forecast from this bar**, to see a
+  past forecast against what followed.
 - **How the bands are made:** the model's past errors, added to today's forecast: each error rebuilds a whole
   candle, and the bands are quantiles of those candles. No normal distribution is assumed.
 
@@ -261,11 +266,13 @@ followed by bigger moves.
     was, with a 95 % interval; and the size of the move after;
   - **where the variance comes from**: the share of the overnight gaps and of the falling bars;
   - **which estimator forecasts best** on this symbol (the QLIKE score: lower is better).
+- **How to use it:** compare today's rank in the cone across the horizons (a quiet week inside a wild quarter, say),
+  and read the squeeze's odds against the base rate next to them, not alone.
 
 What it does not tell you:
 - Volatility has no direction: a squeeze that expands can break either way.
-- The squeeze odds are counted over the whole history (in sample), and overlapping windows make the evidence
-  weaker than the count of bars suggests.
+- The squeeze odds are counted over the same history they describe, with no later bars held out, and overlapping
+  windows make the evidence weaker than the count of bars suggests.
 - "% a year" multiplies by the square root of the bars a year, which assumes independent returns.
 - More in [Historical volatility](learn:historical-volatility) and [Realized volatility](learn:realized-volatility).
 
@@ -289,6 +296,8 @@ common rules did better in the regime they suit.
   - **Did the rules work in their regime?**: four long rules (an EMA cross, a close above or below a Bollinger
     band, RSI below 30) and the average 10-bar return after their signals in each regime, against all the bars of
     that regime.
+- **How to use it:** read the p-value before the label, then the map's **(now)** cell; check the rule table only
+  when the label is not Random, and only for the rules of that regime.
 
 What it does not tell you:
 - "Random" means no evidence at 5 %, not proof of a random walk: a year of bars detects only fairly strong
@@ -326,6 +335,8 @@ What it is for: how large a loss is unusual for a position in this symbol over t
     against the number expected, Kupiec's p-value (too many or too few), Christoffersen's (breaches in clusters)
     and an ES test; a p-value below 0.05 rejects the method on this history;
   - **the tail**: the fitted tail index, fat (a power law) or bounded.
+- **How to use it:** pick the side and horizon of the position, read the methods side by side (a wide spread
+  between Normal and EVT means fat tails), and trust a method more when its backtest is not rejected.
 
 What it does not tell you:
 - VaR is not the worst case: at 99 % it is exceeded one bar in a hundred, by an amount ES only averages.
@@ -361,6 +372,8 @@ the target before the stop within the holding time, and what that was worth on a
     the Kelly fraction ("0 (no edge)" when the average is not positive) and a random-walk reference;
   - **Expected R by distance**: the same average for other stop and target distances, the drawn plan outlined;
   - **Calibration out of sample**: how close the chance of the target was to the frequency on later bars.
+- **How to use it:** drag the target or the stop and watch the expected R and the heat map; a plan whose nearby
+  cells are all negative has no edge in this history, wherever the levels are put.
 
 What it does not tell you:
 - The average carries no interval, and overlapping stretches are far fewer independent outcomes than their count.
@@ -386,6 +399,8 @@ keys.
   - **Latest headlines** (or the picked bar's): the count against the usual, an **Unusual** tag, and each headline
     with its source and time.
 - The study is always on daily, dividend-adjusted bars, whatever the chart shows.
+- **How to use it:** turn on **News marks** in the chart's legend, click a marked bar to read why it was busy, and
+  use the study to see whether such days usually moved this symbol more.
 
 What it does not tell you:
 - It counts headlines; it does not read them: no direction, no sentiment.
