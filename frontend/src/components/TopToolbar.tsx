@@ -170,6 +170,7 @@ export function TopToolbar({ className }: TopToolbarProps) {
         }}
       />
       <IconButton
+        className={styles.wideOnly}
         label={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
         tooltipSide="bottom-end"
         icon={fullscreen ? <Minimize2 size={ICON_SIZE} /> : <Maximize2 size={ICON_SIZE} />}
