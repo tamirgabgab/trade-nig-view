@@ -95,3 +95,13 @@ group = "Tel Aviv 35"
 exchange = "TASE"
 currency = "ILS"
 timezone = "Asia/Jerusalem"
+
+# E5: a coin (every UTC day a session; its 1h bars are Alpaca's in the app, a fixture here).
+[[symbols]]
+symbol = "BTC-USD"
+display = "BTC"
+name = "Bitcoin / US Dollar"
+type = "crypto"
+group = "Crypto"
+exchange = "CCC"
+timezone = "UTC"

@@ -50,9 +50,9 @@ test('the market overview: index tiles, the map and the movers by the day or a p
     .click();
   const markets = page.getByRole('region', { name: 'Markets' });
 
-  // The tiles: the universe's indexes, the US one with its ETF.
+  // The tiles: the coin first (E5), then the universe's indexes, the US one with its ETF.
   const tiles = markets.getByRole('list', { name: 'Indexes' });
-  await expect(tiles.getByRole('listitem')).toHaveCount(2);
+  await expect(tiles.getByRole('listitem')).toHaveCount(3);
   const spx = percent(dayChange('_GSPC.csv'), 2);
   await expect(tiles.getByRole('button', { name: /^SPX / })).toHaveAccessibleName(
     new RegExp(`^SPX 20/11/2026 [\\d,.]+ \\${spx}: `),

@@ -51,8 +51,10 @@ def overview(e2e_client: TestClient) -> Row:
 
 def test_the_tiles_are_the_indexes_the_universe_has_each_with_its_etf(overview: Row) -> None:
     tiles = overview["indexes"]
-    assert [t["symbol"] for t in tiles] == ["^GSPC", "TA35.TA"]  # NDX, DJI, VIX, TA125: absent
-    spx, ta35 = tiles
+    # The coin first (E5; ETH and SOL absent), then the indexes (NDX, DJI, VIX, TA125 absent).
+    assert [t["symbol"] for t in tiles] == ["BTC-USD", "^GSPC", "TA35.TA"]
+    btc, spx, ta35 = tiles
+    assert btc["proxy"] is None  # priced live itself
     assert spx["proxy"]["symbol"] == "SPY"
     assert ta35["proxy"] is None
     closes = [float(r["close"]) for r in rows("_GSPC")]

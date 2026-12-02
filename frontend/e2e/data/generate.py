@@ -40,6 +40,9 @@ SECTOR_SPECS = [
     ("TA35.TA", "TA35.TA", 1_200, 1_500.0, 0.07, 0.16, None, "tase"),
     ("TEVA.TA", "TEVA.TA", 1_200, 30.0, 0.10, 0.34, date(2026, 6, 2), "tase"),
 ]
+# E5: a coin, every UTC day (weekends too): daily bars in dollars of volume, and 1h bars around the
+# clock of its last days (as Alpaca serves them; Yahoo's are never used). Its own generator, last.
+CRYPTO_DAYS, CRYPTO_HOUR_DAYS = 800, 10
 TASE_MONDAY_TO_FRIDAY = date(2026, 1, 5)
 HOURLY_SESSIONS = 40
 HOURLY_STARTS = [time(9, 30), *(time(h, 30) for h in range(10, 16))]  # 7 bars a session
@@ -67,6 +70,25 @@ def tase_days(count: int) -> list[date]:
             days.append(day)
         day -= timedelta(days=1)
     return days[::-1]
+
+
+def write_coin() -> None:
+    rng = np.random.default_rng(20261202)
+    days = [LAST_DAY - timedelta(days=k) for k in range(CRYPTO_DAYS)][::-1]
+    close = walk(rng, CRYPTO_DAYS, 30_000.0, 0.40, 0.60)
+    volume = rng.uniform(2e10, 6e10, CRYPTO_DAYS).round()
+    write_daily("BTC-USD", days, ohlc(rng, close, 0.60), volume, None)
+    path = ROOT / "1h" / "BTC-USD.csv"
+    hours = 24 * CRYPTO_HOUR_DAYS
+    first = datetime.combine(days[-CRYPTO_HOUR_DAYS], time(0, 0), UTC)
+    rows = ohlc(rng, walk(rng, hours, float(close[-1]), 0.0, 0.60 / np.sqrt(24)), 0.1)
+    with path.open("w", newline="", encoding="utf-8") as handle:
+        out = csv.writer(handle, lineterminator="\n")
+        out.writerow(["time", "open", "high", "low", "close", "volume"])
+        for k, (o, h, lo, c) in enumerate(rows):
+            stamp = first + timedelta(hours=k)
+            out.writerow([stamp.strftime("%Y-%m-%dT%H:%M:%SZ"), o, h, lo, c,
+                          round(float(rng.uniform(20, 400)), 4)])  # fmt: skip
 
 
 def walk(rng: np.random.Generator, n: int, start: float, drift: float, vol: float) -> np.ndarray:
@@ -182,6 +204,7 @@ def main() -> None:
         traded = symbol != "TA35.TA"  # an index has no volume
         volume = rng.integers(1_000_000, 90_000_000, count).astype(float) * traded
         write_daily(stem, days, ohlc(rng, close, vol), volume, dividend)
+    write_coin()
 
 
 if __name__ == "__main__":
