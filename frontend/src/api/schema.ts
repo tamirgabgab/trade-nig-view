@@ -3437,9 +3437,21 @@ export interface components {
             skipped_by_cap: number;
             /**
              * Unsized
-             * @description Entries whose size could not be computed or was nothing
+             * @description Entries whose size, or whose order's price, could not be computed or was nothing
              */
             unsized: number;
+            /**
+             * Expired
+             * @description Priced entry orders whose time in force ended unfilled (AG1a)
+             * @default 0
+             */
+            expired: number;
+            /**
+             * Cancelled
+             * @description Priced entry orders a signal or the session's end cancelled
+             * @default 0
+             */
+            cancelled: number;
             /** Conflicts */
             conflicts: number;
             /** Conflict Long */
@@ -3835,6 +3847,37 @@ export interface components {
              */
             lag_months: number;
         };
+        /**
+         * EntryOrder
+         * @description The order an entry signal places (the module docstring).
+         */
+        EntryOrder: {
+            /**
+             * Kind
+             * @default market
+             * @enum {string}
+             */
+            kind: "market" | "limit" | "stop" | "stop_limit" | "limit_on_open" | "limit_on_close";
+            /** @description The base of a long's order; null: the signal bar's close */
+            long_at?: components["schemas"]["Operand"] | null;
+            /** @description The same for a short's order */
+            short_at?: components["schemas"]["Operand"] | null;
+            /** @description How far from its base: a limit on the better side, a stop on the worse; null: at the base */
+            offset?: components["schemas"]["Level"] | null;
+            /** @description A stop-limit's limit: this far beyond its stop */
+            limit?: components["schemas"]["Level"] | null;
+            /**
+             * Time In Force
+             * @default day
+             * @enum {string}
+             */
+            time_in_force: "day" | "bars" | "gtc";
+            /**
+             * Bars
+             * @description With `bars`: how many
+             */
+            bars?: number | null;
+        };
         /** EvidenceOut */
         EvidenceOut: {
             /**
@@ -3867,6 +3910,15 @@ export interface components {
              * @default 14
              */
             atr_length: number;
+            /** @description The gain that moves the stop to the entry price (AG1a) */
+            break_even?: components["schemas"]["Level"] | null;
+            /** @description Scale out: the rest of the position leaves here (AG1a) */
+            second_target?: components["schemas"]["Level"] | null;
+            /**
+             * First Share
+             * @description Scale out: % of the position closed at `target`
+             */
+            first_share?: number | null;
         };
         /** ExplainRequest */
         ExplainRequest: {
@@ -5101,7 +5153,7 @@ export interface components {
             in_sample?: boolean | null;
             /**
              * Action
-             * @description order: open, close or reverse; fill: entry or exit
+             * @description order: open, close, reverse, or a priced entry order's cancel or expire; fill: entry or exit
              */
             action?: string | null;
             /**
@@ -5116,7 +5168,10 @@ export interface components {
              * @description A fill's, in the account (0: not taken)
              */
             units?: number | null;
-            /** Price */
+            /**
+             * Price
+             * @description A fill's; a priced order's limit or stop (AG1a)
+             */
             price?: number | null;
             /**
              * At
@@ -5125,7 +5180,7 @@ export interface components {
             at?: string | null;
             /**
              * Detail
-             * @description start: the hash; run: the equity, whether it diverged, the rows of the journal it no longer computes (`gone`, by seq)
+             * @description start: the hash; run: the equity, whether it diverged, the rows of the journal it no longer computes (`gone`, by seq); a priced order: its kind (`order`) and a stop-limit's `limit`
              */
             detail?: {
                 [key: string]: unknown;
@@ -6859,6 +6914,23 @@ export interface components {
              * @description Its bar (UTC epoch s): it fills at the next open
              */
             decided_at: number;
+            /**
+             * Order
+             * @description The entry's order (AG1a)
+             * @default market
+             * @enum {string}
+             */
+            order: "market" | "limit" | "stop" | "stop_limit" | "limit_on_open" | "limit_on_close";
+            /**
+             * Price
+             * @description A priced order's limit or stop
+             */
+            price?: number | null;
+            /**
+             * Limit
+             * @description A stop-limit's limit
+             */
+            limit?: number | null;
         };
         /** PlanSummary */
         PlanSummary: {
@@ -7305,6 +7377,7 @@ export interface components {
              */
             description: string;
             profile: components["schemas"]["ProfileId"];
+            entry?: components["schemas"]["EntryOrder"];
             exits?: components["schemas"]["Exits"];
             sizing?: components["schemas"]["Sizing"];
             /**
@@ -8188,6 +8261,7 @@ export interface components {
              */
             description: string;
             profile: components["schemas"]["ProfileId"];
+            entry?: components["schemas"]["EntryOrder"];
             exits?: components["schemas"]["Exits"];
             sizing?: components["schemas"]["Sizing"];
             /**
@@ -10277,7 +10351,7 @@ export interface components {
             exit_price: number;
             /**
              * Reason
-             * @description exit, time, opposite, stop, trailing, target, session, ruin or end
+             * @description exit, time, opposite, stop, break_even, trailing, target, session, ruin or end
              */
             reason: string;
             /** Bars */

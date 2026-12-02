@@ -129,7 +129,7 @@ class TradeOut(BaseModel):
     exit_time: str | int
     exit_price: float
     reason: str = Field(
-        description="exit, time, opposite, stop, trailing, target, session, ruin or end"
+        description="exit, time, opposite, stop, break_even, trailing, target, session, ruin or end"
     )
     bars: int
     pnl: float
@@ -141,7 +141,16 @@ class TradeOut(BaseModel):
 
 class DecisionsOut(BaseModel):
     skipped_by_cap: int
-    unsized: int = Field(description="Entries whose size could not be computed or was nothing")
+    unsized: int = Field(
+        description="Entries whose size, or whose order's price, could not be computed or was "
+        "nothing"
+    )
+    expired: int = Field(
+        default=0, description="Priced entry orders whose time in force ended unfilled (AG1a)"
+    )
+    cancelled: int = Field(
+        default=0, description="Priced entry orders a signal or the session's end cancelled"
+    )
     conflicts: int
     conflict_long: int
     conflict_short: int
@@ -402,6 +411,8 @@ def backtest(
         decisions=DecisionsOut(
             skipped_by_cap=d.skipped_by_cap,
             unsized=d.unsized,
+            expired=d.expired,
+            cancelled=d.cancelled,
             conflicts=d.conflicts,
             conflict_long=d.conflict_long,
             conflict_short=d.conflict_short,

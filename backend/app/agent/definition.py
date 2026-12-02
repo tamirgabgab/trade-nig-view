@@ -21,7 +21,7 @@ from pydantic import BaseModel, Field, model_validator
 
 from app.api.backtest import BacktestSettings
 from app.backtest.profiles import ProfileId
-from app.backtest.strategy import Strategy
+from app.backtest.strategy import Strategy, stable_json
 from app.models.bars import Interval
 from app.models.layouts import DocumentName
 
@@ -82,7 +82,9 @@ def digest(definition: AgentDefinition, frozen: list[Frozen]) -> str:
         {
             "agent": 1,
             "definition": definition.model_dump(mode="json"),
-            "frozen": [f.model_dump(mode="json") for f in frozen],
+            "frozen": [
+                f.model_dump(mode="json") | {"strategy": stable_json(f.strategy)} for f in frozen
+            ],
         },
         sort_keys=True,
         separators=(",", ":"),

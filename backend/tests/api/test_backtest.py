@@ -291,3 +291,30 @@ def test_a_symbol_whose_quotes_are_not_sampled_runs_without_the_spread(api: Test
     body = _day_run(api, None, "quoted")
     assert body["spread"] is None
     assert body["strategy"] == _day_run(api, None, "off")["strategy"]
+
+
+def test_a_priced_entry_order_counts_what_it_missed(api: TestClient) -> None:
+    """AG1a: the cross by a limit 2 % under the close, good for one day: fewer trades than the
+    market order's, each entered at its limit or better, and the orders that expired counted."""
+    order = {"kind": "limit", "offset": {"kind": "percent", "value": 2}}
+    market, limit = _run(api, SMA_CROSS).json(), _run(api, SMA_CROSS | {"entry": order}).json()
+    assert (market["decisions"]["expired"], market["decisions"]["cancelled"]) == (0, 0)
+    assert 0 < len(limit["trades"]) < len(market["trades"])
+    assert limit["decisions"]["expired"] > 0
+    explicit = _run(api, SMA_CROSS | {"entry": {"kind": "market"}}).json()
+    assert explicit == market  # the default, written out
+
+
+def test_a_break_even_stop_and_a_scale_out_reach_the_engine(api: TestClient) -> None:
+    exits = {
+        "stop": {"kind": "percent", "value": 8},
+        "break_even": {"kind": "percent", "value": 4},
+        "target": {"kind": "percent", "value": 6},
+        "second_target": {"kind": "percent", "value": 12},
+        "first_share": 50,
+    }
+    body = _run(api, SMA_CROSS | {"exits": exits}).json()
+    reasons = {t["reason"] for t in body["trades"]}
+    assert {"break_even", "target"} <= reasons
+    plain = _run(api, SMA_CROSS | {"exits": {"stop": exits["stop"]}}).json()
+    assert body["equity"] != plain["equity"]

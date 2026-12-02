@@ -10,7 +10,7 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from app.backtest.engine import Fills, Market, Settings, run
+from app.backtest.engine import Entry, Fills, Market, Settings, run
 from app.backtest.strategy import Exits, Level, Sizing
 from tests.unit.test_backtest_engine import flat, market, signals
 
@@ -158,3 +158,32 @@ def test_a_halt_column_that_holds_nothing_changes_nothing() -> None:
     assert empty.trades == plain.trades
     np.testing.assert_array_equal(empty.equity, plain.equity)
     assert empty.decisions.halted == 0
+
+
+def test_a_priced_entry_order_does_not_fill_in_a_halt() -> None:
+    """AG1a: a buy stop at 105 waits over a bar wholly in a halt (its range of 104-108 is not
+    traded); in the next bar a halt jumps the price over the stop, from 104 to 107: filled at
+    107, the first price after it. A limit the same halt jumped keeps its own price."""
+    rows = [flat(100), (104, 108, 104, 106), (103, 108, 103, 107.5), flat(107.5)]
+    m = halted(market(rows), b1=(1, 1, NAN, NAN), b2=(0, 0, 104.0, 107.0))
+    order = Entry("stop", np.full(4, 105.0), np.full(4, NAN), bars=5)
+    r = run(m, signals(4, long_entry=[0]), Exits(), 10, NO_COST, entry=order)
+    (t,) = r.trades
+    assert (t.entry_index, t.entry_price) == (2, 107)
+    assert r.decisions.halted == 1
+    sell = Entry("limit", np.full(4, NAN), np.full(4, 105.0), bars=5)  # a short's limit above
+    r = run(m, signals(4, short_entry=[0]), Exits(), 10, NO_COST, entry=sell)
+    assert (r.trades[0].entry_index, r.trades[0].entry_price) == (2, 105)
+
+
+def test_a_day_order_does_not_outlive_a_day_wholly_in_a_halt() -> None:
+    """A day order is for the bar after its close. That bar is wholly in a halt: the order
+    expires at the next bar that trades, though this one trades through its limit."""
+    m = halted(market([flat(10), flat(10), (10, 10, 8, 9), flat(9)]), b1=(1, 1, NAN, NAN))
+    order = Entry("limit", np.full(4, 9.0), np.full(4, NAN), day=True)
+    r = run(m, signals(4, long_entry=[0]), Exits(), 10, NO_COST, entry=order)
+    assert r.trades == []
+    assert [(o.index, o.action, o.reason) for o in r.orders] == [
+        (0, "open", ""),
+        (2, "expire", "day"),
+    ]

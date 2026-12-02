@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { GuideButton } from '../components/GuideButton.tsx';
 import settings from '../components/SettingsDialog.module.css';
 import { usePlannerStore } from '../store/plannerStore.ts';
 import styles from './Planner.module.css';
@@ -14,6 +15,13 @@ const TABS = [
   ['compare', 'Compare'],
   ['withdraw', 'Withdraw'],
 ] as const;
+/** Each tab's section of the user guide, for the `?`. */
+const GUIDE = {
+  market: 'guide-planner#market',
+  home: 'guide-planner#apartment',
+  compare: 'guide-planner#compare',
+  withdraw: 'guide-planner#withdraw',
+} as const;
 
 /**
  * The planner (Phase H): a market account, an apartment, their comparison and withdrawals, each
@@ -29,21 +37,24 @@ export function PlannerPage({ className }: { className: string | undefined }) {
   const loads = usePlannerStore((s) => s.loads);
   return (
     <section className={[styles.shell, className].join(' ')} aria-label="Planner">
-      <div className={settings.tabs} role="tablist" aria-label="Planner sides">
-        {TABS.map(([id, name]) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={tab === id}
-            className={settings.tab}
-            onClick={() => {
-              setTab(id);
-            }}
-          >
-            {name}
-          </button>
-        ))}
+      <div className={styles.head}>
+        <div className={settings.tabs} role="tablist" aria-label="Planner sides">
+          {TABS.map(([id, name]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={tab === id}
+              className={settings.tab}
+              onClick={() => {
+                setTab(id);
+              }}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+        <GuideButton section={GUIDE[tab]} />
       </div>
       <PlannerMarket key={`market:${forms}`} hidden={tab !== 'market'} />
       <PlannerHome key={`home:${forms}`} hidden={tab !== 'home'} />

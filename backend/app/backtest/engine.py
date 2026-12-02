@@ -87,6 +87,48 @@ marked at that close before, ``Run.marked``).
 every fill (``Run.executions``: its bar, where in it, the units and the price). With
 ``decide_last`` the last bar's close decides too, as every other close does: its order waits for
 a bar that is not there yet (the paper agent's order for the next open). Nothing else changes.
+
+**Priced entry orders** (AG1a, ADR 0088; ``entry``, without it every entry is a market order as
+above). An entry the close of bar :math:`t` decides becomes an order at the price of that close
+(``Entry.long`` / ``short``; no price yet: no order, counted with the unsized), resting from bar
+:math:`t + 1` while flat; a reversal's close still fills at the next open. With :math:`s = \pm 1`
+the side, :math:`O, H, L, C` the bar and :math:`x` the bar's extreme on the order's better side
+(the low for a buy):
+
+* **limit** at :math:`\ell`: at the open when :math:`s\,(O - \ell) < 0` (the better price), else
+  at :math:`\ell` when :math:`s\,(x - \ell) < 0`: the bar must trade *through* it, a touch fills
+  nothing (the queue is not known). It pays the commission only: no slippage, no half spread.
+* **stop** at :math:`p`: at the open when :math:`s\,(O - p) \ge 0` (a gap: the worse price), else
+  at :math:`p` when the other extreme reaches it; as a market order, with the slippage and the
+  half spread.
+* **stop-limit** (:math:`p`, :math:`\ell`): triggered as a stop; filled there when the slipped
+  price is within :math:`\ell`, else it rests as a limit at :math:`\ell`, which fills in the
+  trigger's own bar only where the path after the trigger must cross it (below :math:`\ell`: the
+  low after a trigger at the open, the close after one inside the bar).
+* **limit-on-open, limit-on-close**: the next bar's open (close) when it is at the limit or
+  better, at that price and the commission only; else the order expires there. With the auction
+  fills the price is the official auction's (the bar's own is counted, ``fell_back``).
+
+**Exits in the bar an order filled inside** are pessimistic: the stop when the bar's extreme
+reaches it (possible: taken), the target only when the path after the entry must reach it (the
+bar's extreme after a stop entry, which the price reached moving with the side; the close after a
+limit, reached against it), and the stop when both. After a limit filled inside a bar, the
+trailing stop and the break-even read that bar's close, not its extreme.
+
+**Time in force:** ``day``: the session of its first bar (a daily or longer bar: that one bar;
+intraday: expired at the next session's first bar); ``bars``: so many bars; else until cancelled.
+A new entry of its side replaces the order (the new close's price, its time starts again; at the
+same price only its time starts again, and nothing is recorded); the other side's entry, the
+side's own exit signal and the Day profile's last minutes cancel it.
+A bar wholly in a halt does not extend a day order. Every order placed, replaced, cancelled or
+expired is in ``Run.orders``; the unfilled are counted (``Decisions.expired``, ``cancelled``), and
+a fill the trade cap or the size refuses ends its order as cancelled (``refused``; counted there).
+
+**Break-even** (``exits.break_even``): once a bar's extreme has reached the gain, the stop is the
+entry price from the next bar (as the trailing level moves). **Scale out**
+(``exits.second_target``, ``first_share``): the first target closes that share of the units
+(whole ones for stocks), the second the rest; one trade a position, its exit price the units'
+average, its return the whole net profit over the entry's traded value.
 """
 
 from __future__ import annotations
@@ -103,12 +145,12 @@ from app.models.bars import BarFrame, FloatArray, IntArray, Interval
 from app.models.symbols import SymbolInfo
 
 from .signals import SIGNAL_NAMES, Signals
-from .strategy import Exits, Fill, Level, Sizing
+from .strategy import Exits, Fill, Level, OrderKind, Sizing
 
 BoolArray = npt.NDArray[np.bool_]
 AT_OPEN, AT_CLOSE, INSIDE = 0, 1, 2  # where in its bar a fill happens
 Action = Literal["reverse", "close", "hold"]
-OrderAction = Literal["open", "close", "reverse"]
+OrderAction = Literal["open", "close", "reverse", "cancel", "expire"]
 ACTIONS: tuple[Action, ...] = ("reverse", "close", "hold")  # ties go to the first
 
 
@@ -126,6 +168,21 @@ class Fills:
         return Signals(
             *(getattr(signals, name) & (getattr(self, name) == when) for name in SIGNAL_NAMES)
         )
+
+
+@dataclass(frozen=True, slots=True, eq=False)
+class Entry:
+    """A priced entry order on the bars (AG1a): the price of an order made at each bar's close,
+    by side (NaN: none yet), a stop-limit's limits, and its time in force (``bars``, or ``day``:
+    its session; neither: until cancelled)."""
+
+    kind: OrderKind
+    long: FloatArray
+    short: FloatArray
+    long_limit: FloatArray | None = None
+    short_limit: FloatArray | None = None
+    bars: int | None = None
+    day: bool = False
 
 
 #: Why a fill at a session's open or close took the bar's price, not an auction's (E7).
@@ -233,10 +290,13 @@ class Decisions:
     conflict_short: int = 0
     conflict_none: int = 0
     opposite: int = 0
-    unsized: int = 0  # entries whose size could not be computed or rounded to nothing
+    #: Entries whose size (or whose order's price, AG1a) could not be computed or was nothing.
+    unsized: int = 0
     #: Fills at a session's open or close at the bar's price for want of an auction, by why (E7).
     fell_back: dict[str, int] = field(default_factory=dict[str, int])
     halted: int = 0  # fills a trading halt moved (E8)
+    expired: int = 0  # priced entry orders whose time in force ended unfilled (AG1a)
+    cancelled: int = 0  # priced entry orders a signal or the session's end cancelled
     reversed: int = 0
     closed: int = 0
     held: int = 0
@@ -247,12 +307,16 @@ class Decisions:
 @dataclass(frozen=True, slots=True)
 class Order:
     """An order made at bar ``index``'s close for the next open: ``side`` the side it opens (0 for
-    a close)."""
+    a close). A priced entry order (AG1a) has its ``kind``, ``price`` and a stop-limit's
+    ``limit``; ``cancel`` and ``expire`` end the one waiting (``index``: the bar that ended it)."""
 
     index: int
     action: OrderAction
     side: int
     reason: str
+    kind: OrderKind = "market"
+    price: float | None = None
+    limit: float | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -279,6 +343,7 @@ class Run:
     marked: float  # the equity at the last close before a position still open was closed there
     orders: list[Order]
     executions: list[Execution]
+    waiting: Order | None  # the order still to fill after the last bar (``decide_last``)
 
 
 @dataclass(slots=True)
@@ -297,6 +362,23 @@ class _Position:
     low: float
     high: float
     at_close: bool = False  # entered at a close: its first whole bar is the next one
+    target2: float | None = None  # scale out: the target of what the first leaves
+    even: float | None = None  # break-even: the price that moves the stop to the entry
+    evened: bool = False
+    sold: float = 0.0  # the traded value of the parts closed before the last
+    size: float = 0.0  # the units entered
+
+
+@dataclass(slots=True)
+class _Resting:
+    """A priced entry order waiting: ``price`` its limit or its stop, ``limit`` a stop-limit's
+    limit, ``placed`` the bar whose close made it, ``triggered`` a stop-limit past its stop."""
+
+    side: int
+    price: float
+    limit: float | None
+    placed: int
+    triggered: bool = False
 
 
 def _distance(level: Level | None, price: float, atr: float) -> float | None:
@@ -344,11 +426,13 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
     sizing: Sizing | None = None,
     stops: FloatArray | None = None,
     decide_last: bool = False,
+    entry: Entry | None = None,
 ) -> Run:
     """Trade ``signals`` on ``market`` from bar ``start`` (the signals cover all bars).
 
     ``stops`` (B6's practice): the stop, % of the fill, of an entry filled at each bar; where NaN
-    (or without it), the exits' stop. ``decide_last`` (AG0): the last close decides too."""
+    (or without it), the exits' stop. ``decide_last`` (AG0): the last close decides too.
+    ``entry`` (AG1a): the priced order an entry places; None: a market order at the next open."""
     size = sizing or Sizing()
     when = fills or Fills()
     at_open, at_close = when.only(signals, "open"), when.only(signals, "close")
@@ -359,6 +443,7 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
     if auction is not None:  # a session's official open and close in place of the bar's (E7)
         o, c = auction.open, auction.close
     halt = f.halt  # where a trading halt keeps a fill from the bar's price (E8)
+    session = f.session  # an intraday bar's session; None: each bar its own (a day order's life)
     n = len(f)
     # The decisions and the hindsight price a fill at its proportional costs (commission and
     # slippage by the price); the fixed ones, the range slippage and the borrow need the trade.
@@ -367,6 +452,7 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
     cash = settings.capital
     pos: _Position | None = None
     pending: tuple[str, int, str] | None = None  # (close | open | reverse, new side, reason)
+    resting: _Resting | None = None  # the priced entry order waiting (AG1a)
     carried: int | None = None  # the bar whose close's calendar fills a halt moved to an open
     waited = False  # a halt held the order pending
     trades: list[Trade] = []
@@ -435,7 +521,7 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
                 entry_index=pos.entry_index,
                 entry_price=pos.entry_price,
                 exit_index=t,
-                exit_price=price,
+                exit_price=(pos.sold + value) / pos.size if pos.sold else price,
                 reason=reason,
                 bars=bars,
                 pnl=cash - pos.equity_before,
@@ -480,20 +566,28 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
         # 3p / p can be 2.9999999999999996 in floats (V7-8).
         return math.floor(money / price * (1 + 1e-12))
 
-    def open_at(t: int, side: int, price: float, at_close: bool = False) -> None:
+    def open_at(
+        t: int, side: int, price: float, at_close: bool = False, at: int | None = None
+    ) -> None:
+        """Open at ``price`` in bar ``t``; ``at`` (a priced order's fill): where in the bar, at
+        this very price (a limit pays no slippage; a stop's is in it already)."""
         nonlocal cash, pos
-        price = fill(t, side, price, int(at_close))
+        where = int(at_close) if at is None else at
+        if at is None:
+            price = fill(t, side, price, where)
         atr = float(market.atr[t - 1]) if t > 0 else math.nan
         own = math.nan if stops is None else float(stops[t])
         stop = price * own / 100 if own > 0 else _distance(exits.stop, price, atr)
         target = _distance(exits.target, price, atr)
         trail = _distance(exits.trailing, price, atr)
+        second = _distance(exits.second_target, price, atr)
+        even = _distance(exits.break_even, price, atr)
         units = units_for(t, side, price, stop)
         if units <= 0:
             dec.unsized += 1
             return
-        fell_back(t, int(at_close))
-        executions.append(Execution(t, int(at_close), side, True, units, price, ""))
+        fell_back(t, where)
+        executions.append(Execution(t, where, side, True, units, price, ""))
         notional = units * price
         before = cash
         cash = cash - side * notional - fee(units, notional)  # a long pays, a short receives
@@ -512,15 +606,21 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
             low=price,
             high=price,
             at_close=at_close,
+            # A second target not beyond the first (levels of two kinds): no scale out.
+            target2=price + side * second if second and target and second > target else None,
+            even=None if even is None else price + side * even,
+            size=units,
         )
         cap_used[int(market.period[t])] = cap_used.get(int(market.period[t]), 0) + 1
 
-    def enter(t: int, side: int, price: float, at_close: bool = False) -> None:
+    def enter(
+        t: int, side: int, price: float, at_close: bool = False, at: int | None = None
+    ) -> None:
         """An entry at ``price``, unless the trade cap of bar ``t``'s period is used up."""
         if cap_used.get(int(market.period[t]), 0) >= max_trades:
             dec.skipped_by_cap += 1
         else:
-            open_at(t, side, price, at_close)
+            open_at(t, side, price, at_close, at)
 
     def same_bar(
         t: int,
@@ -555,11 +655,109 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
             if side != left:
                 enter(t, side, price, at_close)
 
+    def drop(t: int, action: OrderAction, reason: str) -> None:
+        """The resting order ends unfilled at bar ``t``: cancelled, or expired."""
+        nonlocal resting
+        assert entry is not None  # noqa: S101 - callers check
+        assert resting is not None  # noqa: S101
+        r, resting = resting, None
+        orders.append(Order(t, action, r.side, reason, entry.kind, r.price, r.limit))
+        if action == "expire":
+            dec.expired += 1
+        else:
+            dec.cancelled += 1
+
     def order(t: int, action: OrderAction, side: int, reason: str) -> None:
-        """Bar ``t``'s close orders ``action`` at the next open."""
-        nonlocal pending
-        pending = (action, side, reason)
-        orders.append(Order(t, action, side, reason))
+        """Bar ``t``'s close orders ``action`` at the next open; with a priced ``entry`` an
+        entry rests from the next bar at that close's price instead (a reversal's close still
+        fills at the open), in place of an order still resting."""
+        nonlocal pending, resting
+        if entry is None or action == "close":
+            pending = (action, side, reason)
+            orders.append(Order(t, action, side, reason))
+            return
+        if action == "reverse":
+            pending = ("close", 0, reason)
+        price = float((entry.long if side == 1 else entry.short)[t])
+        limits = entry.long_limit if side == 1 else entry.short_limit
+        limit = None if limits is None else float(limits[t])
+        if not price > 0 or (limit is not None and not limit > 0):  # NaN too: no price yet
+            dec.unsized += 1
+            if action == "reverse":
+                orders.append(Order(t, "close", 0, reason))
+            return
+        if resting is not None and (resting.side, resting.price, resting.limit) == (
+            side,
+            price,
+            limit,
+        ):
+            resting.placed = t  # the same order again: only its time in force starts again
+            return
+        if resting is not None and resting.side == side:
+            reason = "replace"
+        elif resting is not None:
+            drop(t, "cancel", "opposite")
+        resting = _Resting(side, price, limit, t)
+        orders.append(Order(t, action, side, reason, entry.kind, price, limit))
+
+    def fill_order(t: int, price: float, at: int) -> None:
+        """The resting order fills at ``price``. An entry the trade cap or its size refuses ends
+        the order all the same: recorded as cancelled (``refused``), counted where refused."""
+        nonlocal resting
+        assert entry is not None  # noqa: S101 - callers check
+        assert resting is not None  # noqa: S101
+        r, resting = resting, None
+        enter(t, r.side, price, at == AT_CLOSE, at)
+        if pos is None:
+            orders.append(Order(t, "cancel", r.side, "refused", entry.kind, r.price, r.limit))
+
+    def work(t: int) -> tuple[bool, bool]:  # noqa: PLR0911, PLR0912 - one rule a branch
+        """The resting order in bar ``t`` (flat): its fill, if the bar gives one (the module
+        docstring). Returns (it filled inside the bar, reached against its side: a limit)."""
+        assert entry is not None  # noqa: S101 - callers check
+        assert resting is not None  # noqa: S101
+        r, s, kind = resting, resting.side, entry.kind
+        # A day order past its day: the next session (intraday), or its one bar was a halt's.
+        first_bar = r.placed + 1
+        if entry.day and (t > first_bar if session is None else session[t] != session[first_bar]):
+            drop(t, "expire", "day")
+            return False, False
+        first = float(o[t])
+        # The bar's extreme on the order's better side (a buy's low), and on its worse one.
+        near, far = (float(lo[t]), float(h[t])) if s == 1 else (float(h[t]), float(lo[t]))
+        if kind == "limit_on_close":
+            return False, False  # at the close, below
+        if kind == "limit_on_open":
+            if s * (first - r.price) <= 0:
+                fill_order(t, first, AT_OPEN)
+            else:
+                drop(t, "expire", "unfilled")
+            return False, False
+        if kind == "limit" or r.triggered:
+            level = r.price if r.limit is None else r.limit
+            if s * (first - level) < 0:  # it opens beyond the limit: the better price
+                fill_order(t, first, AT_OPEN)
+            elif s * (near - level) < 0:  # traded through (a touch fills nothing)
+                fill_order(t, level, INSIDE)
+                return True, True
+            return False, False
+        if s * (first - r.price) >= 0:  # a gap through the stop: the open, the worse price
+            at, raw = AT_OPEN, first
+        elif s * (far - r.price) >= 0:
+            at, raw = INSIDE, through(t, r.price, s)
+        else:
+            return False, False
+        price = fill(t, s, raw, at)
+        if r.limit is None or s * (price - r.limit) <= 0:
+            fill_order(t, price, at)
+            return at == INSIDE, False
+        # Past its limit: it rests there, and fills in this bar only where the path after the
+        # trigger must cross it (the low after the open; the close after a trigger inside).
+        r.triggered = True
+        if s * ((near if at == AT_OPEN else float(c[t])) - r.limit) < 0:
+            fill_order(t, r.limit, INSIDE)
+            return True, True
+        return False, False
 
     def fills_since(mark: tuple[int, _Position | None]) -> int:
         """The fills since ``mark`` (the trades and the position then): each trade closed, and
@@ -576,24 +774,63 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
                 return a
         return level
 
-    def risk_exit(t: int) -> None:
-        """Stop (or trailing stop) and target inside bar ``t``: the open first, then the stop."""
+    def take(t: int, price: float, at: int) -> None:
+        """The target at ``price``: the whole position, or with a second target its first share
+        (the rest moves on to the second; a share that rounds to no unit closes nothing)."""
+        nonlocal cash
         assert pos is not None  # noqa: S101 - callers check
-        s = pos.side
-        levels = [x for x in (pos.stop, pos.trail) if x is not None]
+        if pos.target2 is None:
+            close_at(t, price, "target", True, at)
+            return
+        units = pos.units * (exits.first_share or 0.0) / 100
+        if market.whole_units:
+            units = float(math.floor(units * (1 + 1e-12)))
+        pos.target, pos.target2 = pos.target2, None
+        if units <= 0:
+            return
+        price = fill(t, -pos.side, price, at)
+        fell_back(t, at)
+        executions.append(Execution(t, at, pos.side, False, units, price, "target"))
+        value = units * price
+        cash = cash + pos.side * value - fee(units, value)
+        pos.units -= units
+        pos.sold += value
+
+    def targets(t: int, reach: float, at: int) -> None:
+        """Each target the price ``reach`` is at or beyond fills (a second one after the first):
+        at ``reach`` itself at the open, else at the target."""
+        while pos is not None and pos.target is not None:
+            if pos.side * (reach - pos.target) < 0:
+                break
+            take(t, reach if at == AT_OPEN else through(t, pos.target, pos.side), at)
+
+    def risk_exit(t: int, inside: bool = False, against: bool = False) -> None:
+        """Stop (or trailing stop) and target inside bar ``t``: the open first, then the stop.
+        After an entry ``inside`` the bar (a priced order's) the open is no exit, and a target
+        fills only where the path after the entry must reach it: the close, when the entry was
+        reached ``against`` the side (a limit)."""
+        p = pos
+        assert p is not None  # noqa: S101 - callers check
+        s = p.side
+        levels = [x for x in (p.stop, p.trail) if x is not None]
         stop = (max(levels) if s == 1 else min(levels)) if levels else None
-        why = "trailing" if stop is not None and stop == pos.trail else "stop"
+        why = "trailing" if stop is not None and stop == p.trail else "stop"
+        if why == "stop" and p.evened:
+            why = "break_even"
         first = float(o[t])
         worst, best = (float(lo[t]), float(h[t])) if s == 1 else (float(h[t]), float(lo[t]))
         # s * (price - level) <= 0: the price is at or beyond the level against the position.
-        if stop is not None and s * (first - stop) <= 0:
-            close_at(t, first, why, True, AT_OPEN)  # a gap through the stop
-        elif pos.target is not None and s * (first - pos.target) >= 0:
-            close_at(t, first, "target", True, AT_OPEN)
-        elif stop is not None and s * (worst - stop) <= 0:
+        if not inside:
+            if stop is not None and s * (first - stop) <= 0:
+                close_at(t, first, why, True, AT_OPEN)  # a gap through the stop
+                return
+            targets(t, first, AT_OPEN)
+            if pos is None:
+                return
+        if stop is not None and s * (worst - stop) <= 0:
             close_at(t, through(t, stop, -s), why, True, INSIDE)
-        elif pos.target is not None and s * (best - pos.target) >= 0:
-            close_at(t, through(t, pos.target, s), "target", True, INSIDE)
+        else:
+            targets(t, float(c[t]) if against else best, INSIDE)
 
     def score_ended(t: int) -> None:
         """Add the opposite entries whose window has ended by bar ``t``'s close to the sums."""
@@ -638,6 +875,8 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
             if pos is not None:
                 close_at(t, float(o[t]), "session", False)
             pending = carried = None
+            if resting is not None:
+                drop(t, "cancel", "session")
         left_open = 0  # the side an order of the last close closed at this open
         held_close = halt is not None and bool(halt[t, HELD_CLOSE])
         if carried is not None:  # the last close's calendar fills, which a halt kept from it
@@ -659,24 +898,39 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
         # An entry at this open would fill in the Day profile's last minutes of a session.
         late_open = t > 0 and bool(market.no_entry[t - 1]) and not market.session_open[t]
         same_bar(t, at_open, float(o[t]), False, late_open, left_open)
+        inside = against = False  # how a priced order's entry filled in this bar
+        if resting is not None and pos is None and cash > 0:
+            inside, against = work(t)
         if pos is not None:
             in_market[t - start] = True
-            risk_exit(t)
+            risk_exit(t, inside, against)
         if pos is not None:
             pos.low, pos.high = min(pos.low, float(lo[t])), max(pos.high, float(h[t]))
+            # What the bar reached after the entry: its extremes, or only its close after a limit
+            # filled inside it (its high may have come before the fill).
+            up, down = (float(c[t]),) * 2 if against else (float(h[t]), float(lo[t]))
             if pos.trail is not None:
                 d = pos.trail_distance
-                pos.trail = (
-                    max(pos.trail, float(h[t]) - d)
-                    if pos.side == 1
-                    else min(pos.trail, float(lo[t]) + d)
-                )
+                pos.trail = max(pos.trail, up - d) if pos.side == 1 else min(pos.trail, down + d)
+            if pos.even is not None and pos.side * ((up, down)[pos.side < 0] - pos.even) >= 0:
+                pos.stop, pos.even, pos.evened = pos.entry_price, None, True
             if market.session_end[t]:
                 if held_close:  # its close is the last price before a halt: the next open
                     order(t, "close", 0, "session")
                     waited = True
                 else:
                     close_at(t, float(c[t]), "session", True)
+        if resting is not None and entry is not None and entry.kind == "limit_on_close":
+            r = resting  # the closing auction at its limit or better, else never
+            if (
+                pos is None
+                and cash > 0
+                and not held_close
+                and r.side * (float(c[t]) - r.price) <= 0
+            ):
+                fill_order(t, float(c[t]), AT_CLOSE)
+            else:
+                drop(t, "expire", "unfilled")
         if held_close:
             carried = t
         else:
@@ -740,6 +994,19 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
                     order(t, "open", side, "")
             elif long_e or short_e:
                 order(t, "open", 1 if long_e else -1, "")
+        if entry is not None and resting is not None and resting.placed < t:
+            # An order this close did not replace: what ends it.
+            buy = resting.side == 1
+            if market.no_entry[t]:
+                drop(t, "cancel", "session")
+            elif short_e if buy else long_e:
+                drop(t, "cancel", "opposite")
+            elif (signals.long_exit if buy else signals.short_exit)[t]:
+                drop(t, "cancel", "exit")
+            elif entry.bars is not None and t - resting.placed >= entry.bars:
+                drop(t, "expire", "bars")
+            elif entry.day and session is None:
+                drop(t, "expire", "day")
 
     open_at_end, marked = pos is not None, float(equity[-1])
     if pos is not None:
@@ -749,4 +1016,9 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
         score_ended(n - 1)
         if scored:
             dec.scores = {a: annual(sums[a] / (scored * horizon), bpy) for a in ACTIONS}
-    return Run(equity, in_market, trades, dec, open_at_end, marked, orders, executions)
+    waiting = None
+    if resting is not None:  # the last entry order made: any later one would have replaced it
+        waiting = next(x for x in reversed(orders) if x.action in ("open", "reverse"))
+    elif pending is not None:
+        waiting = orders[-1]
+    return Run(equity, in_market, trades, dec, open_at_end, marked, orders, executions, waiting)

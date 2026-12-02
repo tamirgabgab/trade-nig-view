@@ -103,6 +103,8 @@ export function parseBacktest(body: unknown): BacktestResult {
     decisions: {
       skipped_by_cap: num(g('skipped_by_cap')),
       unsized: num(g('unsized')),
+      expired: num(g('expired')),
+      cancelled: num(g('cancelled')),
       conflicts: num(g('conflicts')),
       conflict_long: num(g('conflict_long')),
       conflict_short: num(g('conflict_short')),

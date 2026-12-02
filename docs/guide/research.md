@@ -1,0 +1,128 @@
+# Research
+
+The sectors side by side: their returns, a map of their members, relative strength, correlation, rotation and
+breadth. A sector here is its ETF (XLK, XLF, …) and the Tel Aviv 35 group is the TA35 index; the members (5 leading
+US stocks per sector, 12 TA35 shares) are shown one by one and counted only in breadth. Like Markets, it reads the
+daily bars already on disk and queues the missing ones for [the backfill](learn:guide-data#the-backfill).
+
+![The Research view on its Rotation tab](img/research-rotation.png)
+
+## Opening Research
+
+- **Research:** the button in the top bar's **Views** group, or "Go to research" in the command palette. It opens
+  on the **Returns** tab every time.
+- **Sector research:** the tabs **Returns**, **Map**, **Relative strength**, **Correlation**, **Rotation** and
+  **Breadth**.
+- **Returns** (the switch above the tabs' content): **Total return** (on adjusted closes, dividends reinvested, the
+  default) or **Price return** (on closes). It applies to every tab except Breadth. Against an index (TA35) both
+  sides are price returns whatever you choose, since an index pays no dividends.
+- Each symbol's values are as of its own last bar, from its newest 1,200 daily bars (Relative strength reads the
+  whole history). Tel Aviv can be a day ahead of New York.
+- A click on a symbol's name charts it and switches to the Chart view.
+
+## Returns
+
+The table **Returns by sector**: SPY (the market), then each sector's ETF and the TA35 row, over 1W, 1M, 3M, YTD,
+1Y and 3Y.
+
+- **▸ Sector** (a button before each group): shows or hides its members.
+- **A symbol:** charts it.
+- Each cell is the return over the period, from the last bar at or before the period's start. Under it, the
+  difference in percentage points against the row's reference, both taken on their common days: a sector against
+  SPY, a member against its group's ETF, a TA35 share against TA35 (price returns on both sides). TA35 itself has no
+  reference (another currency).
+- **RS trend (63):** the button "Relative strength of XLK against SPY: ↑ +18.0%" is the trend of the relative
+  strength line over its last 63 common sessions: a least-squares line through its logarithm, read as the change
+  over the window. ↑ or ↓ beyond ±1 %, → within it. Click to open the Relative strength tab on that symbol.
+- More in [Sector returns](learn:sector-returns).
+
+## Map
+
+The members as tiles, inside their sectors, as on [the Markets map](learn:guide-markets#the-sector-map).
+
+- **Period:** 1W, 1M (the default), 3M, YTD, 1Y or 3Y, on the page's basis.
+- **A tile:** charts the stock.
+- The sector's title holds its ETF's return (TA35's for Tel Aviv). The sector names are plain text here.
+- **see the sectors by their ETFs:** in the survivorship warning; opens Rotation on the sector ETFs.
+
+## Relative strength
+
+How a symbol did against a benchmark: $RS_t = 100 \cdot (P_t / B_t) / (P_0 / B_0)$ on their common days, 100 on
+the first day shown.
+
+- **Symbol:** any sector ETF, TA35 or member. The first sector's ETF by default.
+- **Against:** **Its own reference** (a member against its group's ETF or index, anything else against SPY, the
+  default), SPY, or any group's benchmark.
+- **Range:** **1Y** (the default), **3Y**, **5Y** or **All**, counted back from SPY's last bar.
+- **Trend over:** 21, 63 (the default) or 126 sessions, the same trend as the Returns tab's.
+- When the two sides trade in different currencies, the shekel side is turned into dollars on each day's USD/ILS
+  close: the line then carries the exchange rate's move too.
+- The chart reads the value under the pointer; the dashed line is 100.
+- More in [Relative strength](learn:relative-strength).
+
+## Correlation
+
+The Pearson correlation of daily log returns, over the last N sessions that every symbol of the set shares.
+
+- **Set:** **The sector ETFs and the market** (SPY and the 11 ETFs, the default), or one group (its ETF or index and
+  its members).
+- **Window:** 21, 63 (the default), 126 or 252 sessions.
+- **Add the other markets' indexes:** adds TA35 to the default set. With an index in the set every series is a
+  price return.
+- **Correlation matrix:** a cell such as "XLK and XLF: 0.04" is a button; click it to see that pair's correlation
+  over time beside the matrix. Green is together, red apart; the diagonal is 1.
+- A cell is empty when the window is not full or a series does not move.
+- Tel Aviv and New York close hours apart, so a pair across them reads low: the page says so.
+- More in [Correlation](learn:correlation).
+
+## Rotation
+
+Where each symbol stands against a benchmark and which way it is heading, with the relative price $R = P / B$:
+
+$$X = 100 \cdot \frac{R}{\mathrm{EMA}_n(R)}, \qquad Y = 100 \cdot \frac{X}{\mathrm{EMA}_m(X)}$$
+
+$X$ (relative strength) is above 100 when the relative price is above its own exponential average; $Y$ (relative
+momentum) is above 100 when $X$ is rising. The four quadrants around (100, 100) are **leading** (both at or above),
+**weakening** ($X$ above, $Y$ below), **lagging** (both below) and **improving** ($X$ below, $Y$ above). This is
+ChartLab's own formula, not the published Relative Rotation Graph's, and its numbers are not comparable with it.
+
+- **Set:** **The sector ETFs** against SPY (the default), or a group's members against its ETF or index.
+- **Strength over:** $n$ = 21, 63 (the default) or 126 sessions. **Momentum over:** $m$ = 10, 21 (the default) or
+  42 sessions.
+- Each symbol has a trail of 8 points, 5 sessions apart, ending at its last bar.
+- **Replay the trail:** **Play** walks the trail day by day (**Pause** stops it); **Day of the trail** jumps to a
+  day. It stops at the last day.
+- **A symbol** in the table **Rotation by symbol**: follows it on the chart (click again to stop). A click on a
+  head in the chart follows it too.
+- More in [Sector rotation](learn:sector-rotation).
+
+## Breadth
+
+How many members are above their own averages, and the advance/decline line.
+
+- **Members of:** **Every US sector (all the stocks)**: the 55 US stocks (the default; the Tel Aviv shares are not
+  in it), or one group.
+- **Range:** **1Y** (the default), **2Y** or **3Y**, back from the group's last session.
+- The upper chart: the share of members whose close is above its own 50-day (solid) and 200-day (dashed) simple
+  average. The lower chart: the advance/decline line, the running sum of members up less members down, from 0.
+- Breadth uses closes, not adjusted closes, and counts only the days on which at least half the members traded. In
+  a group of 5 the share moves in steps of 20.
+- **see the sectors by their ETFs:** opens Rotation on the sector ETFs.
+- More in [Market breadth](learn:market-breadth).
+
+## Survivorship
+
+The members are the leading stocks of 2026. A stock that led its sector in 2026 mostly rose to get there, so any
+view of the members over past years looks better than the sector was; the sector ETFs held whatever their index
+held at the time. The warning shows on Map and Breadth always, on Correlation and Rotation when a group is chosen,
+and on Markets from 1W on. Its button, **see the sectors by their ETFs**, leads to Rotation on the ETFs, which do
+not have this bias. More in [Market breadth](learn:market-breadth#limits).
+
+## What Research does not tell you
+
+- **Weights.** Members count equally; tiles are the same size and breadth is a head count.
+- **An index's breadth.** 55 or 12 chosen stocks are not the S&P 500 or the TA-35, and their membership is
+  today's.
+- **Intraday views.** Everything is on daily bars; there is no intraday breadth or correlation.
+- **Cause.** A correlation says nothing about why two series move together or by how much.
+- **The future.** A trend arrow is a slope fitted over past sessions; a quadrant is a convention, not a signal.

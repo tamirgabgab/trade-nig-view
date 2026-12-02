@@ -111,17 +111,22 @@ class JournalRow(BaseModel):
         default=None, description="Its bar's day is in its strategy's data (`data_until`)"
     )
     action: str | None = Field(
-        default=None, description="order: open, close or reverse; fill: entry or exit"
+        default=None,
+        description="order: open, close, reverse, or a priced entry order's cancel or expire; "
+        "fill: entry or exit",
     )
     side: int | None = Field(default=None, description="1 long, -1 short, 0 flat (a close)")
     reason: str | None = None
     units: float | None = Field(default=None, description="A fill's, in the account (0: not taken)")
-    price: float | None = None
+    price: float | None = Field(
+        default=None, description="A fill's; a priced order's limit or stop (AG1a)"
+    )
     at: str | None = Field(default=None, description="Where in its bar: open, close or inside")
     detail: dict[str, object] | None = Field(
         default=None,
         description="start: the hash; run: the equity, whether it diverged, the rows of the "
-        "journal it no longer computes (`gone`, by seq)",
+        "journal it no longer computes (`gone`, by seq); a priced order: its kind (`order`) and "
+        "a stop-limit's `limit`",
     )
 
 

@@ -42,5 +42,9 @@ changes.
 - UG0 and UG1 write Getting started and The chart; the other views' and tabs' controls are `"todo"` (313 of 630
   keys) until their rounds. Each later UG round turns its share into sections and extends the walk where its
   screens have states the walk does not open.
-- The walk takes about a minute and a quarter in the E2E job.
-- Markets, Research and the Planner get their `?` with their chapters (UG5).
+- The walk took about a minute and a quarter in the E2E job; since UG4 and UG5 it also runs a backtest, its
+  evaluations, a small leaderboard and the Planner's runs, with Claude stubbed, and takes about four minutes. It
+  saves no strategy and hides the ideas and deletes the practice session its runs keep; the trial counts, the hidden
+  ideas (still counted as tried) and the Position leaderboard run stay in the e2e backend's data.
+- Markets, Research and the Planner got their `?` with their chapters (UG5); a view's `?` opens the section of the
+  tab on screen.

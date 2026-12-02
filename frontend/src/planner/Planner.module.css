@@ -1,3 +1,17 @@
+/* A view's top bar: its tabs, then the `?` of the guide's section on the tab shown. */
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.head > [role='tablist'] {
+  flex: 1;
+  border-bottom: 0;
+}
+
 .shell {
   position: relative;
   /* Above the chart's own overlays (the replay bar, toasts, the floating sidebar: up to 7),

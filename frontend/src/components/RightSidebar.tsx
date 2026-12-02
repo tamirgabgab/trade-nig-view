@@ -134,7 +134,13 @@ const TABS: {
     group: 'Analysis',
     guide: 'guide-indicators-and-analysis#news',
   },
-  { tab: 'strategy', title: 'Strategy', icon: FlaskConical, group: 'Strategy' },
+  {
+    tab: 'strategy',
+    title: 'Strategy',
+    icon: FlaskConical,
+    group: 'Strategy',
+    guide: 'guide-strategies#the-strategy-tab',
+  },
   {
     tab: 'quality',
     title: 'Data quality',

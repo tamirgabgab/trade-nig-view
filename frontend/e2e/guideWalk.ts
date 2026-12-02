@@ -1,6 +1,6 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
-import { clearDrawings, freshStart, openDetails } from './fixtures.ts';
+import { claudeOn, clearDrawings, freshStart, openDetails } from './fixtures.ts';
 
 /** The roles a user acts on: their accessible names are what the guide must explain. */
 const ROLES = new Set([
@@ -80,6 +80,17 @@ async function settled(page: Page, surface: string): Promise<string[]> {
   throw new Error(`${surface} did not settle in 15 s`);
 }
 
+/** A stubbed Claude call's cost. */
+const USAGE = {
+  model: 'claude-opus-5-5',
+  calls: 1,
+  input_tokens: 10,
+  output_tokens: 10,
+  cache_read_tokens: 0,
+  cache_write_tokens: 0,
+  cost_usd: 0.01,
+};
+
 /** The sidebar tabs whose controls are partly folded under their verdict card's Details. */
 const FOLDED = new Set(['forecast', 'volatility', 'regime', 'risk', 'news']);
 
@@ -120,15 +131,33 @@ export async function undo(page: Page): Promise<void> {
     .click();
 }
 
+/** The ids of the ideas and practice sessions stored now, to remove the walk's own after it. */
+async function stored(page: Page): Promise<Map<string, number>> {
+  const ids = new Map<string, number>();
+  for (const url of ['/api/ideas', '/api/practice/sessions']) {
+    const rows = (await (await page.request.get(url)).json()) as { id: string; revision: number }[];
+    for (const row of rows) ids.set(`${url}/${row.id}`, row.revision);
+  }
+  return ids;
+}
+
 /**
  * Every control of the app's surfaces on the E2E data, mapped to the surface it was first seen
- * on: the chart view, its menus and dialogs, every sidebar tab and the other three views and
- * their tabs. A wide window, so nothing is folded away. Controls seen only in some states (an
- * error, a running backtest) are listed by hand in `docs/guide/controls.json` as `manual`.
+ * on: the chart view, its menus and dialogs, every sidebar tab, a strategy's backtest and its
+ * evaluations, the leaderboard, the synthetic symbol dialog, and the other three views with
+ * their tabs and runs. A wide window, so nothing is folded away; Claude is on, its answers
+ * stubbed. Controls seen only in some states (an error, a running backtest) are listed by hand
+ * in `docs/guide/controls.json` as `manual`. The walk saves no strategy, and hides the ideas and
+ * deletes the practice session its runs keep, so the specs after it see no new idea card. The
+ * trial counts, the hidden ideas (still counted as tried) and the Position leaderboard run stay.
  */
 export async function walkApp(page: Page): Promise<Map<string, string>> {
   await page.setViewportSize({ width: 1920, height: 1080 });
   await clearDrawings(page); // the walk draws two and waits for none
+  await claudeOn(page);
+  await page.route('**/api/research/explain', (route) =>
+    route.fulfill({ json: { text: 'An explanation.', usage: USAGE } }),
+  );
   await freshStart(page);
   await page.getByTestId('chart-canvas').waitFor();
   const found = new Map<string, string>();
@@ -248,7 +277,10 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
     })
     .toBe(0);
 
-  // The other views, tab by tab.
+  await walkStrategy(page, collect);
+  await walkSynthetic(page, collect);
+
+  // The other views, tab by tab, then the Planner's runs.
   const views = page.getByRole('navigation', { name: 'Views' });
   for (const view of ['Markets', 'Research', 'Planner']) {
     await views.getByRole('button', { name: view }).click();
@@ -260,5 +292,181 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
       await collect(`${view}: ${(await tab.textContent()) ?? ''}`);
     }
   }
+  await walkPlanner(page, collect);
   return found;
+}
+
+type Collect = (surface: string) => Promise<void>;
+
+/** The Strategy tab: an example's sizes, editor, backtest, research, evaluations, watchlist runs
+ *  and practice; a Python file; a new rules strategy; a leaderboard run. */
+async function walkStrategy(page: Page, collect: Collect): Promise<void> {
+  const before = await stored(page);
+  try {
+    await page.getByRole('button', { name: 'Show strategy' }).click();
+    const tab = page.getByRole('region', { name: 'Strategy' });
+    const strategy = tab.getByRole('combobox', { name: 'Strategy' });
+    const panel = page.getByRole('region', { name: 'Results panel' });
+    const button = (name: string) => tab.getByRole('button', { name, exact: true });
+    /** Clicks `name` in `where`, waits for `landmark`, collects. */
+    const run = async (where: Locator, name: string, landmark: Locator, surface: string) => {
+      await where.getByRole('button', { name, exact: true }).click();
+      await landmark.waitFor({ timeout: 90_000 });
+      await collect(surface);
+    };
+    await collect('Strategy');
+    await strategy.selectOption({ label: 'Example: MA 20/50 cross with the weekly trend' });
+    await collect('Strategy: an example');
+    await tab.getByText('More costs').click();
+    for (const kind of ['units', 'money', 'risk', 'volatility', 'equity']) {
+      await tab.getByLabel('Position size').selectOption(kind);
+      await collect(`Strategy: size by ${kind}`);
+    }
+    await tab.getByLabel('Cap the one-bar 99% VaR').check();
+    await collect('Strategy: a VaR cap');
+    await tab.getByLabel('Cap the one-bar 99% VaR').uncheck();
+    await button('Show signals on the chart').click();
+    await collect('Strategy: signals');
+    await button('Hide signals').click();
+    await button('Edit rules').click();
+    await collect('Strategy: the rule editor');
+    await button('Done editing').click();
+
+    await run(tab, 'Run backtest', panel.getByRole('tab', { name: 'Overview' }), 'backtest');
+    for (const name of ['Performance', 'Trades', 'Calendar']) {
+      await panel.getByRole('tab', { name }).click();
+      await collect(`backtest: ${name}`);
+    }
+    const research = tab.getByRole('region', { name: 'Research results' });
+    await run(tab, 'Research', research.getByRole('table', { name: 'By year' }), 'research');
+    await run(research, 'Explain in words', research.getByText('An explanation.'), 'explained');
+    const evaluate = tab.getByRole('region', { name: 'Evaluate' });
+    await run(evaluate, 'Sweep', panel.getByRole('table', { name: 'Sweep' }), 'sweep');
+    await run(evaluate, 'Walk-forward', panel.getByRole('table', { name: 'Windows' }), 'walk');
+    const redrawn = panel.getByRole('table', { name: 'The trades redrawn' });
+    await run(evaluate, 'Luck & skill', redrawn, 'luck');
+    const watchlist = tab.getByRole('region', { name: 'Watchlist' });
+    await run(watchlist, 'Run on watchlist', panel.getByRole('table', { name: 'Symbols' }), 'run');
+    for (const name of ['Portfolio', 'Sectors']) {
+      await panel.getByRole('tab', { name }).click();
+      await collect(`watchlist: ${name}`);
+    }
+    await run(watchlist, 'Screen', panel.getByRole('table', { name: 'Screener' }), 'screener');
+
+    // Practice in a replay: a buy, a few bars, the end.
+    await page.getByRole('button', { name: 'Replay', exact: true }).click();
+    const bar = page.getByRole('toolbar', { name: 'Bar replay' });
+    await bar.getByRole('button', { name: 'Start at a random bar' }).click();
+    await bar.getByRole('button', { name: 'Practice' }).click();
+    await bar.getByRole('button', { name: 'Buy' }).click();
+    for (let i = 0; i < 4; i += 1) await bar.getByRole('button', { name: 'Next bar' }).click();
+    await collect('practice');
+    await run(bar, 'End practice', panel.getByRole('table', { name: 'Practice' }), 'practiced');
+    await page.getByRole('button', { name: 'Exit replay' }).click();
+    await panel.getByRole('button', { name: 'Close the results' }).click();
+    await button('Hide trades on the chart').click();
+    await collect('backtest, its results closed');
+    await button('Show trades on the chart').click();
+
+    await strategy.selectOption({ label: 'breakout_weekly_trend.py' });
+    await collect('Strategy: a Python file');
+    await strategy.selectOption({ label: 'New rules strategy' });
+    await collect('Strategy: new rules');
+
+    // A small leaderboard run, on a profile no spec runs (B7a's is Long-term).
+    const board = tab.getByRole('region', { name: 'Leaderboard' });
+    await board.getByLabel('Profile').selectOption('position');
+    await board.getByLabel('Symbols').fill('AAPL');
+    await board.getByLabel('In sample, years').fill('5');
+    await board.getByLabel('Out of sample, years').fill('2');
+    await board.getByLabel('Out of sample, years').blur();
+    await run(board, 'Run', board.getByText('is seen only by the chosen model'), 'leaderboard');
+  } finally {
+    // Also after a failure, so a retry or the specs after it see no idea card of the walk's.
+    for (const [key, revision] of await stored(page)) {
+      if (before.has(key)) continue;
+      const deleted = await page.request.delete(`${key}?revision=${String(revision)}`);
+      expect(deleted.ok(), `DELETE ${key}`).toBe(true);
+    }
+  }
+}
+
+/** The synthetic symbol dialog, kind by kind (closed without creating one). */
+async function walkSynthetic(page: Page, collect: Collect): Promise<void> {
+  await page.getByRole('button', { name: /^Symbol search: / }).click();
+  await page
+    .getByRole('dialog', { name: 'Symbol search' })
+    .getByRole('button', { name: 'New synthetic symbol…' })
+    .click();
+  const dialog = page.getByRole('dialog', { name: 'New synthetic symbol' });
+  await collect('synthetic: a lab scenario');
+  await dialog.getByLabel('Kind').selectOption('dwelling');
+  await dialog.getByLabel('Between months').selectOption('causal');
+  await collect('synthetic: dwelling');
+  await dialog.getByLabel('Kind').selectOption('parametric');
+  await dialog.getByText('Layers: memory, jumps, GARCH').click();
+  for (const shape of ['student_t', 'skew_normal']) {
+    await dialog.getByLabel('Distribution', { exact: true }).selectOption(shape);
+    await collect(`synthetic: parametric, ${shape}`);
+  }
+  await dialog.getByLabel('Kind').selectOption('shuffle');
+  await collect('synthetic: shuffle');
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+}
+
+/** The Planner's runs on the E2E data (its defaults ask for SPY and later data than it has). */
+async function walkPlanner(page: Page, collect: Collect): Promise<void> {
+  const planner = page.getByRole('region', { name: 'Planner', exact: true });
+  const side = (name: string) => planner.getByRole('tab', { name }).click();
+  /** Clicks the visible `name`, waits for its result's CSV button, collects. */
+  const run = async (name: string, csv: string) => {
+    await planner.getByRole('button', { name, exact: true }).filter({ visible: true }).click();
+    await planner
+      .getByRole('button', { name: `Download CSV: ${csv}` })
+      .waitFor({ timeout: 60_000 });
+    await collect(`Planner: ${name}, ${csv}`);
+  };
+  await side('Market');
+  await planner.getByLabel('Ticker 1').fill('aapl');
+  await planner.getByLabel('Convert dollar assets by the USD/ILS rate').uncheck();
+  await run('Run', 'deposits');
+  await side('Apartment');
+  await planner.getByLabel('Value path', { exact: true }).selectOption('historical');
+  await planner.getByLabel('Bank of Israel rate', { exact: true }).selectOption('historical');
+  await run('Run', 'mortgage schedule');
+  await side('Compare');
+  await run('Compare', 'net worth');
+  await run('Run history', 'history windows');
+  await planner.getByLabel('Worlds').filter({ visible: true }).fill('60');
+  await planner.getByLabel('Monthly net income ₪').fill('25000');
+  await run('Simulate', 'simulation samples');
+  await side('Withdraw');
+  await planner.locator('summary', { hasText: 'The apartment' }).click();
+  await planner.locator('summary', { hasText: 'History and simulated worlds' }).click();
+  await planner.getByLabel('Starts on', { exact: true }).fill('15/01/2010');
+  await planner.getByLabel('Starts on', { exact: true }).blur();
+  await planner.getByLabel('Amount ₪ a month, net').fill('6000');
+  await planner.getByLabel('Worlds', { exact: true }).filter({ visible: true }).fill('50');
+  await run('Run', 'withdrawals');
+  await run('Run history', 'withdrawal starts');
+  await run('Simulate', 'withdrawal worlds');
+
+  // The fields other choices show, each choice put back after.
+  const choose = async (label: string, value: string, back: string) => {
+    await planner.getByLabel(label, { exact: true }).filter({ visible: true }).selectOption(value);
+    await collect(`Planner: ${label} ${value}`);
+    await planner.getByLabel(label, { exact: true }).filter({ visible: true }).selectOption(back);
+  };
+  await choose('The account grows by', 'assumed', 'mix');
+  await choose('Withdrawal rule', 'percent', 'fixed');
+  await choose('The worlds’ market', 'monte_carlo', 'bootstrap');
+  const include = planner.getByLabel('Include an apartment I own');
+  await include.check();
+  await planner.getByLabel('The apartment is').selectOption('rent_out');
+  await planner.getByLabel('Mortgage left ₪').fill('100000');
+  await planner.getByLabel('Its sale').selectOption('on_date');
+  await collect('Planner: an apartment with the withdrawals');
+  await include.uncheck();
+  await side('Compare');
+  await choose('Simulation method', 'monte_carlo', 'bootstrap');
 }
