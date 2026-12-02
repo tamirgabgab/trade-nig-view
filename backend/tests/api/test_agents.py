@@ -404,3 +404,63 @@ def test_deleting_an_agent_deletes_its_journal(saved: TestClient) -> None:
     assert saved.get(f"/api/agents/{agent}/journal").status_code == 404
     assert _state(saved).agent_journal.rows(agent) == []
     assert saved.get("/api/agents").json() == []
+
+
+#: AG1a: the cross entered by a limit 1 % under the signal day's close, good for two days.
+LIMIT_CROSS: dict[str, Any] = SMA_CROSS | {
+    "entry": {
+        "kind": "limit",
+        "offset": {"kind": "percent", "value": 1},
+        "time_in_force": "bars",
+        "bars": 2,
+    }
+}
+
+
+def test_a_priced_order_waits_fills_or_expires_in_the_journal(saved: TestClient) -> None:
+    """AG1a: the journal has every limit order the strategy placed, with its kind and price,
+    each fill at that price or better, and each order that expired unfilled; with no accounting
+    of the agent's own, the account is the backtest's."""
+    _save(saved, "limit", LIMIT_CROSS)
+    definition = _single(["AAPL"]) | {"strategies": [{"strategy": "limit", "symbols": ["AAPL"]}]}
+    agent = _agent(saved, definition)
+    ran = _run(saved, agent)
+    body = {"symbol": "AAPL", "strategy": LIMIT_CROSS, "start": WINDOW["start"]}
+    bt = saved.post("/api/backtest", json=body | {"until": WINDOW["end"]}).json()
+    np.testing.assert_allclose(ran["equity"], bt["equity"], rtol=RTOL)
+    rows = [r for r in ran["appended"] if r["kind"] == "order"]
+    placed = [r for r in rows if r["action"] in ("open", "reverse")]
+    expired = [r for r in rows if r["action"] == "expire"]
+    assert placed
+    assert all(r["detail"] == {"order": "limit", "limit": None} for r in placed + expired)
+    assert all(r["price"] > 0 for r in placed + expired)
+    assert len(expired) == bt["decisions"]["expired"] > 0
+    assert {r["reason"] for r in expired} == {"bars"}
+    # An order's row comes before its fill's, and the fill is at its price or better.
+    entries = [r for r in ran["appended"] if r["kind"] == "fill" and r["action"] == "entry"]
+    assert entries
+    for fill in entries:
+        before = [
+            r for r in placed if r["known_at"] < fill["known_at"] and r["side"] == fill["side"]
+        ]
+        assert fill["side"] * (fill["price"] - before[-1]["price"]) <= 1e-9
+    assert len(entries) + len(expired) + bt["decisions"]["cancelled"] <= len(placed)
+
+
+def test_an_order_resting_at_the_cursor_is_the_agents_pending_one(saved: TestClient) -> None:
+    """At a cursor between an order and its fill or its end, the agent has it pending, with its
+    price; the market strategy's pending orders stay as they were (no price)."""
+    _save(saved, "limit", LIMIT_CROSS)
+    definition = _single(["AAPL"]) | {"strategies": [{"strategy": "limit", "symbols": ["AAPL"]}]}
+    whole = _run(saved, _agent(saved, definition))
+    order = next(
+        r for r in whole["appended"] if r["kind"] == "order" and r["action"] in ("open", "reverse")
+    )
+    at = _run(saved, _agent(saved, definition, "second"), order["known_at"])
+    (pending,) = at["pending"]
+    assert (pending["order"], pending["price"]) == ("limit", order["price"])
+    assert pending["decided_at"] == order["bar_time"]
+    plain = _run(saved, _agent(saved, _single(["AAPL"]), "third"))
+    assert all(
+        (p["order"], p["price"], p["limit"]) == ("market", None, None) for p in plain["pending"]
+    )

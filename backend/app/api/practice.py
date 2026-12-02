@@ -36,7 +36,7 @@ from app.backtest.metrics import Metrics
 from app.backtest.profiles import PROFILES
 from app.backtest.python_loader import PythonStrategies
 from app.backtest.runs import TooFewBarsError, hold, trade
-from app.backtest.signals import Signals
+from app.backtest.signals import SIGNAL_NAMES, Signals
 from app.backtest.strategy import Exits, PythonStrategy, Strategy
 from app.data.bar_service import BarService
 from app.data.spread_profile import SpreadProfiles
@@ -125,7 +125,7 @@ def run_practice(
         )
     frame = bars.frame.take(slice(0, end))
     n = len(frame)
-    flags = {name: np.zeros(n, dtype=np.bool_) for name in Signals.__dataclass_fields__}
+    flags = {name: np.zeros(n, dtype=np.bool_) for name in SIGNAL_NAMES}
     stops = np.full(n, np.nan)
     for order in body.orders:  # in the order placed: a later one on the same bar wins
         t = bar_index(frame.time, order.time)
@@ -150,7 +150,15 @@ def run_practice(
     settings = engine_settings(body.settings, profile, profiles, service)
     require_forecast(settings, by_hand, info, frame, interval)
     you = trade(
-        frame, interval, profile, info, Signals(**flags), by_hand, settings, first, stops=stops
+        frame,
+        interval,
+        profile,
+        info,
+        Signals(*(flags[name] for name in SIGNAL_NAMES)),
+        by_hand,
+        settings,
+        first,
+        stops=stops,
     )
     times = bar_times(frame.time, interval)
     held_equity, held = hold(frame, first, settings, info)

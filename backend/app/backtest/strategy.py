@@ -19,11 +19,26 @@ holds on: the calendar is known before the bar starts, a price or any other indi
 close. For entries, the filters must be on the calendar too. The exits
 (stop, target, trailing stop, time stop, the opposite signal) and the trade cap are stored and
 validated here and executed by the engine (B1).
+
+**The entry order** (AG1a, ADR 0088; ``entry``): what an entry signal places. ``market`` (the
+default) fills at the next open. The others are priced at the signal bar's close :math:`t` and
+wait from bar :math:`t + 1`; with :math:`b` the side's base (``long_at`` / ``short_at``, an
+indicator's output or a price field; null: the close), :math:`d` the ``offset`` (a percent of
+:math:`b`, or ATRs) and :math:`s = \pm 1` the side:
+
+.. math:: \text{limit} = b - s\,d,\qquad \text{stop} = b + s\,d,\qquad
+    \text{stop-limit's limit} = \text{stop} + s\,d_\ell
+
+(a limit on the better side of its base, a stop on the worse one; :math:`d_\ell` the ``limit``
+offset of a stop-limit, from its stop). ``limit_on_open`` and ``limit_on_close`` are limits for
+the next bar's opening or closing auction only (daily and weekly decisions). The order lives for
+its ``time_in_force``: the session (``day``; one bar on daily and longer bars), ``bars`` bars, or
+until cancelled (``gtc``). The engine's module docstring has the fill rules.
 """
 
 from __future__ import annotations
 
-from typing import Annotated, Literal, Self
+from typing import Annotated, Any, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -85,6 +100,70 @@ class Exits(BaseModel):
     trailing: Level | None = None
     time_stop_bars: int | None = Field(default=None, ge=1, le=10_000)
     atr_length: int = Field(default=14, ge=1, le=500, description="ATR of the ATR levels")
+    break_even: Level | None = Field(
+        default=None, description="The gain that moves the stop to the entry price (AG1a)"
+    )
+    second_target: Level | None = Field(
+        default=None, description="Scale out: the rest of the position leaves here (AG1a)"
+    )
+    first_share: float | None = Field(
+        default=None, gt=0, lt=100, description="Scale out: % of the position closed at `target`"
+    )
+
+    @model_validator(mode="after")
+    def _scale_out(self) -> Self:
+        if (self.second_target is None) != (self.first_share is None):
+            raise ValueError("exits: a scale out needs both second_target and first_share")
+        if self.second_target is not None:
+            if self.target is None:
+                raise ValueError("exits.second_target: a scale out needs a first target")
+            same = self.second_target.kind == self.target.kind
+            if same and self.second_target.value <= self.target.value:
+                raise ValueError("exits.second_target: must lie beyond the first target")
+        return self
+
+
+OrderKind = Literal["market", "limit", "stop", "stop_limit", "limit_on_open", "limit_on_close"]
+TimeInForce = Literal["day", "bars", "gtc"]
+#: The orders of one auction: they live for it alone.
+AUCTION_ORDERS = ("limit_on_open", "limit_on_close")
+
+
+class EntryOrder(BaseModel):
+    """The order an entry signal places (the module docstring)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    kind: OrderKind = "market"
+    long_at: Operand | None = Field(
+        default=None, description="The base of a long's order; null: the signal bar's close"
+    )
+    short_at: Operand | None = Field(default=None, description="The same for a short's order")
+    offset: Level | None = Field(
+        default=None,
+        description="How far from its base: a limit on the better side, a stop on the worse; "
+        "null: at the base",
+    )
+    limit: Level | None = Field(
+        default=None, description="A stop-limit's limit: this far beyond its stop"
+    )
+    time_in_force: TimeInForce = "day"
+    bars: int | None = Field(default=None, ge=1, le=10_000, description="With `bars`: how many")
+
+    @model_validator(mode="after")
+    def _consistent(self) -> Self:
+        if self.kind == "market" and self != EntryOrder.model_construct():
+            raise ValueError("entry: a market order has no price and no time in force")
+        if (self.kind == "stop_limit") != (self.limit is not None):
+            raise ValueError("entry.limit: a stop-limit's own (and it needs one)")
+        if (self.time_in_force == "bars") != (self.bars is not None):
+            raise ValueError("entry.bars: the number of bars of the time in force `bars`")
+        if self.kind in AUCTION_ORDERS and self.time_in_force != "day":
+            raise ValueError(f"entry: a {self.kind} order lives for its one auction (day)")
+        for name, at in (("long_at", self.long_at), ("short_at", self.short_at)):
+            if at is not None and at.price is None and at.indicator is None:
+                raise ValueError(f"entry.{name}: an indicator's output or a price field")
+        return self
 
 
 SizingKind = Literal["equity", "units", "money", "risk", "volatility"]
@@ -129,6 +208,7 @@ class StrategyBase(BaseModel):
 
     description: str = Field(default="", max_length=500)
     profile: ProfileId
+    entry: EntryOrder = Field(default_factory=EntryOrder)
     exits: Exits = Field(default_factory=Exits)
     sizing: Sizing = Field(default_factory=Sizing)
     max_trades: int | None = Field(
@@ -142,6 +222,12 @@ class StrategyBase(BaseModel):
     def _risk_needs_a_stop(self) -> Self:
         if self.sizing.kind == "risk" and self.exits.stop is None:
             raise ValueError("sizing: fixed-risk sizing needs a stop (exits.stop) to size by")
+        intraday = PROFILES[self.profile].decision_intervals[0].is_intraday
+        if self.entry.kind in AUCTION_ORDERS and intraday:
+            raise ValueError(
+                f"entry: a {self.entry.kind} order needs daily or weekly decisions (an intraday "
+                "bar seldom opens or closes a session)"
+            )
         return self
 
 
@@ -155,6 +241,18 @@ class RulesStrategy(StrategyBase):
     filters: Groups = Field(
         default_factory=list[list[Condition]], description="Gate both sides' entries"
     )
+
+    def _entry_order(self, outputs: list[list[str]]) -> None:
+        """A priced entry order is made at the close, from outputs the strategy has."""
+        for name, at in (("long_at", self.entry.long_at), ("short_at", self.entry.short_at)):
+            if at is not None:
+                check_operand(at, outputs, f"entry.{name}")
+        for name, side in (("long", self.long), ("short", self.short)):
+            if self.entry.kind != "market" and side.entry_fill != "next_open":
+                raise ValueError(
+                    f"{name}.entry_fill: a {self.entry.kind} entry order is made at the close "
+                    "(next_open)"
+                )
 
     @model_validator(mode="after")
     def _consistent(self) -> Self:
@@ -176,6 +274,7 @@ class RulesStrategy(StrategyBase):
                 raise ValueError(f"indicators[{i}]: {e.detail}") from None
             outputs.append([o.name for o in spec.outputs])
         ids = [ind.id for ind in self.indicators]
+        self._entry_order(outputs)
         for name, side in (("long", self.long), ("short", self.short)):
             if side.entry_fill != "next_open":
                 _calendar_only(side.entry, ids, f"{name}.entry", side.entry_fill)
@@ -232,5 +331,24 @@ class PythonStrategy(StrategyBase):
         default_factory=dict[str, ParamValue], description="Missing parameters use defaults"
     )
 
+    @model_validator(mode="after")
+    def _no_indicator_base(self) -> Self:
+        for name, at in (("long_at", self.entry.long_at), ("short_at", self.entry.short_at)):
+            if at is not None and at.indicator is not None:
+                raise ValueError(f"entry.{name}: a Python strategy's order is based on a price")
+        return self
+
 
 Strategy = Annotated[RulesStrategy | PythonStrategy, Field(discriminator="kind")]
+
+
+def stable_json(strategy: RulesStrategy | PythonStrategy) -> dict[str, Any]:
+    """``strategy`` as JSON without AG1a's fields where they are at their defaults: the hashes
+    and the trial keys made of a strategy before them do not move."""
+    out: dict[str, Any] = strategy.model_dump(mode="json")
+    if strategy.entry.kind == "market":
+        del out["entry"]
+    for name in ("break_even", "second_target", "first_share"):
+        if out["exits"][name] is None:
+            del out["exits"][name]
+    return out

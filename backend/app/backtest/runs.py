@@ -10,17 +10,18 @@ from http import HTTPStatus
 
 import numpy as np
 
+from app.analysis.conditions import operand_series
 from app.data.auctions import CLOSE_PRICE, OPEN_PRICE
 from app.errors import ChartLabError
 from app.models.bars import BarFrame, FloatArray, Interval
 from app.models.symbols import SymbolInfo
 
-from .engine import Fills, Run, Settings, Trade, run
+from .engine import Entry, Fills, Run, Settings, Trade, run
 from .market import YEAR_SECONDS, Market, build_market, first_bar, whole_units
 from .metrics import Metrics, buy_and_hold, compute
 from .profiles import TraderProfile
 from .signals import Signals
-from .strategy import RulesStrategy, Strategy
+from .strategy import Level, RulesStrategy, Strategy
 
 #: A fill's cost (%) when none is given: the request's default, and the cost sweep's unit for a
 #: run without costs (C2).
@@ -49,6 +50,46 @@ def fills_of(strategy: Strategy) -> Fills | None:
         long_exit=strategy.long.exit_fill,
         short_entry=strategy.short.entry_fill,
         short_exit=strategy.short.exit_fill,
+    )
+
+
+def entry_of(
+    strategy: Strategy, frame: BarFrame, atr: FloatArray, signals: Signals
+) -> Entry | None:
+    """The strategy's priced entry order on ``frame`` (``app.backtest.strategy``): the price an
+    order made at each bar's close would have, by side; None for a market order. NaN where there
+    is no price yet (the ATR's or the base's warm-up) or it is not above zero."""
+    order = strategy.entry
+    if order.kind == "market":
+        return None
+
+    def away(level: Level | None, base: FloatArray) -> FloatArray | float:
+        if level is None:
+            return 0.0
+        return base * level.value / 100 if level.kind == "percent" else atr * level.value
+
+    # A limit lies on the better side of its base (a buy below it), a stop on the worse one.
+    better = -1 if order.kind in ("limit", "limit_on_open", "limit_on_close") else 1
+    prices: list[FloatArray] = []
+    limits: list[FloatArray | None] = []
+    sides = ((1, signals.long_at, order.long_at), (-1, signals.short_at, order.short_at))
+    for side, series, at in sides:
+        if series is not None:
+            base = series
+        else:  # the close, or a Python strategy's base: a price field
+            base = frame.close if at is None else operand_series(at, frame, ())
+        price = base + side * better * away(order.offset, base)
+        price = np.where(price > 0, price, np.nan)
+        prices.append(price)
+        limits.append(None if order.limit is None else price + side * away(order.limit, price))
+    return Entry(
+        order.kind,
+        prices[0],
+        prices[1],
+        limits[0],
+        limits[1],
+        order.bars,
+        order.time_in_force == "day",
     )
 
 
@@ -110,6 +151,7 @@ def trade(
         sizing=sizing,
         stops=stops,
         decide_last=decide_last,
+        entry=entry_of(strategy, frame, market.atr, signals),
     )
     years = _years(frame, start)
     metrics = compute(

@@ -9123,7 +9123,19 @@
           "unsized": {
             "type": "integer",
             "title": "Unsized",
-            "description": "Entries whose size could not be computed or was nothing"
+            "description": "Entries whose size, or whose order's price, could not be computed or was nothing"
+          },
+          "expired": {
+            "type": "integer",
+            "title": "Expired",
+            "description": "Priced entry orders whose time in force ended unfilled (AG1a)",
+            "default": 0
+          },
+          "cancelled": {
+            "type": "integer",
+            "title": "Cancelled",
+            "description": "Priced entry orders a signal or the session's end cancelled",
+            "default": 0
           },
           "conflicts": {
             "type": "integer",
@@ -9947,6 +9959,95 @@
         "title": "DwellingDefinition",
         "description": "A synthetic symbol whose close is a CBS dwelling price index (``app.macro``, K1).\n\nThe index's first value is ``first_price``; ``noise_pct`` is the daily standard deviation of\na bridge that returns to the index on every anchor date. Interpolated (the default), the\nanchors are the index's month dates and the close runs geometrically between them, which\nuses the next month's value (not causal). Causal, every value holds from its assumed\npublication, ``lag_months`` after its month date. Prices in shekels, no volume."
       },
+      "EntryOrder": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "market",
+              "limit",
+              "stop",
+              "stop_limit",
+              "limit_on_open",
+              "limit_on_close"
+            ],
+            "title": "Kind",
+            "default": "market"
+          },
+          "long_at": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Operand"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The base of a long's order; null: the signal bar's close"
+          },
+          "short_at": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Operand"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The same for a short's order"
+          },
+          "offset": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Level"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How far from its base: a limit on the better side, a stop on the worse; null: at the base"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Level"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A stop-limit's limit: this far beyond its stop"
+          },
+          "time_in_force": {
+            "type": "string",
+            "enum": [
+              "day",
+              "bars",
+              "gtc"
+            ],
+            "title": "Time In Force",
+            "default": "day"
+          },
+          "bars": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bars",
+            "description": "With `bars`: how many"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "EntryOrder",
+        "description": "The order an entry signal places (the module docstring)."
+      },
       "EvidenceOut": {
         "properties": {
           "independent": {
@@ -10039,6 +10140,42 @@
             "title": "Atr Length",
             "description": "ATR of the ATR levels",
             "default": 14
+          },
+          "break_even": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Level"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The gain that moves the stop to the entry price (AG1a)"
+          },
+          "second_target": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Level"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Scale out: the rest of the position leaves here (AG1a)"
+          },
+          "first_share": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMaximum": 100.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Share",
+            "description": "Scale out: % of the position closed at `target`"
           }
         },
         "additionalProperties": false,
@@ -12575,7 +12712,7 @@
               }
             ],
             "title": "Action",
-            "description": "order: open, close or reverse; fill: entry or exit"
+            "description": "order: open, close, reverse, or a priced entry order's cancel or expire; fill: entry or exit"
           },
           "side": {
             "anyOf": [
@@ -12621,7 +12758,8 @@
                 "type": "null"
               }
             ],
-            "title": "Price"
+            "title": "Price",
+            "description": "A fill's; a priced order's limit or stop (AG1a)"
           },
           "at": {
             "anyOf": [
@@ -12646,7 +12784,7 @@
               }
             ],
             "title": "Detail",
-            "description": "start: the hash; run: the equity, whether it diverged, the rows of the journal it no longer computes (`gone`, by seq)"
+            "description": "start: the hash; run: the equity, whether it diverged, the rows of the journal it no longer computes (`gone`, by seq); a priced order: its kind (`order`) and a stop-limit's `limit`"
           }
         },
         "type": "object",
@@ -16750,6 +16888,44 @@
             "type": "integer",
             "title": "Decided At",
             "description": "Its bar (UTC epoch s): it fills at the next open"
+          },
+          "order": {
+            "type": "string",
+            "enum": [
+              "market",
+              "limit",
+              "stop",
+              "stop_limit",
+              "limit_on_open",
+              "limit_on_close"
+            ],
+            "title": "Order",
+            "description": "The entry's order (AG1a)",
+            "default": "market"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price",
+            "description": "A priced order's limit or stop"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit",
+            "description": "A stop-limit's limit"
           }
         },
         "type": "object",
@@ -17722,6 +17898,9 @@
           },
           "profile": {
             "$ref": "#/components/schemas/ProfileId"
+          },
+          "entry": {
+            "$ref": "#/components/schemas/EntryOrder"
           },
           "exits": {
             "$ref": "#/components/schemas/Exits"
@@ -19949,6 +20128,9 @@
           },
           "profile": {
             "$ref": "#/components/schemas/ProfileId"
+          },
+          "entry": {
+            "$ref": "#/components/schemas/EntryOrder"
           },
           "exits": {
             "$ref": "#/components/schemas/Exits"
@@ -24691,7 +24873,7 @@
           "reason": {
             "type": "string",
             "title": "Reason",
-            "description": "exit, time, opposite, stop, trailing, target, session, ruin or end"
+            "description": "exit, time, opposite, stop, break_even, trailing, target, session, ruin or end"
           },
           "bars": {
             "type": "integer",

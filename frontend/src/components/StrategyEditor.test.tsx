@@ -115,6 +115,31 @@ describe('the rule draft', () => {
     expect(fromStrategy(s).long.entry).toEqual([[back]]);
   });
 
+  it('keeps the entry order, its bases on the renumbered indicators', () => {
+    // A saved breakout: a stop at the 55-bar channel's upper edge (indicator 1 of the strategy).
+    const donchian = { id: 'donchian', params: { length: 55 }, interval: null };
+    const order = {
+      kind: 'stop' as const,
+      long_at: { indicator: 1, output: 'upper', ago: 0 },
+      time_in_force: 'bars' as const,
+      bars: 1,
+    };
+    const base = {
+      profile: 'position' as const,
+      description: '',
+      indicators: [{ id: 'sma', params: { length: 20 }, interval: null }, donchian],
+      entry: order,
+    };
+    // The rules edited down to one on the weekday: the SMA is gone, the channel is not.
+    const s = toStrategy(base, side([[weekday('eq', { kind: 'value', value: 1 })]]), side([]), []);
+    expect(s.indicators?.[1]).toEqual(donchian);
+    expect(s.entry).toEqual({ ...order, short_at: null });
+    expect(s.indicators).toHaveLength(2); // the calendar and the channel
+    expect(
+      toStrategy({ profile: 'position', description: '' }, side([]), side([]), []),
+    ).not.toHaveProperty('entry');
+  });
+
   it('knows which rules are on the calendar only', () => {
     expect(calendarOnly([[weekday('eq', { kind: 'value', value: 1 })]])).toBe(true);
     expect(calendarOnly([[weekday('eq', { kind: 'value', value: 1 }), above]])).toBe(false);

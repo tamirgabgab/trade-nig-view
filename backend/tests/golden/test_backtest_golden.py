@@ -1,7 +1,8 @@
 """The engine against its golden model (ADR 0037, 0046): every bar of the equity, every trade, every
 decision count, every order and fill (AG0, ADR 0086), on random signals, exits, sizing, costs
 (commission, slippage, borrow), whole units, caps, session flags, both decision modes and a last
-close that decides or not."""
+close that decides or not; and (AG1a, ADR 0088) every priced entry order with each time in force,
+the break-even stop and the scale out."""
 
 from __future__ import annotations
 
@@ -12,12 +13,12 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from app.analysis.synthetic import Scenario, synthetic_bars
-from app.backtest.engine import AT_CLOSE, AT_OPEN, INSIDE, Fills, Market, Settings, run
+from app.backtest.engine import AT_CLOSE, AT_OPEN, INSIDE, Entry, Fills, Market, Settings, run
 from app.backtest.market import cap_periods
 from app.backtest.signals import Signals
-from app.backtest.strategy import Exits, Fill, Level, Sizing, SizingKind
+from app.backtest.strategy import Exits, Fill, Level, OrderKind, Sizing, SizingKind
 from app.indicators.catalog import get_spec
-from app.models.bars import Interval
+from app.models.bars import BarFrame, Interval
 from tests.golden.backtest_model import golden_run
 
 RTOL, ATOL = 1e-9, 1e-12
@@ -28,6 +29,29 @@ levels = st.one_of(
     st.builds(Level, kind=st.just("percent"), value=st.floats(0.5, 15)),
     st.builds(Level, kind=st.just("atr"), value=st.floats(0.5, 5)),
 )
+ORDERS: list[OrderKind] = ["limit", "stop", "stop_limit", "limit_on_open", "limit_on_close"]
+
+
+def entry_orders(draw: st.DrawFn, frame: BarFrame, atr: np.ndarray) -> Entry:
+    """A priced entry order of any kind: its prices a small way from each close (so that some
+    fill at the open, some inside a bar and some never), NaN while the ATR warms up."""
+    kind = draw(st.sampled_from(ORDERS))
+    away = draw(st.floats(0, 1.5)) * atr + draw(st.floats(0, 0.02)) * frame.close
+    better = -1 if kind.startswith("limit") else 1  # a limit under a buy's close, a stop over
+    long, short = frame.close + better * away, frame.close - better * away
+    holes = np.random.default_rng(draw(st.integers(0, 2**31))).random((2, len(frame))) < 0.05
+    long[holes[0]], short[holes[1]] = np.nan, np.nan  # a base with no value yet: no order
+    beyond = draw(st.floats(0, 0.5)) * atr if kind == "stop_limit" else None
+    life = draw(st.sampled_from(["day", "day", "bars", "gtc"]))
+    return Entry(
+        kind,
+        long,
+        short,
+        None if beyond is None else long + beyond,
+        None if beyond is None else short - beyond,
+        bars=draw(st.integers(1, 6)) if life == "bars" else None,
+        day=life == "day",
+    )
 
 
 @st.composite
@@ -35,6 +59,8 @@ def cases(draw: st.DrawFn) -> dict[str, object]:
     n = draw(st.integers(40, 260))
     frame = synthetic_bars(draw(st.sampled_from(list(Scenario))), draw(st.integers(0, 9999)), n)
     rng = np.random.default_rng(draw(st.integers(0, 2**31)))
+    if draw(st.booleans()):  # intraday bars: sessions of a few bars (a day order's life)
+        frame = frame.with_session(np.cumsum(rng.random(n) < 0.2))
     density = draw(st.floats(0.02, 0.3))
     sig = Signals(*(rng.random(n) < density for _ in range(4)))
     flags = draw(st.floats(0, 0.1))
@@ -71,12 +97,23 @@ def cases(draw: st.DrawFn) -> dict[str, object]:
         "volatility": draw(st.floats(2, 60)),
     }[kind]
     sizing = Sizing(kind=kind, value=value, var_cap=draw(st.one_of(st.none(), st.floats(0.2, 5))))
+    target = draw(levels)
+    scale = target is not None and draw(st.booleans())
+
+    def valid_second(x: Level | None) -> bool:  # what the strategy model accepts
+        assert target is not None
+        return x is not None and (x.kind != target.kind or x.value > target.value)
+
     exits = Exits(
         on_opposite=draw(st.booleans()),
         stop=draw(levels),
-        target=draw(levels),
+        target=target,
         trailing=draw(levels),
         time_stop_bars=draw(st.one_of(st.none(), st.integers(1, 30))),
+        break_even=draw(levels),
+        # A second target of the other kind may lie nearer than the first: then no scale out.
+        second_target=draw(levels.filter(valid_second)) if scale else None,
+        first_share=draw(st.floats(1, 99)) if scale else None,
     )
     return {
         "market": market,
@@ -100,6 +137,7 @@ def cases(draw: st.DrawFn) -> dict[str, object]:
         "sizing": sizing,
         "stops": draw(st.one_of(st.none(), st.just(per_bar(0.5, 12)))),  # a stop for each entry
         "decide_last": draw(st.booleans()),
+        "entry": entry_orders(draw, frame, market.atr) if draw(st.booleans()) else None,
     }
 
 
@@ -130,7 +168,14 @@ def test_the_engine_equals_its_golden_model(case: dict[str, object]) -> None:
     )
     assert (d.opposite, d.reversed, d.closed, d.held) == (c["opp"], c["rev"], c["close"], c["hold"])
     assert d.unsized == c["unsized"]
+    assert (d.expired, d.cancelled) == (c["expired"], c["cancelled"])
     assert [(o.index, o.action, o.side, o.reason) for o in got.orders] == want["orders"]
+    for mine, (kind, price, limit) in zip(got.orders, want["priced"], strict=True):
+        assert mine.kind == kind
+        for a, b in ((mine.price, price), (mine.limit, limit)):
+            assert (a is None) == (b is None)
+            if a is not None:
+                np.testing.assert_allclose(a, b, rtol=RTOL, atol=ATOL)
     where = {AT_OPEN: "open", AT_CLOSE: "close", INSIDE: "inside"}
     assert len(got.executions) == len(want["executions"])
     for mine, theirs in zip(got.executions, want["executions"], strict=True):

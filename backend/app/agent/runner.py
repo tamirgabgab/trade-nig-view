@@ -228,6 +228,15 @@ def _sleeve_events(
         )
         out.append(((int(r.closes[e.index]), i, e.index, 0, j), fill))
     for j, o in enumerate(result.orders):
-        order = row(o.index, kind="order", action=o.action, side=o.side, reason=o.reason)
+        priced = None if o.price is None else {"order": o.kind, "limit": o.limit}
+        order = row(
+            o.index,
+            kind="order",
+            action=o.action,
+            side=o.side,
+            reason=o.reason,
+            price=o.price,
+            detail=priced,
+        )
         out.append(((int(r.closes[o.index]), i, o.index, 1, j), order))
     return out
