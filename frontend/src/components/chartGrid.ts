@@ -10,9 +10,10 @@ export const GRID_CHOICES: Record<Grid, { label: string; icon: LucideIcon }> = {
   '2x2': { label: 'Four charts', icon: Grid2x2 },
 };
 
+/** What each sync shares ("Sync symbol"). */
 export const SYNC_LABELS: Record<SyncKey, string> = {
-  symbol: 'Sync symbol',
-  interval: 'Sync interval',
-  crosshair: 'Sync crosshair',
-  time: 'Sync time range',
+  symbol: 'symbol',
+  interval: 'interval',
+  crosshair: 'crosshair',
+  time: 'time range',
 };

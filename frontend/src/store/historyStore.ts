@@ -9,9 +9,10 @@ import { useUiStore } from './uiStore.ts';
 
 /**
  * The active chart's undo/redo history (R6; each chart keeps its own, G9): symbol and interval
- * switches, indicator changes and drawing changes, in the order they happened. Each step keeps the state before and after
- * (snapshots, not commands), so undo and redo just put one of them back. Changes in quick
- * succession of the same kind (a drag, typing a length) merge into one step.
+ * switches, indicator changes and drawing changes, in the order they happened. Each step keeps
+ * the state before and after (snapshots, not commands), so undo and redo just put one of them
+ * back. Changes in quick succession of the same kind (a drag, typing a length) merge into one
+ * step.
  */
 
 export type HistoryEntry =

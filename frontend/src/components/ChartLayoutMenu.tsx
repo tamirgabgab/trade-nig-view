@@ -59,7 +59,7 @@ export function ChartLayoutMenu() {
               };
             }),
             ...SYNC_KEYS.map((key, i) => ({
-              label: SYNC_LABELS[key],
+              label: `Sync ${SYNC_LABELS[key]}`,
               checked: sync[key],
               divider: i === 0,
               onSelect: () => {

@@ -122,7 +122,7 @@ export function usePaletteCommands(): Command[] {
     commands.push({
       id: `sync-${key}`,
       group: 'Chart',
-      label: `${sync[key] ? 'Stop syncing' : 'Sync'} ${SYNC_LABELS[key].slice(5)} between the charts`,
+      label: `${sync[key] ? 'Stop syncing' : 'Sync'} ${SYNC_LABELS[key]} between the charts`,
       keywords: 'grid multiple charts link',
       run: () => {
         setSync(key, !sync[key]);
