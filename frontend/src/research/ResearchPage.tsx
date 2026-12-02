@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import type { Basis } from '../api/sectors.ts';
+import { GuideButton } from '../components/GuideButton.tsx';
 import settings from '../components/SettingsDialog.module.css';
 import planner from '../planner/Planner.module.css';
 import { useChartStore } from '../store/chartStore.ts';
@@ -22,6 +23,15 @@ const TABS = [
   ['breadth', 'Breadth'],
 ] as const;
 type Tab = (typeof TABS)[number][0];
+/** Each tab's section of the user guide, for the `?`. */
+const GUIDE: Record<Tab, string> = {
+  returns: 'guide-research#returns',
+  map: 'guide-research#map',
+  strength: 'guide-research#relative-strength',
+  correlation: 'guide-research#correlation',
+  rotation: 'guide-research#rotation',
+  breadth: 'guide-research#breadth',
+};
 const BASES: [Basis, string][] = [
   ['total', 'Total return'],
   ['price', 'Price return'],
@@ -48,22 +58,25 @@ export function ResearchPage({ className }: { className: string | undefined }) {
   };
   return (
     <section className={[planner.shell, className].join(' ')} aria-label="Research">
-      <div className={settings.tabs} role="tablist" aria-label="Sector research">
-        {TABS.map(([id, name]) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            id={`research-tab-${id}`}
-            aria-selected={tab === id}
-            className={settings.tab}
-            onClick={() => {
-              setTab(id);
-            }}
-          >
-            {name}
-          </button>
-        ))}
+      <div className={planner.head}>
+        <div className={settings.tabs} role="tablist" aria-label="Sector research">
+          {TABS.map(([id, name]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              id={`research-tab-${id}`}
+              aria-selected={tab === id}
+              className={settings.tab}
+              onClick={() => {
+                setTab(id);
+              }}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+        <GuideButton section={GUIDE[tab]} />
       </div>
       {/* Breadth reads closes whatever the basis: no switch there. */}
       {tab !== 'breadth' && (
