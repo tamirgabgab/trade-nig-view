@@ -36,7 +36,8 @@ To turn Alpaca on, put both keys in `.env` (`.\scripts\alpaca-keys.ps1`) and lis
 - Daily bars try the sources in the order of `DATA_PROVIDERS`. An intraday series stays with the source that
   filled it, so two sources are never spliced into one series; once Alpaca is on, a US series Yahoo filled is
   replaced by Alpaca's at its next refresh.
-- Without Alpaca, every symbol is served as the Tel Aviv row is.
+- Without Alpaca, stocks and ETFs are served as the Tel Aviv row is, and coins have daily bars only (Yahoo has no
+  intraday bars of coins).
 - 2m, 10m, 15m, 30m, 90m and 4h bars are built from 1m, 5m and 1h bars; weekly and monthly from daily.
 
 ### How late each one is
@@ -61,8 +62,8 @@ in for the time between, and drawn faded:
 
 A note under the legend says from when the bars are provisional. They are never stored, and are replaced by the
 SIP's (or Alpaca's) bars at the next refresh after those arrive: the replacement can differ, since one exchange's
-trades are not the whole market's. Between the close and about 16 minutes after it, the session's last minutes
-are missing until the SIP serves them.
+trades are not the whole market's. Without ETH, the provisional bars stop at the close, so for about 16 minutes
+after it the session's last minutes can be missing until the SIP serves them.
 
 ### What is kept on disk
 
@@ -172,9 +173,9 @@ What it does not tell you: whether an open gap will be filled. See [Gaps](learn:
 
 - **When:** with Alpaca on and not offline. The **Live** badge in the bottom bar says the stream's state: **Live**,
   **Live …** (connecting) or **Live off** (an error); no badge, no stream.
-- **US stocks and ETFs:** the trades of one exchange, IEX, for the chart's symbol and the first 30 of the
-  watchlist; the others every 5 seconds while the session is open. A trade moves the last bar's close, high and
-  low; the bars stored stay the SIP's. After the close only an ETH chart moves.
+- **US stocks and ETFs:** the trades of one exchange, IEX, for 30 symbols at most, the chart's first and then the
+  watchlist's from the top; the others every 5 seconds while the session is open. A trade moves the last bar's
+  close, high and low; the bars stored stay the SIP's. After the close only an ETH chart moves.
 - **Coins:** the middle of the best bid and ask from the crypto stream.
 - **Not live:** Tel Aviv shares, indices, futures and currencies; seconds, weekly and monthly bars; a replay; a
   Heikin Ashi chart. Nothing live is stored.
@@ -233,8 +234,8 @@ What it does not tell you: who traded or why. The classification is a rule of th
 
 ## The scripts
 
-All of them run from the app's folder in PowerShell (`.sh` versions exist for the first three). The Alpaca ones
-read the keys from `.env`, call only Alpaca's market data, and refuse to print or save a key.
+All of them run from the app's folder in PowerShell; `collect-intraday` and `backfill` also have `.sh` versions. The
+Alpaca ones read the keys from `.env`, call only Alpaca's market data, and refuse to print or save a key.
 
 | Script | What it does | Keys |
 |---|---|---|

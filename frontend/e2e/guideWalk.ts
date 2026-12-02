@@ -96,6 +96,12 @@ async function unfold(page: Page): Promise<void> {
  */
 export async function walkApp(page: Page): Promise<Map<string, string>> {
   await page.setViewportSize({ width: 1920, height: 1080 });
+  // No drawings left by another spec: the walk draws two and waits for none.
+  const saved = await page.request.get('/api/drawings/AAPL');
+  const { revision, drawings } = (await saved.json()) as { revision: number; drawings: unknown[] };
+  if (drawings.length > 0) {
+    await page.request.put('/api/drawings/AAPL', { data: { revision, drawings: [] } });
+  }
   await freshStart(page);
   await page.getByTestId('chart-canvas').waitFor();
   const found = new Map<string, string>();

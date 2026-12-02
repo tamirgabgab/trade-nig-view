@@ -137,6 +137,7 @@ test('data', async ({ page }) => {
   await page.getByRole('button', { name: 'Show data quality' }).click();
   const sidebar = page.getByRole('complementary', { name: 'Watchlist and details' });
   await sidebar.getByRole('region', { name: 'Backfill' }).waitFor();
+  await page.mouse.move(0, 0); // the rail button's tooltip would cover the table
   await page.waitForTimeout(1000);
   await sidebar.screenshot(shot('data-quality'));
   await sidebar.getByRole('region', { name: 'Backfill' }).screenshot(shot('backfill'));
