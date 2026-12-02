@@ -14,8 +14,8 @@ const MAX_SYMBOLS = 100;
 /**
  * The page's live prices (A3): the active chart's symbol first, then the other charts' (G9), the
  * shown watchlist from its top, then the rest of the universe. The first 30 come trade by trade,
- * the others every 5 s. Only symbols Alpaca serves (US stocks and ETFs, with Alpaca on) are asked
- * for; none means no stream.
+ * the others every 5 s. Only symbols Alpaca serves (US stocks and ETFs, and the coins, E5, with
+ * Alpaca on) are asked for; none means no stream.
  */
 export function useLivePrices(): void {
   const chartSymbol = useChartStore((s) => s.symbol);

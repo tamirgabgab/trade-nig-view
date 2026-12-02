@@ -200,6 +200,8 @@ class LiveFeed:
                 ("snapshots", self._run_snapshots, polled),
             ):
                 if name == "snapshots" and self._latest_trades is None:
+                    # shortcut: the coins past CAP get no price (no poller), fine for three coins;
+                    # poll the crypto snapshots if the universe ever has more than 30
                     continue
                 if wanted and name not in self._threads and not self._stop.is_set():
                     thread = threading.Thread(target=run, daemon=True, name=f"live-{name}")

@@ -47,12 +47,12 @@ from app.data.cache.bar_cache import BarCache, Coverage
 from app.data.corporate_actions import Event
 from app.data.live import Minute
 from app.data.providers.alpaca import HISTORY_START as ALPACA_HISTORY_START
-from app.data.providers.alpaca import AlpacaProvider, delay_of
+from app.data.providers.alpaca import AlpacaProvider, delay_of, history_start
 from app.data.providers.alpaca import first_start as alpaca_first_start
 from app.data.providers.base import DataProvider, ProviderError, RateLimitedError
 from app.data.providers.yahoo import INTRADAY_MAX_DAYS, YahooProvider
 from app.data.ratelimit import CircuitBreaker, retry_with_backoff
-from app.data.resample import resample, resample_intraday
+from app.data.resample import aggregate, resample, resample_intraday
 from app.data.sessions import daily_factor_per_session, session_days, session_offsets
 from app.data.trading_calendar import calendar_for, hours_of, nyse_hours
 from app.data.universe import Universe
@@ -671,7 +671,7 @@ class BarService:
         days, opens, closes = hours_of(info)
         oldest = int(coverage.start_ts)
         i = int(np.searchsorted(opens, oldest)) - 1  # the newest session that opened before it
-        if i < 0 or days[i] < date_to_ts(ALPACA_HISTORY_START) // SECONDS_PER_DAY:
+        if i < 0 or days[i] < date_to_ts(history_start(info)) // SECONDS_PER_DAY:
             return False
         end = min(oldest, int(closes[i])) - 1  # the last regular second before it
         start = max(int(opens[i]), end + 1 - SECONDS_WINDOW_S)
@@ -1192,17 +1192,32 @@ class BarService:
     ) -> BarFrame:
         """Yahoo's bars after ``last`` while the session runs: the minutes SIP cannot give yet
         (the free plan's 15 minutes). Never stored; fetched at most once a minute per series.
-        A coin has no 15 minutes and no Yahoo minutes: the live feed's minutes after ``last``."""
+        A coin's (E5) are Alpaca's own minutes, a minute behind, on ``base``'s UTC grid: its
+        stored bars end at the last whole one, so the forming bar would otherwise hold only the
+        live feed's last minutes."""
         if info.always_open:
-            return self._live_over(BarFrame.empty(), 0.0, info, base, extended, after=last)
-        yahoo = next((p for p in self._providers if p.id == YahooProvider.id), None)
-        if (
-            yahoo is None
-            or not yahoo.supports_intraday(info, base)  # Yahoo has no seconds: no tail for them
-            or (extended and not isinstance(yahoo, ExtendedSource))
-            or not _sip_behind(last, base.seconds, self._clock(), extended)
-        ):
-            return BarFrame.empty()
+            coin = next((p for p in self._providers if p.id == AlpacaProvider.id), None)
+            if coin is None:
+                return BarFrame.empty()
+
+            def fetch(since: date, until: date) -> BarFrame:
+                return _on_utc_grid(coin.fetch_intraday(info, Interval.MIN1, since, until), base)
+
+        else:
+            yahoo = next((p for p in self._providers if p.id == YahooProvider.id), None)
+            if (
+                yahoo is None
+                or not yahoo.supports_intraday(info, base)  # Yahoo has no seconds: no tail
+                or (extended and not isinstance(yahoo, ExtendedSource))
+                or not _sip_behind(last, base.seconds, self._clock(), extended)
+            ):
+                return BarFrame.empty()
+
+            def fetch(since: date, until: date) -> BarFrame:
+                if extended and isinstance(yahoo, ExtendedSource):
+                    return yahoo.fetch_extended(info, base, since, until)
+                return yahoo.fetch_intraday(info, base, since, until)
+
         key = f"{info.symbol}|{series_key(base, extended)}"
         with self._lock_for(f"{key}|tail"):
             now = self._clock()
@@ -1210,18 +1225,16 @@ class BarService:
             if hit is None or now - hit[0] >= self._ttl_s[Interval.MIN1]:
                 today = self._today()
                 try:
-                    yesterday = today - timedelta(days=1)
-                    raw = (
-                        yahoo.fetch_extended(info, base, yesterday, today)
-                        if extended and isinstance(yahoo, ExtendedSource)
-                        else yahoo.fetch_intraday(info, base, yesterday, today)
-                    )
-                    frame = validate_bars(raw, symbol=info.symbol)[0]
+                    frame = validate_bars(
+                        fetch(today - timedelta(days=1), today), symbol=info.symbol
+                    )[0]
                 except ProviderError:
                     frame = BarFrame.empty()
                 hit = (now, frame)
                 self._tails[key] = hit
-        return self._live_over(hit[1].take(hit[1].time > last), hit[0], info, base, extended)
+        tail = hit[1].take(hit[1].time > last)
+        after = last if info.always_open else None
+        return self._live_over(tail, hit[0], info, base, extended, after=after)
 
     def _live_over(
         self,
@@ -1344,6 +1357,16 @@ class BarService:
         """Quotes for many symbols, fetched in parallel (each provider rate-limits itself)."""
         with ThreadPoolExecutor(max_workers=QUOTE_WORKERS) as pool:
             return list(pool.map(self.quote, symbols, repeat(read)))
+
+
+def _on_utc_grid(minutes: BarFrame, base: Interval) -> BarFrame:
+    """1m bars as ``base`` bars on the UTC clock (a coin's hours start on the UTC hour)."""
+    if not len(minutes):
+        return minutes
+    keys = minutes.time // base.seconds
+    bars = aggregate(minutes, keys)
+    first = np.concatenate(([True], keys[1:] != keys[:-1]))
+    return replace(bars, time=keys[first] * base.seconds)
 
 
 def _newest_session(info: SymbolInfo, now: float) -> tuple[int, int, int]:

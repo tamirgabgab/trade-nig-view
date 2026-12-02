@@ -265,7 +265,7 @@ class AlpacaProvider:
         crypto = symbol.always_open
         timeframe, step = (CRYPTO_TIMEFRAMES if crypto else TIMEFRAMES)[base]
         cut = self._clock() - delay_of(symbol)
-        first = date_to_ts(max(start, CRYPTO_HISTORY_START if crypto else HISTORY_START))
+        first = date_to_ts(max(start, history_start(symbol)))
         last = min(date_to_ts(end) + SECONDS_PER_DAY - 1, int(cut))
         if last < first:
             return BarFrame.empty()
@@ -295,7 +295,7 @@ class AlpacaProvider:
         and the slices merge in time order.
         """
         cut = self._clock() - delay_of(symbol)
-        first = max(start, date_to_ts(HISTORY_START))
+        first = max(start, date_to_ts(history_start(symbol)))
         last = min(end, int(cut) - 1)  # the last whole second before the cut
         if last < first:
             return BarFrame.empty()
@@ -694,6 +694,11 @@ class AlpacaProvider:
 def serves(symbol: SymbolInfo) -> bool:
     """US stocks and ETFs: what Alpaca has bars, trades and live prices for."""
     return symbol.type in {"stock", "etf"} and calendar_for(symbol) == "nyse"
+
+
+def history_start(symbol: SymbolInfo) -> date:
+    """The first day Alpaca has bars of ``symbol``: 2016, a coin's 2021."""
+    return CRYPTO_HISTORY_START if symbol.always_open else HISTORY_START
 
 
 def delay_of(symbol: SymbolInfo) -> int:

@@ -1,5 +1,5 @@
-"""BarService on a coin (E5): Alpaca's bars of every UTC day, no Yahoo tail, the live feed's minutes
-straight after the last REST bar, and seconds from the newest UTC day."""
+"""BarService on a coin (E5): Alpaca's bars of every UTC day, a tail of Alpaca's own minutes (not
+Yahoo's) with the live feed's over them, and seconds from the newest UTC day."""
 
 from __future__ import annotations
 
@@ -66,20 +66,28 @@ def test_live_minutes_follow_the_last_rest_bar_without_a_tail(tmp_path: Path) ->
     assert result.provisional_from == MIDNIGHT + 719 * 60  # drawn faded, never stored
 
 
-def test_live_minutes_fall_into_the_hour_on_the_utc_clock(tmp_path: Path) -> None:
+def test_the_forming_hour_is_alpacas_minutes_on_the_utc_clock_with_the_live_ones_over_them(
+    tmp_path: Path,
+) -> None:
     hours = FakeProvider("alpaca", BarFrame.empty())
     hours.hourly = BarFrame.from_columns(
-        time=[MIDNIGHT + 3600 * h for h in range(12)],
-        open=[100.0] * 12,
-        high=[101.0] * 12,
-        low=[99.0] * 12,
-        close=[100.5] * 12,
-        volume=[2.0] * 12,
+        time=[MIDNIGHT + 3600 * h for h in range(11)],  # 00:00 to 10:00: the whole hours stored
+        open=[100.0] * 11,
+        high=[101.0] * 11,
+        low=[99.0] * 11,
+        close=[100.5] * 11,
+        volume=[2.0] * 11,
     )
-    feed = Live(live_minute(MIDNIGHT + 720 * 60, 100.5, 103.0, 100.4, 102.0, NOW))
+    hours.minutes = {Interval.MIN1: minutes(MIDNIGHT + 11 * 3600, 59, close=102.0)}  # 11:00-11:58
+    feed = Live(
+        live_minute(MIDNIGHT + 719 * 60, 102.6, 103.0, 102.5, 102.9, NOW + 1)
+    )  # 11:59, later
     frame = service(tmp_path, hours, live=feed).get_bars("BTC-USD", Interval.H1).frame
-    assert frame.time[-1] == MIDNIGHT + 12 * 3600  # 12:00, the live hour
-    assert frame.high[-1] == 103.0
+    assert frame.time[-1] == MIDNIGHT + 11 * 3600  # 11:00, the forming hour
+    assert frame.open[-1] == 102.0  # Alpaca's 11:00 minute, not the first live one
+    assert frame.high[-1] == 103.0  # the live minute's
+    assert frame.close[-1] == 102.9
+    assert frame.volume[-1] == 59 * 1000.0  # Alpaca's minutes' volume
 
 
 class CoinSeconds(FakeSeconds):
