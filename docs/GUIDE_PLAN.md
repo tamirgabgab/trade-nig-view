@@ -1,7 +1,7 @@
 # Phase PU — The user guide (plan)
 
 - Status: **in progress**: UG0 and UG1 done (2026-12-02, [ADR 0087](adr/0087-user-guide.md)), UG2 and UG3 done
-  (2026-12-02, one session); planned 2026-12-02. Asked for by the user on 2026-12-02: one document that explains the whole app,
+  (2026-12-02, one session), UG4 and UG5 done (2026-12-02, one session); planned 2026-12-02. Asked for by the user on 2026-12-02: one document that explains the whole app,
   what every button does, how to build a strategy, the paper agent, the indicators, how to use and start everything.
   Rounds UG0 to UG7; sizes and models in the tables under [Rounds](#rounds). One round per session unless the user decides
   otherwise.
@@ -130,3 +130,53 @@ UI text the code contradicts, left as it is (the guide follows the code; a separ
 - `.env.example` lists Twelve Data, Massive and Stooq keys that no provider reads.
 - `backfill.ps1`'s description leaves out auctions and news.
 - The README says 97 symbols; the universe has 100.
+
+## UG4 and UG5 (2026-12-02, one session)
+
+The user's answers before the work:
+
+| Question | Answer |
+|---|---|
+| UG5's chapters | Three: `markets.md`, `research.md` and `planner.md` (the synthetic symbols in the Planner's) |
+| Claude's states in the walk | Stubbed with `page.route`, as `strategy.spec.ts` does (`claudeOn` in `e2e/fixtures.ts`) |
+| Screenshots | The backtest and Evaluate, the leaderboard, Markets, Research's rotation and the Planner's Compare |
+| UI text the code contradicts | Recorded below, not fixed |
+
+Decisions taken on the way:
+- The walk now runs a backtest and its results panel, Research and its explanation, a sweep, a walk-forward, the luck
+  check, a watchlist run with its portfolio and sectors, the screener, a practice session, a Python file, a small
+  Position leaderboard (B7a runs Long-term), the synthetic symbol dialog kind by kind, and every Planner side's runs
+  on the E2E data (AAPL, the historical paths, a 2010 start). It saves nothing, and removes the ideas and the
+  practice session its runs keep, so the specs after it start as before. It takes about four minutes.
+- Repeated rows (the rule editor's rows, the trades, the leaderboard's families, the ideas, symbol rows, the
+  Planner's assets, deposits, tracks and brackets, the Markets and Research tiles and cells) are patterns, each
+  anchored to its container.
+- Only states the walk cannot reach on the E2E data are `manual`: Claude's answers, a saved strategy's or table's
+  delete, a leaderboard run in progress, the Planner's error fixes and saved scenarios, the synthetic edit dialog.
+- The views' `?` follows the tab on screen (`GUIDE` maps in `PlannerPage.tsx` and `ResearchPage.tsx`); Markets has one.
+- Every fact was checked against `backend/app/backtest`, `backend/app/planner`, `backend/app/analysis/sectors.py`
+  and the ADRs the round names, not the tooltips. The purchase-tax brackets and the betterment ceiling cite the Tax
+  Authority's directive 1/2026; the 25 % rates, the linear split and the rent-tax default cite nothing, and the
+  first-in first-out order rests on secondary sources: the chapter says so.
+
+UI text the code contradicts, left as it is (the guide follows the code; a separate task):
+- Strategy: "fills at the next open, under the cap" (calendar rules fill on the same bar; exits are not capped);
+  "Also exits on the other side's entry" (it may hold); Day's "flat at the close" (not for futures or currencies);
+  "HAR, from the daily bars" (it is fitted on the decision bars); the HAR-RV title leaves out coins; "(once its bar
+  has closed)" (a daily or longer context arrives on the next period's first bar). The tab sends the quoted spread
+  while the API's default is off; the editor has no exit-level controls; `decide_after` and the reversal window
+  have no control.
+- Evaluate and ideas: the idea card's "the results Claude saw" (Claude never sees an idea's results); "No luck check
+  on minute bars" also holds for 1h; the learn page's "no cost" changes the commission only; the leaderboard's "seen
+  only by the chosen model" (saved rows also run on the holdout); the hv_percentile description's "past year" (252
+  decision bars, ≤); the PBO's "median" (the code counts strictly below); the replay error text; the Evaluate note
+  that an idea is always saved; the Research note's N counts the symbol itself; the walk-forward's window lengths
+  vary; the Deflated Sharpe is a ratio on the leaderboard and a percent elsewhere.
+- Markets and Research: the Map note's "its ETF" (Tel Aviv shows the TA35 index); "a plain tile has no history that
+  far back" (also no bars yet, or exactly 0); the Returns footer's "a member against its ETF" (Tel Aviv against
+  TA35); the survivorship wording assumes a sector (also shown for Tel Aviv 35); Breadth's "all the stocks" is the
+  55 US stocks; "the other markets' indexes" adds TA35 only; the Rotation note's "average" is an EMA; "last close"
+  may be the day's bar still forming.
+- Planner: the percent rule's "the withdrawals alone never empty the account" (1,200 % a year does); the "Fees paid"
+  card leaves out the management fee it includes; the sale "before Sold on" is on or before; the Withdraw option
+  "25% of the real gain" also applies the linear split before 2014.
