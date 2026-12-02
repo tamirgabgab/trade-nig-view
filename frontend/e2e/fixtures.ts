@@ -115,3 +115,13 @@ export async function clearDrawings(page: Page, symbol = 'AAPL'): Promise<void> 
 export async function openDetails(page: Page): Promise<void> {
   await page.locator('summary', { hasText: 'Details' }).click({ timeout: 30_000 });
 }
+
+/** Claude switched on, as a backend with a key answers (the e2e backend has none): the Claude
+ *  controls show, and each test stubs the calls it makes. */
+export async function claudeOn(page: Page): Promise<void> {
+  await page.route('**/api/assistant', (route) =>
+    route.fulfill({
+      json: { enabled: true, models: [{ id: 'claude-opus-5-5', label: 'Claude Opus 5.5' }] },
+    }),
+  );
+}

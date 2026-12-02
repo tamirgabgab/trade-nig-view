@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { freshStart } from './fixtures.ts';
+import { claudeOn, freshStart } from './fixtures.ts';
 
 test.beforeEach(async ({ page }) => {
   await freshStart(page);
@@ -113,11 +113,7 @@ test('C1: a strategy described in words, taken into the tab and backtested', asy
     short: { entry: [], exit: [], ...side },
     filters: [],
   };
-  await page.route('**/api/assistant', (route) =>
-    route.fulfill({
-      json: { enabled: true, models: [{ id: 'claude-opus-5-5', label: 'Claude Opus 5.5' }] },
-    }),
-  );
+  await claudeOn(page);
   await page.route('**/api/assistant/translate', (route) =>
     route.fulfill({
       json: {
@@ -169,11 +165,7 @@ test('C1: a strategy described in words, taken into the tab and backtested', asy
 
 test('C2: research in depth on a backtest, explained, saved and reopened', async ({ page }) => {
   // The backend has no key in e2e: Claude's reading is stubbed here, the research is real.
-  await page.route('**/api/assistant', (route) =>
-    route.fulfill({
-      json: { enabled: true, models: [{ id: 'claude-opus-5-5', label: 'Claude Opus 5.5' }] },
-    }),
-  );
+  await claudeOn(page);
   await page.route('**/api/research/explain', (route) =>
     route.fulfill({
       json: {
@@ -288,11 +280,7 @@ test('C3: ideas toward a goal, shown on the chart and researched in sample', asy
     },
   };
   let proposed = false;
-  await page.route('**/api/assistant', (route) =>
-    route.fulfill({
-      json: { enabled: true, models: [{ id: 'claude-opus-5-5', label: 'Claude Opus 5.5' }] },
-    }),
-  );
+  await claudeOn(page);
   await page.route('**/api/ideas', (route) => route.fulfill({ json: proposed ? [idea] : [] }));
   await page.route('**/api/ideas/propose', (route) => {
     proposed = true;

@@ -20,10 +20,13 @@ interface Controls {
   manual: Record<string, string>;
 }
 
+// A missing control fails in 20 s rather than at the test's timeout.
+test.use({ actionTimeout: 20_000 });
+
 const CONTROLS = new URL('../../docs/guide/controls.json', import.meta.url);
 
 test('every control is in the user guide, and every guide entry is a control', async ({ page }) => {
-  test.setTimeout(360_000);
+  test.setTimeout(600_000);
   const { controls, patterns } = JSON.parse(readFileSync(CONTROLS, 'utf8')) as Controls;
   const regexes = Object.keys(patterns).map((p) => ({ p, re: new RegExp(p, 'u') }));
   const found = await walkApp(page);

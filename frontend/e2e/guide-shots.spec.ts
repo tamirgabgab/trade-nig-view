@@ -121,3 +121,93 @@ test('data', async ({ page }) => {
     clip: { ...box, height: table.y + table.height - box.y + 8 },
   });
 });
+
+test('strategies', async ({ page }) => {
+  test.setTimeout(180_000);
+  await freshStart(page);
+  await page.getByTestId('chart-canvas').waitFor();
+  await page.getByRole('button', { name: 'Show strategy' }).click();
+  const tab = page.getByRole('region', { name: 'Strategy' });
+  await tab
+    .getByRole('combobox', { name: 'Strategy' })
+    .selectOption({ label: 'Example: MA 20/50 cross with the weekly trend' });
+  await tab.getByRole('button', { name: 'Run backtest' }).click();
+  const panel = page.getByRole('region', { name: 'Results panel' });
+  await panel.getByRole('tab', { name: 'Overview' }).waitFor({ timeout: 60_000 });
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(1000);
+  await page.screenshot(shot('strategy-backtest'));
+
+  await tab
+    .getByRole('region', { name: 'Evaluate' })
+    .getByRole('button', { name: 'Walk-forward' })
+    .click();
+  await panel.getByRole('table', { name: 'Windows' }).waitFor({ timeout: 90_000 });
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(1000);
+  await page.screenshot(shot('strategy-evaluate'));
+});
+
+test('leaderboard', async ({ page }) => {
+  test.setTimeout(240_000);
+  await freshStart(page);
+  await page.getByTestId('chart-canvas').waitFor();
+  await page.getByRole('button', { name: 'Show strategy' }).click();
+  const board = page.getByRole('region', { name: 'Leaderboard' });
+  await board.getByLabel('Profile').selectOption('long_term');
+  await board.getByLabel('Symbols').fill('AAPL, NVDA');
+  await board.getByLabel('In sample, years').fill('5');
+  await board.getByLabel('Out of sample, years').fill('2');
+  await board.getByLabel('Out of sample, years').blur();
+  await board.getByRole('button', { name: 'Run' }).click();
+  await board.getByText('is seen only by the chosen model').waitFor({ timeout: 180_000 });
+  await board.getByRole('table', { name: 'Leaderboard rows' }).scrollIntoViewIfNeeded();
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(500);
+  await page
+    .getByRole('complementary', { name: 'Watchlist and details' })
+    .screenshot(shot('leaderboard'));
+});
+
+test('markets and research', async ({ page }) => {
+  await freshStart(page);
+  await page.getByTestId('chart-canvas').waitFor();
+  const views = page.getByRole('navigation', { name: 'Views' });
+  await views.getByRole('button', { name: 'Markets' }).click();
+  const markets = page.getByRole('region', { name: 'Markets', exact: true });
+  await markets.getByRole('table', { name: 'Breadth by market' }).waitFor({ timeout: 30_000 });
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(1000);
+  await page.screenshot(shot('markets'));
+
+  await views.getByRole('button', { name: 'Research' }).click();
+  const research = page.getByRole('region', { name: 'Research', exact: true });
+  await research.getByRole('tab', { name: 'Rotation' }).click();
+  await research.getByRole('table', { name: 'Rotation by symbol' }).waitFor({ timeout: 30_000 });
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(1000);
+  await page.screenshot(shot('research-rotation'));
+});
+
+test('planner', async ({ page }) => {
+  test.setTimeout(120_000);
+  await freshStart(page);
+  await page.getByTestId('chart-canvas').waitFor();
+  await page
+    .getByRole('navigation', { name: 'Views' })
+    .getByRole('button', { name: 'Planner' })
+    .click();
+  const planner = page.getByRole('region', { name: 'Planner', exact: true });
+  await planner.getByLabel('Ticker 1').fill('aapl');
+  await planner.getByRole('tab', { name: 'Apartment' }).click();
+  await planner.getByLabel('Value path', { exact: true }).selectOption('historical');
+  await planner.getByLabel('Bank of Israel rate', { exact: true }).selectOption('historical');
+  await planner.getByRole('tab', { name: 'Compare' }).click();
+  await planner.getByRole('button', { name: 'Compare', exact: true }).click();
+  await planner
+    .getByRole('button', { name: 'Download CSV: net worth' })
+    .waitFor({ timeout: 60_000 });
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(1000);
+  await page.screenshot(shot('planner-compare'));
+});
