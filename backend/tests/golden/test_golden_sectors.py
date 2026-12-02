@@ -54,7 +54,8 @@ def test_period_returns_match_the_golden_model_at_every_bar(data: str, column: s
         compare(actual, (golden_period_return(listed, plain, period, e) for e in range(len(days))))
         # A history that starts after the anchor has no return, and later ones do.
         assert np.isnan(actual[0])
-        assert not np.isnan(actual[-1]) or len(days) < 800
+        # (3Y needs three years of calendar: 800 sessions of a stock, 1,096 days of a coin.)
+        assert not np.isnan(actual[-1]) or days[-1] - days[0] < 3 * 366
 
 
 @pytest.mark.parametrize("data", DATA)
