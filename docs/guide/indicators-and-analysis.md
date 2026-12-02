@@ -41,8 +41,8 @@ or an "Add …" command of the command palette (`Ctrl+K`).
   per indicator (two RSIs, two panes). An indicator cannot be moved to another pane.
 - **Pane height:** drag the line between two panes. The heights are saved with the layout.
 - **Levels:** oscillators draw their reference lines, dashed, and shade the band between them: RSI 30, 50 and 70,
-  Stochastic 20, 50 and 80, MACD 0, Hurst 0.5, Volatility Percentile 10 and 90. They come with the indicator and
-  cannot be edited.
+  Stochastic 20, 50 and 80, MACD 0, Hurst 0.5 and Volatility Percentile 10 and 90, among others. They come with the
+  indicator and cannot be edited.
 - **Its legend row** (top left for an overlay, at the top of its pane otherwise): the indicator's label (its short
   name and the inputs that differ from the defaults, e.g. `RSI 14`, `EMA 20 hl2`) and its values at the crosshair,
   or at the last bar. A `—` is a bar with no value yet (the **warm-up**, see
@@ -119,7 +119,7 @@ the oscillator, not of the price.
 - [Forecast: P(up)](learn:forecast-probability): the chance, estimated from the past, that the close is higher in
   a few bars.
 
-### Volatility
+### Volatility indicators
 
 How much the price moves, whichever way. Volatility clusters: calm and wild periods each tend to last, which is
 why it can be estimated and, roughly, forecast, while the direction cannot.
@@ -225,7 +225,8 @@ single line, and how well that kind of forecast has done on this symbol before.
   - **Validation out of sample**: the same forecast made at each of the last 500 bars from its own past only,
     scored against a **naive** forecast (the history's distribution, without any input): the loss against naive
     (lower is better), how often the close fell inside the 50, 80 and 95 % bands, the $R^2$ of the return against
-    a zero-return guess, and the share of directions right; then the calibration charts.
+    a zero-return guess, and the share of directions right; then the calibration charts. Its own **Bars ahead**
+    picks which of the forecast's bars ahead these scores are for (1 at first).
 - **How to use it:** read the 80 % range rather than the median, then open the validation at the same number of
   bars ahead: a band is worth what its coverage was. Right-click an older bar, **Forecast from this bar**, to see a
   past forecast against what followed.

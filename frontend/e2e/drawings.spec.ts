@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { freshStart, openDetails } from './fixtures.ts';
+import { clearDrawings, freshStart, openDetails } from './fixtures.ts';
 
 /** The drawings the backend has for AAPL (the e2e backend starts empty). */
 async function saved(page: Page) {
@@ -12,11 +12,7 @@ async function saved(page: Page) {
 }
 
 test.beforeEach(async ({ page }) => {
-  // Each test starts without drawings (another test may have left one).
-  const { revision, drawings } = await saved(page);
-  if (drawings.length > 0) {
-    await page.request.put('/api/drawings/AAPL', { data: { revision, drawings: [] } });
-  }
+  await clearDrawings(page); // another test may have left one
   await freshStart(page);
   await expect(page.getByLabel('Price legend').locator('[data-field="C"]')).toBeVisible();
 });

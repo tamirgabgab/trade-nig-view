@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 
-import { freshStart } from './fixtures.ts';
+import { clearDrawings, freshStart, openDetails } from './fixtures.ts';
 
 /** The roles a user acts on: their accessible names are what the guide must explain. */
 const ROLES = new Set([
@@ -81,12 +81,7 @@ async function settled(page: Page, surface: string): Promise<string[]> {
 }
 
 /** The sidebar tabs whose controls are partly folded under their verdict card's Details. */
-const FOLDED = new Set(['Forecast', 'Volatility', 'Regime', 'Risk', 'News']);
-
-/** Opens the Details under the open analysis tab's verdict card, once it has loaded. */
-export async function unfold(page: Page): Promise<void> {
-  await page.locator('summary', { hasText: 'Details' }).click({ timeout: 30_000 });
-}
+const FOLDED = new Set(['forecast', 'volatility', 'regime', 'risk', 'news']);
 
 /** Picks a tool of the measurement group and draws it through `points` (fractions of the chart). */
 export async function measure(
@@ -133,12 +128,7 @@ export async function undo(page: Page): Promise<void> {
  */
 export async function walkApp(page: Page): Promise<Map<string, string>> {
   await page.setViewportSize({ width: 1920, height: 1080 });
-  // No drawings left by another spec: the walk draws two and waits for none.
-  const saved = await page.request.get('/api/drawings/AAPL');
-  const { revision, drawings } = (await saved.json()) as { revision: number; drawings: unknown[] };
-  if (drawings.length > 0) {
-    await page.request.put('/api/drawings/AAPL', { data: { revision, drawings: [] } });
-  }
+  await clearDrawings(page); // the walk draws two and waits for none
   await freshStart(page);
   await page.getByTestId('chart-canvas').waitFor();
   const found = new Map<string, string>();
@@ -225,7 +215,7 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
         name,
         async () => {
           await show.click();
-          if (FOLDED.has(name)) await unfold(page);
+          if (FOLDED.has(name)) await openDetails(page);
         },
         async () => {},
       );
@@ -247,7 +237,7 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
     [0.5, 0.25],
     [0.5, 0.5],
   ]);
-  await unfold(page);
+  await openDetails(page);
   await collect('Trade plan, with a plan');
   await undo(page);
   await undo(page);

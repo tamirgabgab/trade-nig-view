@@ -2,8 +2,8 @@ import { join } from 'node:path';
 
 import { test, type Page } from '@playwright/test';
 
-import { freshStart } from './fixtures.ts';
-import { measure, undo, unfold } from './guideWalk.ts';
+import { freshStart, openDetails } from './fixtures.ts';
+import { measure, undo } from './guideWalk.ts';
 
 /**
  * The user guide's screenshots (docs/guide/img), taken on the E2E data at 1280 px and twice the
@@ -97,7 +97,7 @@ test('indicators and analysis', async ({ page }) => {
 
   const sidebar = page.getByRole('complementary', { name: 'Watchlist and details' });
   await page.getByRole('button', { name: 'Show risk' }).click();
-  await unfold(page);
+  await openDetails(page);
   await page.waitForTimeout(500);
   await sidebar.screenshot(shot('risk'));
 });
