@@ -42,8 +42,9 @@ chart live. A single chart must look and behave exactly as before.
 - **The sync (`components/chartSync.ts`).** Each shown chart joins with its clock (its bar starts as drawn in this
   commit, and its data set's key), a `follow` and a `show`. The chart under the pointer (DOM pointer enter / leave on
   its cell) leads the crosshair: the others mark the bar at that time with the vertical line only
-  (`ChartEngine.setSyncedCrosshair`, which fires no crosshair event) and their legends show it; they let go when the
-  pointer leaves, its chart is hidden or the sync is turned off. The active chart leads the time span (its keys,
+  (`ChartEngine.setSyncedCrosshair`) and their legends show it; they let go when the pointer leaves, its chart is
+  hidden or the sync is turned off. Of several charts only the one under the pointer reports its own crosshair: a
+  marked chart can echo its mark as its own crosshair a frame later, which would keep the mark after the let-go. The active chart leads the time span (its keys,
   range buttons, replay steps), and another chart only while a wheel or a drag moves it (300 ms after the last
   movement), so a chart moved by the others never echoes back. A chart shares its span only once its view of its
   current data set has settled (it took the shared span, a saved view or a range button's), so a chart switched to

@@ -97,6 +97,7 @@ import { usePresence } from './usePresence.ts';
 import {
   joinChartSync,
   moveChart,
+  ownsCrosshair,
   setPointerChart,
   shareHover,
   shareRange,
@@ -178,6 +179,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
   }, [active, hoverIndex, setHoverIndex]);
   const onHover = useCallback(
     (index: number | null) => {
+      if (!ownsCrosshair(slot)) return;
       setHover(index);
       shareHover(slot, index);
     },

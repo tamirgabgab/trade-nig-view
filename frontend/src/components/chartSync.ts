@@ -44,7 +44,6 @@ const several = () => shownCharts(useWorkspaceStore.getState()) > 1;
 
 /** The other charts stop marking `slot`'s bar. */
 function letGo(slot: number): void {
-  if (!following) return;
   following = false;
   for (const [other, member] of members) if (other !== slot) member.follow(null);
 }
@@ -54,10 +53,7 @@ export function joinChartSync(slot: number, member: SyncMember): () => void {
   members.set(slot, member);
   return () => {
     if (members.get(slot) !== member) return;
-    if (pointer === slot) {
-      letGo(slot);
-      pointer = null;
-    }
+    if (pointer === slot) setPointerChart(null);
     members.delete(slot);
   };
 }
@@ -65,10 +61,16 @@ export function joinChartSync(slot: number, member: SyncMember): () => void {
 /** The pointer entered chart `slot` (null: it left the charts). */
 export function setPointerChart(slot: number | null): void {
   if (slot === pointer) return;
-  if (pointer !== null) letGo(pointer);
   pointer = slot;
-  // Its own crosshair from now on.
-  if (slot !== null) members.get(slot)?.follow(null);
+  following = false;
+  // Every chart starts over: the one entered from its own crosshair, the others from its marks.
+  for (const member of members.values()) member.follow(null);
+}
+
+/** Of several charts, only the one under the pointer reports its own crosshair: another's own
+ *  report is the mark it was given, coming back from the chart a frame late. */
+export function ownsCrosshair(slot: number): boolean {
+  return pointer === slot || !several();
 }
 
 /** Chart `slot`'s crosshair moved to bar `index`: the others mark the bar at that time. */
@@ -77,7 +79,7 @@ export function shareHover(slot: number, index: number | null): void {
   const from = members.get(slot)?.clock();
   // Off the bars, or the sync turned off meanwhile: the others let go.
   if (index === null || from === undefined || !several() || !sync().crosshair) {
-    letGo(slot);
+    if (following) letGo(slot);
     return;
   }
   const span = barSpan(from.starts, index, from.length);

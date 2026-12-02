@@ -3,6 +3,7 @@ import { DEFAULT_SYNC, useWorkspaceStore } from '../store/workspaceStore.ts';
 import {
   joinChartSync,
   moveChart,
+  ownsCrosshair,
   setPointerChart,
   shareHover,
   shareRange,
@@ -47,23 +48,28 @@ afterEach(() => {
 
 describe('the crosshair', () => {
   it('marks the bar at the same time on the other chart, from the chart under the pointer', () => {
-    setPointerChart(0);
-    expect(day.followed).toEqual([null]); // its own crosshair from now on
+    setPointerChart(0); // every chart starts over: no marks, its own crosshair
+    expect(day.followed).toEqual([null]);
+    expect(hour.followed).toEqual([null]);
+    expect(ownsCrosshair(0)).toBe(true);
+    expect(ownsCrosshair(1)).toBe(false); // its own reports are the marks coming back
     shareHover(0, 3); // day 3: its first hour
-    expect(hour.followed).toEqual([3 * 7]);
+    expect(hour.followed).toEqual([null, 3 * 7]);
     shareHover(1, 5); // not under the pointer: ignored
     expect(day.followed).toEqual([null]);
 
-    setPointerChart(1); // the pointer moved: chart 0 lets go of its mark
-    expect(hour.followed).toEqual([21, null, null]);
+    setPointerChart(1); // the pointer moved
+    expect(hour.followed).toEqual([null, 21, null]);
+    expect(day.followed).toEqual([null, null]);
     shareHover(1, 7 * 4 + 6); // day 4, 20:00
-    expect(day.followed).toEqual([null, 4]);
+    expect(day.followed).toEqual([null, null, 4]);
     setPointerChart(null);
-    expect(day.followed).toEqual([null, 4, null]);
+    expect(day.followed).toEqual([null, null, 4, null]);
   });
 
   it('lets go when the sync is turned off or the pointer’s chart leaves', () => {
     setPointerChart(1);
+    day.followed.length = 0;
     shareHover(1, 7);
     expect(day.followed).toEqual([1]);
     useWorkspaceStore.setState({ sync: { ...DEFAULT_SYNC, crosshair: false } });
@@ -79,11 +85,13 @@ describe('the crosshair', () => {
 
   it('shares nothing with one chart shown or the sync off', () => {
     setPointerChart(0);
+    hour.followed.length = 0;
     useWorkspaceStore.setState({ sync: { ...DEFAULT_SYNC, crosshair: false } });
     shareHover(0, 3);
     useWorkspaceStore.setState({ grid: '1x1', sync: DEFAULT_SYNC });
     shareHover(0, 3);
     expect(hour.followed).toEqual([]);
+    expect(ownsCrosshair(1)).toBe(true); // one chart: its own crosshair, as before G9
   });
 });
 
