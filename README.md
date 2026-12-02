@@ -13,7 +13,8 @@ backtester and a future **paper-only** agent.
 > the shell, the verdict cards, the backtest results, Research at full width, the market overview, the planner's
 > results, the indicators dialog, alerts and several charts at once; dates as DD/MM/YYYY with a calendar field);
 > Phase 5, the paper-only agent (recommendations for each trader profile and live paper accounts,
-> [PHASE5_PLAN.md](docs/PHASE5_PLAN.md)), has started: AG0, the frame (backend only), is done.
+> [PHASE5_PLAN.md](docs/PHASE5_PLAN.md)), has started: AG0 (the frame), AG1a (priced entry orders) and AG1b
+> (recommendations as order tickets and the Agents view) are done.
 > Live status: [HANDOFF.md](HANDOFF.md) (Hebrew) · sequencing: [PLAN.md](PLAN.md) · rounds:
 > [docs/ROADMAP.md](docs/ROADMAP.md) · Phase 4: [docs/PHASE4_PLAN.md](docs/PHASE4_PLAN.md).
 
@@ -46,7 +47,7 @@ user's machine.
 - 20+ drawing tools (trend lines, Fibonacci, channels, ranges, XABCD and head-and-shoulders patterns, a trade plan),
   market structure (gap zones, pivots, previous-period levels) and a Data window.
 - Bar replay with a tested no-lookahead guarantee for every indicator; six themes and animated chart backgrounds.
-- One shell for every view: ChartLab's mark and a view switch (Chart, Markets, Research, Planner) at the
+- One shell for every view: ChartLab's mark and a view switch (Chart, Markets, Research, Planner, Agents) at the
   start of the top bar, the chart's controls only on the chart, the side tabs in named groups (Market, Analysis,
   Strategy, Data, Learn), and on a wide window a learn page beside the chart instead of over its price scale.
 - Consistent controls: every select, number and date field styled once from the theme's tokens; number fields
@@ -85,6 +86,13 @@ user's machine.
 - Backtests by sector: a watchlist run split by sector (what each sector added to the one portfolio, and its
   stocks alone on the full capital against buy-and-hold of its ETF), and the leaderboard read on one sector's
   symbols or filled with a sector's stocks.
+- Entry orders beyond the market order: limit, stop, stop-limit and limit-on-open/close with a time in force,
+  filled only when a bar trades through the price, plus a break-even stop and a scale-out at two targets; the
+  leaderboard's families walk the order type like any other number.
+- The Agents view (paper only): for each trader profile up to five order tickets from its saved model (the order
+  in one sentence, its exits, size, money at risk, forecast and expected value after costs, the context and the
+  model's evidence, or "no edge: hold the index"), "as of" any past day; and paper agents on saved models, run
+  to the last closed bar with their equity against buy-and-hold, positions, orders waiting and journal.
 - Realized volatility from the 5m bars (US stocks and ETFs, daily bars): each day's variance from its 78 bars and
   the night before, and a HAR-RV forecast, offered next to the OHLC estimators in the Volatility, Risk and Trade
   plan tabs and in a strategy's volatility-target size. Nothing changes until it is chosen, and where it cannot

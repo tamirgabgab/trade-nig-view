@@ -1,6 +1,6 @@
 # Phase 5 — The paper agent: recommendations and live paper accounts (plan)
 
-- Status: **in progress** (2026-12-02): AG0 done (ADR 0086). Asked for by the user on 2026-12-02. Rounds AG0 to AG8; sizes and models in the
+- Status: **in progress** (2026-12-02): AG0 (ADR 0086), AG1a (ADR 0088) and AG1b (ADR 0089) done; AG2 next. Asked for by the user on 2026-12-02. Rounds AG0 to AG8; sizes and models in the
   table under [Rounds](#rounds). One round per session unless the user decides otherwise.
 - **The user's two bottom lines (2026-12-02):**
   1. **Recommendations:** the agent recommends future investments for each trader profile (Day, Swing, Position,
@@ -208,6 +208,15 @@ choice counts among the trials and raises the bar of the Deflated Sharpe. A fami
 example market against a limit at 0.25, 0.5 and 1 ATR), not every combination.
 
 ### AG1b — Recommendations per profile, and the Agents view
+
+Done 2026-12-02 (ADR 0089). As built: a ticket is what a paper agent's sleeve on the profile's saved model leaves at
+the cursor (an order waiting, else a position held), sized by the engine's own `position_at` on a fifth of the
+board's capital; the expected value after costs is the forecast's expected return on the ticket's side less the
+fills still to pay; a leaderboard row saved from now on keeps its evidence (out-of-sample Deflated Sharpe, MinTRL,
+holdout against buy-and-hold). The board is computed when it is asked for (`/api/recommendations/{profile}`): the
+cadence and the notifications below are AG2's, with the live accounts. A cap of trades per period is checked when
+the order fills, so a ticket can say buy while the cap is full. The Agents view has two tabs, Recommendations and
+Paper agents (create, run to the last closed bar, journal, trades on the chart, delete).
 
 The first bottom line.
 - **A recommendation** (one per symbol and profile, on the last closed bar of the profile's decision interval) is an
