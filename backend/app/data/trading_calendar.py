@@ -18,7 +18,7 @@ from functools import cache
 import numpy as np
 import pandas as pd
 
-from app.models.bars import IntArray
+from app.models.bars import SECONDS_PER_DAY, IntArray
 from app.models.symbols import SymbolInfo
 
 CALENDARS = ("nyse", "tase", "weekdays", "always")
@@ -81,6 +81,21 @@ def nyse_hours() -> tuple[IntArray, IntArray, IntArray]:
         return utc.astype("datetime64[s]").astype(np.int64)
 
     return days, seconds("open"), seconds("close")
+
+
+@cache
+def utc_days() -> tuple[IntArray, IntArray, IntArray]:
+    """``nyse_hours``' shape for a market that never closes: every UTC day, open at its midnight
+    and closed at the next."""
+    days = np.arange(_LAST, dtype=np.int64)
+    opens = days * SECONDS_PER_DAY
+    return days, opens, opens + SECONDS_PER_DAY
+
+
+def hours_of(info: SymbolInfo) -> tuple[IntArray, IntArray, IntArray]:
+    """(session day numbers, open, close) of the sessions Alpaca serves ``info`` in: the NYSE's
+    regular ones, or (crypto) the UTC days."""
+    return utc_days() if info.always_open else nyse_hours()
 
 
 def nyse_session_at(ts: float) -> tuple[int, int] | None:

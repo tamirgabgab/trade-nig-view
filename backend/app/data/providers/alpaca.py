@@ -23,6 +23,15 @@ What ``scripts/alpaca-probe.ps1`` measured (2026-11-28), and what follows from i
 
 Quotes (A2b, ADR 0055) are the NBBO; they share the token bucket with everything else, so the
 calls of the background spread table wait while the chart loads anything (``_foreground``).
+
+Crypto (E5, ADR 0070) has its own endpoints, ``/v1beta3/crypto/us/{bars,quotes,trades}``, with the
+symbol in ``symbols=`` (only ``BTC/USD`` is accepted) and the answer keyed by it; no feed, no
+adjustment. What ``scripts/alpaca_crypto_probe.py`` measured (2026-12-02): bars from 2021-01-01,
+every minute of a UTC day (a minute without a trade has a bar priced by the quotes' midpoints),
+``1Hour`` bars on the UTC clock, no 15-minute rule (a minute's bar is served about half a minute
+after it ends), quotes from 2023-03-08 and under one trade a minute. So a crypto bar is kept when
+:math:`t + \\Delta \\le now - 60\\,s`, ``1h`` comes as served, and a crypto second is built from the
+quotes' midpoints (``crypto_partials``), its volume from the trades.
 """
 
 from __future__ import annotations
@@ -78,6 +87,14 @@ TIMEFRAMES: dict[Interval, tuple[str, int]] = {
     Interval.MIN1: ("1Min", 60),
     Interval.MIN5: ("5Min", 300),
     Interval.H1: ("30Min", 1800),  # 1Hour bars start on the clock hour: 1h is built from 30Min
+}
+CRYPTO_PATH = "/v1beta3/crypto/us"
+CRYPTO_DELAY_S = 60
+"""A crypto bar is served about half a minute after it ends (the probe); a minute's margin."""
+CRYPTO_TIMEFRAMES: dict[Interval, tuple[str, int]] = {
+    Interval.MIN1: ("1Min", 60),
+    Interval.MIN5: ("5Min", 300),
+    Interval.H1: ("1Hour", 3600),  # crypto's hours start on the UTC hour, as its days
 }
 FIRST_DAYS: dict[Interval, int | None] = {Interval.MIN1: 60, Interval.MIN5: 365, Interval.H1: None}
 """Days downloaded on a series' first request (None: everything since HISTORY_START). Older
@@ -207,7 +224,9 @@ class AlpacaProvider:
         raise ProviderError("ChartLab takes daily bars from Yahoo, not Alpaca")
 
     def supports_intraday(self, symbol: SymbolInfo, base: Interval) -> bool:
-        return (base in TIMEFRAMES or base is Interval.SEC1) and serves(symbol)
+        return (base in TIMEFRAMES or base is Interval.SEC1) and (
+            serves(symbol) or symbol.always_open
+        )
 
     def fetch_extended(
         self, symbol: SymbolInfo, base: Interval, start: date, end: date
@@ -239,8 +258,9 @@ class AlpacaProvider:
     def _fetch_bars(
         self, symbol: SymbolInfo, base: Interval, start: date, end: date, *, extended: bool
     ) -> BarFrame:
-        timeframe, step = TIMEFRAMES[base]
-        cut = self._clock() - SIP_DELAY_S
+        crypto = symbol.always_open
+        timeframe, step = (CRYPTO_TIMEFRAMES if crypto else TIMEFRAMES)[base]
+        cut = self._clock() - delay_of(symbol)
         first = date_to_ts(max(start, HISTORY_START))
         last = min(date_to_ts(end) + SECONDS_PER_DAY - 1, int(cut))
         if last < first:
@@ -250,12 +270,13 @@ class AlpacaProvider:
             "start": _rfc3339(first),
             "end": _rfc3339(last),
             "limit": str(PAGE_LIMIT),
-            "adjustment": "split",
-            "feed": "sip",
         }
-        rows: list[dict[str, Any]] = []
-        for payload in self._pages(_path(symbol, "bars"), params):
-            rows += payload.get("bars") or []
+        if not crypto:
+            params["adjustment"] = "split"
+        rows = [row for page in self._series(symbol, "bars", params) for row in page]
+        if crypto:  # every bar of the UTC day, none still forming
+            frame = frame_from_bars(rows)
+            return frame.take(frame.time + step <= cut)
         if extended:
             return extended_hours(frame_from_bars(rows), step, cut)
         frame, opens = regular_hours(frame_from_bars(rows), step, cut)
@@ -269,16 +290,21 @@ class AlpacaProvider:
         reduced to bars as it comes (``app.data.seconds``), so the trades are never held at once,
         and the slices merge in time order.
         """
-        cut = self._clock() - SIP_DELAY_S
+        cut = self._clock() - delay_of(symbol)
         first = max(start, date_to_ts(HISTORY_START))
         last = min(end, int(cut) - 1)  # the last whole second before the cut
         if last < first:
             return BarFrame.empty()
-        starts = range(first, last + 1, SLICE_S)
-        ends = [min(s + SLICE_S - 1, last) for s in starts]
+        crypto = symbol.always_open
+        size = QUOTE_SLICE_S if crypto else SLICE_S
+        starts = range(first, last + 1, size)
+        ends = [min(s + size - 1, last) for s in starts]
+        reduce = self._crypto_partials if crypto else self._slice_partials
         with self._foreground(), ThreadPoolExecutor(min(PARALLEL, len(starts))) as pool:
-            slices = list(pool.map(self._slice_partials, repeat(symbol), starts, ends))
+            slices = list(pool.map(reduce, repeat(symbol), starts, ends))
             frame = merge([p for parts in slices for p in parts], 1)
+            if crypto:
+                return frame
             frame, _ = regular_hours(frame, 1, cut)
             return self._split_adjusted(symbol, frame)
 
@@ -291,7 +317,7 @@ class AlpacaProvider:
         ``QUOTE_SLICE_S`` seconds, ``PARALLEL`` at once, joined in time order and integrated as one
         run, so each slice starts from the last quote of the one before.
         """
-        last = min(end, int(self._clock() - SIP_DELAY_S) - 1)
+        last = min(end, int(self._clock() - delay_of(symbol)) - 1)
         if last < start:
             return SpreadSums.empty()
         starts = range(start, last + 1, QUOTE_SLICE_S)
@@ -306,42 +332,28 @@ class AlpacaProvider:
         self, symbol: SymbolInfo, first: int, last: int, *, background: bool = False
     ) -> Quotes:
         """Every quote of ``first..last`` (whole seconds, inclusive)."""
-        params = {
-            "start": _rfc3339(first),
-            "end": _last_ns(last),
-            "limit": str(PAGE_LIMIT),
-            "feed": "sip",
-        }
-        pages = self._pages(_path(symbol, "quotes"), params, background=background)
-        return Quotes.concat([Quotes.from_rows(page.get("quotes") or []) for page in pages])
+        params = {"start": _rfc3339(first), "end": _last_ns(last), "limit": str(PAGE_LIMIT)}
+        pages = self._series(symbol, "quotes", params, background=background)
+        return Quotes.concat([Quotes.from_rows(page) for page in pages])
 
     def quote_before(self, symbol: SymbolInfo, at: int, *, background: bool = False) -> Quotes:
         """The quote in force at ``at`` (UTC epoch seconds): the last one before it since its UTC
-        day began (the pre-market included); none on a symbol not quoted since."""
-        params = {
-            "start": _rfc3339(at // SECONDS_PER_DAY * SECONDS_PER_DAY),
-            "end": _last_ns(at - 1),
-            "limit": "1",
-            "sort": "desc",
-            "feed": "sip",
-        }
-        payload = self._one(_path(symbol, "quotes"), params, background=background)
-        return Quotes.from_rows(payload.get("quotes") or [])
+        day began (the pre-market included), or the day before (crypto, quoted across midnight);
+        none on a symbol not quoted since."""
+        since = (
+            at - SECONDS_PER_DAY if symbol.always_open else at // SECONDS_PER_DAY * SECONDS_PER_DAY
+        )
+        params = {"start": _rfc3339(since), "end": _last_ns(at - 1), "limit": "1", "sort": "desc"}
+        rows = next(self._series(symbol, "quotes", params, background=background, one=True))
+        return Quotes.from_rows(rows)
 
     def trades(
         self, symbol: SymbolInfo, first: int, last: int, *, background: bool = False
     ) -> Trades:
         """Every trade of ``first..last`` (whole seconds, inclusive)."""
-        params = {
-            "start": _rfc3339(first),
-            "end": _last_ns(last),
-            "limit": str(PAGE_LIMIT),
-            "feed": "sip",
-        }
-        rows: list[dict[str, Any]] = []
-        for page in self._pages(_path(symbol, "trades"), params, background=background):
-            rows += page.get("trades") or []
-        return Trades.from_rows(rows)
+        params = {"start": _rfc3339(first), "end": _last_ns(last), "limit": str(PAGE_LIMIT)}
+        pages = self._series(symbol, "trades", params, background=background)
+        return Trades.from_rows([row for page in pages for row in page])
 
     def halt_prices(self, symbol: SymbolInfo, start: float, end: float) -> tuple[float, float]:
         """The last price-setting trade before a halt begun at ``start`` (since its UTC day
@@ -530,6 +542,14 @@ class AlpacaProvider:
             out.append(partial(trades, *flags(trades), 1))
         return out
 
+    def _crypto_partials(self, symbol: SymbolInfo, first: int, last: int) -> list[Partial]:
+        """A crypto coin's ``first..last`` (whole seconds) as 1s bars: the quotes' midpoints set
+        the price (``crypto_partials``), the trades only the volume."""
+        params = {"start": _rfc3339(first), "end": _last_ns(last), "limit": str(PAGE_LIMIT)}
+        quotes = [Quotes.from_rows(p) for p in self._series(symbol, "quotes", params)]
+        trades = [Trades.from_rows(p) for p in self._series(symbol, "trades", params)]
+        return crypto_partials(quotes, trades)
+
     def _split_adjusted(self, symbol: SymbolInfo, frame: BarFrame) -> BarFrame:
         """Trades come at the prices of their day: divide by the later splits' factor
         :math:`F_d = V^{split}_d / V^{raw}_d` of each session (from Alpaca's daily bars; the
@@ -553,8 +573,8 @@ class AlpacaProvider:
     def day_factors(self, symbol: SymbolInfo, days: IntArray) -> FloatArray:
         """:math:`F_d` of each UTC session day (1 on a day without bars), read once per process:
         a split announced later needs a restart."""
-        if not len(days):
-            return np.ones(0)
+        if not len(days) or symbol.always_open:  # a coin has no splits
+            return np.ones(len(days))
         first, last = int(days.min()), int(days.max())
         missing = [d for d in range(first, last + 1) if (symbol.symbol, d) not in self._factors]
         if missing:
@@ -581,6 +601,37 @@ class AlpacaProvider:
                 raw, split = volumes["raw"].get(d, 0.0), volumes["split"].get(d, 0.0)
                 self._factors[(symbol.symbol, d)] = split / raw if raw > 0 and split > 0 else 1.0
         return np.array([self._factors[(symbol.symbol, int(d))] for d in days])
+
+    def _series(
+        self,
+        symbol: SymbolInfo,
+        what: str,
+        params: dict[str, str],
+        *,
+        background: bool = False,
+        one: bool = False,
+    ) -> Iterator[list[dict[str, Any]]]:
+        """The rows of ``what`` (bars, quotes, trades) of ``symbol``, a page at a time (the first
+        page only with ``one``): a stock's SIP endpoint, or a coin's (keyed by its name)."""
+        if symbol.always_open:
+            name = crypto_name(symbol)
+            path, params = f"{CRYPTO_PATH}/{what}", {**params, "symbols": name}
+        else:
+            name, path, params = "", _path(symbol, what), {**params, "feed": "sip"}
+        pages = (
+            iter([self._one(path, params, background=background)])
+            if one
+            else self._pages(path, params, background=background)
+        )
+        for page in pages:
+            found: Any = page.get(what) or ([] if not name else {})
+            if name:
+                if not isinstance(found, dict):
+                    raise ProviderError(f"Unexpected Alpaca crypto {what} (not keyed by symbol)")
+                found = cast("dict[str, Any]", found).get(name) or []
+            if not isinstance(found, list):
+                raise ProviderError(f"Unexpected Alpaca {what} (not a list)")
+            yield cast("list[dict[str, Any]]", found)
 
     def _pages(
         self, path: str, params: dict[str, str], *, background: bool = False
@@ -639,6 +690,37 @@ class AlpacaProvider:
 def serves(symbol: SymbolInfo) -> bool:
     """US stocks and ETFs: what Alpaca has bars, trades and live prices for."""
     return symbol.type in {"stock", "etf"} and calendar_for(symbol) == "nyse"
+
+
+def delay_of(symbol: SymbolInfo) -> int:
+    """How far behind now Alpaca's data of ``symbol`` is asked: SIP's 15 minutes (and one), or
+    crypto's minute."""
+    return CRYPTO_DELAY_S if symbol.always_open else SIP_DELAY_S
+
+
+def crypto_name(symbol: SymbolInfo) -> str:
+    """Alpaca's name of a coin: ``BTC-USD`` (Yahoo's, ChartLab's) is ``BTC/USD``."""
+    return symbol.symbol.replace("-", "/")
+
+
+def crypto_partials(quotes: Sequence[Quotes], trades: Sequence[Trades]) -> list[Partial]:
+    """Pages of a coin's quotes and trades (in time order) as 1s partials (``app.data.seconds``):
+    a second's open, high, low and close are its two-sided, uncrossed quotes' midpoints
+    :math:`m_i = (a_i + b_i) / 2` (Alpaca's own crypto bars are priced so, the probe), and its
+    volume is the size of its trades (none on most seconds). A second without a quote has no bar.
+    """
+    out: list[Partial] = []
+    for q in quotes:
+        ok = q.valid()
+        n = len(q)
+        mids = Trades(
+            q.time_ns, (q.bid + q.ask) / 2, np.zeros(n), np.zeros(n, np.int64), (("", ()),)
+        )
+        out.append(partial(mids, ok, np.zeros(n, np.bool_), 1))
+    for t in trades:
+        n = len(t)
+        out.append(partial(t, np.zeros(n, np.bool_), np.ones(n, np.bool_), 1))
+    return out
 
 
 def _path(symbol: SymbolInfo, what: str) -> str:
