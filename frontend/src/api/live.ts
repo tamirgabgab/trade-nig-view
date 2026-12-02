@@ -141,30 +141,45 @@ export function newYorkDate(seconds: number): string {
 }
 
 /**
- * `quote` (daily bars, polled at `polledSeconds`) with a live `tick` as its last price. Only a
- * regular-session trade counts, no older than `LIVE_MAX_AGE_S` when the quote was polled (the
- * daily bars are refreshed that often), and never one of a session before the quote's. The change is
- * against the previous close: the quote's own when it is of the tick's session, else its last (the
- * daily bar of the tick's session has not arrived yet, so the day's range is not known either).
+ * The live price that holds for a daily quote whose last bar is of `time` ('YYYY-MM-DD'), polled
+ * at `polledSeconds`, with the New York `day` of its trade. Only a regular-session trade counts,
+ * no older than `LIVE_MAX_AGE_S` when the quote was polled (the daily bars are refreshed that
+ * often), and never one of a session before the quote's.
+ */
+export function liveTick(
+  time: string | null,
+  tick: LiveTick | undefined,
+  polledSeconds: number,
+): { price: number; day: string } | null {
+  if (tick === undefined || !tick.regular || polledSeconds - tick.time > LIVE_MAX_AGE_S) {
+    return null;
+  }
+  const day = newYorkDate(tick.time);
+  return time !== null && day < time ? null : { price: tick.price, day };
+}
+
+/**
+ * `quote` (daily bars, polled at `polledSeconds`) with a live `tick` as its last price, where it
+ * holds (`liveTick`). The change is against the previous close: the quote's own when it is of the
+ * tick's session, else its last (the daily bar of the tick's session has not arrived yet, so the
+ * day's range is not known either).
  */
 export function withLivePrice(
   quote: Quote,
   tick: LiveTick | undefined,
   polledSeconds: number,
 ): Quote {
-  if (tick === undefined || !tick.regular || quote.last === null) return quote;
-  if (polledSeconds - tick.time > LIVE_MAX_AGE_S) return quote;
-  const day = newYorkDate(tick.time);
-  if (quote.time !== null && day < quote.time) return quote;
-  const sameDay = quote.time === day;
+  const live = liveTick(quote.time, tick, polledSeconds);
+  if (live === null || quote.last === null) return quote;
+  const sameDay = quote.time === live.day;
   const previous = sameDay && quote.change !== null ? quote.last - quote.change : quote.last;
-  const change = tick.price - previous;
+  const change = live.price - previous;
   return {
     ...quote,
-    last: tick.price,
+    last: live.price,
     change,
     changePct: previous === 0 ? null : (change / previous) * 100,
-    dayLow: sameDay && quote.dayLow !== null ? Math.min(quote.dayLow, tick.price) : null,
-    dayHigh: sameDay && quote.dayHigh !== null ? Math.max(quote.dayHigh, tick.price) : null,
+    dayLow: sameDay && quote.dayLow !== null ? Math.min(quote.dayLow, live.price) : null,
+    dayHigh: sameDay && quote.dayHigh !== null ? Math.max(quote.dayHigh, live.price) : null,
   };
 }
