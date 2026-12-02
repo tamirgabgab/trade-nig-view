@@ -13,7 +13,6 @@ import pytest
 from app.data.providers.alpaca import (
     CRYPTO_DELAY_S,
     SIP_DELAY_S,
-    crypto_name,
     delay_of,
 )
 from app.data.providers.base import ProviderError
@@ -45,8 +44,7 @@ def keyed(what: str, pages: list[list[dict[str, object]]]) -> tuple[Handler, lis
     return handler, seen
 
 
-def test_a_coins_name_and_delay() -> None:
-    assert crypto_name(BTC) == "BTC/USD"
+def test_a_coins_delay() -> None:
     assert delay_of(BTC) == CRYPTO_DELAY_S
     assert delay_of(AAPL) == SIP_DELAY_S
 

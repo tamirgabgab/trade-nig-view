@@ -417,9 +417,8 @@ class LiveFeeds:
         self._stocks, self._coins, self._is_coin = stocks, coins, is_coin
 
     def _parts(self, symbols: Sequence[str]) -> tuple[list[str], list[str]]:
-        return [s for s in symbols if not self._is_coin(s)], [
-            s for s in symbols if self._is_coin(s)
-        ]
+        coins = [s for s in symbols if self._is_coin(s)]
+        return [s for s in symbols if s not in coins], coins
 
     @contextmanager
     def subscribe(

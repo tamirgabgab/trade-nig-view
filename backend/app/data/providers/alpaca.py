@@ -53,6 +53,7 @@ import numpy as np
 from app.data.auctions import VENUES, DayAuction, parse_day
 from app.data.news import Headline, parse
 from app.data.order_flow import Carry, FlowSums, flow_sums
+from app.data.providers.alpaca_stream import crypto_symbol
 from app.data.providers.base import ProviderError, RateLimitedError, parses
 from app.data.quotes import Quotes, SpreadSample, SpreadSums, paid, spread_sums
 from app.data.ratelimit import TokenBucket, retry_with_backoff
@@ -617,7 +618,7 @@ class AlpacaProvider:
         """The rows of ``what`` (bars, quotes, trades) of ``symbol``, a page at a time (the first
         page only with ``one``): a stock's SIP endpoint, or a coin's (keyed by its name)."""
         if symbol.always_open:
-            name = crypto_name(symbol)
+            name = crypto_symbol(symbol.symbol)
             path, params = f"{CRYPTO_PATH}/{what}", {**params, "symbols": name}
         else:
             name, path, params = "", _path(symbol, what), {**params, "feed": "sip"}
@@ -699,11 +700,6 @@ def delay_of(symbol: SymbolInfo) -> int:
     """How far behind now Alpaca's data of ``symbol`` is asked: SIP's 15 minutes (and one), or
     crypto's minute."""
     return CRYPTO_DELAY_S if symbol.always_open else SIP_DELAY_S
-
-
-def crypto_name(symbol: SymbolInfo) -> str:
-    """Alpaca's name of a coin: ``BTC-USD`` (Yahoo's, ChartLab's) is ``BTC/USD``."""
-    return symbol.symbol.replace("-", "/")
 
 
 def crypto_partials(quotes: Sequence[Quotes], trades: Sequence[Trades]) -> list[Partial]:
