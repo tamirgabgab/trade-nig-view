@@ -66,7 +66,7 @@ function OpenLayoutDialog({
   const [confirming, setConfirming] = useState<string | null>(null);
 
   return (
-    <ModalShell title="Open layout" attrs={attrs} onClose={onClose}>
+    <ModalShell title="Open layout" attrs={attrs} onClose={onClose} guide="guide-chart#layouts">
       <div className={styles.body}>
         {query.isPending && <p className={styles.note}>Loading layouts…</p>}
         {query.isError && (

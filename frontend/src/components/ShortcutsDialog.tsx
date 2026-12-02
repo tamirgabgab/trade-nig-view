@@ -59,6 +59,7 @@ export function ShortcutsDialog() {
       key={key}
       title="Keyboard shortcuts"
       attrs={attrs}
+      guide="guide-chart#keyboard-shortcuts-and-the-command-palette"
       onClose={() => {
         closeModal('shortcuts');
       }}

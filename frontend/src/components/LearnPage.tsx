@@ -49,6 +49,14 @@ const COMPONENTS: Components = {
       </a>
     );
   },
+  // The guide's pictures: `img/x.png` beside its page (so it shows on GitHub too), served by /api.
+  img: ({ src = '', alt = '' }) => (
+    <img
+      src={typeof src === 'string' && src.startsWith('img/') ? `/api/learn/guide/${src}` : src}
+      alt={alt}
+      loading="lazy"
+    />
+  ),
   pre: ({ node, children, ...rest }) => {
     const source = labSource(node);
     return source === null ? <pre {...rest}>{children}</pre> : <LabBlock source={source} />;

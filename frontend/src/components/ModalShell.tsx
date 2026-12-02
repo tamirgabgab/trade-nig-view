@@ -1,6 +1,7 @@
 import { X } from 'lucide-react';
 import { useEffect, useId, useRef, type ReactNode, type RefObject } from 'react';
 
+import { GuideButton } from './GuideButton.tsx';
 import styles from './ModalShell.module.css';
 import { restoreFocus, type OverlayAttrs } from './usePresence.ts';
 
@@ -20,6 +21,8 @@ interface ModalShellProps {
   /** Show the × button in the header. */
   closeButton?: boolean;
   className?: string | undefined;
+  /** Its section of the user guide (`guide-chart#layouts`): a `?` in the header opens it. */
+  guide?: string | undefined;
 }
 
 /**
@@ -35,6 +38,7 @@ export function ModalShell({
   role = 'dialog',
   closeButton = true,
   className,
+  guide,
 }: ModalShellProps) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -42,7 +46,12 @@ export function ModalShell({
   useEffect(() => {
     const previous = document.activeElement;
     const dialog = dialogRef.current;
-    const target = initialFocus?.current ?? dialog?.querySelector<HTMLElement>(FOCUSABLE);
+    // The first control, past the header's `?` (opening the dialog to read its guide is rare).
+    const target =
+      initialFocus?.current ??
+      [...(dialog?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])].find(
+        (e) => !e.hasAttribute('data-guide'),
+      );
     target?.focus();
     return () => {
       restoreFocus(previous, dialog);
@@ -83,6 +92,7 @@ export function ModalShell({
           <h2 id={titleId} className={styles.title}>
             {title}
           </h2>
+          {guide !== undefined && <GuideButton section={guide} before={onClose} />}
           {closeButton && (
             <button type="button" className={styles.close} aria-label="Close" onClick={onClose}>
               <X size={18} aria-hidden="true" />

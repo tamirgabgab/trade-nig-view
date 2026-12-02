@@ -7,9 +7,14 @@ import { SearchDialog } from './SearchDialog.tsx';
 import { usePresence } from './usePresence.ts';
 
 const group = (e: LearnEntry) =>
-  e.kind === 'concept' ? 'Concepts' : (e.categoryLabel ?? 'Indicators');
+  e.kind === 'guide'
+    ? 'Guide'
+    : e.kind === 'concept'
+      ? 'Concepts'
+      : (e.categoryLabel ?? 'Indicators');
 
-/** Every learn page (indicators by category, then concepts), searchable; a pick opens it. */
+/** Every learn page (the guide's chapters, indicators by category, then concepts), searchable; a
+ *  pick opens it. */
 export function LearnIndexDialog() {
   const open = useUiStore((s) => s.modal === 'learnIndex');
   const closeModal = useUiStore((s) => s.closeModal);
@@ -21,7 +26,10 @@ export function LearnIndexDialog() {
       const hits = (pages ?? []).filter(
         (p) => q === '' || p.title.toLowerCase().includes(q) || p.slug.includes(q),
       );
-      const groups = new Map<string, LearnEntry[]>();
+      // The guide comes first, its chapters in their order.
+      const groups = new Map<string, LearnEntry[]>(
+        hits.some((p) => p.kind === 'guide') ? [['Guide', []]] : [],
+      );
       for (const p of hits) groups.set(group(p), [...(groups.get(group(p)) ?? []), p]);
       return [...groups].map(([label, items]) => ({ label, items }));
     },
@@ -40,6 +48,7 @@ export function LearnIndexDialog() {
       icon={<BookOpen size={16} />}
       inputLabel="Page"
       listLabel="Learn pages"
+      guide="guide-getting-started#help-inside-the-app"
       placeholder="e.g. RSI or combining"
       attrs={attrs}
       search={search}

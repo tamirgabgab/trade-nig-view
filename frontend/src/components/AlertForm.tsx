@@ -195,6 +195,7 @@ export function AlertForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
     <ModalShell
       title={`Create alert on ${display}`}
       attrs={attrs}
+      guide="guide-chart#alerts"
       initialFocus={firstRef}
       onClose={onClose}
       className={styles.dialog}

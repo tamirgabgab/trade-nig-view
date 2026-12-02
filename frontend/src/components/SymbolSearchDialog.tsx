@@ -54,6 +54,7 @@ export function SymbolSearchDialog() {
             : 'Symbol search'
       }
       icon={<Search size={16} />}
+      guide={adding ? 'guide-chart#the-watchlist' : 'guide-chart#symbol-and-compare'}
       inputLabel="Symbol"
       listLabel="Matching symbols"
       placeholder="e.g. NVDA or nvidia"

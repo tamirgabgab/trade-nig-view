@@ -33,6 +33,7 @@ export function SettingsDialog() {
       key={key}
       title="Settings"
       attrs={attrs}
+      guide="guide-chart#chart-settings"
       className={styles.dialog}
       onClose={() => {
         closeModal('settings');

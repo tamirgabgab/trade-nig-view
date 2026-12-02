@@ -43,6 +43,8 @@ interface SearchDialogProps<T> {
   /** Buttons under the list, given the highlighted item (symbol search: new or edit synthetic). */
   footer?: (active: T | undefined) => ReactNode;
   attrs?: OverlayAttrs;
+  /** Its section of the user guide, for the header's `?`. */
+  guide?: string;
   /** Classes of the dialog's own CSS module on top of the shared ones; `dialog` and `body` lay
    *  out the columns when there is a `nav` or a `preview`. */
   classNames?: {
@@ -82,6 +84,7 @@ export function SearchDialog<T>({
   notice,
   footer,
   attrs,
+  guide,
   classNames,
   nav,
   preview,
@@ -195,6 +198,7 @@ export function SearchDialog<T>({
       attrs={attrs}
       initialFocus={inputRef}
       className={classNames?.dialog}
+      guide={guide}
     >
       <div className={styles.field}>
         <span className={styles.fieldIcon} aria-hidden="true">

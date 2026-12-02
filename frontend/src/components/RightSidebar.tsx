@@ -25,6 +25,7 @@ import { DataWindow } from './DataWindow.tsx';
 import { GapsPanel } from './GapsPanel.tsx';
 import { ObjectTree } from './ObjectTree.tsx';
 
+import { GuideButton } from './GuideButton.tsx';
 import { IconButton } from './IconButton.tsx';
 import { LazyBoundary } from './LazyBoundary.tsx';
 import styles from './RightSidebar.module.css';
@@ -59,11 +60,31 @@ const TABS: {
   title: string;
   icon: typeof List;
   group: (typeof GROUPS)[number];
+  /** Its section of the user guide, for the header's `?`. */
+  guide?: string;
 }[] = [
-  { tab: 'watchlist', title: 'Watchlist', icon: List, group: 'Market' },
-  { tab: 'data', title: 'Data window', icon: TableProperties, group: 'Market' },
-  { tab: 'objects', title: 'Object tree', icon: ListTree, group: 'Market' },
-  { tab: 'alerts', title: 'Alerts', icon: Bell, group: 'Market' },
+  {
+    tab: 'watchlist',
+    title: 'Watchlist',
+    icon: List,
+    group: 'Market',
+    guide: 'guide-chart#the-watchlist',
+  },
+  {
+    tab: 'data',
+    title: 'Data window',
+    icon: TableProperties,
+    group: 'Market',
+    guide: 'guide-chart#data-window',
+  },
+  {
+    tab: 'objects',
+    title: 'Object tree',
+    icon: ListTree,
+    group: 'Market',
+    guide: 'guide-chart#object-tree',
+  },
+  { tab: 'alerts', title: 'Alerts', icon: Bell, group: 'Market', guide: 'guide-chart#alerts' },
   { tab: 'stats', title: 'Statistics', icon: Sigma, group: 'Analysis' },
   { tab: 'forecast', title: 'Forecast', icon: ChartSpline, group: 'Analysis' },
   { tab: 'volatility', title: 'Volatility', icon: Activity, group: 'Analysis' },
@@ -90,6 +111,7 @@ export function RightSidebar({ className }: RightSidebarProps) {
   const closeFloating = useUiStore((s) => s.closeFloatingWatchlist);
   const open = narrow ? floating : docked;
   const panel = usePresence(open ? tab : null);
+  const shownTab = TABS.find((t) => t.tab === panel.shown);
   const asideRef = useRef<HTMLElement>(null);
   const panelWidth = usePanelWidthStore((s) => s.sidebar);
 
@@ -131,7 +153,8 @@ export function RightSidebar({ className }: RightSidebarProps) {
         >
           <ResizeHandle panel="sidebar" label="Resize the side panel" />
           <div className={styles.panelHeader}>
-            <span id="sidebar-title">{TABS.find((t) => t.tab === panel.shown)?.title}</span>
+            <span id="sidebar-title">{shownTab?.title}</span>
+            {shownTab?.guide !== undefined && <GuideButton section={shownTab.guide} />}
           </div>
           <div className={styles.scroll}>
             {panel.shown === 'watchlist' && <Watchlist />}

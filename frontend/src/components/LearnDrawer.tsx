@@ -118,7 +118,12 @@ export function LearnDrawer({
             {title}
           </h2>
           <span className={styles.subtitle}>
-            {view?.label ?? (spec === undefined ? 'Concept' : 'Learn page')}
+            {view?.label ??
+              (spec !== undefined
+                ? 'Learn page'
+                : index?.find((e) => e.slug === pageSlug)?.kind === 'guide'
+                  ? 'Guide'
+                  : 'Concept')}
           </span>
         </div>
         <IconButton
