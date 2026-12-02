@@ -27,6 +27,10 @@ the sleeve does; exact only for a commission in % (the default).
 The benchmark is buy-and-hold of the same symbols, :math:`C/N` each from its first bar traded
 (cash before), at the same costs.
 
+**Scale (AG0, ADR 0086).** An allocation holds :math:`A / S_{e-1}` of its sleeve: each of the
+sleeve's fills, its units included, is the portfolio's at that scale (``Combined.scale``, at each of
+the sleeve's bars; 0 where it has no allocation).
+
 **Attribution (E4, ADR 0069).** Each mark changes an allocation's value; the sum of a sleeve's
 changes is what it added to the capital, :math:`P_i`. Cash only moves between the account and the
 allocations, so at every close
@@ -82,6 +86,7 @@ class Combined:
     skipped: IntArray  # by sleeve: episodes not taken (no cash or no size)
     taken: IntArray  # by sleeve: allocations made
     added: FloatArray  # by sleeve: what its allocations added; sums to equity[-1] - capital
+    scale: list[FloatArray]  # by sleeve, at each of its bars: its allocation's A / S_{e-1}, or 0
 
 
 @dataclass(slots=True)
@@ -113,6 +118,7 @@ def combine(sleeves: Sequence[Sleeve], capital: float, weight: Weight) -> Combin
     skipped = np.zeros(len(sleeves), dtype=np.int64)
     taken = np.zeros(len(sleeves), dtype=np.int64)
     added = np.zeros(len(sleeves))
+    scale = [np.zeros(len(s.times)) for s in sleeves]
     for g, here in enumerate(on_grid):
         for i, k in here:  # entries first, sized on the last close's equity
             held, active = states[i]
@@ -132,6 +138,7 @@ def combine(sleeves: Sequence[Sleeve], capital: float, weight: Weight) -> Combin
             if a is None:
                 continue
             value = a.amount * float(sleeves[i].equity[k]) / a.base
+            scale[i][k] = a.amount / a.base
             added[i] += value - a.value
             a.value = value
             if not states[i][0][k]:
@@ -158,7 +165,7 @@ def combine(sleeves: Sequence[Sleeve], capital: float, weight: Weight) -> Combin
         last = cash + sum(a.value for a in open_)
         equity[g] = last
         in_market[g] = bool(open_)
-    return Combined(grid, equity, in_market, trades, skipped, taken, added)
+    return Combined(grid, equity, in_market, trades, skipped, taken, added, scale)
 
 
 def held_equally(
