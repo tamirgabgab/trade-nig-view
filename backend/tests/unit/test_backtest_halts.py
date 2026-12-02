@@ -174,3 +174,16 @@ def test_a_priced_entry_order_does_not_fill_in_a_halt() -> None:
     sell = Entry("limit", np.full(4, NAN), np.full(4, 105.0), bars=5)  # a short's limit above
     r = run(m, signals(4, short_entry=[0]), Exits(), 10, NO_COST, entry=sell)
     assert (r.trades[0].entry_index, r.trades[0].entry_price) == (2, 105)
+
+
+def test_a_day_order_does_not_outlive_a_day_wholly_in_a_halt() -> None:
+    """A day order is for the bar after its close. That bar is wholly in a halt: the order
+    expires at the next bar that trades, though this one trades through its limit."""
+    m = halted(market([flat(10), flat(10), (10, 10, 8, 9), flat(9)]), b1=(1, 1, NAN, NAN))
+    order = Entry("limit", np.full(4, 9.0), np.full(4, NAN), day=True)
+    r = run(m, signals(4, long_entry=[0]), Exits(), 10, NO_COST, entry=order)
+    assert r.trades == []
+    assert [(o.index, o.action, o.reason) for o in r.orders] == [
+        (0, "open", ""),
+        (2, "expire", "day"),
+    ]

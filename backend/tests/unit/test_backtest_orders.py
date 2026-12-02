@@ -20,6 +20,7 @@ from app.backtest.engine import (
     Settings,
     run,
 )
+from app.backtest.research import variants
 from app.backtest.runs import entry_of
 from app.backtest.signals import IndicatorSource, rule_signals
 from app.backtest.strategy import (
@@ -386,7 +387,7 @@ def test_an_order_without_a_price_is_not_made_and_is_counted() -> None:
 
 def test_the_trade_cap_refuses_a_resting_orders_fill() -> None:
     """One trade a period: the second order trades through its limit in the same period and is
-    refused there, counted."""
+    refused there, counted; the order is over, and recorded so (nothing is left waiting)."""
     m = market(
         [flat(10), (10, 10, 8.9, 9.5), flat(9.5), flat(9.5), (9.5, 9.5, 8.5, 9), flat(9)],
     )
@@ -394,6 +395,8 @@ def test_the_trade_cap_refuses_a_resting_orders_fill() -> None:
     r = run(m, sig, Exits(), 1, FREE, entry=entry(6, "limit", 9, bars=3))
     assert len(r.trades) == 1
     assert r.decisions.skipped_by_cap == 1
+    assert records(r)[-1] == (4, "cancel", 1, "refused")
+    assert (r.decisions.cancelled, r.waiting) == (0, None)  # counted once, with the cap
 
 
 def test_a_reversal_closes_at_the_next_open_and_its_entry_rests() -> None:
@@ -695,3 +698,37 @@ def test_an_order_is_based_on_each_sides_own_series_and_has_no_price_before_it()
     e = entry_of(huge, m.frame, m.atr, signals(4))
     assert e is not None
     assert np.isnan(e.long).all()  # a limit under zero is no price
+
+
+def test_a_variation_moves_the_orders_numbers_and_skips_what_the_strategy_refuses() -> None:
+    """B4's variations move the entry order's numbers and the new exits' like any other; a move
+    the strategy's own rules refuse (the first target past the second) is no variant."""
+    strategy = rules(
+        entry={
+            "kind": "stop_limit",
+            "offset": ATR,
+            "limit": PCT,
+            "time_in_force": "bars",
+            "bars": 4,
+        },
+        exits={
+            "target": {"kind": "percent", "value": 10},
+            "second_target": {"kind": "percent", "value": 12},
+            "first_share": 50,
+            "break_even": PCT,
+        },
+    )
+    moved = variants(strategy, 10)
+    names = {v.what for v in moved}
+    assert {
+        "entry.offset",
+        "entry.limit",
+        "entry.bars",
+        "exits.break_even",
+        "exits.second_target",
+        "exits.first_share",
+    } <= names
+    first = {v.value for v in moved if v.what == "exits.target"}
+    assert first
+    assert max(first) < 12  # 12.5 and 15 % would pass the second target
+    assert all(v.strategy.exits.second_target is not None for v in moved)

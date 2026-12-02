@@ -120,8 +120,9 @@ intraday: expired at the next session's first bar); ``bars``: so many bars; else
 A new entry of its side replaces the order (the new close's price, its time starts again; at the
 same price only its time starts again, and nothing is recorded); the other side's entry, the
 side's own exit signal and the Day profile's last minutes cancel it.
-Every order placed, replaced, cancelled or expired is in ``Run.orders``; the unfilled are counted
-(``Decisions.expired``, ``cancelled``).
+A bar wholly in a halt does not extend a day order. Every order placed, replaced, cancelled or
+expired is in ``Run.orders``; the unfilled are counted (``Decisions.expired``, ``cancelled``), and
+a fill the trade cap or the size refuses ends its order as cancelled (``refused``; counted there).
 
 **Break-even** (``exits.break_even``): once a bar's extreme has reached the gain, the stop is the
 entry price from the next bar (as the trailing level moves). **Scale out**
@@ -699,14 +700,26 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
         resting = _Resting(side, price, limit, t)
         orders.append(Order(t, action, side, reason, entry.kind, price, limit))
 
-    def work(t: int) -> tuple[bool, bool]:  # noqa: PLR0911, PLR0912 - one rule a branch
-        """The resting order in bar ``t`` (flat): its fill, if the bar gives one (the module
-        docstring). Returns (it filled inside the bar, reached against its side: a limit)."""
+    def fill_order(t: int, price: float, at: int) -> None:
+        """The resting order fills at ``price``. An entry the trade cap or its size refuses ends
+        the order all the same: recorded as cancelled (``refused``), counted where refused."""
         nonlocal resting
         assert entry is not None  # noqa: S101 - callers check
         assert resting is not None  # noqa: S101
+        r, resting = resting, None
+        enter(t, r.side, price, at == AT_CLOSE, at)
+        if pos is None:
+            orders.append(Order(t, "cancel", r.side, "refused", entry.kind, r.price, r.limit))
+
+    def work(t: int) -> tuple[bool, bool]:  # noqa: PLR0911, PLR0912 - one rule a branch
+        """The resting order in bar ``t`` (flat): its fill, if the bar gives one (the module
+        docstring). Returns (it filled inside the bar, reached against its side: a limit)."""
+        assert entry is not None  # noqa: S101 - callers check
+        assert resting is not None  # noqa: S101
         r, s, kind = resting, resting.side, entry.kind
-        if entry.day and session is not None and session[t] != session[r.placed + 1]:
+        # A day order past its day: the next session (intraday), or its one bar was a halt's.
+        first_bar = r.placed + 1
+        if entry.day and (t > first_bar if session is None else session[t] != session[first_bar]):
             drop(t, "expire", "day")
             return False, False
         first = float(o[t])
@@ -716,19 +729,16 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
             return False, False  # at the close, below
         if kind == "limit_on_open":
             if s * (first - r.price) <= 0:
-                resting = None
-                enter(t, s, first, at=AT_OPEN)
+                fill_order(t, first, AT_OPEN)
             else:
                 drop(t, "expire", "unfilled")
             return False, False
         if kind == "limit" or r.triggered:
             level = r.price if r.limit is None else r.limit
             if s * (first - level) < 0:  # it opens beyond the limit: the better price
-                resting = None
-                enter(t, s, first, at=AT_OPEN)
+                fill_order(t, first, AT_OPEN)
             elif s * (near - level) < 0:  # traded through (a touch fills nothing)
-                resting = None
-                enter(t, s, level, at=INSIDE)
+                fill_order(t, level, INSIDE)
                 return True, True
             return False, False
         if s * (first - r.price) >= 0:  # a gap through the stop: the open, the worse price
@@ -739,15 +749,13 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
             return False, False
         price = fill(t, s, raw, at)
         if r.limit is None or s * (price - r.limit) <= 0:
-            resting = None
-            enter(t, s, price, at=at)
+            fill_order(t, price, at)
             return at == INSIDE, False
         # Past its limit: it rests there, and fills in this bar only where the path after the
         # trigger must cross it (the low after the open; the close after a trigger inside).
         r.triggered = True
         if s * ((near if at == AT_OPEN else float(c[t])) - r.limit) < 0:
-            resting = None
-            enter(t, s, r.limit, at=INSIDE)
+            fill_order(t, r.limit, INSIDE)
             return True, True
         return False, False
 
@@ -920,8 +928,7 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
                 and not held_close
                 and r.side * (float(c[t]) - r.price) <= 0
             ):
-                resting = None
-                enter(t, r.side, float(c[t]), True, AT_CLOSE)
+                fill_order(t, float(c[t]), AT_CLOSE)
             else:
                 drop(t, "expire", "unfilled")
         if held_close:

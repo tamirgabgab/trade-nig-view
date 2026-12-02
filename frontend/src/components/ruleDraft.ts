@@ -101,7 +101,10 @@ export function fromStrategy(s: RulesStrategy): {
 
 /** The strategy of a draft: indicators numbered once each (the same id, params and interval). */
 export function toStrategy(
-  base: Pick<RulesStrategy, 'description' | 'exits' | 'sizing' | 'max_trades'> & {
+  base: Pick<
+    RulesStrategy,
+    'description' | 'exits' | 'sizing' | 'max_trades' | 'entry' | 'indicators'
+  > & {
     profile: ProfileId;
   },
   long: SideDraft,
@@ -139,16 +142,25 @@ export function toStrategy(
     entry_fill: d.entryFill,
     exit_fill: d.exitFill,
   });
+  const sides = { long: side(long), short: side(short) };
+  // The entry order's bases (AG1a) name `base`'s indicators: renumbered with the rules'.
+  const at = (op: Operand | null | undefined) =>
+    op ? operand(refOf(op, base.indicators ?? [])) : null;
+  const entry = base.entry && {
+    ...base.entry,
+    long_at: at(base.entry.long_at),
+    short_at: at(base.entry.short_at),
+  };
   return {
     kind: 'rules',
     profile: base.profile,
     description: base.description,
+    ...(entry ? { entry } : {}),
     ...(base.exits === undefined ? {} : { exits: base.exits }),
     ...(base.sizing === undefined ? {} : { sizing: base.sizing }),
     max_trades: base.max_trades ?? null,
     indicators,
-    long: side(long),
-    short: side(short),
+    ...sides,
     filters: groups(filters),
   };
 }

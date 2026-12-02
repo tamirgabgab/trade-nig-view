@@ -269,11 +269,19 @@ def golden_run(  # noqa: PLR0912, PLR0915 - a model is one long, plain loop
                 else:
                     enter(t, side, price, when == "close")
 
-    def capped_entry(t: int, side: int, price: float, at_close: bool, where: str) -> None:
+    def capped_entry(
+        t: int, side: int, price: float, at_close: bool, where: str, r: dict[str, Any]
+    ) -> None:
+        """The fill of the resting order ``r``. Refused (the trade cap, or no size): the order
+        is over all the same, recorded as cancelled."""
         if per_period.get(int(market.period[t]), 0) >= max_trades:
             counts["skipped"] += 1
         else:
             enter(t, side, price, at_close, where)
+        if st["pos"] is None:
+            assert entry is not None
+            orders.append((t, "cancel", side, "refused"))
+            priced.append((entry.kind, r["price"], r["limit"]))
 
     def end_rest(t: int, action: str, why: str) -> None:
         """The resting order ends unfilled: cancelled or expired, counted and recorded."""
@@ -336,7 +344,7 @@ def golden_run(  # noqa: PLR0912, PLR0915 - a model is one long, plain loop
             good = opens[t] <= r["price"] if side == 1 else opens[t] >= r["price"]
             if good:
                 st["rest"] = None
-                capped_entry(t, side, opens[t], False, "open")
+                capped_entry(t, side, opens[t], False, "open", r)
             else:
                 end_rest(t, "expire", "unfilled")
             return ""
@@ -348,11 +356,11 @@ def golden_run(  # noqa: PLR0912, PLR0915 - a model is one long, plain loop
                 at_open, through = opens[t] > level, highs[t] > level
             if at_open:  # the bar opens beyond the limit: the open, a better price
                 st["rest"] = None
-                capped_entry(t, side, opens[t], False, "open")
+                capped_entry(t, side, opens[t], False, "open", r)
                 return ""
             if through:  # strictly: a touch fills nothing
                 st["rest"] = None
-                capped_entry(t, side, level, False, "inside")
+                capped_entry(t, side, level, False, "inside", r)
                 return "against"
             return ""
         # A stop (or a stop-limit before its stop): triggered at the open by a gap, else inside.
@@ -371,7 +379,7 @@ def golden_run(  # noqa: PLR0912, PLR0915 - a model is one long, plain loop
             within = True
         if within:
             st["rest"] = None
-            capped_entry(t, side, paid, False, where)
+            capped_entry(t, side, paid, False, where, r)
             return "" if gap else "with"
         # Past its limit: a limit from here on. In this bar it fills only where the price after
         # the trigger must cross it: the bar's low (a buy) after a trigger at the open, the
@@ -381,7 +389,7 @@ def golden_run(  # noqa: PLR0912, PLR0915 - a model is one long, plain loop
         crossed = after < r["limit"] if side == 1 else after > r["limit"]
         if crossed:
             st["rest"] = None
-            capped_entry(t, side, r["limit"], False, "inside")
+            capped_entry(t, side, r["limit"], False, "inside", r)
             return "against"
         return ""
 
@@ -524,7 +532,7 @@ def golden_run(  # noqa: PLR0912, PLR0915 - a model is one long, plain loop
             good = closes[t] <= r["price"] if r["side"] == 1 else closes[t] >= r["price"]
             if st["pos"] is None and st["cash"] > 0 and good:
                 st["rest"] = None
-                capped_entry(t, r["side"], closes[t], True, "close")
+                capped_entry(t, r["side"], closes[t], True, "close", r)
             else:
                 end_rest(t, "expire", "unfilled")
         # 4b. Calendar rules that fill at this close.

@@ -122,6 +122,15 @@ computes (`diverged`, once); a strategy in a currency other than the account's (
 
 ### AG1a — Order types in the strategy model and the engine
 
+Done 2026-12-02 (ADR 0088, backend only). As built, beyond the plan below: the default time in force is the day;
+a limit-on-open or limit-on-close order needs daily or weekly decisions (Swing and Day refuse it); the base of an
+order is the signal bar's close or, per side, an indicator's output or a price field; an order with no price yet is
+counted with the unsized; the same order again (side, price, limit) only starts its time again; an intraday day
+order expires at the next session's first bar; after a limit filled inside a bar the trailing stop and the
+break-even read that bar's close; a fill the trade cap or the size refuses ends the order as cancelled
+(`refused`); the exit reason `break_even`; eight new families (a limit and a stop one per profile, 25 in all);
+`Run.waiting` is the agent's pending order; 327 stored answers compared before and after: no value differs.
+
 Asked for by the user (2026-12-02): "buy" and "sell" are not a practical decision; a recommendation must say which
 order to place (market, limit, stop, a stop loss, ...). Today the engine's exits already are orders (a stop loss, a
 target, a trailing stop, a time stop; the stop fills first when both are inside one bar), but every entry is a

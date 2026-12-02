@@ -309,13 +309,16 @@ def numbers(
             if base is not None:
                 path = ("params", p.name)
                 yield f"{strategy.module} {p.name}", base, p.type == "int", p.min, p.max, path
-    for name in ("stop", "target", "trailing", "break_even"):
+    for name in ("stop", "target", "trailing", "break_even", "second_target"):
         level = getattr(strategy.exits, name)
         if level is not None:
             yield f"exits.{name}", level.value, False, 1e-9, 1000.0, ("exits", name, "value")
     if strategy.exits.time_stop_bars is not None:
         path = ("exits", "time_stop_bars")
         yield "exits.time_stop_bars", strategy.exits.time_stop_bars, True, 1, 10_000, path
+    if strategy.exits.first_share is not None:
+        path = ("exits", "first_share")
+        yield "exits.first_share", strategy.exits.first_share, False, 1.0, 99.0, path
     for name in ("offset", "limit"):  # a priced entry order's (AG1a): numbers to validate too
         level = getattr(strategy.entry, name)
         if level is not None:
