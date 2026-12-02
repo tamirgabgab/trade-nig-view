@@ -80,6 +80,14 @@ async function settled(page: Page, surface: string): Promise<string[]> {
   throw new Error(`${surface} did not settle in 15 s`);
 }
 
+/** The sidebar tabs whose controls are partly folded under their verdict card's Details. */
+const FOLDED = new Set(['Forecast', 'Volatility', 'Regime', 'Risk', 'News']);
+
+/** Opens the Details under the open analysis tab's verdict card, once it has loaded. */
+async function unfold(page: Page): Promise<void> {
+  await page.locator('summary', { hasText: 'Details' }).click({ timeout: 30_000 });
+}
+
 /**
  * Every control of the app's surfaces on the E2E data, mapped to the surface it was first seen
  * on: the chart view, its menus and dialogs, every sidebar tab and the other three views and
@@ -163,7 +171,7 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
   }
   await page.keyboard.press('Escape');
 
-  // Every sidebar tab.
+  // Every sidebar tab, an analysis tab with its Details unfolded.
   const rail = page.getByRole('toolbar', { name: 'Sidebar widgets' });
   const tabs = await rail.getByRole('button', { name: /^(Show|Hide) / }).all();
   for (const label of await Promise.all(tabs.map((t) => t.getAttribute('aria-label')))) {
@@ -172,10 +180,45 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
     if ((await show.count()) > 0)
       await visit(
         name,
-        () => show.click(),
+        async () => {
+          await show.click();
+          if (FOLDED.has(name)) await unfold(page);
+        },
         async () => {},
       );
   }
+
+  // The tabs a drawing feeds: a Statistics range, then a Trade plan; both removed after.
+  const box = await page.getByTestId('chart-canvas').boundingBox();
+  if (box === null) throw new Error('no chart');
+  const at = (x: number, y: number) => [box.x + box.width * x, box.y + box.height * y] as const;
+  const measureTool = async (name: string) => {
+    await button('Forecasting and measurement tools: all tools').click();
+    await page.getByRole('menuitemradio', { name, exact: true }).click();
+  };
+  await measureTool('Statistics');
+  await page.mouse.move(...at(0.3, 0.3));
+  await page.mouse.down();
+  await page.mouse.move(...at(0.6, 0.3), { steps: 6 });
+  await page.mouse.up();
+  await page.keyboard.press('Escape');
+  await collect('Statistics, with a range');
+  await measureTool('Trade plan');
+  for (const [x, y] of [
+    [0.4, 0.4],
+    [0.5, 0.25],
+    [0.5, 0.5],
+  ] as const) {
+    await page.mouse.move(...at(x, y), { steps: 4 });
+    await page.mouse.click(...at(x, y));
+  }
+  await page.keyboard.press('Escape');
+  await unfold(page);
+  await collect('Trade plan, with a plan');
+  // Undone rather than removed: a removal leaves an Undo toast for a while.
+  await page.keyboard.press('Control+z');
+  await page.keyboard.press('Control+z');
+  await button('Nothing to remove').waitFor();
 
   // The other views, tab by tab.
   const views = page.getByRole('navigation', { name: 'Views' });
