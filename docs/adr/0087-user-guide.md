@@ -44,6 +44,7 @@ changes.
   screens have states the walk does not open.
 - The walk took about a minute and a quarter in the E2E job; since UG4 and UG5 it also runs a backtest, its
   evaluations, a small leaderboard and the Planner's runs, with Claude stubbed, and takes about four minutes. It
-  saves nothing and removes the ideas and practice session its runs keep.
+  saves no strategy and hides the ideas and deletes the practice session its runs keep; the trial counts, the hidden
+  ideas (still counted as tried) and the Position leaderboard run stay in the e2e backend's data.
 - Markets, Research and the Planner got their `?` with their chapters (UG5); a view's `?` opens the section of the
   tab on screen.

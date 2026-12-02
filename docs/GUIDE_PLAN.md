@@ -146,8 +146,10 @@ Decisions taken on the way:
 - The walk now runs a backtest and its results panel, Research and its explanation, a sweep, a walk-forward, the luck
   check, a watchlist run with its portfolio and sectors, the screener, a practice session, a Python file, a small
   Position leaderboard (B7a runs Long-term), the synthetic symbol dialog kind by kind, and every Planner side's runs
-  on the E2E data (AAPL, the historical paths, a 2010 start). It saves nothing, and removes the ideas and the
-  practice session its runs keep, so the specs after it start as before. It takes about four minutes.
+  on the E2E data (AAPL, the historical paths, a 2010 start). It saves no strategy, hides the ideas and deletes
+  the practice session its runs keep (also when it fails), so the specs after it see no new idea card; the trial
+  counts, the hidden ideas (still counted as tried) and the Position leaderboard run stay. It takes about four
+  minutes.
 - Repeated rows (the rule editor's rows, the trades, the leaderboard's families, the ideas, symbol rows, the
   Planner's assets, deposits, tracks and brackets, the Markets and Research tiles and cells) are patterns, each
   anchored to its container.

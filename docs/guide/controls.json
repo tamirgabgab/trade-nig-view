@@ -703,6 +703,7 @@
     "Planner › Compare › Simulation › Correlation of the apartment with the market": "guide-planner#compare"
   },
   "manual": {
+    "Chart › Bar replay › Pause (while playing)": "guide-chart#bar-replay",
     "Chart menu (right-click) › Reset chart view": "guide-chart#the-chart-area",
     "Chart menu (right-click) › Add indicator": "guide-chart#the-chart-area",
     "Chart menu (right-click) › Forecast from this bar": "guide-chart#the-chart-area",

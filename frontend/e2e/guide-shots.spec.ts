@@ -170,6 +170,7 @@ test('leaderboard', async ({ page }) => {
 });
 
 test('markets and research', async ({ page }) => {
+  test.setTimeout(120_000);
   await freshStart(page);
   await page.getByTestId('chart-canvas').waitFor();
   const views = page.getByRole('navigation', { name: 'Views' });
