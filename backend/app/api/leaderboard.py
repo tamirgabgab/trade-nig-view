@@ -796,7 +796,7 @@ def _run_out(
     )
 
 
-def _saved(strategies: DocumentStore, profile: ProfileId) -> list[tuple[int, str]]:
+def saved_models(strategies: DocumentStore, profile: ProfileId) -> list[tuple[int, str]]:
     """(version, name) of the profile's saved models, the newest first."""
     pattern = re.compile(rf"^{re.escape(PROFILES[profile].label)} — v(\d+)")
     found = ((pattern.match(name), name) for name, *_ in strategies.list())
@@ -846,7 +846,7 @@ def get_board(
             )
             for name in (*names, NO_SECTOR)
         ],
-        saved=[name for _, name in _saved(strategies, profile)],
+        saved=[name for _, name in saved_models(strategies, profile)],
         running=jobs.running(),
     )
 
@@ -927,7 +927,7 @@ def save_model(
         document["rows"] = {k: r.model_dump(mode="json") for k, r in rows.items()}
         write_run(store, profile, revision, document)  # a Run meanwhile: 409, nothing saved
     label = PROFILES[profile].label
-    version = max((v for v, _ in _saved(strategies, profile)), default=0) + 1
+    version = max((v for v, _ in saved_models(strategies, profile)), default=0) + 1
     good = beats(row)
     name = f"{label} — v{version}" + ("" if good else NO_EDGE)
     held = row.holdout

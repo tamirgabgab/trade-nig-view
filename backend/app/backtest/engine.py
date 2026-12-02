@@ -87,6 +87,8 @@ marked at that close before, ``Run.marked``).
 every fill (``Run.executions``: its bar, where in it, the units and the price). With
 ``decide_last`` the last bar's close decides too, as every other close does: its order waits for
 a bar that is not there yet (the paper agent's order for the next open). Nothing else changes.
+``Run.held`` is the position still open after the last bar, and ``position_at`` the position an
+entry would open (the units and the levels above): what a recommendation's ticket reads (AG1b).
 
 **Priced entry orders** (AG1a, ADR 0088; ``entry``, without it every entry is a market order as
 above). An entry the close of bar :math:`t` decides becomes an order at the price of that close
@@ -232,6 +234,12 @@ class Settings:
     realized: RealizedForecast | None = field(default=None, compare=False)
     # A session's open and close fill at its official auctions where stored (E7).
     auction_fills: bool = False
+
+    @property
+    def rate(self) -> float:
+        """A fill's proportional cost, as the decisions (and a recommendation's expected value)
+        price it: the commission and the slippage by the price."""
+        return self.cost + self.slippage
 
     def fee(self, units: float, value: float) -> float:
         """The commission of a fill of ``units`` worth ``value``."""
@@ -532,7 +540,7 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
     n = len(f)
     # The decisions and the hindsight price a fill at its proportional costs (commission and
     # slippage by the price); the fixed ones, the range slippage and the borrow need the trade.
-    cost, horizon = settings.cost + settings.slippage, settings.reversal_window
+    cost, horizon = settings.rate, settings.reversal_window
     bpy = market.bars_per_year
     cash = settings.capital
     pos: Position | None = None

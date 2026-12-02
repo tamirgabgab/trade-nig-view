@@ -25,6 +25,7 @@ from pydantic import BaseModel, Field, TypeAdapter
 from app.agent.definition import AgentDefinition, Frozen, digest
 from app.agent.journal import Journal, JournalRow
 from app.agent.runner import AgentRun, cursor_of, run_agent
+from app.api.backtest import TradeOut, trades_out
 from app.api.deps import (
     get_agent_journal,
     get_agents,
@@ -33,7 +34,7 @@ from app.api.deps import (
     get_spread_profiles,
     get_strategies,
 )
-from app.api.strategies import InvalidStrategyError, StrategyNotFoundError, model_of
+from app.api.strategies import InvalidStrategyError, StrategyNotFoundError, bar_times, model_of
 from app.backtest.metrics import Metrics
 from app.backtest.profiles import PROFILES
 from app.backtest.python_loader import PythonStrategies
@@ -42,6 +43,7 @@ from app.backtest.strategy import OrderKind, PythonStrategy, RulesStrategy, Stra
 from app.data.bar_service import BarService
 from app.data.spread_profile import SpreadProfiles
 from app.errors import ChartLabError
+from app.models.bars import Interval
 from app.models.layouts import DocumentName
 from app.storage.documents import SCHEMA_VERSION, Document, DocumentStore
 
@@ -60,6 +62,11 @@ class AgentStartedError(ChartLabError):
 
     status = HTTPStatus.CONFLICT
     code = "agent_started"
+
+
+class AgentNotStartedError(ChartLabError):
+    status = HTTPStatus.CONFLICT
+    code = "agent_not_started"
 
 
 class InvalidAgentError(ChartLabError):
@@ -125,6 +132,16 @@ class PendingOut(BaseModel):
     limit: float | None = Field(default=None, description="A stop-limit's limit")
 
 
+class AgentTradeOut(TradeOut):
+    """A sleeve's trade (its pnl in the sleeve's own capital); one still open at the cursor is
+    marked at the last close there (``open``)."""
+
+    strategy: str
+    symbol: str
+    interval: Interval
+    open: bool
+
+
 class SampleOut(BaseModel):
     strategy: str
     data_until: date
@@ -142,6 +159,7 @@ class AgentRunResponse(BaseModel):
     buy_and_hold_equity: list[float]
     positions: list[PositionOut] = Field(description="Open at the cursor (the equity sold them)")
     pending: list[PendingOut] = Field(description="Ordered at the last close, for the next open")
+    trades: list[AgentTradeOut] = Field(description="Each sleeve's, as the chart draws them")
     samples: list[SampleOut]
     appended: list[JournalRow] = Field(description="What this run wrote to the journal")
     diverged: bool = Field(
@@ -367,6 +385,34 @@ def agent_run(
     return _response(ran, journal.rows(agent_id)[len(rows) :], diverged)
 
 
+@router.get(
+    "/agents/{agent_id}/run",
+    response_model=AgentRunResponse,
+    responses={409: {"description": "Not started yet, or changed since (problem+json)"}},
+)
+def agent_view(
+    agent_id: DocumentName,
+    store: Annotated[DocumentStore, Depends(get_agents)],
+    journal: Annotated[Journal, Depends(get_agent_journal)],
+    service: Annotated[BarService, Depends(get_bar_service)],
+    files: Annotated[PythonStrategies, Depends(get_python_strategies)],
+    profiles: Annotated[SpreadProfiles, Depends(get_spread_profiles)],
+) -> AgentRunResponse:
+    """A started agent at its last run's cursor, on the bars as they are now: what that run
+    showed. Nothing is written (``appended`` is empty); a run is ``POST``."""
+    _, document = _get(store, agent_id)
+    started = _started(document)
+    rows = journal.rows(agent_id)
+    last = max((r.known_at or 0 for r in rows if r.kind == "run"), default=None)
+    if started is None or last is None:
+        raise AgentNotStartedError("This agent has not run yet: run it first")
+    definition = AgentDefinition.model_validate(document["definition"])
+    _verify(digest(definition, started.strategies), started.hash, rows, started.strategies, files)
+    live = definition.mode == "forward"
+    ran = run_agent(definition, started.strategies, last, live, service, files, profiles)
+    return _response(ran, [], diverged=False)
+
+
 def _verify(
     hashed: str, stored: str, rows: list[JournalRow], frozen: list[Frozen], files: PythonStrategies
 ) -> None:
@@ -448,6 +494,7 @@ def _new_rows(
 def _response(ran: AgentRun, appended: list[JournalRow], diverged: bool) -> AgentRunResponse:
     positions: list[PositionOut] = []
     pending: list[PendingOut] = []
+    trades: list[AgentTradeOut] = []
     by_strategy: dict[str, tuple[int, int, date]] = {}  # first and last day traded, data's end
     for i, r in enumerate(ran.sleeves):
         result, last = r.traded.result, len(r.frame) - 1
@@ -479,6 +526,17 @@ def _response(ran: AgentRun, appended: list[JournalRow], diverged: bool) -> Agen
             for o in (result.waiting,)
             if o is not None and o.action in ("open", "close", "reverse")
         ]
+        made = trades_out(result.trades, bar_times(r.frame.time, r.interval))
+        trades += [
+            AgentTradeOut(
+                **t.model_dump(),
+                strategy=r.frozen.name,
+                symbol=r.info.symbol,
+                interval=r.interval,
+                open=result.open_at_end and k == len(made) - 1,
+            )
+            for k, t in enumerate(made)
+        ]
         days = bar_days(r.frame, r.interval)
         first_day, last_day = int(days[r.start]), int(days[last])
         was = by_strategy.get(r.frozen.name, (first_day, last_day, r.frozen.data_until))
@@ -492,6 +550,7 @@ def _response(ran: AgentRun, appended: list[JournalRow], diverged: bool) -> Agen
         buy_and_hold_equity=ran.held.tolist(),
         positions=positions,
         pending=pending,
+        trades=trades,
         samples=[
             SampleOut(strategy=name, data_until=until, sample=_sample(first, last, until))
             for name, (first, last, until) in by_strategy.items()

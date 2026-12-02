@@ -26,7 +26,7 @@ from datetime import UTC, date, datetime, timedelta
 
 import numpy as np
 
-from app.api.backtest import engine_settings
+from app.api.backtest import BacktestSettings, engine_settings
 from app.api.strategies import signals_of, source_of
 from app.backtest.engine import AT_CLOSE, AT_OPEN, Settings
 from app.backtest.market import YEAR_SECONDS, close_times, first_bar, open_times
@@ -35,7 +35,7 @@ from app.backtest.portfolio import Combined, Sleeve, combine, held_equally
 from app.backtest.profiles import PROFILES
 from app.backtest.python_loader import PythonStrategies
 from app.backtest.runs import TooFewBarsError, Traded, hold, trade
-from app.backtest.signals import bar_days
+from app.backtest.signals import IndicatorSource, bar_days
 from app.data.bar_service import BarService
 from app.data.sessions import session_days
 from app.data.spread_profile import SpreadProfiles
@@ -69,6 +69,7 @@ class SleeveRun:
     settings: Settings
     source: str
     provisional_from: int | None
+    indicators: IndicatorSource  # on the same bars: what a recommendation reads beside the run
 
     def sleeve(self) -> Sleeve:
         """As the account reads it: from its first bar traded, a position still open at the
@@ -102,18 +103,20 @@ def _until(info: SymbolInfo, cursor: int) -> date:
     return date(1970, 1, 1) + timedelta(days=int(day))
 
 
-def _sleeve(
+def run_sleeve(
     frozen: Frozen,
     symbol: str,
     interval: Interval | None,
-    definition: AgentDefinition,
+    account: tuple[date, BacktestSettings],
     cursor: int,
     live: bool,
     deps: tuple[BarService, PythonStrategies, SpreadProfiles],
 ) -> SleeveRun | None:
     """``frozen`` on ``symbol`` to ``cursor`` (``live``: now, with the newest bars, provisional
-    ones too); None before its first bar traded has closed."""
+    ones too), for an ``account``: its first session traded, its capital and costs; None before
+    its first bar traded has closed."""
     service, files, profiles = deps
+    first, costs = account
     profile = PROFILES[frozen.strategy.profile]
     until = None if live else _until(service.resolve(symbol), cursor)
     bars, source = source_of(symbol, profile, interval, until, service)
@@ -121,11 +124,12 @@ def _sleeve(
     closes = close_times(bars.frame.time, iv, info)
     n = int(np.searchsorted(closes, cursor, side="right"))
     frame = bars.frame.take(slice(0, n))
-    start = first_bar(frame, iv, definition.start)
+    start = first_bar(frame, iv, first)
     if start >= n:
         return None
-    signals = signals_of(frozen.strategy, source.prefix(n), files)
-    settings = engine_settings(definition.settings, profile, profiles, service)
+    indicators = source.prefix(n)
+    signals = signals_of(frozen.strategy, indicators, files)
+    settings = engine_settings(costs, profile, profiles, service)
     traded = trade(
         frame, iv, profile, info, signals, frozen.strategy, settings, start, decide_last=True
     )
@@ -140,6 +144,7 @@ def _sleeve(
         settings,
         bars.source,
         bars.provisional_from,
+        indicators,
     )
 
 
@@ -155,8 +160,9 @@ def run_agent(
     """The agent to ``cursor`` (module docstring); ``frozen``: its strategies, in the
     definition's order."""
     deps = (service, files, profiles)
+    account = definition.start, definition.settings
     runs = [
-        _sleeve(f, symbol, s.interval, definition, cursor, live, deps)
+        run_sleeve(f, symbol, s.interval, account, cursor, live, deps)
         for s, f in zip(definition.strategies, frozen, strict=True)
         for symbol in s.symbols
     ]

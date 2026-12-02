@@ -1,0 +1,196 @@
+"""``/api/recommendations`` (AG1b): a planted edge ranks first, a random walk's model shows no
+edge, a ticket's order, size and exits, a past day's board marked in-sample, the refusals."""
+
+from __future__ import annotations
+
+import math
+from typing import Any, cast
+
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from app.storage.documents import SCHEMA_VERSION, DocumentStore
+from tests.api.test_leaderboard import URL as BOARDS
+from tests.api.test_leaderboard import finish, long_term, synthetic
+
+URL = "/api/recommendations"
+#: Long on every bar: each symbol is held, so the board orders them by the forecast alone.
+ALWAYS: dict[str, Any] = {
+    "kind": "rules",
+    "profile": "position",
+    "long": {"entry": [[{"left": {"price": "close"}, "op": "gt", "right": {"value": 0}}]]},
+}
+#: A buy limit half the close away, renewed at every close: an order made at the last one.
+LIMIT: dict[str, Any] = ALWAYS | {
+    "entry": {"kind": "limit", "offset": {"kind": "percent", "value": 50}, "time_in_force": "gtc"},
+    "exits": {"stop": {"kind": "atr", "value": 2}, "target": {"kind": "atr", "value": 4}},
+}
+COST = 0.0005  # the default commission, a fraction
+
+
+def _model(client: TestClient, name: str, strategy: dict[str, Any], symbols: list[str]) -> None:
+    """A saved model as the leaderboard saves one (without its evidence), its data to 1985."""
+    store = cast(DocumentStore, cast(FastAPI, client.app).state.strategies)
+    store.put(
+        name,
+        0,
+        {
+            "schema_version": SCHEMA_VERSION,
+            "strategy": strategy,
+            "model": {"data_until": "1985-01-01", "symbols": symbols},
+        },
+    )
+
+
+def _board(client: TestClient, profile: str = "position", **params: Any) -> Any:
+    r = client.get(f"{URL}/{profile}", params=params)
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def _drawn(client: TestClient, name: str, mean_pct: float, seed: int) -> str:
+    """A symbol of daily returns of that yearly mean, a volatility of 5 % a year (K2)."""
+    definition = {
+        "kind": "parametric",
+        "name": name,
+        "full_name": name,
+        "seed": seed,
+        "first_date": "1980-01-01",
+        "bars": 2500,
+        "currency": "USD",
+        "mean_pct": mean_pct,
+        "vol_pct": 5,
+        "exact": True,
+    }
+    symbol = f"SYN:{name.upper()}"
+    answer = client.put(f"/api/synthetic/{symbol}", json={"revision": 0, "definition": definition})
+    assert answer.status_code == 200, answer.text
+    return symbol
+
+
+def test_a_planted_edge_ranks_first(client: TestClient) -> None:
+    # A drift of 100 % a year beside three walks of the same volatility: the forecast sees it
+    # (about 1.2 % over the 5 days, the walks' within 0.3 % of nothing, on every seed tried).
+    up = _drawn(client, "up", 100, 1)
+    walks = [_drawn(client, f"walk{k}", 0, k) for k in (2, 3, 4)]
+    _model(client, "Position — v1", ALWAYS, [*walks, up])
+    board = _board(client)
+    assert (board["model"], board["edge"], board["models"]) == (
+        "Position — v1",
+        True,
+        [{"name": "Position — v1", "edge": True}],
+    )
+    tickets = board["tickets"]
+    assert tickets[0]["symbol"] == up
+    assert sorted(t["symbol"] for t in tickets) == sorted([up, *walks])
+    assert (board["more"], board["quiet"], board["skipped"]) == (0, 0, {})
+    for t in tickets:
+        assert (t["action"], t["side"], t["order"], t["size"]) == ("hold", 1, None, None)
+        assert t["held"]["side"] == "long"
+        assert t["in_sample"] is False  # the bars run to 1989, the model's data to 1985
+        f = t["forecast"]
+        assert f["horizon"] == 5  # the Position profile's
+        # A held position's value: its side times the expected return, less its exit's cost.
+        assert t["expected_value"] == f["expected"] + 100 * math.log(1 - COST)
+    values = [t["expected_value"] for t in tickets]
+    assert values == sorted(values, reverse=True)
+    assert tickets[0]["forecast"]["expected"] > 0
+    assert tickets[0]["regime"] in ("trend", "random", "reversion")
+    assert 0 <= tickets[0]["volatility_percentile"] <= 100
+
+
+def test_a_ticket_is_the_order_the_last_close_made_with_its_size_and_exits(
+    client: TestClient,
+) -> None:
+    up = synthetic(client, "up", "uptrend", 1)
+    _model(client, "Position — v1", LIMIT, [up])
+    board = _board(client, capital=50_000)
+    (t,) = board["tickets"]
+    close = t["close"]
+    assert (t["action"], t["side"]) == ("buy", 1)
+    order = t["order"]
+    assert (order["kind"], order["time_in_force"], order["waiting"]) == ("limit", "gtc", False)
+    assert order["placed"] == t["time"]
+    assert order["price"] == t["reference"]
+    assert math.isclose(order["price"], close * 0.5, rel_tol=1e-12)  # 50 % below the close
+    size = t["size"]
+    # A fifth of the capital, in fractions of a unit (a synthetic symbol), at the limit.
+    assert size["capital"] == 10_000
+    assert size["units"] * order["price"] == size["value"]
+    assert math.isclose(size["value"], 10_000, rel_tol=1e-12)
+    exits = t["exits"]
+    stop, target = exits["stop"], exits["target"]
+    assert stop < order["price"] < target
+    assert math.isclose(target - order["price"], 2 * (order["price"] - stop), rel_tol=1e-9)
+    assert math.isclose(size["risk"], size["units"] * (order["price"] - stop), rel_tol=1e-9)
+    assert t["held"] is None
+    # An entry pays its fill and its exit's.
+    assert t["expected_value"] == t["forecast"]["expected"] + 200 * math.log(1 - COST)
+
+
+def test_a_past_days_board_reads_only_the_bars_closed_then(client: TestClient) -> None:
+    up = synthetic(client, "up", "uptrend", 1)
+    _model(client, "Position — v1", ALWAYS, [up])
+    now, then = _board(client), _board(client, as_of="1984-06-29")
+    (t,) = then["tickets"]
+    assert t["time"] == "1984-06-29"  # a Friday: its own bar
+    assert t["in_sample"] is True  # within the model's data
+    assert t["held"]["entry_time"] == now["tickets"][0]["held"]["entry_time"]
+    assert t["close"] != now["tickets"][0]["close"]
+
+
+def test_a_model_that_does_not_beat_buy_and_hold_shows_no_edge(client: TestClient) -> None:
+    walks = [synthetic(client, f"walk{k}", "random_walk", k, bars=10_000) for k in (1, 2, 3)]
+    assert client.post(f"{BOARDS}/long_term/run", json=long_term(walks)).status_code == 200
+    top = finish(client, "long_term")["run"]["rows"][0]
+    saved = client.post(
+        f"{BOARDS}/long_term/save", json={"family": top["family"], "side": top["side"]}
+    )
+    name = saved.json()["name"]
+    assert name.endswith(" (does not beat buy-and-hold)")
+    board = _board(client, "long_term")
+    assert (board["model"], board["edge"], board["tickets"]) == (name, False, [])
+    assert board["models"] == [{"name": name, "edge": False}]
+    evidence = board["evidence"]
+    assert evidence["beat"] * 2 <= evidence["scored"]
+    assert [s["symbol"] for s in evidence["symbols"]] == walks
+
+
+def test_a_profile_without_a_model_and_an_unknown_model(client: TestClient) -> None:
+    board = _board(client, "swing")
+    assert (board["model"], board["models"], board["tickets"], board["interval"]) == (
+        None,
+        [],
+        [],
+        "1h",
+    )
+    r = client.get(f"{URL}/swing", params={"model": "Position — v1"})
+    assert (r.status_code, r.json()["code"]) == (404, "strategy_not_found")
+    assert client.get(f"{URL}/swing", params={"capital": 0}).status_code == 422
+
+
+def test_a_close_and_a_market_entry_on_two_days_in_turn(client: TestClient) -> None:
+    # Held one bar, then closed (the time stop); flat, then long again: one order a close (early
+    # in the month: later its trade cap of 10 refuses the entries, and the order is a buy).
+    up = synthetic(client, "up", "uptrend", 1)
+    _model(client, "Position — v1", ALWAYS | {"exits": {"time_stop_bars": 1}}, [up])
+    days = [_board(client, as_of=day)["tickets"][0] for day in ("1984-06-26", "1984-06-27")]
+    by_action = {t["action"]: t for t in days}
+    assert set(by_action) == {"close", "buy"}
+    close, buy = by_action["close"], by_action["buy"]
+    assert (close["side"], close["reason"], close["exits"], close["size"]) == (
+        0,
+        "time",
+        None,
+        None,
+    )
+    assert close["held"] is not None
+    assert close["order"]["kind"] == "market"
+    assert close["expected_value"] == 100 * math.log(1 - COST)  # flat: its fill's cost only
+    assert (buy["order"]["kind"], buy["order"]["time_in_force"], buy["held"]) == (
+        "market",
+        None,
+        None,
+    )
+    assert buy["reference"] == buy["close"]  # a market order: sized at the last close
+    assert math.isclose(buy["size"]["value"], 20_000, rel_tol=1e-12)

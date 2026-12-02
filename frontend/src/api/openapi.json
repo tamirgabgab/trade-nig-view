@@ -5215,6 +5215,143 @@
             }
           }
         }
+      },
+      "get": {
+        "tags": [
+          "agents"
+        ],
+        "summary": "Agent View",
+        "description": "A started agent at its last run's cursor, on the bars as they are now: what that run\nshowed. Nothing is written (``appended`` is empty); a run is ``POST``.",
+        "operationId": "agent_view_api_agents__agent_id__run_get",
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "title": "Agent Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentRunResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not started yet, or changed since (problem+json)"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/recommendations/{profile}": {
+      "get": {
+        "tags": [
+          "recommendations"
+        ],
+        "summary": "Get Recommendations",
+        "description": "The profile's board (module docstring).",
+        "operationId": "get_recommendations_api_recommendations__profile__get",
+        "parameters": [
+          {
+            "name": "profile",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ProfileId"
+            }
+          },
+          {
+            "name": "model",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A saved model; null: the newest",
+              "title": "Model"
+            },
+            "description": "A saved model; null: the newest"
+          },
+          {
+            "name": "capital",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 1000000000000.0,
+              "exclusiveMinimum": 0,
+              "default": 100000,
+              "title": "Capital"
+            }
+          },
+          {
+            "name": "as_of",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A past day (all of it); null: the last closed bar now",
+              "title": "As Of"
+            },
+            "description": "A past day (all of it); null: the last closed bar now"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/halts": {
@@ -6876,6 +7013,14 @@
             "title": "Pending",
             "description": "Ordered at the last close, for the next open"
           },
+          "trades": {
+            "items": {
+              "$ref": "#/components/schemas/AgentTradeOut"
+            },
+            "type": "array",
+            "title": "Trades",
+            "description": "Each sleeve's, as the chart draws them"
+          },
           "samples": {
             "items": {
               "$ref": "#/components/schemas/SampleOut"
@@ -6907,6 +7052,7 @@
           "buy_and_hold_equity",
           "positions",
           "pending",
+          "trades",
           "samples",
           "appended",
           "diverged"
@@ -6951,6 +7097,118 @@
           "symbols"
         ],
         "title": "AgentStrategy"
+      },
+      "AgentTradeOut": {
+        "properties": {
+          "side": {
+            "type": "string",
+            "title": "Side",
+            "description": "long or short"
+          },
+          "entry_time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "title": "Entry Time"
+          },
+          "entry_price": {
+            "type": "number",
+            "title": "Entry Price"
+          },
+          "exit_time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "title": "Exit Time"
+          },
+          "exit_price": {
+            "type": "number",
+            "title": "Exit Price"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "description": "exit, time, opposite, stop, break_even, trailing, target, session, ruin or end"
+          },
+          "bars": {
+            "type": "integer",
+            "title": "Bars"
+          },
+          "pnl": {
+            "type": "number",
+            "title": "Pnl"
+          },
+          "ret": {
+            "type": "number",
+            "title": "Ret",
+            "description": "Net return of the trade (both fills' costs in)"
+          },
+          "r_multiple": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "R Multiple"
+          },
+          "mae": {
+            "type": "number",
+            "title": "Mae"
+          },
+          "mfe": {
+            "type": "number",
+            "title": "Mfe"
+          },
+          "strategy": {
+            "type": "string",
+            "title": "Strategy"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "interval": {
+            "$ref": "#/components/schemas/Interval"
+          },
+          "open": {
+            "type": "boolean",
+            "title": "Open"
+          }
+        },
+        "type": "object",
+        "required": [
+          "side",
+          "entry_time",
+          "entry_price",
+          "exit_time",
+          "exit_price",
+          "reason",
+          "bars",
+          "pnl",
+          "ret",
+          "r_multiple",
+          "mae",
+          "mfe",
+          "strategy",
+          "symbol",
+          "interval",
+          "open"
+        ],
+        "title": "AgentTradeOut",
+        "description": "A sleeve's trade (its pnl in the sleeve's own capital); one still open at the cursor is\nmarked at the last close there (``open``)."
       },
       "Alert": {
         "properties": {
@@ -8319,6 +8577,138 @@
           "spec"
         ],
         "title": "BettermentPresetOut"
+      },
+      "BoardOut": {
+        "properties": {
+          "profile": {
+            "$ref": "#/components/schemas/ProfileId"
+          },
+          "interval": {
+            "$ref": "#/components/schemas/Interval",
+            "description": "The profile's decision bars"
+          },
+          "models": {
+            "items": {
+              "$ref": "#/components/schemas/ModelChoice"
+            },
+            "type": "array",
+            "title": "Models",
+            "description": "The profile's saved models, the newest first"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model",
+            "description": "The one read; null: the profile has none saved"
+          },
+          "edge": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edge",
+            "description": "False: no ticket, only the evidence"
+          },
+          "strategy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RulesStrategy"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The model: its rules, exits and sizing"
+          },
+          "data_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Until",
+            "description": "The last day of the data it was chosen on"
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Evidence"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null: saved before AG1b"
+          },
+          "capital": {
+            "type": "number",
+            "title": "Capital",
+            "description": "Each ticket is sized on a fifth of it"
+          },
+          "cursor": {
+            "type": "integer",
+            "title": "Cursor",
+            "description": "UTC epoch s: the bars closed by it are read"
+          },
+          "tickets": {
+            "items": {
+              "$ref": "#/components/schemas/Ticket"
+            },
+            "type": "array",
+            "title": "Tickets",
+            "description": "At most five, in the board's order"
+          },
+          "more": {
+            "type": "integer",
+            "title": "More",
+            "description": "Tickets beyond the five"
+          },
+          "quiet": {
+            "type": "integer",
+            "title": "Quiet",
+            "description": "Symbols with nothing to do: flat, no order"
+          },
+          "skipped": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Skipped",
+            "description": "Symbols that could not be read, and why"
+          }
+        },
+        "type": "object",
+        "required": [
+          "profile",
+          "interval",
+          "models",
+          "model",
+          "edge",
+          "strategy",
+          "data_until",
+          "evidence",
+          "capital",
+          "cursor",
+          "tickets",
+          "more",
+          "quiet",
+          "skipped"
+        ],
+        "title": "BoardOut"
       },
       "BoundOut": {
         "properties": {
@@ -10047,6 +10437,73 @@
         "type": "object",
         "title": "EntryOrder",
         "description": "The order an entry signal places (the module docstring)."
+      },
+      "Evidence": {
+        "properties": {
+          "family": {
+            "type": "string",
+            "title": "Family"
+          },
+          "side": {
+            "type": "string",
+            "title": "Side"
+          },
+          "median_dsr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Dsr"
+          },
+          "beat": {
+            "type": "integer",
+            "title": "Beat",
+            "description": "Symbols that beat buy-and-hold out of sample"
+          },
+          "scored": {
+            "type": "integer",
+            "title": "Scored"
+          },
+          "trades": {
+            "type": "integer",
+            "title": "Trades",
+            "description": "Out-of-sample trades, over the symbols"
+          },
+          "holdout_beat": {
+            "type": "integer",
+            "title": "Holdout Beat",
+            "description": "Symbols that beat buy-and-hold on the holdout"
+          },
+          "holdout_symbols": {
+            "type": "integer",
+            "title": "Holdout Symbols"
+          },
+          "symbols": {
+            "items": {
+              "$ref": "#/components/schemas/SymbolEvidence"
+            },
+            "type": "array",
+            "title": "Symbols"
+          }
+        },
+        "type": "object",
+        "required": [
+          "family",
+          "side",
+          "median_dsr",
+          "beat",
+          "scored",
+          "trades",
+          "holdout_beat",
+          "holdout_symbols",
+          "symbols"
+        ],
+        "title": "Evidence",
+        "description": "What the leaderboard knew of a model when it was saved (AG1b)."
       },
       "EvidenceOut": {
         "properties": {
@@ -15135,6 +15592,25 @@
           "marked"
         ],
         "title": "MinuteRequest"
+      },
+      "ModelChoice": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "edge": {
+            "type": "boolean",
+            "title": "Edge",
+            "description": "False: it does not beat buy-and-hold (no ticket)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "edge"
+        ],
+        "title": "ModelChoice"
       },
       "ModelInfo": {
         "properties": {
@@ -20623,6 +21099,17 @@
             ],
             "title": "Holdout From",
             "description": "Its holdout's first day"
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Evidence"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its leaderboard row's results (null: saved before AG1b)"
           }
         },
         "type": "object",
@@ -23933,6 +24420,115 @@
         ],
         "title": "SweepResponse"
       },
+      "SymbolEvidence": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "deflated_sharpe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deflated Sharpe",
+            "description": "Out of sample, among `trials`"
+          },
+          "trials": {
+            "type": "integer",
+            "title": "Trials"
+          },
+          "beat": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Beat",
+            "description": "Out of sample: its net annual return above holding"
+          },
+          "track_bars": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Track Bars",
+            "description": "Its out-of-sample record, in bars"
+          },
+          "min_track_bars": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Track Bars",
+            "description": "MinTRL: the bars its Sharpe needs to stand above its trials' best at 95 %; null: no record is long enough (the Sharpe is not above it)"
+          },
+          "bars_per_year": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bars Per Year"
+          },
+          "holdout_return": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Holdout Return",
+            "description": "Its net annual return on the holdout"
+          },
+          "holdout_hold_return": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Holdout Hold Return",
+            "description": "Buy-and-hold's, over the same bars"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "deflated_sharpe",
+          "trials",
+          "beat",
+          "track_bars",
+          "min_track_bars",
+          "bars_per_year",
+          "holdout_return",
+          "holdout_hold_return"
+        ],
+        "title": "SymbolEvidence",
+        "description": "A saved model's result on one symbol, as its leaderboard row had it."
+      },
       "SymbolInfo": {
         "properties": {
           "symbol": {
@@ -24213,6 +24809,18 @@
               }
             ],
             "title": "Deflated Sharpe"
+          },
+          "benchmark": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Benchmark",
+            "description": "SR0, a bar: the best Sharpe its trials would reach with no skill (null in a row saved before AG1b)"
           },
           "trials": {
             "type": "integer",
@@ -24724,6 +25332,555 @@
         },
         "type": "object",
         "title": "TaxesIn"
+      },
+      "Ticket": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "buy",
+              "sell_short",
+              "reverse",
+              "close",
+              "hold"
+            ],
+            "title": "Action"
+          },
+          "side": {
+            "type": "integer",
+            "title": "Side",
+            "description": "The side it leaves the sleeve on: 1 long, -1 short, 0 flat"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "description": "Why the model closes: exit, time, opposite, session"
+          },
+          "time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "title": "Time",
+            "description": "The last closed bar, as /api/bars"
+          },
+          "close": {
+            "type": "number",
+            "title": "Close",
+            "description": "Its close"
+          },
+          "in_sample": {
+            "type": "boolean",
+            "title": "In Sample",
+            "description": "That bar is within the data the model was chosen on"
+          },
+          "provisional": {
+            "type": "boolean",
+            "title": "Provisional",
+            "description": "That bar may still change (today's, not final yet)"
+          },
+          "order": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TicketOrder"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null for a hold"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference",
+            "description": "An entry's price for the size and the exits: the order's, or the last close"
+          },
+          "exits": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TicketExits"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "size": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TicketSize"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "An entry's; null with `unsized`, or no entry"
+          },
+          "unsized": {
+            "type": "boolean",
+            "title": "Unsized",
+            "description": "An entry the sleeve's capital cannot size (no unit, no VaR)"
+          },
+          "held": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TicketHeld"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "forecast": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TicketForecast"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "expected_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Value",
+            "description": "%, after costs (ADR 0089)"
+          },
+          "regime": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "trend",
+                  "random",
+                  "reversion"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Regime"
+          },
+          "volatility_percentile": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volatility Percentile"
+          },
+          "news": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TicketNews"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SymbolEvidence"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "name",
+          "action",
+          "side",
+          "reason",
+          "time",
+          "close",
+          "in_sample",
+          "provisional",
+          "order",
+          "reference",
+          "exits",
+          "size",
+          "unsized",
+          "held",
+          "forecast",
+          "expected_value",
+          "regime",
+          "volatility_percentile",
+          "news",
+          "evidence"
+        ],
+        "title": "Ticket"
+      },
+      "TicketExits": {
+        "properties": {
+          "stop": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stop"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target"
+          },
+          "second_target": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Second Target",
+            "description": "Scale out: what the first target leaves"
+          },
+          "first_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Share",
+            "description": "Scale out: % of the units the first closes"
+          },
+          "trailing": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trailing",
+            "description": "The trailing stop's level now"
+          },
+          "break_even": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Break Even",
+            "description": "The price that moves the stop to the entry"
+          },
+          "time_stop_bars": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Stop Bars"
+          }
+        },
+        "type": "object",
+        "required": [
+          "stop",
+          "target",
+          "second_target",
+          "first_share",
+          "trailing",
+          "break_even",
+          "time_stop_bars"
+        ],
+        "title": "TicketExits",
+        "description": "The exit orders that go with the position: prices (an entry's: from its reference)."
+      },
+      "TicketForecast": {
+        "properties": {
+          "horizon": {
+            "type": "integer",
+            "title": "Horizon",
+            "description": "Bars ahead: the profile's"
+          },
+          "p_up": {
+            "type": "number",
+            "title": "P Up",
+            "description": "%"
+          },
+          "expected": {
+            "type": "number",
+            "title": "Expected",
+            "description": "%, a log return"
+          }
+        },
+        "type": "object",
+        "required": [
+          "horizon",
+          "p_up",
+          "expected"
+        ],
+        "title": "TicketForecast"
+      },
+      "TicketHeld": {
+        "properties": {
+          "side": {
+            "type": "string",
+            "enum": [
+              "long",
+              "short"
+            ],
+            "title": "Side"
+          },
+          "entry_time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "title": "Entry Time"
+          },
+          "entry_price": {
+            "type": "number",
+            "title": "Entry Price"
+          },
+          "bars": {
+            "type": "integer",
+            "title": "Bars",
+            "description": "Bars since its entry's"
+          },
+          "change": {
+            "type": "number",
+            "title": "Change",
+            "description": "The last close against the entry, by its side (a ratio)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "side",
+          "entry_time",
+          "entry_price",
+          "bars",
+          "change"
+        ],
+        "title": "TicketHeld"
+      },
+      "TicketNews": {
+        "properties": {
+          "count": {
+            "type": "number",
+            "title": "Count",
+            "description": "Headlines on the last closed bar"
+          },
+          "unusual": {
+            "type": "boolean",
+            "title": "Unusual"
+          },
+          "ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ratio",
+            "description": "Against the usual"
+          }
+        },
+        "type": "object",
+        "required": [
+          "count",
+          "unusual",
+          "ratio"
+        ],
+        "title": "TicketNews"
+      },
+      "TicketOrder": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "market",
+              "limit",
+              "stop",
+              "stop_limit",
+              "limit_on_open",
+              "limit_on_close"
+            ],
+            "title": "Kind"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price",
+            "description": "A limit's limit or a stop's stop; null: market"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit",
+            "description": "A stop-limit's limit"
+          },
+          "time_in_force": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "day",
+                  "bars",
+                  "gtc"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time In Force",
+            "description": "A priced order's; null: it fills at the next open"
+          },
+          "bars": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bars",
+            "description": "With `bars`: how many"
+          },
+          "placed": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "title": "Placed",
+            "description": "The bar whose close made it, as /api/bars"
+          },
+          "waiting": {
+            "type": "boolean",
+            "title": "Waiting",
+            "description": "Made at an earlier close and still resting"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "price",
+          "limit",
+          "time_in_force",
+          "bars",
+          "placed",
+          "waiting"
+        ],
+        "title": "TicketOrder"
+      },
+      "TicketSize": {
+        "properties": {
+          "capital": {
+            "type": "number",
+            "title": "Capital",
+            "description": "The sleeve's: a fifth of the board's"
+          },
+          "units": {
+            "type": "number",
+            "title": "Units"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value",
+            "description": "units x the reference price"
+          },
+          "risk": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Risk",
+            "description": "The money lost at the stop; null: no stop"
+          }
+        },
+        "type": "object",
+        "required": [
+          "capital",
+          "units",
+          "value",
+          "risk"
+        ],
+        "title": "TicketSize"
       },
       "TrackIn": {
         "properties": {

@@ -120,6 +120,30 @@ def test_an_agent_on_one_symbol_is_its_backtest(saved: TestClient) -> None:
     held = [t for t in bt["trades"] if t["reason"] == "end"]
     assert [p["entry_price"] for p in ran["positions"]] == [t["entry_price"] for t in held]
     assert ran["metrics"]["total_return"] == pytest.approx(bt["strategy"]["total_return"], rel=RTOL)
+    # AG1b: its trades, as the chart draws them, are the backtest's.
+    trades = ran["trades"]
+    assert [(t["entry_time"], t["exit_time"], t["side"], t["reason"]) for t in trades] == [
+        (t["entry_time"], t["exit_time"], t["side"], t["reason"]) for t in bt["trades"]
+    ]
+    assert [t["ret"] for t in trades] == pytest.approx([t["ret"] for t in bt["trades"]], rel=RTOL)
+    assert {(t["strategy"], t["symbol"], t["interval"]) for t in trades} == {
+        ("cross", "AAPL", "1D")
+    }
+    assert [t["open"] for t in trades] == [t["reason"] == "end" for t in bt["trades"]]
+
+
+def test_an_agent_is_shown_as_its_last_run_left_it_and_nothing_is_written(
+    saved: TestClient,
+) -> None:
+    agent = _agent(saved, _single(["AAPL", "SPY"]))
+    r = saved.get(f"/api/agents/{agent}/run")
+    assert (r.status_code, r.json()["code"]) == (409, "agent_not_started")
+    ran = _run(saved, agent, "2021-06-30")
+    rows = _journal(saved, agent)
+    shown = saved.get(f"/api/agents/{agent}/run")
+    assert shown.status_code == 200, shown.text
+    assert shown.json() == ran | {"appended": [], "diverged": False}
+    assert _journal(saved, agent) == rows
 
 
 def test_an_agent_on_symbols_is_their_watchlist_portfolio(saved: TestClient) -> None:
