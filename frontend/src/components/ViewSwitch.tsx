@@ -1,4 +1,4 @@
-import { ChartCandlestick, LayoutGrid, Microscope, Scale } from 'lucide-react';
+import { Bot, ChartCandlestick, LayoutGrid, Microscope, Scale } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { useUiStore, type View } from '../store/uiStore.ts';
@@ -32,6 +32,12 @@ const VIEWS: { view: View; label: string; tooltip: string; icon: ReactNode }[] =
     label: 'Planner',
     tooltip: 'Go to the planner: home vs market',
     icon: <Scale size={ICON_SIZE} />,
+  },
+  {
+    view: 'agents',
+    label: 'Agents',
+    tooltip: 'Go to the agents: recommendations and paper agents',
+    icon: <Bot size={ICON_SIZE} />,
   },
 ];
 

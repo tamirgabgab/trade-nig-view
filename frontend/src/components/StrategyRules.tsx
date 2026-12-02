@@ -1,7 +1,7 @@
 import type { RulesStrategy } from '../api/strategies.ts';
 import f from './ForecastPanel.module.css';
 import styles from './StrategyPanel.module.css';
-import { exitsText, groupsText, sizingText } from './strategyText.ts';
+import { entryText, exitPlanText, exitsText, groupsText, sizingText } from './strategyText.ts';
 
 /** When a calendar rule fills, if not at the next open. */
 const fillText = (fill: string | undefined) =>
@@ -37,12 +37,16 @@ export function StrategyRules({ strategy }: { strategy: RulesStrategy }) {
   };
   const filters = groupsText(strategy.filters ?? [], ind);
   const exits = exitsText(strategy.exits);
+  const plan = exitPlanText(strategy.exits);
+  const entry = entryText(strategy.entry ?? undefined, strategy.exits?.atr_length);
   return (
     <>
       {side('Long', strategy.long)}
       {side('Short', strategy.short)}
       {filters.length > 0 && <p className={f.note}>Entries only while {filters.join(', or ')}.</p>}
+      {entry !== null && <p className={f.note}>Enters with {entry}.</p>}
       {exits.length > 0 && <p className={f.note}>Also exits {exits.join(', ')}.</p>}
+      {plan.length > 0 && <p className={f.note}>Then {plan.join(', and ')}.</p>}
       {sizingText(strategy.sizing) !== 'all of the equity' && (
         <p className={f.note}>Trades {sizingText(strategy.sizing)}.</p>
       )}

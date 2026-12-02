@@ -1,0 +1,371 @@
+/* The Agents view (AG1b): a split pane of tickets, and the paper agents. */
+.muted {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.disclaimer {
+  margin: var(--space-4) 0 0;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+/* The list beside the ticket (mock 1A). */
+.split {
+  display: grid;
+  grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+  margin-top: var(--space-2);
+}
+
+@media (width < 900px) {
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.tickets {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.item:hover {
+  background: var(--color-hover);
+}
+
+.item[aria-current='true'] {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+.itemHead {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.ev {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.badge,
+.warn {
+  padding: 0 var(--space-1);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
+}
+
+.badge[data-action='buy'] {
+  border-color: var(--color-up);
+  color: var(--color-up-text);
+}
+
+.badge[data-action='sell_short'],
+.badge[data-action='close'] {
+  border-color: var(--color-down);
+  color: var(--color-down-text);
+}
+
+.warn {
+  border-color: var(--color-warning);
+  color: var(--color-text);
+}
+
+.ticket,
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.ticketHead {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: baseline;
+}
+
+.ticketTitle {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+}
+
+.key {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-size: var(--font-size-lg);
+}
+
+.ticket p {
+  margin: 0;
+}
+
+.sections {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin-top: var(--space-2);
+}
+
+@media (width < 700px) {
+  .sections {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.sections h3 {
+  margin: var(--space-3) 0 var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.list {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 2px var(--space-3);
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.list dt {
+  color: var(--color-text-muted);
+}
+
+.list dd {
+  margin: 0;
+}
+
+.ticketFoot,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  margin-top: var(--space-2);
+}
+
+.button,
+.primary,
+.danger {
+  height: 32px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.button:hover {
+  background: var(--color-hover);
+}
+
+.primary {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.primary:hover {
+  background: var(--color-accent-hover);
+}
+
+.danger {
+  margin-left: auto;
+  color: var(--color-down-text);
+}
+
+.danger:hover {
+  background: var(--color-hover);
+}
+
+.button:disabled,
+.primary:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.button:focus-visible,
+.primary:focus-visible,
+.danger:focus-visible,
+.item:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.noEdge {
+  max-width: 80ch;
+  margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.noEdge h2 {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-strong);
+  font-size: var(--font-size-lg);
+}
+
+/* The paper agents (mock 3A): the list, the agent, and the new agent's panel. */
+.agents {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.agentList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 240px;
+  flex-shrink: 0;
+  overflow: auto;
+  padding: var(--space-3);
+  border-right: 1px solid var(--color-border);
+}
+
+@media (width < 700px) {
+  .agentList {
+    width: 160px;
+  }
+}
+
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.kpi {
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.kpi dt {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.kpi dd {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-size: var(--font-size-lg);
+}
+
+.tabPanel {
+  overflow-x: auto;
+}
+
+.table {
+  border-collapse: collapse;
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.table th,
+.table td {
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+  font-weight: 400;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.table thead th {
+  color: var(--color-text-muted);
+}
+
+.table th:first-child,
+.table td:nth-child(2) {
+  text-align: left;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  width: min(360px, 100%);
+  flex-shrink: 0;
+  overflow: auto;
+  border-left: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.panelHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.panelHead h2 {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-size: var(--font-size-md);
+  font-weight: 600;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+}
+
+.formField {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: var(--font-size-sm);
+}
+
+.formField legend {
+  margin-bottom: var(--space-1);
+  padding: 0;
+}
+
+.formActions {
+  display: flex;
+  gap: var(--space-2);
+}

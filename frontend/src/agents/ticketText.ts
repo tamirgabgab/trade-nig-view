@@ -1,0 +1,161 @@
+import type { Ticket } from '../api/agents.ts';
+import { formatPrice, groupThousands } from '../components/formatNumber.ts';
+
+/**
+ * A recommendation's ticket in words (AG1b, ADR 0089): its action, the order in one sentence, the
+ * list's one line. Every number is the backend's; nothing here computes a size or a level.
+ */
+
+type Action = Ticket['action'];
+type Order = NonNullable<Ticket['order']>;
+
+export const ACTIONS: Record<Action, string> = {
+  buy: 'Buy',
+  sell_short: 'Sell short',
+  reverse: 'Reverse',
+  close: 'Close',
+  hold: 'Hold',
+};
+
+export const ORDER_KINDS: Record<Order['kind'], string> = {
+  market: 'market',
+  limit: 'limit',
+  stop: 'stop',
+  stop_limit: 'stop-limit',
+  limit_on_open: 'limit on the open',
+  limit_on_close: 'limit on the close',
+};
+
+/** Why the model closes, as the ticket says it. */
+export const REASONS: Record<string, string> = {
+  exit: 'its exit rule fired',
+  time: 'its time stop',
+  opposite: 'the other side’s entry',
+  session: 'the session’s end',
+};
+
+export const price = (value: number) => formatPrice(value, 2);
+export const money = (value: number) => `$${groupThousands(value.toFixed(0))}`;
+
+/** Whole units for a stock (no fraction), else to four decimals. */
+export function unitsText(units: number): string {
+  return Number.isInteger(units)
+    ? `${groupThousands(String(units))} shares`
+    : `${units.toFixed(4)} units`;
+}
+
+/** The list's word for the ticket: an order still resting since an earlier close is waiting. */
+export function actionWord(t: Ticket): string {
+  return t.order?.waiting === true && t.action !== 'close' ? 'Waiting' : ACTIONS[t.action];
+}
+
+/** "Buy · limit": the status badge. */
+export function badgeText(t: Ticket): string {
+  const kind = t.order ? ` · ${ORDER_KINDS[t.order.kind]}` : '';
+  return `${ACTIONS[t.action]}${kind}`;
+}
+
+/** Where an entry's price may fill: a limit at it or better, a stop at it or worse. */
+function priceText(order: Order, side: number): string {
+  const p = order.price;
+  if (p === null) return 'at the next open';
+  const better = side === 1 ? 'or lower' : 'or higher';
+  const worse = side === 1 ? 'or higher' : 'or lower';
+  switch (order.kind) {
+    case 'limit':
+      return `at ${price(p)} ${better}`;
+    case 'stop':
+      return `from a stop at ${price(p)} (${worse})`;
+    case 'stop_limit':
+      return `from a stop at ${price(p)}, limit ${price(order.limit ?? p)}`;
+    case 'limit_on_open':
+      return `in the opening auction, at ${price(p)} ${better}`;
+    case 'limit_on_close':
+      return `in the closing auction, at ${price(p)} ${better}`;
+    default:
+      return 'at the next open';
+  }
+}
+
+const sideWord = (side: number) => (side === 1 ? 'long' : 'short');
+
+/** The key line: the order in one sentence. */
+export function keyLine(t: Ticket): string {
+  const held = t.held ? `the ${t.held.side} ${t.symbol}` : t.symbol;
+  if (t.action === 'hold') return `Hold ${held}`;
+  if (t.action === 'close') return `Close ${held} at the next open`;
+  const order = t.order;
+  if (order === null) return t.symbol;
+  const verb = t.side === 1 ? 'buy' : 'sell short';
+  const units = t.size ? `${unitsText(t.size.units).replace(/ (shares|units)$/, '')} ` : '';
+  const entry = `${verb} ${units}${t.symbol} ${priceText(order, t.side)}`;
+  return t.action === 'reverse'
+    ? `Close ${held} at the next open, then ${entry}`
+    : entry.replace(/^./, (c) => c.toUpperCase());
+}
+
+/** How long a priced order rests. */
+export function validText(order: Order): string {
+  switch (order.time_in_force) {
+    case 'day':
+      return 'the day';
+    case 'bars':
+      return `${String(order.bars ?? 1)} bars`;
+    case 'gtc':
+      return 'until cancelled';
+    default:
+      return 'the next open';
+  }
+}
+
+/** The summary under the key line: the exits, the money at risk, how long the order lives. */
+export function summaryLine(t: Ticket): string {
+  const e = t.exits;
+  const targets = [e?.target, e?.second_target].filter((x): x is number => x != null);
+  return [
+    ...(e?.stop != null ? [`stop ${price(e.stop)}`] : []),
+    ...(targets.length > 0
+      ? [`${targets.length > 1 ? 'targets' : 'target'} ${targets.map(price).join(' and ')}`]
+      : []),
+    ...(e?.trailing != null ? [`trailing stop ${price(e.trailing)}`] : []),
+    ...(t.size?.risk != null ? [`${money(t.size.risk)} at risk`] : []),
+    ...(t.order && t.action !== 'close' && t.order.price != null
+      ? [`valid ${validText(t.order)}`]
+      : []),
+    ...(t.action === 'close' ? [REASONS[t.reason] ?? t.reason] : []),
+    ...(t.unsized ? ['no size: the capital buys no unit, or the VaR is not known yet'] : []),
+  ]
+    .join(' · ')
+    .replace(/^./, (c) => c.toUpperCase());
+}
+
+/** The list's one line of the order. */
+export function listLine(t: Ticket, when: (time: string | number) => string): string {
+  if (t.action === 'hold' && t.held) {
+    const stop = t.exits?.stop != null ? ` · stop ${price(t.exits.stop)}` : '';
+    return `${t.held.side === 'long' ? 'Long' : 'Short'} since ${when(t.held.entry_time)}${stop}`;
+  }
+  if (t.action === 'close') return `Market at the next open · ${REASONS[t.reason] ?? t.reason}`;
+  const order = t.order;
+  const kind = order?.price != null ? `${ORDER_KINDS[order.kind]} ${price(order.price)}` : 'market';
+  return [
+    kind.replace(/^./, (c) => c.toUpperCase()),
+    ...(t.exits?.stop != null ? [`stop ${price(t.exits.stop)}`] : []),
+    ...(t.size ? [unitsText(t.size.units)] : []),
+    ...(t.action === 'reverse' ? [`closes the ${sideWord(-t.side)} first`] : []),
+  ].join(' · ');
+}
+
+/** A daily or longer bar's epoch time as its UTC day ('YYYY-MM-DD', as /api/bars sends one): its
+ *  hour would only be midnight UTC in the display zone. An intraday one, or a day, as it is. */
+export function barDay(time: string | number, intraday: boolean): string | number {
+  return typeof time === 'number' && !intraday
+    ? new Date(time * 1000).toISOString().slice(0, 10)
+    : time;
+}
+
+/** "+0.62 %" (a percent, signed); null: "—". */
+export function signedPercent(value: number | null | undefined, decimals = 2): string {
+  if (value === null || value === undefined) return '—';
+  return `${value > 0 ? '+' : ''}${value.toFixed(decimals)} %`;
+}

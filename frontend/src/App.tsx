@@ -42,6 +42,9 @@ const MarketsPage = lazy(() =>
 const ResearchPage = lazy(() =>
   import('./research/ResearchPage.tsx').then((m) => ({ default: m.ResearchPage })),
 );
+const AgentsPage = lazy(() =>
+  import('./agents/AgentsPage.tsx').then((m) => ({ default: m.AgentsPage })),
+);
 
 /** Application shell: five regions laid out like a desktop charting terminal, and the backtest
  * results under the chart when they are open (B2). */
@@ -145,6 +148,19 @@ export function App() {
             }
           >
             <ResearchPage className={styles.planner} />
+          </Suspense>
+        </LazyBoundary>
+      )}
+      {view === 'agents' && (
+        <LazyBoundary className={`${styles.planner} ${styles.loading}`}>
+          <Suspense
+            fallback={
+              <p className={`${styles.planner} ${styles.loading}`} role="status" data-late="">
+                Loading the agents…
+              </p>
+            }
+          >
+            <AgentsPage className={styles.planner} />
           </Suspense>
         </LazyBoundary>
       )}

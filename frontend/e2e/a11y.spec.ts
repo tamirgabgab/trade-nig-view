@@ -1,51 +1,9 @@
-/**
- * axe-core (WCAG 2.1 A and AA) on every screen of the app (Review 3, V6). Two allowances, each a
- * pattern axe cannot see through:
- * - label-content-name-mismatch on an abbreviation: the interval and range buttons show "1h", "D",
- *   "5D", "min" and are named in words ("1 hour", "1 day"); a screen reader says the words, and the
- *   tooltip shows them to the eye.
- * - scrollable-region-focusable on a search list: its options are reached with the arrow keys from
- *   the combobox (aria-activedescendant), which scrolls the active one into view.
- */
-import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+/** axe-core (WCAG 2.1 A and AA) on every screen of the app (Review 3, V6; `expectAccessible`). */
+import { expect, test } from '@playwright/test';
 
-import { freshStart, openDetails } from './fixtures.ts';
+import { expectAccessible, freshStart, openDetails } from './fixtures.ts';
 
 test.use({ viewport: { width: 1440, height: 900 } });
-
-async function expectAccessible(page: Page, screen: string): Promise<void> {
-  // A hover tooltip covers what is under it, which axe would report as low contrast.
-  await page.mouse.move(1, 899);
-  await page.waitForTimeout(300); // the tooltip's fade-out
-  const { violations } = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-    .analyze();
-  const found: string[] = [];
-  for (const v of violations) {
-    for (const n of v.nodes) {
-      const target = n.target.join(' ');
-      if (!(await allowed(page, v.id, target))) found.push(`${v.id}: ${target}`);
-    }
-  }
-  expect(found, screen).toEqual([]);
-}
-
-function allowed(page: Page, rule: string, selector: string): Promise<boolean> {
-  return page.locator(selector).evaluate((el, id) => {
-    if (id === 'label-content-name-mismatch') {
-      // Without the aria-hidden tooltip and the ▾ of a menu: three characters at most.
-      const copy = el.cloneNode(true) as Element;
-      for (const hidden of copy.querySelectorAll('[aria-hidden="true"]')) hidden.remove();
-      return copy.textContent.replace('▾', '').trim().length <= 3;
-    }
-    if (id === 'scrollable-region-focusable') {
-      const list = el.querySelector('[role="listbox"]');
-      return list !== null && document.querySelector(`[aria-controls="${list.id}"]`) !== null;
-    }
-    return false;
-  }, rule);
-}
 
 test.beforeEach(async ({ page }) => {
   await freshStart(page);

@@ -1,0 +1,244 @@
+import type { Board, Ticket } from '../api/agents.ts';
+import { isIntraday } from '../api/bars.ts';
+import type { Schemas } from '../api/client.ts';
+import { formatBarTime } from '../components/formatClock.ts';
+import { formatPrice } from '../components/formatNumber.ts';
+import styles from './Agents.module.css';
+import {
+  badgeText,
+  barDay,
+  keyLine,
+  money,
+  ORDER_KINDS,
+  price,
+  signedPercent,
+  summaryLine,
+  unitsText,
+  validText,
+} from './ticketText.ts';
+
+type SymbolEvidence = Schemas['SymbolEvidence'];
+
+const REGIMES: Record<string, string> = {
+  trend: 'Trending',
+  random: 'Random walk',
+  reversion: 'Mean-reverting',
+};
+
+/** Any exit level or time stop set. */
+const exitSet = (e: NonNullable<Ticket['exits']>) =>
+  [e.stop, e.target, e.second_target, e.trailing, e.break_even, e.time_stop_bars].some(
+    (x) => x != null,
+  );
+
+/** A row of a ticket's section: its value, or a dash where the model gives none. */
+function Row({ term, value }: { term: string; value: string | null | undefined }) {
+  return (
+    <>
+      <dt>{term}</dt>
+      <dd>{value ?? '—'}</dd>
+    </>
+  );
+}
+
+/** Its out-of-sample record against the record its Sharpe needs (MinTRL), in years. */
+function trackText(e: SymbolEvidence): string | null {
+  const perYear = e.bars_per_year;
+  if (e.track_bars === null || perYear === null || perYear <= 0) return null;
+  const years = (bars: number) => `${(bars / perYear).toFixed(1)} years`;
+  const needs =
+    e.min_track_bars === null ? 'no length is enough' : `needs ${years(e.min_track_bars)}`;
+  return `${years(e.track_bars)}; ${needs}`;
+}
+
+/**
+ * One recommendation as an order ticket (AG1b mock "ticket A"): the order in one sentence, then
+ * its order, exits and context beside its size, forecast and evidence. Every number is the
+ * backend's (`app.agent.recommend`).
+ */
+export function TicketView({
+  ticket: t,
+  board,
+  zone,
+  onChart,
+  onModel,
+}: {
+  ticket: Ticket;
+  board: Board;
+  zone: string;
+  onChart: () => void;
+  onModel: () => void;
+}) {
+  const intraday = isIntraday(board.interval);
+  const when = (time: string | number) => formatBarTime(barDay(time, intraday), zone);
+  const { order, exits, size, held, forecast, news, evidence: e } = t;
+  return (
+    <article className={styles.ticket} aria-labelledby="ticket-title">
+      <header className={styles.ticketHead}>
+        <h2 id="ticket-title" className={styles.ticketTitle}>
+          {t.symbol} <span className={styles.muted}>{t.name}</span>
+        </h2>
+        <span className={styles.badge} data-action={t.action}>
+          {badgeText(t)}
+        </span>
+        {t.in_sample && (
+          <span className={styles.warn} title="This bar is within the data the model was chosen on">
+            In-sample
+          </span>
+        )}
+        {t.provisional && <span className={styles.warn}>Bar not final yet</span>}
+      </header>
+      <p className={styles.key}>{keyLine(t)}</p>
+      <p className={styles.muted}>{summaryLine(t)}</p>
+      <p className={styles.muted}>
+        As of the close of {when(t.time)}: {formatPrice(t.close, 2)}
+      </p>
+      <div className={styles.sections}>
+        <div>
+          <section aria-labelledby="ticket-order">
+            <h3 id="ticket-order">Order</h3>
+            <dl className={styles.list}>
+              {order ? (
+                <>
+                  <Row term="Type" value={ORDER_KINDS[order.kind]} />
+                  {order.price != null && <Row term="Price" value={price(order.price)} />}
+                  {order.limit != null && <Row term="Limit" value={price(order.limit)} />}
+                  <Row
+                    term="Valid"
+                    value={order.price != null ? validText(order) : 'the next open'}
+                  />
+                  <Row term="Made at" value={when(order.placed)} />
+                </>
+              ) : (
+                <Row term="Type" value="none: the position is kept" />
+              )}
+              {held && (
+                <Row
+                  term="Held"
+                  value={`${held.side} since ${when(held.entry_time)} at ${price(held.entry_price)} (${signedPercent(100 * held.change)})`}
+                />
+              )}
+            </dl>
+          </section>
+          <section aria-labelledby="ticket-exits">
+            <h3 id="ticket-exits">Exits</h3>
+            {exits && exitSet(exits) ? (
+              <dl className={styles.list}>
+                {exits.stop != null && <Row term="Stop" value={price(exits.stop)} />}
+                {exits.target != null && <Row term="Target" value={price(exits.target)} />}
+                {exits.second_target != null && (
+                  <Row
+                    term="Second target"
+                    value={`${price(exits.second_target)} (the first closes ${String(exits.first_share)} %)`}
+                  />
+                )}
+                {exits.trailing != null && (
+                  <Row term="Trailing stop" value={price(exits.trailing)} />
+                )}
+                {exits.break_even != null && (
+                  <Row term="Stop to entry at" value={price(exits.break_even)} />
+                )}
+                {exits.time_stop_bars != null && (
+                  <Row term="Time stop" value={`${String(exits.time_stop_bars)} bars`} />
+                )}
+              </dl>
+            ) : (
+              <p className={styles.muted}>
+                {t.action === 'close'
+                  ? 'None: the order closes the position.'
+                  : 'None set: the model exits on its rules.'}
+              </p>
+            )}
+          </section>
+          <section aria-labelledby="ticket-context">
+            <h3 id="ticket-context">Context</h3>
+            <dl className={styles.list}>
+              <Row term="Regime" value={t.regime ? REGIMES[t.regime] : null} />
+              <Row
+                term="Volatility percentile"
+                value={t.volatility_percentile != null ? t.volatility_percentile.toFixed(0) : null}
+              />
+              <Row
+                term="News"
+                value={
+                  news ? `${String(news.count)} headlines${news.unusual ? ' (unusual)' : ''}` : null
+                }
+              />
+            </dl>
+          </section>
+        </div>
+        <div>
+          <section aria-labelledby="ticket-size">
+            <h3 id="ticket-size">Size</h3>
+            {size ? (
+              <dl className={styles.list}>
+                <Row term="Capital (a fifth)" value={money(size.capital)} />
+                <Row term="Units" value={unitsText(size.units)} />
+                <Row term="Value" value={money(size.value)} />
+                <Row term="At risk" value={size.risk != null ? money(size.risk) : null} />
+              </dl>
+            ) : (
+              <p className={styles.muted}>
+                {t.unsized
+                  ? 'No size: the capital buys no unit, or the VaR is not known yet.'
+                  : 'No new size: the order keeps or closes what is held.'}
+              </p>
+            )}
+          </section>
+          <section aria-labelledby="ticket-forecast">
+            <h3 id="ticket-forecast">Forecast</h3>
+            <dl className={styles.list}>
+              <Row term="Horizon" value={forecast ? `${String(forecast.horizon)} bars` : null} />
+              <Row term="Chance up" value={forecast ? `${forecast.p_up.toFixed(0)} %` : null} />
+              <Row
+                term="Expected return"
+                value={forecast ? signedPercent(forecast.expected) : null}
+              />
+              <Row term="Expected value after costs" value={signedPercent(t.expected_value)} />
+            </dl>
+          </section>
+          <section aria-labelledby="ticket-evidence">
+            <h3 id="ticket-evidence">Evidence</h3>
+            {e ? (
+              <dl className={styles.list}>
+                <Row
+                  term="Deflated Sharpe"
+                  value={
+                    e.deflated_sharpe != null
+                      ? `${e.deflated_sharpe.toFixed(2)} over ${String(e.trials)} trials`
+                      : null
+                  }
+                />
+                <Row term="Track record" value={trackText(e)} />
+                <Row
+                  term="Holdout, a year"
+                  value={
+                    e.holdout_return != null && e.holdout_hold_return != null
+                      ? `${signedPercent(100 * e.holdout_return)} vs buy-and-hold ${signedPercent(100 * e.holdout_hold_return)}`
+                      : null
+                  }
+                />
+                <Row term="Forward record" value="None yet" />
+              </dl>
+            ) : (
+              <p className={styles.muted}>
+                Saved before its evidence was kept: save the model again from its leaderboard.
+              </p>
+            )}
+          </section>
+        </div>
+      </div>
+      <footer className={styles.ticketFoot}>
+        <button type="button" className={styles.button} onClick={onChart}>
+          Open the chart
+        </button>
+        <button type="button" className={styles.button} onClick={onModel}>
+          Open the model in Strategy
+        </button>
+        <span className={styles.muted}>
+          {board.model} · data to {board.data_until ?? '—'}
+        </span>
+      </footer>
+    </article>
+  );
+}
