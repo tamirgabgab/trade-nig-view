@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { test, type Page } from '@playwright/test';
 
 import { freshStart } from './fixtures.ts';
+import { measure, undo, unfold } from './guideWalk.ts';
 
 /**
  * The user guide's screenshots (docs/guide/img), taken on the E2E data at 1280 px and twice the
@@ -57,30 +58,6 @@ test('the chart', async ({ page }) => {
   await page.screenshot(shot('several-charts'));
 });
 
-/** Picks a tool of the measurement group and draws it through `points` (fractions of the chart). */
-async function measure(page: Page, tool: string, points: [number, number][], drag = false) {
-  const box = await page.getByTestId('chart-canvas').boundingBox();
-  if (box === null) throw new Error('no chart');
-  const at = (x: number, y: number) => [box.x + box.width * x, box.y + box.height * y] as const;
-  await page.getByRole('button', { name: 'Forecasting and measurement tools: all tools' }).click();
-  await page.getByRole('menuitemradio', { name: tool, exact: true }).click();
-  const [first, ...rest] = points;
-  if (first === undefined) return;
-  if (drag) {
-    await page.mouse.move(...at(...first));
-    await page.mouse.down();
-    for (const p of rest) await page.mouse.move(...at(...p), { steps: 6 });
-    await page.mouse.up();
-  } else {
-    for (const p of points) {
-      await page.mouse.move(...at(...p), { steps: 4 });
-      await page.mouse.click(...at(...p));
-    }
-  }
-  await page.keyboard.press('Escape');
-  await page.mouse.move(0, 0);
-}
-
 test('indicators and analysis', async ({ page }) => {
   await chartWithIndicators(page);
   await page.getByTestId('chart-canvas').click();
@@ -103,10 +80,7 @@ test('indicators and analysis', async ({ page }) => {
   await page.getByRole('region', { name: 'Returns' }).waitFor();
   await page.waitForTimeout(500);
   await page.screenshot(shot('statistics'));
-  await page
-    .getByRole('toolbar', { name: 'App toolbar' })
-    .getByRole('button', { name: 'Undo', exact: true })
-    .click();
+  await undo(page);
 
   await measure(page, 'Trade plan', [
     [0.45, 0.4],
@@ -119,14 +93,11 @@ test('indicators and analysis', async ({ page }) => {
     .waitFor({ timeout: 30_000 });
   await page.waitForTimeout(500);
   await page.screenshot(shot('trade-plan'));
-  await page
-    .getByRole('toolbar', { name: 'App toolbar' })
-    .getByRole('button', { name: 'Undo', exact: true })
-    .click();
+  await undo(page);
 
   const sidebar = page.getByRole('complementary', { name: 'Watchlist and details' });
   await page.getByRole('button', { name: 'Show risk' }).click();
-  await page.locator('summary', { hasText: 'Details' }).click({ timeout: 30_000 });
+  await unfold(page);
   await page.waitForTimeout(500);
   await sidebar.screenshot(shot('risk'));
 });
