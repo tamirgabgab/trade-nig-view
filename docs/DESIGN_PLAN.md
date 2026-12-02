@@ -361,3 +361,20 @@ on the E2E fixtures). The two questions left unanswered took the recommended opt
 | G9: switching grids | Hidden charts are kept in the layout file and come back as they were. A chart opened for the first time copies the active chart's symbol, interval and chart type, without indicators |
 | G9: a narrow window (960 px) | 3A (recommended, unanswered): the grid stays as picked; each legend keeps to its pane's width |
 | G9: performance and the live feed | Recommended, unanswered: every chart is live; the shown charts' symbols come first in the stream (the active one at its head), then the watchlist |
+
+#### G9 — Several charts (ADR 0085)
+
+- The active chart stays in the chart and indicator stores, so everything that acts on "the chart" acts on it
+  unchanged; the workspace store keeps the grid, the syncs and the other charts, and a click swaps one in, with its
+  own undo history. One chart is the old DOM and behaviour.
+- The crosshair is led by the chart under the pointer, the time span by the active chart (another one only while a
+  wheel or a drag moves it); a chart shares its span only once its new bars took the shared one, so switching one
+  chart's interval moves none of the others.
+- The time mapping is `chart/syncTime.ts`: a bar covers [start, end), a daily bar from its exchange's midnight; the
+  room right of the last bar is kept in bars, not time.
+- Replay: the other charts show their bars closed by the end of the active chart's cursor bar.
+- Layouts are schema v2 (every chart, the grid, the active chart, the syncs); a v1 file opens as one chart. A hidden
+  chart keeps its view, and one whose symbol was deleted is dropped from the file.
+- The top bar: below 1120 px (not 1000 px as first planned: measured, the grid button's 34 px overflow the chart's
+  bar from 960 to 1112 px) the Shortcuts button leaves it (`?` and the palette remain). The view switch's words fold
+  as before (not needed).

@@ -137,16 +137,16 @@ reads its index from `MacroService` (ADR 0032).
 
 | Module | Responsibility |
 |---|---|
-| `main.tsx`, `App.tsx` | Entry and shell: top toolbar, drawing toolbar, chart area, right sidebar, bottom bar, the backtest results panel under the chart when open (ADR 0044), and the planner, lazy-loaded over the chart, which stays mounted (ADR 0062) |
+| `main.tsx`, `App.tsx` | Entry and shell: top toolbar, drawing toolbar, chart workspace (one to four charts, ADR 0085), right sidebar, bottom bar, the backtest results panel under the chart when open (ADR 0044), and the planner, lazy-loaded over the chart, which stays mounted (ADR 0062) |
 | `api/` | `client.ts` (fetch + problem+json → `ApiError`), the generated `openapi.json` and `schema.ts` (ADR 0008), and one module per API area with its TanStack Query hooks; `live.ts` reads the `/api/live` event stream |
-| `chart/` | `ChartEngine` (create/destroy chart, panes, series, scale modes, crosshair and pointer events, time conversion, compare lines, watermark, zoom box), `theme.ts` (canvas colours from the CSS tokens); primitives and helpers: `drawingLayer`, `gapLayer`, `replayLayer`, `forecastLayer`, `tradeLayer` (a backtest's trades), `signalMarkers`, `backgroundLayer`, `bandFill`, `timeZone`, `visibleRange`, `seriesData`, `chartTypes`, `rafLatest`. The canvas is transparent over a DOM `ChartBackdrop` (ADR 0015) |
+| `chart/` | `ChartEngine` (create/destroy chart, panes, series, scale modes, crosshair and pointer events, time conversion, compare lines, watermark, zoom box), `theme.ts` (canvas colours from the CSS tokens); primitives and helpers: `drawingLayer`, `gapLayer`, `replayLayer`, `forecastLayer`, `tradeLayer` (a backtest's trades), `signalMarkers`, `backgroundLayer`, `bandFill`, `timeZone`, `visibleRange`, `seriesData`, `chartTypes`, `rafLatest`; `syncTime` (bars and visible ranges of charts of other intervals and markets on one UTC clock, ADR 0085). The canvas is transparent over a DOM `ChartBackdrop` (ADR 0015) |
 | (indicators) | No folder of its own: `components/IndicatorsDialog`, `IndicatorLegend`, `IndicatorSettingsPanel` (generated from the registry `params` schema), `useChartIndicators`, `indicatorActions`; `api/indicators.ts`; `store/indicatorStore.ts` |
 | `drawings/` | Pure TS, unit-tested: `anchors`, `fib`, `geometry`, `manager` (`DrawingManager`: tools, eraser, zoom box), `measure`, `returnStats`, `patterns` (XABCD/ABCD ratios), `iconPaths`, `render`, `shapes` (hit-testing), `snap`, `types`. Tool definitions live in `components/drawingTools.ts`; properties UI = `DrawingFloatToolbar`, `DrawingSettingsPanel`, `FibLevelsTable` (ADR 0004, 0016) |
-| `components/` | Shell: `TopToolbar`, `DrawingToolbar`, `ChartArea`/`ChartView`, `BottomBar`, `ReplayBar` (with `PracticeControls`, ADR 0049), `SymbolSearchDialog`, `SyntheticSymbolDialog`, `CommandPalette`, `LayoutMenu`, `SettingsDialog`, `ChartBackdrop`. `RightSidebar` tabs: Watchlist (the symbol card, the list or its heatmap; live prices through `useLivePrices`, state in the bottom bar's `LiveBadge`), Object tree, Data window, Gaps, Statistics, Forecast, Volatility, Trade plan, Risk, Regime, Strategy (lazy) and Data quality (series, Yahoo scoreboard, corporate actions, spread by time of day; ADR 0045). The Strategy tab: editor, Claude assistant, signals, backtest (with research), Evaluate, watchlist run and screener, the Research area with ideas, the leaderboard, saved research. `BacktestPanel` shows the results under the chart. `LearnDrawer` (lazy: `LearnPage` renders Markdown + KaTeX, ADR 0009; `lab/` holds the live widgets) |
+| `components/` | Shell: `TopToolbar`, `DrawingToolbar`, `ChartWorkspace` (the grid of `ChartArea`s, the toast and the learn drawer; `chartSync` shares the crosshair and the time span, `ChartLayoutMenu` picks the grid and the syncs; ADR 0085), `ChartArea`/`ChartView`, `BottomBar`, `ReplayBar` (with `PracticeControls`, ADR 0049), `SymbolSearchDialog`, `SyntheticSymbolDialog`, `CommandPalette`, `LayoutMenu`, `SettingsDialog`, `ChartBackdrop`. `RightSidebar` tabs: Watchlist (the symbol card, the list or its heatmap; live prices through `useLivePrices`, state in the bottom bar's `LiveBadge`), Object tree, Data window, Gaps, Statistics, Forecast, Volatility, Trade plan, Risk, Regime, Strategy (lazy) and Data quality (series, Yahoo scoreboard, corporate actions, spread by time of day; ADR 0045). The Strategy tab: editor, Claude assistant, signals, backtest (with research), Evaluate, watchlist run and screener, the Research area with ideas, the leaderboard, saved research. `BacktestPanel` shows the results under the chart. `LearnDrawer` (lazy: `LearnPage` renders Markdown + KaTeX, ADR 0009; `lab/` holds the live widgets) |
 | `markets/` | `MarketsPage` (the full-window Markets view): `IndexTiles`, `MarketMap` (the shared `research/SectorTreemap`), `Movers`, `BreadthCard`, `NewsCard`, `MacroCard`; `api/markets.ts` merges the live prices (`liveTick`) and finds each market's day (`marketDay`) (ADR 0084) |
 | `research/` | `ResearchPage` (the full-window Research view): the sectors' returns heatmap, the sector map (a squarified treemap, `components/treemap.ts`, drawn by `SectorTreemap`), relative strength, correlation matrix, rotation map with its player and breadth, on one `LineChart`; the survivorship warning (ADR 0067, 0068, 0083) |
 | `planner/` | `PlannerPage` and its tabs Market, Home, Compare and Withdraw (forms, results, charts, CSV export, saved scenarios through `/api/planner/scenarios`; ADR 0024) |
-| `store/` | Zustand stores: `chartStore` (symbol, interval, chart type, scale, compare; persisted to localStorage), `chartDataStore` (what the chart shows, for the side panels), `indicatorStore`, `drawingStore`, `historyStore` (undo/redo), `layoutStore` + `layoutSync`, `replayStore`, `practiceStore`, `strategyStore` (the Strategy tab's strategy and results), `settingsStore`, `structureStore`, `forecastOriginStore`, `volatilityStore`, `themeStore`, `panelWidthStore`, `backdropImageStore`, `uiStore` (view, sidebar tab, dialogs), `watchlistStore`, `plannerStore` + `plannerHomeStore` (the planner's forms, persisted) |
+| `store/` | Zustand stores: `chartStore` (the active chart's symbol, interval, chart type, scale, compare; persisted to localStorage), `workspaceStore` (the grid, the active chart, the syncs and every chart's settings and indicators; ADR 0085), `chartDataStore` (what the chart shows, for the side panels), `indicatorStore`, `drawingStore`, `historyStore` (undo/redo), `layoutStore` + `layoutSync`, `replayStore`, `practiceStore`, `strategyStore` (the Strategy tab's strategy and results), `settingsStore`, `structureStore`, `forecastOriginStore`, `volatilityStore`, `themeStore`, `panelWidthStore`, `backdropImageStore`, `uiStore` (view, sidebar tab, dialogs), `watchlistStore`, `plannerStore` + `plannerHomeStore` (the planner's forms, persisted) |
 | `styles/` | CSS custom properties (design tokens, `tokens.css`), global reset; component styles are CSS Modules (ADR 0007) |
 | `test/` | Test setup, `render` helper, a fake `ChartEngine` and `EventSource`, sample response bodies |
 
@@ -240,7 +240,8 @@ cursor; no request carries `until` per step. This is exact because every indicat
 (`tests/golden/test_replay_no_lookahead.py`; details in §5.4). The backend `until` parameter, which truncates
 **before** any computation, remains for API clients and the backtester. A backtest follows a replay of its own symbol
 and interval through `cursor` (`/api/backtest`), and practice by hand runs the user's orders through the same engine
-up to the cursor (`/api/practice/run`); ADR 0049.
+up to the cursor (`/api/practice/run`); ADR 0049. With several charts (G9, ADR 0085) the active chart replays and
+publishes `replay.cutoff`, the time its cursor bar ends; the other charts show only their bars closed by then.
 
 ### 3.4 Strategies and backtests
 
@@ -309,7 +310,7 @@ committed file is stale (ADR 0008). This section gives the rules and the map of 
 | `risk` | `/risk` | VaR and ES by four methods, both tails, with backtests (ADR 0013) |
 | `regime` | `/regime` | Trending, random or mean-reverting, with significance (ADR 0014) |
 | `drawings` | `/drawings/{symbol}` | A symbol's drawings document (§5.2) |
-| `layouts` | `/layouts` | Named chart layouts (§5.3) |
+| `layouts` | `/layouts` | Named layouts of one to four charts (§5.3) |
 | `watchlists` | `/watchlists` | Named watchlists; an unsaved `Default` until the first save; a `Sectors` list seeded once (ADR 0064) |
 | `synthetic` | `/synthetic` | Synthetic symbol definitions, previews and references (ADR 0031 to 0034) |
 | `macro` | `/macro/series` | Bank of Israel series (ADR 0018) |
@@ -461,15 +462,21 @@ primitive that projects every anchor at paint time; `store/drawingStore.ts` + `u
 
 ### 5.3 Layout document
 
-`{schema_version, name, revision, updated_at, symbol, interval, chart_type, scale_mode, auto_scale, adjusted,
-indicators:[{uid, id, params, styles:{<output>:{color, line_width}}, visible, pane_stretch}], visible_range:{from, to}|null,
-compare:[symbol]}` (R6; `compare` from U3). Stored with watchlists (`{name, revision, sections:[{title, symbols}]}`) in
+Schema v2 (G9, ADR 0085): `{schema_version: 2, name, revision, updated_at, grid: "1x1"|"1x2"|"2x1"|"2x2", active,
+sync:{symbol, interval, crosshair, time}, charts:[chart]}`, at most four charts (the hidden ones too, in grid order;
+the grid's charts must exist and `active` must be a shown one). A chart is `{symbol, interval, chart_type, scale_mode,
+auto_scale, adjusted, indicators:[{uid, id, params, styles:{<output>:{color, line_width}}, visible, pane_stretch}],
+visible_range:{from, to}|null, compare:[symbol]}` (R6; `compare` from U3), the whole of a v1 layout: a stored v1
+document is read as that chart alone in the 1x1 grid (`layout_v1_to_v2`, a `DocumentStore` upgrade step), and a v1
+`PUT` body is saved so. A hidden chart whose symbol left the universe is dropped on `PUT`. The list's summaries carry
+the active chart's symbol and interval and the grid. Stored with watchlists (`{name, revision, sections:[{title, symbols}]}`) in
 `app.db` through one generic `storage/documents.py` (a table per kind, optimistic revisions, `migrate()` per schema
 version). The frontend keeps the open layout's name in localStorage, loads it on start and autosaves it a second after
 any change (and on `pagehide` with `keepalive`); on a 409 the window's chart wins on top of the newer revision.
 Drawings stay per symbol (§5.2), not in the layout.
 
-Undo/redo (R6) is one history of **snapshots** (`store/historyStore.ts`), not commands: chart (symbol + interval),
+Undo/redo (R6) is one history of **snapshots** per chart (`store/historyStore.ts`; the active chart's is in the
+store, the others' are kept aside and swapped in with their chart, G9), not commands: chart (symbol + interval),
 indicator instances, or the drawings of one symbol, each with its state before and after. The stores' own changes are
 recorded by subscription; changes of one kind closer than 600 ms merge into one step; opening a layout clears it.
 
@@ -480,6 +487,8 @@ values computed over all loaded bars are cut at the cursor. That is exact becaus
 `compute(bars)[k] == compute(bars[:k+1])[k]` (tested for all of them, daily and intraday); a pivot is stored at its
 confirming bar, so one confirmed after the cursor is cut too. Gaps: those after the cursor are dropped, and a fill after
 the cursor is shown as still open. The cursor is a bar time (stable when older pages load); the interval is locked.
+With several charts (G9) the replay runs on the active chart; the grid and the active chart are locked, and every
+other chart shows its bars closed by the end of the cursor bar (`syncTime.closedBy`), the same no-lookahead rule.
 
 ## 6. Time conventions
 
