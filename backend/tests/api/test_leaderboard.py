@@ -167,7 +167,14 @@ def test_a_planted_edge_is_found_and_saves_as_v1_then_v2(client: TestClient) -> 
     assert saved.status_code == 200, saved.text
     name = saved.json()["name"]
     assert name == "Long-term — v1"  # it beats buy-and-hold: no mark
-    strategy = client.get(f"/api/strategies/{name}").json()["strategy"]
+    document = client.get(f"/api/strategies/{name}").json()
+    strategy = document["strategy"]
+    # AG0: the data it was chosen on, as a field, not only in its description.
+    assert document["model"] == {
+        "data_until": run["until"],
+        "symbols": symbols,
+        "holdout_from": run["holdout"],
+    }
     lengths = [ind["params"]["length"] for ind in strategy["indicators"]]
     assert lengths[: len(top["values"])] == top["values"]
     assert "Out of sample: median Deflated Sharpe" in strategy["description"]

@@ -72,6 +72,29 @@ def test_save_load_list_delete(api: TestClient) -> None:
     assert api.delete("/api/strategies/Cross", params={"revision": 2}).status_code == 404
 
 
+def test_a_saved_model_keeps_its_data_only_while_its_rules_stay(api: TestClient) -> None:
+    """AG0: a model saved before AG0 has its data's last day in its description only; a new
+    description keeps it, other rules are another model."""
+    store = api.app.state.strategies  # type: ignore[attr-defined]
+    old = SMA_CROSS | {"description": "Cross (length 20). ... Data to 2026-11-28."}
+    store.put("Position — v1", 0, {"schema_version": 1, "strategy": old})
+    store.put("Mine", 0, {"schema_version": 1, "strategy": old})
+    assert api.get("/api/strategies/Position — v1").json()["model"] == {
+        "data_until": "2026-11-28",
+        "symbols": [],
+        "holdout_from": None,
+    }
+    assert api.get("/api/strategies/Mine").json()["model"] is None  # not a model's name
+    renamed = SMA_CROSS | {"description": "my notes"}
+    kept = api.put("/api/strategies/Position — v1", json={"revision": 1, "strategy": renamed})
+    assert kept.json()["model"]["data_until"] == "2026-11-28"
+    assert api.get("/api/strategies/Position — v1").json()["model"]["data_until"] == "2026-11-28"
+    other = old | {"indicators": [{"id": "sma", "params": {"length": 30}}]}  # "Data to" kept
+    dropped = api.put("/api/strategies/Position — v1", json={"revision": 2, "strategy": other})
+    assert dropped.json()["model"] is None
+    assert api.get("/api/strategies/Position — v1").json()["model"] is None
+
+
 @pytest.mark.parametrize(
     ("change", "message"),
     [
