@@ -2,7 +2,7 @@
 
 - Status: **planned** (2026-12-02). Asked for by the user on 2026-12-02: one document that explains the whole app,
   what every button does, how to build a strategy, the paper agent, the indicators, how to use and start everything.
-  Rounds UG0 to UG7; sizes in the table under [Rounds](#rounds). One round per session unless the user decides
+  Rounds UG0 to UG7; sizes and models in the tables under [Rounds](#rounds). One round per session unless the user decides
   otherwise.
 - The user's answers (2026-12-02): [The user's answers](#the-users-answers-2026-12-02).
 
@@ -63,6 +63,19 @@ every control the UI exposes is described; a control added later without a line 
 | UG5 | **Markets, Research and the Planner**: the market overview (tiles, map, movers, breadth, news, macro); Research by sector (returns, relative strength, correlation, rotation, breadth); the Planner (home vs market, withdrawals, synthetic symbols) | M |
 | UG6 | **The paper agent**: written inside each AG round (AG0 to AG8, `docs/PHASE5_PLAN.md`) as its part of the DoD; UG6 is the closing pass once AG2 has the recommendations and the paper accounts running: how to start the agent, read a recommendation and its evidence, follow an account's profit and loss, and what "paper only" means | M |
 | UG7 | **Closing**: troubleshooting (keys, Smart App Control, ports, an empty chart, a stale series), FAQ, a glossary, the full shortcuts table; a read-through of the whole guide and a link check; the coverage test with no "to write" left | S |
+
+### Models
+
+| Round | Needs | Recommended model (effort) | Economical model (effort) | What the economical one risks |
+|---|---|---|---|---|
+| UG0 | — | Opus 5.5 (high) | Sonnet 5.5 (high) | A coverage walk that misses controls shown only in some states, or flakes in CI |
+| UG1 | UG0 | Sonnet 5.5 (high) | Sonnet 5.5 (medium) | A line that repeats the tooltip instead of what the code does |
+| UG2 | UG0 | Opus 5.5 (medium) | Sonnet 5.5 (high) | A wrong statement of what a statistic means (VaR, a forecast's interval, HAR-RV) |
+| UG3 | UG0 | Sonnet 5.5 (high) | Sonnet 5.5 (medium) | A wrong delay or source (SIP's 15 minutes, provisional bars, a coin's minute) |
+| UG4 | UG0 | Opus 5.5 (high) | Sonnet 5.5 (high) | Saying a backtest proves more than it does (overfitting, Deflated Sharpe, costs) |
+| UG5 | UG0 | Sonnet 5.5 (high) | Sonnet 5.5 (medium) | The Planner's mortgage and tax assumptions stated loosely |
+| UG6 | AG2 | Sonnet 5.5 (high) | Sonnet 5.5 (medium) | Wording that reads as advice, or as if orders were sent anywhere |
+| UG7 | all | Sonnet 5.5 (medium) | Haiku 5.5 (high) | Terms used two ways across chapters, missed in the read-through |
 
 UG1 to UG5 and UG7 need no particular order after UG0; UG6 follows the AG rounds. The guide describes the app as it
 is: a round never documents a control that does not exist yet.
