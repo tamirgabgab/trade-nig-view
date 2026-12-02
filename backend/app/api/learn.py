@@ -1,6 +1,6 @@
 """Learn platform: ``GET /api/learn`` (page index), ``GET /api/learn/{slug}`` (a page, Markdown
-with LaTeX math) and ``POST /api/learn/lab`` (indicators + conditions + event study on synthetic
-or real bars)."""
+with LaTeX math), ``GET /api/learn/guide/img/{name}`` (a picture of the user guide) and
+``POST /api/learn/lab`` (indicators + conditions + event study on synthetic or real bars)."""
 
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ from typing import Annotated, Literal, get_args
 
 import numpy as np
 from fastapi import APIRouter, Depends, Request
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from app.analysis.conditions import Condition, evaluate
@@ -85,6 +86,14 @@ CONCEPT_PAGES: dict[str, str] = {
     # Realized volatility from the 5m bars (E6, ADR 0071).
     "realized-volatility": "Realized volatility",
 }
+#: The user guide's chapters (``docs/guide/<slug without "guide-">.md``, Phase PU), in reading
+#: order: slug -> title.
+GUIDE_PAGES: dict[str, str] = {
+    "guide-getting-started": "Getting started",
+    "guide-chart": "The chart",
+}
+GUIDE_PREFIX = "guide-"
+_GUIDE_IMAGE = re.compile(r"[a-z0-9][a-z0-9-]*\.png")
 _HEADING_ID = re.compile(r"\s*\(`[^`]*`\)\s*$")
 _CATEGORY_ORDER: dict[str | None, int] = {c: i for i, c in enumerate(get_args(Category))}
 
@@ -107,7 +116,7 @@ class LearnPage(BaseModel):
 class LearnIndexEntry(BaseModel):
     slug: str
     title: str
-    kind: Literal["indicator", "concept"]
+    kind: Literal["indicator", "concept", "guide"]
     category: Category | None = Field(description="Indicator category; null for concept pages")
     category_label: str | None = Field(
         default=None, description="The category's name in the UI; null for concept pages"
@@ -117,7 +126,8 @@ class LearnIndexEntry(BaseModel):
 
 class LearnIndex(BaseModel):
     pages: list[LearnIndexEntry] = Field(
-        description="Indicator pages by category then title, then concept pages"
+        description="Indicator pages by category then title, then concept pages, then the guide's "
+        "chapters in reading order"
     )
 
 
@@ -139,7 +149,8 @@ def _page_title(path: Path, fallback: str) -> str:
 
 @router.get("/learn", response_model=LearnIndex)
 def learn_index(settings: Annotated[Settings, Depends(get_settings)]) -> LearnIndex:
-    """Every learn page that exists: one per indicator learn slug, then the concept pages."""
+    """Every learn page that exists: one per indicator learn slug, the concept pages, then the
+    guide's chapters."""
     indicators = sorted(
         (
             LearnIndexEntry(
@@ -165,16 +176,38 @@ def learn_index(settings: Annotated[Settings, Depends(get_settings)]) -> LearnIn
         ),
         key=lambda e: e.title.lower(),
     )
-    return LearnIndex(pages=indicators + concepts)
+    guide = [
+        LearnIndexEntry(slug=slug, title=title, kind="guide", category=None, indicator_id=None)
+        for slug, title in GUIDE_PAGES.items()
+        if _guide_path(settings, slug).is_file()
+    ]
+    return LearnIndex(pages=indicators + concepts + guide)
+
+
+def _guide_path(settings: Settings, slug: str) -> Path:
+    return settings.guide_dir / f"{slug.removeprefix(GUIDE_PREFIX)}.md"
+
+
+@router.get("/learn/guide/img/{name}", response_class=FileResponse)
+def guide_image(name: str, settings: Annotated[Settings, Depends(get_settings)]) -> FileResponse:
+    """A picture of the user guide (``docs/guide/img/<name>``; a plain ``.png`` name only, so
+    no path is built from arbitrary input)."""
+    path = settings.guide_dir / "img" / name
+    if not _GUIDE_IMAGE.fullmatch(name) or not path.is_file():
+        raise LearnPageNotFoundError(f"No guide picture '{name}'")
+    return FileResponse(path, media_type="image/png")
 
 
 @router.get("/learn/{slug}", response_model=LearnPage)
 def learn_page(slug: str, settings: Annotated[Settings, Depends(get_settings)]) -> LearnPage:
-    """The page of a registered indicator's ``learn_slug`` or of a concept (only those: no path
-    is built from arbitrary input)."""
-    if slug not in {spec.learn_slug for spec in CATALOG.values()} | CONCEPT_PAGES.keys():
+    """The page of a registered indicator's ``learn_slug``, of a concept or of a guide chapter
+    (only those: no path is built from arbitrary input)."""
+    if slug in GUIDE_PAGES:
+        path = _guide_path(settings, slug)
+    elif slug in {spec.learn_slug for spec in CATALOG.values()} | CONCEPT_PAGES.keys():
+        path = settings.learn_dir / f"{slug}.md"
+    else:
         raise LearnPageNotFoundError(f"No learn page '{slug}'")
-    path = settings.learn_dir / f"{slug}.md"
     if not path.is_file():
         raise LearnPageNotFoundError(f"Learn page '{slug}' is missing")
     return LearnPage(slug=slug, markdown=path.read_text(encoding="utf-8"))

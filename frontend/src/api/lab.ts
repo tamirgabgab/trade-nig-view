@@ -215,9 +215,9 @@ export function useLabs(requests: readonly LabRequest[]) {
 export interface LearnEntry {
   slug: string;
   title: string;
-  kind: 'indicator' | 'concept';
+  kind: 'indicator' | 'concept' | 'guide';
   category: string | null;
-  /** The category's name in the UI; null for concept pages. */
+  /** The category's name in the UI; null for concept and guide pages. */
   categoryLabel: string | null;
   indicatorId: string | null;
 }
@@ -232,12 +232,13 @@ function parseIndex(body: unknown): LearnEntry[] {
     const category = f('category');
     const categoryLabel = f('category_label');
     const indicatorId = f('indicator_id');
+    const kind = f('kind');
     if (typeof slug !== 'string' || typeof title !== 'string') return [];
     return [
       {
         slug,
         title,
-        kind: f('kind') === 'concept' ? 'concept' : 'indicator',
+        kind: kind === 'concept' || kind === 'guide' ? kind : 'indicator',
         category: typeof category === 'string' ? category : null,
         categoryLabel: typeof categoryLabel === 'string' ? categoryLabel : null,
         indicatorId: typeof indicatorId === 'string' ? indicatorId : null,
@@ -246,7 +247,7 @@ function parseIndex(body: unknown): LearnEntry[] {
   });
 }
 
-/** Every learn page (indicators and concepts), for the index and the palette. */
+/** Every learn page (indicators, concepts and the guide's chapters), for the index and the palette. */
 export function useLearnIndex() {
   return useQuery({
     queryKey: ['learn-index'],

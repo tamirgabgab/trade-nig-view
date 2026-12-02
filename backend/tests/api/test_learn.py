@@ -62,7 +62,36 @@ def concept_settings(settings: Settings, tmp_path: Path, files: dict[str, str]) 
     learn_dir.mkdir()
     for name, text in files.items():
         (learn_dir / name).write_text(text, encoding="utf-8")
-    return settings.model_copy(update={"learn_dir": learn_dir})
+    # No guide chapters here (the real ones are in docs/guide): the concept pages come last.
+    return settings.model_copy(update={"learn_dir": learn_dir, "guide_dir": tmp_path / "guide"})
+
+
+def test_the_guide_chapters_come_last_and_are_served_with_their_pictures(
+    settings: Settings, tmp_path: Path
+) -> None:
+    guide = tmp_path / "guide"
+    (guide / "img").mkdir(parents=True)
+    (guide / "getting-started.md").write_text("# Getting started\n", encoding="utf-8")
+    (guide / "img" / "views.png").write_bytes(b"\x89PNG\r\n")
+    (tmp_path / "secret.png").write_bytes(b"no")
+    with TestClient(create_app(settings.model_copy(update={"guide_dir": guide}))) as c:
+        pages = c.get("/api/learn").json()["pages"]
+        assert pages[-1] == {
+            "slug": "guide-getting-started",
+            "title": "Getting started",
+            "kind": "guide",
+            "category": None,
+            "category_label": None,
+            "indicator_id": None,
+        }
+        assert "guide-chart" not in {p["slug"] for p in pages}  # only the chapters that exist
+        page = c.get("/api/learn/guide-getting-started")
+        assert page.json()["markdown"] == "# Getting started\n"
+        picture = c.get("/api/learn/guide/img/views.png")
+        assert picture.status_code == 200
+        assert picture.headers["content-type"] == "image/png"
+        for name in ("..%2Fsecret.png", "views.svg", "nope.png", ".png"):
+            assert c.get(f"/api/learn/guide/img/{name}").status_code == 404
 
 
 def test_concept_pages_are_listed_and_served_when_present(

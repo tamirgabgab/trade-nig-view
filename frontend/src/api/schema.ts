@@ -450,9 +450,31 @@ export interface paths {
         };
         /**
          * Learn Index
-         * @description Every learn page that exists: one per indicator learn slug, then the concept pages.
+         * @description Every learn page that exists: one per indicator learn slug, the concept pages, then the
+         *     guide's chapters.
          */
         get: operations["learn_index_api_learn_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/learn/guide/img/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Guide Image
+         * @description A picture of the user guide (``docs/guide/img/<name>``; a plain ``.png`` name only, so
+         *     no path is built from arbitrary input).
+         */
+        get: operations["guide_image_api_learn_guide_img__name__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -470,8 +492,8 @@ export interface paths {
         };
         /**
          * Learn Page
-         * @description The page of a registered indicator's ``learn_slug`` or of a concept (only those: no path
-         *     is built from arbitrary input).
+         * @description The page of a registered indicator's ``learn_slug``, of a concept or of a guide chapter
+         *     (only those: no path is built from arbitrary input).
          */
         get: operations["learn_page_api_learn__slug__get"];
         put?: never;
@@ -5216,7 +5238,7 @@ export interface components {
         LearnIndex: {
             /**
              * Pages
-             * @description Indicator pages by category then title, then concept pages
+             * @description Indicator pages by category then title, then concept pages, then the guide's chapters in reading order
              */
             pages: components["schemas"]["LearnIndexEntry"][];
         };
@@ -5230,7 +5252,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "indicator" | "concept";
+            kind: "indicator" | "concept" | "guide";
             /**
              * Category
              * @description Indicator category; null for concept pages
@@ -11893,6 +11915,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LearnIndex"];
+                };
+            };
+        };
+    };
+    guide_image_api_learn_guide_img__name__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

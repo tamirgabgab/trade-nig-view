@@ -1112,7 +1112,7 @@
           "learn"
         ],
         "summary": "Learn Index",
-        "description": "Every learn page that exists: one per indicator learn slug, then the concept pages.",
+        "description": "Every learn page that exists: one per indicator learn slug, the concept pages, then the\nguide's chapters.",
         "operationId": "learn_index_api_learn_get",
         "responses": {
           "200": {
@@ -1128,13 +1128,49 @@
         }
       }
     },
+    "/api/learn/guide/img/{name}": {
+      "get": {
+        "tags": [
+          "learn"
+        ],
+        "summary": "Guide Image",
+        "description": "A picture of the user guide (``docs/guide/img/<name>``; a plain ``.png`` name only, so\nno path is built from arbitrary input).",
+        "operationId": "guide_image_api_learn_guide_img__name__get",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/learn/{slug}": {
       "get": {
         "tags": [
           "learn"
         ],
         "summary": "Learn Page",
-        "description": "The page of a registered indicator's ``learn_slug`` or of a concept (only those: no path\nis built from arbitrary input).",
+        "description": "The page of a registered indicator's ``learn_slug``, of a concept or of a guide chapter\n(only those: no path is built from arbitrary input).",
         "operationId": "learn_page_api_learn__slug__get",
         "parameters": [
           {
@@ -12763,7 +12799,7 @@
             },
             "type": "array",
             "title": "Pages",
-            "description": "Indicator pages by category then title, then concept pages"
+            "description": "Indicator pages by category then title, then concept pages, then the guide's chapters in reading order"
           }
         },
         "type": "object",
@@ -12786,7 +12822,8 @@
             "type": "string",
             "enum": [
               "indicator",
-              "concept"
+              "concept",
+              "guide"
             ],
             "title": "Kind"
           },
