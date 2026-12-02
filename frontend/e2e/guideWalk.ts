@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
 import { freshStart } from './fixtures.ts';
 
@@ -216,9 +216,17 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
   await unfold(page);
   await collect('Trade plan, with a plan');
   // Undone rather than removed: a removal leaves an Undo toast for a while.
-  await page.keyboard.press('Control+z');
-  await page.keyboard.press('Control+z');
-  await button('Nothing to remove').waitFor();
+  const undo = page
+    .getByRole('toolbar', { name: 'App toolbar' })
+    .getByRole('button', { name: 'Undo', exact: true });
+  await undo.click();
+  await undo.click();
+  await expect
+    .poll(async () => {
+      const saved = await page.request.get('/api/drawings/AAPL');
+      return ((await saved.json()) as { drawings: unknown[] }).drawings.length;
+    })
+    .toBe(0);
 
   // The other views, tab by tab.
   const views = page.getByRole('navigation', { name: 'Views' });
