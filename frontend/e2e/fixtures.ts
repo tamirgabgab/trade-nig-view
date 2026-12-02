@@ -99,6 +99,18 @@ export async function freshStart(page: Page): Promise<void> {
   await page.reload();
 }
 
+/** Removes the drawings another test may have left on `symbol`. */
+export async function clearDrawings(page: Page, symbol = 'AAPL'): Promise<void> {
+  const saved = await page.request.get(`/api/drawings/${symbol}`);
+  const { revision, drawings } = (await saved.json()) as { revision: number; drawings: unknown[] };
+  if (drawings.length === 0) return;
+  const cleared = await page.request.put(`/api/drawings/${symbol}`, {
+    data: { revision, drawings: [] },
+  });
+  if (!cleared.ok())
+    throw new Error(`could not clear the drawings of ${symbol}: ${cleared.status()}`);
+}
+
 /** Opens the details folded under an analysis panel's verdict card (G2), once it has loaded. */
 export async function openDetails(page: Page): Promise<void> {
   await page.locator('summary', { hasText: 'Details' }).click({ timeout: 30_000 });

@@ -1,6 +1,7 @@
 # Phase PU — The user guide (plan)
 
-- Status: **in progress**: UG0 and UG1 done (2026-12-02, [ADR 0087](adr/0087-user-guide.md)); planned 2026-12-02. Asked for by the user on 2026-12-02: one document that explains the whole app,
+- Status: **in progress**: UG0 and UG1 done (2026-12-02, [ADR 0087](adr/0087-user-guide.md)), UG2 and UG3 done
+  (2026-12-02, one session); planned 2026-12-02. Asked for by the user on 2026-12-02: one document that explains the whole app,
   what every button does, how to build a strategy, the paper agent, the indicators, how to use and start everything.
   Rounds UG0 to UG7; sizes and models in the tables under [Rounds](#rounds). One round per session unless the user decides
   otherwise.
@@ -97,3 +98,35 @@ is: a round never documents a control that does not exist yet.
 - The walk (`e2e/guideWalk.ts`) reaches the chart view, its menus and dialogs, every sidebar tab and the other
   views' tabs in their first state; each round extends it, or lists `manual` entries, for the states of its own
   screens (a running backtest, an error, a selected row).
+
+## UG2 and UG3 (2026-12-02, one session)
+
+The user's answers before the work:
+
+| Question | Answer |
+|---|---|
+| The walk and the drawing-fed tabs | Extend the walk: it draws a Statistics range and a Trade plan, collects them, then undoes both |
+| The per-symbol keys of the Backfill and Corporate-actions tables | Patterns (`^… › Backfill › [^›]+$`), not one key per symbol |
+| Screenshots | The Indicators dialog, Statistics, Trade plan and Risk, Data quality and the Backfill |
+| The indicator families | A paragraph and a list per registry category, each name a `learn:` link |
+
+Decisions taken on the way (the user asked for no further questions):
+- The analysis tabs' controls folded under **Details** are walked with the Details open; the indicator settings of
+  any indicator match one pattern (`^Chart › (?!Bar replay)[^›]+ › `).
+- The family heading is **Volatility indicators**, so the Volatility tab keeps the anchor `#volatility`;
+  `test_guide.py` now fails on two headings of one chapter with the same anchor.
+- Every claim about a statistic was checked against `backend/app/analysis` and the docstrings, not the tooltips;
+  every source and delay against `backend/app/data` and the ADRs the round names.
+
+Corrections to the UG1 chapters: Alpaca needs `alpaca` in `DATA_PROVIDERS` (not only the keys); offline mode serves no
+bars until `make-fixtures.ps1` has run (only the macro snapshots are committed); the corporate-actions badge marks a
+disagreement between Alpaca and Yahoo; `alpaca-probe.ps1` checks REST only.
+
+UI text the code contradicts, left as it is (the guide follows the code; a separate task):
+- The provisional-bar tooltip (`ChartArea.tsx`) says SIP is 15 minutes behind; the code cuts at 16. Its coin
+  variant says a provisional minute has no volume.
+- The SPR button's disabled tooltip names US stocks and ETFs only; coins have SPR too.
+- The Backfill note says "+1m" while its column reads "1m to 2016".
+- `.env.example` lists Twelve Data, Massive and Stooq keys that no provider reads.
+- `backfill.ps1`'s description leaves out auctions and news.
+- The README says 97 symbols; the universe has 100.

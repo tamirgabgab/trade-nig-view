@@ -91,6 +91,8 @@ CONCEPT_PAGES: dict[str, str] = {
 GUIDE_PAGES: dict[str, str] = {
     "guide-getting-started": "Getting started",
     "guide-chart": "The chart",
+    "guide-indicators-and-analysis": "Indicators and analysis",
+    "guide-data": "Data",
 }
 GUIDE_PREFIX = "guide-"
 _GUIDE_IMAGE = re.compile(r"[a-z0-9][a-z0-9-]*\.png")

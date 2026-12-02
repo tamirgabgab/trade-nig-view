@@ -65,6 +65,7 @@ export function IndicatorsDialog() {
     <SearchDialog
       key={key}
       title="Indicators"
+      guide="guide-indicators-and-analysis#the-indicators-dialog"
       icon={<Search size={16} />}
       inputLabel="Search indicators"
       listLabel="Indicators"

@@ -199,6 +199,19 @@ describe('indicators on the chart', () => {
     await within(row).findByText('—');
   });
 
+  it("the settings panel's ? closes it and opens the guide at its section", async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<App />);
+    await addEma(user);
+    await user.click(screen.getByRole('button', { name: 'Edit settings: EMA 9' }));
+    const panel = screen.getByRole('dialog', { name: 'EMA 9' });
+    await user.click(within(panel).getByRole('button', { name: 'Open its guide section' }));
+    expect(screen.queryByRole('dialog', { name: 'EMA 9' })).not.toBeInTheDocument();
+    expect(useUiStore.getState().learnFor).toBe(
+      'page:guide-indicators-and-analysis#indicator-settings',
+    );
+  });
+
   it('applies settings live, validates on blur, resets, hides and removes', async () => {
     const user = userEvent.setup();
     renderWithQuery(<App />);

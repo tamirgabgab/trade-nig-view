@@ -1,0 +1,409 @@
+# Indicators and analysis
+
+Indicators are formulas over a symbol's bars, drawn on the price or in a pane of their own. The analysis tabs in the
+sidebar ask a question of the active chart's bars instead (how spread out are the returns, where may the close be
+in five bars, how much can a position lose) and answer it with a number, a picture and a short verdict. The same
+Python code computes an indicator on the chart, in its learn page, in a backtest and in the agent.
+
+Nothing here is a recommendation to buy or sell: each tool describes the past bars, and each section ends with what
+it does **not** tell you.
+
+## Adding an indicator
+
+### The indicators dialog
+
+![The Indicators dialog: the groups, the list and the preview](img/indicators-dialog.png)
+
+Open it with **Indicators** on the top toolbar, `/` on the chart, **Add indicator** in the chart's right-click menu,
+or an "Add …" command of the command palette (`Ctrl+K`).
+
+- **Search indicators:** matches, in this order, a short name or id typed in full (`rsi`, `bb`), a short name or
+  name that starts with what you typed, a word of the name, then any part of the name or description. There are no
+  other aliases.
+- **Indicator groups**, each with its count: **All**, **Favourites**, **Recently used** (the last six you added),
+  then the six families (below). The dialog always opens on All. Favourites and the recent list are kept in this
+  browser.
+- **The list:** the name and short name, a line of description, and **Intraday only** for the indicators that have
+  no value on daily bars (VWAP, Order Flow, Opening Range). `↑` `↓` move, `Enter` or a click adds the highlighted
+  one and closes the dialog; in the list, `F` (or a click on the star) makes it a favourite.
+- **Preview** (on a window wider than 760 px): the indicator with its default settings drawn on the active chart's
+  last 120 bars, its description and its default inputs.
+  - **Add to chart** adds it; **Learn** opens its learn page; **Favourite** stars it.
+- **Close** (or `Esc`): closes the dialog without adding anything.
+- A chart holds up to 20 indicators; at 20 the list is disabled and says so. The same indicator can be added twice
+  with different settings (two RSIs, say).
+- A new indicator starts with its default settings and is the first of **Recently used**.
+
+### On the chart
+
+- **Overlay or pane:** each indicator says where it belongs. Averages, bands and structure lines are drawn on the
+  price; oscillators and most volatility and volume indicators get a pane of their own under the price, one pane
+  per indicator (two RSIs, two panes). An indicator cannot be moved to another pane.
+- **Pane height:** drag the line between two panes. The heights are saved with the layout.
+- **Levels:** oscillators draw their reference lines, dashed, and shade the band between them: RSI 30, 50 and 70,
+  Stochastic 20, 50 and 80, MACD 0, Hurst 0.5 and Volatility Percentile 10 and 90, among others. They come with the
+  indicator and cannot be edited.
+- **Its legend row** (top left for an overlay, at the top of its pane otherwise): the indicator's label (its short
+  name and the inputs that differ from the defaults, e.g. `RSI 14`, `EMA 20 hl2`) and its values at the crosshair,
+  or at the last bar. A `—` is a bar with no value yet (the **warm-up**, see
+  [Warm-up](learn:warm-up)). Its buttons are described in [The chart area](learn:guide-chart#the-chart-area):
+  **Hide**, **Edit settings**, **Learn** and **Remove** (with Undo).
+- **What the values are computed on:** the bars of the chart as they are drawn. With **Heikin Ashi** the indicator
+  sees the averaged bars, not the traded prices; with **ADJ** on, the dividend-adjusted prices. During a replay
+  each value uses only the bars up to that point.
+- **Where they are kept:** an indicator belongs to its chart, not to the symbol: changing the symbol keeps it. The
+  chart's indicators and their settings are saved with the layout; adding, removing and every change of a setting
+  is a step of Undo.
+
+### Indicator settings
+
+**Edit settings** in a legend row (or the Object tree, or the command palette) opens a panel on the right of the
+chart, titled with the indicator's label. Every change applies at once: there is no OK or Cancel, and Undo takes
+a change back.
+
+- **Inputs**, in the order of the indicator's definition:
+  - a number (a length, a multiplier): applied a quarter of a second after you stop typing; a number outside the
+    allowed range is not applied and the field says what it needs;
+  - a checkbox (a switch): applied at once;
+  - a list (a type of average, a session): applied at once. **Source** chooses the price the formula reads:
+    close, open, high, low, hl2 (the high and low's middle), hlc3, ohlc4 or hlcc4.
+  - An input that only matters when another is on is greyed out until it is (RSI's **Smoothing length** while
+    **Smoothing** is None).
+- **Style:** for each line, its **colour** and **line width** (1 to 4 px). Markers and background tints have no
+  style.
+- **Reset to defaults:** the inputs and the style back to the indicator's own defaults.
+- **Close**, the `×` or `Esc` close the panel; a number still being typed is applied first.
+
+## Reading the indicators by family
+
+The dialog groups the 42 indicators in six families. Each indicator has a learn page with its formula, defaults,
+how to read it, its pitfalls and an exercise; this section only says what the family is for. Every indicator is
+computed on past bars only: its value at a bar never uses a later bar.
+
+### Moving averages
+
+An average smooths the price so its direction is easier to see; the price above a rising average, or a fast
+average above a slow one, is how a trend is usually described. Every average trades **lag** for **noise**: a short
+or "fast" one turns early and often, a long or adaptive one turns late but seldom
+([Lag and noise](learn:lag-and-noise)). They differ in how they weigh the bars.
+
+- [SMA](learn:sma), [EMA](learn:ema), [WMA](learn:wma), [SMMA](learn:smma) (Wilder's), [SWMA](learn:swma): fixed
+  weights.
+- [DEMA](learn:dema), [TEMA](learn:tema), [ZLEMA](learn:zlema), [HMA](learn:hma), [LSMA](learn:lsma),
+  [ALMA](learn:alma), [T3](learn:t3): built to lag less.
+- [KAMA](learn:kama), [McGinley Dynamic](learn:mcginley): change their speed with the market.
+- [VWMA](learn:vwma): weighted by volume.
+- [Moving Average](learn:moving-average) (any of the types), [MA Cross](learn:ma-cross) (two averages and their
+  crossings), [MA Ribbon](learn:ma-ribbon) (four averages as a fan).
+
+### Bands and channels
+
+A band around the price shows what counts as a usual distance from it. A close outside the band is unusual for
+that band's width, which says nothing by itself about what comes next: in a trend the price can ride a band for
+weeks.
+
+- [Envelope](learn:envelope): an average plus and minus a fixed percentage.
+- [Bollinger Bands](learn:bollinger-bands): an average plus and minus a multiple of the standard deviation, so the
+  bands widen when the price moves more.
+- [Donchian Channels](learn:donchian-channels): the highest high and lowest low of the last bars.
+
+### Oscillators
+
+An oscillator turns the price into a number in a fixed range or around zero, in its own pane: how far the last
+moves went one way, or how a fast average sits against a slow one. Its levels (RSI's 30 and 70) mark extremes of
+the oscillator, not of the price.
+
+- [RSI](learn:rsi), [Stochastic](learn:stochastic), [MACD](learn:macd).
+- [Variance Ratio and Hurst Exponent](learn:market-regime): whether the returns have trended or mean-reverted, with
+  a significance test; the Regime tab (below) is their long form.
+- [Forecast: P(up)](learn:forecast-probability): the chance, estimated from the past, that the close is higher in
+  a few bars.
+
+### Volatility indicators
+
+How much the price moves, whichever way. Volatility clusters: calm and wild periods each tend to last, which is
+why it can be estimated and, roughly, forecast, while the direction cannot.
+
+- [ATR](learn:atr): the average bar size in price, gaps included.
+- [Historical Volatility](learn:historical-volatility) and its **Volatility Percentile**: the annualised
+  volatility in %, and where the latest sits among its last 252 values (a year of daily bars).
+- [VaR Bands](learn:value-at-risk): the range the next close stays within at 90, 95 and 99 %, by the past, with a
+  mark where a close broke out.
+
+### Volume
+
+How much traded, and on which side. Volume confirms or questions a move; it does not predict one.
+
+- [OBV](learn:obv): volume added on up bars and taken away on down bars.
+- [VWAP](learn:vwap): the day's volume-weighted average price (intraday bars only).
+- [Volume SMA](learn:volume-sma): the average volume, drawn over the volume bars.
+- [Order Flow](learn:order-flow): the volume bought against the volume sold (intraday, for symbols whose trades were
+  downloaded, see the Data chapter).
+- [Auction Volume](learn:auction-volume): the opening and closing auctions' share of the day's volume.
+- [News](learn:news): headlines per bar against the usual count.
+
+### Structure
+
+Reference prices that traders watch: previous highs and lows, the day's first range, swing points, and the
+calendar.
+
+- [Previous High/Low/Close](learn:previous-hlc) of the day, week or month.
+- [Pivot Points High/Low](learn:pivots): swing highs and lows, drawn once they are confirmed some bars later.
+- [Opening Range](learn:opening-range): the high and low of the session's first minutes (intraday, regular hours).
+- [Market Regime](learn:market-regime): a tint behind the bars, trending or mean-reverting.
+- [Calendar](learn:calendar): the weekday, day, month and trading-day counters, for strategies.
+
+Other learn pages explain the ideas behind them: [Bars and sessions](learn:bars-and-sessions),
+[Adjusted prices](learn:adjusted-prices), [Look-ahead and replay](learn:lookahead-and-replay),
+[Combinations](learn:combinations) and the [Glossary](learn:glossary).
+
+## The analysis tabs
+
+They are in the sidebar's **Analysis** group. Each reads the active chart's symbol, interval and ADJ, and stops at
+a replay's cursor, so it answers as of that bar with only the bars before it.
+
+- **The verdict card** (**Headline**) on top gives the answer in one number, a line and a badge. **Details** under
+  it unfolds the tables and charts behind it; each tab remembers whether you left it open.
+- Statistics works on the bars the chart has loaded, in the page; the others are computed by the backend on the
+  real bars (the chart type does not change them) and need at least 1-minute bars: on a seconds interval they say
+  so.
+- Every number is a description of this symbol's past. A test that "rejects" or finds "no evidence" is a
+  statement about that past at the stated level, not a forecast that it will hold.
+
+### Statistics
+
+![The Statistics tab with a range drawn on the chart](img/statistics.png)
+
+What it is for: the distribution of the returns of the bars inside a range you draw: their mean, spread and
+extremes, and how the returns change from bar to bar.
+
+- **Pick the Statistics tool** (before there is a range): selects the Statistics tool of the drawing toolbar. Drag
+  across the bars to study; the tab reads the selected range, or the last one drawn.
+- **Returns:** **Log** (the default, $\ln(C_t/P_t)$) or **Simple** ($C_t/P_t - 1$).
+- **From:** **Previous close** (the default: close to close, so overnight gaps count) or **Open (within the bar)**
+  (the bar's own move, gaps left out). Both choices are saved on the drawing.
+- **What it shows:**
+  - the first and last bar and their number;
+  - a histogram of the returns with a normal curve of the same mean and spread, drawn for comparison only (it is
+    not a test);
+  - the number of returns, the mean, the standard deviation (of the sample), the smallest and largest return;
+  - the mean and the volatility annualised, with the bars a year they use;
+  - **Curvature**: the same table for the change of the return from one bar to the next.
+- **How to use it:** draw one range over a calm stretch and one over a wild one, select each in turn, and
+  compare the spreads and the extremes against the normal curve.
+
+What it does not tell you:
+- The annualised figures multiply by the number of bars a year that the chart's loaded history implies; scaling
+  the volatility by the square root of that number holds only for independent returns. On a short range they are
+  rough.
+- A range is a sample you picked: a spread measured on it says nothing about the next range.
+- On a Heikin Ashi chart the bars are averages, not prices, and the tab says so; switch to candles for real
+  returns.
+
+### Forecast
+
+What it is for: a forecast of the next bars' open, high, low and close, as a range of outcomes rather than a
+single line, and how well that kind of forecast has done on this symbol before.
+
+- **Show on chart:** draws the forecast after the last bar (the same as **Forecast (next bars)** in the Structure
+  menu): per bar ahead the median candle, whiskers to the 90 % high and 10 % low, and the 50, 80 and 95 % bands of
+  the close.
+- **Bars ahead:** how many bars to forecast, 1 to 20 (5 at first).
+- **Model:** **C: Ridge + HAR** (the default: the size of the coming bars from a regression of the recent bars'
+  ranges, the rest by ridge regression) or **A: OLS** (plain least squares).
+- **Auto-tune** (on at first): picks the history window, the ridge strength and the number of past bars that
+  forecast best one bar ahead, on earlier bars than those the validation scores. Turned off, three fields appear:
+  **Window** (bars of history to learn from, 0 for all, at least 60), **Ridge** (model C) and **Past bars** (1 to
+  10).
+- During a replay, **Forecast from here** re-forecasts from the replay's bar; after a right-click **Forecast from
+  this bar**, the tab forecasts from that past bar and **Back to the last bar** returns.
+- **What it shows:**
+  - the verdict: the median close at the last bar ahead, its 80 % range and **P(up)**, the share of the scenarios
+    in which the close ends above today's;
+  - **Forecast per bar ahead**: the median close, the 80 % range, P(up) and the expected range of each bar;
+  - **Forecast vs actual**, for a forecast from a past bar: where each actual close fell in the bands;
+  - **Validation out of sample**: the same forecast made at each of the last 500 bars from its own past only,
+    scored against a **naive** forecast (the history's distribution, without any input): the loss against naive
+    (lower is better), how often the close fell inside the 50, 80 and 95 % bands, the $R^2$ of the return against
+    a zero-return guess, and the share of directions right; then the calibration charts. Its own **Bars ahead**
+    picks which of the forecast's bars ahead these scores are for (1 at first).
+- **How to use it:** read the 80 % range rather than the median, then open the validation at the same number of
+  bars ahead: a band is worth what its coverage was. Right-click an older bar, **Forecast from this bar**, to see a
+  past forecast against what followed.
+- **How the bands are made:** the model's past errors, added to today's forecast: each error rebuilds a whole
+  candle, and the bands are quantiles of those candles. No normal distribution is assumed.
+
+What it does not tell you:
+- The bands assume the model is right and that the coming errors look like the past ones. Check them against the
+  validation: if the close fell inside the 80 % band much less than 80 % of the time, they are too narrow.
+- A P(up) a little above 50 % is not a signal, and a probability is not an edge: the expected move can be tiny.
+- A move bigger than any in the history window, or a regime the window did not contain, is not in the bands.
+- Trying settings by hand until the validation looks good is itself overfitting.
+- More in [Forecasting](learn:forecasting) and [Forecast: P(up)](learn:forecast-probability).
+
+### Volatility
+
+What it is for: how much the price is moving now compared with its own history, over a week, a month, a quarter
+and longer, with a forecast of the coming volatility and the record of quiet periods ("squeezes") that were
+followed by bigger moves.
+
+- **Estimator:** how a bar's volatility is measured: **Yang-Zhang** (the default: the gap, the body and the range
+  together), **Close to close**, **Parkinson** (the high-low range), **Garman-Klass**, **Rogers-Satchell**, or
+  **Realized (5m bars)** (from the day's 5-minute bars; daily charts of symbols that have them).
+- **Units:** **% a year** (the default) or **% a bar**.
+- **Squeeze over:** the horizon of the squeeze, the shares and the scores: **Week**, **Month** (the default) or
+  **Quarter**.
+- **Rank ≤:** a squeeze is a volatility whose rank among the last year is at most this percentile (10 at first).
+- **Expansion ×:** an expansion is the next period's volatility at least this many times today's (1.5 at first).
+- **What it shows:**
+  - the verdict: the volatility now, its approximate 95 % interval, its rank, and whether it is in a squeeze;
+  - **the cone**: for each horizon, the range of the history's volatility (its percentiles), today's value and its
+    rank in that range;
+  - **HAR** (or **HAR-RV** with Realized): a forecast of the volatility of the next period from that of the last
+    1, 5 and 22 bars (days, with Realized), with its 10 to 90 % range and how often the 80 % range held in a
+    walk-forward check; a `—` when the history has fewer than 30 independent outcomes;
+  - **the squeeze**: how often, in the past, a squeeze was followed by an expansion, against how often any bar
+    was, with a 95 % interval; and the size of the move after;
+  - **where the variance comes from**: the share of the overnight gaps and of the falling bars;
+  - **which estimator forecasts best** on this symbol (the QLIKE score: lower is better).
+- **How to use it:** compare today's rank in the cone across the horizons (a quiet week inside a wild quarter, say),
+  and read the squeeze's odds against the base rate next to them, not alone.
+
+What it does not tell you:
+- Volatility has no direction: a squeeze that expands can break either way.
+- The squeeze odds are counted over the same history they describe, with no later bars held out, and overlapping
+  windows make the evidence weaker than the count of bars suggests.
+- "% a year" multiplies by the square root of the bars a year, which assumes independent returns.
+- More in [Historical volatility](learn:historical-volatility) and [Realized volatility](learn:realized-volatility).
+
+### Regime
+
+What it is for: whether, over the last year, the returns trended (a move tended to be followed by one the same
+way), mean-reverted (a move tended to be undone) or showed no memory, with a test of significance; and whether
+common rules did better in the regime they suit.
+
+- No controls: it follows the chart's symbol, interval, ADJ and replay.
+- **What it shows:**
+  - the verdict: **Trending**, **Random** or **Mean-reverting**, and **calm** or **wild** (the month's volatility
+    above or below its median of the year). The label is **Trending** or **Mean-reverting** only when the
+    bootstrap p-value is below 0.05; otherwise **Random**;
+  - the variance ratios over 2, 4, 8 and 16 bars and their z-statistics, and the p-value of the largest by a wild
+    bootstrap (999 resamples that keep each return's size and destroy its order);
+  - the Hurst exponent of the year against the range it takes on shuffled returns, and the generalised Hurst
+    exponents;
+  - **Regime map**: the share of the history's bars in each regime, calm or wild, by the rolling test the chart's
+    Market Regime tint uses (marked **(now)**);
+  - **Did the rules work in their regime?**: four long rules (an EMA cross, a close above or below a Bollinger
+    band, RSI below 30) and the average 10-bar return after their signals in each regime, against all the bars of
+    that regime.
+- **How to use it:** read the p-value before the label, then the map's **(now)** cell; check the rule table only
+  when the label is not Random, and only for the rules of that regime.
+
+What it does not tell you:
+- "Random" means no evidence at 5 %, not proof of a random walk: a year of bars detects only fairly strong
+  memory.
+- A regime ends without notice; the rolling map's labels overlap, so one false alarm lasts weeks.
+- The rule study is in the past and without costs.
+- More in [Market regime](learn:market-regime).
+
+### Risk
+
+![The Risk tab: VaR and ES by four methods, and their backtests](img/risk.png)
+
+What it is for: how large a loss is unusual for a position in this symbol over the next bar, a week or a month:
+**Value at Risk (VaR)**, the loss exceeded only (100 − confidence) % of the time, and **Expected Shortfall
+(ES)**, the average loss in those cases. Each is computed by four methods and checked against the past.
+
+- **Position:** the money in the position (10,000 at first); only multiplies the ES into **ES on the position**.
+- **Volatility by:** the volatility the returns are scaled by: **Yang-Zhang, a month** (the default), **Realized
+  (5m bars), a month**, or **HAR-RV forecast, the next day** (the last two need daily bars and the symbol's
+  5-minute bars).
+- **Side:** **Long (a fall)** (the loss of owning it) or **Short (a rise)**.
+- **Horizon:** **Next bar** (the default), **Week** or **Month**.
+- **Confidence:** 90, 95 or **99 %** (the default).
+- **How it is computed:** every past move over the horizon (the real moves, overlapping, not one bar scaled up by
+  $\sqrt h$) is divided by the volatility at its start; the loss quantile of those scaled moves is found by
+  each method, then multiplied by today's volatility:
+  - **Normal:** from their mean and standard deviation, as if they were normal;
+  - **Cornish-Fisher:** the normal quantile corrected for their skew and fat tails;
+  - **FHS** (filtered historical simulation): the empirical quantile, which cannot exceed the worst loss seen;
+  - **EVT:** a Pareto tail fitted to the largest 10 %, which extrapolates beyond it.
+- **What it shows:**
+  - the verdict, always by FHS: the VaR in %, the ES and the ES on the position;
+  - a table of VaR, ES and ES on the position for each method;
+  - **the backtests** (on the next bar only, over the last 1,000 bars, each from its own past): the breaches
+    against the number expected, Kupiec's p-value (too many or too few), Christoffersen's (breaches in clusters)
+    and an ES test; a p-value below 0.05 rejects the method on this history;
+  - **the tail**: the fitted tail index, fat (a power law) or bounded.
+- **How to use it:** pick the side and horizon of the position, read the methods side by side (a wide spread
+  between Normal and EVT means fat tails), and trust a method more when its backtest is not rejected.
+
+What it does not tell you:
+- VaR is not the worst case: at 99 % it is exceeded one bar in a hundred, by an amount ES only averages.
+- A history without a crash cannot show one; FHS never goes beyond the worst loss in it.
+- Only the next bar is backtested: the week and month figures rest on overlapping moves and are the least
+  certain.
+- A stop order does not cap the loss at the stop: gaps go through it.
+- More in [Value at Risk](learn:value-at-risk).
+
+### Trade plan
+
+![The Trade plan tab with a plan drawn on the chart](img/trade-plan.png)
+
+What it is for: given an entry, a target and a stop you draw, how often, in this symbol's past, the price reached
+the target before the stop within the holding time, and what that was worth on average.
+
+- **Pick the Trade plan tool** (before there is a plan): selects the Trade plan tool. Click the entry, the target
+  (its time sets the holding time, in bars) and the stop; a target above the entry makes it long, below it short.
+  An entry away from the close is an order that fills only if the price reaches it.
+- **Account** and **Risk %**: the size that risks that share of the account to the stop, in shares. Saved on the
+  drawing; they do not change the chances.
+- **Volatility by:** as in the Risk tab.
+- **How it is computed:** every past stretch of the same number of bars, rescaled from the volatility at its start
+  to today's, is replayed against your levels: did it fill, which level did it touch first, and where did it end.
+  No random draws: the same history always gives the same answer. A bar that touched both levels is split by the
+  chance a random walk would reach the target first.
+- **What it shows:**
+  - the verdict: the **expected R** (the average result in units of the risk to the stop) and the chances of the
+    target and the stop first;
+  - **What happened**, for a plan drawn in the past: the actual outcome;
+  - **Chances**: entry filled, target first (with its bounds by the order inside a bar), stop first, neither, the
+    mean bars to the exit, the expected result, the loss when stopped (beyond −1 R when gaps skipped the stop),
+    the Kelly fraction ("0 (no edge)" when the average is not positive) and a random-walk reference;
+  - **Expected R by distance**: the same average for other stop and target distances, the drawn plan outlined;
+  - **Calibration out of sample**: how close the chance of the target was to the frequency on later bars.
+- **How to use it:** drag the target or the stop and watch the expected R and the heat map; a plan whose nearby
+  cells are all negative has no edge in this history, wherever the levels are put.
+
+What it does not tell you:
+- The average carries no interval, and overlapping stretches are far fewer independent outcomes than their count.
+- The drift is the history's: a symbol that rose for years makes long plans look good.
+- No commissions or slippage, apart from the gaps; an intraday plan's stretches run across nights.
+- The size is computed to the stop price; a gap can lose more.
+- More in [Trade plan](learn:trade-plan) and [Position sizing](learn:position-sizing).
+
+### News
+
+What it is for: whether this symbol's days with unusually many headlines were followed by bigger moves than its
+other days, and the headlines themselves. US stocks and ETFs only, from Alpaca's news feed (Benzinga), with Alpaca
+keys.
+
+- No controls at first. A click on a bar while the tab is open (or under a news mark on the chart) lists that
+  bar's headlines; **Show the latest** goes back to the newest.
+- **Unusual:** a day with at least 3 headlines and at least 3 times the median of the 60 days before.
+- **What it shows:**
+  - the verdict: the average size of the move, net of SPY's, on the day after an unusual news day against on
+    other days, with a 95 % interval: **Bigger moves**, **Smaller moves** or **No evidence**;
+  - **Around N unusual news days**: from 5 days before to 10 after, the average size and direction of the move net
+    of SPY;
+  - **Latest headlines** (or the picked bar's): the count against the usual, an **Unusual** tag, and each headline
+    with its source and time.
+- The study is always on daily, dividend-adjusted bars, whatever the chart shows.
+- **How to use it:** turn on **News marks** in the chart's legend, click a marked bar to read why it was busy, and
+  use the study to see whether such days usually moved this symbol more.
+
+What it does not tell you:
+- It counts headlines; it does not read them: no direction, no sentiment.
+- Few events make wide intervals, and the interval ignores the uncertainty of the other days.
+- One source, which covers large companies more.
+- More in [News](learn:news).

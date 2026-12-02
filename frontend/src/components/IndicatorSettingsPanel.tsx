@@ -12,6 +12,7 @@ import {
 } from '../api/indicators.ts';
 import { LINE_WIDTHS, useIndicatorStore } from '../store/indicatorStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
+import { GuideButton } from './GuideButton.tsx';
 import styles from './IndicatorSettingsPanel.module.css';
 import { parseParamInput } from './paramInput.ts';
 import { restoreFocus, usePresence, type OverlayAttrs } from './usePresence.ts';
@@ -144,6 +145,12 @@ function SettingsForm({
         <h2 id={titleId} className={styles.title}>
           {view.label}
         </h2>
+        <GuideButton
+          section="guide-indicators-and-analysis#indicator-settings"
+          before={() => {
+            close(null);
+          }}
+        />
         <button
           type="button"
           className={styles.iconButton}

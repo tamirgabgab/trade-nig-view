@@ -15,7 +15,7 @@ import pytest
 
 from app.api.learn import CONCEPT_PAGES, GUIDE_PAGES, GUIDE_PREFIX
 from app.config import REPO_ROOT
-from tests.unit.test_learn_pages import ALL_PAGES, heading_anchors
+from tests.unit.test_learn_pages import ALL_PAGES, anchor_of, heading_anchors, headings
 
 GUIDE_DIR: Path = REPO_ROOT / "docs" / "guide"  # Settings.guide_dir's default
 CONTROLS: Path = GUIDE_DIR / "controls.json"
@@ -37,6 +37,14 @@ def _anchors(slug: str) -> set[str]:
 
 def test_every_chapter_has_its_page() -> None:
     assert {f"{GUIDE_PREFIX}{p.stem}" for p in GUIDE_DIR.glob("*.md")} == set(GUIDE_PAGES)
+
+
+@pytest.mark.parametrize("slug", sorted(GUIDE_PAGES))
+def test_a_chapters_headings_have_distinct_anchors(slug: str) -> None:
+    """Two headings with one anchor: a link to it (a ? button) opens the first one only."""
+    anchors = [anchor_of(h) for h in headings(_chapter(slug))]
+    twice = {a for a in anchors if anchors.count(a) > 1}
+    assert not twice, f"{slug}: headings share the anchors {sorted(twice)}"
 
 
 @pytest.mark.parametrize("slug", sorted(GUIDE_PAGES))
