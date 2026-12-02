@@ -90,8 +90,8 @@ TIMEFRAMES: dict[Interval, tuple[str, int]] = {
 }
 CRYPTO_PATH = "/v1beta3/crypto/us"
 CRYPTO_HISTORY_START = date(2021, 1, 1)
-"""Alpaca's first crypto bars (the probe): its pages before it are empty, so a coin's series is
-complete at ``HISTORY_START`` like a stock's, with its first bar here."""
+"""Alpaca's first crypto bars (the probe): nothing before it is asked (its pages are empty), so a
+coin's series is complete at ``HISTORY_START`` like a stock's, with its first bar here."""
 CRYPTO_DELAY_S = 60
 """A crypto bar is served about half a minute after it ends (the probe); a minute's margin."""
 CRYPTO_TIMEFRAMES: dict[Interval, tuple[str, int]] = {
@@ -264,7 +264,7 @@ class AlpacaProvider:
         crypto = symbol.always_open
         timeframe, step = (CRYPTO_TIMEFRAMES if crypto else TIMEFRAMES)[base]
         cut = self._clock() - delay_of(symbol)
-        first = date_to_ts(max(start, HISTORY_START))
+        first = date_to_ts(max(start, CRYPTO_HISTORY_START if crypto else HISTORY_START))
         last = min(date_to_ts(end) + SECONDS_PER_DAY - 1, int(cut))
         if last < first:
             return BarFrame.empty()

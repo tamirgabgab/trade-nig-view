@@ -81,6 +81,16 @@ def test_a_saturdays_bars_are_all_kept_but_the_ones_still_forming() -> None:
     assert seen[0].url.params["end"] == "2026-11-21T11:59:30Z"  # now minus the minute
 
 
+def test_nothing_before_2021_is_asked_of_a_coin() -> None:
+    handler, seen = keyed("bars", [[bar("2021-01-01T00:00:00")]])
+    p = provider(handler, now=NOW)
+    # A backfill's chunk entirely before Alpaca's crypto history: no request at all.
+    assert len(p.fetch_intraday(BTC, Interval.MIN5, date(2019, 1, 1), date(2020, 6, 30))) == 0
+    assert seen == []
+    p.fetch_intraday(BTC, Interval.H1, date(2016, 1, 1), date(2021, 1, 1))
+    assert seen[0].url.params["start"] == "2021-01-01T00:00:00Z"
+
+
 def test_crypto_hours_are_asked_as_hours_on_the_utc_clock() -> None:
     hours = [bar(f"2026-11-21T{h:02d}:00:00") for h in range(11)]
     handler, seen = keyed("bars", [hours])
