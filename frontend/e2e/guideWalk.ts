@@ -311,7 +311,7 @@ async function walkStrategy(page: Page, collect: Collect): Promise<void> {
     /** Clicks `name` in `where`, waits for `landmark`, collects. */
     const run = async (where: Locator, name: string, landmark: Locator, surface: string) => {
       await where.getByRole('button', { name, exact: true }).click();
-      await landmark.waitFor({ timeout: 90_000 });
+      await landmark.waitFor({ timeout: 180_000 }); // a leaderboard on a CI runner
       await collect(surface);
     };
     await collect('Strategy');

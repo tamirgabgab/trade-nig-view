@@ -146,6 +146,16 @@ test('strategies', async ({ page }) => {
   await page.mouse.move(0, 0);
   await page.waitForTimeout(1000);
   await page.screenshot(shot('strategy-evaluate'));
+
+  await tab
+    .getByRole('region', { name: 'Watchlist' })
+    .getByRole('button', { name: 'Run on watchlist' })
+    .click();
+  await panel.getByRole('table', { name: 'Symbols' }).waitFor({ timeout: 90_000 });
+  await panel.getByRole('tab', { name: 'Sectors' }).click();
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(1000);
+  await page.screenshot(shot('watchlist-sectors'));
 });
 
 test('leaderboard', async ({ page }) => {

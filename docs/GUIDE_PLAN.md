@@ -139,7 +139,7 @@ The user's answers before the work:
 |---|---|
 | UG5's chapters | Three: `markets.md`, `research.md` and `planner.md` (the synthetic symbols in the Planner's) |
 | Claude's states in the walk | Stubbed with `page.route`, as `strategy.spec.ts` does (`claudeOn` in `e2e/fixtures.ts`) |
-| Screenshots | The backtest and Evaluate, the leaderboard, Markets, Research's rotation and the Planner's Compare |
+| Screenshots | The backtest and Evaluate, the leaderboard, a watchlist run by sector, Markets, Research's rotation and the Planner's Compare |
 | UI text the code contradicts | Recorded below, not fixed |
 
 Decisions taken on the way:
