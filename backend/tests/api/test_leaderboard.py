@@ -134,7 +134,9 @@ def long_term(symbols: list[str]) -> dict[str, Any]:
     return {**api.DEFAULTS[ProfileId.LONG_TERM].model_dump(mode="json"), "symbols": symbols}
 
 
-def test_a_planted_edge_is_found_and_saves_as_v1_then_v2(client: TestClient) -> None:
+def test_a_planted_edge_is_found_and_saves_as_v1_then_v2(  # noqa: PLR0915 - one run, read whole
+    client: TestClient,
+) -> None:
     # The reversal scenario's drift persists for years: the trend families have an edge.
     # 10,000 days: 6 windows of 10 years in sample and 3 out before the holdout.
     symbols = [synthetic(client, f"rev{k}", "reversal", k, bars=10_000) for k in (1, 2, 3)]
@@ -174,11 +176,33 @@ def test_a_planted_edge_is_found_and_saves_as_v1_then_v2(client: TestClient) -> 
     document = client.get(f"/api/strategies/{name}").json()
     strategy = document["strategy"]
     # AG0: the data it was chosen on, as a field, not only in its description.
-    assert document["model"] == {
-        "data_until": run["until"],
-        "symbols": symbols,
-        "holdout_from": run["holdout"],
-    }
+    model = document["model"]
+    assert (model["data_until"], model["symbols"], model["holdout_from"]) == (
+        run["until"],
+        symbols,
+        run["holdout"],
+    )
+    # AG1b: the row's evidence stays with the model, each symbol's MinTRL with it.
+    evidence = model["evidence"]
+    held = saved.json()["row"]["holdout"]
+    assert (evidence["family"], evidence["side"]) == (top["name"], top["side"])
+    assert (evidence["median_dsr"], evidence["beat"], evidence["scored"]) == (
+        top["median_dsr"],
+        3,
+        3,
+    )
+    assert (evidence["holdout_beat"], evidence["holdout_symbols"]) == (held["beat"], 3)
+    for s, row, h in zip(evidence["symbols"], top["symbols"], held["symbols"], strict=True):
+        assert (s["symbol"], s["deflated_sharpe"], s["trials"]) == (
+            row["symbol"],
+            row["deflated_sharpe"],
+            row["trials"],
+        )
+        assert s["track_bars"] == row["returns"]["count"]
+        # A Deflated Sharpe above 95 % is a record longer than its MinTRL, and the reverse.
+        assert s["min_track_bars"] is not None
+        assert (s["min_track_bars"] <= s["track_bars"]) == (s["deflated_sharpe"] >= 0.95)
+        assert (s["holdout_return"] > s["holdout_hold_return"]) == h["beat"]
     lengths = [ind["params"]["length"] for ind in strategy["indicators"]]
     assert lengths[: len(top["values"])] == top["values"]
     assert "Out of sample: median Deflated Sharpe" in strategy["description"]

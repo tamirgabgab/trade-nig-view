@@ -45,7 +45,7 @@ from app.api.deps import (
 from app.api.evaluate import WALK_STEPS
 from app.api.ideas import why
 from app.api.sectors import NO_SECTOR, placed
-from app.api.strategies import SavedModel, source_of
+from app.api.strategies import Evidence, SavedModel, SymbolEvidence, source_of
 from app.assistant.claude import ERRORS, ClaudeChoice, Turn, Usage, checked
 from app.assistant.families import DraftFamilies, families_schema, system
 from app.backtest import evaluation as stats
@@ -164,6 +164,11 @@ class SymbolOut(BaseModel):
     )
     bars_per_year: float | None = None
     deflated_sharpe: float | None = None
+    benchmark: float | None = Field(
+        default=None,
+        description="SR0, a bar: the best Sharpe its trials would reach with no skill (null in "
+        "a row saved before AG1b)",
+    )
     trials: int = Field(default=0, description="Configurations of the profile's families on it")
     trades: int | None = Field(
         default=None,
@@ -350,11 +355,13 @@ def deflate(row: RowOut, trials: Callable[[str], tr.Trials]) -> RowOut:
     symbols: list[SymbolOut] = []
     for s in row.symbols:
         tried = trials(s.symbol)
-        dsr = None
+        dsr = bar = None
         if s.returns is not None and s.bars_per_year is not None and s.bars_per_year > 0:
-            value = stats.deflated_sharpe(s.returns, tried.count, tried.variance / s.bars_per_year)
+            bar = stats.expected_max_sharpe(tried.count, tried.variance / s.bars_per_year)
+            value = stats.psr(s.returns, bar)  # the Deflated Sharpe
             dsr = value if math.isfinite(value) else None
-        symbols.append(s.model_copy(update={"deflated_sharpe": dsr, "trials": tried.count}))
+        update = {"deflated_sharpe": dsr, "benchmark": bar, "trials": tried.count}
+        symbols.append(s.model_copy(update=update))
     median_dsr = _median([s.deflated_sharpe for s in symbols if s.strategy is not None])
     note = None
     if not row.scored:
@@ -418,6 +425,48 @@ def narrowed(row: RowOut, keep: Callable[[str], bool]) -> RowOut:
             if held is None
             else _held_over(held.first, [h for h in held.symbols if keep(h.symbol)]),
         }
+    )
+
+
+#: What a saved model's name ends with when it does not beat buy-and-hold: a board's "no edge".
+NO_EDGE = " (does not beat buy-and-hold)"
+
+
+def evidence_of(row: RowOut) -> Evidence:
+    """What a saved model keeps of its row (AG1b): the row's counts, and each symbol's
+    out-of-sample and holdout results with the record its Sharpe needs (MinTRL, in bars)."""
+    held = row.holdout
+    on_holdout = {} if held is None else {h.symbol: h for h in held.symbols}
+    symbols: list[SymbolEvidence] = []
+    for s in row.symbols:
+        needed = None
+        if s.returns is not None and s.benchmark is not None:
+            length = stats.min_track_record(s.returns, s.benchmark)
+            needed = length if math.isfinite(length) else None
+        h = on_holdout.get(s.symbol)
+        symbols.append(
+            SymbolEvidence(
+                symbol=s.symbol,
+                deflated_sharpe=s.deflated_sharpe,
+                trials=s.trials,
+                beat=s.beat,
+                track_bars=None if s.returns is None else s.returns.count,
+                min_track_bars=needed,
+                bars_per_year=s.bars_per_year,
+                holdout_return=None if h is None else annual_return(h.strategy),
+                holdout_hold_return=None if h is None else annual_return(h.buy_and_hold),
+            )
+        )
+    return Evidence(
+        family=row.name,
+        side=row.side,
+        median_dsr=row.median_dsr,
+        beat=row.beat,
+        scored=row.scored,
+        trades=row.trades,
+        holdout_beat=0 if held is None else held.beat,
+        holdout_symbols=0 if held is None else len(held.symbols),
+        symbols=symbols,
     )
 
 
@@ -880,7 +929,7 @@ def save_model(
     label = PROFILES[profile].label
     version = max((v for v, _ in _saved(strategies, profile)), default=0) + 1
     good = beats(row)
-    name = f"{label} — v{version}" + ("" if good else " (does not beat buy-and-hold)")
+    name = f"{label} — v{version}" + ("" if good else NO_EDGE)
     held = row.holdout
     assert held is not None  # noqa: S101 - set above
     numbers = ", ".join(f"{a} {v:g}" for a, v in zip(row.axes, row.values or [], strict=False))
@@ -896,6 +945,7 @@ def save_model(
         data_until=date.fromisoformat(str(document["until"])),
         symbols=[x.symbol for x in held.symbols],
         holdout_from=held.first,
+        evidence=evidence_of(row),
     )
     strategies.put(
         name,
