@@ -89,6 +89,17 @@ than daily bars.
 | The stream | `wss://stream.data.alpaca.markets/v1beta3/crypto/us`: `authenticated`; trades, quotes and bars subscribed; 391 quotes, 4 trades and a bar a minute in 70 s; about 2 s late; `S` is `BTC/USD` |
 | Beside the stocks' `iex` stream | Both connections authenticate; the `iex` one works on after it |
 
+### The probe's `--more` steps (2026-12-02, 15:52 UTC)
+
+| Question | Measured |
+|---|---|
+| The quote in force at midnight | `sort=desc&limit=1` with `end` at 00:00 answers the last quote before it (BTC 23:59:59.8) |
+| Quotes an hour | About 16,500 on BTC (a page of 10,000 held 43 minutes): read only around the marks, never whole days |
+| Trades a day | 852 on BTC in 24 hours, under one a minute |
+| The first rows | The first quote of all three at 2023-03-08 09:42 UTC (so a measured spread from then, the fees alone before); the first trade at 2021-01-01 |
+| The quote before a mark | At most 9.7 s old (SOL), 0.1 to 0.4 s on BTC |
+| A minute without trades (`n=0`, 35 to 57 of 61) | Its close is the last quote's midpoint and its high and low near the midpoints' extremes: Alpaca's crypto bars are midpoint bars |
+
 ## The user's answers for E5 (2026-12-02, after the probe)
 
 | Question | Answer |
@@ -99,7 +110,7 @@ than daily bars.
 | The volume | Each as its source serves it, with the unit named: daily and longer in dollars over every exchange (Yahoo), intraday in coins on Alpaca's venue; nothing converted |
 | The live price | The midpoint of the latest quote (trades are too sparse to move a price) |
 | The measured spread's marks | Every hour on the hour UTC, 24 a day; the 20 most recent UTC days and one a quarter |
-| More features on crypto | Realized volatility (E6) on UTC days, and charts to the second built from Alpaca's crypto trades (with the spread pane); order flow (E10), news (E9), auctions (E7) and halts (E8) stay off for crypto |
+| More features on crypto | Realized volatility (E6) on UTC days, and charts to the second built from the quotes' midpoints (the trades are too sparse: changed after `--more`; with the spread pane); order flow (E10), news (E9), auctions (E7) and halts (E8) stay off for crypto |
 | `npm audit` (cross-spawn 7.0.6, pulled by eslint) | Fixed in the lock file, a separate commit |
 
 ## The user's answers for E6 and E10 (2026-12-01, one session)
