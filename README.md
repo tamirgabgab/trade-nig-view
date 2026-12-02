@@ -35,7 +35,7 @@ user's machine.
 - 20+ drawing tools (trend lines, Fibonacci, channels, ranges, XABCD and head-and-shoulders patterns, a trade plan),
   market structure (gap zones, pivots, previous-period levels) and a Data window.
 - Bar replay with a tested no-lookahead guarantee for every indicator; six themes and animated chart backgrounds.
-- One shell for every view: ChartLab's mark and a view switch (Chart, Research, Planner; Markets to come) at the
+- One shell for every view: ChartLab's mark and a view switch (Chart, Markets, Research, Planner) at the
   start of the top bar, the chart's controls only on the chart, the side tabs in named groups (Market, Analysis,
   Strategy, Data, Learn), and on a wide window a learn page beside the chart instead of over its price scale.
 - Consistent controls: every select, number and date field styled once from the theme's tokens; number fields
@@ -128,6 +128,11 @@ user's machine.
   any pair over time; a rotation map (relative strength against relative momentum, each sector with its trail, by a
   documented formula of ChartLab's own, and a player that replays the trails day by day); and breadth (the share of members above their 50-
   and 200-day averages, an advance/decline line), with a survivorship warning wherever today's members are used.
+- A Markets view, the overview at a glance: index tiles (SPX, NDX, DJI, VIX, TA35, TA125, a US index with its ETF
+  live under it), the sector map, the movers (up, down and unusual volume, the US and Tel Aviv each on its own),
+  breadth, the day's news and the Bank of Israel's rate, yearly inflation and dollar rate with the value before
+  each; one Period (the day, or 1W to 3Y) for the map and the movers, the US stocks live in market hours. A symbol
+  charts it, a news row opens its News tab, a sector's title opens Research.
 - Yahoo (default), Tiingo fallback, Alpaca SIP bars back to 2016, bars to the second from SIP trades, the
   bid-ask spread from SIP quotes and live prices from the IEX stream (market data only), a SQLite cache, a Data
   quality tab with the spread by time of day and Alpaca's dividends and splits checked against Yahoo's (a legend

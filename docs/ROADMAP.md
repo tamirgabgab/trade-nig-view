@@ -689,7 +689,8 @@ the models per round are in [DESIGN_PLAN.md](DESIGN_PLAN.md). G0 first; G0 and G
 - [x] G8 — alerts: price and indicator conditions, a toast and a browser notification (2026-12-01, ADR 0082)
 - [x] G4 — Research at full width: colour per sector, quadrant tints, an animated rotation trail, a sector treemap
   (2026-12-01, ADR 0083)
-- [ ] G5 — Market overview, a fourth view (after G4)
+- [x] G5 — Market overview, a fourth view: index tiles, the sector map, movers, breadth, news and Israel's macro
+  values, one Period for the map and the movers (2026-12-01, ADR 0084)
 - [ ] G9 — several charts at once, with a synchronised crosshair and range
 
 ### Phase 5 — Paper trading agent
