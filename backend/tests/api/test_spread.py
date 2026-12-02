@@ -63,7 +63,7 @@ def test_the_table_is_refused_without_alpaca_and_starts_no_thread(client: TestCl
 def test_the_table_is_filled_in_the_background_and_read_by_mark(
     client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    def days(now: float) -> list[tuple[int, int, int]]:
+    def days(now: float, *, always: bool = False) -> list[tuple[int, int, int]]:
         return [HALF, FULL]
 
     monkeypatch.setattr(sp, "profile_days", days)

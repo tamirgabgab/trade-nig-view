@@ -144,7 +144,10 @@ export interface SpreadProfile {
   running: boolean;
   queued: boolean;
   error: string | null;
-  /** By mark: seconds from 09:30 New York of a full day; medians over the recent sessions. */
+  /** A coin's (E5): its marks are the UTC hours of every day, its samples from 2021. */
+  utc: boolean;
+  /** By mark: seconds from 09:30 New York of a full day (a coin: from midnight UTC); medians
+   * over the recent sessions. */
   bySlot: (SpreadCell & { slot: number })[];
   byYear: (SpreadCell & { year: number })[];
 }
@@ -176,6 +179,7 @@ function parseSpreadProfile(body: unknown): SpreadProfile {
     running: field('running') === true,
     queued: field('queued') === true,
     error: typeof error === 'string' ? error : null,
+    utc: field('utc') === true,
     bySlot: (body['by_slot'] as unknown[])
       .filter(isRecord)
       .map((item) => ({ ...cellOf(item), slot: Number(item['slot']) })),

@@ -89,6 +89,9 @@ TIMEFRAMES: dict[Interval, tuple[str, int]] = {
     Interval.H1: ("30Min", 1800),  # 1Hour bars start on the clock hour: 1h is built from 30Min
 }
 CRYPTO_PATH = "/v1beta3/crypto/us"
+CRYPTO_HISTORY_START = date(2021, 1, 1)
+"""Alpaca's first crypto bars (the probe): its pages before it are empty, so a coin's series is
+complete at ``HISTORY_START`` like a stock's, with its first bar here."""
 CRYPTO_DELAY_S = 60
 """A crypto bar is served about half a minute after it ends (the probe); a minute's margin."""
 CRYPTO_TIMEFRAMES: dict[Interval, tuple[str, int]] = {

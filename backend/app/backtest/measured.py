@@ -18,7 +18,7 @@ import threading
 import numpy as np
 
 from app.data.spread_profile import Column, SpreadCurve, SpreadProfiles
-from app.data.trading_calendar import nyse_hours
+from app.data.trading_calendar import hours_of
 from app.errors import ChartLabError
 from app.models.bars import SECONDS_PER_DAY, FloatArray, IntArray
 from app.models.symbols import SymbolInfo
@@ -38,7 +38,7 @@ class TableSpread:
             if info.symbol not in self._curves:
                 try:
                     self._profiles.request(info)  # sample it, or top it up, in the background
-                    curve = self._profiles.curve(info.symbol, self._column)
+                    curve = self._profiles.curve(info, self._column)
                 except ChartLabError:  # no quotes for this symbol (not Alpaca's, or offline)
                     curve = None
                 self._curves[info.symbol] = curve
@@ -55,7 +55,7 @@ class TableSpread:
         curve = self.curve(info)
         if curve is None:
             return None
-        _, opens, closes = nyse_hours()
+        _, opens, closes = hours_of(info)  # a coin's day closes at midnight UTC
         close = closes[np.clip(np.searchsorted(opens, times, side="right") - 1, 0, None)]
         end = np.where(times < close, np.minimum(times + step, close), times + step)
         return curve.half(times), curve.half(end)

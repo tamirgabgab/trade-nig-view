@@ -954,7 +954,7 @@
           "live"
         ],
         "summary": "Get Live",
-        "description": "Live prices of ``symbols`` (US stocks and ETFs; the rest are left out): the first 30 over\nall the open pages come trade by trade, the others every 5 s.",
+        "description": "Live prices of ``symbols`` (US stocks and ETFs, and coins; the rest are left out): the\nfirst 30 stocks over all the open pages come trade by trade, the others every 5 s; a coin's\nprice is its latest quote's midpoint.",
         "operationId": "get_live_api_live_get",
         "parameters": [
           {
@@ -21246,6 +21246,11 @@
             "type": "string",
             "title": "Symbol"
           },
+          "utc": {
+            "type": "boolean",
+            "title": "Utc",
+            "description": "A coin's table: hourly marks of the UTC day, not New York's"
+          },
           "span_s": {
             "type": "integer",
             "title": "Span S",
@@ -21306,6 +21311,7 @@
         "type": "object",
         "required": [
           "symbol",
+          "utc",
           "span_s",
           "recent_days",
           "done",
@@ -21402,7 +21408,7 @@
           "slot": {
             "type": "integer",
             "title": "Slot",
-            "description": "Seconds from 09:30 New York of a full day"
+            "description": "Seconds from 09:30 New York of a full day; a coin's from 00:00 UTC"
           }
         },
         "type": "object",

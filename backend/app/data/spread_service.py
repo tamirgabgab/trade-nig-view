@@ -20,10 +20,10 @@ from typing import Protocol, runtime_checkable
 import numpy as np
 
 from app.data.cache.spread_cache import SpreadCache
-from app.data.providers.alpaca import SIP_DELAY_S
+from app.data.providers.alpaca import delay_of
 from app.data.providers.base import ProviderError
 from app.data.quotes import SpreadSample, SpreadSums, spread_bars
-from app.data.trading_calendar import nyse_hours
+from app.data.trading_calendar import hours_of
 from app.errors import DataUnavailableError, IntervalUnavailableError
 from app.models.bars import SECONDS_PER_DAY, FloatArray, IntArray, Interval
 from app.models.symbols import SymbolInfo
@@ -63,26 +63,26 @@ class SpreadService:
             if source.supports_intraday(info, Interval.SEC1):
                 return source
         raise IntervalUnavailableError(
-            f"{info.symbol}: the spread comes from Alpaca's quotes, for US stocks and ETFs with "
-            "alpaca in DATA_PROVIDERS"
+            f"{info.symbol}: the spread comes from Alpaca's quotes, for US stocks, ETFs and "
+            "crypto with alpaca in DATA_PROVIDERS"
         )
 
     def bars(
         self, info: SymbolInfo, interval: Interval, start: int, end: int
     ) -> tuple[IntArray, FloatArray, FloatArray]:
         """(bar start, cents, bps) of every ``interval`` bar from ``start`` to ``end`` (UTC epoch
-        seconds, inclusive) inside a regular session; the chunks not stored whole are downloaded
-        first."""
+        seconds, inclusive) inside a regular session (a coin's: every UTC day); the chunks not
+        stored whole are downloaded first."""
         if not interval.is_seconds:
             raise IntervalUnavailableError(
                 f"The spread pane shows bars of 1s to 30s, not {interval}"
             )
         source = self.source(info)
-        _, opens, closes = nyse_hours()
+        _, opens, closes = hours_of(info)
         grid = np.arange(start // CHUNK_S * CHUNK_S, end + 1, CHUNK_S, dtype=np.int64)
         i = np.minimum(np.searchsorted(closes, grid, side="right"), len(closes) - 1)
         chunks = grid[(opens[i] <= grid) & (grid < closes[i])].tolist()  # in a regular session
-        cut = int(self._clock()) - SIP_DELAY_S
+        cut = int(self._clock()) - delay_of(info)
         try:
             with self._lock_for(info.symbol):
                 for chunk in sorted(set(chunks) - self._cache.done(info.symbol, chunks)):

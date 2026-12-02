@@ -65,7 +65,7 @@ class Sampler:
 
 @pytest.fixture
 def two_days(monkeypatch: pytest.MonkeyPatch) -> None:
-    def days(now: float) -> list[tuple[int, int, int]]:
+    def days(now: float, *, always: bool = False) -> list[tuple[int, int, int]]:
         return [HALF, FULL]
 
     monkeypatch.setattr(sp, "profile_days", days)
@@ -112,7 +112,7 @@ def test_a_run_samples_each_mark_once_newest_day_first(tmp_path: Path) -> None:
     sp.fill(sampler, cache, AAPL, 0)
     assert len(sampler.asked) == 17 + 23
     assert sampler.asked[0] == HALF[1]
-    assert sp.progress(cache, "AAPL", 0) == (40, 40)
+    assert sp.progress(cache, AAPL, 0) == (40, 40)
     sp.fill(sampler, cache, AAPL, 0)
     assert len(sampler.asked) == 40
 
@@ -122,7 +122,7 @@ def test_a_failure_keeps_what_was_sampled_and_the_next_run_goes_on(tmp_path: Pat
     cache = SpreadCache(tmp_path / "bars.db")
     with pytest.raises(ProviderError):
         sp.fill(Sampler(fail_at=HALF[1] + 600), cache, AAPL, 0)
-    assert sp.progress(cache, "AAPL", 0) == (2, 40)
+    assert sp.progress(cache, AAPL, 0) == (2, 40)
     again = Sampler()
     sp.fill(again, cache, AAPL, 0)
     assert again.asked[0] == HALF[1] + 600
@@ -146,10 +146,10 @@ def test_a_run_stops_when_asked_and_samples_of_another_span_are_taken_again(
     cache = SpreadCache(tmp_path / "bars.db")
     calls = iter(range(100))
     sp.fill(Sampler(), cache, AAPL, 0, lambda: next(calls) < 3)
-    assert sp.progress(cache, "AAPL", 0) == (3, 40)
+    assert sp.progress(cache, AAPL, 0) == (3, 40)
     old = SpreadMark(HALF[1] + 900, HALF[0], 900, 60, 9.0, 9.0, None, None, 0)
     cache.store_marks("AAPL", [old])
-    assert sp.progress(cache, "AAPL", 0) == (3, 40)
+    assert sp.progress(cache, AAPL, 0) == (3, 40)
 
 
 def test_the_table_is_by_slot_over_the_recent_days_and_by_year_over_all() -> None:
@@ -252,7 +252,7 @@ def test_a_backtests_last_hour_bar_closes_at_the_sessions_close() -> None:
     class Profiles:
         def request(self, info: SymbolInfo) -> None: ...
 
-        def curve(self, symbol: str, column: sp.Column) -> sp.SpreadCurve | None:
+        def curve(self, info: SymbolInfo, column: sp.Column) -> sp.SpreadCurve | None:
             return curve
 
     spread = TableSpread(Profiles(), "quoted")  # pyright: ignore[reportArgumentType]
@@ -296,7 +296,7 @@ def test_the_worker_serves_the_latest_request_first(tmp_path: Path) -> None:
         profiles.request(NVDA)
         assert profiles.state("NVDA") == (False, True, None)
         sampler.gate.set()
-        wait_until(lambda: profiles.progress("AAPL")[0] == 40)
+        wait_until(lambda: profiles.progress(AAPL)[0] == 40)
         assert sampler.who == ["AAPL"] + ["NVDA"] * 40 + ["AAPL"] * 39
         wait_until(lambda: profiles.state("AAPL") == (False, False, None))
     finally:
@@ -314,3 +314,57 @@ def test_the_worker_keeps_why_a_run_stopped(tmp_path: Path) -> None:
         assert profiles.state("AAPL") == (False, False, "HTTP 500")
     finally:
         profiles.stop()
+
+
+# ---------------------------------------------------------------- a coin's table (E5)
+
+BTC = SymbolInfo(
+    symbol="BTC-USD", display="BTC", name="Bitcoin", type="crypto", group="Crypto",
+    exchange="CCC",
+)  # fmt: skip
+
+
+def test_a_coins_day_is_marked_every_hour_on_the_hour_utc() -> None:
+    midnight = utc("2026-11-21T00:00")  # a Saturday
+    marks = sp.session_marks(midnight, midnight + 86_400, always=True)
+    assert len(marks) == 24
+    assert [slot for slot, _ in marks] == [3600 * h for h in range(24)]
+    assert [at for _, at in marks] == [midnight + 3600 * h for h in range(24)]
+
+
+def test_a_coins_recent_days_are_the_last_utc_days_weekends_included() -> None:
+    now = utc("2026-11-23T00:00") + 60  # Monday, a minute after midnight
+    days = [d for d, _, _ in sp.profile_days(now, always=True)]
+    recent = [day_of(date(2026, 11, 22)) - k for k in range(sp.RECENT)]
+    assert days[: sp.RECENT] == recent  # Sunday first, then Saturday: no gap
+    assert sp.profile_days(now - 1, always=True)[0][0] == day_of(date(2026, 11, 21))
+    quarterly = days[sp.RECENT :]
+    assert quarterly[-1] == day_of(date(2021, 2, 15))  # the first quarter's pick of 2021
+    assert all(day_of(date(2021, 1, 1)) <= d for d in days)
+
+
+def test_a_coins_curve_charges_by_the_utc_clock_on_every_day() -> None:
+    days = [day_of(date(2026, 11, 22)) - k for k in range(sp.RECENT)]
+    marks = [
+        SpreadMark(d * 86_400 + 3600 * h, d, 3600 * h, sp.SPAN_S, 1.0, 10.0 + h, 1.0, 10.0 + h, 1)
+        for d in days
+        for h in range(24)
+    ]
+    curve = sp.spread_curve(marks, set(days), "quoted", always=True)
+    assert curve is not None
+    saturday = utc("2026-11-21T00:00")
+    at = np.array([saturday + 3 * 3600, saturday + 3 * 3600 + 1800, saturday + 23 * 3600 + 60])
+    np.testing.assert_allclose(curve.half(at) * 2e4, [13.0, 13.5, 33.0], rtol=1e-12)
+
+    class Profiles:
+        def request(self, info: SymbolInfo) -> None: ...
+
+        def curve(self, info: SymbolInfo, column: sp.Column) -> sp.SpreadCurve | None:
+            return curve
+
+    spread = TableSpread(Profiles(), "quoted")  # pyright: ignore[reportArgumentType]
+    hours = saturday + 3600 * np.arange(22, 26)  # 22:00 Saturday to 01:00 Sunday
+    halves = spread.halves(BTC, hours)
+    assert halves is not None
+    # The 23:00 bar ends at midnight, where the next day's first slot starts.
+    np.testing.assert_allclose(halves[1] * 2e4, [33.0, 10.0, 11.0, 12.0], rtol=1e-12)

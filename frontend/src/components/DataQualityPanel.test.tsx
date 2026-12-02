@@ -147,6 +147,43 @@ describe('DataQualityPanel', () => {
     expect(within(byYear).getAllByRole('row')[1]).toHaveTextContent('20162.501.10——20');
   });
 
+  it("shows a coin's spread by the UTC hour, from 2021", async () => {
+    const cell = { n: 20, quoted_cents: 2.5, quoted_bps: 1.1, paid_cents: 1, paid_bps: 0.4 };
+    stubApi({
+      '/api/data-quality': { body: { symbol: 'BTC-USD', series: [SERIES('alpaca')] } },
+      '/api/spread/profile': {
+        body: {
+          symbol: 'BTC-USD',
+          span_s: 10,
+          recent_days: 20,
+          done: 40,
+          planned: 984,
+          running: false,
+          queued: false,
+          error: null,
+          utc: true,
+          by_slot: [
+            { ...cell, slot: 0 },
+            { ...cell, slot: 23 * 3600 },
+          ],
+          by_year: [],
+        },
+      },
+    });
+    render(<DataQualityPanel />);
+    const byTime = await screen.findByRole('table', {
+      name: 'Spread by time of day, recent sessions',
+    });
+    expect(screen.getByText(/40 of 984 samples/)).toHaveTextContent(
+      'the last 20 UTC days and one a quarter since 2021',
+    );
+    expect(
+      within(byTime)
+        .getAllByRole('row')
+        .map((r) => r.textContent),
+    ).toEqual(['UTCQuoted cbpsPaid cbpsn', '00:002.501.101.000.4020', '23:002.501.101.000.4020']);
+  });
+
   it('says how to sample the spread of a symbol not sampled yet, and follows a run once asked', async () => {
     const profile = (running: boolean, byYear: unknown[] = []) => ({
       symbol: 'AAPL',

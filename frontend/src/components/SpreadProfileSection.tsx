@@ -3,9 +3,9 @@ import styles from './DataQualityPanel.module.css';
 
 const OPEN_MINUTES = 9 * 60 + 30;
 
-/** "09:35" for a slot of 300 s (New York). */
-function slotTime(slot: number): string {
-  const minutes = OPEN_MINUTES + Math.floor(slot / 60);
+/** "09:35" for a slot of 300 s (New York, from 09:30; a coin's from midnight UTC). */
+function slotTime(slot: number, utc: boolean): string {
+  const minutes = (utc ? 0 : OPEN_MINUTES) + Math.floor(slot / 60);
   return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 }
 
@@ -59,15 +59,16 @@ export function SpreadProfileSection({ symbol }: { symbol: string }) {
     <section aria-label="Spread by time of day">
       <h3 className={styles.heading}>Spread by time of day</h3>
       <p className={styles.note}>
-        {p.done} of {p.planned} samples of {p.spanS} s (the last {p.recentDays} sessions and one a
-        quarter since 2016){state === null ? '' : `, ${state}`}
+        {p.done} of {p.planned} samples of {p.spanS} s (the last {p.recentDays}{' '}
+        {p.utc ? 'UTC days and one a quarter since 2021' : 'sessions and one a quarter since 2016'})
+        {state === null ? '' : `, ${state}`}
         {p.error !== null && `; stopped: ${p.error}`}
         {p.done === 0 && state === null && '. Turn on SPR on a chart to the second to sample it.'}
       </p>
       {profileTable(
         'Spread by time of day, recent sessions',
-        'New York',
-        p.bySlot.map((row) => ({ name: slotTime(row.slot), cell: row })),
+        p.utc ? 'UTC' : 'New York',
+        p.bySlot.map((row) => ({ name: slotTime(row.slot, p.utc), cell: row })),
       )}
       {profileTable(
         'Spread by year',

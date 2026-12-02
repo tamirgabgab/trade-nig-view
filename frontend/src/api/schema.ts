@@ -363,8 +363,9 @@ export interface paths {
         };
         /**
          * Get Live
-         * @description Live prices of ``symbols`` (US stocks and ETFs; the rest are left out): the first 30 over
-         *     all the open pages come trade by trade, the others every 5 s.
+         * @description Live prices of ``symbols`` (US stocks and ETFs, and coins; the rest are left out): the
+         *     first 30 stocks over all the open pages come trade by trade, the others every 5 s; a coin's
+         *     price is its latest quote's midpoint.
          */
         get: operations["get_live_api_live_get"];
         put?: never;
@@ -8859,6 +8860,11 @@ export interface components {
             /** Symbol */
             symbol: string;
             /**
+             * Utc
+             * @description A coin's table: hourly marks of the UTC day, not New York's
+             */
+            utc: boolean;
+            /**
              * Span S
              * @description Seconds each sample spans from its mark
              */
@@ -8938,7 +8944,7 @@ export interface components {
             paid_bps: number | null;
             /**
              * Slot
-             * @description Seconds from 09:30 New York of a full day
+             * @description Seconds from 09:30 New York of a full day; a coin's from 00:00 UTC
              */
             slot: number;
         };

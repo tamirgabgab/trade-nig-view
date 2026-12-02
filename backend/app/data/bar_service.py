@@ -47,14 +47,14 @@ from app.data.cache.bar_cache import BarCache, Coverage
 from app.data.corporate_actions import Event
 from app.data.live import Minute
 from app.data.providers.alpaca import HISTORY_START as ALPACA_HISTORY_START
-from app.data.providers.alpaca import SIP_DELAY_S, AlpacaProvider
+from app.data.providers.alpaca import AlpacaProvider, delay_of
 from app.data.providers.alpaca import first_start as alpaca_first_start
 from app.data.providers.base import DataProvider, ProviderError, RateLimitedError
 from app.data.providers.yahoo import INTRADAY_MAX_DAYS, YahooProvider
 from app.data.ratelimit import CircuitBreaker, retry_with_backoff
 from app.data.resample import resample, resample_intraday
 from app.data.sessions import daily_factor_per_session, session_days, session_offsets
-from app.data.trading_calendar import calendar_for, nyse_hours
+from app.data.trading_calendar import calendar_for, hours_of, nyse_hours
 from app.data.universe import Universe
 from app.data.validate import validate_bars
 from app.errors import DataUnavailableError, IntervalUnavailableError, SymbolNotFoundError
@@ -572,8 +572,8 @@ class BarService:
             ):
                 return provider
         raise IntervalUnavailableError(
-            f"{info.symbol}: bars to the second are built from Alpaca's trades, for US stocks "
-            "and ETFs with alpaca in DATA_PROVIDERS"
+            f"{info.symbol}: bars to the second are built from Alpaca's trades (US stocks and "
+            "ETFs) or quotes (crypto), with alpaca in DATA_PROVIDERS"
         )
 
     def _ensure_seconds(self, info: SymbolInfo) -> CachedBars:
@@ -602,14 +602,14 @@ class BarService:
             if coverage is None:
                 raise
             return self._stale_seconds(info, coverage, exc.detail)
-        day, open_, close = _newest_session(now)
+        day, open_, close = _newest_session(info, now)
         cached = self._cache.read(info.symbol, Interval.SEC1) if coverage else BarFrame.empty()
         behind = (
             coverage is None
             or int(coverage.end_ts) // SECONDS_PER_DAY != day
             or now - coverage.fetched_at > SECONDS_WINDOW_S
         )
-        newest = min(close, int(now) - SIP_DELAY_S) - SECONDS_WINDOW_S
+        newest = min(close, int(now) - delay_of(info)) - SECONDS_WINDOW_S
         newest = max(open_, newest - newest % 30)  # on the 30 s grid: the first 5s-30s bar is whole
         since = int(cached.time[-1]) + 1 if not behind and len(cached) else newest
         breaker = self._breakers[source.id]
@@ -668,7 +668,7 @@ class BarService:
     def _extend_seconds_back(self, info: SymbolInfo, coverage: Coverage) -> bool:
         """The half hour before the oldest cached second (scrolling back a 1s chart): earlier in
         its session, or the last half hour of the session before."""
-        days, opens, closes = nyse_hours()
+        days, opens, closes = hours_of(info)
         oldest = int(coverage.start_ts)
         i = int(np.searchsorted(opens, oldest)) - 1  # the newest session that opened before it
         if i < 0 or days[i] < date_to_ts(ALPACA_HISTORY_START) // SECONDS_PER_DAY:
@@ -1191,7 +1191,10 @@ class BarService:
         self, info: SymbolInfo, base: Interval, last: int, extended: bool = False
     ) -> BarFrame:
         """Yahoo's bars after ``last`` while the session runs: the minutes SIP cannot give yet
-        (the free plan's 15 minutes). Never stored; fetched at most once a minute per series."""
+        (the free plan's 15 minutes). Never stored; fetched at most once a minute per series.
+        A coin has no 15 minutes and no Yahoo minutes: the live feed's minutes after ``last``."""
+        if info.always_open:
+            return self._live_over(BarFrame.empty(), 0.0, info, base, extended, after=last)
         yahoo = next((p for p in self._providers if p.id == YahooProvider.id), None)
         if (
             yahoo is None
@@ -1221,7 +1224,14 @@ class BarService:
         return self._live_over(hit[1].take(hit[1].time > last), hit[0], info, base, extended)
 
     def _live_over(
-        self, tail: BarFrame, fetched: float, info: SymbolInfo, base: Interval, extended: bool
+        self,
+        tail: BarFrame,
+        fetched: float,
+        info: SymbolInfo,
+        base: Interval,
+        extended: bool,
+        *,
+        after: int | None = None,
     ) -> BarFrame:
         """``tail`` (Yahoo's, read at ``fetched``) with the live feed's minutes laid over it (A3).
 
@@ -1229,12 +1239,15 @@ class BarService:
         theirs when the last of them came after Yahoo was read. A bar Yahoo has not served yet is
         added from the IEX trades alone, without volume, until it does (IEX is one venue: its
         volume is not the market's). Without a tail nothing is added: live bars straight after
-        SIP's last one would hide the 15 minutes between them.
+        SIP's last one would hide the 15 minutes between them; unless ``after`` is given (a coin,
+        whose REST bars end a minute ago): bars from the live minutes after it, on the UTC clock.
         """
-        if self._live is None or not len(tail):
+        if self._live is None or not (len(tail) or after is not None):
             return tail
         step = base.seconds
-        phase = int(tail.time[0]) % step  # hours start on the half hour, minutes on the minute
+        # Hours start on the half hour, minutes on the minute; a coin's on the UTC clock.
+        phase = int(tail.time[0]) % step if len(tail) else 0
+        last = int(tail.time[-1]) if len(tail) else after
         high, low, close = tail.high.copy(), tail.low.copy(), tail.close.copy()
         new: dict[int, list[float]] = {}  # start -> open, high, low, close
         for m in self._live.minutes(info.symbol):
@@ -1246,7 +1259,7 @@ class BarService:
                 high[i], low[i] = max(high[i], m.high), min(low[i], m.low)
                 if m.arrived > fetched:
                     close[i] = m.close
-            elif start > tail.time[-1]:
+            elif last is not None and start > last:
                 bar = new.setdefault(start, [m.open, m.high, m.low, m.close])
                 bar[1:] = max(bar[1], m.high), min(bar[2], m.low), m.close
         added = np.array(list(new.values()), dtype=np.float64).reshape(-1, 4)
@@ -1333,11 +1346,11 @@ class BarService:
             return list(pool.map(self.quote, symbols, repeat(read)))
 
 
-def _newest_session(now: float) -> tuple[int, int, int]:
-    """(day number, open, close) of the newest NYSE session SIP serves at ``now`` (one that
-    opened at least 16 minutes ago)."""
-    days, opens, closes = nyse_hours()
-    i = max(0, int(np.searchsorted(opens, now - SIP_DELAY_S, side="right")) - 1)
+def _newest_session(info: SymbolInfo, now: float) -> tuple[int, int, int]:
+    """(day number, open, close) of the newest session Alpaca serves ``info`` in at ``now``: an
+    NYSE one that opened at least 16 minutes ago, or (crypto) a UTC day a minute ago."""
+    days, opens, closes = hours_of(info)
+    i = max(0, int(np.searchsorted(opens, now - delay_of(info), side="right")) - 1)
     return int(days[i]), int(opens[i]), int(closes[i])
 
 

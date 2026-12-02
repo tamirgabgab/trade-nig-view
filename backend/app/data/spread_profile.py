@@ -3,11 +3,15 @@ tab now and the backtester's costs later (A4b).
 
 **Marks.** Every 5 minutes in a session's first and last half hour, every 30 minutes between: 23
 on a full day, 17 on a half day. A mark's slot is its distance from 09:30 on a full day; the last
-half hour keeps its distance to the close, so a half day's 12:55 is the 15:55 slot.
+half hour keeps its distance to the close, so a half day's 12:55 is the 15:55 slot. A coin (E5,
+``always``) is marked every hour on the hour of its UTC day, 24 a day, the slot its distance from
+midnight.
 
 **Days.** The ``RECENT`` most recent sessions that have closed (the close ``SIP_DELAY_S`` behind)
 and one session a quarter since 2016, the first on or after the 15th of the quarter's middle
-month (a fixed rule: a picked day never moves). Newest first.
+month (a fixed rule: a picked day never moves). Newest first. A coin's sessions are its UTC days,
+closed a minute behind, since 2021 (its quotes start on 2023-03-08: an earlier day is one call that
+finds no quote at midnight, stored empty).
 
 **A sample** spans ``SPAN_S`` seconds from its mark: the time-weighted quoted spread
 (``app.data.quotes``) and the median of what the price-setting trades paid,
@@ -34,9 +38,14 @@ from typing import Literal, Protocol
 import numpy as np
 
 from app.data.cache.spread_cache import SpreadCache, SpreadMark
-from app.data.providers.alpaca import HISTORY_START, SIP_DELAY_S
+from app.data.providers.alpaca import (
+    CRYPTO_DELAY_S,
+    CRYPTO_HISTORY_START,
+    HISTORY_START,
+    SIP_DELAY_S,
+)
 from app.data.quotes import SpreadSample
-from app.data.trading_calendar import nyse_hours
+from app.data.trading_calendar import nyse_hours, utc_days
 from app.models.bars import SECONDS_PER_DAY, FloatArray, IntArray
 from app.models.symbols import SymbolInfo
 
@@ -48,6 +57,7 @@ FULL_DAY_S = 23_400  # 09:30 to 16:00
 EDGE_S = 30 * 60
 EDGE_STEP_S = 5 * 60
 MID_STEP_S = 30 * 60
+HOUR_S = 3600
 QUARTER_MONTHS = (2, 5, 8, 11)
 QUARTER_DAY = 15
 _EPOCH = date(1970, 1, 1)
@@ -57,8 +67,11 @@ class Sampler(Protocol):
     def spread_sample(self, symbol: SymbolInfo, at: int, span: int) -> SpreadSample: ...
 
 
-def session_marks(open_: int, close: int) -> list[tuple[int, int]]:
-    """(slot, at) of a session's marks (UTC epoch seconds), in time order."""
+def session_marks(open_: int, close: int, *, always: bool = False) -> list[tuple[int, int]]:
+    """(slot, at) of a session's marks (UTC epoch seconds), in time order; ``always``: a coin's
+    UTC day, every hour on the hour."""
+    if always:
+        return [(at - open_, at) for at in range(open_, close, HOUR_S)]
     ats = {
         *range(open_, open_ + EDGE_S, EDGE_STEP_S),
         *range(open_ + EDGE_S, close - EDGE_S, MID_STEP_S),
@@ -69,17 +82,24 @@ def session_marks(open_: int, close: int) -> list[tuple[int, int]]:
     ]
 
 
-def _closed(now: float) -> tuple[np.ndarray, np.ndarray]:
-    """(indexes into ``nyse_hours`` of the closed sessions since 2016, of the quarterly picks)."""
-    days, _, closes = nyse_hours()
-    usable = (closes + SIP_DELAY_S <= now) & (days >= (HISTORY_START - _EPOCH).days)
+def _hours(always: bool) -> tuple[IntArray, IntArray, IntArray]:
+    return utc_days() if always else nyse_hours()
+
+
+def _closed(now: float, *, always: bool = False) -> tuple[np.ndarray, np.ndarray]:
+    """(indexes into ``_hours`` of the closed sessions since 2016 (a coin's: 2021), of the
+    quarterly picks)."""
+    days, _, closes = _hours(always)
+    first = CRYPTO_HISTORY_START if always else HISTORY_START
+    delay = CRYPTO_DELAY_S if always else SIP_DELAY_S
+    usable = (closes + delay <= now) & (days >= (first - _EPOCH).days)
     closed = np.flatnonzero(usable)
     if not len(closed):
         return closed, closed
     last_year = (_EPOCH + timedelta(days=int(days[closed[-1]]))).year
     targets = [
         (date(year, month, QUARTER_DAY) - _EPOCH).days
-        for year in range(HISTORY_START.year, last_year + 1)
+        for year in range(first.year, last_year + 1)
         for month in QUARTER_MONTHS
     ]
     picks = np.searchsorted(days, targets)
@@ -87,18 +107,18 @@ def _closed(now: float) -> tuple[np.ndarray, np.ndarray]:
     return closed, np.unique(picks[usable[picks]])
 
 
-def profile_days(now: float) -> list[tuple[int, int, int]]:
+def profile_days(now: float, *, always: bool = False) -> list[tuple[int, int, int]]:
     """(UTC day number, open, close) of the sessions to sample, newest first."""
-    days, opens, closes = nyse_hours()
-    closed, quarterly = _closed(now)
+    days, opens, closes = _hours(always)
+    closed, quarterly = _closed(now, always=always)
     pick = np.union1d(closed[-RECENT:], quarterly)[::-1]
     return [(int(days[k]), int(opens[k]), int(closes[k])) for k in pick]
 
 
-def recent_days(now: float) -> set[int]:
+def recent_days(now: float, *, always: bool = False) -> set[int]:
     """The day numbers of the ``RECENT`` most recent closed sessions."""
-    days, _, _ = nyse_hours()
-    return {int(days[k]) for k in _closed(now)[0][-RECENT:]}
+    days, _, _ = _hours(always)
+    return {int(days[k]) for k in _closed(now, always=always)[0][-RECENT:]}
 
 
 def mark_of(day: int, slot: int, at: int, sample: SpreadSample) -> SpreadMark:
@@ -126,9 +146,14 @@ def fill(
 ) -> None:
     """Sample every mark of ``profile_days(now)`` not stored yet, newest day first, while
     ``carry_on()``; a ``ProviderError`` propagates."""
+    always = info.always_open
     stored = {m.at for m in cache.marks(info.symbol) if m.span == SPAN_S}
-    for day, open_, close in profile_days(now):
-        todo = [(slot, at) for slot, at in session_marks(open_, close) if at not in stored]
+    for day, open_, close in profile_days(now, always=always):
+        todo = [
+            (slot, at)
+            for slot, at in session_marks(open_, close, always=always)
+            if at not in stored
+        ]
         for slot, at in todo:
             if not carry_on():
                 return
@@ -141,10 +166,15 @@ def fill(
             cache.store_marks(info.symbol, [mark_of(day, slot, at, sample)])
 
 
-def progress(cache: SpreadCache, symbol: str, now: float) -> tuple[int, int]:
+def progress(cache: SpreadCache, info: SymbolInfo, now: float) -> tuple[int, int]:
     """(marks stored, marks to sample) of ``profile_days(now)``."""
-    planned = {at for _, o, c in profile_days(now) for _, at in session_marks(o, c)}
-    stored = {m.at for m in cache.marks(symbol) if m.span == SPAN_S}
+    always = info.always_open
+    planned = {
+        at
+        for _, o, c in profile_days(now, always=always)
+        for _, at in session_marks(o, c, always=always)
+    }
+    stored = {m.at for m in cache.marks(info.symbol) if m.span == SPAN_S}
     return len(planned & stored), len(planned)
 
 
@@ -209,7 +239,8 @@ class SpreadCurve:
     :math:`m_Y` the median of every sample of year :math:`Y` and :math:`m_{recent}` that of the
     recent sessions :math:`b` came from. A year without samples takes the nearest year's. A fill
     pays half of it, against the order: :meth:`half` is :math:`s / 2 \\cdot 10^{-4}` of the price,
-    and 0 outside the regular sessions.
+    and 0 outside the regular sessions. A coin's (``always``) slot is its distance from midnight
+    UTC, every instant inside.
     """
 
     column: Column
@@ -219,22 +250,28 @@ class SpreadCurve:
     ratio: FloatArray
     sessions: int  # recent sessions behind the slots
     as_of: int  # the newest of them, a UTC day number
+    always: bool = False  # a coin's: by the UTC clock
 
     def half(self, at: IntArray) -> FloatArray:
         """Half the spread at each instant ``at`` (UTC s), a fraction of the price. The close
         itself is the session's last instant."""
-        _, opens, closes = nyse_hours()
-        i = np.clip(np.searchsorted(opens, at, side="right") - 1, 0, None)
-        to_close = closes[i] - at
-        inside = (at >= opens[i]) & (to_close >= 0)
-        slot = np.where(to_close <= EDGE_S, FULL_DAY_S - to_close, at - opens[i])
+        if self.always:
+            inside, slot = np.ones(len(at), np.bool_), at % SECONDS_PER_DAY
+        else:
+            _, opens, closes = nyse_hours()
+            i = np.clip(np.searchsorted(opens, at, side="right") - 1, 0, None)
+            to_close = closes[i] - at
+            inside = (at >= opens[i]) & (to_close >= 0)
+            slot = np.where(to_close <= EDGE_S, FULL_DAY_S - to_close, at - opens[i])
         year = (at // SECONDS_PER_DAY).astype("datetime64[D]").astype("datetime64[Y]")
         nearest = np.abs(year.astype(np.int64)[:, None] + 1970 - self.years[None, :]).argmin(axis=1)
         bps = np.interp(slot, self.slots, self.bps) * self.ratio[nearest]
         return np.where(inside, bps / 2e4, 0.0)
 
 
-def spread_curve(marks: list[SpreadMark], recent: set[int], column: Column) -> SpreadCurve | None:
+def spread_curve(
+    marks: list[SpreadMark], recent: set[int], column: Column, *, always: bool = False
+) -> SpreadCurve | None:
     """The curve of ``column`` from a symbol's samples, or None until every mark of a full day has
     a value on ``MIN_SESSIONS`` of the ``recent`` days."""
 
@@ -244,8 +281,10 @@ def spread_curve(marks: list[SpreadMark], recent: set[int], column: Column) -> S
 
     mine = [m for m in marks if m.span == SPAN_S]
     new = [m for m in mine if m.day in recent]
+    day = SECONDS_PER_DAY if always else FULL_DAY_S
     by_slot = {
-        slot: values(m for m in new if m.slot == slot) for slot, _ in session_marks(0, FULL_DAY_S)
+        slot: values(m for m in new if m.slot == slot)
+        for slot, _ in session_marks(0, day, always=always)
     }
     if not new or min(len(v) for v in by_slot.values()) < MIN_SESSIONS:
         return None
@@ -263,6 +302,7 @@ def spread_curve(marks: list[SpreadMark], recent: set[int], column: Column) -> S
         ratio=np.array(list(sampled.values())) / overall if overall > 0 else np.ones(len(sampled)),
         sessions=len({m.day for m in new}),
         as_of=max(m.day for m in new),
+        always=always,
     )
 
 
@@ -311,14 +351,17 @@ class SpreadProfiles:
             queued = any(q.symbol == symbol for q in self._queue)
             return running, queued, self._errors.get(symbol)
 
-    def progress(self, symbol: str) -> tuple[int, int]:
-        return progress(self._cache, symbol, self._clock())
+    def progress(self, info: SymbolInfo) -> tuple[int, int]:
+        return progress(self._cache, info, self._clock())
 
-    def curve(self, symbol: str, column: Column) -> SpreadCurve | None:
-        return spread_curve(self._cache.marks(symbol), recent_days(self._clock()), column)
+    def curve(self, info: SymbolInfo, column: Column) -> SpreadCurve | None:
+        always = info.always_open
+        recent = recent_days(self._clock(), always=always)
+        return spread_curve(self._cache.marks(info.symbol), recent, column, always=always)
 
-    def table(self, symbol: str) -> tuple[list[tuple[int, Cell]], list[tuple[int, Cell]]]:
-        return table(self._cache.marks(symbol), recent_days(self._clock()))
+    def table(self, info: SymbolInfo) -> tuple[list[tuple[int, Cell]], list[tuple[int, Cell]]]:
+        recent = recent_days(self._clock(), always=info.always_open)
+        return table(self._cache.marks(info.symbol), recent)
 
     def stop(self, timeout: float = 30) -> None:
         self._stop.set()

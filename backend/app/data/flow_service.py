@@ -98,10 +98,13 @@ class FlowService:
         self._rescaled: set[str] = set()  # the symbols whose stored days were checked this run
 
     def _source(self, info: SymbolInfo) -> FlowSource | None:
+        if info.always_open:  # a coin's trades are too sparse to split its volume (E5)
+            return None
         return next((s for s in self._sources if s.supports_intraday(info, Interval.SEC1)), None)
 
     def offered(self, info: SymbolInfo) -> bool:
-        """Whether ``info``'s order flow can be downloaded (a provider serves its trades)."""
+        """Whether ``info``'s order flow can be downloaded (a provider serves its trades; not a
+        coin's)."""
         return self._source(info) is not None
 
     def progress(self) -> tuple[dict[str, int], int]:

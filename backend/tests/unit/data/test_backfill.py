@@ -274,12 +274,23 @@ def test_marks_are_one_symbol_a_call_so_two_changes_both_hold(world: World) -> N
 
 def test_the_1m_estimate_counts_the_sessions_left(world: World) -> None:
     # 2026-01-12 to 2026-01-16 is five sessions.
-    assert minute_bars(date(2026, 1, 12), TODAY) == 5 * 390
-    assert minute_bars(date(2026, 1, 17), date(2026, 1, 18)) == 0  # a weekend
+    assert minute_bars(US1, date(2026, 1, 12), TODAY) == 5 * 390
+    assert minute_bars(US1, date(2026, 1, 17), date(2026, 1, 18)) == 0  # a weekend
     row = world.queue().status().rows[0]
-    left = minute_bars(HISTORY_START, TODAY) * BYTES_PER_BAR
+    left = minute_bars(US1, HISTORY_START, TODAY) * BYTES_PER_BAR
     assert row.minute_bytes == left
     assert 80e6 < left < 110e6  # the plan's "about 100 MB" for ten years
+
+
+def test_a_coins_1m_estimate_counts_1440_minutes_a_day_from_2021() -> None:
+    coin = SymbolInfo(
+        symbol="BTC-USD", display="BTC", name="Bitcoin", type="crypto", group="Crypto",
+        exchange="CCC",
+    )  # fmt: skip
+    assert minute_bars(coin, date(2026, 1, 17), date(2026, 1, 18)) == 2 * 1440  # a weekend too
+    # Alpaca has no crypto before 2021-01-01: those days count nothing.
+    assert minute_bars(coin, HISTORY_START, date(2021, 1, 2)) == 2 * 1440
+    assert minute_bars(coin, date(2021, 1, 3), date(2021, 1, 2)) == 0
 
 
 def test_without_alpaca_there_is_no_intraday_backfill(world: World) -> None:

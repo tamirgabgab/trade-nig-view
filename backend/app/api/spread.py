@@ -17,6 +17,7 @@ from app.data.spread_profile import RECENT, SPAN_S, SpreadProfiles
 from app.data.spread_service import SpreadService
 from app.errors import ChartLabError
 from app.models.bars import Interval
+from app.models.symbols import SymbolInfo
 from app.models.synthetic import LAST_TIME
 
 router = APIRouter(tags=["spread"])
@@ -80,7 +81,9 @@ class SpreadCell(BaseModel):
 
 
 class SpreadSlot(SpreadCell):
-    slot: int = Field(description="Seconds from 09:30 New York of a full day")
+    slot: int = Field(
+        description="Seconds from 09:30 New York of a full day; a coin's from 00:00 UTC"
+    )
 
 
 class SpreadYear(SpreadCell):
@@ -89,6 +92,7 @@ class SpreadYear(SpreadCell):
 
 class SpreadProfileResponse(BaseModel):
     symbol: str
+    utc: bool = Field(description="A coin's table: hourly marks of the UTC day, not New York's")
     span_s: int = Field(description="Seconds each sample spans from its mark")
     recent_days: int = Field(description="Sessions behind by_slot")
     done: int = Field(description="Marks sampled")
@@ -100,12 +104,14 @@ class SpreadProfileResponse(BaseModel):
     by_year: list[SpreadYear] = Field(description="Medians over every sample of each year")
 
 
-def _profile(profiles: SpreadProfiles, symbol: str) -> SpreadProfileResponse:
+def _profile(profiles: SpreadProfiles, info: SymbolInfo) -> SpreadProfileResponse:
+    symbol = info.symbol
     running, queued, error = profiles.state(symbol)
-    done, planned = profiles.progress(symbol)
-    by_slot, by_year = profiles.table(symbol)
+    done, planned = profiles.progress(info)
+    by_slot, by_year = profiles.table(info)
     return SpreadProfileResponse(
         symbol=symbol,
+        utc=info.always_open,
         span_s=SPAN_S,
         recent_days=RECENT,
         done=done,
@@ -128,7 +134,7 @@ def get_spread_profile(
     """The spread by time of day (ADR 0055): what is sampled so far, and the run's state."""
     info = bar_service.resolve(symbol)
     service.source(info)  # 422 without Alpaca's quotes
-    return _profile(profiles, info.symbol)
+    return _profile(profiles, info)
 
 
 @router.post("/spread/profile", response_model=SpreadProfileResponse)
@@ -140,4 +146,4 @@ def post_spread_profile(
     """Sample the marks not sampled yet, in the background, before any symbol asked earlier."""
     info = bar_service.resolve(symbol)
     profiles.request(info)
-    return _profile(profiles, info.symbol)
+    return _profile(profiles, info)

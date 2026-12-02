@@ -67,13 +67,18 @@ from app.data.cache.news_cache import NewsCache
 from app.data.corporate_actions import CorporateActions
 from app.data.flow_service import BYTES_PER_MINUTE, FlowService, next_session
 from app.data.news_service import NewsService
-from app.data.providers.alpaca import HISTORY_START, AlpacaProvider, serves
+from app.data.providers.alpaca import (
+    CRYPTO_HISTORY_START,
+    HISTORY_START,
+    AlpacaProvider,
+    serves,
+)
 from app.data.providers.base import ProviderError
 from app.data.trading_calendar import sessions
 from app.data.universe import Universe
 from app.errors import ChartLabError, DataUnavailableError, RevisionConflictError
 from app.models.bars import Interval, ts_to_date
-from app.models.symbols import SymbolInfo
+from app.models.symbols import MINUTES_PER_DAY, SymbolInfo
 from app.storage.documents import SCHEMA_VERSION, Document, DocumentStore
 
 logger = logging.getLogger(__name__)
@@ -202,9 +207,13 @@ def flow_bytes(sessions: int) -> int:
     return sessions * MINUTES_PER_SESSION * BYTES_PER_MINUTE
 
 
-def minute_bars(start: date, end: date) -> int:
-    """``1m`` bars of the NYSE sessions from ``start`` to ``end`` (inclusive; a half day counts
-    as a whole one, so the estimate is a little high)."""
+def minute_bars(info: SymbolInfo, start: date, end: date) -> int:
+    """``1m`` bars of ``info`` from ``start`` to ``end`` (inclusive): 390 a NYSE session (a half
+    day counts as a whole one, so the estimate is a little high), or (crypto) 1,440 a UTC day from
+    Alpaca's first crypto day (2021-01-01), the days before it having none."""
+    if info.always_open:
+        start = max(start, CRYPTO_HISTORY_START)
+        return max((end - start).days + 1, 0) * MINUTES_PER_DAY
     days, _, _ = sessions("nyse")
     epoch = date(1970, 1, 1).toordinal()
     first, last = start.toordinal() - epoch, end.toordinal() - epoch
@@ -423,7 +432,7 @@ class BackfillQueue:
                 minute = intraday[Interval.MIN1]
                 until = today if minute is None else minute.covered_from
                 complete = minute is not None and minute.complete
-                left = 0 if complete else minute_bars(HISTORY_START, until) * BYTES_PER_BAR
+                left = 0 if complete else minute_bars(info, HISTORY_START, until) * BYTES_PER_BAR
             rows.append(
                 Row(
                     info=info,

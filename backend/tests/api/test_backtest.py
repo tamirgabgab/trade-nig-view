@@ -229,8 +229,8 @@ class Tables:
     def stop(self) -> None:  # the app stops its tables when it closes
         pass
 
-    def curve(self, symbol: str, column: str) -> SpreadCurve | None:
-        if symbol not in self.ready:
+    def curve(self, info: SymbolInfo, column: str) -> SpreadCurve | None:
+        if info.symbol not in self.ready:
             return None
         day = (date(2026, 11, 20) - date(1970, 1, 1)).days
         flat = np.array([20.0, 20.0])
