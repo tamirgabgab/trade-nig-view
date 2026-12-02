@@ -1,3 +1,4 @@
+import { sourceLabel } from '../api/bars.ts';
 import type { CostSettings } from '../api/backtest.ts';
 import type { Schemas } from '../api/client.ts';
 import type { Condition, Operand, RulesStrategy, Strategy } from '../api/strategies.ts';
@@ -132,13 +133,15 @@ export function spreadText(
   );
 }
 
-const SOURCE: Record<string, string> = { alpaca: 'Alpaca SIP', yahoo: 'Yahoo' };
-
 /**
  * " from 2016-01-04 to 2026-11-27 (Alpaca SIP)": the span of the bars a run traded (`time`, as
  * `/api/bars` gives it) and where they came from (A4b). Older history is the user's to download.
  */
-export function barsText(time: readonly (string | number)[], source: string): string {
+export function barsText(
+  time: readonly (string | number)[],
+  source: string,
+  type?: string,
+): string {
   const day = (t: string | number) =>
     typeof t === 'string' ? t : new Date(t * 1000).toISOString().slice(0, 10);
   const first = time[0];
@@ -147,5 +150,5 @@ export function barsText(time: readonly (string | number)[], source: string): st
     first === undefined || last === undefined
       ? ''
       : ` from ${datesIn(day(first))} to ${datesIn(day(last))}`;
-  return source === '' ? span : `${span} (${SOURCE[source] ?? source})`;
+  return source === '' ? span : `${span} (${sourceLabel(source, type)})`;
 }

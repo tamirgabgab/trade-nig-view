@@ -7,7 +7,6 @@ import {
   isSecondInterval,
   useBarHistory,
   useCompareBars,
-  historyStart,
   volumeUnit,
   type Bar,
 } from '../api/bars.ts';
@@ -428,6 +427,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
   );
   const info = symbols?.find((s) => s.symbol === shownSymbol);
   const unit = volumeUnit(info, shownInterval);
+  const coin = info?.type === 'crypto';
   const watermark = showWatermark ? `${info?.display ?? shownSymbol} · ${shownInterval}` : null;
   const display = useMemo(
     () => ({
@@ -1134,7 +1134,9 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
             className={styles.hint}
             title={
               data.source === 'alpaca'
-                ? 'Consolidated (SIP) bars from Alpaca, back to 2016: older ones download as you scroll back (collect-intraday.ps1 -Backfill gets them ahead of time).'
+                ? coin
+                  ? "Alpaca's crypto bars, back to 2021: older ones download as you scroll back."
+                  : 'Consolidated (SIP) bars from Alpaca, back to 2016: older ones download as you scroll back (collect-intraday.ps1 -Backfill gets them ahead of time).'
                 : 'Older bars stay in the local cache once downloaded, so this history grows (scripts/install-collector.ps1 collects it daily).'
             }
           >
@@ -1152,7 +1154,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
                 bars.at(-1)?.time,
                 timeZone,
                 data.source,
-                historyStart(info?.type),
+                info?.type,
               )}
             </button>
           </p>
@@ -1160,10 +1162,16 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
         {data !== undefined && data.provisionalFrom !== null && (
           <p
             className={styles.hint}
-            title="The free consolidated (SIP) data is 15 minutes behind: the newest bars come from Yahoo until SIP serves them. With live prices on, the forming bar follows IEX's trades (one venue), and a minute Yahoo has not served yet is drawn from them alone, without volume."
+            title={
+              coin
+                ? "Alpaca serves a coin's bar about a minute after it ends: the newest minutes are built from the live quotes' midpoint, without volume, and never stored."
+                : "The free consolidated (SIP) data is 15 minutes behind: the newest bars come from Yahoo until SIP serves them. With live prices on, the forming bar follows IEX's trades (one venue), and a minute Yahoo has not served yet is drawn from them alone, without volume."
+            }
           >
             From {formatBarTime(data.provisionalFrom, timeZone).slice(-5)}: provisional (
-            {streamed ? 'Yahoo, live price IEX' : 'Yahoo'}), SIP is 15 min behind
+            {coin
+              ? 'live quotes), Alpaca is a minute behind'
+              : `${streamed ? 'Yahoo, live price IEX' : 'Yahoo'}), SIP is 15 min behind`}
           </p>
         )}
         {firstRun && bars.length > 0 && (

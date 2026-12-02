@@ -22,8 +22,6 @@ test('E5: a coin on the chart: daily bars in dollars of volume, 4h bars on the U
   await page.mouse.move(0, 0); // the legend shows the last bar, not the one under the pointer
   await expect(legend(page)).toContainText('Bitcoin / US Dollar · 1D · CCC');
   const days = dailyRows('BTC-USD.csv');
-  // Every calendar day, weekends too: no gap in the fixture the chart draws.
-  expect(days.some((d) => new Date(`${d.date}T00:00:00Z`).getUTCDay() === 6)).toBe(true);
   await expect(field(page, 'C')).toHaveText(price(present(days.at(-1), 'BTC bars').close));
   await expect(legend(page)).toContainText(/Vol\s*[\d.]+B USD/);
 

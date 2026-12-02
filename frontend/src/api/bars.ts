@@ -54,6 +54,16 @@ export const isIntraday = (interval: Interval) =>
 /** The year a symbol's intraday history on Alpaca starts: 2016, a coin's 2021 (E5). */
 export const historyStart = (type: string | undefined) => (type === 'crypto' ? '2021' : '2016');
 
+/** Where a series came from, named: Alpaca's SIP for a stock, its crypto feed for a coin. */
+export const sourceLabel = (source: string, type?: string) =>
+  source === 'alpaca'
+    ? type === 'crypto'
+      ? 'Alpaca crypto'
+      : 'Alpaca SIP'
+    : source === 'yahoo'
+      ? 'Yahoo'
+      : source;
+
 export const volumeUnit = (
   info: { type: string; display: string } | undefined,
   interval: Interval,

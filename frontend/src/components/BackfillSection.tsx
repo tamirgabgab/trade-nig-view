@@ -14,7 +14,7 @@ import {
   type Depth,
 } from '../api/backfill.ts';
 import { errorText } from '../api/client.ts';
-import { historyStart } from '../api/bars.ts';
+import { historyStart, sourceLabel } from '../api/bars.ts';
 import { useSymbols } from '../api/market.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { ConfirmDialog } from './ConfirmDialog.tsx';
@@ -22,7 +22,6 @@ import styles from './DataQualityPanel.module.css';
 import { formatBytes } from './formatBytes.ts';
 import { datesIn } from './calendar.ts';
 
-const SOURCE_LABEL: Record<string, string> = { alpaca: 'Alpaca SIP', yahoo: 'Yahoo' };
 const STATE_LABEL: Record<BackfillRow['state'], string> = {
   running: 'downloading',
   error: 'failed',
@@ -44,11 +43,15 @@ function depthText(depth: Depth | null | undefined): string {
     : `${depth.coveredFrom.slice(0, 4)}…`;
 }
 
-function depthTitle(depth: Depth | null | undefined, item = 'bar'): string | undefined {
+function depthTitle(
+  depth: Depth | null | undefined,
+  item = 'bar',
+  type?: string,
+): string | undefined {
   if (depth === undefined) return 'No provider has this series back to 2016';
   if (depth === null) return 'Nothing cached yet';
   const first = depth.first === null ? `no ${item}s` : `first ${item} ${datesIn(depth.first)}`;
-  const source = SOURCE_LABEL[depth.source] ?? depth.source;
+  const source = sourceLabel(depth.source, type);
   return `Asked from ${datesIn(depth.coveredFrom)}, ${first}, ${source}${depth.complete ? ', complete' : ''}`;
 }
 
@@ -91,8 +94,8 @@ export function BackfillSection() {
   const [marking, setMarking] = useState<{ row: BackfillRow; what: Mark } | null>(null);
   const status = backfill.data;
   const symbols = useSymbols().data;
-  const from = (row: BackfillRow) =>
-    historyStart(symbols?.find((s) => s.symbol === row.symbol)?.type);
+  const typeOf = (row: BackfillRow) => symbols?.find((s) => s.symbol === row.symbol)?.type;
+  const from = (row: BackfillRow) => historyStart(typeOf(row));
 
   const apply = (change: Promise<BackfillStatus>) => {
     setError(null);
@@ -206,7 +209,7 @@ export function BackfillSection() {
                           {depthText(row.news)}
                         </td>
                         {INTRADAY.map((s) => (
-                          <td key={s} title={depthTitle(row.intraday[s])}>
+                          <td key={s} title={depthTitle(row.intraday[s], 'bar', typeOf(row))}>
                             {depthText(row.intraday[s])}
                           </td>
                         ))}

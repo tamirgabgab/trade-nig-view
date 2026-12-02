@@ -216,7 +216,8 @@ export function StrategyBacktest({ strategy }: { strategy: Strategy }) {
             </p>
           )}
           <p className={f.note}>
-            Over {data.bars} {data.interval} bars{barsText(data.time, data.source)},{' '}
+            Over {data.bars} {data.interval} bars
+            {barsText(data.time, data.source, crypto ? 'crypto' : undefined)},{' '}
             {query === null ? '' : costsText(query.settings)}, each trade with{' '}
             {sizingText(query?.strategy.sizing)}
             {data.openAtEnd ? '; the trade still open is closed at the last close' : ''}

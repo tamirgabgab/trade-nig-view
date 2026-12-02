@@ -1,4 +1,4 @@
-import type { Bar } from '../api/bars.ts';
+import { historyStart, sourceLabel, type Bar } from '../api/bars.ts';
 import { barSeconds } from '../chart/visibleRange.ts';
 import { localDate } from './formatClock.ts';
 import { datesIn } from './calendar.ts';
@@ -8,8 +8,8 @@ const DAY = 86_400;
 /**
  * The chart's note on how far back an intraday interval goes: the date of its oldest bar, the
  * days from there to the last bar, and how long the provider keeps it when it is limited (older
- * bars exist only where the local cache collected them). An Alpaca series says it is SIP and
- * that older bars load on scrolling back (to `from`: 2016, a coin's 2021).
+ * bars exist only where the local cache collected them). An Alpaca series says which feed (SIP, a
+ * coin's crypto) and that older bars load on scrolling back (to 2016, a coin's 2021).
  */
 export function historyDepth(
   interval: string,
@@ -18,11 +18,11 @@ export function historyDepth(
   last: Bar['time'] | undefined,
   zone: string,
   source = '',
-  from = '2016',
+  type?: string,
 ): string {
   const keeps =
     source === 'alpaca'
-      ? `; Alpaca SIP, older bars load as you scroll back (to ${from})`
+      ? `; ${sourceLabel(source, type)}, older bars load as you scroll back (to ${historyStart(type)})`
       : windowDays === null
         ? ''
         : `; the provider keeps ~${String(windowDays)} days`;

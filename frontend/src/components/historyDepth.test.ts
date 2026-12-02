@@ -30,6 +30,10 @@ describe('historyDepth', () => {
     expect(historyDepth('1m', OCT_1_1330_UTC, null, last, NY, 'alpaca')).toBe(
       '1m data since 01/10/2026 (2 days); Alpaca SIP, older bars load as you scroll back (to 2016)',
     );
+    // A coin's (E5): Alpaca's crypto feed, from 2021.
+    expect(historyDepth('1m', OCT_1_1330_UTC, null, last, NY, 'alpaca', 'crypto')).toContain(
+      '; Alpaca crypto, older bars load as you scroll back (to 2021)',
+    );
   });
 
   it('uses the display time zone for the date', () => {

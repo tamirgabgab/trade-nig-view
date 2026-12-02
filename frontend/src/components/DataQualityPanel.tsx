@@ -7,7 +7,7 @@ import {
   type ScoreboardInterval,
   type SeriesQuality,
 } from '../api/quality.ts';
-import { historyStart } from '../api/bars.ts';
+import { historyStart, sourceLabel } from '../api/bars.ts';
 import { useSymbols } from '../api/market.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { ActionsSummarySection } from './ActionsSummarySection.tsx';
@@ -27,7 +27,6 @@ const SERIES_LABEL: Record<string, string> = {
   '5m+ext': '5 minutes, extended hours',
   '1m+ext': '1 minute, extended hours',
 };
-const SOURCE_LABEL: Record<string, string> = { alpaca: 'Alpaca SIP', yahoo: 'Yahoo' };
 const COMPARABLE: ScoreboardInterval[] = ['1m', '5m', '1h'];
 
 function depth(s: SeriesQuality, from: string): string {
@@ -53,7 +52,8 @@ export function DataQualityPanel() {
   const symbol = useChartStore((s) => s.symbol);
   const zone = useDisplayTimeZone();
   const quality = useDataQuality(symbol);
-  const from = historyStart(useSymbols().data?.find((x) => x.symbol === symbol)?.type);
+  const type = useSymbols().data?.find((x) => x.symbol === symbol)?.type;
+  const from = historyStart(type);
   const series = quality.data ?? [];
   const alpaca = COMPARABLE.filter((i) =>
     series.some((s) => s.series === i && s.source === 'alpaca'),
@@ -74,7 +74,7 @@ export function DataQualityPanel() {
         {series.map((s) => (
           <li key={s.series} className={styles.series}>
             <span className={styles.name}>{SERIES_LABEL[s.series] ?? s.series}</span>
-            <span className={styles.source}>{SOURCE_LABEL[s.source] ?? s.source}</span>
+            <span className={styles.source}>{sourceLabel(s.source, type)}</span>
             <span className={styles.detail}>
               {s.first === null || s.last === null
                 ? 'no bars'

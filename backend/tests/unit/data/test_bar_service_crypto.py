@@ -6,11 +6,15 @@ from __future__ import annotations
 from datetime import date
 from pathlib import Path
 
+import httpx2
+
 from app.data.bar_service import BarService
 from app.data.cache.bar_cache import BarCache
+from app.data.live import live_priced
 from app.data.universe import Universe
 from app.models.bars import SECONDS_PER_DAY, BarFrame, Interval, date_to_ts
 from app.models.symbols import SymbolInfo
+from tests.unit.data.test_alpaca import provider
 from tests.unit.data.test_bar_service import FakeProvider
 from tests.unit.data.test_bar_service_alpaca import FakeSeconds, Live, live_minute, minutes
 
@@ -108,3 +112,16 @@ def test_scrolling_a_coins_1s_chart_back_past_midnight_takes_the_day_before(
     )
     assert svc.extend_back(BTC, Interval.SEC1)
     assert fake.calls == [(MIDNIGHT - 30 * 60, MIDNIGHT - 1)]  # Friday's last half hour
+
+
+def test_with_alpaca_a_coin_has_seconds_and_live_prices_but_no_extended_hours(
+    tmp_path: Path,
+) -> None:
+    # The page asks the live stream for the symbols with seconds (``useLivePrices``).
+    def nothing(request: httpx2.Request) -> httpx2.Response:
+        raise AssertionError(f"no request expected, got {request.url}")
+
+    svc = service(tmp_path, provider(nothing, now=NOW))
+    assert svc.has_seconds(BTC)
+    assert live_priced(BTC)
+    assert not svc.has_extended_hours(BTC)

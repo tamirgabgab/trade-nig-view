@@ -6,6 +6,7 @@ describe('barsText', () => {
     expect(barsText([open, open + 86_400], 'alpaca')).toBe(
       ' from 24/11/2026 to 25/11/2026 (Alpaca SIP)',
     );
+    expect(barsText([open], 'alpaca', 'crypto')).toContain('(Alpaca crypto)'); // a coin's (E5)
     expect(barsText(['04/01/2016'], 'tiingo')).toBe(' from 04/01/2016 to 04/01/2016 (tiingo)');
     expect(barsText([], '')).toBe('');
   });
