@@ -1,5 +1,5 @@
 import { ChevronsRight, Pencil } from 'lucide-react';
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import {
   extendedHoursOn,
@@ -373,11 +373,15 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
     const end = replayOn && cursorIndex >= 0 ? barSpan(starts, cursorIndex, barLength)[1] : null;
     if (useReplayStore.getState().cutoff !== end) useReplayStore.setState({ cutoff: end });
   }, [active, replayOn, cursorIndex, starts, barLength]);
-  // The crosshair and time span shared with the other charts (G9).
-  const clock = useRef({ starts, length: barLength });
-  useEffect(() => {
-    clock.current = { starts, length: barLength };
+  // The crosshair and time span shared with the other charts (G9). The clock is the bars the
+  // chart draws in this commit (set before ChartView's effects give them to the engine); a new data
+  // set shares its view once it has taken the shared span (`adopted`), not its default one before.
+  const viewKey = `${data?.symbol ?? symbol}|${data?.interval ?? interval}`;
+  const clock = useRef({ starts, length: barLength, key: viewKey });
+  useLayoutEffect(() => {
+    clock.current = { starts, length: barLength, key: viewKey };
   });
+  const adopted = useRef<string | null>(null);
   useEffect(
     () =>
       joinChartSync(slot, {
@@ -482,7 +486,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
         const [from, to] = [chunk(range.from), chunk(range.to)];
         setSpreadSpan((span) => (span?.[0] === from && span[1] === to ? span : [from, to]));
       }
-      shareRange(slot, range);
+      if (adopted.current === clock.current.key) shareRange(slot, range);
       scheduleSave();
     },
     [slot],
@@ -651,8 +655,6 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
 
   // A new data set (another symbol or interval, a chart just shown) takes the time span the
   // charts share, unless a saved layout or a range button sets its view.
-  const viewKey = `${shownSymbol}|${shownInterval}`;
-  const adopted = useRef<string | null>(null);
   useEffect(() => {
     if (!ownBars || bars.length === 0 || adopted.current === viewKey) return;
     adopted.current = viewKey;
