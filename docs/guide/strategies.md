@@ -169,8 +169,16 @@ decision interval of the profile (otherwise the profile's first one). The indica
 
 ### How orders fill
 
-- A signal is read at the close of a bar; its order fills at the **next bar's open**. Calendar rules may fill at
-  the same bar's open or close (see [The rule editor](#the-rule-editor)).
+- A signal is read at the close of a bar; by default its order is a market order that fills at the **next bar's
+  open**. Calendar rules may fill at the same bar's open or close (see [The rule editor](#the-rule-editor)).
+- **An entry order.** A strategy may instead enter with a **limit**, a **stop**, a **stop-limit**, or a limit for
+  the next session's opening or closing auction (daily and weekly bars only), priced from the signal bar's close or
+  an indicator's output, and good for the session, a number of bars, or until cancelled. The tab does not edit it
+  yet: a leaderboard model can carry one, and the rule editor keeps it when you edit the rules. A limit fills only
+  when the bar trades **through** its price (a touch fills nothing), at the open when the bar opens beyond it, and
+  pays no slippage or spread; a stop fills at its price, or at the open when the bar gaps through it, and pays both.
+  An order the side's exit, the other side's entry or a new entry replaces is cancelled; one that outlives its time
+  expires.
 - One position at a time, entered only when flat: no adding to a position, no leverage, never more than the
   equity. Idle cash earns no interest.
 - Stops, targets and trailing stops fill inside a bar at their level, or at the open when the bar opened beyond
@@ -188,7 +196,8 @@ A position ends at the first of:
 
 - **its exit signal** or **the time stop** (bars held): at the next open;
 - **a stop**, **a target** or **a trailing stop** (a percent of the fill price, or a multiple of the ATR of the bar
-  before the fill; a trailing stop moves after each bar);
+  before the fill; a trailing stop moves after each bar); a strategy may also move its stop to the entry price once
+  a gain is reached (a break-even stop) or close part of the position at a first target and the rest at a second;
 - **the other side's entry**, when the strategy exits on it (the default). The engine then **reverses**,
   **closes** or **holds**, whichever earned most over the earlier opposite entries whose window (the profile's
   12, 70, 20 or 12 bars) has ended; until five such windows have ended, it reverses. The notes count the three;
@@ -421,7 +430,9 @@ they did out of sample, after correcting for every try.
 
 - **Profile:** the board to show (the tab's profile at first).
 - **Families:** built in per profile (Position: moving-average trend, channel breakout, pullback in a trend,
-  forecast; Long-term, Swing and Day have their own), each walked **long only** and **long and short**.
+  forecast, and the pullback by a limit and the breakout by a stop; Long-term, Swing and Day have their own), each
+  walked **long only** and **long and short**. In a "by a limit" family the limit's distance under the close is one
+  of the numbers walked (0 is a market order), so each distance is a trial too.
 - **Symbols** (up to 20; ten large US names at first) and **Fill with a sector's stocks**.
 - **Commission %**, **Slippage, bps**, **Borrow %, a year**, **In sample, years** and **Out of sample, years:**
   the run's choices (per profile at first: Day 0.25 and 1/12 years, Swing 1 and 0.25, Position 4 and 1,
@@ -474,7 +485,9 @@ they did out of sample, after correcting for every try.
   can always be borrowed, at the borrow cost only.
 - **Dividends** are inside the adjusted prices, not paid as cash; the adjusted levels of old bars depend on
   dividends paid after them.
-- **The order inside a bar.** When a stop and a target are both inside one bar, the stop is assumed first.
+- **The order inside a bar.** Bars do not show the path inside them, so the worse reading is taken: when a stop
+  and a target are both inside one bar, the stop is assumed first; a limit touched but not traded through fills
+  nothing; on the bar an order filled inside, a target counts only where the path after the entry must reach it.
 - **Small samples.** A handful of trades, or a luck check of 50 copies (a 2 % resolution), says little. The tools
   warn under 5 out-of-sample trades (30 on the leaderboard); they cannot add trades.
 - **Costs you did not set.** The defaults are a 0.05 % commission and no slippage: set yours, and read the costs

@@ -82,7 +82,8 @@
 - **‏simplify:** לא רץ. הכפילות היחידה היא כמה שורות הכנה של ה-Planner בין `guide-shots.spec.ts` ל-walk, בשני קבצים נפרדים.
 - **סתירות בטקסט של ה-UI שנשארו (המדריך הולך לפי הקוד), כ-25, רשומות ב-`docs/GUIDE_PLAN.md`:** למשל "the results Claude saw" בכרטיס ה-idea (‏Claude לא רואה תוצאות), "seen only by the chosen model" ב-leaderboard (שורות שמורות רצות גם על ה-holdout), "all the stocks" ב-Breadth (רק 55 המניות של ארה"ב), וב-Planner "the withdrawals alone never empty the account" בכלל האחוז.
 - **בדיקות:** ‏`test_guide`, ‏`test_learn_pages` ו-`test_learn` (321); ‏ruff ו-pyright ל-`learn.py`; ‏lint, ‏typecheck ו-format של ה-frontend; ה-E2E של guide-coverage, ‏planner, ‏sectors, ‏strategy, ‏markets, ‏a11y ו-shell (38 עברו), ושוב guide-coverage ו-strategy אחרי תיקוני ה-review (13 עברו).
-- **הבא ב-PU:** ‏UG6 (הסוכן), אחרי סבבי AG. ‏Phase 5 ממשיך ב-AG1a.
+- **‏AG1a נכנס באמצע (מ-session מקביל, ‏ADR 0088):** אחרי המיזוג של `origin/main` עודכן הפרק: פקודות כניסה (limit, ‏stop, ‏stop-limit ו-limit למכרז), ‏break-even ויציאה בשני יעדים, המשפחות "by a limit" ו-"by a stop" של ה-leaderboard, והקריאה הפסימית של נר. ‏guide-coverage ו-strategy עברו שוב על הקוד הממוזג. ל-AG1a אין פקדים חדשים ב-UI.
+- **הבא ב-PU:** ‏UG6 (הסוכן), אחרי סבבי AG.
 ### 2026-12-02 — ‏Phase PU: ‏UG2 (אינדיקטורים וניתוח) ו-UG3 (נתונים)
 - **המסגרת:** המשתמש ביקש את UG2 ואת UG3 ב-session אחד, עם שאלות אמריקאיות לפני המימוש. התשובות: להרחיב את ה-walk (לצייר טווח Statistics ו-Trade plan), ‏patterns לשורות של כל סימול בטבלאות Backfill ו-Corporate actions, צילומים של Statistics, ‏Trade plan ו-Risk (וגם של דיאלוג האינדיקטורים, ‏Data quality ו-Backfill), ומשפחות כפסקה ורשימה לכל קטגוריה ב-registry. ההחלטות רשומות ב-`docs/GUIDE_PLAN.md`.
 - **מה נבנה:**
