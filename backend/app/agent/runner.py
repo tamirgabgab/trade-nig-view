@@ -55,11 +55,6 @@ def cursor_of(at: date | int) -> int:
     return int(datetime(at.year, at.month, at.day, tzinfo=UTC).timestamp()) + SECONDS_PER_DAY
 
 
-def window_end(definition: AgentDefinition) -> int | None:
-    """A replay's last cursor (None: a forward agent's is now)."""
-    return None if definition.end is None else cursor_of(definition.end)
-
-
 @dataclass(frozen=True, slots=True, eq=False)
 class SleeveRun:
     """A frozen strategy on a symbol, run to the cursor."""

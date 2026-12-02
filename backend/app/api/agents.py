@@ -11,17 +11,18 @@ or before the last run's appends nothing: a look back.
 
 from __future__ import annotations
 
+import hashlib
 import uuid
 from datetime import UTC, date, datetime
 from http import HTTPStatus
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query, Response
-from pydantic import BaseModel, Field, TypeAdapter, ValidationError
+from pydantic import BaseModel, Field, TypeAdapter
 
-from app.agent.definition import AgentDefinition, Frozen, digest, file_sha256
+from app.agent.definition import AgentDefinition, Frozen, digest
 from app.agent.journal import Journal, JournalRow
-from app.agent.runner import AgentRun, cursor_of, run_agent, window_end
+from app.agent.runner import AgentRun, cursor_of, run_agent
 from app.api.deps import (
     get_agent_journal,
     get_agents,
@@ -216,7 +217,7 @@ def _freeze(
 def _source(strategy: Strategy, files: PythonStrategies) -> str | None:
     if not isinstance(strategy, PythonStrategy):
         return None
-    return file_sha256(files.load(strategy.module).path.read_bytes())
+    return hashlib.sha256(files.load(strategy.module).path.read_bytes()).hexdigest()
 
 
 def _get(store: DocumentStore, agent_id: str) -> tuple[int, Document]:
@@ -249,13 +250,8 @@ def create_agent(
 @router.get("/agents", response_model=list[AgentOut])
 def list_agents(store: Annotated[DocumentStore, Depends(get_agents)]) -> list[AgentOut]:
     """The agents, newest first."""
-    out: list[AgentOut] = []
-    for name, revision, _, document in sorted(store.list(), key=lambda r: r[0], reverse=True):
-        try:
-            out.append(_out(name, revision, document))
-        except (KeyError, TypeError, ValidationError):
-            continue  # a document this version cannot read hides no other
-    return out
+    found = sorted(store.list(), key=lambda r: r[0], reverse=True)
+    return [_out(name, revision, document) for name, revision, _, document in found]
 
 
 @router.get("/agents/{agent_id}", response_model=AgentOut)
@@ -375,8 +371,8 @@ def _cursor(definition: AgentDefinition, body: RunRequest, now: datetime) -> int
         if body.cursor is not None:
             raise InvalidAgentError("A forward agent runs to now: it takes no cursor")
         return int(now.timestamp())
-    end = window_end(definition)
-    assert end is not None  # noqa: S101 - a replay has an end (validated)
+    assert definition.end is not None  # noqa: S101 - a replay has an end (validated)
+    end = cursor_of(definition.end)
     cursor = end if body.cursor is None else cursor_of(body.cursor)
     if cursor > end:
         raise InvalidAgentError(f"The cursor is after the replay's end ({definition.end})")

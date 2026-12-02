@@ -277,8 +277,8 @@ class Run:
     decisions: Decisions
     open_at_end: bool
     marked: float  # the equity at the last close before a position still open was closed there
-    orders: list[Order] = field(default_factory=list[Order])
-    executions: list[Execution] = field(default_factory=list[Execution])
+    orders: list[Order]
+    executions: list[Execution]
 
 
 @dataclass(slots=True)
