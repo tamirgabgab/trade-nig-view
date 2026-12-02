@@ -7,7 +7,8 @@
      Long-term).
   2. **A live paper account:** it starts with an amount of money and runs live; over time the user sees how much it
      earned or lost.
-  Both are delivered by AG0 to AG2. AG3 to AG8 make the numbers trustworthy and add ML and Claude.
+  Both are delivered by AG0 to AG2 (AG1 in two parts: order types, then the recommendations). AG3 to AG8 make the
+  numbers trustworthy and add ML and Claude.
 - The open questions are under [Open questions](#open-questions-for-the-user). Each round's session asks the ones it
   depends on before implementing.
 
@@ -85,8 +86,9 @@ difference has a stated reason.
 | Round | What | Size | Needs | Recommended model (effort) | Economical model (effort) | What the economical one risks |
 |---|---|---|---|---|---|---|
 | AG0 | The frame: an agent document, a paper account, the journal, the runner (backend) | L | — | Opus 5.5 (high) | Sonnet 5.5 (high) | The equivalence with the engine and the no-lookahead proof |
-| AG1 | **Recommendations per profile** and the Agents view | L | AG0 | Opus 5.5 (high) | Sonnet 5.5 (high) | A recommendation that says more than its evidence allows |
-| AG2 | **Live paper accounts**: the agent on the real clock, profit and loss over time, notifications | L | AG1 | Opus 5.5 (xhigh) | Opus 5.5 (high) | Decisions on an open bar, decisions taken twice after a restart |
+| AG1a | Order types in the strategy model and the engine: limit, stop and stop-limit entries, time in force | L | AG0 | Opus 5.5 (xhigh) | Opus 5.5 (high) | A fill rule that is optimistic inside a bar; an earlier result that changes |
+| AG1b | **Recommendations per profile** as a full order ticket, and the Agents view | L | AG1a | Opus 5.5 (high) | Sonnet 5.5 (high) | A recommendation that says more than its evidence allows |
+| AG2 | **Live paper accounts**: the agent on the real clock, profit and loss over time, notifications | L | AG1b | Opus 5.5 (xhigh) | Opus 5.5 (high) | Decisions on an open bar, decisions taken twice after a restart |
 | AG3 | Reconciliation: the journal against a fresh run, execution realism | M–L | AG2 | Opus 5.5 (high) | Sonnet 5.5 (high) | A difference classified with the wrong reason |
 | AG4 | A recommended portfolio per profile and a risk manager (kill switch) | L | AG2 | Opus 5.5 (high) | Sonnet 5.5 (high) | Risk gates that change results silently |
 | AG5 | Honest evaluation of the recommendations and the accounts | M | AG2 | Opus 5.5 (medium) | Sonnet 5.5 (high) | Statistics shown before they mean something |
@@ -94,7 +96,8 @@ difference has a stated reason.
 | AG7 | Claude: each recommendation explained, a periodic review | M | AG5 | Sonnet 5.5 (high) | Sonnet 5.5 (medium) | Sending what Claude must not see (holdout, keys) |
 | AG8 | Learn pages and the phase's close | M | all | Sonnet 5.5 (high) | Sonnet 5.5 (medium) | Little |
 
-Order: AG0 → AG1 → AG2 is the core; after it both bottom lines are there and the live accounts start counting time.
+Order: AG0 → AG1a → AG1b → AG2 is the core; after it both bottom lines are there and the live accounts start counting
+time.
 AG3 to AG7 in any order after AG2 (AG6 and AG7 after AG5); AG8 last.
 
 ### AG0 — The frame (backend)
@@ -112,13 +115,47 @@ AG3 to AG7 in any order after AG2 (AG6 and AG7 after AG5); AG8 last.
 - **Tests:** an agent on a window equals the backtest of the same strategy (rtol 1e-12, the scoreboard of a golden
   model); the agent at bar t equals the agent on `bars[:t+1]` (no lookahead); the same input gives the same journal.
 
-### AG1 — Recommendations per profile, and the Agents view
+### AG1a — Order types in the strategy model and the engine
+
+Asked for by the user (2026-12-02): "buy" and "sell" are not a practical decision; a recommendation must say which
+order to place (market, limit, stop, a stop loss, ...). Today the engine's exits already are orders (a stop loss, a
+target, a trailing stop, a time stop; the stop fills first when both are inside one bar), but every entry is a
+market order at the next open (or a session's auction, E7). A recommendation may only name an order the model was
+tested with, so the order types go into the engine first.
+- **The entry order of a strategy** (a field of the strategy document; the default, market at the next open, keeps
+  every earlier result as it is):
+  - **market** at the next open, or at the session's opening or closing auction (exists);
+  - **limit:** buy below, sell above; the price as an offset from the signal bar's close (%, or ATRs) or an
+    indicator's output (a band, a moving average);
+  - **stop:** buy above, sell below a level (a breakout entry);
+  - **stop-limit:** triggered at the stop, filled only up to the limit.
+- **Time in force:** the session (Day), a number of bars, or until cancelled by the opposite signal. An order that
+  expires unfilled is counted and shown, never silently dropped: missed trades are part of the result.
+- **Fill rules inside a bar** (conservative, as the engine's exits):
+  - a limit fills only when the bar trades **through** it (a touch is not a fill: the queue is unknown); a bar that
+    opens beyond it fills at the open;
+  - a stop fills at the worse of its level and the open, with the slippage;
+  - a stop-limit whose trigger and limit lie in one bar fills only when the bar's path cannot have skipped it.
+- **Costs:** a market or stop fill pays the half spread (the measured one where there is one, ADR 0061); a limit
+  fill pays none. The backtest then shows the limit order's real price: fewer fills, and those mostly when the
+  price keeps moving against the order.
+- **The order type is a number to validate:** a family may carry it as a choice the leaderboard walks forward, each
+  choice counted among the trials.
+- **Tests:** the golden scalar model learns the same rules; directed bars for each rule (a touch, a gap through, both
+  levels in one bar); the property test draws order types; no order type, no change in any earlier result.
+- Out of scope: scaling in and out (one position at a time, as today), iceberg and pegged orders, an order book.
+
+### AG1b — Recommendations per profile, and the Agents view
 
 The first bottom line.
-- **A recommendation** (one per symbol and profile, on the last closed bar of the profile's decision interval):
-  - the action: buy, sell (short where the model trades both sides), close, hold, or nothing;
-  - the entry (the next open), the stop and the target, and the size for the account's capital (the strategy's
-    sizing, the VaR cap);
+- **A recommendation** (one per symbol and profile, on the last closed bar of the profile's decision interval) is an
+  **order ticket**:
+  - the side: buy, sell (short where the model trades both sides), close, hold, or nothing;
+  - the entry order: its type (market, limit, stop, stop-limit), its price or prices, and until when it is valid;
+  - the exit orders placed with it: the stop loss, the take profit (one cancels the other), a trailing stop where
+    the model uses one;
+  - the size for the account's capital (the strategy's sizing, the VaR cap) and the money at risk at the stop;
+  - what to do when the entry does not fill by its expiry (cancel);
   - the forecast's P(up) and expected move at the profile's horizon, after costs;
   - the context: the regime, the volatility percentile, the news count;
   - the evidence: the model's out-of-sample Deflated Sharpe, its holdout result, its forward record so far (from
@@ -166,7 +203,8 @@ The second bottom line.
   Each decision is the same or different; each difference gets a reason from a closed list: a provisional bar
   revised by SIP, a late decision, a halt, a corporate action, a missing bar.
 - **Execution realism:** each fill's price as the engine assumed it, against the SIP quote (bid or ask) at the
-  decision's instant (A2b) and the official auction price (E7): the implementation shortfall in bps.
+  decision's instant (A2b) and the official auction price (E7): the implementation shortfall in bps. For a limit
+  order on a symbol with stored trades (A2a), whether the tape really traded through its price.
 - **Calibration:** what was measured comes back as a proposed cost setting for the backtester ("assumed X bps,
   measured Y bps"); applied only by the user.
 - **Tests:** planted differences (a revised bar, a halt) are caught with the right reason.
@@ -231,11 +269,14 @@ Asked 2026-12-02; the recommended answer first. Each round's session asks again 
 | 1 | The starting amount of each paper account | The same amount for each of the four profiles (e.g. $10,000), editable per account | AG2 |
 | 2 | The accounts' currency | Dollars for US symbols; shekels for Tel Aviv shares; a total in shekels at the representative rate | AG2 |
 | 3 | Run the backend in the background in market hours (a scheduled task, the computer kept awake)? | Yes, as an option; "late" decisions when it did not run | AG2 |
-| 4 | Which symbols are recommended | The symbols each profile's model was validated on; the leaderboard on all 97 later | AG1 |
-| 5 | How many recommendations per profile | The top 5, plus "no edge" when there is none | AG1 |
+| 4 | Which symbols are recommended | The symbols each profile's model was validated on; the leaderboard on all 97 later | AG1b |
+| 5 | How many recommendations per profile | The top 5, plus "no edge" when there is none | AG1b |
+| 12 | Which entry order types | Market, limit, stop and stop-limit; no scaling in or out | AG1a |
+| 13 | When a limit counts as filled on bars | Only when the bar trades through it (a touch is not a fill) | AG1a |
+| 14 | Who chooses the order type | The model: the leaderboard walks the choice forward; the user may override it in a strategy of their own | AG1a |
 | 6 | The ML dependency | A logistic regression in numpy (no new dependency) first; scikit-learn or LightGBM only with the user's approval | AG6 |
 | 7 | Claude's role | Explains and reviews; the trader experiment on clean data only, optional | AG7 |
-| 8 | Where the agent lives in the UI | A fifth view, "Agents" | AG1 |
+| 8 | Where the agent lives in the UI | A fifth view, "Agents" | AG1b |
 | 9 | Who decides | Autonomous on paper; a "propose and approve" mode later if wanted | AG2 |
 | 10 | Crypto (E5, on its own branch) as a 24/7 market for the live accounts | After E5 is merged into `main` | AG2 |
 | 11 | When to start | After the pending demos (the date round, G5, G9) are approved | AG0 |

@@ -704,8 +704,11 @@ and a recommendation is a model's output with its evidence, not financial advice
 newly designed phase that the user must explicitly start. Evaluated only with P4 tooling.
 - [ ] AG0 — the frame: an agent document frozen by a hash, a paper account, an append-only journal, the runner on
   the backtest engine (equal to a backtest on the same bars)
-- [ ] AG1 — recommendations per profile: the action, entry, stop, target and size, P(up) and the expected move, the
-  model's evidence, a "no edge" state; the Agents view
+- [ ] AG1a — order types in the strategy model and the engine: limit, stop and stop-limit entries with a time in
+  force, conservative fills inside a bar, unfilled orders counted; every earlier result as it was
+- [ ] AG1b — recommendations per profile as an order ticket: the entry order with its type and prices, the stop
+  loss and the take profit, the size, P(up) and the expected move, the model's evidence, a "no edge" state; the
+  Agents view
 - [ ] AG2 — live paper accounts: the agent on the real clock (closed bars only), profit and loss over time against
   buy-and-hold, notifications; the live accounts start counting time here
 - [ ] AG3 — reconciliation: the journal against a fresh run on the final data, each difference with its reason;
