@@ -26,10 +26,7 @@ export function LearnIndexDialog() {
       const hits = (pages ?? []).filter(
         (p) => q === '' || p.title.toLowerCase().includes(q) || p.slug.includes(q),
       );
-      // The guide comes first, its chapters in their order.
-      const groups = new Map<string, LearnEntry[]>(
-        hits.some((p) => p.kind === 'guide') ? [['Guide', []]] : [],
-      );
+      const groups = new Map<string, LearnEntry[]>();
       for (const p of hits) groups.set(group(p), [...(groups.get(group(p)) ?? []), p]);
       return [...groups].map(([label, items]) => ({ label, items }));
     },

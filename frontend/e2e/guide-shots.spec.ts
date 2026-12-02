@@ -52,10 +52,7 @@ test('the chart', async ({ page }) => {
   await page.keyboard.press('Escape');
 
   await page.getByRole('button', { name: /^Chart grid: / }).click();
-  await page
-    .getByRole('menuitemradio', { name: 'Four charts' })
-    .or(page.getByRole('menuitem', { name: 'Four charts' }))
-    .click();
+  await page.getByRole('menuitemradio', { name: 'Four charts' }).click();
   await page.waitForTimeout(1500);
   await page.screenshot(shot('several-charts'));
 });

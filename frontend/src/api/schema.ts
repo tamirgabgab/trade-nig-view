@@ -450,8 +450,8 @@ export interface paths {
         };
         /**
          * Learn Index
-         * @description Every learn page that exists: one per indicator learn slug, the concept pages, then the
-         *     guide's chapters.
+         * @description Every learn page that exists: the guide's chapters, one per indicator learn slug, then the
+         *     concept pages.
          */
         get: operations["learn_index_api_learn_get"];
         put?: never;
@@ -5238,7 +5238,7 @@ export interface components {
         LearnIndex: {
             /**
              * Pages
-             * @description Indicator pages by category then title, then concept pages, then the guide's chapters in reading order
+             * @description The guide's chapters in reading order, then indicator pages by category then title, then concept pages
              */
             pages: components["schemas"]["LearnIndexEntry"][];
         };

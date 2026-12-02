@@ -126,8 +126,8 @@ class LearnIndexEntry(BaseModel):
 
 class LearnIndex(BaseModel):
     pages: list[LearnIndexEntry] = Field(
-        description="Indicator pages by category then title, then concept pages, then the guide's "
-        "chapters in reading order"
+        description="The guide's chapters in reading order, then indicator pages by category then "
+        "title, then concept pages"
     )
 
 
@@ -149,8 +149,8 @@ def _page_title(path: Path, fallback: str) -> str:
 
 @router.get("/learn", response_model=LearnIndex)
 def learn_index(settings: Annotated[Settings, Depends(get_settings)]) -> LearnIndex:
-    """Every learn page that exists: one per indicator learn slug, the concept pages, then the
-    guide's chapters."""
+    """Every learn page that exists: the guide's chapters, one per indicator learn slug, then the
+    concept pages."""
     indicators = sorted(
         (
             LearnIndexEntry(
@@ -181,7 +181,7 @@ def learn_index(settings: Annotated[Settings, Depends(get_settings)]) -> LearnIn
         for slug, title in GUIDE_PAGES.items()
         if _guide_path(settings, slug).is_file()
     ]
-    return LearnIndex(pages=indicators + concepts + guide)
+    return LearnIndex(pages=guide + indicators + concepts)
 
 
 def _guide_path(settings: Settings, slug: str) -> Path:

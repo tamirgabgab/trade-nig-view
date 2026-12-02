@@ -62,11 +62,11 @@ def concept_settings(settings: Settings, tmp_path: Path, files: dict[str, str]) 
     learn_dir.mkdir()
     for name, text in files.items():
         (learn_dir / name).write_text(text, encoding="utf-8")
-    # No guide chapters here (the real ones are in docs/guide): the concept pages come last.
+    # No guide chapters here (the real ones are in docs/guide), which would come first.
     return settings.model_copy(update={"learn_dir": learn_dir, "guide_dir": tmp_path / "guide"})
 
 
-def test_the_guide_chapters_come_last_and_are_served_with_their_pictures(
+def test_the_guide_chapters_come_first_and_are_served_with_their_pictures(
     settings: Settings, tmp_path: Path
 ) -> None:
     guide = tmp_path / "guide"
@@ -76,7 +76,7 @@ def test_the_guide_chapters_come_last_and_are_served_with_their_pictures(
     (tmp_path / "secret.png").write_bytes(b"no")
     with TestClient(create_app(settings.model_copy(update={"guide_dir": guide}))) as c:
         pages = c.get("/api/learn").json()["pages"]
-        assert pages[-1] == {
+        assert pages[0] == {
             "slug": "guide-getting-started",
             "title": "Getting started",
             "kind": "guide",
