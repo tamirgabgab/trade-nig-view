@@ -1,7 +1,8 @@
 """Named JSON documents in one SQLite table of ``app.db``, with a revision for optimistic locking.
 
 Used for layouts and watchlists (one ``DocumentStore`` per table). Each document carries its
-``schema_version``; ``migrate`` upgrades a stored document to the current schema when it is read.
+``schema_version``; ``migrate`` upgrades a stored document to its table's current schema when it is
+read (the table's upgrade steps; layouts have one, v1 to v2).
 """
 
 from __future__ import annotations
@@ -9,6 +10,7 @@ from __future__ import annotations
 import json
 import sqlite3
 import threading
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from app.errors import ChartLabError, RevisionConflictError
@@ -25,17 +27,21 @@ CREATE TABLE IF NOT EXISTS {table} (
 """
 
 Document = dict[str, object]
+#: Upgrades a document from one schema version to the next.
+Step = Callable[[Document], Document]
 
 
-def migrate(document: Document) -> Document:
-    """Bring a stored document to ``SCHEMA_VERSION`` (pure). v1 is current: nothing to do yet.
-
-    A future v2 adds a ``_v1_to_v2`` step here; documents from a newer app version are refused.
-    """
+def migrate(document: Document, steps: Sequence[Step] = ()) -> Document:
+    """Bring a stored document to the current schema (pure): ``steps[k]`` upgrades version k + 1,
+    so the current version is ``len(steps) + 1`` (``SCHEMA_VERSION`` without steps). Documents from
+    a newer app version are refused."""
+    current = len(steps) + 1
     version = document.get("schema_version", 1)
-    if not isinstance(version, int) or version > SCHEMA_VERSION:
+    if not isinstance(version, int) or not 1 <= version <= current:
         raise ValueError(f"unsupported document schema version {version!r}")
-    return {**document, "schema_version": SCHEMA_VERSION}
+    for step in steps[version - 1 :]:
+        document = step(document)
+    return {**document, "schema_version": current}
 
 
 def connect(path: Path) -> sqlite3.Connection:
@@ -50,13 +56,21 @@ def connect(path: Path) -> sqlite3.Connection:
 class DocumentStore:
     """Thread-safe (one lock) access to the named documents of one table.
 
-    ``not_found`` is the (404) error raised when a deleted document does not exist.
+    ``not_found`` is the (404) error raised when a deleted document does not exist; ``steps``
+    upgrade a stored document as it is read (``migrate``).
     """
 
-    def __init__(self, path: Path, table: str, not_found: type[ChartLabError]) -> None:
+    def __init__(
+        self,
+        path: Path,
+        table: str,
+        not_found: type[ChartLabError],
+        steps: Sequence[Step] = (),
+    ) -> None:
         if not table.isidentifier():
             raise ValueError(f"invalid table name {table!r}")
         self._table = table
+        self._steps = steps
         self._not_found = not_found
         self._conn = connect(path)
         self._lock = threading.Lock()
@@ -72,7 +86,7 @@ class DocumentStore:
             ).fetchone()
         if row is None:
             return None
-        return int(row[0]), migrate(json.loads(row[1])), str(row[2])
+        return int(row[0]), migrate(json.loads(row[1]), self._steps), str(row[2])
 
     def put(self, name: str, revision: int, document: Document) -> tuple[int, str]:
         """Store ``document`` if ``revision`` is the stored one (0 = not stored yet).
@@ -118,7 +132,9 @@ class DocumentStore:
                 f"SELECT name, revision, updated_at, document FROM {self._table} "  # noqa: S608 - table is an identifier
                 "ORDER BY updated_at DESC, name"
             ).fetchall()
-        return [(str(n), int(r), str(u), migrate(json.loads(d))) for n, r, u, d in rows]
+        return [
+            (str(n), int(r), str(u), migrate(json.loads(d), self._steps)) for n, r, u, d in rows
+        ]
 
     def close(self) -> None:
         self._conn.close()

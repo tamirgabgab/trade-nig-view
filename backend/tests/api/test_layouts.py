@@ -1,12 +1,14 @@
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, cast
 
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import TypeAdapter, ValidationError
 
 from app.models.layouts import DocumentName, saveable_name
+from app.storage.documents import DocumentStore
 
 BB: dict[str, Any] = {
     "uid": "i1",
@@ -14,7 +16,7 @@ BB: dict[str, Any] = {
     "params": {"length": 30.0},
     "styles": {"basis": {"color": "#FF9800", "line_width": 2}},
 }
-LAYOUT: dict[str, Any] = {
+CHART: dict[str, Any] = {
     "symbol": "idx",
     "interval": "1D",
     "chart_type": "candles",
@@ -25,7 +27,9 @@ LAYOUT: dict[str, Any] = {
 
 
 def put(client: TestClient, name: str, revision: int, **changes: Any) -> Any:
-    return client.put(f"/api/layouts/{name}", json={**LAYOUT, "revision": revision, **changes})
+    """Save a one-chart layout: ``CHART`` with ``changes``."""
+    body = {"revision": revision, "charts": [{**CHART, **changes}]}
+    return client.put(f"/api/layouts/{name}", json=body)
 
 
 def test_round_trip_with_revisions(client: TestClient) -> None:
@@ -34,18 +38,21 @@ def test_round_trip_with_revisions(client: TestClient) -> None:
     saved = put(client, "My setup", 0)
     assert saved.status_code == 200
     doc = saved.json()
-    assert (doc["name"], doc["revision"], doc["schema_version"]) == ("My setup", 1, 1)
-    assert doc["symbol"] == "^IDX"  # canonical
-    assert doc["indicators"][0]["params"] == {"length": 30}  # coerced to the param's type
-    assert doc["visible_range"] == {"from": "2026-01-02", "to": "2026-03-31"}
-    assert (doc["auto_scale"], doc["adjusted"]) == (True, True)
-    assert doc["compare"] == []
+    assert (doc["name"], doc["revision"], doc["schema_version"]) == ("My setup", 1, 2)
+    assert (doc["grid"], doc["active"]) == ("1x1", 0)
+    assert doc["sync"] == {"symbol": False, "interval": False, "crosshair": True, "time": True}
+    chart = doc["charts"][0]
+    assert chart["symbol"] == "^IDX"  # canonical
+    assert chart["indicators"][0]["params"] == {"length": 30}  # coerced to the param's type
+    assert chart["visible_range"] == {"from": "2026-01-02", "to": "2026-03-31"}
+    assert (chart["auto_scale"], chart["adjusted"]) == (True, True)
+    assert chart["compare"] == []
 
     again = client.get("/api/layouts/My%20setup").json()
     assert again == doc
 
     second = put(client, "My setup", 1, interval="1h").json()
-    assert (second["revision"], second["interval"]) == (2, "1h")
+    assert (second["revision"], second["charts"][0]["interval"]) == (2, "1h")
     summary = client.get("/api/layouts").json()["layouts"]
     assert summary == [
         {
@@ -54,6 +61,7 @@ def test_round_trip_with_revisions(client: TestClient) -> None:
             "updated_at": second["updated_at"],
             "symbol": "^IDX",
             "interval": "1h",
+            "grid": "1x1",
         }
     ]
 
@@ -148,10 +156,81 @@ def test_a_name_from_claude_is_made_saveable(name: str, saved: str) -> None:
 
 def test_compare_symbols_are_canonical_unique_and_not_the_chart(client: TestClient) -> None:
     doc = put(client, "C", 0, compare=["idx", "^IDX"]).json()
-    assert doc["compare"] == []  # the chart's own symbol, once canonical, is dropped
+    assert doc["charts"][0]["compare"] == []  # the chart's own symbol, once canonical, is dropped
     universe = client.get("/api/symbols").json()
     others = [s["symbol"] for s in universe if s["symbol"] != "^IDX"][:2]
     doc = put(client, "C", 1, compare=[others[0], "gone", others[1]]).json()
-    assert doc["compare"] == others  # a symbol not in the universe is dropped
+    assert doc["charts"][0]["compare"] == others  # a symbol not in the universe is dropped
     doc = put(client, "C", 2, compare=[others[0], others[0]]).json()
-    assert doc["compare"] == others[:1]
+    assert doc["charts"][0]["compare"] == others[:1]
+
+
+def four_charts(client: TestClient) -> list[dict[str, Any]]:
+    symbols = [s["symbol"] for s in client.get("/api/symbols").json()]  # three of them
+    return [{**CHART, "symbol": symbols[i % len(symbols)], "indicators": []} for i in range(4)]
+
+
+def test_four_charts_hidden_ones_kept_and_the_summary_names_the_active(
+    client: TestClient,
+) -> None:
+    charts = four_charts(client)
+    charts[2]["indicators"] = [BB]
+    body = {
+        "revision": 0,
+        "grid": "2x2",
+        "active": 2,
+        "sync": {"symbol": True, "interval": False, "crosshair": False, "time": True},
+        "charts": charts,
+    }
+    doc = client.put("/api/layouts/Four", json=body).json()
+    assert [c["symbol"] for c in doc["charts"]] == [c["symbol"] for c in charts]
+    assert doc["charts"][2]["indicators"][0]["params"] == {"length": 30}
+    assert doc["sync"] == body["sync"]
+    summary = client.get("/api/layouts").json()["layouts"][0]
+    assert (summary["symbol"], summary["grid"]) == (charts[2]["symbol"], "2x2")
+
+    # Back to one chart: the other three stay in the file.
+    one = {**body, "revision": 1, "grid": "1x1", "active": 0}
+    doc = client.put("/api/layouts/Four", json=one).json()
+    assert (doc["grid"], len(doc["charts"])) == ("1x1", 4)
+
+
+@pytest.mark.parametrize(
+    ("grid", "active", "count"),
+    [("2x2", 0, 3), ("1x2", 2, 4), ("1x1", 1, 2), ("1x1", 0, 5), ("3x3", 0, 1), ("1x1", 0, 0)],
+)
+def test_the_grid_shows_charts_the_layout_has(
+    client: TestClient, grid: str, active: int, count: int
+) -> None:
+    charts = (four_charts(client) * 2)[:count]
+    body = {"revision": 0, "grid": grid, "active": active, "charts": charts}
+    response = client.put("/api/layouts/G", json=body)
+    assert response.status_code == 422
+    assert response.json()["code"] == "validation_error"
+
+
+def test_an_unknown_symbol_in_any_chart_is_a_422(client: TestClient) -> None:
+    charts = four_charts(client)
+    charts[3]["symbol"] = "NOPE"
+    body = {"revision": 0, "grid": "1x2", "charts": charts}  # even a hidden chart
+    assert client.put("/api/layouts/G", json=body).json()["code"] == "invalid_layout"
+
+
+def test_a_v1_body_is_one_chart(client: TestClient) -> None:
+    # A tab still running the previous app version saves the v1 shape.
+    doc = client.put("/api/layouts/Old", json={**CHART, "revision": 0}).json()
+    assert (doc["schema_version"], doc["grid"], doc["active"]) == (2, "1x1", 0)
+    assert doc["charts"][0]["symbol"] == "^IDX"
+    assert doc["charts"][0]["indicators"][1]["pane_stretch"] == 25
+
+
+def test_a_stored_v1_document_is_read_as_v2(client: TestClient) -> None:
+    store = cast("DocumentStore", cast("FastAPI", client.app).state.layouts)
+    v1: dict[str, object] = {"schema_version": 1, **CHART, "symbol": "^IDX", "compare": []}
+    store.put("Stored", 0, v1)
+    doc = client.get("/api/layouts/Stored").json()
+    assert doc["schema_version"] == 2
+    assert doc["charts"] == [
+        client.put("/api/layouts/Fresh", json={**CHART, "revision": 0}).json()["charts"][0]
+    ]
+    assert client.get("/api/layouts").json()["layouts"][0]["grid"] == "1x1"

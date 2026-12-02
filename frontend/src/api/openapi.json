@@ -1552,7 +1552,7 @@
           "layouts"
         ],
         "summary": "Put Layout",
-        "description": "Create (``revision`` 0) or replace a layout; a stale ``revision`` is a 409.",
+        "description": "Create (``revision`` 0) or replace a layout; a stale ``revision`` is a 409. A v1 body (one\nchart's fields at the top) is saved as that chart alone.",
         "operationId": "put_layout_api_layouts__name__put",
         "parameters": [
           {
@@ -12224,7 +12224,7 @@
         ],
         "title": "LastEntry"
       },
-      "LayoutDocument": {
+      "LayoutChart": {
         "properties": {
           "symbol": {
             "type": "string",
@@ -12290,11 +12290,57 @@
             "maxItems": 3,
             "title": "Compare",
             "description": "Symbols drawn as % lines over the chart (Compare)"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "symbol",
+          "interval",
+          "chart_type",
+          "scale_mode"
+        ],
+        "title": "LayoutChart",
+        "description": "One chart of a layout (a whole v1 layout)."
+      },
+      "LayoutDocument": {
+        "properties": {
+          "grid": {
+            "type": "string",
+            "enum": [
+              "1x1",
+              "1x2",
+              "2x1",
+              "2x2"
+            ],
+            "title": "Grid",
+            "default": "1x1"
+          },
+          "active": {
+            "type": "integer",
+            "exclusiveMaximum": 4.0,
+            "minimum": 0.0,
+            "title": "Active",
+            "description": "Index in ``charts``",
+            "default": 0
+          },
+          "sync": {
+            "$ref": "#/components/schemas/LayoutSync"
+          },
+          "charts": {
+            "items": {
+              "$ref": "#/components/schemas/LayoutChart"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "minItems": 1,
+            "title": "Charts",
+            "description": "Every chart opened in the layout, the hidden ones too, in grid order"
           },
           "schema_version": {
             "type": "integer",
             "title": "Schema Version",
-            "default": 1
+            "default": 2
           },
           "name": {
             "type": "string",
@@ -12315,10 +12361,7 @@
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "symbol",
-          "interval",
-          "chart_type",
-          "scale_mode",
+          "charts",
           "name",
           "revision",
           "updated_at"
@@ -12450,10 +12493,22 @@
           },
           "symbol": {
             "type": "string",
-            "title": "Symbol"
+            "title": "Symbol",
+            "description": "The active chart's"
           },
           "interval": {
-            "$ref": "#/components/schemas/Interval"
+            "$ref": "#/components/schemas/Interval",
+            "description": "The active chart's"
+          },
+          "grid": {
+            "type": "string",
+            "enum": [
+              "1x1",
+              "1x2",
+              "2x1",
+              "2x2"
+            ],
+            "title": "Grid"
           }
         },
         "type": "object",
@@ -12462,76 +12517,74 @@
           "revision",
           "updated_at",
           "symbol",
-          "interval"
+          "interval",
+          "grid"
         ],
         "title": "LayoutSummary"
       },
-      "LayoutUpdate": {
+      "LayoutSync": {
         "properties": {
           "symbol": {
-            "type": "string",
-            "title": "Symbol"
+            "type": "boolean",
+            "title": "Symbol",
+            "default": false
           },
           "interval": {
-            "$ref": "#/components/schemas/Interval"
-          },
-          "chart_type": {
-            "type": "string",
-            "enum": [
-              "candles",
-              "hollow",
-              "bars",
-              "line",
-              "area",
-              "heikin_ashi"
-            ],
-            "title": "Chart Type"
-          },
-          "scale_mode": {
-            "type": "string",
-            "enum": [
-              "normal",
-              "log",
-              "percent"
-            ],
-            "title": "Scale Mode"
-          },
-          "auto_scale": {
             "type": "boolean",
-            "title": "Auto Scale",
+            "title": "Interval",
+            "default": false
+          },
+          "crosshair": {
+            "type": "boolean",
+            "title": "Crosshair",
+            "description": "The bar under the pointer, by time",
             "default": true
           },
-          "adjusted": {
+          "time": {
             "type": "boolean",
-            "title": "Adjusted",
+            "title": "Time",
+            "description": "The visible time span",
             "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "LayoutSync",
+        "description": "What the shown charts share."
+      },
+      "LayoutUpdate": {
+        "properties": {
+          "grid": {
+            "type": "string",
+            "enum": [
+              "1x1",
+              "1x2",
+              "2x1",
+              "2x2"
+            ],
+            "title": "Grid",
+            "default": "1x1"
           },
-          "indicators": {
+          "active": {
+            "type": "integer",
+            "exclusiveMaximum": 4.0,
+            "minimum": 0.0,
+            "title": "Active",
+            "description": "Index in ``charts``",
+            "default": 0
+          },
+          "sync": {
+            "$ref": "#/components/schemas/LayoutSync"
+          },
+          "charts": {
             "items": {
-              "$ref": "#/components/schemas/LayoutIndicator"
+              "$ref": "#/components/schemas/LayoutChart"
             },
             "type": "array",
-            "maxItems": 20,
-            "title": "Indicators"
-          },
-          "visible_range": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/VisibleRange"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "compare": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "maxItems": 3,
-            "title": "Compare",
-            "description": "Symbols drawn as % lines over the chart (Compare)"
+            "maxItems": 4,
+            "minItems": 1,
+            "title": "Charts",
+            "description": "Every chart opened in the layout, the hidden ones too, in grid order"
           },
           "revision": {
             "type": "integer",
@@ -12543,10 +12596,7 @@
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "symbol",
-          "interval",
-          "chart_type",
-          "scale_mode",
+          "charts",
           "revision"
         ],
         "title": "LayoutUpdate",

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import sqlite3
 from pathlib import Path
+from typing import cast
 
 import pytest
 
@@ -88,6 +89,21 @@ def test_migrate_keeps_v1_and_refuses_a_newer_schema() -> None:
     assert migrate({"sections": []}) == {"sections": [], "schema_version": 1}
     with pytest.raises(ValueError, match="unsupported"):
         migrate({"schema_version": 99})
+
+
+def test_migrate_runs_the_steps_from_the_stored_version() -> None:
+    def v1(d: dict[str, object]) -> dict[str, object]:
+        return {**d, "steps": [*cast("list[str]", d.get("steps", [])), "1->2"]}
+
+    def v2(d: dict[str, object]) -> dict[str, object]:
+        return {**d, "steps": [*cast("list[str]", d.get("steps", [])), "2->3"]}
+
+    assert migrate({}, (v1, v2)) == {"steps": ["1->2", "2->3"], "schema_version": 3}
+    assert migrate({"schema_version": 2}, (v1, v2)) == {"steps": ["2->3"], "schema_version": 3}
+    assert migrate({"schema_version": 3}, (v1, v2)) == {"schema_version": 3}
+    for bad in (4, 0, "2"):
+        with pytest.raises(ValueError, match="unsupported"):
+            migrate({"schema_version": bad}, (v1, v2))
 
 
 def test_a_new_kind_opens_beside_the_tables_an_older_database_has(tmp_path: Path) -> None:

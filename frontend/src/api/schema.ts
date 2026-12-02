@@ -643,7 +643,8 @@ export interface paths {
         get: operations["get_layout_api_layouts__name__get"];
         /**
          * Put Layout
-         * @description Create (``revision`` 0) or replace a layout; a stale ``revision`` is a 409.
+         * @description Create (``revision`` 0) or replace a layout; a stale ``revision`` is a 409. A v1 body (one
+         *     chart's fields at the top) is saved as that chart alone.
          */
         put: operations["put_layout_api_layouts__name__put"];
         post?: never;
@@ -4953,8 +4954,11 @@ export interface components {
              */
             bars_ago: number;
         };
-        /** LayoutDocument */
-        LayoutDocument: {
+        /**
+         * LayoutChart
+         * @description One chart of a layout (a whole v1 layout).
+         */
+        LayoutChart: {
             /** Symbol */
             symbol: string;
             interval: components["schemas"]["Interval"];
@@ -4986,9 +4990,30 @@ export interface components {
              * @description Symbols drawn as % lines over the chart (Compare)
              */
             compare?: string[];
+        };
+        /** LayoutDocument */
+        LayoutDocument: {
+            /**
+             * Grid
+             * @default 1x1
+             * @enum {string}
+             */
+            grid: "1x1" | "1x2" | "2x1" | "2x2";
+            /**
+             * Active
+             * @description Index in ``charts``
+             * @default 0
+             */
+            active: number;
+            sync?: components["schemas"]["LayoutSync"];
+            /**
+             * Charts
+             * @description Every chart opened in the layout, the hidden ones too, in grid order
+             */
+            charts: components["schemas"]["LayoutChart"][];
             /**
              * Schema Version
-             * @default 1
+             * @default 2
              */
             schema_version: number;
             /** Name */
@@ -5061,46 +5086,70 @@ export interface components {
             revision: number;
             /** Updated At */
             updated_at: string;
-            /** Symbol */
+            /**
+             * Symbol
+             * @description The active chart's
+             */
             symbol: string;
+            /** @description The active chart's */
             interval: components["schemas"]["Interval"];
+            /**
+             * Grid
+             * @enum {string}
+             */
+            grid: "1x1" | "1x2" | "2x1" | "2x2";
+        };
+        /**
+         * LayoutSync
+         * @description What the shown charts share.
+         */
+        LayoutSync: {
+            /**
+             * Symbol
+             * @default false
+             */
+            symbol: boolean;
+            /**
+             * Interval
+             * @default false
+             */
+            interval: boolean;
+            /**
+             * Crosshair
+             * @description The bar under the pointer, by time
+             * @default true
+             */
+            crosshair: boolean;
+            /**
+             * Time
+             * @description The visible time span
+             * @default true
+             */
+            time: boolean;
         };
         /**
          * LayoutUpdate
          * @description ``PUT`` body: the whole layout, and the revision it was based on (optimistic locking).
          */
         LayoutUpdate: {
-            /** Symbol */
-            symbol: string;
-            interval: components["schemas"]["Interval"];
             /**
-             * Chart Type
+             * Grid
+             * @default 1x1
              * @enum {string}
              */
-            chart_type: "candles" | "hollow" | "bars" | "line" | "area" | "heikin_ashi";
+            grid: "1x1" | "1x2" | "2x1" | "2x2";
             /**
-             * Scale Mode
-             * @enum {string}
+             * Active
+             * @description Index in ``charts``
+             * @default 0
              */
-            scale_mode: "normal" | "log" | "percent";
+            active: number;
+            sync?: components["schemas"]["LayoutSync"];
             /**
-             * Auto Scale
-             * @default true
+             * Charts
+             * @description Every chart opened in the layout, the hidden ones too, in grid order
              */
-            auto_scale: boolean;
-            /**
-             * Adjusted
-             * @default true
-             */
-            adjusted: boolean;
-            /** Indicators */
-            indicators?: components["schemas"]["LayoutIndicator"][];
-            visible_range?: components["schemas"]["VisibleRange"] | null;
-            /**
-             * Compare
-             * @description Symbols drawn as % lines over the chart (Compare)
-             */
-            compare?: string[];
+            charts: components["schemas"]["LayoutChart"][];
             /**
              * Revision
              * @description Revision the client last read; 0 = create
