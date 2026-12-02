@@ -93,6 +93,10 @@ GUIDE_PAGES: dict[str, str] = {
     "guide-chart": "The chart",
     "guide-indicators-and-analysis": "Indicators and analysis",
     "guide-data": "Data",
+    "guide-strategies": "Strategies",
+    "guide-markets": "Markets",
+    "guide-research": "Research",
+    "guide-planner": "Planner",
 }
 GUIDE_PREFIX = "guide-"
 _GUIDE_IMAGE = re.compile(r"[a-z0-9][a-z0-9-]*\.png")

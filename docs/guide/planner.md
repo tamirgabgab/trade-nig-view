@@ -1,0 +1,211 @@
+# Planner
+
+A calculator for money over years: a market account with its deposits, fees and taxes; an apartment with its
+mortgage, rent and taxes; the two compared on the same money; and withdrawals from an account. Every number is a
+model with the parameters you enter. The tax tables are a model too, not tax advice, and nothing here is investment
+advice.
+
+![The Planner's Compare tab after a comparison](img/planner-compare.png)
+
+## The Planner's tabs
+
+- **Planner:** the button in the top bar's **Views** group, or "Go to planner" in the command palette.
+- **Planner sides:** the tabs **Market**, **Apartment**, **Compare** and **Withdraw**.
+- **Option A** and **Option B** (under **Option being edited**): each option has its own Market, Apartment and
+  Withdraw forms. **Option B is the same as option A** makes B a copy of A; untick it to give B its own forms.
+  Ticking it again when the forms differ asks first (**Replace option B with option A** or **Keep both options**).
+- **Run** (or **Run with these inputs** in "What this tab answers") runs the tab; **Reset inputs** restores the
+  tab's defaults for the option on screen.
+- The forms and your saved tax tables are kept in this browser; saved scenarios are kept by the app.
+- **Inflation** is one setting shared by every tab and both options:
+  - **Index:** **Assumed (mean, spread, persistence)** or **Actual CPI (from 1994)**.
+  - **Inflation mean % a year**, **Inflation standard deviation %** and **Inflation persistence**: a yearly
+    AR(1) model, $\pi_y = \mu + \varphi(\pi_{y-1} - \mu) + \sigma\sqrt{1-\varphi^2}\,\varepsilon$, floored at
+    −50 %.
+  - **Draw a path:** draws one path (seed 1); without it the path is the mean.
+- After a run, **Download CSV: …** beside a table downloads it.
+- When an input stops a run, the message names it: **Go to the field** focuses it, and a date button such as
+  **Start on 22/02/2021** applies the first date the data allows.
+
+## Market
+
+An account that buys a mix of assets with your deposits, pays its fees and is sold, and taxed, on one day.
+
+- **Assets:** **Ticker 1** (any Yahoo ticker; a `.TA` ticker is a Tel Aviv share in shekels), **Weight 1** (its
+  share of each deposit), **Currency 1** (USD or ILS), **Dividend yield 1** (a yearly yield added to a price index
+  that pays none, taxed as a dividend), **Remove asset 1** and **Add asset**.
+- **Convert dollar assets by the USD/ILS rate:** on by default; off reads a dollar price as shekels. The rate is
+  Yahoo's, or the Bank of Israel's official rate where Yahoo has none (the run warns).
+- **Deposits (₪):**
+  - one-off: **Deposit date 1**, **Deposit amount 1**, **Deposit time 1** (Israel time; empty lets the buy-price
+    model choose), **Remove deposit 1**, **Add deposit**;
+  - recurring: **Recurring start 1**, **Recurring amount 1**, **Months between deposits 1** (1 to 12),
+    **Number of deposits 1**, **Index to the CPI 1** (raises the amount once a year by the CPI),
+    **Remove recurring deposit 1**, **Add recurring deposit**;
+  - **Sell everything on:** the end day. Deposits on or after it are dropped, with a warning.
+- **Fees:** **Deposit fee %** (from each deposit), **Buy commission %**, **Sell commission %** (on the final sale and
+  on the sales that pay fees), **Management fee % a year** (charged monthly as $1 - (1 - \mu)^{1/12}$ of the value)
+  and **Account fee ₪ a month**. Fees are paid at each month's end by selling the same share of every lot.
+- **Taxes:** **Capital gains %** and **Dividends %** (25 and 25 by default: plain defaults, not taken from a
+  source). **Taxed on**: the nominal gain, the real gain (the cost indexed by the CPI) or the gain in the asset's
+  currency (the cost indexed by USD/ILS). Dividends are taxed when paid and reinvested; the gains of all lots are
+  netted and taxed once, at the end.
+- **Buy price inside the day:** **Model** (the close, the open, the middle of the range, a straight or a broken
+  line through the bar, a random point on it, or **Estimated**, the expected price of a random walk through the bar,
+  from a precomputed table), **Table detail** (Estimated only) and **Draw the time at random**. A deposit with a
+  time uses the finest intraday bar on disk at that time.
+- **Check data history:** how far back each ticker's data goes.
+- The results: the end value, nominal and real (in shekels of the first deposit's day), the yearly return (XIRR,
+  365.25-day years), the fees and taxes paid, and the deposits table. Data more than 7 days stale is refused.
+- More in [XIRR](learn:xirr) and [Cost basis](learn:cost-basis).
+
+## Apartment
+
+An apartment bought with equity and a mortgage, held and sold.
+
+- **Apartment:** **Price ₪**, **Equity ₪** (the loan is the price less the equity), **Bought on** and **Sold on**
+  (the sale is on the last whole month from the purchase, on or before "Sold on").
+- **Value path:** **Assumed growth** (**Growth % a year**, **Growth standard deviation %** and **Draw a value
+  path**, seed 2) or **Dwelling price index (CBS)** with its **Region of the index** (all of Israel or one of six
+  districts). Past the index's last publication the value is held flat, with a warning. **Own volatility % a
+  year** is the apartment's own noise around the index, used only by simulations.
+- **Mortgage**, up to three tracks:
+  - **Track 1 type:** fixed or variable rate, unlinked or CPI-linked, or prime. Choosing a type fills a starting
+    rate.
+  - **Track 1 share** (of the loan), **Track 1 years**.
+  - The rate: **Track 1 rate %** (fixed), **Track 1 spread on prime %** (prime is the Bank of Israel rate plus 1.5
+    plus this spread) or **Track 1 first rate %** (variable: it moves with the Bank of Israel rate at each reset,
+    **Track 1 rate resets every (years)**). Rates do not go below 0.
+  - **Track 1 repayment:** Spitzer (equal payments), equal principal, grace then Spitzer, or a balloon.
+    **Track 1 grace months** and **Track 1: the interest accrues until the principal is paid** (full grace).
+  - A CPI-linked balance grows with the index of the payment's month (no "known index" lag).
+  - **Remove track 1**, **Add track**.
+- **Bank of Israel rate:** **Assumed** (**Assumed rate %**, with a **Rate shock %** from **Shock after (months)**
+  on) or **Actual (Bank of Israel)**, the rate published on or before each month.
+- **Rent:** **Rent** (**I live in it** counts the rent you save as income, **Rented out** counts what you receive,
+  or **Not counted**), **Rent ₪ a month**, **Rent grows** (with the CPI, with the value, or a fixed **Rent growth %
+  a year**), **Vacancy %** and **Tax on the rent %** (rented out only; 10 % by default, no source).
+- **Costs:** **Lawyer % of the price**, **Broker at the purchase %**, **Renovation ₪** (purchase costs), **Maintenance
+  % of the value a year**, **Insurance ₪ a year** (CPI-indexed), **Selling costs %** and **Early-repayment fee % of
+  the balance** (at the sale).
+- **Purchase tax:** **Purchase tax table** (the built-in tables, your saved ones, or **No tax**). Each bracket has
+  its **Purchase tax bracket 1 up to** and **Purchase tax bracket 1 rate %**; each slice of the price is taxed at its
+  own rate. **Add Purchase tax bracket**, **Remove Purchase tax bracket 1**; **Purchase tax: name to save under** and
+  **Save purchase tax table** keep your table in this browser.
+- **Betterment tax (at the sale):** **Betterment tax table**, **Betterment tax rate %** (of the real gain: the net
+  sale price less the CPI-indexed cost), **Single home: exempt up to the ceiling** with its **Exemption ceiling ₪**
+  (only the share of the value above the ceiling is taxed), and **Linear split: the gain's share before 2014 is
+  exempt**. **Add Betterment tax bracket** replaces the rate, the exemption and the linear split by brackets on the
+  real gain. A table is saved like the purchase tax's.
+- The results: the net worth at the sale, the yearly return, the mortgage tracks and schedule, the rate stress (the
+  highest payment with the Bank of Israel rate 1, 2 or 3 points higher from the second month on), and the path
+  until the sale.
+- More in [Rent or buy](learn:rent-or-buy) and [Mortgage tracks](learn:mortgage-tracks).
+
+### Where the tax numbers come from
+
+- The purchase-tax brackets of a single home (valid from 16 January 2025, frozen until 15 January 2028), the
+  additional-home provision (until 31 December 2026) and the betterment ceiling of ₪5,008,000 (2025 to 2027) are
+  taken from the Israel Tax Authority's real-estate directive 1/2026.
+- The 25 % betterment rate and the linear split are the law's general rules, modelled without their conditions
+  (the holding period, who may use the linear split); no source is cited for them in the app.
+- The validity dates are notes only: nothing checks your plan's dates against them.
+- Not modelled: the surtax on high incomes and the ceiling of the rent exemption.
+
+## Compare
+
+The apartment against the market on the same money: on each day, both options spend the larger of their two
+outflows, and an option that spends less invests the difference in its market mix (or in the other option's mix
+if it has none). See [Same money](learn:same-money).
+
+- **The two options:** **Option A: apartment**, **Option A: its own market deposits**, and the same for B. By
+  default A holds the apartment and B nothing, so B invests what A spends.
+- **Forced sale discount %:** the price cut in the liquidity table, a sale under pressure.
+- **Compare:** runs the plan once. The comparison ends on the later apartment sale (or on option A's market end
+  with no apartment). The results: each option's end value and yearly return, the net worth over time, the
+  sensitivity of the gap to ±1 point of growth, mortgage rate and market return, ±10 % of rent and ±5 points of
+  tax, a split of the apartment's result into appreciation, rent, leverage and costs, and who leads at each
+  possible exit.
+- **History:** **First start**, **Last start** (empty: as far as the data goes), **A start every** (1, 3, 6 or 12
+  months) and **Move the tracks' rates with the Bank of Israel rate of each start**. **Run history** runs the same
+  plan from every start: the share of starts each option won (a tie counts half), and the breakeven growth, market
+  return, rate shift and rent. Overlapping windows are not independent; the page counts how many are. Every window
+  uses the same rent yield, since there is no rent history.
+- **Simulation:** **Simulation method** (**Block bootstrap**: months of the past drawn in blocks of **Block length
+  (months)**, every series of a month moving together; or **Monte Carlo**: a modelled market, its mean and
+  volatility estimated from the mix's history or entered), **Worlds** (10 to 10,000), **Monthly net income ₪** and
+  **Payment stress above % of income** (0 income skips the stress check). **Simulate** runs the plan in every world.
+- After Simulate: **Measure** (the end value or the yearly return, real or nominal) and the range **Lower bound a**
+  to **Upper bound b**, as sliders and as fields: each option's share of worlds in the range, with a 95 % interval
+  of the simulation's error only.
+- **Saved scenarios:** **Scenario name** and **Save scenario** save the Market, Apartment and Compare tabs; once
+  one exists, **Saved scenario** with **Load scenario** and **Delete scenario**.
+- More in [Overlapping windows](learn:overlapping-windows), [Simulated worlds](learn:simulated-worlds),
+  [Risk metrics](learn:risk-metrics) and [What the answer depends on](learn:what-the-answer-depends-on).
+
+## Withdraw
+
+A monthly withdrawal from an account, net of tax and fees, until the account or the years run out.
+
+- **The account:** **The account is** (**A capital I enter**, or **What the Market tab's plan accumulated**, its
+  lots sold first-in first-out from the plan's end day). For a capital: **Starting capital ₪**, **Cost share %**
+  (the part of the capital that is cost, not gain) and **The account grows by** (the Market tab's mix, or an
+  assumed **Yearly return %**).
+- **Include an apartment I own:** adds an apartment held from the first day: **Value today ₪**, **It grows by** (an
+  assumed **Yearly growth %** or the dwelling index), **The apartment is** (lived in, or rented out with its **Rent ₪
+  a month**, **Vacancy %** and **Rent tax %**), its **Maintenance % a year** and **Insurance ₪ a year**, a fixed-rate
+  **Mortgage left ₪** (**Its rate %**, **Years left**, **Linked to the CPI**), **Its sale** (kept and sold only if
+  forced, sold on a date after **Sold after, years**, or sold when the account runs out) with its **Selling costs %**
+  and **Early repayment %**, and the **Betterment tax** (a single home, or 25 % of the real gain with the linear
+  split), from **Cost ₪ (optional)** and **Bought on** when you know them. Only cash counts: a lived-in apartment
+  gives none, and a debt left after a sale bears no interest.
+- **The withdrawals:** **Starts on**, **Years**, and **Withdrawal rule**: **A fixed amount** (**Amount ₪ a month,
+  net**, **Rises with the CPI**) or **A percent of the account** (**Sold % a year**, one twelfth sold each month).
+- Each month: dividends join the cost, the fee is paid, and a share of every holding is sold; the tax is on the
+  gain of what is sold, less any loss carried, and nothing is refunded.
+- **Run:** the plan, plus the same plan with a cost share of 0 % and of 100 %, the bounds of the tax.
+- **Run history** and **Simulate**: every start the mix allows, or simulated worlds, under **History and simulated
+  worlds** (**The worlds' market**: cut from the mix's history in blocks of **Block, months**, or a modelled market,
+  **Estimate it from the mix** or its **Mean % a year** and **Volatility % a year**; **Worlds**, **Seed**, and
+  **Sustainable: lasts in %**, the share of starts or worlds that must last, for the sustainable amount).
+- The results: **In shekels of the first day** shows real values; **As a percent of the start** scales the study's
+  results. When option B has its own forms, Run adds a side-by-side table of both options.
+- The first-in first-out order inside each asset is taken from secondary sources (a bank's explainer, a law-firm
+  summary, a tax forum), not from the regulation's text; the results page says so.
+- More in [Withdrawals](learn:withdrawals) and [Sustainable withdrawals](learn:sustainable-withdrawals).
+
+## Synthetic symbols
+
+An invented series you can chart, backtest or plan with, as `SYN:<name>`. **Symbol search** opens **New synthetic
+symbol…**; the watchlist row's menu edits or deletes one.
+
+- **Kind:** **Lab scenario** (one of the lab's scenarios), **Dwelling prices (CBS)**, **Statistics (parametric)** or **Shuffled
+  copy of a symbol**.
+- **Name** (after `SYN:`, up to 12 letters, digits, ".", "-" or "_"), **Full name**, **Seed** (the same seed gives
+  the same bars).
+- **Bars (days)**, **First date** (a weekday from 1970; the last bar must be before today), **First price** and
+  **Currency**, by kind.
+- Dwelling: **Index** (all of Israel or a district), **Noise (% a day)**, **Between months** (**Interpolated**, which
+  looks ahead to the next published value, or **Causal**, each value from its publication plus **Publication lag
+  (months)**).
+- Parametric: **Expected return (% a year)**, **Volatility σ (% a year)**, **Distribution** (normal, Student-t,
+  uniform, Laplace or skew-normal shocks, with **Degrees of freedom ν** or **Skew α**), **Mean and σ** (expected,
+  or exact in this path), and under **Layers: memory, jumps, GARCH**: **Memory φ (AR(1))**, **Jumps a year λ**,
+  **Jump mean (%)**, **Jump spread (%)**, **GARCH α (shock)** and **GARCH β (persistence)**.
+- Shuffle: **Source**, **From**, **To** and **Block (days)**: the source's adjusted daily returns cut into blocks and
+  put in another order; the same days, another path. A **Preview** shows it.
+- **How it is built** shows the method in the dialog; **Cancel**; **Create symbol**.
+- Each day has seven 1-hour bars from 09:30 to 16:00 New York time. More in
+  [Synthetic symbols](learn:synthetic-symbols).
+
+## What the Planner does not tell you
+
+- **Your tax.** The tables are parameters with defaults; the conditions of the law are not modelled. Check your case
+  with someone qualified.
+- **The mortgage to the shekel.** A monthly model: no mid-month sale, no "known index" lag, no bank rounding; a
+  variable track follows the Bank of Israel rate, not bond yields.
+- **Survivorship.** The market data is today's tickers; nothing corrects for the ones that disappeared.
+- **Independent history.** Overlapping windows share their months; a breakeven may not be unique.
+- **Simulation error only.** The intervals reflect the number of worlds, not how short the history is. A block
+  bootstrap jumps where blocks meet; a modelled market pays no dividend tax.
+- **Half an apartment.** A split between the options is an indication, not something you can buy.
