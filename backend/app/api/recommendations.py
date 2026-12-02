@@ -31,10 +31,10 @@ from app.api.deps import (
 )
 from app.api.ideas import why
 from app.api.leaderboard import NO_EDGE, saved_models
-from app.api.strategies import Evidence, StrategyNotFoundError, model_of
+from app.api.strategies import Evidence, SavedModel, StrategyNotFoundError, model_of
 from app.backtest.profiles import PROFILES, ProfileId
 from app.backtest.python_loader import PythonStrategies
-from app.backtest.strategy import RulesStrategy
+from app.backtest.strategy import RulesStrategy, Strategy
 from app.data.bar_service import BarService
 from app.data.spread_profile import SpreadProfiles
 from app.errors import ChartLabError
@@ -43,7 +43,7 @@ from app.storage.documents import DocumentStore
 
 router = APIRouter(tags=["recommendations"])
 
-_RULES = TypeAdapter(RulesStrategy)
+_STRATEGY: TypeAdapter[Strategy] = TypeAdapter(Strategy)
 #: A sleeve trades from its symbol's first bar: what the model would hold today.
 _FIRST = date(1970, 1, 1)
 
@@ -70,6 +70,17 @@ class BoardOut(BaseModel):
     skipped: dict[str, str] = Field(description="Symbols that could not be read, and why")
 
 
+def _read(strategies: DocumentStore, name: str) -> tuple[RulesStrategy, SavedModel] | None:
+    """A saved model's rules and data; None when its name no longer holds a rules model."""
+    found = strategies.get(name)
+    document = None if found is None else found[1]
+    data = None if document is None else model_of(name, document)
+    if document is None or data is None:
+        return None
+    strategy = _STRATEGY.validate_python(document["strategy"])
+    return (strategy, data) if isinstance(strategy, RulesStrategy) else None
+
+
 @router.get("/recommendations/{profile}", response_model=BoardOut)
 def get_recommendations(
     profile: ProfileId,
@@ -85,7 +96,9 @@ def get_recommendations(
     ] = None,
 ) -> BoardOut:
     """The profile's board (module docstring)."""
-    names = [name for _, name in saved_models(strategies, profile)]
+    # A model's name whose rules were saved over (no data) or are Python's is not a model.
+    models = {n: m for _, n in saved_models(strategies, profile) if (m := _read(strategies, n))}
+    names = list(models)
     name = model or (names[0] if names else None)
     board = BoardOut(
         profile=profile,
@@ -105,14 +118,10 @@ def get_recommendations(
     )
     if name is None:
         return board
-    found = strategies.get(name) if name in names else None
-    if found is None:
+    if name not in models:
         label = PROFILES[profile].label
         raise StrategyNotFoundError(f"{name!r} is not a saved model of the {label} profile")
-    document = found[1]
-    data = model_of(name, document)
-    assert data is not None  # noqa: S101 - a saved model's name carries its data's last day
-    strategy = _RULES.validate_python(document["strategy"])
+    strategy, data = models[name]
     board = board.model_copy(
         update={
             "edge": not name.endswith(NO_EDGE),
@@ -132,13 +141,13 @@ def get_recommendations(
     for symbol in data.symbols:
         try:
             run = run_sleeve(frozen, symbol, None, account, board.cursor, as_of is None, deps)
+            ticket = None if run is None else ticket_of(run, by_symbol.get(run.info.symbol))
         except (ChartLabError, ValueError) as e:
             skipped[symbol] = why(e)
             continue
         if run is None:
             skipped[symbol] = "No bar had closed yet"
             continue
-        ticket = ticket_of(run, by_symbol.get(run.info.symbol))
         if ticket is None:
             quiet += 1
         else:

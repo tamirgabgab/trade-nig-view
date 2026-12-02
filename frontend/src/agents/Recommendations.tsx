@@ -68,7 +68,8 @@ export function Recommendations() {
   const [picked, setPicked] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const query = useBoard({ profile, model, capital, asOf: asOf === '' ? null : asOf });
-  const board = query.data;
+  // The last board shown while the next loads, unless it is another profile's.
+  const board = query.data?.profile === profile ? query.data : undefined;
   const label = profiles.find((p) => p.id === profile)?.label ?? profile;
   const tickets = board?.tickets ?? [];
   const index = Math.min(picked, Math.max(tickets.length - 1, 0));
@@ -186,7 +187,7 @@ export function Recommendations() {
             {error}
           </p>
         )}
-        {board === undefined && query.isPending && (
+        {board === undefined && !query.isError && (
           <p className={research.note} role="status">
             Reading the {label} board…
           </p>

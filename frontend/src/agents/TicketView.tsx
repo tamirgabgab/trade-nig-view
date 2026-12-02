@@ -46,8 +46,14 @@ function trackText(e: SymbolEvidence): string | null {
   const perYear = e.bars_per_year;
   if (e.track_bars === null || perYear === null || perYear <= 0) return null;
   const years = (bars: number) => `${(bars / perYear).toFixed(1)} years`;
+  // No MinTRL: none is long enough when the Sharpe is not above its trials' best (a DSR of at
+  // most 0.5), else it was not measured (a row run before AG1b).
   const needs =
-    e.min_track_bars === null ? 'no length is enough' : `needs ${years(e.min_track_bars)}`;
+    e.min_track_bars !== null
+      ? `needs ${years(e.min_track_bars)}`
+      : e.deflated_sharpe !== null && e.deflated_sharpe <= 0.5
+        ? 'no length is enough'
+        : 'its need not measured';
   return `${years(e.track_bars)}; ${needs}`;
 }
 

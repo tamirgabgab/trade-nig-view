@@ -184,7 +184,9 @@ def ticket_of(r: SleeveRun, evidence: SymbolEvidence | None) -> Ticket | None:
     unsized = False
     if waiting is not None and waiting.action in ("open", "reverse"):
         side = waiting.side
-        action = "reverse" if waiting.action == "reverse" else "buy" if side == 1 else "sell_short"
+        # A priced reversal whose close has filled is an entry still resting: nothing to close.
+        reverse = waiting.action == "reverse" and held is not None
+        action = "reverse" if reverse else "buy" if side == 1 else "sell_short"
         order = _order(waiting, r, times)
         reference = close if waiting.price is None else waiting.price
         capital = r.settings.capital

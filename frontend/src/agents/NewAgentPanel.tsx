@@ -38,6 +38,7 @@ export function NewAgentPanel({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const first = useRef<HTMLInputElement>(null);
+  const chosen = useRef('');
   useEffect(() => {
     first.current?.focus();
   }, []);
@@ -46,12 +47,14 @@ export function NewAgentPanel({
     setModel(picked);
     setSymbols(null);
     if (picked === '') return;
+    chosen.current = picked;
+    // Only the chosen model's answer: a slower one for a model left since is dropped.
     fetchModel(picked).then(
       (m) => {
-        setSymbols(m?.symbols ?? []);
+        if (chosen.current === picked) setSymbols(m?.symbols ?? []);
       },
       (e: unknown) => {
-        setError(errorText(e));
+        if (chosen.current === picked) setError(errorText(e));
       },
     );
   };
@@ -61,13 +64,15 @@ export function NewAgentPanel({
       ? 'Name the agent.'
       : model === ''
         ? 'Choose a saved model.'
-        : symbols !== null && symbols.length === 0
-          ? 'This strategy has no validated symbols: choose a model saved from a leaderboard.'
-          : start === ''
-            ? 'Choose its first day.'
-            : mode === 'replay' && end < start
-              ? 'A replay ends on or after its start.'
-              : null;
+        : symbols === null || profile === undefined
+          ? 'Reading the model’s symbols: try again in a moment.'
+          : symbols.length === 0
+            ? 'This strategy has no validated symbols: choose a model saved from a leaderboard.'
+            : start === ''
+              ? 'Choose its first day.'
+              : mode === 'replay' && end < start
+                ? 'A replay ends on or after its start.'
+                : null;
 
   const submit = () => {
     if (missing !== null || symbols === null || profile === undefined) {

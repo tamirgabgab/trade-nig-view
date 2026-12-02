@@ -194,3 +194,19 @@ def test_a_close_and_a_market_entry_on_two_days_in_turn(client: TestClient) -> N
     )
     assert buy["reference"] == buy["close"]  # a market order: sized at the last close
     assert math.isclose(buy["size"]["value"], 20_000, rel_tol=1e-12)
+
+
+def test_a_models_name_saved_over_with_other_rules_is_no_model(client: TestClient) -> None:
+    # The user saved their own rules under the newest model's name: its data is gone, so the
+    # board reads the model before it (and asked for by name, it is not found).
+    up = synthetic(client, "up", "uptrend", 1)
+    _model(client, "Position — v1", ALWAYS, [up])
+    store = cast(DocumentStore, cast(FastAPI, client.app).state.strategies)
+    store.put("Position — v2", 0, {"schema_version": SCHEMA_VERSION, "strategy": ALWAYS})
+    board = _board(client)
+    assert (board["model"], [m["name"] for m in board["models"]]) == (
+        "Position — v1",
+        ["Position — v1"],
+    )
+    r = client.get(f"{URL}/position", params={"model": "Position — v2"})
+    assert (r.status_code, r.json()["code"]) == (404, "strategy_not_found")
