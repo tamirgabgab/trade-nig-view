@@ -1,0 +1,344 @@
+# The chart
+
+The Chart view shows one to four charts of a symbol, each with its own interval, chart type, indicators and
+drawings. Around them are the top toolbar, the drawing toolbar on the left, the bottom bar, and the sidebar on the
+right with its rail of tabs.
+
+![The chart view: the top toolbar, the drawing toolbar, an SMA on the price and an RSI pane, the watchlist](img/overview.png)
+
+What is saved where, in short:
+
+| What | Where it is kept |
+|---|---|
+| The grid, each chart's symbol, interval, chart type, scales, indicators and visible range | The open **layout**, on the backend (`data/app.db`), saved a second after every change |
+| Drawings | Per **symbol** (every interval shows them), on the backend |
+| Watchlists and alerts | On the backend |
+| Theme, settings, ETH and SPR, the Structure menu's Gaps and Forecast, the drawing tools' choices | This browser only |
+| The view, the open sidebar tab, a bar replay, undo history | Nowhere: a reload starts on the chart, with the watchlist open, in the present |
+
+## The top toolbar
+
+![The top toolbar](img/top-toolbar.png)
+
+From left to right: the views, the symbol, intervals, chart type, indicators, alerts, replay, undo, the grid, the
+layout, and the app's buttons at the right end. At narrow widths the keyboard-shortcuts button (below 1,120 px),
+Alert and Fullscreen (below 1,100 px) are hidden; their shortcuts and the command palette still work.
+
+### Views
+
+- **Chart, Markets, Research, Planner:** switch the view. Each view keeps its state while you are elsewhere; a
+  reload opens the chart. Only the chart has the symbol-to-layout part of the toolbar.
+
+### Symbol and compare
+
+- **Symbol search** (the ticker, e.g. `AAPL`): opens the search. Typing any letter or digit on the chart opens it
+  too, with that key already typed.
+  - The matches come in this order: the exact ticker, tickers that start with what you typed, a word of the name,
+    any part of the name, then a sector or industry word. They are grouped as in the universe (Indices, ETFs,
+    Stocks, Crypto, ...).
+  - **Symbol** is the search box; Enter or a click charts the highlighted symbol in the active chart.
+  - **New synthetic symbol…** opens the synthetic-symbol editor (the Planner chapter); on a synthetic symbol the
+    footer offers **Edit**.
+- **Compare with another symbol** (`+`): the same search, titled **Compare with**. The pick is drawn as a
+  percentage line, and the chart switches to the percent scale so both start at 0 %. Up to three symbols; the
+  button is disabled at three. Each compared symbol has a line under the legend with a button that removes it. On a
+  minute interval a synthetic symbol has no bars and is listed as such.
+
+### Intervals
+
+- **Minute intervals** (`min ▾`): 1, 2, 5, 10, 15, 30 and 90 minutes. The hint (`~30 days`, `~60 days`) is how far
+  back Yahoo keeps those bars; older ones exist where Alpaca serves them (from 2016) or where the collector stored
+  them.
+  - **Seconds** (1s, 5s, 10s, 15s, 30s) head the menu when the symbol has them: with Alpaca keys, for US stocks and
+    ETFs (built from the SIP's trades) and for coins (from their quotes' midpoints).
+  - The button shows and presses the minute or second interval in use. It is disabled during a bar replay, and on
+    a synthetic symbol, whose finest bars are 1h.
+- **1 hour, 4 hours, 1 day, 1 week, 1 month** (`1h 4h D W M`): one is always pressed. They are locked during a bar
+  replay. Picking one clears the bottom bar's range button.
+- A symbol that has no bars at the chosen interval falls back: a synthetic symbol on minutes to 1h, a symbol
+  without seconds to 1m.
+
+### Chart type
+
+- **Chart type** menu: **Candles**, **Hollow candles**, **Bars**, **Line** (the close), **Area** (the close, filled)
+  and **Heikin Ashi** (bars averaged by the backend, so their open and close are not the traded prices; the live
+  price does not move the last Heikin Ashi bar).
+
+### Indicators and market structure
+
+- **Indicators** (`/` on the chart): the indicators dialog, to add, star and learn an indicator. The Indicators
+  and analysis chapter covers it.
+- **Structure** menu, overlays that need no settings:
+  - **Gaps:** shaded zones from a gap's bar to the bar that filled it, or to the right edge while it is open; gaps
+    of 1 % and more by default (the Gaps tab changes the size).
+  - **Forecast (next bars):** a fan of the 50, 80 and 95 % intervals of the close over the next 5 bars; a click
+    inside the fan opens the Forecast tab.
+  - **Previous day / week / month high, low, close** and **Pivot points high/low**: ordinary indicators (Previous
+    Period High/Low/Close, Pivot Points High/Low), added and removed by the tick, saved with the chart's
+    indicators.
+  - Gaps and Forecast are saved in this browser for every chart; the others with the layout.
+
+### Alerts
+
+- **Alert** (`Alt+A`): **Create alert on** the active chart's symbol.
+  - **Watch:** **Price**, or any output of an indicator on the chart (not on a second interval).
+  - **Condition**, for a price: **Crossing**, **Crossing up**, **Crossing down**; for an indicator: crosses above or
+    below, greater than, less than, **Against** a value, the close or another indicator.
+  - **Level:** the price to cross, prefilled with the last close.
+  - **Trigger:** **Only once** (the alert pauses after it fires) or **Every time** (a price alert fires at most once
+    a minute).
+  - **Create alert** saves it; **Cancel** and **Close** drop it.
+- **The Alerts tab** (sidebar): **Create alert** again; **Allow browser notifications** while the browser has not
+  been asked; **Your alerts**, each with Pause or Resume and Delete (with Undo), and a click charts its symbol; the
+  log of firings with **Clear log**.
+- **How an alert fires:** the backend checks alerts while the app runs, never on past bars:
+  - a price alert on the live trade of a streamed US stock in the regular session, otherwise on the newest 1m
+    close every 15 seconds;
+  - an indicator alert on closed bars of the chart's interval, once a minute. Bars that closed while the app was
+    off are checked when it starts, and fire once with a count.
+- **The notification:** the page asks every 5 seconds. A firing shows a message in the app, and a browser
+  notification when the tab is hidden and notifications are allowed. Up to 100 alerts.
+- **What it does not do:** it does not run when the app is closed, it sends nothing outside this computer, and
+  it places no order.
+
+### Bar replay
+
+- **Replay:** hides the bars after a starting point, to practise reading the chart without seeing what came next.
+  The first click asks for a start:
+  - click a bar on the chart; or **Start date: none**, a calendar of the days that have bars; **Go to the last
+    bar**; **Start at a random bar** (at least 50 bars from either end);
+  - **Exit replay** (or **Replay** again) ends it.
+- Once started: Play and Pause, **Next bar** (`Shift+→`), the speed (0.5 to 10 bars a second), the date at the
+  cursor, and the Practice controls (the Strategies chapter).
+- Indicators are computed only on the bars shown, so nothing leaks from the future. The other charts of the grid
+  show only the bars that closed by then.
+- While replaying, the intervals, the minute menu, the range buttons and the grid are locked; changing the symbol
+  ends the replay. A replay is not saved.
+
+### Undo and redo
+
+- **Undo** (`Ctrl+Z`) and **Redo** (`Ctrl+Y` or `Ctrl+Shift+Z`): the symbol, the interval, the indicators (added,
+  removed, their settings, shown or hidden) and the drawings. Not the chart type, the scales or the settings.
+  - Changes of the same kind within 0.6 s are one step; up to 100 steps per chart.
+  - The history is in memory only, and opening a layout clears it.
+
+### Several charts
+
+![Four charts, with the crosshair and the time range in sync](img/several-charts.png)
+
+- **Chart grid** menu: **One chart**, **Two charts side by side**, **Two charts stacked**, **Four charts**. A chart
+  shown for the first time copies the active chart's symbol, interval and type, without its indicators; a chart a
+  smaller grid hides keeps its state.
+- **Sync symbol**, **Sync interval** (off at first): the other charts take the active chart's symbol or interval,
+  now and on every change.
+- **Sync crosshair**, **Sync time range** (on at first): the other charts show the crosshair's time as a vertical
+  line, and follow a scroll or a zoom.
+- **The active chart** has the outlined frame. A click in a chart, or `Alt+1` to `Alt+4`, makes it active; the
+  toolbar, the sidebar, the shortcuts, undo and replay act on it.
+
+### Layouts
+
+- **Layout** (`Unnamed  Saved`): the open layout's name and its state: **Loading…**, **Saving…**, **Saved** or **Not
+  saved**. A layout is saved a second after every change and when the page is hidden.
+  - **Save layout** (`Ctrl+S`): saves now.
+  - **Rename…**: a new name for the open layout (**Layout name**, **Rename layout**).
+  - **Make a copy…**: saves a copy (`<name> copy` unless you change it) and opens it.
+  - **Open layout…**: every layout with its symbol, interval and number of charts. Opening one saves the current
+    one first, ends a replay and clears undo. **Delete layout** asks first, and is off for the open layout.
+- **What a layout holds:** the grid, the active chart and the sync options; for each chart its symbol, interval,
+  type, scales (%, log, auto, ADJ), compared symbols, indicators with their settings, pane heights and visible
+  range. Not the drawings (kept per symbol), ETH and SPR, Gaps and Forecast, the theme or the settings.
+- When two windows edit one layout, the last to save wins.
+
+### The right end of the toolbar
+
+- **Switch to light theme** (or dark): flips between the Light and Dark themes; Settings has the others.
+- **Show keyboard shortcuts** (`?`): the shortcuts dialog (below).
+- **Open chart settings:** the Settings dialog (below).
+- **Enter fullscreen:** the whole page fullscreen (like `F11`); the button then exits.
+- **Take a snapshot:** **Copy image** (`Alt+S`) or **Download PNG** of the active chart: its panes, axes and
+  drawings, without the crosshair or a background picture, under a title band with the symbol, name, interval,
+  exchange and the last bar's prices. The file is named `SYMBOL_interval_YYYY-MM-DD.png`.
+
+## Chart settings
+
+![The Settings dialog](img/chart-settings.png)
+
+Changes apply as you make them and are kept in this browser for every chart.
+
+- **Chart** tab:
+  - **Time zone** of the time axis, the legend, the clock, replay and the calendars: **Asia/Jerusalem** at first,
+    **Exchange (the symbol’s own)**, **UTC** or another city. Daily bars are dates and do not move.
+  - **Candles: Up** and **Down** colours; **Reset colors** returns to the theme's.
+  - **Last price line:** the dotted line and label at the last price.
+  - **Volume:** the volume histogram under the price. **Quiet volume (lower and fainter)** draws it in the bottom
+    15 % instead of 20 %, fainter.
+- **Appearance** tab:
+  - **Theme:** **Dark**, **Light**, **Midnight**, **Graphite**, **Amber terminal**, **Paper**. **Accent:** **Blue**,
+    **Purple**, **Teal**, **Amber**. **Text size:** 100, 110 or 125 %.
+  - **Chart background:** **Solid**, **Gradient**, **Topographic lines**, **Ghost history** (the symbol's weekly
+    closes as a faint silhouette, cut at a replay's cursor), **My image** (a picture of yours, dimmed and blurred to
+    taste, kept in this browser and never uploaded), and three animated ones, **Drifting candles**, **Ticker tape**
+    (the watchlist's prices) and **Aurora**, which pause when the tab is hidden or a replay plays and stand still
+    when the system asks for reduced motion.
+  - **Market pulse (tint by the latest change):** a faint green or red tint by the last change, against the
+    previous bar's close (daily and longer) or the previous day's last close (intraday).
+  - **Symbol watermark:** the symbol and interval written large behind the bars. A synthetic symbol always says
+    so.
+  - **Watchlist heatmap:** the day's-change tiles under the watchlist.
+
+## The drawing toolbar
+
+![The drawing toolbar](img/drawing-toolbar.png)
+
+- **Cross cursor:** no tool; also ends the eraser and the zoom box.
+- **The tool groups** have a main button, which draws with the group's last tool, and a small arrow (**... : all
+  tools**) that lists them all. A second click on the active tool turns it off. A finished drawing hands back to
+  the cursor unless **Stay in drawing mode** is on.
+  - **Trend line tools:** **Trend line** (`Alt+T`, two points), **Ray** (from the first point through the second,
+    on to the edge), **Extended line** (both ways), **Horizontal line** (`Alt+H`), **Horizontal ray**,
+    **Vertical line** (`Alt+V`), **Parallel channel** (three points).
+  - **Gann and Fibonacci tools:** **Fib retracement** (`Alt+F`, two points), **Trend-based Fib extension** (three).
+  - **Patterns:** **XABCD pattern** (five points), **ABCD pattern** (four), **Head and shoulders** (seven).
+  - **Forecasting and measurement tools**, each a two-point box with a label:
+    - **Price range** (the change and its %), **Date range** (bars and time), **Date and price range** (both, and
+      the volume), **Return** (the change and its compound rate a year);
+    - **Statistics:** the bars inside feed the Statistics tab (returns and their distribution);
+    - **Trade plan** (three points: entry, target, stop): long or short, the target and stop in %, the reward to
+      risk ratio; it feeds the Trade plan tab.
+  - **Rectangle**; **Text** (a new text opens its settings to type it).
+  - **Icons:** arrows, trending up or down, check, cross, alert, info, flag, star, bell, lightning, placed with one
+    click.
+- **Eraser (click a drawing to remove it):** stays on until clicked again or `Esc`; a locked drawing is spared.
+- **Zoom in (drag a box):** one box, which fills the chart with those bars and prices (the price axis leaves auto).
+- **Magnet mode**, with **Weak magnet (near a price)** (snaps a point to the bar's open, high, low or close when it
+  is within 20 px) and **Strong magnet (always)**. Both also snap the time to the bar.
+- **Stay in drawing mode:** keeps the tool for the next drawing.
+- **Lock all drawings** and **Hide all drawings** (`Alt+Shift+H`): for this session only.
+- **Remove objects** (**Nothing to remove** on an empty chart): remove the drawings, the indicators, or both, after
+  a confirmation and with Undo.
+- While drawing, `Shift` keeps a line at 45° and `Esc` cancels. `Del` deletes the selected drawing.
+- **A selected drawing** shows a small toolbar: its colour, line width and style (not for text), its settings
+  (also a double-click on the drawing), Lock and Delete.
+- Drawings are saved per symbol and shown on every interval of it, since their points are times and prices.
+
+## The chart area
+
+- **The legend**, top left: the symbol's name, interval and exchange; the market dot (**Market open** or closed, by
+  the regular trading hours; holidays are not known); the open, high, low and close of the bar under the crosshair
+  (or of the last bar, live when the price streams) and its change against the previous bar's close. Below: the
+  sector and industry, and **Vol** with its unit (`Vol … USD` for a coin's daily bars, `BTC` for its minutes).
+  - Badges when they apply: a halt, a corporate action that may affect the history (it opens the Data quality
+    tab), the edit pencil of a synthetic symbol.
+- **An indicator's row** (and an oscillator's in its own pane): its values at the crosshair, and four buttons:
+  **Hide** (or Show), **Edit settings**, **Learn** (its learn page) and **Remove** (with Undo). Holding the pointer
+  over a row fades the other indicators.
+- **News marks:** marks over the bars with unusually many headlines (US stocks and ETFs, not on seconds); a click
+  under a mark opens the News tab at that bar. Off at first.
+- **The mouse:** the wheel zooms, a drag scrolls, a drag on the price axis stretches it (and turns **auto** off), a
+  double-click on it fits it again. `Alt+R` resets the view. **Scroll to the latest bar** appears when the newest
+  bar is off screen, and older bars load as you scroll back.
+- **Right-click** anywhere on a chart: **Reset chart view**, **Add indicator**, **Forecast from this bar** (the
+  fan as it would have been drawn on that past bar, to compare with what followed), **Copy price**, **Copy chart image**, the logarithmic and
+  percent scales, and **Remove all indicators…**.
+- **The notes under the legend** on intraday bars: how far back the bars go and where older ones come from (a
+  click opens the Data quality tab); and, for the last bars, that they are **provisional** (drawn faded): Yahoo's
+  bars and the live price fill the time until the SIP's bars arrive 15 minutes later, a coin's until Alpaca's
+  minute bars arrive a minute later. They are replaced by the final bars, which can differ.
+- **Press / to add an indicator** shows until the first indicator is ever added.
+- **Charting by TradingView**: the chart library's attribution, a link to its site.
+
+## The bottom bar
+
+![The bottom bar](img/bottom-bar.png)
+
+- **1D, 5D, 1M, 3M, 6M, YTD, 1Y, 5Y, All:** show that span, and set the interval that suits it: 1D on 1m, 5D on 5m,
+  1M on 30m, 3M on 1h, 6M on 4h, YTD and 1Y on daily bars, 5Y on weekly, All on monthly. 1D and 5D count trading
+  sessions. Older bars load until the span is covered. Locked during a replay.
+- **Go to date:** a calendar (**Previous month**, **Month**, **Year**, **Next month**) whose days with loaded bars
+  can be picked; the chart scrolls to that day.
+- **The clock:** the time now in the chart's time zone, and its offset from UTC.
+- **%** (**Percent scale**): the price axis in % from the first bar on screen. **log** (**Logarithmic scale**):
+  equal distances for equal ratios. Only one at a time; a click on the active one goes back to prices.
+- **auto** (**Auto-fit price scale**): the axis follows the bars on screen.
+- **ADJ** (**Adjust history for dividends**): on, past prices are lowered by the dividends paid since, so returns
+  include them; off, the prices traded. Splits are always adjusted.
+- **ETH** (**Extended trading hours**): the pre-market and after-hours bars (04:00 to 20:00 New York, the hours
+  outside the session shaded). Only on 1m to 30m bars of US stocks and ETFs whose source has them.
+- **SPR** (**Bid-ask spread pane**): a pane with the quoted spread (time-weighted, in cents and basis points), from
+  the SIP's quotes. Only on seconds bars.
+- %, log, auto and ADJ are saved with the layout; ETH and SPR in this browser.
+- **The badges** at the right end: **Live** (the IEX stream's state, when there is one) and **API** (the backend:
+  **API** when it answers, **API offline data** when it serves the committed fixtures only, **API down** when it
+  does not answer).
+
+## The sidebar
+
+![The watchlist and the sidebar's rail](img/sidebar.png)
+
+- **The rail** of icons on the far right opens a tab; a second click on the open tab closes the panel. Its groups:
+  - **Market:** **Watchlist**, **Data window**, **Object tree**, **Alerts**;
+  - **Analysis:** **Statistics**, **Forecast**, **Volatility**, **Regime**, **Risk**, **Trade plan**, **News** (the
+    Indicators and analysis chapter);
+  - **Strategy** (the Strategies chapter); **Data:** **Data quality** and **Gaps** (the Data chapter);
+  - **Learn pages:** the list of this guide's chapters and the learn pages; **Calendar**: a later phase.
+- **Resize the side panel:** drag its left edge (or `←` `→` on it); a double-click returns it to 320 px. Below
+  1,100 px the panel floats over the chart and closes with `Esc` or a click outside.
+- The `?` in a tab's header opens its section of this guide.
+
+### The watchlist
+
+- **Watchlist** menu (the list's name, e.g. **Default**): the lists, then **Create a new list…**, **Rename this
+  list…**, **Add a section…** and **Delete this list…** (after a confirmation; the symbols stay in the app).
+- **Add symbol to the watchlist** (`+`): a symbol search that adds to the open list.
+- **The table:** the symbol, its last 20 days as a small line, the last price, and the change and % against the
+  previous close. A click (or `Enter`) charts the symbol. Drag a row onto another to move it before it, or onto a
+  section's title to move it there.
+  - Right-click a row: remove it, or move it to another section (a synthetic symbol also has Edit and Delete);
+    right-click a section's title: rename it, or remove it (its symbols stay).
+- **Day's change** tiles: the list's symbols coloured by the day's change (full colour at ±3 %); a click charts
+  one. Settings turns them off.
+- **Symbol details** (the active symbol, folds with a click): the last price and currency, the change, the market's
+  state and exchange, and where the price sits in the day's range and the 52-week range.
+
+### Data window
+
+- The bar under the crosshair (or the last bar): its time, open, high, low, close, change and volume, then every
+  indicator's values. No controls: it is for reading exact numbers.
+
+### Object tree
+
+- **Indicators** on the active chart, each with **Hide** (or Show), **Settings of** and **Remove** (with Undo).
+- **Drawings** of the symbol, newest first: a click selects one on the chart, a double-click opens its settings,
+  and each has Hide, Lock and Remove.
+
+## Keyboard shortcuts and the command palette
+
+- **Show keyboard shortcuts** (`?`) lists them all; the ones of the chart:
+
+| Key | Action |
+|---|---|
+| `Ctrl+K` | The command palette |
+| A letter or digit | Search a symbol |
+| `/` | Add an indicator (`F` stars the highlighted one in the list) |
+| `?` | The shortcuts |
+| `Alt+S` | Copy the chart's image |
+| `Ctrl+S` | Save the layout |
+| `Alt+R` | Reset the chart view |
+| `Alt+1` to `Alt+4` | Make that chart of the grid the active one |
+| `Alt+A` | Create an alert |
+| `Shift+→` | The next bar of a replay |
+| `Ctrl+Z`, `Ctrl+Y` | Undo, redo |
+| `Alt+T`, `Alt+H`, `Alt+V`, `Alt+F` | Trend line, horizontal line, vertical line, Fib retracement |
+| `Alt+Shift+H` | Hide or show all drawings |
+| `Del` | Delete the selected drawing |
+| `Esc` | Close a dialog, panel or menu; cancel a drawing |
+
+  In lists and menus, `↑` `↓` move, `Enter` picks and `Tab` goes to the next control. While a dialog is open the
+  chart's shortcuts wait, except `Ctrl+S` and `Ctrl+K`.
+- **The command palette** (`Ctrl+K`, even in a text field): **Search commands** finds, as you type:
+  - the indicators on the chart (edit, learn, hide, remove);
+  - chart commands: every interval (seconds included), chart type, grid and sync, range, scale and ADJ, and
+    Create alert;
+  - view commands: the theme, every sidebar tab, the other views, the shortcuts;
+  - every learn page and guide chapter, every symbol, and every indicator to add.

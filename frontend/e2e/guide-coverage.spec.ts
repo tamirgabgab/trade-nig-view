@@ -1,0 +1,43 @@
+import { readFileSync } from 'node:fs';
+
+import { expect, test } from '@playwright/test';
+
+import { walkApp } from './guideWalk.ts';
+
+/**
+ * Every control the app shows on the E2E data has a line in the user guide (Phase PU, ADR 0086).
+ * `docs/guide/controls.json` maps each control (`Container › Name`, guideWalk.ts) to its section,
+ * `<chapter slug>#<heading anchor>`, or to "todo" while its chapter is unwritten:
+ * - `controls`: exact keys; one the walk no longer finds is stale;
+ * - `patterns`: regular expressions for names that carry data or state (a symbol, a price, a
+ *   count, "Saving…"); one that matches nothing is stale;
+ * - `manual`: controls seen only in some states (an error, a selected drawing), not walked.
+ * The backend's tests/unit/test_guide.py checks that every section named here is a heading.
+ */
+interface Controls {
+  controls: Record<string, string>;
+  patterns: Record<string, string>;
+  manual: Record<string, string>;
+}
+
+const CONTROLS = new URL('../../docs/guide/controls.json', import.meta.url);
+
+test('every control is in the user guide, and every guide entry is a control', async ({ page }) => {
+  test.setTimeout(360_000);
+  const { controls, patterns } = JSON.parse(readFileSync(CONTROLS, 'utf8')) as Controls;
+  const regexes = Object.keys(patterns).map((p) => ({ p, re: new RegExp(p, 'u') }));
+  const found = await walkApp(page);
+  const matched = new Set<string>();
+  const undocumented: string[] = [];
+  for (const [key, surface] of found) {
+    if (key in controls) continue;
+    const hit = regexes.find(({ re }) => re.test(key));
+    if (hit) matched.add(hit.p);
+    else undocumented.push(`${key}  (seen on: ${surface})`);
+  }
+  expect(undocumented, 'controls with no entry in docs/guide/controls.json').toEqual([]);
+  const stale = Object.keys(controls).filter((key) => !found.has(key));
+  expect(stale, 'entries of docs/guide/controls.json the app no longer shows').toEqual([]);
+  const unused = Object.keys(patterns).filter((p) => !matched.has(p));
+  expect(unused, 'patterns of docs/guide/controls.json that match no control').toEqual([]);
+});

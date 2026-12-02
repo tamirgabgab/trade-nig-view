@@ -1,0 +1,61 @@
+import { join } from 'node:path';
+
+import { test, type Page } from '@playwright/test';
+
+import { freshStart } from './fixtures.ts';
+
+/**
+ * The user guide's screenshots (docs/guide/img), taken on the E2E data at 1280 px and twice the
+ * pixels, in the default dark theme. Only `scripts/guide-shots` runs them (GUIDE_SHOTS=1); CI
+ * checks that every picture a chapter names exists (backend/tests/unit/test_guide.py), not its
+ * pixels, since fonts differ between machines.
+ */
+const IMG = join(import.meta.dirname, '..', '..', 'docs', 'guide', 'img');
+
+test.skip(!process.env['GUIDE_SHOTS'], 'run by scripts/guide-shots only');
+test.use({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 });
+
+async function chartWithIndicators(page: Page) {
+  await freshStart(page);
+  const canvas = page.getByTestId('chart-canvas');
+  await canvas.waitFor();
+  for (const query of ['sma', 'rsi']) {
+    await canvas.click();
+    await page.keyboard.press('/');
+    await page.keyboard.type(query);
+    await page.getByRole('dialog', { name: 'Indicators' }).getByRole('option').first().waitFor();
+    await page.keyboard.press('Enter');
+  }
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(500);
+}
+
+const shot = (name: string) => ({
+  path: join(IMG, `${name}.png`),
+  animations: 'disabled' as const,
+});
+
+test('the chart', async ({ page }) => {
+  await chartWithIndicators(page);
+  await page.screenshot(shot('overview'));
+  await page.getByRole('toolbar', { name: 'App toolbar' }).screenshot(shot('top-toolbar'));
+  await page.getByRole('navigation', { name: 'Drawing tools' }).screenshot(shot('drawing-toolbar'));
+  await page
+    .getByRole('contentinfo', { name: 'Chart range and scale' })
+    .screenshot(shot('bottom-bar'));
+  await page
+    .getByRole('complementary', { name: 'Watchlist and details' })
+    .screenshot(shot('sidebar'));
+
+  await page.getByRole('button', { name: 'Open chart settings' }).click();
+  await page.getByRole('dialog', { name: 'Settings' }).screenshot(shot('chart-settings'));
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('button', { name: /^Chart grid: / }).click();
+  await page
+    .getByRole('menuitemradio', { name: 'Four charts' })
+    .or(page.getByRole('menuitem', { name: 'Four charts' }))
+    .click();
+  await page.waitForTimeout(1500);
+  await page.screenshot(shot('several-charts'));
+});

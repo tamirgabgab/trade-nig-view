@@ -1,0 +1,92 @@
+# Getting started
+
+ChartLab is a charting and research platform that runs on your own computer: a Python backend on port 8000 and a
+web page on port 5173. It shows market data, computes indicators, backtests strategies and plans a home against the
+market. It never trades: nothing in it can place an order, and nothing it shows is financial advice.
+
+![The chart view on the test data](img/overview.png)
+
+## Install
+
+You need [uv](https://docs.astral.sh/uv/) (it installs Python 3.13), Node.js 22 or later, and Git. In PowerShell:
+
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+cd $HOME
+git clone https://github.com/tamirgabgab/trade-nig-view.git chartlab; cd chartlab
+Copy-Item .env.example .env
+.\scripts\setup.ps1
+```
+
+- `setup.ps1` installs the backend's Python libraries (`backend\.venv`) and the page's Node libraries
+  (`frontend\node_modules`). Run it again after a failed install.
+- **Smart App Control:** if Windows blocks a file in `.venv\Scripts`, install the signed Python from python.org
+  (`winget install -e --id Python.Python.3.13`), set `UV_PYTHON_PREFERENCE=only-system` for your user, delete
+  `backend\.venv` and run `setup.ps1` again. The app's scripts always start Python tools as
+  `uv run python -m <tool>`, which Smart App Control allows.
+- On macOS or Linux the same scripts end in `.sh` (`./scripts/setup.sh`).
+
+## Start the app
+
+- `.\scripts\dev.ps1` starts the backend (http://127.0.0.1:8000) and the page (http://localhost:5173); open the page
+  in a browser. Closing the PowerShell window stops both.
+- `.\scripts\install-shortcut.ps1` puts a **ChartLab** icon on the desktop. A double-click updates the app (below),
+  starts both servers and opens the browser.
+- The backend answers this computer only: another host name, or a change sent from another site's page, is
+  refused.
+- The API's own page is http://127.0.0.1:8000/api/docs, for the curious.
+
+## Keep it up to date
+
+- `.\scripts\update.ps1` pulls the latest version (`git pull --ff-only`, so it never merges or overwrites your own
+  changes) and reinstalls the libraries only when their lock files changed or the last install failed. The desktop
+  icon runs it first; offline, the icon starts the version already on disk.
+- Your data stays: the downloaded bars, the layouts, the watchlists and the alerts live in `data\` and in the
+  browser, outside what an update touches.
+
+## Keys
+
+Every key is optional and lives only in `.env` at the root of the folder, which is never committed and never sent
+to the page.
+
+| Key | What it adds | Without it |
+|---|---|---|
+| `ALPACA_API_KEY_ID`, `ALPACA_API_SECRET_KEY` | Alpaca's market data: intraday bars from 2016, seconds, the live price, quotes and the bid-ask spread, auctions, halts, news, crypto's intraday bars | Yahoo's bars only (minutes for the last 30 to 60 days), no live price |
+| `ANTHROPIC_API_KEY` | Claude in the Strategy tab: translating a strategy in your own words, proposing ideas | Those buttons are off; everything else works |
+| `TIINGO_API_KEY` and the others in `.env.example` | Fallback sources of daily bars | Yahoo alone |
+
+- `.\scripts\alpaca-keys.ps1` opens `.env` in Notepad at the Alpaca lines; run it again to check that both keys
+  are set. Paper-account keys are enough and preferred: ChartLab reads Alpaca's market data only
+  (`data.alpaca.markets` and its stream) and never calls a trading or account endpoint.
+- `.\scripts\alpaca-probe.ps1` prints what your keys can read (the feed, the history, the stream).
+- Restart the app after changing `.env`.
+
+## Offline mode
+
+`OFFLINE=1` in `.env` serves only the snapshots committed in `backend\fixtures` and never touches the network. The
+badge at the right end of the bottom bar says **API offline data**. Use it on a plane, or to see the app exactly
+as its tests see it.
+
+## The four views
+
+The buttons at the left of the top toolbar switch between the app's four views; each keeps its state when you
+leave it.
+
+| View | What it is for | Chapter |
+|---|---|---|
+| Chart | One to four charts of a symbol: intervals, indicators, drawings, alerts, replay, and a sidebar of tabs for the watchlist, analysis, strategies and data | [The chart](learn:guide-chart) |
+| Markets | The day at a glance: index tiles, the sectors' map, movers, breadth, news and Israel's macro numbers | to come |
+| Research | Sectors compared: returns, relative strength, correlation, rotation, breadth | to come |
+| Planner | Home against the market, withdrawals and synthetic symbols, in shekels | to come |
+
+## Help inside the app
+
+- **Learn pages** (the book icon at the bottom of the sidebar's icons, or `Ctrl+K` and "Open a learn page…"): a
+  searchable list of this guide's chapters, every indicator's page and the concept pages (warm-up, lag, backtesting
+  honestly, ...). A pick opens it in the drawer on the right; links inside a page open other pages.
+- **The `?` buttons** in the header of a sidebar tab or a dialog open this guide at that tab's or dialog's section.
+- **Tooltips:** hold the pointer over any icon for its name and shortcut. `?` on the chart lists every keyboard
+  shortcut.
+- An indicator's **Learn** button (in its legend row, or in the Indicators dialog) opens its page: the formula, the
+  defaults, how to read it, its pitfalls and an exercise.

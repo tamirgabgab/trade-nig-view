@@ -1,0 +1,68 @@
+"""The user guide (Phase PU, ADR 0086): every chapter exists, every picture it shows is there,
+every learn: link resolves, and every section ``docs/guide/controls.json`` names is a heading.
+
+The other half, that every control of the app has an entry there, is the E2E test
+``frontend/e2e/guide-coverage.spec.ts``."""
+
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from app.api.learn import CONCEPT_PAGES, GUIDE_PAGES, GUIDE_PREFIX
+from app.config import REPO_ROOT
+from tests.unit.test_learn_pages import ALL_PAGES, heading_anchors
+
+GUIDE_DIR: Path = REPO_ROOT / "docs" / "guide"  # Settings.guide_dir's default
+CONTROLS: Path = GUIDE_DIR / "controls.json"
+_IMAGE = re.compile(r"!\[[^\]]*\]\(([^)\s]+)\)")
+_LEARN_LINK = re.compile(r"\]\(learn:([^)\s]*)\)")
+
+
+def _chapter(slug: str) -> str:
+    return (GUIDE_DIR / f"{slug.removeprefix(GUIDE_PREFIX)}.md").read_text(encoding="utf-8")
+
+
+def _anchors(slug: str) -> set[str]:
+    """The headings a link into page ``slug`` can target (a guide chapter or a learn page)."""
+    if slug in GUIDE_PAGES:
+        return heading_anchors(_chapter(slug))
+    return heading_anchors((REPO_ROOT / "docs" / "indicators" / f"{slug}.md").read_text("utf-8"))
+
+
+def test_every_chapter_has_its_page() -> None:
+    assert {f"{GUIDE_PREFIX}{p.stem}" for p in GUIDE_DIR.glob("*.md")} == set(GUIDE_PAGES)
+
+
+@pytest.mark.parametrize("slug", sorted(GUIDE_PAGES))
+def test_a_chapters_pictures_and_links_resolve(slug: str) -> None:
+    markdown = _chapter(slug)
+    for src in _IMAGE.findall(markdown):
+        assert src.startswith("img/"), f"{slug}: a picture outside img/: {src}"
+        assert (GUIDE_DIR / src).is_file(), f"{slug}: no picture {src}"
+    for target in _LEARN_LINK.findall(markdown):
+        page, _, anchor = target.partition("#")
+        assert page in GUIDE_PAGES or page in ALL_PAGES or page in CONCEPT_PAGES, (
+            f"{slug}: no page {page!r}"
+        )
+        assert not anchor or anchor in _anchors(page), f"{slug}: no heading #{anchor} in {page}"
+
+
+def test_every_section_controls_json_names_is_a_heading() -> None:
+    entries: dict[str, Any] = json.loads(CONTROLS.read_text(encoding="utf-8"))
+    sections = {
+        section
+        for part in ("controls", "patterns", "manual")
+        for section in entries[part].values()
+        if section != "todo"
+    }
+    for section in sorted(sections):
+        page, _, anchor = section.partition("#")
+        assert page in GUIDE_PAGES, f"controls.json: no chapter {page!r}"
+        assert anchor in _anchors(page), f"controls.json: no heading #{anchor} in {page}"
+    for pattern in entries["patterns"]:
+        re.compile(pattern)
