@@ -222,6 +222,12 @@ export class FakeChartEngine {
     this.forecast = view;
   }
 
+  syncedCrosshair: number | null = null;
+
+  setSyncedCrosshair(index: number | null): void {
+    this.syncedCrosshair = index;
+  }
+
   showBar(index: number): void {
     this.shownBar = index;
   }

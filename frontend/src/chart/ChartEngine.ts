@@ -356,6 +356,8 @@ export class ChartEngine {
   private layoutFrame = 0;
   private hasVolume = true;
   private autoScale = true;
+  /** Another chart's crosshair is shown (G9): no horizontal line meanwhile. */
+  private synced = false;
   private readonly autoScaleListeners = new Set<(autoScale: boolean) => void>();
 
   private readonly checkAutoScale = (): void => {
@@ -1099,6 +1101,29 @@ export class ChartEngine {
   /** Show the bars between two logical indices (fractions allowed). */
   setVisibleRange(range: LogicalRange): void {
     this.chart.timeScale().setVisibleLogicalRange(range);
+  }
+
+  /**
+   * Mark bar `index` under another chart's crosshair (G9; null: none) with the vertical line
+   * only: that chart's price means nothing here. Fires no crosshair event.
+   */
+  setSyncedCrosshair(index: number | null): void {
+    const time = index === null ? undefined : this.times[index];
+    const bar = index === null ? undefined : this.bars[index];
+    const synced = time !== undefined && bar !== undefined;
+    if (synced !== this.synced) {
+      this.synced = synced;
+      this.chart.applyOptions({
+        crosshair: { horzLine: { visible: !synced, labelVisible: !synced } },
+      });
+    }
+    if (synced) {
+      this.chart.setCrosshairPosition(
+        bar.close,
+        typeof time === 'number' ? (time as UTCTimestamp) : time,
+        this.main,
+      );
+    } else this.chart.clearCrosshairPosition();
   }
 
   /**

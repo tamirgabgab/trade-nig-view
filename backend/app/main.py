@@ -94,6 +94,7 @@ from app.macro.boi import BoiSource
 from app.macro.fixtures import MacroFixtureSource
 from app.macro.service import MacroCache, MacroService
 from app.models.bars import BarFrame
+from app.models.layouts import layout_v1_to_v2
 from app.models.synthetic import is_synthetic
 from app.storage.documents import DocumentStore
 from app.storage.drawings import DrawingsRepository
@@ -391,7 +392,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     app.state.spread_service = spread_service = SpreadService(providers, spread_cache)
     app.state.spread_profiles = SpreadProfiles(spread_service.source, spread_cache)
     app.state.drawings = DrawingsRepository(app_db)
-    app.state.layouts = DocumentStore(app_db, "layouts", layouts.LayoutNotFoundError)
+    app.state.layouts = DocumentStore(
+        app_db, "layouts", layouts.LayoutNotFoundError, steps=(layout_v1_to_v2,)
+    )
     app.state.watchlists = DocumentStore(app_db, "watchlists", watchlists.WatchlistNotFoundError)
     seeds = DocumentStore(app_db, "seeds", ChartLabError)  # what was saved once (E0)
     watchlists.seed_sectors(app.state.watchlists, seeds, universe)

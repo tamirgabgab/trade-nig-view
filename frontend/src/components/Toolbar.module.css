@@ -70,6 +70,14 @@
   }
 }
 
+/* Below 1120 px the chart's bar leaves out the keyboard shortcuts button (? and the palette open
+   them), so the chart grid button (G9) fits. */
+@media (max-width: 1119px) {
+  .bar .roomyOnly {
+    display: none;
+  }
+}
+
 /* Narrow windows: the Alert button (Alt+A, the palette and the Alerts tab create one) and the
    chart's fullscreen button (F11) leave the bar, so the four views fit at 960 px. */
 @media (max-width: 1099px) {

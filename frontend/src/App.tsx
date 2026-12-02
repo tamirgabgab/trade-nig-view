@@ -5,7 +5,7 @@ import { useAlertFirings } from './api/alerts.ts';
 import { AlertDialog } from './components/AlertDialog.tsx';
 import { BacktestPanel } from './components/BacktestPanel.tsx';
 import { BottomBar } from './components/BottomBar.tsx';
-import { ChartArea } from './components/ChartArea.tsx';
+import { ChartWorkspace } from './components/ChartWorkspace.tsx';
 import { CommandPalette } from './components/CommandPalette.tsx';
 import { DrawingToolbar } from './components/DrawingToolbar.tsx';
 import { IndicatorsDialog } from './components/IndicatorsDialog.tsx';
@@ -30,6 +30,7 @@ import { usePracticeStore } from './store/practiceStore.ts';
 import { useStrategyStore } from './store/strategyStore.ts';
 import { useThemeStore } from './store/themeStore.ts';
 import { useUiStore } from './store/uiStore.ts';
+import { startWorkspaceSync } from './store/workspaceStore.ts';
 
 // The planner and the research pages load with their first visit, not with the chart.
 const PlannerPage = lazy(() =>
@@ -79,6 +80,7 @@ export function App() {
   useLivePrices();
   // Undo/redo records every chart change from here on.
   useEffect(() => recordHistory(), []);
+  useEffect(() => startWorkspaceSync(), []);
   // The open layout is loaded from the backend, then saved after every change.
   useEffect(() => startLayoutSync(), []);
   return (
@@ -100,7 +102,7 @@ export function App() {
       <div className={styles.contents} inert={view !== 'chart'}>
         <DrawingToolbar className={styles.left} />
       </div>
-      <ChartArea className={styles.chart} />
+      <ChartWorkspace className={styles.chart} />
       <div className={styles.contents} inert={view !== 'chart'}>
         <BacktestPanel className={styles.results} />
         <RightSidebar className={styles.right} />

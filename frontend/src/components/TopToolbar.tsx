@@ -21,6 +21,7 @@ import { useReplayStore } from '../store/replayStore.ts';
 import { isLightTheme, useThemeStore } from '../store/themeStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { Brand } from './Brand.tsx';
+import { ChartLayoutMenu } from './ChartLayoutMenu.tsx';
 import { ChartTypeMenu } from './ChartTypeMenu.tsx';
 import { IconButton } from './IconButton.tsx';
 import { IntervalSwitcher } from './IntervalSwitcher.tsx';
@@ -143,6 +144,7 @@ export function TopToolbar({ className }: TopToolbarProps) {
         </>
       )}
       <span className={styles.spacer} />
+      {chart && <ChartLayoutMenu />}
       {chart && <LayoutMenu />}
       <IconButton
         label={isLightTheme(theme) ? 'Switch to dark theme' : 'Switch to light theme'}
@@ -151,6 +153,7 @@ export function TopToolbar({ className }: TopToolbarProps) {
         onClick={toggleTheme}
       />
       <IconButton
+        className={chart ? styles.roomyOnly : ''}
         label="Show keyboard shortcuts"
         shortcut="?"
         tooltipSide="bottom-end"

@@ -7,6 +7,16 @@
   min-height: 0;
 }
 
+/* The active chart of several (G9): a 1px accent frame over its edges. */
+.active::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  border: 1px solid var(--color-accent);
+  pointer-events: none;
+}
+
 .canvas {
   position: relative; /* the backdrop's box */
   flex: 1;
@@ -214,24 +224,4 @@
 .hintLink:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 1px;
-}
-
-/* A wrapper that adds no box (its children stay flex items), only `inert`. */
-.contents {
-  display: contents;
-}
-
-/* The learn drawer's place, when its code cannot be loaded. */
-.drawerFailed {
-  position: fixed;
-  top: calc(var(--size-topbar) + var(--space-3));
-  right: var(--space-3);
-  z-index: 60;
-  max-width: 320px;
-  margin: 0;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-raised);
-  box-shadow: var(--shadow-overlay);
 }

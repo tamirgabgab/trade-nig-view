@@ -3,6 +3,7 @@ import { useChartStore } from './chartStore.ts';
 import { useHistoryStore } from './historyStore.ts';
 import { useIndicatorStore } from './indicatorStore.ts';
 import { useLayoutStore } from './layoutStore.ts';
+import { DEFAULT_SYNC, useWorkspaceStore } from './workspaceStore.ts';
 import { waitFor } from '@testing-library/react';
 
 import { applyLayout, currentLayout, saveAs, saveNow, startLayoutSync } from './layoutSync.ts';
@@ -28,7 +29,7 @@ function backend(revisions: Record<string, number>) {
         ...body,
         name,
         revision: current + 1,
-        schema_version: 1,
+        schema_version: 2,
         updated_at: '',
       });
     }
@@ -37,23 +38,30 @@ function backend(revisions: Record<string, number>) {
       : jsonResponse({
           name,
           revision: revisions[name],
-          symbol: 'NVDA',
-          interval: '1W',
-          chart_type: 'line',
-          scale_mode: 'log',
-          auto_scale: true,
-          adjusted: true,
-          indicators: [
+          schema_version: 2,
+          grid: '1x1',
+          active: 0,
+          charts: [
             {
-              uid: 'ema-7',
-              id: 'ema',
-              params: { length: 20 },
-              styles: {},
-              visible: true,
-              pane_stretch: null,
+              symbol: 'NVDA',
+              interval: '1W',
+              chart_type: 'line',
+              scale_mode: 'log',
+              auto_scale: true,
+              adjusted: true,
+              indicators: [
+                {
+                  uid: 'ema-7',
+                  id: 'ema',
+                  params: { length: 20 },
+                  styles: {},
+                  visible: true,
+                  pane_stretch: null,
+                },
+              ],
+              visible_range: { from: '2026-01-05', to: '2026-11-16' },
             },
           ],
-          visible_range: { from: '2026-01-05', to: '2026-11-16' },
         });
   }
 }
@@ -61,7 +69,8 @@ function backend(revisions: Record<string, number>) {
 beforeEach(() => {
   useChartStore.setState(useChartStore.getInitialState());
   useIndicatorStore.setState(useIndicatorStore.getInitialState());
-  useLayoutStore.setState({ name: 'Unnamed', revision: 0, status: 'saved', pending: null });
+  useLayoutStore.setState({ name: 'Unnamed', revision: 0, status: 'saved', pending: {} });
+  useWorkspaceStore.setState(useWorkspaceStore.getInitialState());
 });
 
 afterEach(() => {
@@ -81,7 +90,10 @@ describe('layout sync', () => {
     await saveNow();
     stop();
     expect(puts.map((p) => p.body['revision'])).toEqual([3, 5]);
-    expect(puts[1]?.body).toMatchObject({ symbol: 'TSLA', chart_type: 'line' });
+    expect(puts[1]?.body).toMatchObject({
+      grid: '1x1',
+      charts: [{ symbol: 'TSLA', chart_type: 'line' }],
+    });
     expect(useLayoutStore.getState()).toMatchObject({ revision: 6, status: 'saved' });
   });
 
@@ -99,7 +111,7 @@ describe('layout sync', () => {
     await saveNow();
     stop();
     expect(puts).toHaveLength(1);
-    expect(puts[0]?.body).toMatchObject({ revision: 3, compare: ['SPY'] });
+    expect(puts[0]?.body).toMatchObject({ revision: 3, charts: [{ compare: ['SPY'] }] });
   });
 
   it('saves nothing until the stored layout could be read, then retries the read', async () => {
@@ -110,7 +122,7 @@ describe('layout sync', () => {
         if (!up) return Promise.reject(new TypeError('Failed to fetch'));
         if (init?.method === 'PUT') {
           puts.push({ name: 'Unnamed', body: {} });
-          return jsonResponse({ name: 'Unnamed', revision: 1, symbol: 'AAPL' });
+          return jsonResponse({ name: 'Unnamed', revision: 1, charts: [{ symbol: 'AAPL' }] });
         }
         return jsonResponse({ title: 'Not found', status: 404, code: 'layout_not_found' }, 404);
       },
@@ -143,26 +155,30 @@ describe('layout sync', () => {
     applyLayout({
       name: 'Swing',
       revision: 2,
-      symbol: 'NVDA',
-      interval: '1W',
-      chartType: 'line',
-      scaleMode: 'log',
-      autoScale: true,
-      adjusted: true,
-      indicators: [{ uid: 'ema-7', id: 'ema', params: {}, styles: {}, visible: true }],
-      stretches: { 'ema-7': 0.5 },
-      visibleRange: null,
-      compare: ['SPY'],
+      grid: '1x1',
+      active: 0,
+      sync: DEFAULT_SYNC,
+      charts: [
+        {
+          symbol: 'NVDA',
+          interval: '1W',
+          chartType: 'line',
+          scaleMode: 'log',
+          autoScale: true,
+          adjusted: true,
+          indicators: [{ uid: 'ema-7', id: 'ema', params: {}, styles: {}, visible: true }],
+          stretches: { 'ema-7': 0.5 },
+          visibleRange: null,
+          compare: ['SPY'],
+        },
+      ],
     });
-    expect(currentLayout()).toMatchObject({
-      symbol: 'NVDA',
-      interval: '1W',
-      chartType: 'line',
-      compare: ['SPY'],
-    });
+    expect(currentLayout().charts).toMatchObject([
+      { symbol: 'NVDA', interval: '1W', chartType: 'line', compare: ['SPY'] },
+    ]);
     expect(useIndicatorStore.getState().add('sma', {})).toBe('sma-8');
     expect(useLayoutStore.getState()).toMatchObject({ name: 'Swing', revision: 2 });
-    expect(useLayoutStore.getState().pending?.stretches).toEqual({ 'ema-7': 0.5 });
+    expect(useLayoutStore.getState().pending[0]?.stretches).toEqual({ 'ema-7': 0.5 });
     expect(useHistoryStore.getState().past).toEqual([]);
   });
 

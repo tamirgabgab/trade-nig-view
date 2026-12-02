@@ -8,10 +8,11 @@ import { useIndicatorStore, type IndicatorInstance } from './indicatorStore.ts';
 import { useUiStore } from './uiStore.ts';
 
 /**
- * One undo/redo history for the whole chart (R6): symbol and interval switches, indicator changes
- * and drawing changes, in the order they happened. Each step keeps the state before and after
- * (snapshots, not commands), so undo and redo just put one of them back. Changes in quick
- * succession of the same kind (a drag, typing a length) merge into one step.
+ * The active chart's undo/redo history (R6; each chart keeps its own, G9): symbol and interval
+ * switches, indicator changes and drawing changes, in the order they happened. Each step keeps
+ * the state before and after (snapshots, not commands), so undo and redo just put one of them
+ * back. Changes in quick succession of the same kind (a drag, typing a length) merge into one
+ * step.
  */
 
 export type HistoryEntry =
@@ -33,13 +34,34 @@ export interface HistoryState {
   future: HistoryEntry[];
   undo: () => void;
   redo: () => void;
-  /** Forget everything (a layout was loaded). */
+  /** Forget everything, every chart's (a layout was loaded). */
   clear: () => void;
 }
 
 /** True while a step is being put back: the store changes it makes are not new steps. */
 let applying = false;
 let lastAt = 0;
+/** The histories of the charts not active (G9), by their place in the grid. */
+const kept = new Map<number, Pick<HistoryState, 'past' | 'future'>>();
+
+/** Change the stores without recording a step (another chart, or a layout, is loaded). */
+export function withoutRecording(change: () => void): void {
+  applying = true;
+  try {
+    change();
+  } finally {
+    applying = false;
+  }
+}
+
+/** The chart at `to` becomes the active one: its history comes back, `from`'s is kept. */
+export function switchHistory(from: number, to: number): void {
+  const { past, future } = useHistoryStore.getState();
+  kept.set(from, { past, future });
+  useHistoryStore.setState(kept.get(to) ?? { past: [], future: [] });
+  kept.delete(to);
+  lastAt = 0;
+}
 
 function apply(entry: HistoryEntry, side: 'before' | 'after'): boolean {
   applying = true;
@@ -86,6 +108,7 @@ export const useHistoryStore = create<HistoryState>()((set, get) => ({
     lastAt = 0;
   },
   clear: () => {
+    kept.clear();
     set({ past: [], future: [] });
   },
 }));

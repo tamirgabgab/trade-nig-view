@@ -1,13 +1,18 @@
-"""Layout document (ARCHITECTURE §5.3): a named, saved chart setup.
+"""Layout document (ARCHITECTURE §5.3): a named, saved setup of one to four charts.
 
-The symbol, the indicator ids, their params and style keys are checked against the universe and
+The symbols, the indicator ids, their params and style keys are checked against the universe and
 the indicator catalog by the endpoint (``app.api.layouts``); these models check the shape.
+
+Schema v2 (G9, ADR 0085): ``charts`` holds every chart opened in the layout (hidden ones too),
+``grid`` how many are shown and how, ``active`` the one the toolbar acts on, ``sync`` what they
+share. A v1 document (one chart's fields at the top) is read, and accepted on ``PUT``, as that
+chart alone in the one-chart grid (``layout_v1_to_v2``).
 """
 
 from __future__ import annotations
 
 import unicodedata
-from typing import Annotated, Literal
+from typing import Annotated, Literal, cast
 
 from pydantic import (
     AfterValidator,
@@ -16,13 +21,16 @@ from pydantic import (
     Field,
     StringConstraints,
     field_validator,
+    model_validator,
 )
 
 from app.models.bars import Interval
 from app.models.drawings import HexColor
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 MAX_INDICATORS = 20
+#: Charts a layout holds at most (the 2x2 grid).
+MAX_CHARTS = 4
 
 
 def _plain_name(value: str) -> str:
@@ -88,8 +96,8 @@ class VisibleRange(BaseModel):
     to: str | int
 
 
-class LayoutBody(BaseModel):
-    """Fields shared by the stored document and the ``PUT`` body."""
+class LayoutChart(BaseModel):
+    """One chart of a layout (a whole v1 layout)."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -118,10 +126,67 @@ class LayoutBody(BaseModel):
         return indicators
 
 
+#: How the charts are shown: rows x columns ("1x2": two side by side, "2x1": two stacked).
+Grid = Literal["1x1", "1x2", "2x1", "2x2"]
+GRID_CHARTS: dict[str, int] = {"1x1": 1, "1x2": 2, "2x1": 2, "2x2": 4}
+
+
+class LayoutSync(BaseModel):
+    """What the shown charts share."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    symbol: bool = False
+    interval: bool = False
+    crosshair: bool = Field(default=True, description="The bar under the pointer, by time")
+    time: bool = Field(default=True, description="The visible time span")
+
+
+def layout_v1_to_v2(document: dict[str, object]) -> dict[str, object]:
+    """A v1 layout (one chart's fields at the top) as v2: that chart alone in the 1x1 grid."""
+    fields = LayoutChart.model_fields.keys()
+    chart = {k: v for k, v in document.items() if k in fields}
+    rest = {k: v for k, v in document.items() if k not in fields}
+    return {**rest, "grid": "1x1", "active": 0, "charts": [chart]}
+
+
+class LayoutBody(BaseModel):
+    """Fields shared by the stored document and the ``PUT`` body."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    grid: Grid = "1x1"
+    active: int = Field(default=0, ge=0, lt=MAX_CHARTS, description="Index in ``charts``")
+    sync: LayoutSync = Field(default_factory=LayoutSync)
+    charts: list[LayoutChart] = Field(
+        min_length=1,
+        max_length=MAX_CHARTS,
+        description="Every chart opened in the layout, the hidden ones too, in grid order",
+    )
+
+    @model_validator(mode="after")
+    def _shown(self) -> LayoutBody:
+        shown = GRID_CHARTS[self.grid]
+        if len(self.charts) < shown:
+            raise ValueError(f"the {self.grid} grid shows {shown} charts, the layout has fewer")
+        if self.active >= shown:
+            raise ValueError("the active chart must be a shown one")
+        return self
+
+
 class LayoutUpdate(LayoutBody):
     """``PUT`` body: the whole layout, and the revision it was based on (optimistic locking)."""
 
     revision: int = Field(ge=0, description="Revision the client last read; 0 = create")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _from_v1(cls, data: object) -> object:
+        # A v1 body (a tab still running the previous app version) is one chart.
+        if not isinstance(data, dict):
+            return data
+        body = cast("dict[str, object]", data)
+        return body if "charts" in body else layout_v1_to_v2(body)
 
 
 class LayoutDocument(LayoutBody):
@@ -135,8 +200,9 @@ class LayoutSummary(BaseModel):
     name: str
     revision: int
     updated_at: str
-    symbol: str
-    interval: Interval
+    symbol: str = Field(description="The active chart's")
+    interval: Interval = Field(description="The active chart's")
+    grid: Grid
 
 
 class LayoutList(BaseModel):

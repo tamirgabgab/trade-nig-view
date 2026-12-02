@@ -5,6 +5,8 @@ import { RANGE_LABEL, RANGES } from '../chart/visibleRange.ts';
 import { useShallow } from 'zustand/react/shallow';
 
 import { useChartStore } from '../store/chartStore.ts';
+import { GRIDS, setGrid, setSync, SYNC_KEYS, useWorkspaceStore } from '../store/workspaceStore.ts';
+import { GRID_CHOICES, SYNC_LABELS } from './chartGrid.ts';
 import { useIndicatorStore } from '../store/indicatorStore.ts';
 import { isLightTheme, useThemeStore } from '../store/themeStore.ts';
 import { PAGE_PREFIX, useUiStore } from '../store/uiStore.ts';
@@ -27,6 +29,8 @@ export function usePaletteCommands(): Command[] {
     })),
   );
   const instances = useIndicatorStore((s) => s.instances);
+  const grid = useWorkspaceStore((s) => s.grid);
+  const sync = useWorkspaceStore((s) => s.sync);
   const watchlist = useUiStore((s) => s.watchlist);
   const sidebarTab = useUiStore((s) => s.sidebarTab);
   const learnPages = useLearnIndex().data;
@@ -99,6 +103,29 @@ export function usePaletteCommands(): Command[] {
       hint: chart.chartType === type.id ? 'current' : undefined,
       run: () => {
         act().setChartType(type.id);
+      },
+    });
+  }
+  for (const id of GRIDS) {
+    commands.push({
+      id: `grid-${id}`,
+      group: 'Chart',
+      label: `Chart grid: ${GRID_CHOICES[id].label}`,
+      hint: grid === id ? 'current' : undefined,
+      keywords: 'layout multiple charts split',
+      run: () => {
+        setGrid(id);
+      },
+    });
+  }
+  for (const key of SYNC_KEYS) {
+    commands.push({
+      id: `sync-${key}`,
+      group: 'Chart',
+      label: `${sync[key] ? 'Stop syncing' : 'Sync'} ${SYNC_LABELS[key]} between the charts`,
+      keywords: 'grid multiple charts link',
+      run: () => {
+        setSync(key, !sync[key]);
       },
     });
   }

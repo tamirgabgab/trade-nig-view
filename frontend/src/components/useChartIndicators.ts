@@ -17,7 +17,7 @@ import {
   type SeriesQuery,
 } from '../api/indicators.ts';
 import type { IndicatorLine } from '../chart/ChartEngine.ts';
-import { useIndicatorStore, type IndicatorInstance } from '../store/indicatorStore.ts';
+import type { IndicatorInstance } from '../store/indicatorStore.ts';
 
 export interface OutputView {
   name: string;
@@ -68,14 +68,14 @@ function aligned(bars: readonly Bar[], data: ComputeData): Aligned {
 }
 
 /**
- * Indicator instances of the chart with their values on `bars`. `series` is the data set the
+ * A chart's indicator `instances` with their values on `bars`. `series` is the data set the
  * bars come from; null before the first bars.
  */
 export function useChartIndicators(
   series: SeriesQuery | null,
   bars: readonly Bar[],
+  instances: readonly IndicatorInstance[],
 ): { views: IndicatorView[]; lines: IndicatorLine[]; registryMissing: boolean } {
-  const instances = useIndicatorStore((s) => s.instances);
   const registry = useIndicatorList();
   const specs = registry.data;
 

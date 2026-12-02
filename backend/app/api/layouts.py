@@ -1,9 +1,10 @@
-"""``/api/layouts`` - named, saved chart layouts (symbol, interval, chart and indicator setup)."""
+"""``/api/layouts`` - named, saved layouts of one to four charts (symbol, interval, chart and
+indicator setup of each, the grid and what the charts share)."""
 
 from __future__ import annotations
 
 from http import HTTPStatus
-from typing import Annotated, Any
+from typing import Annotated, Any, cast
 
 from fastapi import APIRouter, Depends, Query, Response
 
@@ -14,8 +15,11 @@ from app.indicators.catalog import CATALOG
 from app.indicators.registry import resolve_params
 from app.models.bars import Interval
 from app.models.layouts import (
+    GRID_CHARTS,
     SCHEMA_VERSION,
     DocumentName,
+    Grid,
+    LayoutChart,
     LayoutDocument,
     LayoutIndicator,
     LayoutList,
@@ -62,21 +66,44 @@ def _checked_indicator(indicator: LayoutIndicator) -> LayoutIndicator:
     return indicator.model_copy(update={"params": {k: resolved[k] for k in indicator.params}})
 
 
+def _summary(name: str, revision: int, updated_at: str, document: Document) -> LayoutSummary:
+    charts = cast("list[dict[str, object]]", document["charts"])
+    active = charts[cast("int", document.get("active", 0))]
+    return LayoutSummary(
+        name=name,
+        revision=revision,
+        updated_at=updated_at,
+        symbol=str(active["symbol"]),
+        interval=Interval(str(active["interval"])),
+        grid=cast("Grid", document.get("grid", "1x1")),
+    )
+
+
+def _checked_chart(chart: LayoutChart, universe: Universe) -> LayoutChart:
+    """``chart`` with canonical symbols and checked indicators; an unknown symbol is a 422."""
+    info = universe.resolve(chart.symbol)
+    if info is None:
+        raise InvalidLayoutError(f"Unknown symbol {chart.symbol!r}")
+    # Compared symbols: canonical and unique; one gone from the universe is dropped (a layout
+    # must stay savable), as is the chart's own symbol.
+    compare: list[str] = []
+    for symbol in chart.compare:
+        other = universe.resolve(symbol)
+        if other is not None and other.symbol != info.symbol and other.symbol not in compare:
+            compare.append(other.symbol)
+    return chart.model_copy(
+        update={
+            "symbol": info.symbol,
+            "indicators": [_checked_indicator(i) for i in chart.indicators],
+            "compare": compare,
+        }
+    )
+
+
 @router.get("/layouts", response_model=LayoutList)
 def list_layouts(store: Annotated[DocumentStore, Depends(get_layouts)]) -> LayoutList:
     """Every saved layout, newest first."""
-    return LayoutList(
-        layouts=[
-            LayoutSummary(
-                name=name,
-                revision=revision,
-                updated_at=updated_at,
-                symbol=str(document["symbol"]),
-                interval=Interval(str(document["interval"])),
-            )
-            for name, revision, updated_at, document in store.list()
-        ]
-    )
+    return LayoutList(layouts=[_summary(*row) for row in store.list()])
 
 
 @router.get("/layouts/{name}", response_model=LayoutDocument, responses=_NOT_FOUND)
@@ -98,24 +125,13 @@ def put_layout(
     universe: Annotated[Universe, Depends(get_universe)],
     store: Annotated[DocumentStore, Depends(get_layouts)],
 ) -> LayoutDocument:
-    """Create (``revision`` 0) or replace a layout; a stale ``revision`` is a 409."""
-    info = universe.resolve(body.symbol)
-    if info is None:
-        raise InvalidLayoutError(f"Unknown symbol {body.symbol!r}")
-    # Compared symbols: canonical and unique; one gone from the universe is dropped (a layout
-    # must stay savable), as is the chart's own symbol.
-    compare: list[str] = []
-    for symbol in body.compare:
-        other = universe.resolve(symbol)
-        if other is not None and other.symbol != info.symbol and other.symbol not in compare:
-            compare.append(other.symbol)
-    layout = body.model_copy(
-        update={
-            "symbol": info.symbol,
-            "indicators": [_checked_indicator(i) for i in body.indicators],
-            "compare": compare,
-        }
-    )
+    """Create (``revision`` 0) or replace a layout; a stale ``revision`` is a 409. A v1 body (one
+    chart's fields at the top) is saved as that chart alone. A hidden chart whose symbol left the
+    universe (a deleted synthetic one) is dropped: the layout must stay savable."""
+    shown = GRID_CHARTS[body.grid]
+    hidden = [c for c in body.charts[shown:] if universe.resolve(c.symbol) is not None]
+    charts = [_checked_chart(chart, universe) for chart in [*body.charts[:shown], *hidden]]
+    layout = body.model_copy(update={"charts": charts})
     document: Document = {
         "schema_version": SCHEMA_VERSION,
         **layout.model_dump(mode="json", by_alias=True, exclude={"revision"}),

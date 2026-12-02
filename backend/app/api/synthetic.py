@@ -280,13 +280,16 @@ def synthetic_references(
 ) -> SyntheticReferences:
     """The saved layouts, watchlists, drawings and Planner scenarios that point at ``symbol``."""
     key = _found(store, symbol)[1].symbol
-    saved_layouts = layouts.list()
+    # Each layout's charts (the hidden ones too).
+    saved_layouts = [
+        (name, cast("list[dict[str, object]]", doc["charts"])) for name, _, _, doc in layouts.list()
+    ]
     return SyntheticReferences(
-        layouts=[name for name, _, _, doc in saved_layouts if doc.get("symbol") == key],
+        layouts=[name for name, charts in saved_layouts if any(c["symbol"] == key for c in charts)],
         compared_in=[
             name
-            for name, _, _, doc in saved_layouts
-            if key in cast("list[str]", doc.get("compare", []))
+            for name, charts in saved_layouts
+            if any(key in cast("list[str]", c.get("compare", [])) for c in charts)
         ],
         watchlists=[name for name, _, _, doc in watchlists.list() if _without(doc, key)],
         drawings=len(drawings.get(key).drawings),

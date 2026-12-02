@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react';
+import { create } from 'zustand';
 
 import { ApiError } from '../api/client.ts';
 import { fetchDrawings, saveDrawings } from '../api/drawings.ts';
@@ -21,6 +22,15 @@ export const SAVE_DELAY_MS = 600;
 export function useDrawingsSync(symbol: string): void {
   const edits = useDrawingStore((s) => s.edits);
   const loaded = useDrawingStore((s) => s.symbol);
+
+  // The other charts show a symbol's drawings as last seen here, edits included (G9).
+  useEffect(
+    () =>
+      useDrawingStore.subscribe((s) => {
+        if (s.symbol !== null) useSeenDrawings.setState({ [s.symbol]: s.drawings });
+      }),
+    [],
+  );
 
   useEffect(() => {
     // The previous symbol's drawings must not show (or be edited) on this one meanwhile.
@@ -93,6 +103,35 @@ export function useDrawingsSync(symbol: string): void {
       pending.current = undefined;
     };
   }, [edits, loaded, save]);
+}
+
+/** Each symbol's drawings as last seen in this window. */
+const useSeenDrawings = create<Partial<Record<string, readonly Drawing[]>>>()(() => ({}));
+
+const NONE: readonly Drawing[] = [];
+
+/**
+ * `symbol`'s drawings on a chart other than the active one (G9), read-only: the drawing store's
+ * while it holds that symbol, else as last seen here (loaded once when never seen).
+ */
+export function useSymbolDrawings(symbol: string, enabled: boolean): readonly Drawing[] {
+  const live = useDrawingStore((s) => (s.symbol === symbol ? s.drawings : null));
+  const seen = useSeenDrawings((s) => s[symbol]);
+  const known = live !== null || seen !== undefined;
+  useEffect(() => {
+    if (!enabled || known) return;
+    const controller = new AbortController();
+    fetchDrawings(symbol, controller.signal).then(
+      (doc) => {
+        useSeenDrawings.setState({ [doc.symbol]: doc.drawings });
+      },
+      () => undefined, // none shown: the chart that edits them reports a failed load
+    );
+    return () => {
+      controller.abort();
+    };
+  }, [enabled, known, symbol]);
+  return live ?? seen ?? NONE;
 }
 
 /** A symbol's drawings to save, on the revision they were read at. */

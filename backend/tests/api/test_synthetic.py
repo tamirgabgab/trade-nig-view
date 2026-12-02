@@ -327,7 +327,7 @@ def test_delete_cleans_watchlists_and_drawings_first(client: TestClient) -> None
     put(client)
     assert client.get(f"/api/drawings/{SYMBOL}").json()["drawings"] == []
     # Layouts keep their text (the page opens a missing symbol on the default one).
-    assert client.get("/api/layouts/Chart").json()["symbol"] == SYMBOL
+    assert client.get("/api/layouts/Chart").json()["charts"][0]["symbol"] == SYMBOL
     assert client.delete(f"{URL}/SYN:NONE", params={"revision": 1}).status_code == 404
 
 

@@ -125,7 +125,8 @@ describe('useIndicatorComputes (V5a-1, V5a-2)', () => {
       })),
     });
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    renderHook(() => useChartIndicators(null, []), { wrapper });
+    const { instances } = useIndicatorStore.getState();
+    renderHook(() => useChartIndicators(null, [], instances), { wrapper });
     expect(warn.mock.calls.flat().join(' ')).not.toMatch(/Duplicate Queries/);
   });
 });

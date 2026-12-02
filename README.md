@@ -9,9 +9,11 @@ backtester and a future **paper-only** agent.
 > Phase E (equities by sector) is in progress (E0 to E4 done: the universe, the backfill queue, the sector
 > research, backtests by sector, realized volatility from the 5m bars, official auctions, trading halts, news and
 > order flow; E5, crypto, is in progress);
-> Phase G (look and feel, [DESIGN_PLAN.md](docs/DESIGN_PLAN.md)) is in progress (G0 to G3, G7 and G8 done: the
-> foundations, the shell, the verdict cards, the backtest results, the indicators dialog and alerts; dates as
-> DD/MM/YYYY with a calendar field); after them comes Phase 5, the paper-only agent.
+> Phase G (look and feel, [DESIGN_PLAN.md](docs/DESIGN_PLAN.md)) is in progress (G0 to G9 done: the foundations,
+> the shell, the verdict cards, the backtest results, Research at full width, the market overview, the planner's
+> results, the indicators dialog, alerts and several charts at once; dates as DD/MM/YYYY with a calendar field);
+> after them comes Phase 5, the paper-only agent (planned 2026-12-02: recommendations for each trader profile and
+> live paper accounts, [PHASE5_PLAN.md](docs/PHASE5_PLAN.md)).
 > Live status: [HANDOFF.md](HANDOFF.md) (Hebrew) · sequencing: [PLAN.md](PLAN.md) · rounds:
 > [docs/ROADMAP.md](docs/ROADMAP.md) · Phase 4: [docs/PHASE4_PLAN.md](docs/PHASE4_PLAN.md).
 
@@ -25,8 +27,9 @@ user's machine.
 **Charting**
 - Candles, hollow, bars, line, area and Heikin Ashi; log and % scales; intervals from 1s to monthly (seconds built
   from the consolidated tape's trades, with a bid-ask spread pane), with extended hours for US stocks; compare up
-  to three symbols; named
-  layouts, several watchlists, undo/redo, `Ctrl+K` palette.
+  to three symbols; **up to four charts at once** (side by side, stacked or 2 × 2), each its own symbol, interval and
+  indicators, with the crosshair and the time span synced by time; named layouts, several watchlists, undo/redo,
+  `Ctrl+K` palette.
 - **Live prices** for US stocks and ETFs (with Alpaca keys): the forming bar and the watchlist follow IEX's trades
   as they happen; the stored bars stay consolidated (SIP).
 - **42 indicators**, picked in a dialog of groups, favourites and recently used, with a preview of each on the

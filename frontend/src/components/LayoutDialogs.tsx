@@ -6,6 +6,7 @@ import { deleteLayout, fetchLayouts } from '../api/layouts.ts';
 import { useLayoutStore } from '../store/layoutStore.ts';
 import { openLayout, saveAs } from '../store/layoutSync.ts';
 import { useUiStore } from '../store/uiStore.ts';
+import { GRID_CHARTS } from '../store/workspaceStore.ts';
 import styles from './LayoutDialogs.module.css';
 import { ModalShell } from './ModalShell.tsx';
 import { NameDialog } from './NameDialog.tsx';
@@ -119,6 +120,7 @@ function OpenLayoutDialog({
                     <span className={styles.name}>{layout.name}</span>
                     <span className={styles.meta}>
                       {layout.symbol} · {layout.interval}
+                      {layout.grid === '1x1' ? '' : ` · ${String(GRID_CHARTS[layout.grid])} charts`}
                       {layout.name === active ? ' · open' : ''}
                     </span>
                   </button>
