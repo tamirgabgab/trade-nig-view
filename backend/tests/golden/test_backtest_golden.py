@@ -1,6 +1,7 @@
 """The engine against its golden model (ADR 0037, 0046): every bar of the equity, every trade, every
-decision count, on random signals, exits, sizing, costs (commission, slippage, borrow), whole units,
-caps, session flags and both decision modes."""
+decision count, every order and fill (AG0, ADR 0086), on random signals, exits, sizing, costs
+(commission, slippage, borrow), whole units, caps, session flags, both decision modes and a last
+close that decides or not."""
 
 from __future__ import annotations
 
@@ -11,7 +12,7 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from app.analysis.synthetic import Scenario, synthetic_bars
-from app.backtest.engine import Fills, Market, Settings, run
+from app.backtest.engine import AT_CLOSE, AT_OPEN, INSIDE, Fills, Market, Settings, run
 from app.backtest.market import cap_periods
 from app.backtest.signals import Signals
 from app.backtest.strategy import Exits, Fill, Level, Sizing, SizingKind
@@ -98,6 +99,7 @@ def cases(draw: st.DrawFn) -> dict[str, object]:
         "hindsight": draw(st.booleans()),
         "sizing": sizing,
         "stops": draw(st.one_of(st.none(), st.just(per_bar(0.5, 12)))),  # a stop for each entry
+        "decide_last": draw(st.booleans()),
     }
 
 
@@ -109,6 +111,7 @@ def test_the_engine_equals_its_golden_model(case: dict[str, object]) -> None:
     np.testing.assert_allclose(got.equity, want["equity"], rtol=RTOL, atol=ATOL)
     assert got.in_market.tolist() == want["held"]
     assert got.open_at_end == want["open_at_end"]
+    np.testing.assert_allclose(got.marked, want["marked"], rtol=RTOL, atol=ATOL)
     assert len(got.trades) == len(want["trades"])
     for mine, theirs in zip(got.trades, want["trades"], strict=True):
         a = asdict(mine)
@@ -127,3 +130,16 @@ def test_the_engine_equals_its_golden_model(case: dict[str, object]) -> None:
     )
     assert (d.opposite, d.reversed, d.closed, d.held) == (c["opp"], c["rev"], c["close"], c["hold"])
     assert d.unsized == c["unsized"]
+    assert [(o.index, o.action, o.side, o.reason) for o in got.orders] == want["orders"]
+    where = {AT_OPEN: "open", AT_CLOSE: "close", INSIDE: "inside"}
+    assert len(got.executions) == len(want["executions"])
+    for mine, theirs in zip(got.executions, want["executions"], strict=True):
+        assert (where[mine.at], mine.index, mine.side, mine.opening, mine.reason) == (
+            theirs["at"],
+            theirs["index"],
+            theirs["side"],
+            theirs["opening"],
+            theirs["reason"],
+        )
+        np.testing.assert_allclose(mine.units, theirs["units"], rtol=RTOL, atol=ATOL)
+        np.testing.assert_allclose(mine.price, theirs["price"], rtol=RTOL, atol=ATOL)

@@ -1,6 +1,6 @@
 # Phase PU — The user guide (plan)
 
-- Status: **in progress**: UG0 and UG1 done (2026-12-02, [ADR 0086](adr/0086-user-guide.md)); planned 2026-12-02. Asked for by the user on 2026-12-02: one document that explains the whole app,
+- Status: **in progress**: UG0 and UG1 done (2026-12-02, [ADR 0087](adr/0087-user-guide.md)); planned 2026-12-02. Asked for by the user on 2026-12-02: one document that explains the whole app,
   what every button does, how to build a strategy, the paper agent, the indicators, how to use and start everything.
   Rounds UG0 to UG7; sizes and models in the tables under [Rounds](#rounds). One round per session unless the user decides
   otherwise.

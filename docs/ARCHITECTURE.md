@@ -103,7 +103,7 @@ reads its index from `MacroService` (ADR 0032).
 
 | Module | Responsibility |
 |---|---|
-| `main.py` | App factory `create_app(settings)`: CORS, two middlewares (the local-only Host/Origin check and the JSON number range, §10), problem+json handlers, the services on `app.state`, the 36 routers under `/api`, and a lifespan that stops the background jobs and closes `app.db` and the Claude client on shutdown (ADR 0056) |
+| `main.py` | App factory `create_app(settings)`: CORS, two middlewares (the local-only Host/Origin check and the JSON number range, §10), problem+json handlers, the services on `app.state`, the 43 routers under `/api`, and a lifespan that stops the background jobs and closes `app.db` and the Claude client on shutdown (ADR 0056) |
 | `config.py` | `Settings` (pydantic-settings) from env / repo-root `.env`: `OFFLINE`, `CHARTLAB_DATA_DIR`, `CHARTLAB_CORS_ORIGINS`, `CHARTLAB_ALLOWED_HOSTS`, `DATA_PROVIDERS` (default `yahoo,tiingo`), the Tiingo, Alpaca and Anthropic keys (`SecretStr`), the universe, fixtures, learn, guide and strategies paths, `refresh_ttl_s`, `macro_ttl_s` |
 | `errors.py` | `ChartLabError` (status + `code`) and the RFC 9457 handlers (§9) |
 | `openapi_export.py` | Writes the OpenAPI schema to `frontend/src/api/openapi.json` (ADR 0008) |
@@ -130,6 +130,7 @@ reads its index from `MacroService` (ADR 0032).
 | `macro/` | Bank of Israel series (USD/ILS, CPI, dwelling prices, rates): `boi.py` (the only module talking to the BoI SDMX API), `fixtures.py` (offline), `series.py`, `service.py` (`MacroService` + `MacroCache` in `bars.db`); ADR 0018 |
 | `planner/` | The Home-vs-Market planner (Phase H) and withdrawals (Phase J), pure arithmetic on arrays: deposits, fills inside a bar (`fills.py`, precomputed `fill_table.npz`), the market account, inflation, mortgage tracks, the apartment, two-option scenarios, rolling-history study, simulated worlds (`paths.py`), risk metrics, explanation, tax presets, withdrawals and their many-realization study, XIRR; `data.py`/`home_data.py`/`scenario_data.py` load the inputs (ADR 0019 to 0030, 0035) |
 | `backtest/` | Phase 4: trader profiles (`profiles.py`), the strategy model (`strategy.py`, rules or a Python file loaded by `python_loader.py` from `strategies/`), causal signals with context intervals (`signals.py`; ADR 0036, 0038), the engine (`engine.py`, `runs.py`, `metrics.py`, ADR 0037), sizing and costs (`sizing.py`, `market.py`, `measured.py`; ADR 0046, 0061), honest evaluation (`evaluation.py`, ADR 0047), research in depth (`research.py`, ADR 0041), the ideas' hold-out (`holdout.py`, ADR 0043), the watchlist portfolio and what each sleeve added to it (`portfolio.py`, ADR 0048, 0069), the leaderboard's families and walk (`families.py`, `leaderboard.py`; ADR 0050, 0051), built-in examples |
+| `agent/` | Phase 5's paper agent (AG0, ADR 0086): the definition and its hash (`definition.py`), the append-only journal table (`journal.py`), the run to a cursor: the engine on each sleeve and `portfolio.combine` for the account, nothing of its own (`runner.py`). Paper only: no broker adapter, no order sent anywhere |
 | `assistant/` | Claude (Anthropic SDK, only when `ANTHROPIC_API_KEY` is set): the system prompt (`prompt.py`), a described strategy turned into rules (`translate.py`, ADR 0039), ideas toward a goal on in-sample results only (`ideas.py`, ADR 0043), strategy families for a leaderboard (`families.py`, ADR 0051); `claude.py` holds the call, its errors, one repair round and the cost estimate |
 | `storage/` | SQLite `app.db`: `DocumentStore` (named JSON documents, one table per kind, optimistic revisions, `migrate()` per schema version), `DrawingsRepository`, `SyntheticSymbols` (§8 lists the stores) |
 
@@ -263,6 +264,11 @@ publishes `replay.cutoff`, the time its cursor bar ends; the other charts show o
 - The same engine serves research in depth (ADR 0041), Claude's ideas on a 70/30 hold-out (ADR 0043), sweeps,
   walk-forward and the luck check (ADR 0047), a strategy over the watchlist and the screener (ADR 0048), practice
   (ADR 0049) and each profile's leaderboard, a background job that resumes (ADR 0050, 0051).
+- **A paper agent** (AG0, ADR 0086, `app/agent/`): saved strategies on their symbols, frozen by a hash at the first
+  run, run to a cursor (a moment): each sleeve on the bars closed by then (`close_times`), its signals on those bars
+  only, the engine deciding at its last close too; the account is `portfolio.combine` at 1/N on the sleeves' close
+  moments, sold at the cursor. Each run appends to an append-only journal what became known since the last run, and
+  says when what it computes again before that differs (`diverged`: late or gone events).
 
 ## 4. API contract (JSON, prefix `/api`)
 
@@ -303,7 +309,7 @@ committed file is stale (ADR 0008). This section gives the rules and the map of 
 | `spread` | `/spread` | The spread pane per bar to the second, and the spread by time of day (`/spread/profile`; `utc`: a coin's table, hourly marks of the UTC day) (ADR 0055, 0070) |
 | `quality` | `/data-quality` | Cached series of a symbol, the Alpaca-vs-Yahoo scoreboard, corporate actions, and the stored check of every US symbol (`/actions/all`) (ADR 0045, 0061, 0066) |
 | `indicators` | `/indicators` | Registry metadata, `compute` (§3.2), `response` (filter view) |
-| `learn` | `/learn` | Learn-page index and pages (Markdown from `docs/indicators/`, and the user guide's chapters from `docs/guide/` with their pictures at `/learn/guide/img/{name}`, ADR 0086), the lab (`/learn/lab`), and the forecast, volatility, risk and regime widgets (ADR 0009) |
+| `learn` | `/learn` | Learn-page index and pages (Markdown from `docs/indicators/`, and the user guide's chapters from `docs/guide/` with their pictures at `/learn/guide/img/{name}`, ADR 0087), the lab (`/learn/lab`), and the forecast, volatility, risk and regime widgets (ADR 0009) |
 | `analysis` | `/analysis/gaps` | Price gaps and their fill status |
 | `forecast` | `/forecast` | Probabilistic OHLC forecast with walk-forward validation (ADR 0010) |
 | `volatility` | `/volatility` | Volatility cone, HAR forecast, squeeze, estimator scores (ADR 0011); `estimator=realized_5m`: the cone of the realized variance with its HAR-RV forecast (ADR 0071) |
@@ -330,6 +336,7 @@ committed file is stale (ADR 0008). This section gives the rules and the map of 
 | `evaluate` | `/evaluate` | Numbers a sweep may move, sweeps, walk-forward, the luck check (ADR 0047) |
 | `watchlist_runs` | `/watchlist` | One strategy over the open watchlist with a portfolio, and the same runs by sector: each sector's share of it and its stocks alone against its ETF (`/watchlist/run`); the screener (`/watchlist/screen`) (ADR 0048, 0069) |
 | `practice` | `/practice` | Trading by hand in a replay, and the ended sessions (ADR 0049) |
+| `agents` | `/agents` | Paper agents (ADR 0086): create a draft, read, edit a draft (`PUT`, 409 once started), delete (with its journal); the journal (`/agents/{id}/journal`); a run to a cursor (`/agents/{id}/run`: a replay's day or moment, a forward agent's now), refused when the definition, a copy or a Python file changed since it started |
 | `leaderboard` | `/leaderboard/{profile}` | Each profile's final models: run, stop, save, Claude's families (ADR 0050, 0051); `?sector=` reads the stored rows on a sector's symbols (ADR 0069) |
 
 Contract details other sections rely on: `/bars` returns `{symbol, interval, adjusted, transform, timezone, bars,
@@ -579,7 +586,8 @@ The backtest engine is verified the same way: a scalar golden model (`tests/gold
   stale-while-error rules as the bars; `OFFLINE=1` reads `backend/fixtures/macro/` (`scripts/make_macro_fixtures.py`).
 - **`app.db`** (`storage/`): drawings (`DrawingsRepository`), synthetic definitions (`SyntheticSymbols`), and
   `DocumentStore` tables `layouts`, `watchlists`, `seeds` (what was seeded once, ADR 0064), `scenarios`, `strategies`,
-  `research`, `ideas`, `trials`, `practice`, `leaderboard`. Every connection opens in WAL mode and waits 30 s for a
+  `research`, `ideas`, `trials`, `practice`, `leaderboard`, `agents`; the agents' journal (`agent_journal`,
+  append-only by triggers, ADR 0086). Every connection opens in WAL mode and waits 30 s for a
   writer (the leaderboard writes from a thread; ADR 0056).
 - **Throttling**: each provider owns a token bucket (Yahoo `TokenBucket(rate=2.0, capacity=4)`: 2 req/s, burst 4;
   Tiingo 50/h, burst 10; Alpaca 190/min, burst 10, under the free plan's 200; the Bank of Israel 1/s, burst 2) +
@@ -655,3 +663,4 @@ recommendations per trader profile and live paper accounts) builds on:
 | Synthetic markets | `analysis/synthetic.py` scenarios and the synthetic symbols (parametric, shuffled copies) for known-answer tests |
 | Live data | The IEX live feed and the provisional tail (prices only, never stored) |
 | P5 | No broker interface by design; the agent runs on replay windows and, forward, on closed bars as they arrive, with virtual money only |
+| The frame (AG0, ADR 0086) | An agent document frozen by a hash, the journal, `close_times` / `open_times`, the engine's `orders`, `executions`, `marked` and `decide_last`, `combine`'s `opens`, `sold` and `scale`, `/api/agents` |

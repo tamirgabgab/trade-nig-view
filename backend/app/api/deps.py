@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, cast
 
 from fastapi import Request
 
+from app.agent.journal import Journal
 from app.assistant.claude import ClaudeNotConfiguredError
 from app.backtest.python_loader import PythonStrategies
 from app.data.alerts import AlertService
@@ -136,6 +137,14 @@ def get_ideas(request: Request) -> DocumentStore:
 
 def get_trials(request: Request) -> DocumentStore:
     return cast("DocumentStore", request.app.state.trials)
+
+
+def get_agents(request: Request) -> DocumentStore:
+    return cast("DocumentStore", request.app.state.agents)
+
+
+def get_agent_journal(request: Request) -> Journal:
+    return cast("Journal", request.app.state.agent_journal)
 
 
 def get_practice(request: Request) -> DocumentStore:

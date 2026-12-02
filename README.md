@@ -12,8 +12,8 @@ backtester and a future **paper-only** agent.
 > Phase G (look and feel, [DESIGN_PLAN.md](docs/DESIGN_PLAN.md)) is in progress (G0 to G9 done: the foundations,
 > the shell, the verdict cards, the backtest results, Research at full width, the market overview, the planner's
 > results, the indicators dialog, alerts and several charts at once; dates as DD/MM/YYYY with a calendar field);
-> after them comes Phase 5, the paper-only agent (planned 2026-12-02: recommendations for each trader profile and
-> live paper accounts, [PHASE5_PLAN.md](docs/PHASE5_PLAN.md)).
+> Phase 5, the paper-only agent (recommendations for each trader profile and live paper accounts,
+> [PHASE5_PLAN.md](docs/PHASE5_PLAN.md)), has started: AG0, the frame (backend only), is done.
 > Live status: [HANDOFF.md](HANDOFF.md) (Hebrew) · sequencing: [PLAN.md](PLAN.md) · rounds:
 > [docs/ROADMAP.md](docs/ROADMAP.md) · Phase 4: [docs/PHASE4_PLAN.md](docs/PHASE4_PLAN.md).
 
@@ -88,6 +88,13 @@ user's machine.
   the night before, and a HAR-RV forecast, offered next to the OHLC estimators in the Volatility, Risk and Trade
   plan tabs and in a strategy's volatility-target size. Nothing changes until it is chosen, and where it cannot
   be computed the tool says why instead of showing another estimator's number.
+
+**Paper agent (Phase 5, backend so far)**
+- An agent: saved strategies on their symbols (several profiles in one account), a capital and costs, a replay
+  window or forward to the last closed bar. Its first run freezes it by a hash; an append-only journal records every
+  order and fill with when its bar closed, its data source and whether it is in the strategy's sample. Its account
+  equals a backtest on one symbol and a watchlist portfolio on several, and an agent to any moment wrote what the
+  agent to the end wrote to it. Paper only: nothing is ever sent to a broker (`/api/agents`).
 
 **Planner (Phases H, J, K)**
 - A market account with Israeli taxes and fees (XIRR, nominal and real), an apartment with up to three mortgage

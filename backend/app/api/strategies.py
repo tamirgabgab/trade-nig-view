@@ -6,6 +6,7 @@ would enter and leave (long and short), shown as markers on the chart.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from datetime import date
 from http import HTTPStatus
@@ -63,11 +64,28 @@ class StrategySummary(BaseModel):
     profile: str
 
 
+class SavedModel(BaseModel):
+    """Where a leaderboard model comes from (AG0, ADR 0086): the data it was chosen on."""
+
+    data_until: date = Field(
+        description="The last day of the data the model was chosen and checked on: a window up "
+        "to it is in-sample"
+    )
+    symbols: list[str] = Field(
+        default_factory=list[str],
+        description="The symbols it was walked forward on (empty: saved before AG0)",
+    )
+    holdout_from: date | None = Field(default=None, description="Its holdout's first day")
+
+
 class StrategyDocument(BaseModel):
     name: str
     revision: int
     updated_at: str
     strategy: Strategy
+    model: SavedModel | None = Field(
+        default=None, description="A leaderboard model's data; null for a strategy of the user's"
+    )
 
 
 class StrategyUpdate(BaseModel):
@@ -133,6 +151,21 @@ class SignalsResponse(BaseModel):
     conflict: Times = Field(description="Both entries fire: the engine settles it (ADR 0036)")
 
 
+#: A model saved before AG0 states its data's last day only in its description (ADR 0050).
+_SAVED_NAME = re.compile(r"^.+ — v\d+")
+_DATA_TO = re.compile(r"Data to (\d{4}-\d{2}-\d{2})\.")
+
+
+def model_of(name: str, document: Document) -> SavedModel | None:
+    """The saved model's data (its ``model`` block, or the description of one saved earlier);
+    None for a strategy of the user's."""
+    if "model" in document:  # null: other rules were saved under a model's name
+        block = document["model"]
+        return None if block is None else SavedModel.model_validate(block)
+    found = _DATA_TO.search(_field(document, "description")) if _SAVED_NAME.match(name) else None
+    return None if found is None else SavedModel(data_until=date.fromisoformat(found.group(1)))
+
+
 def _field(document: Document, key: str) -> str:
     strategy = document.get("strategy")
     return (
@@ -196,6 +229,7 @@ def get_strategy(
         revision=revision,
         updated_at=updated_at,
         strategy=_STRATEGY.validate_python(document["strategy"]),
+        model=model_of(name, document),
     )
 
 
@@ -205,15 +239,28 @@ def put_strategy(
     body: StrategyUpdate,
     store: Annotated[DocumentStore, Depends(get_strategies)],
 ) -> StrategyDocument:
-    """Create (``revision`` 0) or replace a strategy; a stale ``revision`` is a 409."""
+    """Create (``revision`` 0) or replace a strategy; a stale ``revision`` is a 409. A saved
+    model keeps its data while only its description changes: other rules are another model."""
     document: Document = {
         "schema_version": SCHEMA_VERSION,
         "strategy": body.strategy.model_dump(mode="json"),
     }
+    found = store.get(name)
+    model = None if found is None else model_of(name, found[1])
+    if model is not None and found is not None and _rules(found[1]) != _rules(document):
+        model = None
+    document["model"] = None if model is None else model.model_dump(mode="json")
     revision, updated_at = store.put(name, body.revision, document)
     return StrategyDocument(
-        name=name, revision=revision, updated_at=updated_at, strategy=body.strategy
+        name=name, revision=revision, updated_at=updated_at, strategy=body.strategy, model=model
     )
+
+
+def _rules(document: Document) -> Strategy:
+    """A stored strategy without its description (read again: a field added since has its
+    default)."""
+    strategy = _STRATEGY.validate_python(document["strategy"])
+    return strategy.model_copy(update={"description": ""})
 
 
 @router.delete(

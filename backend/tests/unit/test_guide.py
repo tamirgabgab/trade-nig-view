@@ -1,4 +1,4 @@
-"""The user guide (Phase PU, ADR 0086): every chapter exists, every picture it shows is there,
+"""The user guide (Phase PU, ADR 0087): every chapter exists, every picture it shows is there,
 every learn: link resolves, and every section ``docs/guide/controls.json`` names is a heading.
 
 The other half, that every control of the app has an entry there, is the E2E test

@@ -1,0 +1,502 @@
+"""``/api/agents`` - paper agents: their definitions, runs and journals (AG0, ADR 0086).
+
+Paper only (CLAUDE.md §10): an agent is the engine run on saved strategies to a cursor. Nothing
+here sends an order anywhere. An agent is a draft until its first run, which freezes it
+(``app.agent.definition``) and starts its journal (``app.agent.journal``); from then on a change
+is refused (a new agent), and every run checks the hash first. A run appends to the journal what
+became known after the last run's cursor; what it computes again before that cursor is compared
+with the journal: an event the journal does not hold is appended too (late: its bar came after
+that run), and one of the journal's it no longer computes is ``gone`` (its bars changed, e.g. a
+provisional bar made final, a dividend that rescaled the history); either makes the run
+``diverged``, once. A cursor at or before the last run's appends nothing: a look back.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import uuid
+from datetime import UTC, date, datetime
+from http import HTTPStatus
+from typing import Annotated, Literal, cast
+
+from fastapi import APIRouter, Depends, Query, Response
+from pydantic import BaseModel, Field, TypeAdapter
+
+from app.agent.definition import AgentDefinition, Frozen, digest
+from app.agent.journal import Journal, JournalRow
+from app.agent.runner import AgentRun, cursor_of, run_agent
+from app.api.deps import (
+    get_agent_journal,
+    get_agents,
+    get_bar_service,
+    get_python_strategies,
+    get_spread_profiles,
+    get_strategies,
+)
+from app.api.strategies import InvalidStrategyError, StrategyNotFoundError, model_of
+from app.backtest.metrics import Metrics
+from app.backtest.profiles import PROFILES
+from app.backtest.python_loader import PythonStrategies
+from app.backtest.signals import bar_days
+from app.backtest.strategy import PythonStrategy, RulesStrategy, Strategy
+from app.data.bar_service import BarService
+from app.data.spread_profile import SpreadProfiles
+from app.errors import ChartLabError
+from app.models.layouts import DocumentName
+from app.storage.documents import SCHEMA_VERSION, Document, DocumentStore
+
+router = APIRouter(tags=["agents"])
+
+_STRATEGY: TypeAdapter[RulesStrategy | PythonStrategy] = TypeAdapter(Strategy)
+
+
+class AgentNotFoundError(ChartLabError):
+    status = HTTPStatus.NOT_FOUND
+    code = "agent_not_found"
+
+
+class AgentStartedError(ChartLabError):
+    """A started agent is frozen: a change is a new agent."""
+
+    status = HTTPStatus.CONFLICT
+    code = "agent_started"
+
+
+class InvalidAgentError(ChartLabError):
+    status = HTTPStatus.UNPROCESSABLE_ENTITY
+    code = "invalid_agent"
+
+
+def clock() -> datetime:
+    """Now (a forward agent's cursor); a dependency, so that a test sets the time."""
+    return datetime.now(UTC)
+
+
+class AgentIn(BaseModel):
+    name: Annotated[str, Field(min_length=1, max_length=80)]
+    definition: AgentDefinition
+
+
+class _Started(BaseModel):
+    """A started agent's ``frozen`` block."""
+
+    hash: str
+    strategies: list[Frozen]
+
+
+class AgentOut(BaseModel):
+    id: str
+    revision: int
+    name: str
+    definition: AgentDefinition
+    hash: str | None = Field(default=None, description="Since its first run: frozen")
+    frozen: list[Frozen] | None = Field(
+        default=None, description="Its strategies as its first run copied them"
+    )
+
+
+class RunRequest(BaseModel):
+    cursor: date | int | None = Field(
+        default=None,
+        description="A replay's: a day (all of it, to the midnight UTC after it) or a moment "
+        "(UTC epoch s); null: its end. A forward agent runs to now and takes none",
+    )
+
+
+class PositionOut(BaseModel):
+    strategy: str
+    symbol: str
+    side: Literal["long", "short"]
+    units: float = Field(description="In the account")
+    entry_time: int = Field(description="Its entry's bar (UTC epoch s)")
+    entry_price: float
+    price: float = Field(description="Its last close")
+
+
+class PendingOut(BaseModel):
+    strategy: str
+    symbol: str
+    action: Literal["open", "close", "reverse"]
+    side: int = Field(description="The side it leaves the sleeve on: 1 long, -1 short, 0 flat")
+    reason: str
+    decided_at: int = Field(description="Its bar (UTC epoch s): it fills at the next open")
+
+
+class SampleOut(BaseModel):
+    strategy: str
+    data_until: date
+    sample: Literal["in_sample", "partly", "out_of_sample"] = Field(
+        description="The bars traded to the cursor against the data the strategy was made on"
+    )
+
+
+class AgentRunResponse(BaseModel):
+    cursor: int = Field(description="UTC epoch s")
+    time: list[int] = Field(description="When each bar on the account's grid closed (UTC epoch s)")
+    equity: list[float] = Field(description="Marked at each close; the last: sold at the cursor")
+    metrics: Metrics
+    buy_and_hold: Metrics = Field(description="The sleeves' symbols in equal weight")
+    buy_and_hold_equity: list[float]
+    positions: list[PositionOut] = Field(description="Open at the cursor (the equity sold them)")
+    pending: list[PendingOut] = Field(description="Ordered at the last close, for the next open")
+    samples: list[SampleOut]
+    appended: list[JournalRow] = Field(description="What this run wrote to the journal")
+    diverged: bool = Field(
+        description="Before the last run's cursor, it computed an event the journal does not "
+        "hold (appended, late) or no longer computes one it holds (gone)"
+    )
+
+
+def _started(document: Document) -> _Started | None:
+    block = document.get("frozen")
+    return None if block is None else _Started.model_validate(block)
+
+
+def _out(name: str, revision: int, document: Document) -> AgentOut:
+    started = _started(document)
+    return AgentOut.model_validate(
+        {
+            "id": name,
+            "revision": revision,
+            "name": document["name"],
+            "definition": document["definition"],
+            "hash": None if started is None else started.hash,
+            "frozen": None if started is None else started.strategies,
+        }
+    )
+
+
+def _check(definition: AgentDefinition, strategies: DocumentStore, service: BarService) -> None:
+    """Each strategy saved and on an interval of its profile, each symbol known and in the
+    account's currency."""
+    for s in definition.strategies:
+        found = strategies.get(s.strategy)
+        if found is None:
+            raise StrategyNotFoundError(f"No strategy named {s.strategy!r} is saved")
+        profile = PROFILES[_STRATEGY.validate_python(found[1]["strategy"]).profile]
+        if s.interval is not None and s.interval not in profile.decision_intervals:
+            allowed = ", ".join(profile.decision_intervals)
+            raise InvalidStrategyError(
+                f"{s.interval} is not a decision interval of the {profile.label} profile "
+                f"({allowed}): {s.strategy}"
+            )
+        if len(set(s.symbols)) < len(s.symbols):
+            raise InvalidAgentError(f"{s.strategy}: a symbol twice")
+        for symbol in s.symbols:
+            info = service.resolve(symbol)
+            if info.currency != definition.currency:
+                raise InvalidAgentError(
+                    f"{info.symbol} trades in {info.currency}, the account in "
+                    f"{definition.currency}: accounts in other currencies come with AG2"
+                )
+
+
+def _freeze(
+    definition: AgentDefinition, strategies: DocumentStore, files: PythonStrategies
+) -> list[Frozen]:
+    """Each strategy copied whole, with its data's last day and a Python file's hash."""
+    out: list[Frozen] = []
+    for s in definition.strategies:
+        found = strategies.get(s.strategy)
+        if found is None:
+            raise StrategyNotFoundError(f"No strategy named {s.strategy!r} is saved")
+        _, document, updated_at = found
+        strategy = _STRATEGY.validate_python(document["strategy"])
+        model = model_of(s.strategy, document)
+        out.append(
+            Frozen(
+                name=s.strategy,
+                strategy=strategy,
+                # A model's data, else the strategy's: tuned on the bars up to its last save.
+                data_until=model.data_until
+                if model is not None
+                else date.fromisoformat(updated_at[:10]),
+                source_sha256=_source(strategy, files),
+            )
+        )
+    return out
+
+
+def _source(strategy: Strategy, files: PythonStrategies) -> str | None:
+    if not isinstance(strategy, PythonStrategy):
+        return None
+    return hashlib.sha256(files.load(strategy.module).path.read_bytes()).hexdigest()
+
+
+def _get(store: DocumentStore, agent_id: str) -> tuple[int, Document]:
+    found = store.get(agent_id)
+    if found is None:
+        raise AgentNotFoundError(f"No agent {agent_id!r}")
+    return found[0], found[1]
+
+
+@router.post("/agents", response_model=AgentOut)
+def create_agent(
+    body: AgentIn,
+    store: Annotated[DocumentStore, Depends(get_agents)],
+    strategies: Annotated[DocumentStore, Depends(get_strategies)],
+    service: Annotated[BarService, Depends(get_bar_service)],
+) -> AgentOut:
+    """A draft agent: edited freely until its first run."""
+    _check(body.definition, strategies, service)
+    agent_id = f"{datetime.now(UTC):%Y%m%d%H%M%S}-{uuid.uuid4().hex[:6]}"
+    document: Document = {
+        "schema_version": SCHEMA_VERSION,
+        "name": body.name,
+        "definition": body.definition.model_dump(mode="json"),
+        "frozen": None,
+    }
+    revision, _ = store.put(agent_id, 0, document)
+    return _out(agent_id, revision, document)
+
+
+@router.get("/agents", response_model=list[AgentOut])
+def list_agents(store: Annotated[DocumentStore, Depends(get_agents)]) -> list[AgentOut]:
+    """The agents, newest first."""
+    found = sorted(store.list(), key=lambda r: r[0], reverse=True)
+    return [_out(name, revision, document) for name, revision, _, document in found]
+
+
+@router.get("/agents/{agent_id}", response_model=AgentOut)
+def get_agent(
+    agent_id: DocumentName, store: Annotated[DocumentStore, Depends(get_agents)]
+) -> AgentOut:
+    return _out(agent_id, *_get(store, agent_id))
+
+
+@router.put(
+    "/agents/{agent_id}",
+    response_model=AgentOut,
+    responses={409: {"description": "Started (frozen), or saved meanwhile (problem+json)"}},
+)
+def put_agent(
+    agent_id: DocumentName,
+    body: AgentIn,
+    revision: Annotated[int, Query(ge=1, description="Revision the client last read")],
+    store: Annotated[DocumentStore, Depends(get_agents)],
+    strategies: Annotated[DocumentStore, Depends(get_strategies)],
+    service: Annotated[BarService, Depends(get_bar_service)],
+) -> AgentOut:
+    """A draft's new definition; a started agent's is refused: a change is a new agent."""
+    _, stored = _get(store, agent_id)
+    if stored.get("frozen") is not None:
+        raise AgentStartedError(
+            "This agent has started: its definition is frozen. Create a new one"
+        )
+    _check(body.definition, strategies, service)
+    document = stored | {"name": body.name, "definition": body.definition.model_dump(mode="json")}
+    new_revision, _ = store.put(agent_id, revision, document)
+    return _out(agent_id, new_revision, document)
+
+
+@router.delete(
+    "/agents/{agent_id}",
+    status_code=HTTPStatus.NO_CONTENT,
+    response_class=Response,
+    responses={404: {"description": "No agent with this id (problem+json)"}},
+)
+def delete_agent(
+    agent_id: DocumentName,
+    revision: Annotated[int, Query(ge=0, description="Revision the client last read")],
+    store: Annotated[DocumentStore, Depends(get_agents)],
+) -> None:
+    """The agent and its journal, in one statement."""
+    store.delete(agent_id, revision)
+
+
+@router.get("/agents/{agent_id}/journal", response_model=list[JournalRow])
+def agent_journal(
+    agent_id: DocumentName,
+    store: Annotated[DocumentStore, Depends(get_agents)],
+    journal: Annotated[Journal, Depends(get_agent_journal)],
+) -> list[JournalRow]:
+    """Every row, in the order written."""
+    _get(store, agent_id)
+    return journal.rows(agent_id)
+
+
+@router.post("/agents/{agent_id}/run", response_model=AgentRunResponse)
+def agent_run(
+    agent_id: DocumentName,
+    body: RunRequest,
+    store: Annotated[DocumentStore, Depends(get_agents)],
+    journal: Annotated[Journal, Depends(get_agent_journal)],
+    strategies: Annotated[DocumentStore, Depends(get_strategies)],
+    service: Annotated[BarService, Depends(get_bar_service)],
+    files: Annotated[PythonStrategies, Depends(get_python_strategies)],
+    profiles: Annotated[SpreadProfiles, Depends(get_spread_profiles)],
+    now: Annotated[datetime, Depends(clock)],
+) -> AgentRunResponse:
+    """The agent to the cursor: freezes a draft first; refused when it changed since."""
+    revision, document = _get(store, agent_id)
+    definition = AgentDefinition.model_validate(document["definition"])
+    rows = journal.rows(agent_id)
+    started = _started(document)
+    frozen = _freeze(definition, strategies, files) if started is None else started.strategies
+    hashed = digest(definition, frozen)
+    if started is not None:
+        _verify(hashed, started.hash, rows, frozen, files)
+    cursor = _cursor(definition, body, now)
+    live = definition.mode == "forward"
+    ran = run_agent(definition, frozen, cursor, live, service, files, profiles)
+    last = max((r.known_at or 0 for r in rows if r.kind == "run"), default=None)
+    appended, gone = _new_rows(ran, rows, last)
+    late = 0 if last is None else sum((e.known_at or 0) <= last for e in appended)
+    diverged = bool(late or gone)
+    if last is None or cursor > last:
+        equity = float(ran.account.equity[-1])
+        detail: dict[str, object] = {
+            "equity": equity,
+            "diverged": diverged,
+            "late": late,
+            "gone": gone,
+        }
+        appended.append(JournalRow(kind="run", known_at=cursor, detail=detail))
+    else:  # a look back writes nothing
+        appended = []
+    if started is None:  # the first run: frozen from now on
+        block = _Started(hash=hashed, strategies=frozen).model_dump(mode="json")
+        store.put(agent_id, revision, document | {"frozen": block})
+    if not rows:  # the journal's first row: the hash (a first run's, or one whose append failed)
+        appended.insert(0, JournalRow(kind="start", detail={"hash": hashed}))
+    wall = now.isoformat(timespec="seconds")
+    journal.append(agent_id, [r.model_copy(update={"wall": wall}) for r in appended], len(rows))
+    return _response(ran, journal.rows(agent_id)[len(rows) :], diverged)
+
+
+def _verify(
+    hashed: str, stored: str, rows: list[JournalRow], frozen: list[Frozen], files: PythonStrategies
+) -> None:
+    """The definition and its copies as they started (the document's hash and the journal's),
+    and each Python file as it was then."""
+    first = rows[0] if rows else None  # none: the first run's append failed
+    journaled = first is None or (
+        first.kind == "start" and (first.detail or {}).get("hash") == hashed
+    )
+    if stored != hashed or not journaled:
+        raise AgentStartedError("This agent changed since it started: create a new one")
+    for f in frozen:
+        if _source(f.strategy, files) != f.source_sha256:
+            raise AgentStartedError(
+                f"{f.name}'s Python file changed since the agent started: create a new agent"
+            )
+
+
+def _cursor(definition: AgentDefinition, body: RunRequest, now: datetime) -> int:
+    if definition.mode == "forward":
+        if body.cursor is not None:
+            raise InvalidAgentError("A forward agent runs to now: it takes no cursor")
+        return int(now.timestamp())
+    assert definition.end is not None  # noqa: S101 - a replay has an end (validated)
+    end = cursor_of(definition.end)
+    cursor = end if body.cursor is None else cursor_of(body.cursor)
+    if cursor > end:
+        raise InvalidAgentError(f"The cursor is after the replay's end ({definition.end})")
+    return cursor
+
+
+def _key(r: JournalRow) -> tuple[object, ...]:
+    """What a decision is: not when it was written, nor where its bars came from."""
+    return (
+        r.kind,
+        r.known_at,
+        r.bar_time,
+        r.strategy,
+        r.symbol,
+        r.interval,
+        r.action,
+        r.side,
+        r.reason,
+        r.units,
+        r.price,
+        r.at,
+    )
+
+
+def _new_rows(
+    ran: AgentRun, rows: list[JournalRow], last: int | None
+) -> tuple[list[JournalRow], list[int]]:
+    """The events to write: those after the last run's cursor (``last``), and those before it the
+    journal does not hold (late); and the journal's events up to the cursor this run no longer
+    computes (gone, by seq; those an earlier run found gone are not counted again)."""
+    if last is None:
+        return list(ran.events), []
+    upto = min(last, ran.cursor)
+    found = {
+        s
+        for r in rows
+        if r.kind == "run"
+        for s in cast(list[int], (r.detail or {}).get("gone", []))
+    }
+    held: dict[tuple[object, ...], list[int]] = {}
+    for r in rows:
+        if r.kind in ("order", "fill") and (r.known_at or 0) <= upto and r.seq not in found:
+            held.setdefault(_key(r), []).append(r.seq)
+    new: list[JournalRow] = []
+    for e in ran.events:  # each known by the cursor
+        seqs = held.get(_key(e)) if (e.known_at or 0) <= last else None
+        if seqs:
+            seqs.pop(0)
+        else:
+            new.append(e)
+    return new, sorted(s for seqs in held.values() for s in seqs)
+
+
+def _response(ran: AgentRun, appended: list[JournalRow], diverged: bool) -> AgentRunResponse:
+    positions: list[PositionOut] = []
+    pending: list[PendingOut] = []
+    by_strategy: dict[str, tuple[int, int, date]] = {}  # first and last day traded, data's end
+    for i, r in enumerate(ran.sleeves):
+        result, last = r.traded.result, len(r.frame) - 1
+        if result.open_at_end and ran.account.scale[i][-1] > 0:
+            t = result.trades[-1]
+            positions.append(
+                PositionOut(
+                    strategy=r.frozen.name,
+                    symbol=r.info.symbol,
+                    side="long" if t.side == 1 else "short",
+                    units=result.executions[-1].units * float(ran.account.scale[i][-1]),
+                    entry_time=int(r.frame.time[t.entry_index]),
+                    entry_price=t.entry_price,
+                    price=float(r.frame.close[last]),
+                )
+            )
+        pending += [
+            PendingOut(
+                strategy=r.frozen.name,
+                symbol=r.info.symbol,
+                action=o.action,
+                side=o.side,
+                reason=o.reason,
+                decided_at=int(r.frame.time[o.index]),
+            )
+            for o in result.orders
+            if o.index == last
+        ]
+        days = bar_days(r.frame, r.interval)
+        first_day, last_day = int(days[r.start]), int(days[last])
+        was = by_strategy.get(r.frozen.name, (first_day, last_day, r.frozen.data_until))
+        by_strategy[r.frozen.name] = (min(was[0], first_day), max(was[1], last_day), was[2])
+    return AgentRunResponse(
+        cursor=ran.cursor,
+        time=[int(t) for t in ran.account.times],
+        equity=ran.account.equity.tolist(),
+        metrics=ran.metrics,
+        buy_and_hold=ran.held_metrics,
+        buy_and_hold_equity=ran.held.tolist(),
+        positions=positions,
+        pending=pending,
+        samples=[
+            SampleOut(strategy=name, data_until=until, sample=_sample(first, last, until))
+            for name, (first, last, until) in by_strategy.items()
+        ],
+        appended=appended,
+        diverged=diverged,
+    )
+
+
+def _sample(first: int, last: int, until: date) -> Literal["in_sample", "partly", "out_of_sample"]:
+    limit = (until - date(1970, 1, 1)).days
+    if last <= limit:
+        return "in_sample"
+    return "out_of_sample" if first > limit else "partly"

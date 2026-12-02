@@ -57,6 +57,7 @@ def golden_run(  # noqa: PLR0912, PLR0915 - a model is one long, plain loop
     hindsight: bool = False,
     sizing: Sizing | None = None,
     stops: Any = None,  # a stop % of the fill for an entry filled at each bar (NaN: the exits')
+    decide_last: bool = False,  # the last close decides too (its order waits for a later bar)
 ) -> dict[str, Any]:
     mode = fills or Fills()
     sz = sizing or Sizing()
@@ -78,6 +79,8 @@ def golden_run(  # noqa: PLR0912, PLR0915 - a model is one long, plain loop
     big_h = settings.reversal_window
     st: dict[str, Any] = {"cash": settings.capital, "pos": None, "order": None}
     trades: list[dict[str, Any]] = []
+    orders: list[tuple[int, str, int, str]] = []  # (bar, action, side opened, reason)
+    executions: list[dict[str, Any]] = []
     equity: list[float] = []
     held: list[bool] = []
     per_period: dict[int, int] = {}
@@ -120,6 +123,10 @@ def golden_run(  # noqa: PLR0912, PLR0915 - a model is one long, plain loop
             p["hi"] = max(p["hi"], highs[t])
         where = where or ("close" if count_bar else "open")
         price = slipped(t, -p["side"], price, where)  # closing a long sells, a short buys
+        executions.append(
+            {"index": t, "at": where, "side": p["side"], "opening": False, "units": p["units"]}
+            | {"price": price, "reason": why}
+        )
         value = p["units"] * price
         if p["side"] == 1:
             st["cash"] = st["cash"] + value - commission(p["units"], value)
@@ -185,6 +192,11 @@ def golden_run(  # noqa: PLR0912, PLR0915 - a model is one long, plain loop
         if units <= 0:
             counts["unsized"] += 1
             return
+        where = "close" if at_close else "open"
+        executions.append(
+            {"index": t, "at": where, "side": side, "opening": True, "units": units}
+            | {"price": price, "reason": ""}
+        )
         notional = units * price
         if side == 1:
             st["cash"] = before - notional - commission(units, notional)
@@ -323,9 +335,10 @@ def golden_run(  # noqa: PLR0912, PLR0915 - a model is one long, plain loop
                 equity.append(value)
                 held.append(False)
             break
-        if t == n - 1:
+        if t == n - 1 and not decide_last:
             break
         # 6. Decisions at the close (the signals that fill at the next open).
+        last = t == n - 1  # no window after it to look into (hindsight)
         le, se = fires("long_entry", t, "next_open"), fires("short_entry", t, "next_open")
         if st["pos"] is not None:
             p = st["pos"]
@@ -341,9 +354,13 @@ def golden_run(  # noqa: PLR0912, PLR0915 - a model is one long, plain loop
                     st["order"] = ("reverse", -p["side"], why)
                 else:
                     st["order"] = ("close", 0, why)
+                action, side, reason = st["order"]
+                orders.append((t, action, side, reason))
             elif opposite and exits.on_opposite:
                 counts["opp"] += 1
-                if hindsight:
+                if hindsight and last:
+                    choice = "reverse"
+                elif hindsight:
                     g = closes[min(t + big_h, n - 1)] / opens[t + 1]
                     choice = _pick(_scores(g, p["side"], decision_cost))
                 else:
@@ -359,9 +376,11 @@ def golden_run(  # noqa: PLR0912, PLR0915 - a model is one long, plain loop
                 if choice == "reverse":
                     counts["rev"] += 1
                     st["order"] = ("reverse", -p["side"], "opposite")
+                    orders.append((t, *st["order"]))
                 elif choice == "close":
                     counts["close"] += 1
                     st["order"] = ("close", 0, "opposite")
+                    orders.append((t, *st["order"]))
                 else:
                     counts["hold"] += 1
             if opposite:
@@ -369,7 +388,9 @@ def golden_run(  # noqa: PLR0912, PLR0915 - a model is one long, plain loop
         elif not bool(market.no_entry[t]):
             if le and se:
                 counts["conflicts"] += 1
-                if hindsight:
+                if hindsight and last:
+                    pick = 0
+                elif hindsight:
                     g = closes[min(t + big_h, n - 1)] / opens[t + 1]
                     fee = 2 * math.log(1.0 - decision_cost)  # the side's entry and its exit
                     gl, gs = fee + _side_log(g, 1), fee + _side_log(g, -1)
@@ -394,7 +415,10 @@ def golden_run(  # noqa: PLR0912, PLR0915 - a model is one long, plain loop
                 st["order"] = ("open", 1, "")
             elif se:
                 st["order"] = ("open", -1, "")
-    open_at_end = st["pos"] is not None
+            if st["order"] is not None:
+                action, side, reason = st["order"]
+                orders.append((t, action, side, reason))
+    open_at_end, marked = st["pos"] is not None, equity[-1]
     if open_at_end:
         finish(n - 1, closes[n - 1], "end", True)
         equity[-1] = st["cash"]
@@ -404,4 +428,7 @@ def golden_run(  # noqa: PLR0912, PLR0915 - a model is one long, plain loop
         "trades": trades,
         "counts": counts,
         "open_at_end": open_at_end,
+        "marked": marked,
+        "orders": orders,
+        "executions": executions,
     }

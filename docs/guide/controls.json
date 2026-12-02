@@ -1,7 +1,7 @@
 {
   "_comment": [
     "Every control of the app -> its section of the user guide (docs/guide), checked by",
-    "frontend/e2e/guide-coverage.spec.ts and backend/tests/unit/test_guide.py (ADR 0086).",
+    "frontend/e2e/guide-coverage.spec.ts and backend/tests/unit/test_guide.py (ADR 0087).",
     "A key is `Container › … › Name`, the control's accessible name under its named containers",
     "(frontend/e2e/guideWalk.ts). A section is `<chapter slug>#<heading anchor>`; 'todo' marks a",
     "control whose chapter is not written yet. 'patterns' are regular expressions for names that",

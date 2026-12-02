@@ -80,7 +80,13 @@ ceiling to compare with, never a result.
 
 **Ruin:** when a fill leaves no equity (a short gapping through its stop), trading stops there.
 
-A position still open after the last bar is closed at its close (``open_at_end``).
+A position still open after the last bar is closed at its close (``open_at_end``; the equity
+marked at that close before, ``Run.marked``).
+
+**The record** (AG0, ADR 0086): every order a close makes for the next open (``Run.orders``) and
+every fill (``Run.executions``: its bar, where in it, the units and the price). With
+``decide_last`` the last bar's close decides too, as every other close does: its order waits for
+a bar that is not there yet (the paper agent's order for the next open). Nothing else changes.
 """
 
 from __future__ import annotations
@@ -102,6 +108,7 @@ from .strategy import Exits, Fill, Level, Sizing
 BoolArray = npt.NDArray[np.bool_]
 AT_OPEN, AT_CLOSE, INSIDE = 0, 1, 2  # where in its bar a fill happens
 Action = Literal["reverse", "close", "hold"]
+OrderAction = Literal["open", "close", "reverse"]
 ACTIONS: tuple[Action, ...] = ("reverse", "close", "hold")  # ties go to the first
 
 
@@ -237,6 +244,31 @@ class Decisions:
     scores: dict[str, float] = field(default_factory=dict[str, float])
 
 
+@dataclass(frozen=True, slots=True)
+class Order:
+    """An order made at bar ``index``'s close for the next open: ``side`` the side it opens (0 for
+    a close)."""
+
+    index: int
+    action: OrderAction
+    side: int
+    reason: str
+
+
+@dataclass(frozen=True, slots=True)
+class Execution:
+    """A fill: bar ``index``, ``at`` its open, its close or inside it; ``side`` the position's,
+    ``opening`` an entry (else an exit, with its ``reason``)."""
+
+    index: int
+    at: int
+    side: int
+    opening: bool
+    units: float
+    price: float
+    reason: str
+
+
 @dataclass(frozen=True, slots=True, eq=False)
 class Run:
     equity: FloatArray  # at each close from ``start``
@@ -244,6 +276,9 @@ class Run:
     trades: list[Trade]
     decisions: Decisions
     open_at_end: bool
+    marked: float  # the equity at the last close before a position still open was closed there
+    orders: list[Order]
+    executions: list[Execution]
 
 
 @dataclass(slots=True)
@@ -308,11 +343,12 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
     hindsight: bool = False,
     sizing: Sizing | None = None,
     stops: FloatArray | None = None,
+    decide_last: bool = False,
 ) -> Run:
     """Trade ``signals`` on ``market`` from bar ``start`` (the signals cover all bars).
 
     ``stops`` (B6's practice): the stop, % of the fill, of an entry filled at each bar; where NaN
-    (or without it), the exits' stop."""
+    (or without it), the exits' stop. ``decide_last`` (AG0): the last close decides too."""
     size = sizing or Sizing()
     when = fills or Fills()
     at_open, at_close = when.only(signals, "open"), when.only(signals, "close")
@@ -334,6 +370,8 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
     carried: int | None = None  # the bar whose close's calendar fills a halt moved to an open
     waited = False  # a halt held the order pending
     trades: list[Trade] = []
+    orders: list[Order] = []
+    executions: list[Execution] = []
     dec = Decisions()
     cap_used: dict[int, int] = {}
     closed: dict[int, list[tuple[float, int]]] = {1: [], -1: []}
@@ -385,6 +423,7 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
         where = int(include_bar) if at is None else at
         price = fill(t, -pos.side, price, where)
         fell_back(t, where)
+        executions.append(Execution(t, where, pos.side, False, pos.units, price, reason))
         value = pos.units * price
         cash = cash + pos.side * value - fee(pos.units, value)  # in the golden model's order
         ret = (cash - pos.equity_before) / pos.notional
@@ -454,6 +493,7 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
             dec.unsized += 1
             return
         fell_back(t, int(at_close))
+        executions.append(Execution(t, int(at_close), side, True, units, price, ""))
         notional = units * price
         before = cash
         cash = cash - side * notional - fee(units, notional)  # a long pays, a short receives
@@ -514,6 +554,12 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
             side = 1 if long_e else -1
             if side != left:
                 enter(t, side, price, at_close)
+
+    def order(t: int, action: OrderAction, side: int, reason: str) -> None:
+        """Bar ``t``'s close orders ``action`` at the next open."""
+        nonlocal pending
+        pending = (action, side, reason)
+        orders.append(Order(t, action, side, reason))
 
     def fills_since(mark: tuple[int, _Position | None]) -> int:
         """The fills since ``mark`` (the trades and the position then): each trade closed, and
@@ -582,7 +628,7 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
     for t in range(start, n):
         if halt is not None and halt[t, FROZEN]:  # nothing trades in a bar wholly in a halt
             if pos is not None and market.session_end[t] and pending is None:
-                pending = ("close", 0, "session")
+                order(t, "close", 0, "session")
             waited = waited or pending is not None
             in_market[t - start] = pos is not None
             equity[t - start] = cash + (0.0 if pos is None else pos.side * pos.units * float(c[t]))
@@ -627,7 +673,8 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
                 )
             if market.session_end[t]:
                 if held_close:  # its close is the last price before a halt: the next open
-                    pending, waited = ("close", 0, "session"), True
+                    order(t, "close", 0, "session")
+                    waited = True
                 else:
                     close_at(t, float(c[t]), "session", True)
         if held_close:
@@ -643,10 +690,10 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
             ruined = True
             mark = cash
         equity[t - start] = mark
-        if t == n - 1 or ruined:
-            if ruined:
-                equity[t - start + 1 :] = mark
-                break
+        if ruined:
+            equity[t - start + 1 :] = mark
+            break
+        if t == n - 1 and not decide_last:
             continue
 
         long_e, short_e = bool(signals.long_entry[t]), bool(signals.short_entry[t])
@@ -660,7 +707,10 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
             if own or timed:
                 reason = "exit" if own else "time"
                 can_open = opposite and not market.no_entry[t]
-                pending = ("reverse", -s, reason) if can_open else ("close", 0, reason)
+                if can_open:
+                    order(t, "reverse", -s, reason)
+                else:
+                    order(t, "close", 0, reason)
             elif opposite and exits.on_opposite:
                 dec.opposite += 1
                 choice = reversal(t, s)
@@ -668,10 +718,10 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
                     choice = "close"
                 if choice == "reverse":
                     dec.reversed += 1
-                    pending = ("reverse", -s, "opposite")
+                    order(t, "reverse", -s, "opposite")
                 elif choice == "close":
                     dec.closed += 1
-                    pending = ("close", 0, "opposite")
+                    order(t, "close", 0, "opposite")
                 else:
                     dec.held += 1
             if opposite:
@@ -687,11 +737,11 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
                 else:
                     dec.conflict_none += 1
                 if side:
-                    pending = ("open", side, "")
+                    order(t, "open", side, "")
             elif long_e or short_e:
-                pending = ("open", 1 if long_e else -1, "")
+                order(t, "open", 1 if long_e else -1, "")
 
-    open_at_end = pos is not None
+    open_at_end, marked = pos is not None, float(equity[-1])
     if pos is not None:
         close_at(n - 1, float(c[n - 1]), "end", True)
         equity[-1] = cash
@@ -699,4 +749,4 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
         score_ended(n - 1)
         if scored:
             dec.scores = {a: annual(sums[a] / (scored * horizon), bpy) for a in ACTIONS}
-    return Run(equity, in_market, trades, dec, open_at_end)
+    return Run(equity, in_market, trades, dec, open_at_end, marked, orders, executions)

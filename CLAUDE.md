@@ -126,7 +126,7 @@ ruff), never `uv run <tool>`. The user's Windows blocks the unsigned launcher `.
   Constraints for all three: never change indicator ids, param names, defaults or numeric results, and never touch
   the golden models to make a test pass. Do **not** run this pipeline for reviews, analyses, plans or proposals (features, UX, look, anything else) where
   nothing is implemented.
-- **The user guide follows the UI (Phase PU, ADR 0086).** A round that adds, renames or removes a control (a button,
+- **The user guide follows the UI (Phase PU, ADR 0087).** A round that adds, renames or removes a control (a button,
   tab, menu item or field) updates its line in `docs/guide/<chapter>.md` and its entry in `docs/guide/controls.json`
   (or marks it `"todo"` while its chapter is unwritten), and retakes the screenshots it changed
   (`scripts/guide-shots`). `e2e/guide-coverage.spec.ts` fails on a control with no entry and on a stale entry.

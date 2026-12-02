@@ -64,6 +64,8 @@ def test_two_symbols_share_one_capital() -> None:
     assert c.added.tolist() == pytest.approx([5, -10])
     assert c.taken.tolist() == [1, 1]
     assert c.added.sum() == pytest.approx(c.equity[-1] - 100)
+    # AG0: each holds half of its sleeve, from its entry's bar to its exit's.
+    assert [x.tolist() for x in c.scale] == [[0, 0.5, 0.5, 0.5], [0.5, 0.5, 0, 0]]
 
 
 def test_an_allocation_still_open_at_the_end_is_in_its_sleeve_s_part() -> None:
@@ -92,6 +94,8 @@ def test_an_entry_is_sized_on_the_equity_at_the_last_close() -> None:
     c = combine([first, later], 100.0, lambda _i, _k: 0.5)
     # 50 earns 20 %: 110; then half of 110 earns 10 %.
     assert c.equity.tolist() == pytest.approx([100, 100, 110, 110, 115.5])
+    # The second takes 55 of a sleeve worth 100 before it: its fills at 0.55 of their units.
+    assert c.scale[1].tolist() == pytest.approx([0, 0, 0, 0.55, 0.55])
 
 
 def test_a_reversal_keeps_its_allocation() -> None:
@@ -155,5 +159,32 @@ def test_one_symbol_at_full_weight_is_its_own_run(seed: int) -> None:
     c = combine([sleeve], 1e5, lambda _i, _k: 1.0)
     assert len(run.trades) > 5
     np.testing.assert_allclose(c.equity, run.equity, rtol=1e-12)
+    held = c.scale[0][c.scale[0] > 0]  # every episode holds the whole sleeve
+    np.testing.assert_allclose(held, 1.0, rtol=1e-12)
     assert c.skipped.sum() == 0
     assert sum(t.pnl for t in c.trades) == pytest.approx(run.equity[-1] - 1e5)
+
+
+def test_an_agents_longer_bar_is_sized_at_its_open_and_sold_at_the_end() -> None:
+    """AG0: bars on the grid at their closes. B (short bars) gains 50 % and hands back 75 before A's
+    one long bar closes; A's entry at its open is sized on the equity then (100: none closed yet,
+    not 125). A is still open at the end: the account sells it at what its run would sell it for."""
+    b = Sleeve(np.array([2, 5]), np.array([100.0, 150.0]), [_trade(0, 1)], opens=np.array([1, 4]))
+    held = replace(_trade(0, 1), reason="end", exit_price=1.05)  # open past its last bar
+    a = Sleeve(np.array([10]), np.array([110.0]), [held], opens=np.array([0]), sold=105.0)
+    c = combine([b, a], 100.0, lambda _i, _k: 0.5)
+    assert c.times.tolist() == [2, 5, 10]
+    assert c.scale[1].tolist() == [0.5]  # 50 of 100, its run's equity before
+    # 50 cash + 75 back from B, A's 50 marked at 55, then sold at 52.5.
+    assert c.equity.tolist() == pytest.approx([100, 125, 127.5])
+    assert c.in_market.tolist() == [True, False, False]
+    assert [(t.entry_index, t.exit_index, t.reason) for t in c.trades] == [
+        (0, 1, "exit"),
+        (2, 2, "end"),
+    ]
+    assert c.added.tolist() == pytest.approx([25, 2.5])
+    # Without its sale the account marks A at the end; without its opens A takes half of 125.
+    marked = combine([b, replace(a, sold=None)], 100.0, lambda _i, _k: 0.5)
+    assert (marked.equity[-1], marked.in_market[-1]) == (pytest.approx(130), True)
+    late = combine([b, replace(a, opens=None)], 100.0, lambda _i, _k: 0.5)
+    assert late.scale[1].tolist() == [0.625]

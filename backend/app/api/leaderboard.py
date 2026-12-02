@@ -45,7 +45,7 @@ from app.api.deps import (
 from app.api.evaluate import WALK_STEPS
 from app.api.ideas import why
 from app.api.sectors import NO_SECTOR, placed
-from app.api.strategies import source_of
+from app.api.strategies import SavedModel, source_of
 from app.assistant.claude import ERRORS, ClaudeChoice, Turn, Usage, checked
 from app.assistant.families import DraftFamilies, families_schema, system
 from app.backtest import evaluation as stats
@@ -892,8 +892,19 @@ def save_model(
         + ("" if good else " It does not beat buy-and-hold after costs.")
     )
     strategy = model.model_copy(update={"description": text[:500]})
+    data = SavedModel(
+        data_until=date.fromisoformat(str(document["until"])),
+        symbols=[x.symbol for x in held.symbols],
+        holdout_from=held.first,
+    )
     strategies.put(
-        name, 0, {"schema_version": SCHEMA_VERSION, "strategy": strategy.model_dump(mode="json")}
+        name,
+        0,
+        {
+            "schema_version": SCHEMA_VERSION,
+            "strategy": strategy.model_dump(mode="json"),
+            "model": data.model_dump(mode="json"),
+        },
     )
     out = next(
         r for r in ranked(list(rows.values())) if (r.family, r.side) == (row.family, row.side)

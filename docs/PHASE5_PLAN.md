@@ -1,6 +1,6 @@
 # Phase 5 — The paper agent: recommendations and live paper accounts (plan)
 
-- Status: **planned** (2026-12-02). Asked for by the user on 2026-12-02. Rounds AG0 to AG8; sizes and models in the
+- Status: **in progress** (2026-12-02): AG0 done (ADR 0086). Asked for by the user on 2026-12-02. Rounds AG0 to AG8; sizes and models in the
   table under [Rounds](#rounds). One round per session unless the user decides otherwise.
 - **The user's two bottom lines (2026-12-02):**
   1. **Recommendations:** the agent recommends future investments for each trader profile (Day, Swing, Position,
@@ -101,6 +101,11 @@ counting time.
 AG3 to AG7 in any order after AG2 (AG6 and AG7 after AG5); AG8 last.
 
 ### AG0 — The frame (backend)
+
+Done 2026-12-02 (ADR 0086). As built, beyond the plan below: the cursor is a moment and a sleeve keeps the bars
+closed by it (`close_times`), so one agent holds bars of a day and of an hour; the engine also decides at its last
+close (the order for the next open); a run appends events that came late and lists by seq those it no longer
+computes (`diverged`, once); a strategy in a currency other than the account's (USD) is refused until AG2.
 
 - **The agent document** (`DocumentStore("agents")`): a name, a profile, the saved strategy (or strategies) with
   their symbols and decision interval, the starting capital and its currency, the costs, the start date and the mode

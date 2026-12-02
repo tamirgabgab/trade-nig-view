@@ -1,4 +1,4 @@
-# ADR 0086 — The user guide: chapters served as learn pages, a `?` per panel, and a coverage test against the UI
+# ADR 0087 — The user guide: chapters served as learn pages, a `?` per panel, and a coverage test against the UI
 
 - Status: Accepted (2026-12-02)
 

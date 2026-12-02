@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test';
 import { walkApp } from './guideWalk.ts';
 
 /**
- * Every control the app shows on the E2E data has a line in the user guide (Phase PU, ADR 0086).
+ * Every control the app shows on the E2E data has a line in the user guide (Phase PU, ADR 0087).
  * `docs/guide/controls.json` maps each control (`Container › Name`, guideWalk.ts) to its section,
  * `<chapter slug>#<heading anchor>`, or to "todo" while its chapter is unwritten:
  * - `controls`: exact keys; one the walk no longer finds is stale;
