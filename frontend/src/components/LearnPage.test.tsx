@@ -53,3 +53,18 @@ it('marks a formula again once the fonts load and widen it (V7-7)', async () => 
     Reflect.deleteProperty(document, 'fonts');
   }
 });
+
+it("shows a guide chapter's pictures from the backend, beside the page as on GitHub (UG0)", async () => {
+  stubApi({
+    '/api/learn/guide-chart': () =>
+      jsonResponse({
+        slug: 'guide-chart',
+        markdown: '# The chart\n\n![The toolbar](img/top-toolbar.png)\n',
+      }),
+  });
+  renderWithQuery(<LearnPage slug="guide-chart" />);
+  expect(await screen.findByRole('img', { name: 'The toolbar' })).toHaveAttribute(
+    'src',
+    '/api/learn/guide/img/top-toolbar.png',
+  );
+});

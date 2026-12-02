@@ -59,20 +59,25 @@ export async function controlsShown(page: Page): Promise<string[]> {
 }
 
 /**
- * The controls once the page has settled: nothing says "Loading" and the same controls four reads
- * in a row (data and lazy views load after a click).
+ * The controls once the page has settled: nothing visible says "Loading" and the same controls
+ * four reads in a row (data and lazy views load after a click). Throws when `surface` does not
+ * settle in 15 s, rather than reporting a half-loaded surface as stale entries.
  */
-async function settled(page: Page): Promise<string[]> {
+async function settled(page: Page, surface: string): Promise<string[]> {
   let last = '';
   let same = 0;
-  for (let i = 0; i < 60 && same < 3; i++) {
+  for (let i = 0; i < 75; i++) {
     await page.waitForTimeout(200);
     const now = (await controlsShown(page)).join('\n');
-    const loading = await page.getByText(/^Loading/).count();
+    const loading = await page
+      .getByText(/^Loading/)
+      .filter({ visible: true })
+      .count();
     same = now === last && loading === 0 ? same + 1 : 0;
+    if (same === 3) return now.split('\n');
     last = now;
   }
-  return last.split('\n');
+  throw new Error(`${surface} did not settle in 15 s`);
 }
 
 /**
@@ -87,7 +92,7 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
   await page.getByTestId('chart-canvas').waitFor();
   const found = new Map<string, string>();
   const collect = async (surface: string) => {
-    for (const key of await settled(page)) if (!found.has(key)) found.set(key, surface);
+    for (const key of await settled(page, surface)) if (!found.has(key)) found.set(key, surface);
   };
   const button = (name: string | RegExp) =>
     page.getByRole('button', { name, exact: typeof name === 'string' }).first();

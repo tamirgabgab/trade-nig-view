@@ -21,6 +21,7 @@ GUIDE_DIR: Path = REPO_ROOT / "docs" / "guide"  # Settings.guide_dir's default
 CONTROLS: Path = GUIDE_DIR / "controls.json"
 _IMAGE = re.compile(r"!\[[^\]]*\]\(([^)\s]+)\)")
 _LEARN_LINK = re.compile(r"\]\(learn:([^)\s]*)\)")
+_SECTION = re.compile(r"""['"](guide-[a-z-]+)#([a-z0-9-]+)['"]""")
 
 
 def _chapter(slug: str) -> str:
@@ -66,3 +67,14 @@ def test_every_section_controls_json_names_is_a_heading() -> None:
         assert anchor in _anchors(page), f"controls.json: no heading #{anchor} in {page}"
     for pattern in entries["patterns"]:
         re.compile(pattern)
+
+
+def test_every_section_a_question_mark_opens_is_a_heading() -> None:
+    """The `?` buttons' sections in the page's code (`guide="guide-chart#layouts"`)."""
+    found = 0
+    for path in (REPO_ROOT / "frontend" / "src").rglob("*.tsx"):
+        for page, anchor in _SECTION.findall(path.read_text(encoding="utf-8")):
+            found += 1
+            assert page in GUIDE_PAGES, f"{path.name}: no chapter {page!r}"
+            assert anchor in _anchors(page), f"{path.name}: no heading #{anchor} in {page}"
+    assert found > 0

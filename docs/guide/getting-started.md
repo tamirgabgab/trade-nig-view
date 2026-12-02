@@ -56,8 +56,8 @@ to the page.
 | `ANTHROPIC_API_KEY` | Claude in the Strategy tab: translating a strategy in your own words, proposing ideas | Those buttons are off; everything else works |
 | `TIINGO_API_KEY` and the others in `.env.example` | Fallback sources of daily bars | Yahoo alone |
 
-- `.\scripts\alpaca-keys.ps1` opens `.env` in Notepad at the Alpaca lines; run it again to check that both keys
-  are set. Paper-account keys are enough and preferred: ChartLab reads Alpaca's market data only
+- `.\scripts\alpaca-keys.ps1` opens `.env` in Notepad: paste each key right after its `=`, save and close; run it
+  again to check that both keys are set. Paper-account keys are enough and preferred: ChartLab reads Alpaca's market data only
   (`data.alpaca.markets` and its stream) and never calls a trading or account endpoint.
 - `.\scripts\alpaca-probe.ps1` prints what your keys can read (the feed, the history, the stream).
 - Restart the app after changing `.env`.

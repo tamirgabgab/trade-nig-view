@@ -95,7 +95,7 @@ reads its index from `MacroService` (ADR 0032).
 | `backend/` | FastAPI app (`app/`), `config/universe.toml` (the curated symbol universe, ADR 0064), `fixtures/` (offline CSV snapshots, macro series), `tests/` (`unit`, `api`, `golden`, `property`, `fixtures`) |
 | `strategies/` | The user's Python strategies, one file each (`SPEC` + `signals(bars, params, ind)`), in git; contract in [`strategies/README.md`](../strategies/README.md) (ADR 0036) |
 | `frontend/` | React app (`src/`), Playwright E2E (`e2e/`, an axe accessibility scan among them, ADR 0063) |
-| `docs/` | Roadmap, plans, this file, `adr/`, learn pages (`indicators/`, served by `/api/learn`) |
+| `docs/` | Roadmap, plans, this file, `adr/`, learn pages (`indicators/`) and the user guide (`guide/`: chapters, `img/`, `controls.json`), both served by `/api/learn` |
 | `scripts/` | Setup, dev, test, lint, update, gen-api (`.ps1` + `.sh`); fixtures and macro snapshots; the intraday collector and its scheduler; Alpaca keys, probe and recordings (the user's machine only); `check_native.py` (Smart App Control), `check_universe.py` |
 | `.github/workflows/ci.yml` | Quality gates on ubuntu and windows (setup + all gates, PowerShell script checks, production build, indicator scoreboard artifact); E2E on ubuntu (Playwright, Chromium) |
 
@@ -104,7 +104,7 @@ reads its index from `MacroService` (ADR 0032).
 | Module | Responsibility |
 |---|---|
 | `main.py` | App factory `create_app(settings)`: CORS, two middlewares (the local-only Host/Origin check and the JSON number range, §10), problem+json handlers, the services on `app.state`, the 36 routers under `/api`, and a lifespan that stops the background jobs and closes `app.db` and the Claude client on shutdown (ADR 0056) |
-| `config.py` | `Settings` (pydantic-settings) from env / repo-root `.env`: `OFFLINE`, `CHARTLAB_DATA_DIR`, `CHARTLAB_CORS_ORIGINS`, `CHARTLAB_ALLOWED_HOSTS`, `DATA_PROVIDERS` (default `yahoo,tiingo`), the Tiingo, Alpaca and Anthropic keys (`SecretStr`), the universe, fixtures, learn and strategies paths, `refresh_ttl_s`, `macro_ttl_s` |
+| `config.py` | `Settings` (pydantic-settings) from env / repo-root `.env`: `OFFLINE`, `CHARTLAB_DATA_DIR`, `CHARTLAB_CORS_ORIGINS`, `CHARTLAB_ALLOWED_HOSTS`, `DATA_PROVIDERS` (default `yahoo,tiingo`), the Tiingo, Alpaca and Anthropic keys (`SecretStr`), the universe, fixtures, learn, guide and strategies paths, `refresh_ttl_s`, `macro_ttl_s` |
 | `errors.py` | `ChartLabError` (status + `code`) and the RFC 9457 handlers (§9) |
 | `openapi_export.py` | Writes the OpenAPI schema to `frontend/src/api/openapi.json` (ADR 0008) |
 | `api/` | Thin routers: parse/validate, call services, map to response models (§4). `deps.py` gives routers the services and holds the limits `LARGEST` (1e15) and `MEMORY` (2 GB); `trials.py` records the trials of each set of rules (ADR 0047), not a router |
@@ -303,7 +303,7 @@ committed file is stale (ADR 0008). This section gives the rules and the map of 
 | `spread` | `/spread` | The spread pane per bar to the second, and the spread by time of day (`/spread/profile`; `utc`: a coin's table, hourly marks of the UTC day) (ADR 0055, 0070) |
 | `quality` | `/data-quality` | Cached series of a symbol, the Alpaca-vs-Yahoo scoreboard, corporate actions, and the stored check of every US symbol (`/actions/all`) (ADR 0045, 0061, 0066) |
 | `indicators` | `/indicators` | Registry metadata, `compute` (§3.2), `response` (filter view) |
-| `learn` | `/learn` | Learn-page index and pages (Markdown from `docs/indicators/`), the lab (`/learn/lab`), and the forecast, volatility, risk and regime widgets (ADR 0009) |
+| `learn` | `/learn` | Learn-page index and pages (Markdown from `docs/indicators/`, and the user guide's chapters from `docs/guide/` with their pictures at `/learn/guide/img/{name}`, ADR 0086), the lab (`/learn/lab`), and the forecast, volatility, risk and regime widgets (ADR 0009) |
 | `analysis` | `/analysis/gaps` | Price gaps and their fill status |
 | `forecast` | `/forecast` | Probabilistic OHLC forecast with walk-forward validation (ADR 0010) |
 | `volatility` | `/volatility` | Volatility cone, HAR forecast, squeeze, estimator scores (ADR 0011); `estimator=realized_5m`: the cone of the realized variance with its HAR-RV forecast (ADR 0071) |
