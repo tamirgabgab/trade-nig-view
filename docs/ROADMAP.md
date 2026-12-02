@@ -602,7 +602,8 @@ E11 (implied volatility from options) was taken out of the plan by the user on 2
 - [x] E4 — backtests by sector: a watchlist run split by sector (each sector's share of the one portfolio, and its
   stocks alone on the full capital against its ETF) in a "Sectors" results tab; the leaderboard read on a sector's
   symbols and filled from one (ADR 0069)
-- [ ] E5 — crypto: 24/7 bars, quotes and live prices from Alpaca, a calendar without a close
+- [x] E5 — crypto: BTC, ETH and SOL on UTC days; daily bars from Yahoo, intraday bars, seconds from the quotes'
+  midpoints and the live midpoint from Alpaca's crypto data; the spread hourly; live tiles first on Markets (ADR 0070)
 - [x] E6 — realized volatility from the 5m bars and a HAR-RV forecast, a choice in the Volatility, Risk and Trade
   plan tabs and in a strategy's volatility size; every default as it was (ADR 0071)
 - [x] E7 — opening and closing auctions: each session's official open and close back to 2016 in the backfill queue,

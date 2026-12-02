@@ -139,6 +139,8 @@ ruff), never `uv run <tool>`. The user's Windows blocks the unsigned launcher `.
      (`gh api repos/tamirgabgab/trade-nig-view/commits/<sha>/check-runs`). A round does not close on a red job:
      fix it, or tell the user why it is red.
   6. Give the demo checklist in Hebrew; STOP and wait for approval.
+- **Every PowerShell block given to the user** (a demo checklist, a command to run) starts with `cd $HOME\chartlab`,
+  so it runs from the app's folder wherever the terminal opened (user's instruction, 2026-12-02).
 - Git: **all work goes to `main`** (user's standing instruction, 2026-11-22). Commit on `main` and push to
   `origin main` directly; if the session also assigns a `claude/...` branch, keep it in sync with `main`, but `main` is
   the source of truth (the desktop shortcut's `update.ps1` pulls `main`). Before every push, `git fetch origin main`

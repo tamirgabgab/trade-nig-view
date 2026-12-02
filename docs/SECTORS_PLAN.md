@@ -1,7 +1,7 @@
 # Phase E — Equities by sector, and more of Alpaca's market data (plan)
 
-- Status: **in progress**: E0 done and approved by the user on 2026-11-30 (ADR 0064); E1, E2 and E3 done and approved by the user on 2026-12-01 (ADR 0066, 0067, 0068); E4 done on 2026-12-01 (ADR 0069), waiting for the user's demo; next is E5. Asked for by the user on 2026-11-30, after Phase A.
-- Out of order, at the user's request (2026-12-01, while E5 is in progress): E6 (ADR 0071), E10 (ADR 0072), E7
+- Status: **in progress**: E0 done and approved by the user on 2026-11-30 (ADR 0064); E1, E2 and E3 done and approved by the user on 2026-12-01 (ADR 0066, 0067, 0068); E4 done on 2026-12-01 (ADR 0069); E5 done on 2026-12-02 (ADR 0070), waiting for the user's demo. Asked for by the user on 2026-11-30, after Phase A.
+- Out of order, at the user's request (2026-12-01, while E5 was in progress): E6 (ADR 0071), E10 (ADR 0072), E7
   (ADR 0077), E8 (ADR 0078) and E9 (ADR 0080) done on 2026-12-01, waiting for the user's demo.
 - Rounds: E0 to E4 (sectors), then E5 to E10 (more of Alpaca's market data); sizes and models in the table under
   [Rounds](#rounds). One round per session. E1 to E4 run in order; E5 to E10 in any order the user picks, except

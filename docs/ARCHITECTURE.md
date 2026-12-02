@@ -42,7 +42,7 @@ flowchart LR
     BarSvc["data/BarService<br/>cache · providers · validate · adjust · resample · truncate(until)"]
     Cache["data/cache<br/>SQLite bars.db (bars, spread)"]
     Prov["data/providers<br/>Yahoo · Tiingo · Alpaca · Fixtures · Synthetic"]
-    Live["data/live<br/>LiveFeed (IEX stream)"]
+    Live["data/live<br/>LiveFeeds (IEX + crypto streams)"]
     Spread["data/spread_*<br/>spread from SIP quotes"]
     Macro["macro/<br/>Bank of Israel series"]
     Plan["planner/<br/>market account · mortgage · apartment · scenarios · study · worlds · withdrawals"]
@@ -113,7 +113,7 @@ reads its index from `MacroService` (ADR 0032).
 | `data/` orchestration (`bar_service.py`, `resample.py`, `sessions.py`, `trading_calendar.py`, `validate.py`, `adjust.py`, `ratelimit.py`, `universe.py`) | cache → provider → validate; per request: truncate(`until`) → adjust → resample (session-anchored for intraday) → transform → window(`before`, `limit`). Extended hours as separate series (ADR 0045); exchange calendars (NYSE via `exchange_calendars`, Tel Aviv by weekdays) |
 | `data/seconds.py`, `data/trade_rules.py` | Bars to the second built from SIP trades with the trade-condition rules learned from Alpaca's own 1m bars (ADR 0052) |
 | `data/quotes.py`, `data/spread_service.py`, `data/spread_profile.py`, `data/quote_rules.py`, `data/cache/spread_cache.py` | The bid-ask spread from SIP quotes: per-second sums for the spread pane, and the spread by time of day sampled by a background worker (ADR 0055); `backtest/measured.py` charges it to fills (ADR 0061) |
-| `data/live.py` | `LiveFeed` (ADR 0060): one IEX websocket (30 symbols trade by trade, the rest from a 5 s snapshot), each symbol's last price-setting trade and the bars of the newest minutes, which `BarService` lays over the provisional tail. Nothing is stored |
+| `data/live.py` | `LiveFeed` (ADR 0060): one websocket per `Venue` (IEX: 30 symbols trade by trade, the rest from a 5 s snapshot; crypto, ADR 0070: each coin's quote midpoint), each symbol's last price and the bars of the newest minutes, which `BarService` lays over the provisional tail; `LiveFeeds` routes a page's symbols to the IEX or the crypto feed and packs their sequence numbers. Nothing is stored |
 | `data/corporate_actions.py` | Alpaca's corporate actions compared with Yahoo's dividends and splits, once a day per symbol; a disagreement is shown, never corrected (ADR 0061) |
 | `data/scoreboard.py` | Alpaca's bars against Yahoo's on the bars both have (ADR 0042, 0045) |
 | `data/collect.py` | `python -m app.data.collect`: refreshes the daily bars of every watchlist symbol and the 1m, 5m and 1h series Alpaca does not keep (the scheduled collector); `--backfill` extends Alpaca series back toward 2016 (ADR 0017, 0042, 0066) |
@@ -182,7 +182,8 @@ sequenceDiagram
 ```
 
 Intraday series of US stocks and ETFs come from Alpaca when it is configured; the provisional tail and the live bars
-are described in §8.
+are described in §8. A coin's intraday series come from Alpaca's crypto endpoints on UTC days, its tail from Alpaca's
+own minutes a minute behind (ADR 0070).
 
 The bars are not kept in a store: `ChartArea` passes them through `ChartView` to `ChartEngine` and publishes what the chart shows
 (`store/chartDataStore.ts`) only for the side panels (Data Window, Gaps).
@@ -298,8 +299,8 @@ committed file is stale (ADR 0008). This section gives the rules and the map of 
 | `halts` | `/halts` | The recorder's state and delay, and each halt still open and each just resumed, for the badges (ADR 0078) |
 | `news` | `/news` | A symbol's headlines by bar (the newest bars, or one `at`) and its unusual bars for the marks, on the chart's interval and `extended` hours, cut at a replay `origin`; the event study (`/news/study`) on its daily bars (ADR 0080) |
 | `alerts` | `/alerts` | The alerts and the log of firings (`seq` counts them); create, pause or resume (`PUT {active}`), delete, clear the log (`/alerts/log`) (ADR 0082) |
-| `live` | `/live` | Live prices as server-sent events; 204 without Alpaca or offline (ADR 0060) |
-| `spread` | `/spread` | The spread pane per bar to the second, and the spread by time of day (`/spread/profile`) (ADR 0055) |
+| `live` | `/live` | Live prices as server-sent events; each tick has `day`, the session it is of (New York's date, a coin's UTC date); 204 without Alpaca or offline (ADR 0060, 0070) |
+| `spread` | `/spread` | The spread pane per bar to the second, and the spread by time of day (`/spread/profile`; `utc`: a coin's table, hourly marks of the UTC day) (ADR 0055, 0070) |
 | `quality` | `/data-quality` | Cached series of a symbol, the Alpaca-vs-Yahoo scoreboard, corporate actions, and the stored check of every US symbol (`/actions/all`) (ADR 0045, 0061, 0066) |
 | `indicators` | `/indicators` | Registry metadata, `compute` (§3.2), `response` (filter view) |
 | `learn` | `/learn` | Learn-page index and pages (Markdown from `docs/indicators/`), the lab (`/learn/lab`), and the forecast, volatility, risk and regime widgets (ADR 0009) |
