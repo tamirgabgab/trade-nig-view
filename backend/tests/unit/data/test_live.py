@@ -136,8 +136,8 @@ def test_a_subscriber_gets_each_symbols_last_price_setting_trade() -> None:
         )
         wait_until(lambda: len(ticks(feed, "AAPL", "BRK-B", "MSFT")) == 2)
         assert ticks(feed, "AAPL", "BRK-B", "MSFT") == {
-            "AAPL": Tick("AAPL", TEN + 2, 191.0, regular=True),
-            "BRK-B": Tick("BRK-B", TEN + 2.5, 480.0, regular=True),  # the universe's spelling
+            "AAPL": Tick("AAPL", TEN + 2, 191.0, True, "2026-11-24"),
+            "BRK-B": Tick("BRK-B", TEN + 2.5, 480.0, True, "2026-11-24"),  # the universe's spelling
         }
         assert status(feed) == Status("live", "", ("AAPL", "BRK-B"), ())
         assert woken.is_set()
@@ -189,7 +189,7 @@ def test_symbols_past_the_cap_are_read_from_the_snapshot_of_the_open_session() -
     feed, _ = feed_on(wire, latest_trades=latest)
     with feed.subscribe(names, lambda: None):
         wait_until(lambda: bool(ticks(feed, *names)))
-        assert ticks(feed, *names) == {"S30": Tick("S30", TEN - 60, 55.0, regular=True)}
+        assert ticks(feed, *names) == {"S30": Tick("S30", TEN - 60, 55.0, True, "2026-11-24")}
         assert asked[0] == ["S30", "S31"]
         assert len(wire.sent[1]["trades"]) == alpaca_stream.CAP
         wait_until(lambda: status(feed).state == "live")
@@ -333,7 +333,10 @@ def test_a_dropped_connection_is_opened_again_and_no_key_reaches_a_status_or_a_l
         feed.subscribe(["AAPL"], lambda: seen.append(status(feed))),
     ):
         wait_until(
-            lambda: ticks(feed, "AAPL").get("AAPL", None) == Tick("AAPL", TEN + 5, 191.0, True)
+            lambda: (
+                ticks(feed, "AAPL").get("AAPL", None)
+                == Tick("AAPL", TEN + 5, 191.0, True, "2026-11-24")
+            )
         )
     feed.stop()
     assert connect.opened == 2

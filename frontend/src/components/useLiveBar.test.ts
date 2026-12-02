@@ -15,6 +15,7 @@ const tick = (time: number, price: number, extra: Partial<LiveTick> = {}): LiveT
   time,
   price,
   regular: true,
+  day: '2026-11-24',
   ...extra,
 });
 
@@ -62,7 +63,14 @@ describe('placing a live trade on the chart', () => {
     ['1D', '2026-11-23', TEN, { where: 'out' }], // today's daily bar has not arrived
     ['1W', '2026-11-23', TEN, { where: 'out' }],
   ] as const)('%s bar at %s, trade at %s', (interval, last, at, expected) => {
-    expect(placeTick(last, interval, at)).toEqual(expected);
+    expect(placeTick(last, interval, { time: at, day: '2026-11-24' })).toEqual(expected);
+  });
+
+  it("puts a coin's tick in the daily bar of its UTC day, not New York's", () => {
+    const late = Date.parse('2026-11-25T02:00:00Z') / 1000; // still the 24th in New York
+    expect(placeTick('2026-11-25', '1D', { time: late, day: '2026-11-25' })).toEqual({
+      where: 'inside',
+    });
   });
 });
 

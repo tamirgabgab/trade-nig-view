@@ -18,6 +18,8 @@ export interface LiveTick {
   price: number;
   /** Inside a regular session (an extended-hours trade moves only an extended-hours chart). */
   regular: boolean;
+  /** The session it is of, 'YYYY-MM-DD': New York's date (a coin's: the UTC date, E5). */
+  day: string;
 }
 
 export interface LiveStatus {
@@ -68,13 +70,15 @@ export function parseTicks(data: string): LiveTick[] {
     isRecord(item) &&
     typeof item['symbol'] === 'string' &&
     typeof item['time'] === 'number' &&
-    typeof item['price'] === 'number'
+    typeof item['price'] === 'number' &&
+    typeof item['day'] === 'string'
       ? [
           {
             symbol: item['symbol'],
             time: item['time'],
             price: item['price'],
             regular: item['regular'] === true,
+            day: item['day'],
           },
         ]
       : [],
@@ -133,13 +137,6 @@ export function useLiveFeed(symbols: readonly string[]): void {
   }, [key]);
 }
 
-const NEW_YORK_DATE = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' });
-
-/** The New York date ('YYYY-MM-DD') of an instant: the session a US trade belongs to. */
-export function newYorkDate(seconds: number): string {
-  return NEW_YORK_DATE.format(new Date(seconds * 1000));
-}
-
 /**
  * The live price that holds for a daily quote whose last bar is of `time` ('YYYY-MM-DD'), polled
  * at `polledSeconds`, with the New York `day` of its trade. Only a regular-session trade counts,
@@ -154,7 +151,7 @@ export function liveTick(
   if (tick === undefined || !tick.regular || polledSeconds - tick.time > LIVE_MAX_AGE_S) {
     return null;
   }
-  const day = newYorkDate(tick.time);
+  const { day } = tick;
   return time !== null && day < time ? null : { price: tick.price, day };
 }
 

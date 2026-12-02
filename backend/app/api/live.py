@@ -4,9 +4,10 @@ One stream per page. Its events:
 
 - ``status``: ``{"state", "detail", "streamed", "polled"}`` - ``connecting``, ``live`` or
   ``error``, and which symbols come trade by trade and which from the 5 s snapshot;
-- ``ticks``: ``[{"symbol", "time", "price", "regular"}]`` - the last price-setting IEX trade of
-  each symbol that moved since the last event, at most every ``FLUSH_S``; ``time`` is the trade's
-  own (UTC epoch seconds), ``regular`` whether it lies in a regular session.
+- ``ticks``: ``[{"symbol", "time", "price", "regular", "day"}]`` - the last price-setting IEX
+  trade (a coin's: quote midpoint) of each symbol that moved since the last event, at most every
+  ``FLUSH_S``; ``time`` is the trade's own (UTC epoch seconds), ``regular`` whether it lies in a
+  regular session, ``day`` the session it is of (New York's date; a coin's: the UTC date).
 
 IEX is one venue: these prices move the chart's forming bar and the watchlist, and are never
 stored. Without Alpaca keys (or with ``OFFLINE=1``) the answer is 204, which tells the browser's
@@ -27,8 +28,7 @@ from fastapi import APIRouter, Depends, Query, Response
 from fastapi.responses import StreamingResponse
 
 from app.api.deps import get_live_feed, get_universe
-from app.data.live import LiveFeed, Status
-from app.data.providers.alpaca import serves
+from app.data.live import Live, Status, live_priced
 from app.data.universe import Universe
 
 router = APIRouter(tags=["live"])
@@ -43,7 +43,7 @@ def _event(name: str, data: object) -> str:
 
 
 async def events(
-    feed: LiveFeed,
+    feed: Live,
     symbols: Sequence[str],
     *,
     flush_s: float = FLUSH_S,
@@ -78,7 +78,7 @@ async def events(
 def watched(universe: Universe, symbols: str) -> list[str]:
     """The symbols of a request that have live prices, in its order, each once."""
     found = (universe.resolve(s) for s in symbols.split(",")[:MAX_SYMBOLS] if s.strip())
-    return list(dict.fromkeys(i.symbol for i in found if i is not None and serves(i)))
+    return list(dict.fromkeys(i.symbol for i in found if i is not None and live_priced(i)))
 
 
 @router.get(
@@ -94,14 +94,15 @@ def watched(universe: Universe, symbols: str) -> list[str]:
 )
 async def get_live(
     universe: Annotated[Universe, Depends(get_universe)],
-    feed: Annotated[LiveFeed | None, Depends(get_live_feed)],
+    feed: Annotated[Live | None, Depends(get_live_feed)],
     symbols: Annotated[
         str,
         Query(max_length=2000, description="Comma-separated, the most important first"),
     ],
 ) -> Response:
-    """Live prices of ``symbols`` (US stocks and ETFs; the rest are left out): the first 30 over
-    all the open pages come trade by trade, the others every 5 s."""
+    """Live prices of ``symbols`` (US stocks and ETFs, and coins; the rest are left out): the
+    first 30 stocks over all the open pages come trade by trade, the others every 5 s; a coin's
+    price is its latest quote's midpoint."""
     if feed is None:
         return Response(status_code=HTTPStatus.NO_CONTENT)
     return StreamingResponse(

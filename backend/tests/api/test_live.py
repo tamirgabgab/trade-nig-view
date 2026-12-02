@@ -65,8 +65,20 @@ def test_a_page_gets_the_status_then_each_symbols_last_trade() -> None:
     assert got[-1] == (
         "ticks",
         [
-            {"symbol": "AAPL", "time": NOW + 2, "price": 191.0, "regular": True},
-            {"symbol": "NVDA", "time": NOW + 2, "price": 140.0, "regular": True},
+            {
+                "symbol": "AAPL",
+                "time": NOW + 2,
+                "price": 191.0,
+                "regular": True,
+                "day": "2026-11-24",
+            },
+            {
+                "symbol": "NVDA",
+                "time": NOW + 2,
+                "price": 140.0,
+                "regular": True,
+                "day": "2026-11-24",
+            },
         ],
     )
 

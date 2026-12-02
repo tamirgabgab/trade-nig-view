@@ -44,8 +44,7 @@ from app.backtest.market import last_closed
 from app.backtest.signals import IndicatorSource, rule_outputs
 from app.backtest.strategy import StrategyIndicator, check_operand
 from app.data.bar_service import BarService, BarsResult
-from app.data.live import LiveFeed
-from app.data.providers.alpaca import serves
+from app.data.live import Live, live_priced
 from app.errors import ChartLabError
 from app.indicators.catalog import get_spec
 from app.indicators.registry import resolve_params
@@ -184,7 +183,7 @@ class AlertService:
         self,
         store: DocumentStore,
         bars: BarService,
-        live: LiveFeed | None,
+        live: Live | None,
         *,
         clock: Callable[[], float] = time.time,
     ) -> None:
@@ -338,7 +337,7 @@ class AlertService:
 
     def _streamed(self, symbol: str) -> bool:
         try:
-            return serves(self._bars.resolve(symbol))
+            return live_priced(self._bars.resolve(symbol))
         except ChartLabError:  # gone from the universe (a deleted synthetic symbol)
             return False
 
@@ -409,7 +408,7 @@ class AlertService:
     def _price(self, symbol: str) -> float | None:
         """The latest price (module docstring); None when there is none (extended hours)."""
         info = self._bars.resolve(symbol)
-        if self._live is not None and serves(info):  # its live trades only (module docstring)
+        if self._live is not None and live_priced(info):  # its live prices only (module docstring)
             ticks = self._live.since(0, [info.symbol])[1]
             return ticks[0].price if ticks and ticks[0].regular else None
         try:

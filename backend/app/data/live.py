@@ -15,6 +15,10 @@ symbol, and the bars of the newest minutes built from them, which
 - **The connection** is opened by the first subscriber and kept ``LINGER_S`` after the last one
   (a page reload must not reconnect: a second connection is refused with 406 while the first
   still counts). It reconnects with a doubling delay; a wrong key ends it.
+- **Crypto** (E5) is a second :class:`LiveFeed` on the crypto stream (:data:`CRYPTO`): a tick is a
+  quote's midpoint, every instant is "regular", and nothing is polled. :class:`LiveFeeds` puts
+  both behind one face: a subscriber's symbols go to the feed of their kind, and the sequence
+  numbers of the two are packed into one.
 """
 
 from __future__ import annotations
@@ -24,10 +28,13 @@ import random
 import threading
 import time
 from collections.abc import Callable, Collection, Generator, Mapping, Sequence
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, replace
+from datetime import UTC, datetime, tzinfo
 from typing import Any
+from zoneinfo import ZoneInfo
 
+from app.data.providers.alpaca import serves
 from app.data.providers.alpaca_stream import (
     AUTH_FAILED,
     CAP,
@@ -36,17 +43,23 @@ from app.data.providers.alpaca_stream import (
     Connect,
     Connection,
     StreamError,
+    Trade,
     alpaca_symbol,
+    crypto_symbol,
     login,
     messages,
+    open_crypto,
     open_iex,
+    price_quotes,
     price_trade,
     price_trades,
+    quote_subscription,
     raise_errors,
     subscription,
 )
 from app.data.providers.base import ProviderError
 from app.data.trading_calendar import nyse_session_at
+from app.models.symbols import SymbolInfo
 
 logger = logging.getLogger(__name__)
 
@@ -59,8 +72,54 @@ FIRST_RETRY_S, LAST_RETRY_S = 1.0, 30.0
 HELD_RETRY_S = 30.0
 MINUTE_S = 60
 
+NEW_YORK = ZoneInfo("America/New_York")
+
 LatestTrades = Callable[[Sequence[str]], Mapping[str, Mapping[str, Any]]]
 """Alpaca's symbols -> each one's latest IEX trade (``AlpacaProvider.latest_trades``)."""
+
+
+@dataclass(frozen=True, slots=True)
+class Venue:
+    """One of Alpaca's streams: how to reach it, name its symbols, subscribe them and read prices
+    from its frames, and whether an instant lies in a regular session."""
+
+    label: str
+    connect: Connect
+    name_of: Callable[[str], str]
+    subscription: Callable[[str, Sequence[str]], str]
+    prices: Callable[[Sequence[Mapping[str, Any]]], list[Trade]]
+    regular: Callable[[float], bool]
+    day: Callable[[float], str]
+    """The session day ('YYYY-MM-DD') an instant's price is of: its daily bar's date."""
+
+
+def _day_in(zone: tzinfo) -> Callable[[float], str]:
+    return lambda t: datetime.fromtimestamp(t, zone).date().isoformat()
+
+
+IEX = Venue(
+    "IEX",
+    open_iex,
+    alpaca_symbol,
+    subscription,
+    price_trades,
+    lambda t: nyse_session_at(t) is not None,
+    _day_in(NEW_YORK),
+)
+CRYPTO = Venue(
+    "crypto",
+    open_crypto,
+    crypto_symbol,
+    quote_subscription,
+    price_quotes,
+    lambda _t: True,
+    _day_in(UTC),  # a coin's daily bar is a UTC day
+)
+
+
+def live_priced(info: SymbolInfo) -> bool:
+    """Whether ``info`` has live prices: a US stock or ETF (IEX), or a coin (crypto)."""
+    return serves(info) or info.always_open
 
 
 @dataclass(frozen=True, slots=True)
@@ -69,6 +128,7 @@ class Tick:
     time: float  # the trade's own time, UTC epoch seconds
     price: float
     regular: bool  # inside an NYSE regular session
+    day: str  # the session it is of (New York's date; a coin's: the UTC date)
 
 
 @dataclass(frozen=True, slots=True)
@@ -97,14 +157,17 @@ class LiveFeed:
         self,
         key: str,
         secret: str,
-        latest_trades: LatestTrades,
+        latest_trades: LatestTrades | None,
         *,
-        connect: Connect = open_iex,
+        venue: Venue = IEX,
+        connect: Connect | None = None,
         clock: Callable[[], float] = time.time,
     ) -> None:
+        """``latest_trades`` reads the symbols beyond the cap (None: they are not watched)."""
         self._key, self._secret = key, secret
         self._latest_trades = latest_trades
-        self._connect = connect
+        self._venue = venue
+        self._connect = connect or venue.connect
         self._clock = clock
         self._lock = threading.Lock()
         self._subs: dict[int, tuple[tuple[str, ...], Callable[[], None], bool]] = {}
@@ -136,6 +199,8 @@ class LiveFeed:
                 ("stream", self._run_stream, streamed),
                 ("snapshots", self._run_snapshots, polled),
             ):
+                if name == "snapshots" and self._latest_trades is None:
+                    continue
                 if wanted and name not in self._threads and not self._stop.is_set():
                     thread = threading.Thread(target=run, daemon=True, name=f"live-{name}")
                     self._threads[name] = thread
@@ -244,7 +309,7 @@ class LiveFeed:
                     return
                 held = exc.code == CONNECTION_LIMIT
                 detail = (
-                    "Another program holds Alpaca's IEX stream with these keys"
+                    f"Another program holds Alpaca's {self._venue.label} stream with these keys"
                     " (a second ChartLab?); trying again"
                     if held
                     else str(exc)
@@ -252,7 +317,7 @@ class LiveFeed:
             except Exception as exc:  # the network, a closed socket: the feed outlives it
                 detail = f"{type(exc).__name__}: {exc}"
             detail = self._scrub(detail)  # whatever the text is, never the keys
-            logger.warning("Alpaca's IEX stream stopped: %s", detail)
+            logger.warning("Alpaca's %s stream stopped: %s", self._venue.label, detail)
             self._show(Status("error" if held else "connecting", detail))
             wait = HELD_RETRY_S if held else self._retry_s * random.uniform(0.5, 1.0)  # noqa: S311
             self._retry_s = min(2 * self._retry_s, LAST_RETRY_S)
@@ -271,11 +336,12 @@ class LiveFeed:
         while not self._stop.is_set():
             with self._lock:
                 watched = self._split()
-            names = {alpaca_symbol(s): s for s in watched[0]}
+            venue = self._venue
+            names = {venue.name_of(s): s for s in watched[0]}
             if gone := subscribed - names.keys():  # first, so the cap is never passed
-                conn.send(subscription("unsubscribe", list(gone)))
+                conn.send(venue.subscription("unsubscribe", list(gone)))
             if new := names.keys() - subscribed:
-                conn.send(subscription("subscribe", list(new)))
+                conn.send(venue.subscription("subscribe", list(new)))
             subscribed = set(names)
             if (watched, note) != shown:
                 shown = (watched, note)
@@ -297,8 +363,8 @@ class LiveFeed:
                 logger.warning(note)
             self._take(
                 [
-                    Tick(names[t.symbol], t.time, t.price, nyse_session_at(t.time) is not None)
-                    for t in price_trades(frame)
+                    Tick(names[t.symbol], t.time, t.price, venue.regular(t.time), venue.day(t.time))
+                    for t in venue.prices(frame)
                     if t.symbol in names
                 ],
                 bars=True,
@@ -307,6 +373,9 @@ class LiveFeed:
     # ------------------------------------------------------------------ the snapshots
 
     def _run_snapshots(self) -> None:
+        latest_trades = self._latest_trades
+        if latest_trades is None:  # never started without it
+            return
         said = ""
         while not self._retire("snapshots", 1):
             session = nyse_session_at(self._clock())
@@ -314,7 +383,7 @@ class LiveFeed:
                 with self._lock:
                     names = {alpaca_symbol(s): s for s in self._split()[1]}
                 try:
-                    rows = self._latest_trades(sorted(names))
+                    rows = latest_trades(sorted(names))
                 except ProviderError as exc:
                     if str(exc) != said:  # once per cause, not every five seconds
                         said = str(exc)
@@ -324,7 +393,7 @@ class LiveFeed:
                     trades = (price_trade(a, rows[a]) for a in names if a in rows)
                     self._take(
                         [  # of the session open now: a quiet name's last trade can be days old
-                            Tick(names[t.symbol], t.time, t.price, regular=True)
+                            Tick(names[t.symbol], t.time, t.price, True, IEX.day(t.time))
                             for t in trades
                             if t is not None and session[0] <= t.time < session[1]
                         ],
@@ -332,3 +401,63 @@ class LiveFeed:
                     )
             if self._stop.wait(POLL_S):
                 return
+
+
+PACK = 1 << 32
+"""The coins' sequence number is the low part of a packed one, the stocks' the high part."""
+
+
+class LiveFeeds:
+    """The stocks' feed (IEX) and the coins' (crypto) as one :class:`LiveFeed`: each subscriber's
+    symbols go to the feed of their kind; a sequence number is
+    :math:`s_{stocks} \\cdot 2^{32} + s_{coins}`; the status is the one of the feeds a subscriber
+    watches (the worse state when both)."""
+
+    def __init__(self, stocks: LiveFeed, coins: LiveFeed, is_coin: Callable[[str], bool]) -> None:
+        self._stocks, self._coins, self._is_coin = stocks, coins, is_coin
+
+    def _parts(self, symbols: Sequence[str]) -> tuple[list[str], list[str]]:
+        return [s for s in symbols if not self._is_coin(s)], [
+            s for s in symbols if self._is_coin(s)
+        ]
+
+    @contextmanager
+    def subscribe(
+        self, symbols: Sequence[str], listener: Callable[[], None], *, background: bool = False
+    ) -> Generator[None]:
+        with ExitStack() as stack:
+            for feed, part in zip((self._stocks, self._coins), self._parts(symbols), strict=True):
+                if part:
+                    stack.enter_context(feed.subscribe(part, listener, background=background))
+            yield
+
+    def since(self, seq: int, symbols: Collection[str]) -> tuple[int, list[Tick], Status]:
+        stocks, coins = self._parts(list(symbols))
+        s_seq, s_ticks, s_status = self._stocks.since(seq // PACK, stocks)
+        c_seq, c_ticks, c_status = self._coins.since(seq % PACK, coins)
+        shown = [st for st, part in ((s_status, stocks), (c_status, coins)) if part] or [s_status]
+        return s_seq * PACK + c_seq, s_ticks + c_ticks, _worst(shown)
+
+    def minutes(self, symbol: str) -> list[Minute]:
+        return (self._coins if self._is_coin(symbol) else self._stocks).minutes(symbol)
+
+    def stop(self, timeout: float = 5.0) -> None:
+        self._stocks.stop(timeout)
+        self._coins.stop(timeout)
+
+
+def _worst(statuses: Sequence[Status]) -> Status:
+    """One status of several: the worst state (error, connecting, live), its details joined, the
+    symbols of all."""
+    order = ("error", "connecting", "live")
+    state = min((s.state for s in statuses), key=order.index)
+    return Status(
+        state,
+        " ".join(s.detail for s in statuses if s.detail),
+        tuple(x for s in statuses for x in s.streamed),
+        tuple(x for s in statuses for x in s.polled),
+    )
+
+
+Live = LiveFeed | LiveFeeds
+"""What serves the pages' and the alerts' live prices."""

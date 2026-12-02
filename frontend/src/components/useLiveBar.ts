@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 
 import { isIntraday, isSecondInterval, type Bar, type Interval } from '../api/bars.ts';
-import { newYorkDate, onTicks } from '../api/live.ts';
+import { onTicks, type LiveTick } from '../api/live.ts';
 import type { ChartEngine } from '../chart/ChartEngine.ts';
 
 const UNIT_SECONDS: Record<string, number> = { m: 60, h: 3600 };
@@ -12,17 +12,17 @@ const UNIT_SECONDS: Record<string, number> = { m: 60, h: 3600 };
 export const FRESH_S = 60;
 
 /**
- * Where a live trade at `tickTime` falls against the chart's last bar: `inside` it (the bar
+ * Where a live trade of `tick` (its time and session day) falls against the chart's last bar: `inside` it (the bar
  * moves), `after` it (a new bar has begun: `after` bar lengths later), or `out` (not this chart's).
  * Bars to the second are 15 minutes behind, and a week or a month is left to its daily refresh.
  */
 export function placeTick(
   last: Bar['time'],
   interval: Interval,
-  tickTime: number,
+  { time: tickTime, day }: Pick<LiveTick, 'time' | 'day'>,
 ): { where: 'inside' | 'out' } | { where: 'after'; bars: number } {
   if (typeof last === 'string') {
-    return { where: interval === '1D' && newYorkDate(tickTime) === last ? 'inside' : 'out' };
+    return { where: interval === '1D' && day === last ? 'inside' : 'out' };
   }
   const step = Number.parseInt(interval, 10) * (UNIT_SECONDS[interval.slice(-1)] ?? Number.NaN);
   if (!isIntraday(interval) || isSecondInterval(interval) || tickTime < last) {
@@ -62,7 +62,7 @@ export function useLiveBar(
       const tick = ticks.findLast((t) => t.symbol === symbol);
       if (tick === undefined || !(tick.regular || extended)) return;
       if (Date.now() / 1000 - tick.time > FRESH_S) return;
-      const at = placeTick(last.time, interval, tick.time);
+      const at = placeTick(last.time, interval, tick);
       if (at.where === 'inside') {
         const bar = engine.current?.setLastPrice(tick.price);
         if (bar != null) setMoved({ from: last, bar });

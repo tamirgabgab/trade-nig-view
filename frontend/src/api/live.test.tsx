@@ -2,7 +2,6 @@ import { act, render } from '@testing-library/react';
 
 import {
   LIVE_MAX_AGE_S,
-  newYorkDate,
   onTicks,
   parseStatus,
   parseTicks,
@@ -32,11 +31,13 @@ const QUOTE: Quote = {
   high52w: 200,
 };
 
+const NEW_YORK = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' });
 const tick = (price: number, time = TEN, regular = true): LiveTick => ({
   symbol: 'AAPL',
   time,
   price,
   regular,
+  day: NEW_YORK.format(new Date(time * 1000)), // the backend's day of a US trade
 });
 
 function Feed({ symbols }: { symbols: string[] }) {
@@ -52,18 +53,13 @@ beforeEach(() => {
 
 describe('live prices', () => {
   it('reads ticks and a status, leaving out what is malformed', () => {
-    const good = { symbol: 'AAPL', time: TEN, price: 190.5, regular: true };
+    const good = { symbol: 'AAPL', time: TEN, price: 190.5, regular: true, day: '2026-11-24' };
     expect(parseTicks(JSON.stringify([good, { symbol: 'X' }, 7]))).toEqual([good]);
     expect(parseTicks('{}')).toEqual([]);
     expect(
       parseStatus(JSON.stringify({ state: 'live', detail: '', streamed: ['AAPL'], polled: [] })),
     ).toEqual({ state: 'live', detail: '', streamed: ['AAPL'], polled: [] });
     expect(parseStatus(JSON.stringify({ state: 'weird' }))).toBeNull();
-  });
-
-  it('names the New York session of an instant', () => {
-    expect(newYorkDate(TEN)).toBe('2026-11-24');
-    expect(newYorkDate(Date.parse('2026-11-25T02:00:00Z') / 1000)).toBe('2026-11-24');
   });
 
   it('opens one stream for the symbols, in their order, and none without symbols', () => {

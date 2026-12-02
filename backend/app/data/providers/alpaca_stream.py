@@ -17,6 +17,12 @@ SDK. The frames below were recorded on the user's machine (``scripts/alpaca_stre
 IEX is one venue (about 5% of the consolidated volume): its trades move a live price and are
 never stored. A trade sets the price only if every one of its conditions allows it, by the same
 :data:`~app.data.seconds.RULES` that build the bars to the second.
+
+Crypto (E5) has a stream of its own, ``/v1beta3/crypto/us``, beside the IEX one (the crypto probe,
+2026-12-02: both authenticate with the same keys, and IEX works on after it). Its symbols are
+Alpaca's ``BTC/USD``; a quote is ``{"T":"q","S":"BTC/USD","bp":..,"bs":..,"ap":..,"as":..,"t":..}``,
+about six a second on BTC against a trade a minute, so a coin's live price is the midpoint of its
+latest two-sided, uncrossed quote, :math:`(a + b) / 2`.
 """
 
 from __future__ import annotations
@@ -35,6 +41,7 @@ from app.data.providers.base import ProviderError
 from app.data.seconds import NS, RULES, UNSEEN
 
 STREAM_URL = "wss://stream.data.alpaca.markets/v2/iex"
+CRYPTO_STREAM_URL = "wss://stream.data.alpaca.markets/v1beta3/crypto/us"
 CAP = 30
 """Symbols one connection may subscribe on the free plan (the 31st answers 405)."""
 AUTH_FAILED = 402
@@ -64,6 +71,10 @@ def open_iex() -> AbstractContextManager[Connection]:
     return connect(STREAM_URL, open_timeout=OPEN_TIMEOUT_S, logger=WS_LOGGER)
 
 
+def open_crypto() -> AbstractContextManager[Connection]:
+    return connect(CRYPTO_STREAM_URL, open_timeout=OPEN_TIMEOUT_S, logger=WS_LOGGER)
+
+
 class StreamError(ProviderError):
     """Alpaca refused something on the stream; ``code`` is its error code."""
 
@@ -82,6 +93,11 @@ class Trade:
 def alpaca_symbol(symbol: str) -> str:
     """Yahoo's class shares (``BRK-B``) are Alpaca's ``BRK.B``."""
     return symbol.replace("-", ".")
+
+
+def crypto_symbol(symbol: str) -> str:
+    """ChartLab's (Yahoo's) ``BTC-USD`` is Alpaca's ``BTC/USD``."""
+    return symbol.replace("-", "/")
 
 
 def messages(raw: str | bytes) -> list[dict[str, Any]]:
@@ -117,6 +133,31 @@ def subscription(action: str, symbols: Sequence[str]) -> str:
     return json.dumps({"action": action, "trades": sorted(symbols)})
 
 
+def quote_subscription(action: str, symbols: Sequence[str]) -> str:
+    """The frame that subscribes (or unsubscribes) the quotes of ``symbols`` (crypto)."""
+    return json.dumps({"action": action, "quotes": sorted(symbols)})
+
+
+def _seconds(stamp: object) -> float:
+    # "2026-11-24T15:00:00.005760953Z": numpy reads the nanoseconds without the zone letter.
+    return int(np.datetime64(str(stamp).rstrip("Z"), "ns").astype(np.int64)) / NS
+
+
+def price_quotes(frame: Sequence[Mapping[str, Any]]) -> list[Trade]:
+    """The midpoints of a frame's two-sided, uncrossed quotes (crypto), as prices."""
+    found: list[Trade] = []
+    for m in frame:
+        if m.get("T") != "q":
+            continue
+        try:
+            bid, ask, at = float(m["bp"]), float(m["ap"]), _seconds(m["t"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if 0 < bid <= ask:
+            found.append(Trade(str(m.get("S", "")), at, (bid + ask) / 2))
+    return found
+
+
 def price_trade(symbol: str, row: Mapping[str, Any]) -> Trade | None:
     """``row`` (a stream trade or a snapshot's ``latestTrade``) as a :class:`Trade`, or None when
     one of its conditions keeps it out of the price (an odd lot, an average-price trade...)."""
@@ -124,9 +165,7 @@ def price_trade(symbol: str, row: Mapping[str, Any]) -> Trade | None:
     if not all(RULES.get((tape, str(c)), UNSEEN)[0] for c in row.get("c") or ()):
         return None
     try:
-        # "2026-11-24T15:00:00.005760953Z": numpy reads the nanoseconds without the zone letter.
-        at = int(np.datetime64(str(row["t"]).rstrip("Z"), "ns").astype(np.int64)) / NS
-        price = float(row["p"])
+        at, price = _seconds(row["t"]), float(row["p"])
     except (KeyError, ValueError):
         return None
     return Trade(symbol, at, price) if price > 0 else None

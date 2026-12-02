@@ -242,13 +242,13 @@ def test_a_streamed_symbol_reads_its_live_trades_only(store: DocumentStore) -> N
     assert alert.side is None  # no live trade yet: the 1m close is not one
     check(alerts)
     assert live.watched == [("AAA",)]
-    live.tick = Tick("AAA", clock.now, 110.0, regular=False)  # after hours
+    live.tick = Tick("AAA", clock.now, 110.0, regular=False, day="2026-01-01")  # after hours
     check(alerts)
     assert alerts.snapshot().alerts[0].side is None
-    live.tick = Tick("AAA", clock.now, 104.0, regular=True)
+    live.tick = Tick("AAA", clock.now, 104.0, regular=True, day="2026-01-01")
     check(alerts)  # on each wake, not each poll
     assert alerts.snapshot().alerts[0].side == "below"
-    live.tick = Tick("AAA", clock.now + 1, 106.0, regular=True)
+    live.tick = Tick("AAA", clock.now + 1, 106.0, regular=True, day="2026-01-01")
     clock.now += 1
     check(alerts)
     assert [f.price for f in alerts.snapshot().log] == [106.0]

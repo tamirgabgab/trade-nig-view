@@ -28,11 +28,13 @@ const row = (symbol: string, over: Partial<StockRow> = {}): StockRow => ({
   ...over,
 });
 
+const NEW_YORK = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' });
 const tick = (price: number, time = TEN, regular = true): LiveTick => ({
   symbol: 'AAPL',
   time,
   price,
   regular,
+  day: NEW_YORK.format(new Date(time * 1000)), // the backend's day of a US trade
 });
 
 describe('withLiveQuote', () => {

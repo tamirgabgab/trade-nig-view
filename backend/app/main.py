@@ -78,7 +78,7 @@ from app.data.cache.spread_cache import SpreadCache
 from app.data.corporate_actions import CorporateActions
 from app.data.flow_service import FlowService
 from app.data.halt_feed import HaltFeed
-from app.data.live import LiveFeed
+from app.data.live import CRYPTO, LiveFeed, LiveFeeds
 from app.data.news_service import NewsPoller, NewsService
 from app.data.providers.alpaca import AlpacaProvider, serves
 from app.data.providers.base import DataProvider, ProviderError
@@ -131,14 +131,26 @@ def build_providers(settings: Settings) -> list[DataProvider]:
     return providers
 
 
-def build_live_feed(settings: Settings, providers: list[DataProvider]) -> LiveFeed | None:
-    """Live prices from Alpaca's IEX stream, when Alpaca is among ``providers`` (A3). It opens
-    no connection until a page subscribes."""
+def build_live_feed(
+    settings: Settings, providers: list[DataProvider], universe: Universe
+) -> LiveFeeds | None:
+    """Live prices from Alpaca's IEX stream (A3) and its crypto stream (E5), when Alpaca is among
+    ``providers``. Neither opens a connection until a page subscribes one of its symbols."""
     alpaca = next((p for p in providers if isinstance(p, AlpacaProvider)), None)
     key_id, secret = settings.alpaca_api_key_id, settings.alpaca_api_secret_key
     if alpaca is None or key_id is None or secret is None:
         return None
-    return LiveFeed(key_id.get_secret_value(), secret.get_secret_value(), alpaca.latest_trades)
+    key, secret_key = key_id.get_secret_value(), secret.get_secret_value()
+
+    def is_coin(symbol: str) -> bool:
+        info = universe.resolve(symbol)
+        return info is not None and info.always_open
+
+    return LiveFeeds(
+        LiveFeed(key, secret_key, alpaca.latest_trades),
+        LiveFeed(key, secret_key, None, venue=CRYPTO),
+        is_coin,
+    )
 
 
 def build_halt_feed(
@@ -361,7 +373,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         return cached.frame, cached.stale, cached.warnings
 
     providers = build_providers(settings)  # one rate limit and one priority gate for both
-    app.state.live_feed = live_feed = build_live_feed(settings, providers)
+    app.state.live_feed = live_feed = build_live_feed(settings, providers, universe)
     app.state.bar_service = BarService(
         universe,
         BarCache(settings.chartlab_data_dir / "bars.db"),
