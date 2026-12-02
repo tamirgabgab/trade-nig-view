@@ -80,7 +80,8 @@ ceiling to compare with, never a result.
 
 **Ruin:** when a fill leaves no equity (a short gapping through its stop), trading stops there.
 
-A position still open after the last bar is closed at its close (``open_at_end``).
+A position still open after the last bar is closed at its close (``open_at_end``; the equity
+marked at that close before, ``Run.marked``).
 
 **The record** (AG0, ADR 0086): every order a close makes for the next open (``Run.orders``) and
 every fill (``Run.executions``: its bar, where in it, the units and the price). With
@@ -275,6 +276,7 @@ class Run:
     trades: list[Trade]
     decisions: Decisions
     open_at_end: bool
+    marked: float  # the equity at the last close before a position still open was closed there
     orders: list[Order] = field(default_factory=list[Order])
     executions: list[Execution] = field(default_factory=list[Execution])
 
@@ -739,7 +741,7 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
             elif long_e or short_e:
                 order(t, "open", 1 if long_e else -1, "")
 
-    open_at_end = pos is not None
+    open_at_end, marked = pos is not None, float(equity[-1])
     if pos is not None:
         close_at(n - 1, float(c[n - 1]), "end", True)
         equity[-1] = cash
@@ -747,4 +749,4 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
         score_ended(n - 1)
         if scored:
             dec.scores = {a: annual(sums[a] / (scored * horizon), bpy) for a in ACTIONS}
-    return Run(equity, in_market, trades, dec, open_at_end, orders, executions)
+    return Run(equity, in_market, trades, dec, open_at_end, marked, orders, executions)

@@ -111,6 +111,7 @@ def test_the_engine_equals_its_golden_model(case: dict[str, object]) -> None:
     np.testing.assert_allclose(got.equity, want["equity"], rtol=RTOL, atol=ATOL)
     assert got.in_market.tolist() == want["held"]
     assert got.open_at_end == want["open_at_end"]
+    np.testing.assert_allclose(got.marked, want["marked"], rtol=RTOL, atol=ATOL)
     assert len(got.trades) == len(want["trades"])
     for mine, theirs in zip(got.trades, want["trades"], strict=True):
         a = asdict(mine)

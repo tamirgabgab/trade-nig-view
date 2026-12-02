@@ -416,7 +416,7 @@ def golden_run(  # noqa: PLR0912, PLR0915 - a model is one long, plain loop
                 st["order"] = ("open", -1, "")
             if st["order"] is not None:
                 orders.append((t, *st["order"]))
-    open_at_end = st["pos"] is not None
+    open_at_end, marked = st["pos"] is not None, equity[-1]
     if open_at_end:
         finish(n - 1, closes[n - 1], "end", True)
         equity[-1] = st["cash"]
@@ -426,6 +426,7 @@ def golden_run(  # noqa: PLR0912, PLR0915 - a model is one long, plain loop
         "trades": trades,
         "counts": counts,
         "open_at_end": open_at_end,
+        "marked": marked,
         "orders": orders,
         "executions": executions,
     }
