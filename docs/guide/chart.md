@@ -26,8 +26,9 @@ Alert and Fullscreen (below 1,100 px) are hidden; their shortcuts and the comman
 
 ### Views
 
-- **Chart, Markets, Research, Planner:** switch the view. Each view keeps its state while you are elsewhere; a
-  reload opens the chart. Only the chart has the symbol-to-layout part of the toolbar.
+- **Chart, Markets, Research, Planner, Agents:** switch the view. Each view keeps its state while you are
+  elsewhere; a reload opens the chart. Only the chart has the symbol-to-layout part of the toolbar. Agents shows
+  each profile's recommendations, as order tickets from its saved model, and the paper agents.
 
 ### Symbol and compare
 

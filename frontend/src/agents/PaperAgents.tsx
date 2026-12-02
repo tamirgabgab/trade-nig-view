@@ -346,7 +346,7 @@ export function PaperAgents() {
   };
   return (
     <div className={styles.agents}>
-      <nav className={styles.agentList} aria-label="Paper agents">
+      <nav className={styles.agentList} aria-label="Agent list">
         <button
           ref={opener}
           type="button"

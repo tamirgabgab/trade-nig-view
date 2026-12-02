@@ -20,7 +20,7 @@ export function AgentsPage({ className }: { className: string | undefined }) {
   const [tab, setTab] = useState<Tab>('recommendations');
   return (
     <section className={[planner.shell, className].join(' ')} aria-label="Agents">
-      <div className={settings.tabs} role="tablist" aria-label="Agents">
+      <div className={settings.tabs} role="tablist" aria-label="Agent pages">
         {TABS.map(([id, name]) => (
           <button
             key={id}

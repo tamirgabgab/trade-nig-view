@@ -122,7 +122,7 @@ export async function undo(page: Page): Promise<void> {
 
 /**
  * Every control of the app's surfaces on the E2E data, mapped to the surface it was first seen
- * on: the chart view, its menus and dialogs, every sidebar tab and the other three views and
+ * on: the chart view, its menus and dialogs, every sidebar tab and the other four views and
  * their tabs. A wide window, so nothing is folded away. Controls seen only in some states (an
  * error, a running backtest) are listed by hand in `docs/guide/controls.json` as `manual`.
  */
@@ -250,7 +250,7 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
 
   // The other views, tab by tab.
   const views = page.getByRole('navigation', { name: 'Views' });
-  for (const view of ['Markets', 'Research', 'Planner']) {
+  for (const view of ['Markets', 'Research', 'Planner', 'Agents']) {
     await views.getByRole('button', { name: view }).click();
     const region = page.getByRole('region', { name: view, exact: true });
     await region.waitFor();
