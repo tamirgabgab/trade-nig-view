@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 
 import { formatDay } from './calendar.ts';
-import { calendarYears, dayReturns, MAX_CALENDAR_DAYS, MS_PER_DAY } from './dayReturns.ts';
+import { calendarYears, dayReturns, MS_PER_DAY } from './dayReturns.ts';
 import styles from './DayCalendar.module.css';
 import { shade } from './equityCurve.ts';
 
@@ -42,8 +42,8 @@ export function DayCalendar({
   if (grid === null) {
     return (
       <p className={styles.note}>
-        The daily squares are drawn for runs of up to {MAX_CALENDAR_DAYS} sessions; this one has{' '}
-        {sessions}.
+        The daily squares are drawn for runs of up to two years of sessions; this one has {sessions}
+        .
       </p>
     );
   }

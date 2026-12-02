@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import { BACKTEST_1H } from '../test/backtestDaysBody.ts';
-import { calendarYears, dayReturns, MAX_CALENDAR_DAYS, weekday } from './dayReturns.ts';
+import {
+  calendarYears,
+  dayReturns,
+  MAX_CALENDAR_DAYS,
+  MAX_CALENDAR_DAYS_ALL_WEEK,
+  weekday,
+} from './dayReturns.ts';
 
 const day = (iso: string) =>
   Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) / 86_400_000;
@@ -70,12 +76,13 @@ describe('calendarYears', () => {
     expect(weekday(sat)).toBe(5);
     expect(weekday(day('1965-03-01'))).toBe(0); // a Monday before 1970
     expect(calendarYears([{ day: sat, strategy: 0, held: 0 }])?.rows).toBe(7);
-    const many = Array.from({ length: MAX_CALENDAR_DAYS + 1 }, (_, i) => ({
-      day: i,
-      strategy: 0,
-      held: 0,
-    }));
-    expect(calendarYears(many)).toBeNull();
+    const run = (n: number, every = 1) =>
+      Array.from({ length: n }, (_, i) => ({ day: i * every, strategy: 0, held: 0 }));
+    // 1970-01-01 was a Thursday: every 7th day from it is a weekday, never a weekend.
+    expect(calendarYears(run(MAX_CALENDAR_DAYS + 1, 7))).toBeNull();
+    // A coin's two years are every day (E5): 731 days are drawn, 732 are not.
+    expect(calendarYears(run(MAX_CALENDAR_DAYS_ALL_WEEK))?.rows).toBe(7);
+    expect(calendarYears(run(MAX_CALENDAR_DAYS_ALL_WEEK + 1))).toBeNull();
     expect(calendarYears([])).toBeNull();
   });
 });

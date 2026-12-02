@@ -7,6 +7,7 @@ import {
   isSecondInterval,
   useBarHistory,
   useCompareBars,
+  historyStart,
   volumeUnit,
   type Bar,
 } from '../api/bars.ts';
@@ -1151,6 +1152,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
                 bars.at(-1)?.time,
                 timeZone,
                 data.source,
+                historyStart(info?.type),
               )}
             </button>
           </p>

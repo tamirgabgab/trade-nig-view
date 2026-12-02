@@ -33,8 +33,10 @@ export function dayReturns(
   return out;
 }
 
-/** The longest run the day calendar draws: two years of sessions. */
+/** The longest run the day calendar draws: two years of sessions (of a market open at weekends,
+ * a coin's (E5): two years of days). */
 export const MAX_CALENDAR_DAYS = 504;
+export const MAX_CALENDAR_DAYS_ALL_WEEK = 731;
 
 export interface CalendarYear {
   year: number;
@@ -54,8 +56,9 @@ export const weekday = (day: number) => (((day + 3) % 7) + 7) % 7; // before 197
 export function calendarYears(
   days: readonly DayReturn[],
 ): { rows: number; years: CalendarYear[] } | null {
-  if (days.length === 0 || days.length > MAX_CALENDAR_DAYS) return null;
   const rows = days.some((d) => weekday(d.day) > 4) ? 7 : 5;
+  const most = rows === 7 ? MAX_CALENDAR_DAYS_ALL_WEEK : MAX_CALENDAR_DAYS;
+  if (days.length === 0 || days.length > most) return null;
   const years = new Map<number, CalendarYear>();
   for (const d of days) {
     const year = new Date(d.day * MS_PER_DAY).getUTCFullYear();

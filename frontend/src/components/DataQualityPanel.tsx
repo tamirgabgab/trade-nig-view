@@ -7,6 +7,8 @@ import {
   type ScoreboardInterval,
   type SeriesQuality,
 } from '../api/quality.ts';
+import { historyStart } from '../api/bars.ts';
+import { useSymbols } from '../api/market.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { ActionsSummarySection } from './ActionsSummarySection.tsx';
 import { BackfillSection } from './BackfillSection.tsx';
@@ -28,8 +30,8 @@ const SERIES_LABEL: Record<string, string> = {
 const SOURCE_LABEL: Record<string, string> = { alpaca: 'Alpaca SIP', yahoo: 'Yahoo' };
 const COMPARABLE: ScoreboardInterval[] = ['1m', '5m', '1h'];
 
-function depth(s: SeriesQuality): string {
-  if (s.moreOnScroll) return 'older bars load as the chart scrolls back, to 2016';
+function depth(s: SeriesQuality, from: string): string {
+  if (s.moreOnScroll) return `older bars load as the chart scrolls back, to ${from}`;
   if (s.windowDays !== null) return `the provider keeps ~${String(s.windowDays)} days`;
   return 'all the history there is';
 }
@@ -51,6 +53,7 @@ export function DataQualityPanel() {
   const symbol = useChartStore((s) => s.symbol);
   const zone = useDisplayTimeZone();
   const quality = useDataQuality(symbol);
+  const from = historyStart(useSymbols().data?.find((x) => x.symbol === symbol)?.type);
   const series = quality.data ?? [];
   const alpaca = COMPARABLE.filter((i) =>
     series.some((s) => s.series === i && s.source === 'alpaca'),
@@ -78,7 +81,7 @@ export function DataQualityPanel() {
                 : `${String(s.bars)} bars, ${barTime(s, s.first, zone)} to ${barTime(s, s.last, zone)}`}
             </span>
             <span className={styles.detail}>
-              {depth(s)}; refreshed {formatBarTime(s.fetchedAt, zone)}
+              {depth(s, from)}; refreshed {formatBarTime(s.fetchedAt, zone)}
               {s.stale && <span className={styles.stale}> (stale)</span>}
             </span>
           </li>

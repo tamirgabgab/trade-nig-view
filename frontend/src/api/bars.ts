@@ -51,6 +51,9 @@ export const isIntraday = (interval: Interval) =>
  * The unit of a symbol's volume where it is not shares, named beside it (E5): a coin's daily and
  * longer bars are Yahoo's, in dollars over every exchange; its intraday bars are Alpaca's, in coins.
  */
+/** The year a symbol's intraday history on Alpaca starts: 2016, a coin's 2021 (E5). */
+export const historyStart = (type: string | undefined) => (type === 'crypto' ? '2021' : '2016');
+
 export const volumeUnit = (
   info: { type: string; display: string } | undefined,
   interval: Interval,

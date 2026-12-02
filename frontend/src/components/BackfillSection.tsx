@@ -14,6 +14,8 @@ import {
   type Depth,
 } from '../api/backfill.ts';
 import { errorText } from '../api/client.ts';
+import { historyStart } from '../api/bars.ts';
+import { useSymbols } from '../api/market.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { ConfirmDialog } from './ConfirmDialog.tsx';
 import styles from './DataQualityPanel.module.css';
@@ -88,6 +90,9 @@ export function BackfillSection() {
   const [error, setError] = useState<string | null>(null);
   const [marking, setMarking] = useState<{ row: BackfillRow; what: Mark } | null>(null);
   const status = backfill.data;
+  const symbols = useSymbols().data;
+  const from = (row: BackfillRow) =>
+    historyStart(symbols?.find((s) => s.symbol === row.symbol)?.type);
 
   const apply = (change: Promise<BackfillStatus>) => {
     setError(null);
@@ -209,7 +214,7 @@ export function BackfillSection() {
                           {row.minuteBytes !== null && (
                             <input
                               type="checkbox"
-                              aria-label={`Backfill 1m bars of ${row.display} to 2016`}
+                              aria-label={`Backfill 1m bars of ${row.display} to ${from(row)}`}
                               checked={row.marked}
                               onChange={(event) => {
                                 if (event.target.checked) setMarking({ row, what: 'minute' });
@@ -258,9 +263,10 @@ export function BackfillSection() {
                 A year: the series is complete from its first bar. A year and …: reached so far.
                 Hover a cell for its source and dates. Auctions: the official open and close of each
                 session, downloaded with the daily bars for the auction fills and the Auction Volume
-                indicator. +1m marks a symbol's 1m bars for 2016 too. Order flow marks its trades
-                and quotes for the Order Flow indicator: the sessions stored whole are counted, and
-                a session is downloaded after it closes.
+                indicator. +1m marks a symbol's 1m bars for 2016 too (a coin's from 2021, where
+                Alpaca's crypto history starts). Order flow marks its trades and quotes for the
+                Order Flow indicator: the sessions stored whole are counted, and a session is
+                downloaded after it closes.
               </p>
             </>
           )}
@@ -268,7 +274,7 @@ export function BackfillSection() {
       )}
       {marking !== null && status !== undefined && marking.what === 'minute' && (
         <ConfirmDialog
-          title={`Backfill the 1m bars of ${marking.row.display} to 2016?`}
+          title={`Backfill the 1m bars of ${marking.row.display} to ${from(marking.row)}?`}
           message={`About ${formatBytes(marking.row.minuteBytes ?? 0)} on disk (${formatBytes(status.freeBytes)} free). They download in the background while the backfill runs; unmarking later keeps what is cached.`}
           confirmLabel="Mark for 1m"
           onConfirm={() => {
