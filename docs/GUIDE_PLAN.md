@@ -1,6 +1,6 @@
-# Phase U — The user guide (plan)
+# Phase PU — The user guide (plan)
 
-- Status: **planned** (2026-12-02). Asked for by the user on 2026-12-02: one document that explains the whole app,
+- Status: **in progress**: UG0 and UG1 done (2026-12-02, [ADR 0086](adr/0086-user-guide.md)); planned 2026-12-02. Asked for by the user on 2026-12-02: one document that explains the whole app,
   what every button does, how to build a strategy, the paper agent, the indicators, how to use and start everything.
   Rounds UG0 to UG7; sizes and models in the tables under [Rounds](#rounds). One round per session unless the user decides
   otherwise.
@@ -35,8 +35,8 @@ every control the UI exposes is described; a control added later without a line 
 - **Each section's shape:** what it is for (one or two sentences); the controls, one line each, in the order they
   appear on screen; how to use it (a short numbered how-to where there is a workflow: building a strategy, running a
   backtest, starting the backfill); what it does not tell you; links (learn pages, related sections).
-- **Screenshots:** `scripts/guide_shots.ts`, run with Playwright against the E2E fixtures (the same servers as
-  `npm run e2e`), writes `docs/guide/img/*.png` at 1280 px and deviceScaleFactor 2, the default dark theme. They are
+- **Screenshots:** `scripts/guide-shots.ps1` and `.sh` run `e2e/guide-shots.spec.ts` (skipped unless
+  `GUIDE_SHOTS=1`) against the E2E fixtures (the same servers as `npm run e2e`); it writes `docs/guide/img/*.png` at 1280 px and deviceScaleFactor 2, the default dark theme. They are
   regenerated in every UG round and committed. CI checks that every image a page names exists, not the pixels (fonts
   differ between machines: `synthetic.spec.ts` overflows here by 12 px and not in CI).
 - **The coverage test** (`e2e/guide-coverage.spec.ts`): it walks every view, sidebar tab, dialog and menu, and
@@ -89,8 +89,11 @@ is: a round never documents a control that does not exist yet.
 - **The coverage walk** can miss controls that appear only in some states (an error, a running backtest). Those are
   listed in `controls.json` by hand, marked `manual`, and the test only checks that their anchors exist.
 
-## Open questions (for UG0's session)
+## Open questions (resolved in UG0's session, 2026-12-02)
 
-- The phase's id in `docs/ROADMAP.md`: `PU` (rounds UG0 to UG7) unless the user prefers another.
-- Whether the `?` button belongs on every panel or only on the larger ones (the sidebar tabs, the dialogs, the
-  views).
+- The phase's id: **PU** (the user).
+- The `?` button: only on the larger panels, the sidebar tabs, the dialogs and the views, and only where a section
+  exists (the recommendation the user asked to follow). Markets, Research and the Planner get theirs with UG5.
+- The walk (`e2e/guideWalk.ts`) reaches the chart view, its menus and dialogs, every sidebar tab and the other
+  views' tabs in their first state; each round extends it, or lists `manual` entries, for the states of its own
+  screens (a running backtest, an error, a selected row).
