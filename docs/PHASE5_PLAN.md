@@ -348,3 +348,33 @@ outside notification services (email, phone).
 | 16 | Long and short | As the model: each profile in two versions, long only and long and short; the user picks one per account | AG1b, AG2 |
 | 17 | Markets at the start | US stocks and ETFs first; Tel Aviv shares later | AG1b |
 | 18 | The Day profile's live data | The provisional bars, at once; AG3 marks what the final bars change | AG2 |
+
+## The user's answers before AG1a and AG1b (2026-12-02)
+
+| # | Question | Answer | Round |
+|---|---|---|---|
+| 19 | A waiting entry order's price, and a new entry signal of its side | The price is fixed at the signal bar; a new signal of the same side replaces the order (a new price, its time in force starts again) | AG1a |
+| 20 | What a limit fill pays | The commission only: no slippage and no half spread (a limit never fills worse than its price) | AG1a |
+| 21 | Exits in the bar an entry fills inside | Pessimistic: a loss is taken when it is possible, a gain only when it is certain (the stop when the bar's extreme reaches it; the target only when the bar's path cannot have skipped it; both: the stop) | AG1a |
+| 22 | How the families carry the order type | New families beside the existing ones (a limit axis on a pullback or reversion, a stop entry at the channel on a breakout); the existing families and their results do not change | AG1a |
+| 23 | How a scaled-out position is counted | One trade a position: its return is the whole net profit over the entry's traded value, its exit price the units' average, its reason the last part's; both fills are in `Run.executions` and the journal | AG1a |
+| 24 | The entry order in the Strategy tab | Shown read-only in AG1b (the order type of a loaded strategy, the expired orders in the results); editing it is a round of its own after AG1b | AG1b |
+| 25 | Which model a profile's board reads | A list of the profile's saved models to choose from; the newest by default | AG1b |
+| 26 | The "no edge" state | The message and the evidence only ("No edge found: hold the index"); no ticket | AG1b |
+| 27 | The ranking | The expected value after costs: side × the forecast's expected return at the profile's horizon, less the round trip's costs; ties by the model's holdout result on the symbol. The evidence is shown, it does not reorder | AG1b |
+| 28 | What the five hold | What needs an action first (a new entry, a close, a waiting order), then what the model holds; the symbols with nothing are counted in one line | AG1b |
+| 29 | The capital a ticket is sized on | A Capital field of the board (USD 100,000 by default); each ticket's sizing runs on a fifth of it, as the agent's equal weight; shekels in AG2 | AG1b |
+| 30 | The Agents view's layout (mock-up 1) | 1A, a split pane: the profiles as a segmented switch (a profile without an edge says so there), a Model list, Capital and As of in one bar; the profile's five recommendations as a compact list at the left (the action, the symbol, the expected value, one line of the order), the selected one's full ticket at the right; arrow keys move the selection | AG1b |
+| 31 | The full ticket (mock-up 2) | A, sections of facts in two columns: Order, Exits, Context at the left; Size, Forecast, Evidence at the right; above them the symbol, a status badge ("Buy · limit"), the order in one sentence as the key line, and a one-line summary; below, "Open the chart", "Open the model in Strategy" and the not-financial-advice line | AG1b |
+| 32 | Where the paper agents are (mock-up 3) | 3A, a second tab of the view ("Recommendations", "Paper agents"): the agents as a list at the left, the selected one at the right (the equity sold at the cursor, since the start, buy-and-hold, open positions, orders waiting, expired unfilled; the equity against buy-and-hold; Positions, Orders waiting and Journal as tabs) | AG1b |
+| 33 | How much agent management the view has | "New paper agent" opens a short form in a panel at the right (a name, a saved model with its symbols, the capital, the start, replay or forward); Run to the last closed bar; Delete with a confirmation that names the agent; Show trades on the chart. An agent of several strategies stays the API's | AG1b |
+
+Closed without asking (from the plan and the engine's rules, in the round's ADR): one `entry` field of a strategy,
+the short side its mirror; an order other than market only with `next_open` fills, limit-on-close not in the Day
+profile; a limit fills only through its price (strictly), at the open when the bar opens beyond it; a stop at the
+worse of its level and the open, with the slippage and the half spread; a stop-limit at its trigger when the slipped
+price is within the limit, else it rests as a limit; limit-on-open and limit-on-close against the official auction
+price, the bar's own where none is stored (counted, as E7); the opposite signal, the side's own exit signal and a Day
+session's end cancel a waiting order; a recommendation is what the validated model would do: the ranking orders, it
+never filters; the board is computed on request up to the last closed bar (the background run and the notifications
+are AG2's).
