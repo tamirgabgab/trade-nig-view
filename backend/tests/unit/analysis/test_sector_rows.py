@@ -6,7 +6,7 @@ from datetime import date, timedelta
 
 import pytest
 
-from app.api.sectors import _row  # pyright: ignore[reportPrivateUsage]
+from app.api.sectors import return_row
 from app.models.symbols import SymbolInfo
 from tests.unit.data.factories import bars
 
@@ -19,7 +19,7 @@ def test_a_stale_side_is_compared_over_the_days_both_have() -> None:
     # SPY was refreshed to Friday the 27th; XLK's cache still ends on Thursday the 26th.
     spy = bars(DAYS, [100.0 + i for i in range(len(DAYS))])
     xlk = bars(DAYS[:-1], [50.0 + 2 * i for i in range(len(DAYS) - 1)])
-    row = _row(XLK, xlk, "price", spy, "price", window=5)
+    row = return_row(XLK, xlk, "price", spy, "price", window=5)
     last = len(DAYS) - 2  # Thursday the 26th, the last day both have
     week = last - 5  # Thursday the 19th
     own = xlk.close[last] / xlk.close[week] - 1
@@ -34,12 +34,12 @@ def test_a_stale_side_is_compared_over_the_days_both_have() -> None:
 
 def test_a_row_without_bars_or_without_a_reference_has_no_comparison() -> None:
     spy = bars(DAYS, [100.0 + i for i in range(len(DAYS))])
-    empty = _row(XLK, None, "total", spy, "total", window=5)
+    empty = return_row(XLK, None, "total", spy, "total", window=5)
     assert (empty.last, empty.relative, empty.trend, empty.direction) == (None, None, None, None)
     assert set(empty.returns.values()) == {None}
-    alone = _row(XLK, spy, "total", None, "total", window=5)
+    alone = return_row(XLK, spy, "total", None, "total", window=5)
     assert alone.relative is None
     assert alone.returns["1W"] is not None
     # Fewer shared days than the window: no trend.
-    short = _row(XLK, spy, "total", spy.take(slice(-3, None)), "total", window=5)
+    short = return_row(XLK, spy, "total", spy.take(slice(-3, None)), "total", window=5)
     assert short.trend is None
