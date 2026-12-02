@@ -31,8 +31,12 @@ function member(starts: readonly number[], length: number) {
 let leave: (() => void)[];
 let day: ReturnType<typeof member>;
 let hour: ReturnType<typeof member>;
+// A clock of the tests' own: a second apart, so a wheel or a drag of an earlier test no longer leads.
+let now = 0;
 
 beforeEach(() => {
+  now += 1000;
+  vi.spyOn(performance, 'now').mockImplementation(() => now);
   useWorkspaceStore.setState({ grid: '1x2', active: 0, sync: DEFAULT_SYNC });
   day = member(daily, DAY);
   hour = member(hourly, HOUR);
@@ -112,6 +116,9 @@ describe('the time span', () => {
     expect(day.shown).toHaveLength(1);
     expect(day.shown[0]?.from).toBeCloseTo(0.5 + 14.5 / 24);
     expect(day.shown[0]?.to).toBeCloseTo(0.5 + 20.5 / 24);
+    now += 300; // a moment after the last movement: the active chart leads again
+    shareRange(1, { from: 0, to: 6 });
+    expect(day.shown).toHaveLength(1);
   });
 
   it('keeps the span with one chart shown: a chart shown next takes it', () => {
