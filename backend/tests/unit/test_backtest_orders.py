@@ -614,6 +614,12 @@ def test_a_python_strategys_order_is_based_on_a_price() -> None:
     python = {"kind": "python", "profile": "position", "module": "breakout_weekly_trend"}
     order = {"kind": "stop", "long_at": {"price": "high"}}
     assert PythonStrategy.model_validate(python | {"entry": order}).entry.kind == "stop"
+    m = market([(10, 12, 9, 11)] * 2)
+    made = entry_of(
+        PythonStrategy.model_validate(python | {"entry": order}), m.frame, m.atr, signals(2)
+    )
+    assert made is not None
+    assert (made.long[0], made.short[0]) == (12, 11)  # its base, and the close where it has none
     bad = order | {"long_at": {"indicator": 0, "output": "upper"}}
     with pytest.raises(ValueError, match="based on a price"):
         PythonStrategy.model_validate(python | {"entry": bad})

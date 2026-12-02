@@ -211,6 +211,28 @@ def _breakout(entry: int, leave: int) -> dict[str, Any]:
 
 _FAST, _SLOW, _WEEKLY = _ind(0, "ma"), _ind(1, "ma"), _ind(2, "ma")
 _RSI, _RSI_TREND = _ind(0, "rsi"), _ind(1, "ma")
+#: The RSI under 30 with the trend (the close beyond a slower average), out over 70; mirrored.
+_RSI_PULLBACK: dict[str, Any] = {
+    "long": {
+        "entry": [_c(_RSI, "lt", {"value": 30}) + _c(_CLOSE, "gt", _RSI_TREND)],
+        "exit": [_c(_RSI, "gt", {"value": 70})],
+    },
+    "short": {
+        "entry": [_c(_RSI, "gt", {"value": 70}) + _c(_CLOSE, "lt", _RSI_TREND)],
+        "exit": [_c(_RSI, "lt", {"value": 30})],
+    },
+}
+#: The RSI (indicator 1) under 25 below VWAP (indicator 0), out on a close across it; mirrored.
+_VWAP_REVERSION: dict[str, Any] = {
+    "long": {
+        "entry": [_c(_ind(1, "rsi"), "lt", {"value": 25}) + _c(_CLOSE, "lt", _ind(0, "vwap"))],
+        "exit": [_c(_CLOSE, "crosses_above", _ind(0, "vwap"))],
+    },
+    "short": {
+        "entry": [_c(_ind(1, "rsi"), "gt", {"value": 75}) + _c(_CLOSE, "gt", _ind(0, "vwap"))],
+        "exit": [_c(_CLOSE, "crosses_below", _ind(0, "vwap"))],
+    },
+}
 
 FAMILIES: tuple[Family, ...] = (
     # --- Position: daily decisions, the weekly trend as context -------------------------------
@@ -270,14 +292,7 @@ FAMILIES: tuple[Family, ...] = (
             {"id": "rsi", "params": {"length": 4}},
             {"id": "sma", "params": {"length": 30}, "interval": "1W"},
         ],
-        long={
-            "entry": [_c(_RSI, "lt", {"value": 30}) + _c(_CLOSE, "gt", _RSI_TREND)],
-            "exit": [_c(_RSI, "gt", {"value": 70})],
-        },
-        short={
-            "entry": [_c(_RSI, "gt", {"value": 70}) + _c(_CLOSE, "lt", _RSI_TREND)],
-            "exit": [_c(_RSI, "lt", {"value": 30})],
-        },
+        **_RSI_PULLBACK,
     ),
     _family(
         "rsi_pullback_limit",
@@ -293,14 +308,7 @@ FAMILIES: tuple[Family, ...] = (
             {"id": "rsi", "params": {"length": 4}},
             {"id": "sma", "params": {"length": 30}, "interval": "1W"},
         ],
-        long={
-            "entry": [_c(_RSI, "lt", {"value": 30}) + _c(_CLOSE, "gt", _RSI_TREND)],
-            "exit": [_c(_RSI, "gt", {"value": 70})],
-        },
-        short={
-            "entry": [_c(_RSI, "gt", {"value": 70}) + _c(_CLOSE, "lt", _RSI_TREND)],
-            "exit": [_c(_RSI, "lt", {"value": 30})],
-        },
+        **_RSI_PULLBACK,
     ),
     _family(
         "channel_breakout_stop",
@@ -417,14 +425,7 @@ FAMILIES: tuple[Family, ...] = (
             {"id": "rsi", "params": {"length": 3}},
             {"id": "sma", "params": {"length": 20}, "interval": "1D"},
         ],
-        long={
-            "entry": [_c(_RSI, "lt", {"value": 30}) + _c(_CLOSE, "gt", _RSI_TREND)],
-            "exit": [_c(_RSI, "gt", {"value": 70})],
-        },
-        short={
-            "entry": [_c(_RSI, "gt", {"value": 70}) + _c(_CLOSE, "lt", _RSI_TREND)],
-            "exit": [_c(_RSI, "lt", {"value": 30})],
-        },
+        **_RSI_PULLBACK,
     ),
     _family(
         "band_reversion",
@@ -489,14 +490,7 @@ FAMILIES: tuple[Family, ...] = (
             {"id": "rsi", "params": {"length": 3}},
             {"id": "sma", "params": {"length": 20}, "interval": "1D"},
         ],
-        long={
-            "entry": [_c(_RSI, "lt", {"value": 30}) + _c(_CLOSE, "gt", _RSI_TREND)],
-            "exit": [_c(_RSI, "gt", {"value": 70})],
-        },
-        short={
-            "entry": [_c(_RSI, "gt", {"value": 70}) + _c(_CLOSE, "lt", _RSI_TREND)],
-            "exit": [_c(_RSI, "lt", {"value": 30})],
-        },
+        **_RSI_PULLBACK,
     ),
     _family(
         "hourly_breakout_stop",
@@ -552,14 +546,7 @@ FAMILIES: tuple[Family, ...] = (
         description="Long when the RSI falls under 25 below VWAP, short over 75 above it; out when "
         "the close crosses VWAP, after the time stop, or at the session's close.",
         indicators=[{"id": "vwap"}, {"id": "rsi", "params": {"length": 5}}],
-        long={
-            "entry": [_c(_ind(1, "rsi"), "lt", {"value": 25}) + _c(_CLOSE, "lt", _ind(0, "vwap"))],
-            "exit": [_c(_CLOSE, "crosses_above", _ind(0, "vwap"))],
-        },
-        short={
-            "entry": [_c(_ind(1, "rsi"), "gt", {"value": 75}) + _c(_CLOSE, "gt", _ind(0, "vwap"))],
-            "exit": [_c(_CLOSE, "crosses_below", _ind(0, "vwap"))],
-        },
+        **_VWAP_REVERSION,
     ),
     _family(
         "momentum_burst",
@@ -598,14 +585,7 @@ FAMILIES: tuple[Family, ...] = (
         "distance, or a market order.",
         entry=_limit(6),
         indicators=[{"id": "vwap"}, {"id": "rsi", "params": {"length": 5}}],
-        long={
-            "entry": [_c(_ind(1, "rsi"), "lt", {"value": 25}) + _c(_CLOSE, "lt", _ind(0, "vwap"))],
-            "exit": [_c(_CLOSE, "crosses_above", _ind(0, "vwap"))],
-        },
-        short={
-            "entry": [_c(_ind(1, "rsi"), "gt", {"value": 75}) + _c(_CLOSE, "gt", _ind(0, "vwap"))],
-            "exit": [_c(_CLOSE, "crosses_below", _ind(0, "vwap"))],
-        },
+        **_VWAP_REVERSION,
     ),
     _family(
         "opening_range_stop",

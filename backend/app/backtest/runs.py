@@ -10,6 +10,7 @@ from http import HTTPStatus
 
 import numpy as np
 
+from app.analysis.conditions import operand_series
 from app.data.auctions import CLOSE_PRICE, OPEN_PRICE
 from app.errors import ChartLabError
 from app.models.bars import BarFrame, FloatArray, Interval
@@ -71,8 +72,12 @@ def entry_of(
     better = -1 if order.kind in ("limit", "limit_on_open", "limit_on_close") else 1
     prices: list[FloatArray] = []
     limits: list[FloatArray | None] = []
-    for side, at in ((1, signals.long_at), (-1, signals.short_at)):
-        base = frame.close if at is None else at
+    sides = ((1, signals.long_at, order.long_at), (-1, signals.short_at, order.short_at))
+    for side, series, at in sides:
+        if series is not None:
+            base = series
+        else:  # the close, or a Python strategy's base: a price field
+            base = frame.close if at is None else operand_series(at, frame, ())
         price = base + side * better * away(order.offset, base)
         price = np.where(price > 0, price, np.nan)
         prices.append(price)
