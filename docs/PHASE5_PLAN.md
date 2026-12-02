@@ -143,7 +143,52 @@ tested with, so the order types go into the engine first.
   choice counted among the trials.
 - **Tests:** the golden scalar model learns the same rules; directed bars for each rule (a touch, a gap through, both
   levels in one bar); the property test draws order types; no order type, no change in any earlier result.
-- Out of scope: scaling in and out (one position at a time, as today), iceberg and pegged orders, an order book.
+- Out of scope: iceberg and pegged orders, immediate-or-cancel and fill-or-kill, execution algorithms: they need an
+  order book, which bars cannot give honestly. Scaling in and out is open question 15.
+
+#### The order catalog (surveyed 2026-12-02, the user's request)
+
+Every order carries: the symbol, the side (buy, sell, sell short, buy to cover), the quantity (units, money, a share
+of the equity, or a risk at the stop: the strategy's sizing), its type with the type's own parameters, and a time in
+force. A level is given as a price in the ticket; in the strategy it is an offset from the signal bar's close (%, or
+ATRs) or an indicator's output, so the model's numbers can be walked forward.
+
+| Order | Its parameters | In ChartLab |
+|---|---|---|
+| Market | none | exists (the next open) |
+| Limit | the limit price | AG1a |
+| Stop (stop-market) | the stop price | exists as an exit (the stop loss); as an entry AG1a |
+| Stop-limit | the stop price, the limit price | AG1a |
+| Trailing stop | the trail (%, ATRs or money); optionally the price that activates it | exists as an exit |
+| Trailing stop-limit | the trail, the limit's offset | AG1a, if question 16 says so |
+| Market-on-open, market-on-close | none (the session's auction) | exists (auction fills, E7) |
+| Limit-on-open, limit-on-close | the limit price | AG1a: filled when the official auction price is at the limit or better |
+| Market-if-touched, limit-if-touched | the trigger price (and the limit price) | not planned: on bars the same as a limit |
+| Take profit | the target price (a limit exit) | exists (the target) |
+| Time stop | the bars held | exists |
+| Break-even stop | the gain that moves the stop to the entry price | AG1a, if question 16 says so |
+| Bracket (entry, take profit, stop loss) | the entry order's, the target, the stop | exists for a market entry; every entry type in AG1a |
+| One-cancels-the-other | two orders | exists (the stop and the target; the stop first when both lie in one bar) |
+| Scale in, scale out | the levels and the share of the position at each | open question 15 (one position at a time today) |
+| Pegged, iceberg, immediate-or-cancel, fill-or-kill, TWAP, VWAP | offsets, the shown size, a schedule | out of scope (an order book) |
+
+| Time in force | Its parameter | In ChartLab |
+|---|---|---|
+| Day | none (ends at the session's close) | AG1a |
+| Good till a date | the date, or a number of bars | AG1a |
+| Good till cancelled | none; here cancelled by the opposite signal | AG1a |
+| At the open, at the close | none | exists (auction fills) |
+| Extended hours | a flag | not planned: decisions are on regular-session bars |
+
+**What the agent may decide at each closed bar** (the recommendation's action):
+- flat, no order waiting: nothing, or place an entry order (its type and parameters, with its bracket);
+- an entry order waiting: keep it, move its price, or cancel it;
+- in a position: hold, move the stop or the target, close at the market, reverse; with question 15, close a part or
+  add.
+
+**The price of a wider choice:** every order type and every parameter is a number chosen on the past, so each
+choice counts among the trials and raises the bar of the Deflated Sharpe. A family carries a small grid (for
+example market against a limit at 0.25, 0.5 and 1 ATR), not every combination.
 
 ### AG1b — Recommendations per profile, and the Agents view
 
@@ -274,6 +319,8 @@ Asked 2026-12-02; the recommended answer first. Each round's session asks again 
 | 12 | Which entry order types | Market, limit, stop and stop-limit; no scaling in or out | AG1a |
 | 13 | When a limit counts as filled on bars | Only when the bar trades through it (a touch is not a fill) | AG1a |
 | 14 | Who chooses the order type | The model: the leaderboard walks the choice forward; the user may override it in a strategy of their own | AG1a |
+| 15 | Scaling in and out (closing a part at a first target, adding to a winner) | Scale out at up to two targets; no adding (pyramiding) | AG1a |
+| 16 | The smaller types: limit-on-open and limit-on-close, a break-even stop, a trailing stop-limit | The first two; no trailing stop-limit | AG1a |
 | 6 | The ML dependency | A logistic regression in numpy (no new dependency) first; scikit-learn or LightGBM only with the user's approval | AG6 |
 | 7 | Claude's role | Explains and reviews; the trader experiment on clean data only, optional | AG7 |
 | 8 | Where the agent lives in the UI | A fifth view, "Agents" | AG1b |
