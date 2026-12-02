@@ -1,6 +1,6 @@
 # ChartLab symbol universe. Edit freely: order defines the watchlist order and sections.
 # symbol   = provider symbol (Yahoo format)      display = short name shown in the UI
-# type     = index | etf | stock | future | forex  group   = watchlist section
+# type     = index | etf | stock | future | forex | crypto  group = watchlist section
 # has_volume = false for indices/forex (no real traded volume; use ETFs for volume work)
 # Continuous futures (=F) contain roll gaps between contracts: expect artificial price gaps.
 #   Their display names follow TradingView's continuous-contract tickers (GC1! = COMEX:GC1!).
@@ -311,6 +311,40 @@ currency = "ILS"
 session_start = "17:00"
 has_volume = false
 decimals = 4
+
+# Phase E, E5 (ADR 0070): crypto against the dollar. Every UTC day is a session; daily bars from
+# Yahoo (volume in dollars over every exchange), intraday bars and live quotes from Alpaca (volume
+# in coins). A coin Alpaca does not serve is left out.
+
+[[symbols]]
+symbol = "BTC-USD"
+display = "BTC"
+name = "Bitcoin / US Dollar"
+about = "One bitcoin in US dollars; trades every day around the clock"
+type = "crypto"
+group = "Crypto"
+exchange = "CCC"
+timezone = "UTC"
+
+[[symbols]]
+symbol = "ETH-USD"
+display = "ETH"
+name = "Ether / US Dollar"
+about = "One ether, the Ethereum network's coin, in US dollars; trades every day around the clock"
+type = "crypto"
+group = "Crypto"
+exchange = "CCC"
+timezone = "UTC"
+
+[[symbols]]
+symbol = "SOL-USD"
+display = "SOL"
+name = "Solana / US Dollar"
+about = "One SOL, the Solana network's coin, in US dollars; trades every day around the clock"
+type = "crypto"
+group = "Crypto"
+exchange = "CCC"
+timezone = "UTC"
 
 # Phase E, E0 (docs/SECTORS_PLAN.md): the eleven S&P sector ETFs, about five leading stocks in
 # each sector (the ten stocks above count), and the leading Tel Aviv shares. 'sector' follows GICS

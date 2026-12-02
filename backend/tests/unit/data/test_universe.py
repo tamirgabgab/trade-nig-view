@@ -15,8 +15,8 @@ REAL_UNIVERSE = REPO_ROOT / "backend" / "config" / "universe.toml"
 def test_real_universe_loads_with_expected_sections() -> None:
     universe = Universe.load(REAL_UNIVERSE)
     groups = list(dict.fromkeys(info.group for info in universe.symbols))
-    assert groups[:6] == ["Indices", "Benchmarks", "ETFs", "Stocks", "Futures", "Forex"]
-    assert groups[6:] == [*get_args(Sector), "Tel Aviv 35"]  # E0: one group a sector
+    assert groups[:7] == ["Indices", "Benchmarks", "ETFs", "Stocks", "Futures", "Forex", "Crypto"]
+    assert groups[7:] == [*get_args(Sector), "Tel Aviv 35"]  # E0: one group a sector
     assert universe.resolve("SPX") == universe.resolve("^gspc")
     # Phase H: total-return benchmarks, Israel, and the shekel.
     assert [i.display for i in universe.search(group="Benchmarks")] == ["SPXTR", "TA125"]
