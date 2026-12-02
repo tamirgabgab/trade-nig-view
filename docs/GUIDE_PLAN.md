@@ -1,0 +1,96 @@
+# Phase U — The user guide (plan)
+
+- Status: **planned** (2026-12-02). Asked for by the user on 2026-12-02: one document that explains the whole app,
+  what every button does, how to build a strategy, the paper agent, the indicators, how to use and start everything.
+  Rounds UG0 to UG7; sizes and models in the tables under [Rounds](#rounds). One round per session unless the user decides
+  otherwise.
+- The user's answers (2026-12-02): [The user's answers](#the-users-answers-2026-12-02).
+
+## Goal
+
+ChartLab has grown to four views, about twenty sidebar tabs, a strategy lab, a planner and live data, and the only
+explanations are the indicators' learn pages, tooltips and the ADRs, which are written for the code. The guide
+explains the app to its user: where each thing is, what each control does, how to get from a question to an answer
+(a chart, a backtest, a plan), and what each tool does **not** tell you.
+
+In verification terms, the UI is the DUT, the guide its specification for the user, and a coverage test checks that
+every control the UI exposes is described; a control added later without a line in the guide fails CI.
+
+## The user's answers (2026-12-02)
+
+| Question | Answer |
+|---|---|
+| Language | English, like the app and the repo (no exception in `CLAUDE.md`) |
+| Where it lives | Inside the app: a Guide part of the existing Learn drawer, and a `?` on each panel that opens its section; the pages are Markdown in `docs/guide/`, readable on GitHub too |
+| Order against Phase 5 (the paper agent) | In parallel: UG and AG rounds interleave, in the order the user picks each session; each AG round writes its own chapter |
+| Depth | Every button, tab and field (with the coverage test); screenshots taken automatically; the concepts and limits of each tool (what it does not say: survivorship, Deflated Sharpe, provisional bars...) |
+
+## Design
+
+- **Pages:** `docs/guide/<chapter>.md`, served by `/api/learn` like the indicators' pages (`app/api/learn.py`) and
+  shown by `LearnPage` (Markdown and KaTeX). The Learn drawer gets a Guide part with the chapters in order, next to
+  the indicators. Links into the indicators' learn pages instead of repeating them.
+- **Context help:** a `?` icon button in each panel's and dialog's header (tooltip "Open its guide section"), which
+  opens the drawer at that section's anchor. One shared component; the anchor is a prop.
+- **Each section's shape:** what it is for (one or two sentences); the controls, one line each, in the order they
+  appear on screen; how to use it (a short numbered how-to where there is a workflow: building a strategy, running a
+  backtest, starting the backfill); what it does not tell you; links (learn pages, related sections).
+- **Screenshots:** `scripts/guide_shots.ts`, run with Playwright against the E2E fixtures (the same servers as
+  `npm run e2e`), writes `docs/guide/img/*.png` at 1280 px and deviceScaleFactor 2, the default dark theme. They are
+  regenerated in every UG round and committed. CI checks that every image a page names exists, not the pixels (fonts
+  differ between machines: `synthetic.spec.ts` overflows here by 12 px and not in CI).
+- **The coverage test** (`e2e/guide-coverage.spec.ts`): it walks every view, sidebar tab, dialog and menu, and
+  collects the accessible names of the buttons, tabs, menu items and form fields. It checks them against
+  `docs/guide/controls.json` (name → section anchor) and fails on:
+  - a control with no entry;
+  - an entry with no control (a stale line);
+  - an anchor that no page has.
+
+  Names that carry data (a symbol, a price, a date) are matched by patterns kept in the same file. A unit test checks
+  the other way: every anchor in `controls.json` is a heading in `docs/guide/`.
+- **A new rule for every later round** (`CLAUDE.md` §9 and §11, added in UG0): a round that adds or changes a control
+  updates its guide section, `controls.json` and the screenshots; the Definition of Done gets a line for it.
+
+## Rounds
+
+| Round | Content | Size |
+|---|---|---|
+| UG0 | The frame: the Guide part of the Learn drawer, the `?` button, `docs/guide/` and its index, the screenshot script, the coverage test (with every current control listed as "to write", so it passes from day one and each round removes its share), the DoD rule. Chapter 1, **Getting started**: install, the desktop shortcut, update, Alpaca keys, `OFFLINE`, the four views in one page | M |
+| UG1 | **The chart**: the top toolbar (symbol, compare, intervals, chart types, indicators, alerts, replay, undo, layouts, settings, screenshot), the drawing toolbar, the bottom bar (ranges, time zone, %, log, auto, ADJ, ETH, SPR, the live badge), legends, the Data window, several charts at once, layouts and watchlists, keyboard shortcuts and the command palette, Appearance | L |
+| UG2 | **Indicators and analysis**: adding and setting an indicator, panes and levels, the indicators dialog; how to read each family (links to the 42 learn pages); the analysis tabs: Statistics, Forecast, Volatility, Trade plan, Risk (VaR, ES), Regime, News; what each does not say | M |
+| UG3 | **Data**: Yahoo, Alpaca and the fixtures; the Data quality tab, the backfill queue, corporate actions, live prices, seconds and the spread pane, extended hours, crypto, auctions and halts, order flow; the scripts (collector, backfill, probes) | M |
+| UG4 | **Strategies**: the four trader profiles; building a strategy (the calendar and rule editor, plain words through Claude, a Python file in `strategies/`); a backtest (costs, sizing, early exits); Evaluate (sweep, walk-forward, luck, Deflated Sharpe); a watchlist run, the screener and the backtest by sector; the leaderboard, Research and Ideas; replay and practice; the limits (overfitting, survivorship, costs) | L |
+| UG5 | **Markets, Research and the Planner**: the market overview (tiles, map, movers, breadth, news, macro); Research by sector (returns, relative strength, correlation, rotation, breadth); the Planner (home vs market, withdrawals, synthetic symbols) | M |
+| UG6 | **The paper agent**: written inside each AG round (AG0 to AG8, `docs/PHASE5_PLAN.md`) as its part of the DoD; UG6 is the closing pass once AG2 has the recommendations and the paper accounts running: how to start the agent, read a recommendation and its evidence, follow an account's profit and loss, and what "paper only" means | M |
+| UG7 | **Closing**: troubleshooting (keys, Smart App Control, ports, an empty chart, a stale series), FAQ, a glossary, the full shortcuts table; a read-through of the whole guide and a link check; the coverage test with no "to write" left | S |
+
+### Models
+
+| Round | Needs | Recommended model (effort) | Economical model (effort) | What the economical one risks |
+|---|---|---|---|---|
+| UG0 | — | Opus 5.5 (high) | Sonnet 5.5 (high) | A coverage walk that misses controls shown only in some states, or flakes in CI |
+| UG1 | UG0 | Sonnet 5.5 (high) | Sonnet 5.5 (medium) | A line that repeats the tooltip instead of what the code does |
+| UG2 | UG0 | Opus 5.5 (medium) | Sonnet 5.5 (high) | A wrong statement of what a statistic means (VaR, a forecast's interval, HAR-RV) |
+| UG3 | UG0 | Sonnet 5.5 (high) | Sonnet 5.5 (medium) | A wrong delay or source (SIP's 15 minutes, provisional bars, a coin's minute) |
+| UG4 | UG0 | Opus 5.5 (high) | Sonnet 5.5 (high) | Saying a backtest proves more than it does (overfitting, Deflated Sharpe, costs) |
+| UG5 | UG0 | Sonnet 5.5 (high) | Sonnet 5.5 (medium) | The Planner's mortgage and tax assumptions stated loosely |
+| UG6 | AG2 | Sonnet 5.5 (high) | Sonnet 5.5 (medium) | Wording that reads as advice, or as if orders were sent anywhere |
+| UG7 | all | Sonnet 5.5 (medium) | Haiku 5.5 (high) | Terms used two ways across chapters, missed in the read-through |
+
+UG1 to UG5 and UG7 need no particular order after UG0; UG6 follows the AG rounds. The guide describes the app as it
+is: a round never documents a control that does not exist yet.
+
+## Risks
+
+- **Drift:** the guide goes stale as the app changes. The coverage test and the DoD rule are the answer; the
+  screenshots are regenerated per round rather than compared pixel by pixel.
+- **Size:** "every button" is a few hundred lines. The one-line-per-control shape keeps it readable; the concepts go
+  in their own short paragraphs.
+- **The coverage walk** can miss controls that appear only in some states (an error, a running backtest). Those are
+  listed in `controls.json` by hand, marked `manual`, and the test only checks that their anchors exist.
+
+## Open questions (for UG0's session)
+
+- The phase's id in `docs/ROADMAP.md`: `PU` (rounds UG0 to UG7) unless the user prefers another.
+- Whether the `?` button belongs on every panel or only on the larger ones (the sidebar tabs, the dialogs, the
+  views).
