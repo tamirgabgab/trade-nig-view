@@ -5,9 +5,10 @@ Run on the user's machine from ``backend/`` (network; never in the tests)::
     uv run python ../scripts/check_universe.py
 
 For each symbol: Yahoo's first and last daily bar (fewer than a year of bars fails), the last
-close (Tel Aviv shares in shekels, as ChartLab reads them), and, for a US stock or ETF with Alpaca
-keys in ``.env``, whether Alpaca serves its 1h bars of the last week. Market data only; the keys
-are never printed. A symbol that fails is dropped from ``config/universe.toml`` before E0 closes.
+close (Tel Aviv shares in shekels, as ChartLab reads them), and, for a US stock, ETF or coin with
+Alpaca keys in ``.env``, whether Alpaca serves its 1h bars of the last week. Market data only; the
+keys are never printed. A symbol that fails is dropped from ``config/universe.toml`` before E0
+closes.
 The report is also saved to ``data/universe-check.txt``.
 """
 
@@ -70,7 +71,7 @@ def main() -> int:
         if in_agorot(info):
             notes.append("ILS (read from agorot)")
         served = "-"
-        if alpaca is not None and serves(info):
+        if alpaca is not None and (serves(info) or info.always_open):  # a coin's too (E5)
             try:
                 hours = alpaca.fetch_intraday(info, Interval.H1, today - timedelta(days=7), today)
                 served = "yes" if len(hours) else "EMPTY"

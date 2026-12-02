@@ -83,17 +83,19 @@ def main(selected: list[str]) -> int:
     provider = YahooProvider()
     names = selected or [info.symbol for info in universe.symbols]
     failures: list[str] = []
+    total = 0
     for name in names:
         info = universe.resolve(name)
         if info is None:
             failures.append(name)
             print(f"FAIL {name}: not in the universe")
             continue
-        for interval in ("1D", "1h"):
+        # A coin's intraday bars are Alpaca's, never Yahoo's (E5): its daily bars only.
+        for interval in ("1D",) if info.always_open else ("1D", "1h"):
+            total += 1
             if not fetch_one(provider, info, interval):
                 failures.append(f"{info.symbol} {interval}")
             time.sleep(PAUSE_S)
-    total = 2 * len(names)
     print(f"\n{total - len(failures)}/{total} fixture files written to {OUT_DIR}")
     if failures:
         print("Failed: " + ", ".join(failures))
