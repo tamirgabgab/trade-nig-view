@@ -5263,6 +5263,416 @@
         }
       }
     },
+    "/api/accounts": {
+      "get": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "List Accounts",
+        "description": "Every account, newest first: a profile's live one is its newest not retired.",
+        "operationId": "list_accounts_api_accounts_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PaperAccountOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Accounts Api Accounts Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Start Account",
+        "description": "A new account of the profile on one of its saved models, flat until the next session.",
+        "operationId": "start_account_api_accounts_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaperAccountIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperAccountOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/accounts/update": {
+      "post": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Update Now",
+        "description": "Every account and board that is due, now: the automatic run's code (closed bars only,\nnothing twice).",
+        "operationId": "update_now_api_accounts_update_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/accounts/notes": {
+      "get": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Account Notes",
+        "operationId": "account_notes_api_accounts_notes_get",
+        "parameters": [
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "The last note's seq already shown",
+              "default": 0,
+              "title": "Since"
+            },
+            "description": "The last note's seq already shown"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Notes"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/accounts/boards/{profile}": {
+      "get": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Stored Board",
+        "description": "The profile's board as the service last made it (null: not yet).",
+        "operationId": "stored_board_api_accounts_boards__profile__get",
+        "parameters": [
+          {
+            "name": "profile",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ProfileId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/StoredBoard"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Stored Board Api Accounts Boards  Profile  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/accounts/models/{profile}": {
+      "get": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Account Models",
+        "description": "The profile's saved models with their side, newest first: an account's choice.",
+        "operationId": "account_models_api_accounts_models__profile__get",
+        "parameters": [
+          {
+            "name": "profile",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ProfileId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ModelChoice"
+                  },
+                  "title": "Response Account Models Api Accounts Models  Profile  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/accounts/{agent_id}": {
+      "get": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Get Account",
+        "description": "The account at its last run, in shekels, with the session's provisional layer.",
+        "operationId": "get_account_api_accounts__agent_id__get",
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "title": "Agent Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperAccountView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/accounts/{agent_id}/pause": {
+      "post": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Pause Account",
+        "description": "No new entry from now; the exits go on (a journal row).",
+        "operationId": "pause_account_api_accounts__agent_id__pause_post",
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "title": "Agent Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperAccountOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/accounts/{agent_id}/resume": {
+      "post": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Resume Account",
+        "description": "Entries again from the next close (a journal row).",
+        "operationId": "resume_account_api_accounts__agent_id__resume_post",
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "title": "Agent Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperAccountOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/accounts/{agent_id}/retire": {
+      "post": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Retire Account",
+        "description": "Sold at this moment and stopped for good; it stays in the history.",
+        "operationId": "retire_account_api_accounts__agent_id__retire_post",
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "title": "Agent Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperAccountOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/recommendations/{profile}": {
       "get": {
         "tags": [
@@ -6155,7 +6565,7 @@
           "leaderboard"
         ],
         "summary": "Save Model",
-        "description": "Run the row's model on the holdout (if not yet), then save it as \"<Profile> — vN · <side>\".",
+        "description": "Run the row's model on the holdout (if not yet), then save it as \"<Profile> — vN ·\n<side>\".",
         "operationId": "save_model_api_leaderboard__profile__save_post",
         "parameters": [
           {
@@ -6876,6 +7286,17 @@
             ],
             "title": "End",
             "description": "A replay's last session (inclusive)"
+          },
+          "account": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Shekels"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A live account in shekels (AG2); null: an agent of AG0"
           }
         },
         "type": "object",
@@ -13068,7 +13489,10 @@
               "start",
               "order",
               "fill",
-              "run"
+              "run",
+              "pause",
+              "resume",
+              "retire"
             ],
             "title": "Kind"
           },
@@ -14399,6 +14823,171 @@
           "y"
         ],
         "title": "LiquidityOut"
+      },
+      "LivePending": {
+        "properties": {
+          "strategy": {
+            "type": "string",
+            "title": "Strategy"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "open",
+              "close",
+              "reverse"
+            ],
+            "title": "Action"
+          },
+          "side": {
+            "type": "integer",
+            "title": "Side",
+            "description": "The side it leaves the sleeve on: 1 long, -1 short, 0 flat"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "decided_at": {
+            "type": "integer",
+            "title": "Decided At",
+            "description": "Its bar (UTC epoch s): it fills at the next open"
+          },
+          "order": {
+            "type": "string",
+            "enum": [
+              "market",
+              "limit",
+              "stop",
+              "stop_limit",
+              "limit_on_open",
+              "limit_on_close"
+            ],
+            "title": "Order",
+            "description": "The entry's order (AG1a)",
+            "default": "market"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price",
+            "description": "A priced order's limit or stop"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit",
+            "description": "A stop-limit's limit"
+          },
+          "filled": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filled",
+            "description": "A market order due at an open that has come: the session's first price (provisional)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "strategy",
+          "symbol",
+          "action",
+          "side",
+          "reason",
+          "decided_at",
+          "filled"
+        ],
+        "title": "LivePending"
+      },
+      "LivePosition": {
+        "properties": {
+          "strategy": {
+            "type": "string",
+            "title": "Strategy"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "long",
+              "short"
+            ],
+            "title": "Side"
+          },
+          "units": {
+            "type": "number",
+            "title": "Units",
+            "description": "In the account"
+          },
+          "entry_time": {
+            "type": "integer",
+            "title": "Entry Time",
+            "description": "Its entry's bar (UTC epoch s)"
+          },
+          "entry_price": {
+            "type": "number",
+            "title": "Entry Price"
+          },
+          "price": {
+            "type": "number",
+            "title": "Price",
+            "description": "Its last close"
+          },
+          "mark": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mark",
+            "description": "The newest minute's price in this session (provisional)"
+          },
+          "profit": {
+            "type": "number",
+            "title": "Profit",
+            "description": "Shekels, at the mark (else the last close), by its side"
+          }
+        },
+        "type": "object",
+        "required": [
+          "strategy",
+          "symbol",
+          "side",
+          "units",
+          "entry_time",
+          "entry_price",
+          "price",
+          "mark",
+          "profit"
+        ],
+        "title": "LivePosition"
       },
       "LotOut": {
         "properties": {
@@ -16196,6 +16785,85 @@
         ],
         "title": "NewsSummary"
       },
+      "Note": {
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "title": "Seq"
+          },
+          "wall": {
+            "type": "string",
+            "title": "Wall",
+            "description": "When it was made (UTC, ISO 8601)"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "account",
+              "board",
+              "summary"
+            ],
+            "title": "Kind"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProfileId"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "account": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account",
+            "description": "The account's id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body"
+          }
+        },
+        "type": "object",
+        "required": [
+          "seq",
+          "wall",
+          "kind",
+          "title",
+          "body"
+        ],
+        "title": "Note"
+      },
+      "Notes": {
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "title": "Seq",
+            "default": 0
+          },
+          "log": {
+            "items": {
+              "$ref": "#/components/schemas/Note"
+            },
+            "type": "array",
+            "title": "Log"
+          }
+        },
+        "type": "object",
+        "title": "Notes"
+      },
       "NumberOut": {
         "properties": {
           "path": {
@@ -17029,6 +17697,526 @@
           "rho"
         ],
         "title": "PairSeries"
+      },
+      "PaperAccountIn": {
+        "properties": {
+          "profile": {
+            "$ref": "#/components/schemas/ProfileId"
+          },
+          "model": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Model",
+            "description": "A saved model of the profile (its side is its own)"
+          },
+          "capital": {
+            "type": "number",
+            "maximum": 1000000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Capital",
+            "description": "Shekels",
+            "default": 100000
+          }
+        },
+        "type": "object",
+        "required": [
+          "profile",
+          "model"
+        ],
+        "title": "PaperAccountIn"
+      },
+      "PaperAccountOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/ProfileId"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "long",
+              "both",
+              "short"
+            ],
+            "title": "Side"
+          },
+          "symbols": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Symbols"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "live",
+              "paused",
+              "retired"
+            ],
+            "title": "Status"
+          },
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start",
+            "description": "Its first session: it starts flat"
+          },
+          "created": {
+            "type": "string",
+            "title": "Created",
+            "description": "When it was started (UTC, ISO 8601)"
+          },
+          "capital": {
+            "type": "number",
+            "title": "Capital",
+            "description": "Shekels at the start"
+          },
+          "rate0": {
+            "type": "number",
+            "title": "Rate0",
+            "description": "X_0: shekels per dollar, the BoI rate before the start"
+          },
+          "rate0_day": {
+            "type": "string",
+            "format": "date",
+            "title": "Rate0 Day"
+          },
+          "dollars": {
+            "type": "number",
+            "title": "Dollars",
+            "description": "E_0: the dollar sleeve, capital / X_0"
+          },
+          "cursor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cursor",
+            "description": "Its last run's (UTC epoch s); null: none yet"
+          },
+          "retired": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retired",
+            "description": "When it was retired (its cursor then)"
+          },
+          "rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate",
+            "description": "X_t: the BoI rate now (a retired one's: then)"
+          },
+          "rate_day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Day"
+          },
+          "equity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Equity",
+            "description": "Shekels at its last run: E_t X_t"
+          },
+          "profit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profit",
+            "description": "Shekels since the start: E_t X_t - E_0 X_0"
+          },
+          "trading": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trading",
+            "description": "What the trading made: (E_t - E_0) X_t"
+          },
+          "dollar": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dollar",
+            "description": "What the dollar's move made: E_0 (X_t - X_0)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "profile",
+          "model",
+          "side",
+          "symbols",
+          "status",
+          "start",
+          "created",
+          "capital",
+          "rate0",
+          "rate0_day",
+          "dollars",
+          "cursor",
+          "retired",
+          "rate",
+          "rate_day",
+          "equity",
+          "profit",
+          "trading",
+          "dollar"
+        ],
+        "title": "PaperAccountOut"
+      },
+      "PaperAccountView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/ProfileId"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "long",
+              "both",
+              "short"
+            ],
+            "title": "Side"
+          },
+          "symbols": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Symbols"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "live",
+              "paused",
+              "retired"
+            ],
+            "title": "Status"
+          },
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start",
+            "description": "Its first session: it starts flat"
+          },
+          "created": {
+            "type": "string",
+            "title": "Created",
+            "description": "When it was started (UTC, ISO 8601)"
+          },
+          "capital": {
+            "type": "number",
+            "title": "Capital",
+            "description": "Shekels at the start"
+          },
+          "rate0": {
+            "type": "number",
+            "title": "Rate0",
+            "description": "X_0: shekels per dollar, the BoI rate before the start"
+          },
+          "rate0_day": {
+            "type": "string",
+            "format": "date",
+            "title": "Rate0 Day"
+          },
+          "dollars": {
+            "type": "number",
+            "title": "Dollars",
+            "description": "E_0: the dollar sleeve, capital / X_0"
+          },
+          "cursor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cursor",
+            "description": "Its last run's (UTC epoch s); null: none yet"
+          },
+          "retired": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retired",
+            "description": "When it was retired (its cursor then)"
+          },
+          "rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate",
+            "description": "X_t: the BoI rate now (a retired one's: then)"
+          },
+          "rate_day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Day"
+          },
+          "equity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Equity",
+            "description": "Shekels at its last run: E_t X_t"
+          },
+          "profit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profit",
+            "description": "Shekels since the start: E_t X_t - E_0 X_0"
+          },
+          "trading": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trading",
+            "description": "What the trading made: (E_t - E_0) X_t"
+          },
+          "dollar": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dollar",
+            "description": "What the dollar's move made: E_0 (X_t - X_0)"
+          },
+          "time": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Time",
+            "description": "When each point of the curve closed (UTC epoch s)"
+          },
+          "curve": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Curve",
+            "description": "Shekels at each point: E X"
+          },
+          "held": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Held",
+            "description": "The same shekels bought and held from its start"
+          },
+          "today": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Today",
+            "description": "Shekels since the last session's close"
+          },
+          "provisional": {
+            "type": "boolean",
+            "title": "Provisional",
+            "description": "A session is open: the marks are provisional"
+          },
+          "live_equity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Live Equity",
+            "description": "Shekels with the provisional marks"
+          },
+          "positions": {
+            "items": {
+              "$ref": "#/components/schemas/LivePosition"
+            },
+            "type": "array",
+            "title": "Positions"
+          },
+          "pending": {
+            "items": {
+              "$ref": "#/components/schemas/LivePending"
+            },
+            "type": "array",
+            "title": "Pending"
+          },
+          "trades": {
+            "items": {
+              "$ref": "#/components/schemas/AgentTradeOut"
+            },
+            "type": "array",
+            "title": "Trades"
+          },
+          "journal": {
+            "items": {
+              "$ref": "#/components/schemas/JournalRow"
+            },
+            "type": "array",
+            "title": "Journal"
+          },
+          "late": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Late",
+            "description": "Journal rows (seq) written after the open they were for"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "profile",
+          "model",
+          "side",
+          "symbols",
+          "status",
+          "start",
+          "created",
+          "capital",
+          "rate0",
+          "rate0_day",
+          "dollars",
+          "cursor",
+          "retired",
+          "rate",
+          "rate_day",
+          "equity",
+          "profit",
+          "trading",
+          "dollar",
+          "time",
+          "curve",
+          "held",
+          "today",
+          "provisional",
+          "live_equity",
+          "positions",
+          "pending",
+          "trades",
+          "journal",
+          "late"
+        ],
+        "title": "PaperAccountView"
       },
       "ParamInfo": {
         "properties": {
@@ -22098,6 +23286,37 @@
         ],
         "title": "SessionOut"
       },
+      "Shekels": {
+        "properties": {
+          "capital": {
+            "type": "number",
+            "maximum": 1000000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Capital",
+            "description": "ILS at the start"
+          },
+          "rate": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Rate",
+            "description": "X_0: shekels per dollar, the last BoI rate before"
+          },
+          "rate_day": {
+            "type": "string",
+            "format": "date",
+            "title": "Rate Day",
+            "description": "The day of that rate"
+          }
+        },
+        "type": "object",
+        "required": [
+          "capital",
+          "rate",
+          "rate_day"
+        ],
+        "title": "Shekels",
+        "description": "A live account's shekels: the dollar sleeve it trades is ``capital / rate`` (AG2)."
+      },
       "ShuffleDefinition": {
         "properties": {
           "name": {
@@ -23317,6 +24536,32 @@
         ],
         "title": "StatsBlock"
       },
+      "StepOut": {
+        "properties": {
+          "accounts": {
+            "type": "integer",
+            "title": "Accounts",
+            "description": "Accounts that ran"
+          },
+          "boards": {
+            "type": "integer",
+            "title": "Boards",
+            "description": "Boards made again"
+          },
+          "notes": {
+            "type": "integer",
+            "title": "Notes",
+            "description": "Notes made"
+          }
+        },
+        "type": "object",
+        "required": [
+          "accounts",
+          "boards",
+          "notes"
+        ],
+        "title": "StepOut"
+      },
       "StockRow": {
         "properties": {
           "symbol": {
@@ -23436,6 +24681,24 @@
           "volume_ratio"
         ],
         "title": "StockRow"
+      },
+      "StoredBoard": {
+        "properties": {
+          "made_at": {
+            "type": "string",
+            "title": "Made At",
+            "description": "When the service made it (UTC, ISO 8601)"
+          },
+          "board": {
+            "$ref": "#/components/schemas/BoardOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "made_at",
+          "board"
+        ],
+        "title": "StoredBoard"
       },
       "StrategyCatalog": {
         "properties": {

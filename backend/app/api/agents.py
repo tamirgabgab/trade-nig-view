@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import hashlib
 import uuid
+from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from http import HTTPStatus
 from typing import Annotated, Literal, cast
@@ -22,9 +23,10 @@ from typing import Annotated, Literal, cast
 from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, Field, TypeAdapter
 
+from app.agent.accounts import cursor_now, pauses, status_of
 from app.agent.definition import AgentDefinition, Frozen, digest
 from app.agent.journal import Journal, JournalRow
-from app.agent.runner import AgentRun, cursor_of, run_agent
+from app.agent.runner import AgentRun, Span, cursor_of, run_agent
 from app.api.backtest import TradeOut, trades_out
 from app.api.deps import (
     get_agent_journal,
@@ -168,13 +170,13 @@ class AgentRunResponse(BaseModel):
     )
 
 
-def _started(document: Document) -> _Started | None:
+def started_of(document: Document) -> _Started | None:
     block = document.get("frozen")
     return None if block is None else _Started.model_validate(block)
 
 
 def _out(name: str, revision: int, document: Document) -> AgentOut:
-    started = _started(document)
+    started = started_of(document)
     return AgentOut.model_validate(
         {
             "id": name,
@@ -336,30 +338,75 @@ def agent_journal(
     return journal.rows(agent_id)
 
 
-@router.post("/agents/{agent_id}/run", response_model=AgentRunResponse)
-def agent_run(
-    agent_id: DocumentName,
-    body: RunRequest,
+@dataclass(frozen=True, slots=True)
+class Desk:
+    """What a run reads and writes."""
+
+    store: DocumentStore  # the agents
+    journal: Journal
+    strategies: DocumentStore
+    service: BarService
+    files: PythonStrategies
+    profiles: SpreadProfiles
+
+
+def get_desk(
     store: Annotated[DocumentStore, Depends(get_agents)],
     journal: Annotated[Journal, Depends(get_agent_journal)],
     strategies: Annotated[DocumentStore, Depends(get_strategies)],
     service: Annotated[BarService, Depends(get_bar_service)],
     files: Annotated[PythonStrategies, Depends(get_python_strategies)],
     profiles: Annotated[SpreadProfiles, Depends(get_spread_profiles)],
-    now: Annotated[datetime, Depends(clock)],
-) -> AgentRunResponse:
-    """The agent to the cursor: freezes a draft first; refused when it changed since."""
-    revision, document = _get(store, agent_id)
+) -> Desk:
+    return Desk(store, journal, strategies, service, files, profiles)
+
+
+@dataclass(frozen=True, slots=True, eq=False)
+class Advanced:
+    ran: AgentRun
+    appended: list[JournalRow]  # as written
+    diverged: bool
+
+
+def start_agent(desk: Desk, name: str, definition: AgentDefinition, now: datetime) -> AgentOut:
+    """A new agent frozen at once, its journal started (a live account: its first run may find
+    no bar closed yet)."""
+    _check(definition, desk.strategies, desk.service)
+    frozen = _freeze(definition, desk.strategies, desk.files)
+    hashed = digest(definition, frozen)
+    agent_id = f"{now:%Y%m%d%H%M%S}-{uuid.uuid4().hex[:6]}"
+    document: Document = {
+        "schema_version": SCHEMA_VERSION,
+        "name": name,
+        "definition": definition.model_dump(mode="json"),
+        "frozen": _Started(hash=hashed, strategies=frozen).model_dump(mode="json"),
+    }
+    revision, _ = desk.store.put(agent_id, 0, document)
+    wall = now.isoformat(timespec="seconds")
+    desk.journal.append(agent_id, [JournalRow(kind="start", wall=wall, detail={"hash": hashed})], 0)
+    return _out(agent_id, revision, document)
+
+
+def advance(desk: Desk, agent_id: str, at: date | int | None, now: datetime) -> Advanced:
+    """The agent to its cursor (``at``: a replay's; module docstring): freezes a draft first;
+    refused when it changed since, or (a live account) once retired. The service's run, Update
+    now's and ``POST /agents/{id}/run``'s."""
+    revision, document = _get(desk.store, agent_id)
     definition = AgentDefinition.model_validate(document["definition"])
-    rows = journal.rows(agent_id)
-    started = _started(document)
-    frozen = _freeze(definition, strategies, files) if started is None else started.strategies
+    rows = desk.journal.rows(agent_id)
+    if status_of(rows) == "retired":
+        raise AgentStartedError("This account is retired: it runs no more")
+    started = started_of(document)
+    frozen = (
+        _freeze(definition, desk.strategies, desk.files) if started is None else started.strategies
+    )
     hashed = digest(definition, frozen)
     if started is not None:
-        _verify(hashed, started.hash, rows, frozen, files)
-    cursor = _cursor(definition, body, now)
+        _verify(hashed, started.hash, rows, frozen, desk.files)
+    cursor = _cursor(definition, at, now)
     live = definition.mode == "forward"
-    ran = run_agent(definition, frozen, cursor, live, service, files, profiles)
+    deps = desk.service, desk.files, desk.profiles
+    ran = run_agent(definition, frozen, cursor, live, *deps, _paused(definition, rows))
     last = max((r.known_at or 0 for r in rows if r.kind == "run"), default=None)
     appended, gone = _new_rows(ran, rows, last)
     late = 0 if last is None else sum((e.known_at or 0) <= last for e in appended)
@@ -377,12 +424,26 @@ def agent_run(
         appended = []
     if started is None:  # the first run: frozen from now on
         block = _Started(hash=hashed, strategies=frozen).model_dump(mode="json")
-        store.put(agent_id, revision, document | {"frozen": block})
+        desk.store.put(agent_id, revision, document | {"frozen": block})
     if not rows:  # the journal's first row: the hash (a first run's, or one whose append failed)
         appended.insert(0, JournalRow(kind="start", detail={"hash": hashed}))
     wall = now.isoformat(timespec="seconds")
-    journal.append(agent_id, [r.model_copy(update={"wall": wall}) for r in appended], len(rows))
-    return _response(ran, journal.rows(agent_id)[len(rows) :], diverged)
+    desk.journal.append(
+        agent_id, [r.model_copy(update={"wall": wall}) for r in appended], len(rows)
+    )
+    return Advanced(ran, desk.journal.rows(agent_id)[len(rows) :], diverged)
+
+
+@router.post("/agents/{agent_id}/run", response_model=AgentRunResponse)
+def agent_run(
+    agent_id: DocumentName,
+    body: RunRequest,
+    desk: Annotated[Desk, Depends(get_desk)],
+    now: Annotated[datetime, Depends(clock)],
+) -> AgentRunResponse:
+    """The agent to the cursor: freezes a draft first; refused when it changed since."""
+    done = advance(desk, agent_id, body.cursor, now)
+    return run_response(done.ran, done.appended, done.diverged)
 
 
 @router.get(
@@ -401,7 +462,7 @@ def agent_view(
     """A started agent at its last run's cursor, on the bars as they are now: what that run
     showed. Nothing is written (``appended`` is empty); a run is ``POST``."""
     _, document = _get(store, agent_id)
-    started = _started(document)
+    started = started_of(document)
     rows = journal.rows(agent_id)
     last = max((r.known_at or 0 for r in rows if r.kind == "run"), default=None)
     if started is None or last is None:
@@ -409,8 +470,17 @@ def agent_view(
     definition = AgentDefinition.model_validate(document["definition"])
     _verify(digest(definition, started.strategies), started.hash, rows, started.strategies, files)
     live = definition.mode == "forward"
-    ran = run_agent(definition, started.strategies, last, live, service, files, profiles)
-    return _response(ran, [], diverged=False)
+    ran = run_agent(
+        definition,
+        started.strategies,
+        last,
+        live,
+        service,
+        files,
+        profiles,
+        _paused(definition, rows),
+    )
+    return run_response(ran, [], diverged=False)
 
 
 def _verify(
@@ -431,14 +501,21 @@ def _verify(
             )
 
 
-def _cursor(definition: AgentDefinition, body: RunRequest, now: datetime) -> int:
+def _paused(definition: AgentDefinition, rows: list[JournalRow]) -> list[Span] | None:
+    """A live account's pauses (AG2); None: an agent of AG0."""
+    return None if definition.account is None else pauses(rows)
+
+
+def _cursor(definition: AgentDefinition, at: date | int | None, now: datetime) -> int:
     if definition.mode == "forward":
-        if body.cursor is not None:
+        if at is not None:
             raise InvalidAgentError("A forward agent runs to now: it takes no cursor")
-        return int(now.timestamp())
+        # A live account decides on the bars closed its profile's wait ago (AG2).
+        live = definition.account is not None
+        return cursor_now(definition.profile, now) if live else int(now.timestamp())
     assert definition.end is not None  # noqa: S101 - a replay has an end (validated)
     end = cursor_of(definition.end)
-    cursor = end if body.cursor is None else cursor_of(body.cursor)
+    cursor = end if at is None else cursor_of(at)
     if cursor > end:
         raise InvalidAgentError(f"The cursor is after the replay's end ({definition.end})")
     return cursor
@@ -491,7 +568,7 @@ def _new_rows(
     return new, sorted(s for seqs in held.values() for s in seqs)
 
 
-def _response(ran: AgentRun, appended: list[JournalRow], diverged: bool) -> AgentRunResponse:
+def run_response(ran: AgentRun, appended: list[JournalRow], diverged: bool) -> AgentRunResponse:
     positions: list[PositionOut] = []
     pending: list[PendingOut] = []
     trades: list[AgentTradeOut] = []

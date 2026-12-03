@@ -117,10 +117,11 @@ def trade(
     hindsight: bool = False,
     stops: FloatArray | None = None,
     decide_last: bool = False,
+    bars_per_year: float | None = None,
 ) -> Traded:
     """``strategy``'s ``signals`` traded on ``frame`` from bar ``start`` (``stops``: an entry's own
     stop %, by the bar it fills at: B6's practice; ``decide_last``: the last close orders for the
-    next open too, AG0's agent)."""
+    next open too, AG0's agent; ``bars_per_year``: a fixed one, a live account's, AG2)."""
     exits, sizing = strategy.exits, strategy.sizing
     halves = None if settings.spread is None else settings.spread.halves(info, frame.time)
     forecast = None
@@ -137,6 +138,7 @@ def trade(
         halves,
         forecast,
         auctions=settings.auction_fills,
+        bars_per_year=bars_per_year,
     )
     max_trades = strategy.max_trades or profile.default_max_trades
     result = run(

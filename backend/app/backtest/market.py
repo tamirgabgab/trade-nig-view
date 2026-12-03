@@ -127,12 +127,15 @@ def build_market(
     half_spread: tuple[FloatArray, FloatArray] | None = None,
     realized: FloatArray | None = None,
     auctions: bool = False,
+    bars_per_year: float | None = None,
 ) -> Market:
     """The engine's view of ``frame`` for ``profile`` (bars a year over the bars from ``start``);
     ``half_spread``: the measured one at each bar's open and close, when its fills pay it;
     ``realized``: the HAR-RV forecast of the variance of a bar, known at each close, for a sizing
     that reads it (without it such a sizing has no forecast and opens nothing); ``auctions``: a
-    session's open and close fill at its official auctions."""
+    session's open and close fill at its official auctions; ``bars_per_year``: a fixed one (a live
+    account's, AG2: the estimate over the bars traded moves with every new bar, and with it each
+    past bar's borrow)."""
     end, no_entry, first = (
         session_flags(frame, interval, info, profile.no_entry_last_minutes)
         if not profile.overnight
@@ -140,6 +143,8 @@ def build_market(
     )
     years = float(frame.time[-1] - frame.time[start]) / YEAR_SECONDS if len(frame) else 0.0
     per_year = (len(frame) - start - 1) / years if years > 0 else float("nan")
+    if bars_per_year is not None:
+        per_year = bars_per_year
     size = sizing or Sizing()
     long_var, short_var = var99(frame) if size.var_cap is not None else (None, None)
     vol = None

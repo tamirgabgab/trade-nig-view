@@ -76,6 +76,7 @@ class IsolatedSettings(Settings):
     chartlab_allowed_hosts: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: ["localhost", "127.0.0.1", "::1", "testserver"]
     )
+    agent_thread: bool = False  # a test steps the live accounts by hand (AG2)
 
 
 @pytest.fixture

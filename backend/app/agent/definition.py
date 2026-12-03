@@ -8,6 +8,10 @@ hash is the SHA-256 of the canonical JSON of all that decides a trade (the defin
 name, and the copies); the journal's first row keeps it. Every later run computes it again and
 refuses to go on when anything changed (a definition, a copy, a Python file): a change is a new
 agent.
+
+A **live account** (AG2, ADR 0090) is a forward agent with an ``account`` block: its capital in
+shekels, converted to dollars once at the Bank of Israel's rate before its start (``rate``, the
+dollar sleeve's :math:`X_0`). A definition without one hashes as before AG2.
 """
 
 from __future__ import annotations
@@ -39,6 +43,14 @@ class AgentStrategy(BaseModel):
     )
 
 
+class Shekels(BaseModel):
+    """A live account's shekels: the dollar sleeve it trades is ``capital / rate`` (AG2)."""
+
+    capital: float = Field(gt=0, le=1e12, description="ILS at the start")
+    rate: float = Field(gt=0, description="X_0: shekels per dollar, the last BoI rate before")
+    rate_day: date = Field(description="The day of that rate")
+
+
 class AgentDefinition(BaseModel):
     profile: ProfileId = Field(
         description="A label: whose account this is. Each strategy trades by its own profile"
@@ -55,6 +67,9 @@ class AgentDefinition(BaseModel):
         description="replay: a window of the past, to `end`; forward: to the last closed bar now"
     )
     end: date | None = Field(default=None, description="A replay's last session (inclusive)")
+    account: Shekels | None = Field(
+        default=None, description="A live account in shekels (AG2); null: an agent of AG0"
+    )
 
     @model_validator(mode="after")
     def _window(self) -> Self:
@@ -62,6 +77,8 @@ class AgentDefinition(BaseModel):
             raise ValueError("a replay needs an end on or after its start")
         if self.mode == "forward" and self.end is not None:
             raise ValueError("a forward agent has no end: it runs to the last closed bar")
+        if self.account is not None and self.mode != "forward":
+            raise ValueError("a live account runs forward")
         if sum(len(s.symbols) for s in self.strategies) > MAX_SLEEVES:
             raise ValueError(f"at most {MAX_SLEEVES} sleeves (a strategy on a symbol)")
         return self
@@ -78,10 +95,13 @@ class Frozen(BaseModel):
 
 def digest(definition: AgentDefinition, frozen: list[Frozen]) -> str:
     """The SHA-256 of all that decides the agent's trades (its name does not)."""
+    dumped = definition.model_dump(mode="json")
+    if dumped["account"] is None:  # an agent of AG0: its hash as it was
+        del dumped["account"]
     canonical = json.dumps(
         {
             "agent": 1,
-            "definition": definition.model_dump(mode="json"),
+            "definition": dumped,
             "frozen": [
                 f.model_dump(mode="json") | {"strategy": stable_json(f.strategy)} for f in frozen
             ],

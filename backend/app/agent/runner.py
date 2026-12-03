@@ -17,10 +17,20 @@ account could not take). Nothing here keeps accounts of its own.
 
 **Events.** Each order (``Run.orders``) and fill (``Run.executions``, not the sale at the cursor)
 is an ``order`` or ``fill`` row, known when its bar closed; in the order they became known.
+
+**A pause** (a live account's, AG2): the closes after a ``pause`` row's cursor, to its ``resume``'s,
+open nothing. Their entries are dropped, and an entry against the position held closes it instead
+of reversing; the exits (stop, target, trailing, the exit signal) go on. An order decided before
+the pause fills or ends as decided, except a priced entry order still resting at the pause's first
+close: that close cancels it (the side's exit signal, as the engine reads one). Resume enters again
+from the next close. A live account's bars a year (the borrow's, a volatility's) are those of the
+year before its start: the engine's own estimate, over the bars traded, would move every past
+bar's borrow with each new bar, and a fill's units with it.
 """
 
 from __future__ import annotations
 
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, timedelta
 
@@ -28,14 +38,14 @@ import numpy as np
 
 from app.api.backtest import BacktestSettings, engine_settings
 from app.api.strategies import signals_of, source_of
-from app.backtest.engine import AT_CLOSE, AT_OPEN, Settings
+from app.backtest.engine import AT_CLOSE, AT_OPEN, BoolArray, Run, Settings
 from app.backtest.market import YEAR_SECONDS, close_times, first_bar, open_times
 from app.backtest.metrics import Metrics, compute
 from app.backtest.portfolio import Combined, Sleeve, combine, held_equally
 from app.backtest.profiles import PROFILES
 from app.backtest.python_loader import PythonStrategies
 from app.backtest.runs import TooFewBarsError, Traded, hold, trade
-from app.backtest.signals import IndicatorSource, bar_days
+from app.backtest.signals import IndicatorSource, Signals, bar_days
 from app.data.bar_service import BarService
 from app.data.sessions import session_days
 from app.data.spread_profile import SpreadProfiles
@@ -46,6 +56,9 @@ from .definition import AgentDefinition, Frozen
 from .journal import JournalRow
 
 AT = {AT_OPEN: "open", AT_CLOSE: "close"}  # else inside
+
+#: A pause: the cursors of its ``pause`` and ``resume`` rows (one not resumed: to the end of time).
+Span = tuple[int, int]
 
 
 def cursor_of(at: date | int) -> int:
@@ -111,10 +124,11 @@ def run_sleeve(
     cursor: int,
     live: bool,
     deps: tuple[BarService, PythonStrategies, SpreadProfiles],
+    paused: Sequence[Span] | None = None,
 ) -> SleeveRun | None:
     """``frozen`` on ``symbol`` to ``cursor`` (``live``: now, with the newest bars, provisional
-    ones too), for an ``account``: its first session traded, its capital and costs; None before
-    its first bar traded has closed."""
+    ones too), for an ``account``: its first session traded, its capital and costs; ``paused``:
+    a live account's pauses (AG2; not None: its bars a year are the year's before its start)."""
     service, files, profiles = deps
     first, costs = account
     profile = PROFILES[frozen.strategy.profile]
@@ -130,9 +144,26 @@ def run_sleeve(
     indicators = source.prefix(n)
     signals = signals_of(frozen.strategy, indicators, files)
     settings = engine_settings(costs, profile, profiles, service)
-    traded = trade(
-        frame, iv, profile, info, signals, frozen.strategy, settings, start, decide_last=True
-    )
+    blocked = np.zeros(n, dtype=np.bool_)
+    for p, r in paused or ():
+        blocked |= (closes[:n] > p) & (closes[:n] <= r)
+    per_year = None if paused is None else _year_before(frame, start)
+
+    def run(s: Signals) -> Traded:
+        return trade(
+            frame,
+            iv,
+            profile,
+            info,
+            s,
+            frozen.strategy,
+            settings,
+            start,
+            decide_last=True,
+            bars_per_year=per_year,
+        )
+
+    traded = _paused(run, signals, blocked) if blocked.any() else run(signals)
     return SleeveRun(
         frozen,
         info,
@@ -148,6 +179,48 @@ def run_sleeve(
     )
 
 
+def _year_before(frame: BarFrame, start: int) -> float | None:
+    """The bars a year in the year before ``start`` (fewer bars: over what there is)."""
+    at = int(frame.time[start])
+    lo = int(np.searchsorted(frame.time, at - YEAR_SECONDS))
+    years = (at - int(frame.time[lo])) / YEAR_SECONDS
+    return (start - lo) / years if start - lo > 1 and years > 0 else None
+
+
+def _paused(run: Callable[[Signals], Traded], signals: Signals, blocked: BoolArray) -> Traded:
+    """``signals`` traded with no entry at a ``blocked`` close (module docstring): one run more
+    for each pause that starts with a priced entry order resting."""
+    s = replace(
+        signals,
+        long_entry=signals.long_entry & ~blocked,
+        short_entry=signals.short_entry & ~blocked,
+        long_exit=signals.long_exit | (blocked & signals.short_entry),
+        short_exit=signals.short_exit | (blocked & signals.long_entry),
+    )
+    traded = run(s)
+    for t in np.flatnonzero(blocked & ~np.concatenate(([False], blocked[:-1]))):
+        side = _resting(traded.result, int(t))
+        if side:  # its exit signal at the pause's first close cancels it
+            name = "long_exit" if side == 1 else "short_exit"
+            flags = getattr(s, name).copy()
+            flags[t] = True
+            s = replace(s, **{name: flags})
+            traded = run(s)
+    return traded
+
+
+def _resting(result: Run, t: int) -> int:
+    """The side of the priced entry order resting after bar ``t``'s fills (0: none): the last
+    entry ordered before ``t`` was priced, and nothing ended it or filled from it by ``t``."""
+    placed = [o for o in result.orders if o.index < t and o.action in ("open", "reverse")]
+    if not placed or placed[-1].price is None:
+        return 0
+    o = placed[-1]
+    ended = any(o.index < x.index <= t for x in result.orders if x.action in ("cancel", "expire"))
+    filled = any(o.index < e.index <= t and e.opening for e in result.executions)
+    return 0 if ended or filled else o.side
+
+
 def run_agent(
     definition: AgentDefinition,
     frozen: list[Frozen],
@@ -156,13 +229,14 @@ def run_agent(
     service: BarService,
     files: PythonStrategies,
     profiles: SpreadProfiles,
+    paused: Sequence[Span] | None = None,
 ) -> AgentRun:
     """The agent to ``cursor`` (module docstring); ``frozen``: its strategies, in the
-    definition's order."""
+    definition's order; ``paused``: a live account's pauses (``run_sleeve``)."""
     deps = (service, files, profiles)
     account = definition.start, definition.settings
     runs = [
-        run_sleeve(f, symbol, s.interval, account, cursor, live, deps)
+        run_sleeve(f, symbol, s.interval, account, cursor, live, deps, paused)
         for s, f in zip(definition.strategies, frozen, strict=True)
         for symbol in s.symbols
     ]

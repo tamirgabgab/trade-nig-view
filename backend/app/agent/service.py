@@ -1,0 +1,330 @@
+"""The live accounts on the real clock (AG2, ADR 0090): ``AgentService``, a thread like the alerts'.
+
+Every ``POLL_S`` seconds, and on **Update now**, one **step** (one at a time):
+
+* **Each account** not retired runs (``app.api.agents.advance``) when a decision bar of its model
+  has closed by its cursor (now minus its profile's wait, ``app.agent.accounts``) since its last
+  run: the new orders and fills go to its journal, nothing twice (a restart reads the journal). A
+  paused account runs too: its exits go on. An account whose first session has no closed bar yet
+  waits.
+* **Each profile's board** (the Recommendations tab's) is made again when a decision bar closed
+  since the stored one, on the profile's account's model (none: its newest), sized on the
+  account's dollars (none: 100,000); a change of its five (a symbol in or out, an action changed)
+  is a note. A stored board whose model is no longer the one read is not served.
+* **Notes** (the toasts and browser notifications): an account's orders and fills, one note an
+  account a step; a board's change. Decisions written after the open they were for (the app was
+  closed) make one summary for all the accounts, not a note each. Problems are logged, not noted.
+"""
+
+from __future__ import annotations
+
+import logging
+import threading
+from collections.abc import Callable, Sequence
+from datetime import UTC, date, datetime
+from typing import Literal
+
+import numpy as np
+from pydantic import BaseModel, Field
+
+from app.api.agents import Desk, advance
+from app.api.recommendations import BoardOut, get_recommendations, models_of
+from app.backtest.market import close_times
+from app.backtest.profiles import PROFILES, ProfileId
+from app.backtest.runs import TooFewBarsError
+from app.errors import ChartLabError
+from app.models.bars import Interval
+from app.storage.documents import DocumentStore
+
+from .accounts import cursor_now, late, status_of
+from .definition import AgentDefinition
+from .journal import JournalChangedError, JournalRow
+
+logger = logging.getLogger(__name__)
+
+POLL_S = 30.0
+KEPT = 200  # the newest notes kept
+SHOWN = 3  # an account's events named in its note; the rest counted
+BOARD_CAPITAL = 100_000.0  # a board without an account: the tab's default
+DOCUMENT = "notes"
+
+
+class Note(BaseModel):
+    seq: int
+    wall: str = Field(description="When it was made (UTC, ISO 8601)")
+    kind: Literal["account", "board", "summary"]
+    profile: ProfileId | None = None
+    account: str | None = Field(default=None, description="The account's id")
+    title: str
+    body: str
+
+
+class Notes(BaseModel):
+    seq: int = 0
+    log: list[Note] = Field(default_factory=list[Note])
+
+
+class StoredBoard(BaseModel):
+    made_at: str = Field(description="When the service made it (UTC, ISO 8601)")
+    board: BoardOut
+
+
+class StepOut(BaseModel):
+    accounts: int = Field(description="Accounts that ran")
+    boards: int = Field(description="Boards made again")
+    notes: int = Field(description="Notes made")
+
+
+def describe(row: JournalRow) -> str:
+    """An order or a fill in words: "buy AAPL at the next open (signal)"."""
+    symbol, reason = row.symbol or "", f" ({row.reason})" if row.reason else ""
+    if row.kind == "fill":
+        long = row.side == 1
+        verb = ("bought" if long else "sold short") if row.action == "entry" else None
+        verb = verb or ("sold" if long else "bought back")
+        units = f"{row.units:g} " if row.units else ""
+        return f"{verb} {units}{symbol} at {row.price:.2f}{reason}"
+    side = {1: "buy", -1: "sell short", 0: "close"}.get(row.side or 0, "")
+    what = {
+        "open": side,
+        "close": "close",
+        "reverse": f"reverse to {'long' if row.side == 1 else 'short'}",
+        "cancel": "cancel the order on",
+        "expire": "the order expired on",
+    }.get(row.action or "", row.action or "")
+    order = (row.detail or {}).get("order")
+    priced = f" by a {order} at {row.price:.2f}" if order and row.price is not None else ""
+    when = " at the next open" if row.action in ("open", "close", "reverse") and not priced else ""
+    return f"{what} {symbol}{priced}{when}{reason}"
+
+
+def _tickets(board: BoardOut) -> dict[str, str]:
+    return {t.symbol: t.action for t in board.tickets}
+
+
+def board_change(before: BoardOut, after: BoardOut) -> str | None:
+    """The change of the five in words; None: the same symbols and actions."""
+    old, new = _tickets(before), _tickets(after)
+    if old == new:
+        return None
+    parts = [
+        ("In", [f"{s} ({a})" for s, a in new.items() if s not in old]),
+        ("Out", [s for s in old if s not in new]),
+        ("Now", [f"{s} {a}" for s, a in new.items() if s in old and old[s] != a]),
+    ]
+    return ". ".join(f"{label}: {', '.join(names)}" for label, names in parts if names) + "."
+
+
+class AgentService:
+    """The accounts' steps and their notes (module docstring); thread-safe."""
+
+    def __init__(
+        self,
+        desk: Desk,
+        notes: DocumentStore,
+        boards: DocumentStore,
+        *,
+        clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+        thread: bool = True,
+    ) -> None:
+        self._desk, self._notes, self._boards, self._clock = desk, notes, boards, clock
+        self._lock = threading.Lock()  # one step at a time
+        self._stop = threading.Event()
+        self._thread: threading.Thread | None = None
+        if thread:
+            self._thread = threading.Thread(target=self._loop, name="agents", daemon=True)
+            self._thread.start()
+
+    # ------------------------------------------------------------------ the API's side
+
+    def notes(self, since: int = 0) -> Notes:
+        """The notes after ``since`` (the newest ``KEPT`` at most)."""
+        _, held = self._read_notes()
+        return held.model_copy(update={"log": [n for n in held.log if n.seq > since]})
+
+    def board(self, profile: ProfileId) -> StoredBoard | None:
+        """The profile's board as a step made it, while its model is still the one a step reads
+        (a model saved since, or deleted: none, until the next step makes it again)."""
+        found = self._boards.get(profile.value)
+        stored = None if found is None else StoredBoard.model_validate(found[1])
+        return (
+            stored if stored is not None and stored.board.model == self._read(profile)[0] else None
+        )
+
+    def stop(self, timeout: float = 5.0) -> None:
+        self._stop.set()
+        if self._thread is not None:
+            self._thread.join(timeout)
+
+    def step(self) -> StepOut:
+        """Run every account and board that is due (module docstring)."""
+        with self._lock:
+            now = self._clock()
+            notes: list[Note] = []
+            ran, late_rows = self._accounts(now, notes)
+            boards = self._boards_due(now, notes)
+            if late_rows:
+                notes.append(_summary(late_rows))
+            self._add(notes, now)
+            return StepOut(accounts=ran, boards=boards, notes=len(notes))
+
+    # ------------------------------------------------------------------ the thread's side
+
+    def _loop(self) -> None:
+        while not self._stop.wait(POLL_S):
+            try:
+                self.step()
+            except Exception:
+                logger.exception("The accounts' step failed")
+
+    def _live(self) -> list[tuple[str, str, AgentDefinition, list[JournalRow]]]:
+        """(id, name, definition, journal) of each account not retired, oldest first."""
+        out: list[tuple[str, str, AgentDefinition, list[JournalRow]]] = []
+        for agent_id, _, _, document in sorted(self._desk.store.list(), key=lambda r: r[0]):
+            definition = AgentDefinition.model_validate(document["definition"])
+            if definition.account is None:
+                continue
+            rows = self._desk.journal.rows(agent_id)
+            if status_of(rows) != "retired":
+                out.append((agent_id, str(document["name"]), definition, rows))
+        return out
+
+    def _accounts(
+        self, now: datetime, notes: list[Note]
+    ) -> tuple[int, dict[str, list[JournalRow]]]:
+        ran, behind = 0, dict[str, list[JournalRow]]()
+        for agent_id, name, definition, rows in self._live():
+            last = max((r.known_at or 0 for r in rows if r.kind == "run"), default=None)
+            since = _midnight(definition.start) if last is None else last
+            model = definition.strategies[0]
+            cursor = cursor_now(definition.profile, now)
+            if not self._closed(model.symbols[0], definition.profile, since, cursor):
+                continue
+            try:
+                done = advance(self._desk, agent_id, None, now)
+            except TooFewBarsError:  # its first session has no closed bar yet
+                continue
+            except (ChartLabError, ValueError) as e:
+                if not isinstance(e, JournalChangedError):  # Update now ran it meanwhile
+                    logger.warning("Account %s did not run: %s", name, e)
+                continue
+            ran += 1
+            events = [r for r in done.appended if r.kind in ("order", "fill")]
+            fresh = [r for r in events if not late(r, now)]
+            if len(fresh) < len(events):
+                behind[name] = [r for r in events if late(r, now)]
+            if fresh:
+                notes.append(_account_note(agent_id, name, definition.profile, fresh))
+        return ran, behind
+
+    def _boards_due(self, now: datetime, notes: list[Note]) -> int:
+        made = 0
+        for profile in ProfileId:
+            model, symbols, capital = self._read(profile)
+            stored = self.board(profile)
+            cursor = cursor_now(profile, now)
+            since = -1 if stored is None else stored.board.cursor
+            if not symbols or not self._closed(symbols[0], profile, since, cursor):
+                continue
+            try:
+                board = get_recommendations(
+                    profile,
+                    self._desk.strategies,
+                    self._desk.service,
+                    self._desk.files,
+                    self._desk.profiles,
+                    datetime.fromtimestamp(cursor, UTC),
+                    model=model,
+                    capital=capital,
+                )
+            except (ChartLabError, ValueError) as e:
+                logger.warning("The %s board was not made: %s", profile.value, e)
+                continue
+            found = self._boards.get(profile.value)
+            document = StoredBoard(made_at=_wall(now), board=board).model_dump(mode="json")
+            self._boards.put(profile.value, 0 if found is None else found[0], document)
+            made += 1
+            change = None if stored is None else board_change(stored.board, board)
+            if change is not None:
+                label = PROFILES[profile].label
+                notes.append(_note("board", f"{label} board changed", change, profile))
+        return made
+
+    def _read(self, profile: ProfileId) -> tuple[str | None, list[str], float]:
+        """The model a profile's board reads (its account's, else its newest saved), its symbols
+        and the dollars a board is sized on (the account's)."""
+        account = next((d for _, _, d, _ in self._live() if d.profile == profile), None)
+        models = models_of(self._desk.strategies, profile)
+        name = account.strategies[0].strategy if account else next(iter(models), None)
+        found = None if name is None else models.get(name)
+        symbols = [] if found is None else list(found[1].symbols)
+        return name, symbols, BOARD_CAPITAL if account is None else account.settings.capital
+
+    def _closed(self, symbol: str, profile: ProfileId, since: int, cursor: int) -> bool:
+        """Whether a decision bar of ``symbol`` closed in (``since``, ``cursor``]."""
+        interval: Interval = PROFILES[profile].decision_intervals[0]
+        try:
+            bars = self._desk.service.get_bars(symbol, interval, limit=3)
+        except (ChartLabError, ValueError) as e:
+            logger.warning("No %s bars of %s to check: %s", interval, symbol, e)
+            return False
+        closes = close_times(bars.frame.time, interval, bars.symbol)
+        return bool(np.any((closes > since) & (closes <= cursor)))
+
+    def _read_notes(self) -> tuple[int, Notes]:
+        found = self._notes.get(DOCUMENT)
+        return (0, Notes()) if found is None else (found[0], Notes.model_validate(found[1]))
+
+    def _add(self, notes: Sequence[Note], now: datetime) -> None:
+        if not notes:
+            return
+        revision, held = self._read_notes()
+        seq, log = held.seq, list(held.log)
+        for n in notes:
+            seq += 1
+            log.append(n.model_copy(update={"seq": seq, "wall": _wall(now)}))
+        stored = Notes(seq=seq, log=log[-KEPT:])
+        self._notes.put(DOCUMENT, revision, stored.model_dump(mode="json"))
+
+
+def _wall(now: datetime) -> str:
+    return now.astimezone(UTC).isoformat(timespec="seconds")
+
+
+def _midnight(day: date) -> int:
+    return int(datetime(day.year, day.month, day.day, tzinfo=UTC).timestamp()) - 1
+
+
+def _note(
+    kind: Literal["account", "board", "summary"],
+    title: str,
+    body: str,
+    profile: ProfileId | None = None,
+    account: str | None = None,
+) -> Note:
+    return Note(seq=0, wall="", kind=kind, profile=profile, account=account, title=title, body=body)
+
+
+def _counted(rows: Sequence[JournalRow]) -> str:
+    orders = sum(r.kind == "order" for r in rows)
+    fills = len(rows) - orders
+    words = [
+        f"{n} {w}{'' if n == 1 else 's'}" for n, w in ((orders, "order"), (fills, "fill")) if n
+    ]
+    return " and ".join(words)
+
+
+def _account_note(agent_id: str, name: str, profile: ProfileId, rows: Sequence[JournalRow]) -> Note:
+    named = [describe(r) for r in rows[:SHOWN]]
+    more = len(rows) - SHOWN
+    body = "; ".join(named) + (f"; and {more} more" if more > 0 else "")
+    return _note(
+        "account", f"{name}: {_counted(rows)}", body[:1].upper() + body[1:], profile, agent_id
+    )
+
+
+def _summary(behind: dict[str, list[JournalRow]]) -> Note:
+    """One note for all the decisions taken late (the app was closed)."""
+    each = "; ".join(f"{name}: {_counted(rows)}" for name, rows in behind.items())
+    body = f"{each}. Taken late, at the start: the details are in each account's journal."
+    return _note("summary", "While ChartLab was closed", body)

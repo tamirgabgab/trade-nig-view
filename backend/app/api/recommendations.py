@@ -83,6 +83,21 @@ def _read(strategies: DocumentStore, name: str) -> tuple[RulesStrategy, SavedMod
     return (strategy, data) if isinstance(strategy, RulesStrategy) else None
 
 
+def models_of(
+    strategies: DocumentStore, profile: ProfileId
+) -> dict[str, tuple[RulesStrategy, SavedModel]]:
+    """The profile's saved models, newest first; a name whose rules were saved over (no data) or
+    are Python's is not a model."""
+    return {n: m for _, n in saved_models(strategies, profile) if (m := _read(strategies, n))}
+
+
+def choices(models: dict[str, tuple[RulesStrategy, SavedModel]]) -> list[ModelChoice]:
+    return [
+        ModelChoice(name=n, edge=not n.endswith(NO_EDGE), side=side_of(m[0]))
+        for n, m in models.items()
+    ]
+
+
 @router.get("/recommendations/{profile}", response_model=BoardOut)
 def get_recommendations(
     profile: ProfileId,
@@ -98,17 +113,13 @@ def get_recommendations(
     ] = None,
 ) -> BoardOut:
     """The profile's board (module docstring)."""
-    # A model's name whose rules were saved over (no data) or are Python's is not a model.
-    models = {n: m for _, n in saved_models(strategies, profile) if (m := _read(strategies, n))}
+    models = models_of(strategies, profile)
     names = list(models)
     name = model or (names[0] if names else None)
     board = BoardOut(
         profile=profile,
         interval=PROFILES[profile].decision_intervals[0],
-        models=[
-            ModelChoice(name=n, edge=not n.endswith(NO_EDGE), side=side_of(m[0]))
-            for n, m in models.items()
-        ],
+        models=choices(models),
         model=name,
         edge=None,
         strategy=None,

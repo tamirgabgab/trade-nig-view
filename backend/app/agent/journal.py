@@ -1,10 +1,11 @@
 """An agent's journal: an append-only table of ``app.db`` (AG0, ADR 0086).
 
 One row per event, in the order written: ``start`` (the hash the agent froze, its first run),
-``order`` (a decision at a bar's close: open, close or reverse, for the next open), ``fill``
-(a fill: its units in the account and its price) and ``run`` (the cursor a run reached, its
-equity). Each row has the wall-clock time it was written, the bar it is about and when that bar
-closed (``known_at``), where the bars came from and whether the bar is in the strategy's sample.
+``order`` (a decision at a bar's close: open, close or reverse, for the next open), ``fill`` (a
+fill: its units in the account and its price) and ``run`` (the cursor a run reached, its equity); a
+live account's (AG2) ``pause``, ``resume`` and ``retire``, at the cursor they took effect
+(``known_at``). Each row has the wall-clock time it was written, the bar it is about and when that
+bar closed (``known_at``), where the bars came from and whether the bar is in the strategy's sample.
 
 SQLite enforces the rest: a row is never updated, and none is deleted while its agent exists;
 deleting the agent (its document in ``agents``) deletes its rows in the same statement. A run
@@ -26,7 +27,7 @@ from pydantic import BaseModel, Field
 from app.errors import ChartLabError
 from app.storage.documents import connect
 
-Kind = Literal["start", "order", "fill", "run"]
+Kind = Literal["start", "order", "fill", "run", "pause", "resume", "retire"]
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS agent_journal (

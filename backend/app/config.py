@@ -48,6 +48,7 @@ class Settings(BaseSettings):
     fixtures_dir: Path = REPO_ROOT / "backend" / "fixtures"  # daily/, 1h/ (5m/, 1m/) inside
     refresh_ttl_s: float = 900.0
     macro_ttl_s: float = 6 * 3600.0  # Bank of Israel series: daily or monthly
+    agent_thread: bool = True  # AG2: the live accounts' thread (tests step it by hand)
     learn_dir: Path = REPO_ROOT / "docs" / "indicators"  # learn pages, <learn_slug>.md
     guide_dir: Path = REPO_ROOT / "docs" / "guide"  # the user guide (Phase PU), <chapter>.md, img/
     strategies_dir: Path = REPO_ROOT / "strategies"  # the user's Python strategies, <name>.py
