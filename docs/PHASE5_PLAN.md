@@ -1,7 +1,7 @@
 # Phase 5 — The paper agent: recommendations and live paper accounts (plan)
 
-- Status: **in progress** (2026-12-03): AG0 (ADR 0086), AG1a (ADR 0088), AG1b (ADR 0089) and AG2 (ADR 0090) done;
-  AG3 to AG7 next, in any order. Asked for by the user on 2026-12-02. Rounds AG0 to AG8; sizes and models in the
+- Status: **in progress** (2026-12-03): AG0 (ADR 0086), AG1a (ADR 0088), AG1b (ADR 0089), AG2 (ADR 0090) and AG3
+  (ADR 0091) done; AG4 to AG7 next, in any order. Asked for by the user on 2026-12-02. Rounds AG0 to AG8; sizes and models in the
   table under [Rounds](#rounds). One round per session unless the user decides otherwise.
 - **The user's two bottom lines (2026-12-02):**
   1. **Recommendations:** the agent recommends future investments for each trader profile (Day, Swing, Position,
@@ -294,6 +294,14 @@ The second bottom line.
   twice; the account's equity equals the engine's on the same bars.
 
 ### AG3 — Reconciliation and execution realism
+
+Done 2026-12-03 (ADR 0091). As built, beyond the plan below: each live run stores beside the journal the bars it
+read that were not final (`agent_seen`, append-only) and its span; the final run goes to the earlier of the last
+run's cursor and now minus 16 minutes; a difference with no evidence of its own follows the one before it (sleeve,
+then account) and takes its reason, else it is unexplained; the realism is measured on the final run's fills (the
+engine's own prices, so that it calibrates the engine), the quote a day's price taken to the bars' adjustment; a
+limit order's tape check reads at most 20 pages of trades a bar; the report is stored beside the journal and its
+quotes and verdicts are reused, so each day asks SIP only for the new fills.
 
 - **The scoreboard:** run the agent again on the final data (SIP) from its start and compare with the journal.
   Each decision is the same or different; each difference gets a reason from a closed list: a provisional bar

@@ -14,7 +14,8 @@ backtester and a future **paper-only** agent.
 > results, the indicators dialog, alerts and several charts at once; dates as DD/MM/YYYY with a calendar field);
 > Phase 5, the paper-only agent (recommendations for each trader profile and live paper accounts,
 > [PHASE5_PLAN.md](docs/PHASE5_PLAN.md)), has started: AG0 (the frame), AG1a (priced entry orders) and AG1b
-> (recommendations as order tickets and the Agents view) and AG2 (live paper accounts in shekels) are done.
+> (recommendations as order tickets and the Agents view), AG2 (live paper accounts in shekels) and AG3
+> (reconciliation against the final data, and execution realism) are done.
 > Live status: [HANDOFF.md](HANDOFF.md) (Hebrew) · sequencing: [PLAN.md](PLAN.md) · rounds:
 > [docs/ROADMAP.md](docs/ROADMAP.md) · Phase 4: [docs/PHASE4_PLAN.md](docs/PHASE4_PLAN.md).
 
@@ -100,6 +101,12 @@ user's machine.
   closed trades and the journal; Pause, Resume, Retire and Reset; Update now; a note (toast and browser
   notification) for each order, fill and change of a board, and one summary after a long absence. A scheduled task
   keeps a hidden backend running in market hours (`install-agents.ps1`).
+- Reconciliation of each live account (and forward agent) against the final data, once a day 16 minutes after the
+  close or with Reconcile now: every decision the same or different, each difference with one reason (a
+  provisional bar revised, a late decision, a halt, a corporate action, a missing bar, or one it follows) or marked
+  unexplained; each fill against the SIP quote and the official auction as implementation shortfall in bps; each
+  limit order checked against the tape (traded through, touched, not reached); the slippage measured against the
+  profile's and, from 20 fills, a proposed setting that changes nothing by itself. The journal is never rewritten.
 - Realized volatility from the 5m bars (US stocks and ETFs, daily bars): each day's variance from its 78 bars and
   the night before, and a HAR-RV forecast, offered next to the OHLC estimators in the Volatility, Risk and Trade
   plan tabs and in a strategy's volatility-target size. Nothing changes until it is chosen, and where it cannot
