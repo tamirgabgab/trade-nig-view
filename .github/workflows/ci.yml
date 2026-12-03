@@ -4,14 +4,20 @@ on:
   push:
     branches: [main, 'claude/**']
   pull_request:
+  # Every E2E spec on Windows (M1): nightly, and by hand (Actions > CI > Run workflow).
+  schedule:
+    - cron: '17 1 * * *'
+  workflow_dispatch:
 
+# Per event: a push does not cancel the nightly or a manual run of the same branch.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:
   gates:
     name: Quality gates (${{ matrix.os }})
+    if: github.event_name != 'schedule'
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -149,6 +155,28 @@ jobs:
           }
           $global:LASTEXITCODE = 0  # the collector's expected 2 would fail the step
 
+      # Backup and restore (M0) under PowerShell 5.1, on a throw-away data folder: a backup with its
+      # second copy, then a restore that keeps the file it replaces.
+      - name: Backup and restore (Windows PowerShell)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $d = Join-Path $env:RUNNER_TEMP 'backup-data'
+          New-Item -ItemType Directory $d | Out-Null
+          $env:CHARTLAB_DATA_DIR = $d
+          $env:BACKUP_DIR = Join-Path $env:RUNNER_TEMP 'backup-mirror'
+          Push-Location backend
+          uv run python -c "import sqlite3; c = sqlite3.connect(r'$d\app.db'); c.execute('CREATE TABLE strategies (name TEXT, document TEXT)'); c.commit(); c.close()"
+          Pop-Location
+          .\scripts\backup.ps1
+          if ($LASTEXITCODE -ne 0) { throw "backup.ps1 exit $LASTEXITCODE" }
+          $made = @(Get-ChildItem "$d\backups" -Filter 'app-*.db')
+          if ($made.Count -ne 1) { throw "expected one backup, got $($made.Count)" }
+          if (-not (Test-Path (Join-Path $env:BACKUP_DIR $made[0].Name))) { throw 'no second copy' }
+          .\scripts\restore.ps1 -From $made[0].Name -Yes
+          if ($LASTEXITCODE -ne 0) { throw "restore.ps1 exit $LASTEXITCODE" }
+          if (@(Get-ChildItem $d -Filter 'app-replaced-*.db').Count -ne 1) { throw 'the replaced file was not kept' }
+
       - name: Setup + all gates (bash)
         if: runner.os != 'Windows'
         run: |
@@ -188,8 +216,14 @@ jobs:
           if-no-files-found: ignore
 
   e2e:
-    name: End-to-end (Playwright, Chromium)
-    runs-on: ubuntu-latest
+    name: End-to-end (Playwright, Chromium, ${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        # The nightly run is Windows only: ubuntu runs every spec on every push already.
+        os: ${{ fromJSON(github.event_name == 'schedule' && '["windows-latest"]' || '["ubuntu-latest","windows-latest"]') }}
     steps:
       - uses: actions/checkout@v7
 
@@ -204,22 +238,41 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
-      - name: Install
+      - name: Install (bash)
+        if: runner.os != 'Windows'
         run: ./scripts/setup.sh
 
-      - name: Install Chromium
+      - name: Install (Windows PowerShell)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          .\scripts\setup.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Install Chromium (with its system libraries on Linux)
         working-directory: frontend
-        run: npx playwright install --with-deps chromium
+        shell: bash
+        run: npx playwright install ${{ runner.os == 'Linux' && '--with-deps' || '' }} chromium
 
       # Real backend (OFFLINE=1, synthetic fixtures in frontend/e2e/data) behind the Vite dev server.
+      # Every spec, except Windows on a push: there the specs closest to the platform (start, files,
+      # saved state, the backfill), the whole suite nightly and by hand (M1, ADR 0091).
       - name: Playwright
         working-directory: frontend
-        run: npm run e2e -- --trace off
+        shell: bash
+        env:
+          SUBSET: ${{ runner.os == 'Windows' && (github.event_name == 'push' || github.event_name == 'pull_request') }}
+        run: |
+          specs=""
+          if [ "$SUBSET" = "true" ]; then
+            specs="e2e/smoke.spec.ts e2e/shell.spec.ts e2e/workspace.spec.ts e2e/drawings.spec.ts e2e/backfill.spec.ts e2e/strategy.spec.ts e2e/planner.spec.ts"
+          fi
+          npm run e2e -- --trace off $specs
 
       - name: Report on failure
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.os }}
           path: frontend/playwright-report
           retention-days: 7

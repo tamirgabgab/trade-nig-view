@@ -51,6 +51,7 @@ Treat every indicator like a DUT (golden model, directed + property tests, score
 | Keep a hidden backend running in market hours for the live paper accounts (AG2): weekdays 15:00-00:00 every 15 min (`-Remove` deletes it; the desktop shortcut takes over while open) | `.\scripts\install-agents.ps1` (runs `agents-background.ps1`) | — |
 | Collect what Alpaca does not keep (daily bars, Yahoo's 1m/5m/1h windows) of the watchlists now / schedule it on weekdays | `.\scripts\collect-intraday.ps1` / `.\scripts\install-collector.ps1` | `./scripts/collect-intraday.sh` |
 | Backfill every symbol's history without the app (1h and 5m to 2016; `-Minute AAPL,SPY` marks symbols for 1m, `-Flow AAPL` for the order flow of their recent sessions) | `.\scripts\backfill.ps1` | `./scripts/backfill.sh` |
+| Back `app.db` up now (`-Bars`: `bars.db` too; the backend also does it daily, ADR 0091) / put a backup back (ChartLab closed; the replaced file is kept) | `.\scripts\backup.ps1` / `.\scripts\restore.ps1` | `./scripts/backup.sh` / `./scripts/restore.sh` |
 | Retake the user guide's screenshots (`docs/guide/img`, on the E2E data) | `.\scripts\guide-shots.ps1` | `./scripts/guide-shots.sh` |
 | Backend tests | `cd backend; uv run python -m pytest` | same |
 | Backend lint/format/types | `uv run python -m ruff check . ; uv run python -m ruff format --check . ; uv run python -m pyright` | same |
@@ -68,8 +69,8 @@ ruff), never `uv run <tool>`. The user's Windows blocks the unsigned launcher `.
 - `strategies/` — the user's Python strategies (`SPEC` + `signals(bars, params, ind)`, ADR 0036), in git.
 - `frontend/` — React app (`src/api`, `src/chart`, `src/drawings`, `src/components`, `src/markets`, `src/planner`, `src/research`, `src/store`, `src/styles`, `src/test`), `e2e/`.
 - `docs/` — `ROADMAP.md`, `ARCHITECTURE.md`, `TRADINGVIEW_RESEARCH.md`, `adr/`, `indicators/` (learn pages).
-- `scripts/` — setup, dev, test, lint, update, gen-api in `.ps1` + `.sh`; `backfill` and `guide-shots` in `.ps1` + `.sh`; `make-fixtures.ps1`, `install-shortcut.ps1`, `install-collector.ps1`, `install-agents.ps1`, `agents-background.ps1`, `alpaca-keys.ps1`, `alpaca-probe.ps1`, `record-alpaca.ps1` (Windows only); `alpaca_stream_probe.py`, `alpaca_crypto_probe.py`, `alpaca_auctions_probe.py`, `alpaca_news_probe.py`, `check_universe.py` (the user's machine).
-- `.github/workflows/` — CI (quality gates on ubuntu + windows, e2e on ubuntu).
+- `scripts/` — setup, dev, test, lint, update, gen-api in `.ps1` + `.sh`; `backfill`, `guide-shots`, `backup` and `restore` in `.ps1` + `.sh`; `make-fixtures.ps1`, `install-shortcut.ps1`, `install-collector.ps1`, `install-agents.ps1`, `agents-background.ps1`, `alpaca-keys.ps1`, `alpaca-probe.ps1`, `record-alpaca.ps1` (Windows only); `alpaca_stream_probe.py`, `alpaca_crypto_probe.py`, `alpaca_auctions_probe.py`, `alpaca_news_probe.py`, `check_universe.py` (the user's machine).
+- `.github/workflows/` — CI (quality gates on ubuntu + windows; e2e on ubuntu, and on windows a subset on every push and every spec nightly and by hand).
 
 ## 5. Conventions
 - **Python 3.13** (`>=3.12`), full type hints, `pyright` strict (not mypy: its native `librt` is blocked by SAC), ruff lint+format (line length 100). snake_case; modules small;

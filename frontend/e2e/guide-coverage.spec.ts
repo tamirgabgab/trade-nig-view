@@ -7,12 +7,13 @@ import { walkApp } from './guideWalk.ts';
 /**
  * Every control the app shows on the E2E data has a line in the user guide (Phase PU, ADR 0087).
  * `docs/guide/controls.json` maps each control (`Container › Name`, guideWalk.ts) to its section,
- * `<chapter slug>#<heading anchor>`, or to "todo" while its chapter is unwritten:
+ * `<chapter slug>#<heading anchor>`:
  * - `controls`: exact keys; one the walk no longer finds is stale;
  * - `patterns`: regular expressions for names that carry data or state (a symbol, a price, a
  *   count, "Saving…"); one that matches nothing is stale;
  * - `manual`: controls seen only in some states (an error, a selected drawing), not walked.
- * The backend's tests/unit/test_guide.py checks that every section named here is a heading.
+ * The backend's tests/unit/test_guide.py checks that every section named here is a heading (so no
+ * entry is "todo" any more: Phase PU is closed).
  */
 interface Controls {
   controls: Record<string, string>;
@@ -26,7 +27,7 @@ test.use({ actionTimeout: 20_000 });
 const CONTROLS = new URL('../../docs/guide/controls.json', import.meta.url);
 
 test('every control is in the user guide, and every guide entry is a control', async ({ page }) => {
-  test.setTimeout(600_000);
+  test.setTimeout(900_000);
   const { controls, patterns } = JSON.parse(readFileSync(CONTROLS, 'utf8')) as Controls;
   const regexes = Object.keys(patterns).map((p) => ({ p, re: new RegExp(p, 'u') }));
   const found = await walkApp(page);

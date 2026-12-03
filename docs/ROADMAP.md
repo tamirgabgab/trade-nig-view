@@ -35,7 +35,8 @@
 | R3V | Review 3: a broad review of the whole app that finds problems and fixes them, rounds V0–V8 ([REVIEW3_PLAN.md](REVIEW3_PLAN.md)); before P5 | XL | done (2026-12-01): V0 and V1a reviewed (2026-11-29, [REVIEW3.md](REVIEW3.md)); V1a's 15 findings closed (ADRs 0053, 0054) and approved (2026-11-30); V4's 17 findings and V0-1 closed (ADR 0056) and approved (2026-11-30); V1b reviewed, fixed (ADR 0057) and approved (2026-11-30); V2 reviewed, fixed (ADR 0058) and approved (2026-11-30); V3 reviewed, fixed (ADR 0059) and approved (2026-11-30); V5a, V5b and V5c reviewed, fixed (ADR 0062) and approved (2026-11-30); V6 reviewed, fixed (ADR 0063) and approved (2026-11-30); V7 and V8 reviewed and fixed in one session (ADR 0065, 2026-11-30) and approved (2026-12-01) |
 | PG | Look and feel: a review of the whole UI (2026-12-01) and rounds G0–G9: foundations, the shell, verdict cards, backtest KPIs, Research at full width, a market overview, the planner's results, the indicators dialog, alerts, several charts ([DESIGN_PLAN.md](DESIGN_PLAN.md)) | XL | G0 to G9 done (2026-12-01 to 2026-12-02, ADR 0073 to 0085); G5 and G9 approved (2026-12-02); the date round awaits its demo |
 | P5 | The paper agent: recommendations for each trader profile and live paper accounts with their profit and loss over time, rounds AG0–AG8 ([PHASE5_PLAN.md](PHASE5_PLAN.md)); paper only | XL | in progress: AG0 (ADR 0086, backend only), AG1a (ADR 0088) and AG1b (ADR 0089) done 2026-12-02, AG2 (ADR 0090) and AG3 (ADR 0092) 2026-12-03; AG4 to AG7 next, in any order |
-| PU | The user guide inside the app: every button, tab and field, how-tos (a strategy, a backtest, the backfill), the concepts and limits of each tool, automatic screenshots and a coverage test against the UI, rounds UG0–UG7 ([GUIDE_PLAN.md](GUIDE_PLAN.md)); in parallel with P5 | L | in progress: UG0–UG3 done (2026-12-02) |
+| PU | The user guide inside the app: every button, tab and field, how-tos (a strategy, a backtest, the backfill), the concepts and limits of each tool, automatic screenshots and a coverage test against the UI, rounds UG0–UG7 ([GUIDE_PLAN.md](GUIDE_PLAN.md)); in parallel with P5 | L | done (2026-12-03): UG0–UG7 |
+| PM | Israel's money and keeping the data safe: backup and restore of `app.db`, E2E on Windows in CI, the Israeli rate and inflation in Markets and as Planner scenarios, tax across the years, the savings vehicles compared (a plain account, a study fund, an investment provident fund), retirement in two phases; rounds M0–M7 ([PHASE_M_PLAN.md](PHASE_M_PLAN.md)); beside P5 | XL | in progress: M0 and M1 done (2026-12-03, ADR 0091) |
 
 ---
 
@@ -715,16 +716,18 @@ newly designed phase that the user must explicitly start. Evaluated only with P4
 - [x] AG2 — live paper accounts: the agent on the real clock (closed bars only), profit and loss over time against
   buy-and-hold, notifications; the live accounts start counting time here — done 2026-12-03 (ADR 0090)
 - [x] AG3 — reconciliation: the journal against a fresh run on the final data, each difference with its reason;
-  execution realism against the quotes and the auctions — done 2026-12-03 (ADR 0092)
+  execution realism against the quotes and the auctions; three UI texts the guide found wrong (the shortcuts
+  dialog's redo and Cmd, a ticket's "No size", the Amount ₪ field's width) — done 2026-12-03 (ADR
+  0092)
 - [ ] AG4 — a recommended portfolio per profile and a risk manager (exposure limits, a daily loss stop, a drawdown
   kill switch)
 - [ ] AG5 — honest evaluation: the expectation band, the minimum track record length, calibration of the
   recommendations, v1 against v2 on paper
 - [ ] AG6 — ML: a meta-labeling filter on the recommendations, walked forward with purging and an embargo
 - [ ] AG7 — Claude: each recommendation explained, a periodic review whose hypotheses become Ideas
-- [ ] AG8 — learn pages and the phase's close
+- [ ] AG8 — learn pages and the phase's close, with a read-through of the guide's agent chapter
 
-### Phase PU — The user guide (in progress)
+### Phase PU — The user guide (done, 2026-12-03)
 Planned on 2026-12-02 with the user ([GUIDE_PLAN.md](GUIDE_PLAN.md)): the guide inside the app, in English, every
 control with a line, screenshots taken automatically, the concepts and limits of each tool; in parallel with P5.
 - [x] UG0 — the frame: guide chapters served as learn pages (a Guide group first in the Learn pages list), a `?` on
@@ -742,5 +745,25 @@ control with a line, screenshots taken automatically, the concepts and limits of
 - [x] UG5 — Markets, Research and the Planner: the market overview, the six Research tabs and survivorship, the
   Planner's four sides with where each tax number comes from, and the synthetic symbols; a `?` on each view that
   follows its tab
-- [ ] UG6 — The paper agent (after AG2)
-- [ ] UG7 — Closing: troubleshooting, FAQ, glossary, a read-through, no "todo" left
+- [x] UG6 — The paper agent: the Agents view's three tabs, reading a ticket and its evidence, starting an account,
+  its profit and loss in shekels split between the trading and the dollar, pause, retire and reset, the journal and
+  notifications, the hidden market-hours backend, paper agents, and what "paper only" means; a `?` that follows the
+  tab; the walk runs a board, a paper agent and an account's whole life
+- [x] UG7 — Closing: Troubleshooting and FAQ, Reference (a glossary and the shortcuts table, built from the
+  shortcuts dialog's registry and tested against it), a read-through of the whole guide (fixes in GUIDE_PLAN), and
+  no "todo" left in `controls.json` (a test refuses one)
+
+### Phase M — Israel's money, and keeping the data safe (in progress)
+Asked for by the user on 2026-12-03 ([PHASE_M_PLAN.md](PHASE_M_PLAN.md)); beside P5, no round of either needs the
+other. Every tax and pension number with its source and date; no advice wording.
+- [x] M0 — Backup and restore: `app.db` daily (tiers of 7 days, 4 weeks, 12 months, a copy to `BACKUP_DIR`) and
+  `bars.db` weekly by the backend's online backup, Settings › Data with Back up now and a warning, a restore script
+  that keeps the replaced file (ADR 0091)
+- [x] M1 — E2E on Windows in CI: a subset on every push, every spec nightly and by hand (ADR 0091)
+- [ ] M2 — Rates and inflation in Markets: each Israeli series' history on a chart, the real rate (no lookahead)
+- [ ] M3 — A rate and inflation scenario in the Planner, applied to every reader of the CPI and the rate
+- [ ] M4 — Tax across the years for a market account: realized gains, losses set off and carried forward,
+  dividends, the real gain
+- [ ] M5 — The savings vehicles compared: a plain account, a study fund, an investment provident fund
+- [ ] M6 — Retirement in two phases: deposits, then withdrawals, and the chance the money runs out, by vehicle
+- [ ] M7 — Learn pages, the guide and the close

@@ -1,0 +1,172 @@
+# Reference
+
+The terms the guide uses, each in one sentence with the section that explains it, and every keyboard shortcut of
+the app.
+
+## Glossary
+
+Where a word means one thing in one place and another elsewhere, both are listed. The indicators' terms are in the
+learn pages' own [Glossary](learn:glossary).
+
+- **Account:** in the Agents view, a live paper account: one profile's saved model run on the real clock from an
+  amount of shekels; at most one live account a profile ([Accounts](learn:guide-agents#accounts)). Not a broker
+  account: ChartLab has none. Elsewhere it is an amount of money: the Trade plan's **Account**, which sizes the plan
+  ([Trade plan](learn:guide-indicators-and-analysis#trade-plan)), and the Planner's market account.
+- **ADJ:** past prices lowered by the dividends paid since (splits are always adjusted, ADJ or not)
+  ([Corporate actions and ADJ](learn:guide-data#corporate-actions-and-adj)).
+- **Agent** (a paper agent): a saved model run over a window of the past or forward from a day, on demand, in
+  dollars ([Paper agents](learn:guide-agents#paper-agents)). An account is an agent that runs on the clock.
+- **As of:** a past day a board, a statistic or a run is read at, on the bars as they were known then
+  ([Recommendations](learn:guide-agents#recommendations)).
+- **Auction:** the official opening or closing cross of a US listing exchange
+  ([Auctions and halts](learn:guide-data#auctions-and-halts)).
+- **Backfill:** the background download of every symbol's history ([The backfill](learn:guide-data#the-backfill)).
+- **Bar:** one interval's open, high, low, close and volume. A bar is **closed** once its interval has ended.
+- **Board:** in the Agents view, a profile's recommendations: at most five tickets from one saved model
+  ([Recommendations](learn:guide-agents#recommendations)). In the Strategy tab, a profile's leaderboard
+  ([The leaderboard](learn:guide-strategies#the-leaderboard)).
+- **Break-even:** the price at which a position's stop moves to its entry price
+  ([Exits and closes](learn:guide-strategies#exits-and-closes)).
+- **Buy-and-hold:** the same capital put into the same symbols at the start and held, the yardstick of every backtest,
+  leaderboard row, agent and account.
+- **Calendar:** the [Calendar](learn:calendar) indicator (the weekday, the day, the month and trading-day counters,
+  for strategies); the results panel's **Calendar** tab (each month's, year's and session's return); and the
+  sidebar's **Calendar** icon, kept for a later phase.
+- **Capital:** the money a run starts from: the symbol's currency in a backtest, dollars in a board or a paper
+  agent, shekels in an account and in the Planner.
+- **Context interval:** a longer interval a strategy may also read, once its bar has closed
+  ([Trader profiles](learn:guide-strategies#trader-profiles)).
+- **Cost:** the commission, slippage, spread and borrow a fill or a short pays ([Costs](learn:guide-strategies#costs)).
+- **Decision bars** (decision interval): the bars a profile's strategy decides on, at each close
+  ([Trader profiles](learn:guide-strategies#trader-profiles)).
+- **Deflated Sharpe:** the chance that a Sharpe ratio beats the best of every configuration tried, given how many
+  were tried ([The trial count and the Deflated Sharpe](learn:guide-strategies#the-trial-count-and-the-deflated-sharpe)).
+- **Equity:** what an account or a run is worth: its cash plus its positions sold at their last price. In the
+  Planner's apartment, **Equity ₪** is the down payment ([Apartment](learn:guide-planner#apartment)).
+- **ETH:** extended trading hours, before the open and after the close ([Extended hours](learn:guide-data#extended-hours)).
+- **Evidence:** what the leaderboard knew of a saved model when it was saved ([The evidence](learn:guide-agents#the-evidence)).
+- **Expected value after costs (EV):** a ticket's forecast return on its side, less the fills it still pays
+  ([Reading a ticket](learn:guide-agents#reading-a-ticket)).
+- **Family:** a rule set with numbers left open, which the leaderboard walks forward
+  ([The leaderboard](learn:guide-strategies#the-leaderboard)).
+- **Fill:** the price at which an order is taken, by the engine's rules on bars
+  ([How orders fill](learn:guide-strategies#how-orders-fill)). Every fill in ChartLab is on paper.
+- **Forecast:** two meanings. The **Forecast** tab draws the next bars' OHLC ranges
+  ([Forecast](learn:guide-indicators-and-analysis#forecast)); the **forecast** indicator, which the leaderboard's
+  forecast families and a ticket read, gives the chance of a rise and the expected return
+  ([Forecast probability](learn:forecast-probability)).
+- **Forward:** three meanings. A paper agent that runs from its start to the last closed bar now
+  ([Paper agents](learn:guide-agents#paper-agents)); a ticket's **forward record**, its tickets scored after they
+  were made ([The evidence](learn:guide-agents#the-evidence)); and "forward" in walk-forward (below).
+- **Halt:** a trading pause of a symbol, a regulatory halt or a limit-up limit-down pause
+  ([Auctions and halts](learn:guide-data#auctions-and-halts)).
+- **Holdout:** the last 30 % of the symbols' common history, kept out of the leaderboard's choices and run once at the
+  end ([The leaderboard](learn:guide-strategies#the-leaderboard)).
+- **IEX:** one exchange, whose trades give the live price of US stocks and ETFs ([Live prices](learn:guide-data#live-prices)).
+- **In-sample:** the data a choice was made on. In a walk-forward, a window's in-sample years; on a ticket, any bar
+  up to the last day of the data the model was chosen and checked on, holdout included
+  ([Reading a ticket](learn:guide-agents#reading-a-ticket)).
+- **Interval:** the length of a bar: 1 second to 1 month ([Intervals](learn:guide-chart#intervals)).
+- **Journal:** an agent's or account's record of every event, never changed
+  ([The journal and notifications](learn:guide-agents#the-journal-and-notifications)).
+- **Late** (a decision): written after the open it was meant for, because no backend ran at its close
+  ([The journal and notifications](learn:guide-agents#the-journal-and-notifications)).
+- **Layout:** a saved arrangement of charts, symbols, indicators and settings ([Layouts](learn:guide-chart#layouts)).
+- **Leaderboard:** a profile's families walked forward on several symbols and ranked out of sample
+  ([The leaderboard](learn:guide-strategies#the-leaderboard)).
+- **Learn page:** an indicator's or a concept's page, or a chapter of this guide, in the drawer on the right
+  ([Help inside the app](learn:guide-getting-started#help-inside-the-app)).
+- **Limit order:** an order that fills only at its price or better; a **stop** order fills from its price or worse; a
+  **stop-limit** is a stop that becomes a limit ([How orders fill](learn:guide-strategies#how-orders-fill)).
+- **Log return:** $\ln(P_1/P_0)$, close to the percent change for small moves; the forecasts and a ticket's EV use it.
+- **Market order:** an order that fills at the next bar's open (by default), whatever its price.
+- **MinTRL** (minimum track record length): the out-of-sample record a Sharpe needs to stand above its trials' best
+  ([The evidence](learn:guide-agents#the-evidence)).
+- **Model:** in the Agents view and the leaderboard, a saved model: a strategy saved from a leaderboard row with
+  **Save as vN**: its rules, the symbols it was validated on and its evidence
+  ([The leaderboard](learn:guide-strategies#the-leaderboard)); a strategy you saved yourself is not one. Elsewhere a
+  **Model** field picks Claude's model (Strategy tab), the forecast's model
+  ([Forecast](learn:guide-indicators-and-analysis#forecast)) or the Planner's purchase-price model.
+- **Out of sample:** the data after a choice was made, which it did not see ([Walk-forward](learn:guide-strategies#walk-forward)).
+- **Pane:** a strip of the chart under the prices, for an oscillator or the volume
+  ([On the chart](learn:guide-indicators-and-analysis#on-the-chart)).
+- **Paper only:** no order leaves ChartLab; every order, fill and amount of money is ChartLab's own record
+  ([Paper only](learn:guide-agents#paper-only)).
+- **Position:** three meanings: the **Position** profile (below); a holding, as in the **Positions** tabs; and the
+  Risk tab's **Position**, an amount of money ([Risk](learn:guide-indicators-and-analysis#risk)).
+- **Profile:** a trader's style, Day, Swing, Position or Long-term: the bars it decides on, its trade cap, whether it
+  holds overnight ([Trader profiles](learn:guide-strategies#trader-profiles)).
+- **Provisional bar:** a bar filled in from another source while the SIP's is 15 minutes behind, drawn faded and
+  replaced later; a "provisional" mark in an account is the newest minute's price during a session
+  ([How late each one is](learn:guide-data#how-late-each-one-is)).
+- **Regime:** whether a series trends, mean-reverts or walks at random ([Regime](learn:guide-indicators-and-analysis#regime)).
+- **Replay:** two meanings. **Bar replay** plays a chart's past bar by bar ([Bar replay](learn:guide-chart#bar-replay));
+  a paper agent's **replay** runs a model over a window of the past ([Paper agents](learn:guide-agents#paper-agents)).
+- **Research:** the **Research** view (sectors compared, [Research](learn:guide-research)); the Strategy tab's
+  **Research** button and **Saved research** ([Research on a backtest](learn:guide-strategies#research-on-a-backtest)); and the ideas' research
+  area.
+- **Session:** a market's trading day, from its open to its close (a coin's: a UTC day). "For this session" in the
+  chart's settings and a **practice session** mean the app's own: until a reload, or one practice run.
+- **Sharpe ratio:** the mean return over its standard deviation, annualised.
+- **Side:** long, short, or both. "Both" is written **Long and short** in the panels, "long and short" in the
+  leaderboard, and "long+short" in a saved model's name (long only, long+short, short only).
+- **Signal:** a rule true at a bar's close: an entry or an exit ([Signals on the chart](learn:guide-strategies#signals-on-the-chart)).
+- **SIP:** the consolidated tape of every US exchange, Alpaca's 15-minute-late source of US bars
+  ([The sources](learn:guide-data#the-sources)).
+- **Slippage:** a fill's distance from the bar's price against the trade ([Costs](learn:guide-strategies#costs)).
+- **Spread:** the gap between the bid and the ask ([Seconds and the spread](learn:guide-data#seconds-and-the-spread)).
+- **Stop** (an exit): the price that closes a position at a loss ([Exits and closes](learn:guide-strategies#exits-and-closes));
+  a stop order enters at a price ([How orders fill](learn:guide-strategies#how-orders-fill)).
+- **Survivorship:** the bias of studying today's members only, which survived ([Survivorship](learn:guide-research#survivorship)).
+- **Sweep:** a backtest over a grid of a strategy's numbers ([Sweep](learn:guide-strategies#sweep)).
+- **Synthetic symbol:** a series made in ChartLab, prefixed `SYN:` ([Synthetic symbols](learn:guide-planner#synthetic-symbols)).
+- **Target:** the price that closes a position at a gain; a second target closes the rest
+  ([Exits and closes](learn:guide-strategies#exits-and-closes)).
+- **Ticket:** one recommendation written as an order ([Reading a ticket](learn:guide-agents#reading-a-ticket)).
+- **Time in force:** how long a priced order waits: the day, a number of bars, or until cancelled
+  ([How orders fill](learn:guide-strategies#how-orders-fill)).
+- **Trade cap:** the most trades a profile opens in a period ([Trader profiles](learn:guide-strategies#trader-profiles)).
+- **Trailing stop:** a stop that follows the price ([Exits and closes](learn:guide-strategies#exits-and-closes)).
+- **Trial:** one configuration tried on a symbol; the trial count deflates every Sharpe
+  ([The trial count and the Deflated Sharpe](learn:guide-strategies#the-trial-count-and-the-deflated-sharpe)).
+- **Universe:** the 100 symbols ChartLab knows by name (`backend\config\universe.toml`) and backfills.
+- **VaR, ES:** value at risk, a loss exceeded only rarely (at its confidence level), and expected shortfall, the
+  mean loss beyond it ([Risk](learn:guide-indicators-and-analysis#risk)).
+- **Walk-forward:** choosing on a window, trading the next span, and moving on ([Walk-forward](learn:guide-strategies#walk-forward)).
+- **Warm-up:** the first bars an indicator needs before its first value ([Warm-up](learn:warm-up)).
+- **Watchlist:** a list of symbols in the sidebar ([The watchlist](learn:guide-chart#the-watchlist)).
+
+## Keyboard shortcuts
+
+**Show keyboard shortcuts** (`?` on the chart) lists the same table. While a dialog is open the chart's shortcuts
+wait, except `Ctrl+S` and `Ctrl+K`; `Ctrl+K` works even in a text field. `Ctrl+Shift+Z` also redoes, and on a Mac
+`Cmd` stands for `Ctrl`. `Esc` also cancels a drawing in progress.
+
+| Where | Keys | Action |
+|---|---|---|
+| Chart | `Ctrl+K` | Open the command palette (symbols, indicators, actions) |
+| Chart | `A–Z` | Search a symbol (start typing a ticker) |
+| Chart | `/` | Add an indicator |
+| Chart | `F` | Star the highlighted indicator (in the indicators list) |
+| Chart | `?` | Show keyboard shortcuts |
+| Chart | `Alt+S` | Copy the chart image |
+| Chart | `Ctrl+S` | Save the layout |
+| Chart | `Alt+R` | Reset the chart view |
+| Chart | `Alt+1–4` | Make chart 1 to 4 of the grid the active one |
+| Chart | `Alt+A` | Create an alert |
+| Chart | `Shift+→` | Next bar in a bar replay |
+| Chart | `Ctrl+Z` | Undo the last chart change |
+| Chart | `Ctrl+Y` | Redo |
+| Chart | `Esc` | Close a dialog, panel or menu |
+| Lists and menus | `↑` `↓` | Move the selection |
+| Lists and menus | `Enter` | Pick the selected item |
+| Lists and menus | `Tab` | Move to the next control |
+| Drawing | `Alt+T` | Trend line |
+| Drawing | `Alt+H` | Horizontal line |
+| Drawing | `Alt+V` | Vertical line |
+| Drawing | `Alt+F` | Fib retracement |
+| Drawing | `Shift` | Keep a line at 45 degrees while drawing |
+| Drawing | `Del` | Delete the selected drawing |
+| Drawing | `Alt+Shift+H` | Hide or show all drawings |
+
+The command palette's commands are in [Keyboard shortcuts and the command palette](learn:guide-chart#keyboard-shortcuts-and-the-command-palette).

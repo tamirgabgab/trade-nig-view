@@ -1,70 +1,29 @@
-import { expect, test, type APIRequestContext } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
+import { NO_EDGE, removeModel, saveModel, SYMBOLS } from './agentModel.ts';
 import { expectAccessible, freshStart } from './fixtures.ts';
 
 // The Agents view (AG1b, ADR 0089; AG2, ADR 0090): a profile's board of order tickets from its
-// saved model, its live account in shekels, and the paper agents. The model is saved here from a long-term leaderboard run on three synthetic
-// symbols whose drift persists for years (the backend's planted edge: the trend families find
-// it), and deleted at the end with them: the Strategy spec saves its own "Long-term — v1".
+// saved model, its live account in shekels, and the paper agents. The model is saved here from a
+// long-term leaderboard run on three synthetic symbols (agentModel.ts), and deleted at the end
+// with them: the Strategy spec saves its own "Long-term — v1".
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
-const BOARD = '/api/leaderboard/long_term';
-const SYMBOLS = [1, 2, 3].map((k) => `SYN:E2EREV${String(k)}`);
-
-/** A reversal scenario of 10,000 days from 1980 (to 2007): six windows of 10 years and 3. */
-async function synthetic(request: APIRequestContext, symbol: string, seed: number) {
-  const definition = {
-    kind: 'scenario',
-    name: symbol.slice(4).toLowerCase(),
-    full_name: `reversal ${String(seed)}`,
-    scenario: 'reversal',
-    seed,
-    first_date: '1980-01-01',
-    first_price: 100,
-    bars: 10_000,
-    currency: 'USD',
-  };
-  const put = await request.put(`/api/synthetic/${symbol}`, { data: { revision: 0, definition } });
-  expect(put.ok(), await put.text()).toBe(true);
-}
-
-interface Run {
-  status: string;
-  error: string | null;
-  rows: { family: string; side: string }[];
-}
-
-/** A long-term model, saved as the leaderboard saves its top row; resolves to its name. */
-async function saveModel(request: APIRequestContext): Promise<string> {
-  for (const [k, symbol] of SYMBOLS.entries()) await synthetic(request, symbol, k + 1);
-  const board = (await (await request.get(BOARD)).json()) as { defaults: Record<string, unknown> };
-  const config = { ...board.defaults, symbols: SYMBOLS };
-  expect((await request.post(`${BOARD}/run`, { data: config })).ok()).toBe(true);
-  let run: Run | undefined;
-  await expect
-    .poll(
-      async () => {
-        run = ((await (await request.get(BOARD)).json()) as { run: Run }).run;
-        return run.status;
-      },
-      { timeout: 150_000, intervals: [1000] },
-    )
-    .not.toBe('running');
-  const top = run?.rows[0];
-  if (run?.status !== 'done' || top === undefined) throw new Error(`run: ${String(run?.error)}`);
-  const saved = await request.post(`${BOARD}/save`, { data: top });
-  expect(saved.ok()).toBe(true);
-  return ((await saved.json()) as { name: string }).name;
-}
+let name: string | null = null;
+// The model, its symbols and every agent leave with the test, also when it fails (the guide's walk
+// and pictures make the same symbols): the Strategy spec saves its own "v1".
+test.afterEach(async ({ request }) => {
+  await removeModel(request, name);
+});
 
 test('AG1b, AG2, AG3: a board of order tickets, a paper agent, and a live account', async ({
   page,
 }) => {
   test.setTimeout(300_000);
   await freshStart(page);
-  const name = await saveModel(page.request);
-  const edge = !name.endsWith('(does not beat buy-and-hold)');
+  name = await saveModel(page.request);
+  const edge = !name.endsWith(NO_EDGE);
 
   await page.getByRole('button', { name: 'Agents', exact: true }).click();
   const view = page.getByRole('region', { name: 'Agents' });
@@ -178,22 +137,5 @@ test('AG1b, AG2, AG3: a board of order tickets, a paper agent, and a live accoun
     await expect(accounts.getByRole('navigation', { name: 'Earlier accounts' })).toContainText(
       name,
     );
-    // The retired account leaves with the test (an account is an agent: deleted as one).
-    const agents = (await (await page.request.get('/api/agents')).json()) as {
-      id: string;
-      revision: number;
-      definition: { account: unknown };
-    }[];
-    for (const a of agents.filter((x) => x.definition.account != null)) {
-      await page.request.delete(`/api/agents/${a.id}?revision=${String(a.revision)}`);
-    }
   }
-
-  // The model and its symbols leave with the test: the Strategy spec saves its own "v1".
-  const saved = await page.request.get(`/api/strategies/${encodeURIComponent(name)}`);
-  const revision = ((await saved.json()) as { revision: number }).revision;
-  await page.request.delete(
-    `/api/strategies/${encodeURIComponent(name)}?revision=${String(revision)}`,
-  );
-  for (const symbol of SYMBOLS) await page.request.delete(`/api/synthetic/${symbol}?revision=1`);
 });

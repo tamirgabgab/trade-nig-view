@@ -68,13 +68,46 @@ after it the session's last minutes can be missing until the SIP serves them.
 ### What is kept on disk
 
 - `data\bars.db` (SQLite): every bar downloaded, with its source, and the order flow, auctions, halts, news,
-  spread and macro tables. Deleting it is safe: the app downloads again.
-- `data\app.db`: layouts, watchlists, drawings, alerts and the backfill's state.
+  spread and macro tables. Deleting it is safe, but the app downloads again only what the sources still have:
+  Yahoo's 1m, 5m and 1h windows the collector kept, and the order flow of past sessions, come back only from a
+  [backup](#backups).
+- `data\app.db`: layouts, watchlists, drawings, alerts, the backfill's state, strategies, research, ideas, trial
+  counts, practice sessions, Planner scenarios, synthetic symbols, leaderboard runs, agents, accounts and their
+  journals.
 - A series is downloaded whole the first time and only its newest bars afterwards. If the newest bars disagree
   with the stored ones (a split or a dividend), the history is downloaded again.
 - When every source fails, the chart shows the stored bars and a note that they are stale.
 - Each source has a rate limit and backs off after a failure; after two failures in a row it rests for ten
   minutes.
+
+### Backups
+
+The backend backs up `app.db` once a day and `bars.db` once a week, into `data\backups`, while it runs (the
+desktop icon's window or the hidden backend of the live accounts). It looks a minute after it starts and every hour
+after that, so a PC that is off for a week gets its backup the next time the app opens.
+
+- A backup is a consistent copy even while the app writes (SQLite's online backup), checked
+  (`PRAGMA integrity_check`) before it counts: a copy cut half-way is never kept as a backup. Its name says when, in
+  UTC: `app-20261203T120000Z.db`.
+- Kept: for `app.db`, the newest of each of the last 7 days, 4 weeks and 12 months that have one (about 23 files);
+  for `bars.db`, the newest 2. Older ones are deleted only after a new one is checked.
+- A second copy: set `BACKUP_DIR` in `.env` to a folder off the disk, for example one OneDrive syncs
+  (`BACKUP_DIR=C:\Users\you\OneDrive\ChartLab-backups`). Each `app.db` backup is copied there too, kept the same way;
+  `bars.db` is not (its size). A failed copy there is reported apart and does not stop the backup.
+- **Settings › Data** shows the newest backup of each, how many are kept and where, and **Back up now** (of
+  `app.db`). When the last backup failed, or the newest is two days old or more, the app says so in a toast when it
+  opens and in that tab.
+- `.\scripts\backup.ps1` backs up by hand (`-Bars` for `bars.db` too), safe while the app runs.
+- `.\scripts\restore.ps1` puts one back: it lists the backups (when, the size, and for `app.db` how many strategies,
+  accounts, watchlists and layouts it holds), asks which, and asks to confirm. ChartLab must be closed: it refuses
+  while the icon's window is open, and stops the hidden backend (the scheduled task starts it again). The file it
+  replaces is never deleted: it becomes `data\app-replaced-<time>.db`, with its `-wal` and `-shm`.
+
+```powershell
+cd $HOME\chartlab
+.\scripts\backup.ps1     # a backup now
+.\scripts\restore.ps1    # close ChartLab first; pick a number, then y
+```
 
 ### Offline mode
 
@@ -234,11 +267,14 @@ What it does not tell you: who traded or why. The classification is a rule of th
 
 ## The scripts
 
-All of them run from the app's folder in PowerShell; `collect-intraday` and `backfill` also have `.sh` versions. The
+All of them run from the app's folder in PowerShell; `collect-intraday`, `backfill`, `backup` and `restore` also
+have `.sh` versions. The
 Alpaca ones read the keys from `.env`, call only Alpaca's market data, and refuse to print or save a key.
 
 | Script | What it does | Keys |
 |---|---|---|
+| `.\scripts\backup.ps1` | Backs up `app.db` now (`-Bars`: `bars.db` too), into `data\backups` and `BACKUP_DIR` ([Backups](#backups)) | no |
+| `.\scripts\restore.ps1` | Puts a backup back, with ChartLab closed; the replaced file is kept ([Backups](#backups)) | no |
 | `.\scripts\collect-intraday.ps1` | Stores what the sources do not keep: daily bars and Yahoo's 1m, 5m and 1h windows of every watchlist symbol (the whole universe if none is saved), before they expire; log in `data\collect-intraday.log` | no |
 | `.\scripts\install-collector.ps1` | Schedules the collector on weekdays at 23:30 (`-At 22:00` for another time, `-Remove` to remove it); a run missed while the PC was off starts when it is on | no |
 | `.\scripts\backfill.ps1` | The backfill without the app, until nothing is left; `-Minute AAPL,SPY` marks symbols for 1m bars, `-Flow AAPL` for order flow. `Ctrl+C` stops it and the next run resumes; it does not start while the app's backfill runs | yes |

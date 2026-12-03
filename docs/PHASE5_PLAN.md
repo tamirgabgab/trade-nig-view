@@ -314,6 +314,17 @@ fills.
   measured Y bps"); applied only by the user.
 - **Tests:** planted differences (a revised bar, a halt) are caught with the right reason.
 - **Decided with the user (2026-12-03):** answers 53 to 61 below.
+- **Three UI texts the guide found contradicting the code (UG7, `docs/GUIDE_PLAN.md`; added by the user on
+  2026-12-03):**
+  - the shortcuts dialog (`components/shortcuts.ts`) lists `Ctrl+Shift+Z` as redo too (`redoesChart` takes it)
+    and says that `Cmd` stands for `Ctrl` on a Mac; the guide's table follows (`shortcuts.test.ts` checks it);
+  - a ticket's "No size" (`agents/TicketView.tsx`) names every cause the engine has (`_units` in
+    `backtest/engine.py`): the capital buys no unit, no volatility forecast yet for a size by volatility, no VaR
+    yet under a VaR cap, no stop for a size by risk;
+  - the **Amount ₪** field of the **Start the … account** panel is wide enough for its own default (100,000 shows
+    as "10000" today) and for larger amounts.
+  Then the guide's lines are brought in line (`docs/guide/agents.md`, `reference.md`) and the entries removed from
+  GUIDE_PLAN's list of UI texts left as they are.
 
 ### AG4 — A recommended portfolio and a risk manager
 
@@ -361,6 +372,12 @@ fills.
 - Learn pages: paper trading and forward testing (incubation, pre-registration, MinTRL); "Backtest vs live: why
   they differ"; risk limits and the kill switch; meta-labeling; reading a recommendation.
 - The phase's review, the docs, and a guide to running the live accounts on the user's machine.
+- The user guide's read-through of the phase (asked for by the user on 2026-12-03; Phase PU closed with UG7): read
+  `docs/guide/agents.md` whole against the code after AG3 to AG7, as UG7 read the whole guide: stale facts,
+  paragraphs that contradict each other or the code, a term used in two meanings (add it to the glossary in
+  `docs/guide/reference.md`), and the FAQ in `docs/guide/troubleshooting.md`. Each round keeps its own controls
+  current (CLAUDE.md §9); this pass checks the chapter reads as one. Fixes and any UI text that contradicts the
+  code are recorded in `docs/GUIDE_PLAN.md`, the pictures retaken with `scripts/guide-shots`.
 
 ## Out of scope
 

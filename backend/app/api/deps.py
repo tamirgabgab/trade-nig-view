@@ -21,6 +21,7 @@ from app.data.spread_profile import SpreadProfiles
 from app.data.spread_service import SpreadService
 from app.data.universe import Universe
 from app.macro.service import MacroService
+from app.storage.backup import BackupService
 from app.storage.documents import DocumentStore
 from app.storage.drawings import DrawingsRepository
 from app.storage.synthetic import SyntheticSymbols
@@ -152,6 +153,10 @@ def get_agent_journal(request: Request) -> Journal:
 def get_tape(request: Request) -> Tape | None:
     """SIP's quotes and trades for a reconciliation (AG3); None without Alpaca."""
     return cast("Tape | None", getattr(request.app.state, "tape", None))
+
+
+def get_backups(request: Request) -> BackupService:
+    return cast("BackupService", request.app.state.backups)
 
 
 def get_agent_service(request: Request) -> AgentService:

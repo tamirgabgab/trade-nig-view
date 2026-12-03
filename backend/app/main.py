@@ -29,6 +29,7 @@ from app.api import (
     assistant,
     backfill,
     backtest,
+    backups,
     bars,
     drawings,
     evaluate,
@@ -102,6 +103,7 @@ from app.macro.service import MacroCache, MacroService
 from app.models.bars import BarFrame
 from app.models.layouts import layout_v1_to_v2
 from app.models.synthetic import is_synthetic
+from app.storage.backup import BackupService
 from app.storage.documents import DocumentStore
 from app.storage.drawings import DrawingsRepository
 from app.storage.synthetic import SyntheticSymbols
@@ -305,6 +307,7 @@ def close_stores(app: FastAPI) -> None:
     app.state.spread_profiles.stop()  # and this one to bars.db
     app.state.alerts.stop()  # its thread writes to its store, then closes it
     app.state.agent_service.stop()  # and this one to the journal and its stores
+    app.state.backups.stop()  # and this one reads both databases
     for feed in (app.state.live_feed, app.state.halt_feed, app.state.news_poll):
         if feed is not None:
             feed.stop()
@@ -452,6 +455,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     app.state.agent_service = AgentService(
         desk, app.state.agent_notes, app.state.agent_boards, thread=settings.agent_thread
     )
+    app.state.backups = BackupService(
+        settings.chartlab_data_dir, settings.backup_dir, thread=settings.backup_thread
+    )
     app.state.claude = None
     if settings.anthropic_api_key is not None:
         import anthropic  # noqa: PLC0415 - only with a key: the SDK adds ~1 s to the start
@@ -497,6 +503,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         watchlist_runs.router,
         agents.router,
         accounts.router,
+        backups.router,
         recommendations.router,
         halts.router,
         alerts.router,

@@ -4,6 +4,7 @@ import { readChartTheme } from '../chart/theme.ts';
 import { TIME_ZONES, useSettingsStore, type TimeZoneSetting } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { AppearanceSettings } from './AppearanceSettings.tsx';
+import { DataSettings } from './DataSettings.tsx';
 import panel from './IndicatorSettingsPanel.module.css';
 import { ModalShell } from './ModalShell.tsx';
 import styles from './SettingsDialog.module.css';
@@ -15,15 +16,16 @@ const zoneLabel = (zone: TimeZoneSetting) =>
 const TABS = [
   ['chart', 'Chart'],
   ['appearance', 'Appearance'],
+  ['data', 'Data'],
 ] as const;
 
-/** Settings (the gear), live: Chart (time zone, candle colours, last-price line, volume) and
- *  Appearance (theme, accent, text size, chart background). */
+/** Settings (the gear), live: Chart (time zone, candle colours, last-price line, volume),
+ *  Appearance (theme, accent, text size, chart background) and Data (the backups, M0). */
 export function SettingsDialog() {
   const open = useUiStore((s) => s.modal === 'settings');
   const closeModal = useUiStore((s) => s.closeModal);
   const settings = useSettingsStore();
-  const [tab, setTab] = useState<'chart' | 'appearance'>('chart');
+  const [tab, setTab] = useState<(typeof TABS)[number][0]>('chart');
   const { shown, attrs, key } = usePresence(open ? true : null);
   if (shown === null) return null;
   const theme = readChartTheme();
@@ -33,7 +35,7 @@ export function SettingsDialog() {
       key={key}
       title="Settings"
       attrs={attrs}
-      guide="guide-chart#chart-settings"
+      guide={tab === 'data' ? 'guide-data#backups' : 'guide-chart#chart-settings'}
       className={styles.dialog}
       onClose={() => {
         closeModal('settings');
@@ -65,6 +67,8 @@ export function SettingsDialog() {
       >
         {tab === 'appearance' ? (
           <AppearanceSettings />
+        ) : tab === 'data' ? (
+          <DataSettings />
         ) : (
           <>
             <div className={`${panel.field} ${styles.wide}`}>

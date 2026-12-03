@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
+import { removeModel, saveEdgeModel } from './agentModel.ts';
 import { claudeOn, clearDrawings, freshStart, openDetails } from './fixtures.ts';
 
 /** The roles a user acts on: their accessible names are what the guide must explain. */
@@ -293,10 +294,103 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
     }
   }
   await walkPlanner(page, collect);
+  await walkAgents(page, collect);
   return found;
 }
 
 type Collect = (surface: string) => Promise<void>;
+
+/** The Agents view with a long-term model (agentModel.ts): its board and a past day's, a paper
+ *  agent's replay, and an account started, updated, paused, resumed and retired. The model, its
+ *  symbols, the agent and the account are deleted after, also when the walk fails. */
+async function walkAgents(page: Page, collect: Collect): Promise<void> {
+  let name: string | null = null;
+  try {
+    name = await saveEdgeModel(page.request);
+    await page
+      .getByRole('navigation', { name: 'Views' })
+      .getByRole('button', { name: 'Agents' })
+      .click();
+    const view = page.getByRole('region', { name: 'Agents', exact: true });
+    const button = (where: Locator, label: string) =>
+      where.getByRole('button', { name: label, exact: true });
+
+    // A board with its tickets, then a past day's.
+    await view
+      .getByRole('group', { name: 'Profile' })
+      .getByRole('button', { name: 'Long-term' })
+      .click();
+    await expect(view.getByLabel('Model')).toHaveValue(name, { timeout: 60_000 });
+    await view.getByRole('article').waitFor({ timeout: 60_000 });
+    await collect('Agents: a board');
+    await view.getByLabel('As of', { exact: true }).fill('30/06/2005');
+    await view.getByLabel('As of', { exact: true }).press('Enter');
+    await view.getByText('as of 2005-06-30').waitFor({ timeout: 60_000 });
+    await collect('Agents: a past day');
+    await button(view, 'Last closed bar').click();
+
+    // A paper agent: the panel, then a replay of 2005 and 2006, run.
+    await view.getByRole('tab', { name: 'Paper agents' }).click();
+    await button(view, 'New paper agent').click();
+    const panel = view.getByRole('complementary', { name: 'New paper agent' });
+    await panel.getByLabel('Name').fill('Guide replay');
+    await panel.getByLabel('Model').selectOption(name);
+    await panel.getByText(/^Its symbols/).waitFor();
+    await collect('Agents: a new paper agent');
+    await panel.getByLabel('Start', { exact: true }).fill('03/01/2005');
+    await panel.getByLabel('Start', { exact: true }).press('Enter');
+    await panel.getByLabel('End', { exact: true }).fill('29/12/2006');
+    await panel.getByLabel('End', { exact: true }).press('Enter');
+    await button(panel, 'Create the agent').click();
+    const agent = view.getByRole('region', { name: 'Guide replay' });
+    await button(agent, 'Run to the last closed bar').click();
+    await agent.getByText('Since start').waitFor({ timeout: 60_000 });
+    for (const tab of await agent.getByRole('tab').all()) {
+      await tab.click();
+      await collect(`a paper agent: ${(await tab.textContent()) ?? ''}`);
+    }
+    await button(agent, 'Delete').click();
+    await collect('a paper agent: delete');
+    await button(page.getByRole('alertdialog'), 'Cancel').click();
+
+    // An account: the start panel, then started, updated, paused, resumed, reset's question,
+    // retired, and shown among the earlier ones.
+    await view.getByRole('tab', { name: 'Accounts' }).click();
+    const accounts = view.getByRole('tabpanel', { name: 'Accounts' });
+    await accounts.getByRole('button', { name: /^Long-term/ }).click();
+    await button(accounts, 'Start an account').click();
+    const start = view.getByRole('complementary', { name: 'Start the Long-term account' });
+    await expect(start.getByLabel('Model')).toHaveValue(name);
+    await collect('Agents: start an account');
+    await button(start, 'Start the account').click();
+    const account = view.getByRole('region', { name: 'Long-term account' });
+    await account.waitFor();
+    await button(accounts, 'Update now').click();
+    await expect(accounts.getByRole('status')).toContainText(/Ran|Nothing new/, {
+      timeout: 60_000,
+    });
+    for (const tab of await account.getByRole('tab').all()) {
+      await tab.click();
+      await collect(`an account: ${(await tab.textContent()) ?? ''}`);
+    }
+    await button(account, 'Pause').click();
+    await button(account, 'Resume').waitFor();
+    await collect('an account, paused');
+    await button(account, 'Resume').click();
+    await button(account, 'Reset').click();
+    await collect('an account: reset');
+    await button(page.getByRole('alertdialog'), 'Cancel').click();
+    await button(account, 'Retire').click();
+    await collect('an account: retire');
+    await button(page.getByRole('alertdialog'), 'Retire the account').click();
+    const earlier = accounts.getByRole('navigation', { name: 'Earlier accounts' });
+    await earlier.getByRole('button').first().click();
+    await view.getByRole('region', { name: 'Long-term account' }).waitFor();
+    await collect('an account, retired');
+  } finally {
+    await removeModel(page.request, name);
+  }
+}
 
 /** The Strategy tab: an example's sizes, editor, backtest, research, evaluations, watchlist runs
  *  and practice; a Python file; a new rules strategy; a leaderboard run. */
