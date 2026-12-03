@@ -6,6 +6,7 @@ import {
   badgeText,
   keyLine,
   listLine,
+  shekels,
   signedPercent,
   summaryLine,
 } from './ticketText.ts';
@@ -141,5 +142,14 @@ describe('ticketText', () => {
     expect(signedPercent(0.6234)).toBe('+0.62 %');
     expect(signedPercent(-1.5)).toBe('-1.50 %');
     expect(signedPercent(null)).toBe('—');
+  });
+});
+
+describe('shekels (AG2)', () => {
+  it('rounds to whole shekels, signed on request, never "−₪0"', () => {
+    expect(shekels(103_250.4)).toBe('₪103,250');
+    expect(shekels(1_200, true)).toBe('+₪1,200');
+    expect(shekels(-350.6, true)).toBe('−₪351');
+    expect(shekels(-0.4, true)).toBe('₪0');
   });
 });

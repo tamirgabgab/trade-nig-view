@@ -1,0 +1,400 @@
+import { useState } from 'react';
+
+import { useAccountActions, useAccountView, type Account, type Control } from '../api/accounts.ts';
+import { isIntraday } from '../api/bars.ts';
+import { errorText } from '../api/client.ts';
+import { useProfiles } from '../api/strategies.ts';
+import { ConfirmDialog } from '../components/ConfirmDialog.tsx';
+import { EquityChart } from '../components/EquityChart.tsx';
+import { formatBarTime } from '../components/formatClock.ts';
+import settingsCss from '../components/SettingsDialog.module.css';
+import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
+import research from '../research/Research.module.css';
+import styles from './Agents.module.css';
+import { barDay, ORDER_KINDS, price, shekels, signedPercent, unitsText } from './ticketText.ts';
+
+const TABS = [
+  ['positions', 'Positions'],
+  ['orders', 'Orders waiting'],
+  ['trades', 'Closed trades'],
+  ['journal', 'Journal'],
+] as const;
+type Tab = (typeof TABS)[number][0];
+
+const STATUS = { live: 'Live', paused: 'Paused', retired: 'Retired' } as const;
+
+function Kpi({ term, value, title }: { term: string; value: string; title?: string }) {
+  return (
+    <div className={styles.kpi} title={title}>
+      <dt>{term}</dt>
+      <dd>{value}</dd>
+    </div>
+  );
+}
+
+/**
+ * A live account (AG2, ADR 0090): its shekels, the profit in two parts (the trading and the
+ * dollar), its curve against buy-and-hold, positions marked during a session (provisional),
+ * orders, closed trades and journal (late decisions marked); Pause, Resume, Retire and Reset.
+ */
+export function AccountDetail({
+  account,
+  onRetired,
+}: {
+  account: Account;
+  /** Retired (``reset``: for a new start, the start panel opens). */
+  onRetired: (reset: boolean) => void;
+}) {
+  const zone = useDisplayTimeZone();
+  const actions = useAccountActions();
+  const view = useAccountView(account.id);
+  const [tab, setTab] = useState<Tab>('positions');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState<'retire' | 'reset' | null>(null);
+  const bars = useProfiles().data?.find((p) => p.id === account.profile)?.decisionIntervals[0];
+  const intraday = bars === undefined || isIntraday(bars);
+  const when = (t: string | number) => formatBarTime(barDay(t, intraday), zone);
+  const v = view.data;
+  const late = new Set(v?.late ?? []);
+
+  const control = (kind: Control, then?: () => void) => {
+    setBusy(true);
+    setError(null);
+    actions.control(account.id, kind).then(
+      () => {
+        setBusy(false);
+        then?.();
+      },
+      (e: unknown) => {
+        setBusy(false);
+        setError(errorText(e));
+      },
+    );
+  };
+  // Flat until its first run: its shekels at the start.
+  const equity = v?.live_equity ?? account.equity ?? account.capital;
+  const percent = (value: number | null | undefined) =>
+    value == null ? '—' : signedPercent((100 * value) / account.capital);
+
+  return (
+    <section className={styles.detail} aria-labelledby="account-title">
+      <header className={styles.ticketHead}>
+        <h2 id="account-title" className={styles.ticketTitle}>
+          {account.name}
+        </h2>
+        <span className={styles.badge}>{STATUS[account.status]}</span>
+        <span className={styles.muted}>
+          {account.model} · from {account.start} · {shekels(account.capital)} at{' '}
+          {account.rate0.toFixed(3)} ₪/$ · {account.symbols.join(', ')}
+        </span>
+      </header>
+      {account.status !== 'retired' && (
+        <div className={styles.actions}>
+          {account.status === 'live' ? (
+            <button
+              type="button"
+              className={styles.button}
+              disabled={busy}
+              title="No new entry from now; the exits go on"
+              onClick={() => {
+                control('pause');
+              }}
+            >
+              Pause
+            </button>
+          ) : (
+            <button
+              type="button"
+              className={styles.button}
+              disabled={busy}
+              title="Entries again from the next close"
+              onClick={() => {
+                control('resume');
+              }}
+            >
+              Resume
+            </button>
+          )}
+          <button
+            type="button"
+            className={styles.danger}
+            disabled={busy}
+            onClick={() => {
+              setConfirming('retire');
+            }}
+          >
+            Retire
+          </button>
+          <button
+            type="button"
+            className={styles.button}
+            disabled={busy}
+            onClick={() => {
+              setConfirming('reset');
+            }}
+          >
+            Reset
+          </button>
+        </div>
+      )}
+      {error !== null && (
+        <p className={research.error} role="alert">
+          {error}
+        </p>
+      )}
+      {view.isError && (
+        <p className={research.error} role="alert">
+          {errorText(view.error)}
+        </p>
+      )}
+      {account.cursor == null && (
+        <p className={research.note}>
+          Flat until its first session ({account.start}) closes a bar: its first entry is a new
+          signal of the model.
+        </p>
+      )}
+      <dl className={styles.kpis}>
+        <Kpi term="Equity" value={shekels(equity)} />
+        <Kpi
+          term="Since start"
+          value={
+            account.profit != null
+              ? `${shekels(account.profit, true)} (${percent(account.profit)})`
+              : '—'
+          }
+        />
+        <Kpi term="Today" value={v?.today != null ? shekels(v.today, true) : '—'} />
+        <Kpi
+          term="Trading"
+          value={account.trading != null ? shekels(account.trading, true) : '—'}
+          title="What the trading made, at today’s rate: (E_t − E_0)·X_t"
+        />
+        <Kpi
+          term="The dollar"
+          value={account.dollar != null ? shekels(account.dollar, true) : '—'}
+          title="What the dollar’s move made on the amount converted at the start: E_0·(X_t − X_0)"
+        />
+        <Kpi
+          term="₪ per $"
+          value={account.rate != null ? account.rate.toFixed(3) : '—'}
+          title={
+            account.rate_day != null
+              ? `The Bank of Israel’s rate of ${account.rate_day} (at the start: ${account.rate0.toFixed(3)} of ${account.rate0_day})`
+              : 'No rate yet'
+          }
+        />
+      </dl>
+      {v !== undefined && v.time.length > 0 && (
+        <>
+          <p className={styles.muted}>
+            As of {when(v.time.at(-1) ?? 0)}
+            {v.provisional
+              ? ': a session is open, the positions marked at its newest price (provisional until the bar closes and the final data arrives).'
+              : '.'}
+          </p>
+          <EquityChart
+            time={v.time.map((t) => barDay(t, intraday))}
+            equity={v.curve}
+            held={v.held}
+            split={null}
+            capital={account.capital}
+            height={200}
+            zone={zone}
+            label={account.name}
+          />
+        </>
+      )}
+      <div className={settingsCss.tabs} role="tablist" aria-label="Account">
+        {TABS.map(([id, name]) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            id={`account-tab-${id}`}
+            aria-selected={tab === id}
+            className={settingsCss.tab}
+            onClick={() => {
+              setTab(id);
+            }}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+      <div role="tabpanel" aria-labelledby={`account-tab-${tab}`} className={styles.tabPanel}>
+        {tab === 'positions' &&
+          (v && v.positions.length > 0 ? (
+            <table className={styles.table}>
+              <thead>
+                <tr>
+                  <th scope="col">Symbol</th>
+                  <th scope="col">Side</th>
+                  <th scope="col">Units</th>
+                  <th scope="col">Since</th>
+                  <th scope="col">Entry</th>
+                  <th scope="col">Price</th>
+                  <th scope="col">Profit</th>
+                </tr>
+              </thead>
+              <tbody>
+                {v.positions.map((p) => (
+                  <tr key={`${p.strategy} ${p.symbol}`}>
+                    <th scope="row">{p.symbol}</th>
+                    <td>{p.side}</td>
+                    <td>{unitsText(p.units)}</td>
+                    <td>{when(p.entry_time)}</td>
+                    <td>{price(p.entry_price)}</td>
+                    <td>{p.mark != null ? `${price(p.mark)} (provisional)` : price(p.price)}</td>
+                    <td>{shekels(p.profit, true)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <p className={research.note}>No position open.</p>
+          ))}
+        {tab === 'orders' &&
+          (v && v.pending.length > 0 ? (
+            <table className={styles.table}>
+              <thead>
+                <tr>
+                  <th scope="col">Symbol</th>
+                  <th scope="col">Order</th>
+                  <th scope="col">Type</th>
+                  <th scope="col">Price</th>
+                  <th scope="col">Made at</th>
+                </tr>
+              </thead>
+              <tbody>
+                {v.pending.map((o) => (
+                  <tr key={`${o.strategy} ${o.symbol}`}>
+                    <th scope="row">{o.symbol}</th>
+                    <td>
+                      {o.action === 'close'
+                        ? 'close'
+                        : `${o.action} ${o.side === 1 ? 'long' : 'short'}`}
+                    </td>
+                    <td>{ORDER_KINDS[o.order]}</td>
+                    <td>
+                      {o.filled != null
+                        ? `filled at ${price(o.filled)} (provisional)`
+                        : o.price != null
+                          ? price(o.price)
+                          : 'next open'}
+                    </td>
+                    <td>{when(o.decided_at)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <p className={research.note}>No order waiting.</p>
+          ))}
+        {tab === 'trades' &&
+          (v && v.trades.some((t) => !t.open) ? (
+            <table className={styles.table}>
+              <thead>
+                <tr>
+                  <th scope="col">Symbol</th>
+                  <th scope="col">Side</th>
+                  <th scope="col">Entry</th>
+                  <th scope="col">Exit</th>
+                  <th scope="col">Return</th>
+                  <th scope="col">Reason</th>
+                </tr>
+              </thead>
+              <tbody>
+                {v.trades
+                  .filter((t) => !t.open)
+                  .reverse()
+                  .map((t) => (
+                    <tr key={`${t.symbol} ${String(t.entry_time)}`}>
+                      <th scope="row">{t.symbol}</th>
+                      <td>{t.side}</td>
+                      <td>
+                        {when(t.entry_time)} at {price(t.entry_price)}
+                      </td>
+                      <td>
+                        {when(t.exit_time)} at {price(t.exit_price)}
+                      </td>
+                      <td>{signedPercent(100 * t.ret)}</td>
+                      <td>{t.reason}</td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          ) : (
+            <p className={research.note}>No trade closed yet.</p>
+          ))}
+        {tab === 'journal' && (
+          <table className={styles.table}>
+            <thead>
+              <tr>
+                <th scope="col">#</th>
+                <th scope="col">Bar</th>
+                <th scope="col">Kind</th>
+                <th scope="col">Symbol</th>
+                <th scope="col">Action</th>
+                <th scope="col">Units</th>
+                <th scope="col">Price</th>
+                <th scope="col">Written</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[...(v?.journal ?? [])].reverse().map((row) => (
+                <tr key={row.seq}>
+                  <th scope="row">{row.seq}</th>
+                  <td>{row.bar_time != null ? when(row.bar_time) : ''}</td>
+                  <td>
+                    {row.kind}
+                    {late.has(row.seq) && (
+                      <>
+                        {' '}
+                        <span
+                          className={styles.warn}
+                          title="Written after the open it was for: ChartLab was closed"
+                        >
+                          late
+                        </span>
+                      </>
+                    )}
+                  </td>
+                  <td>{row.symbol ?? ''}</td>
+                  <td>{row.action ?? ''}</td>
+                  <td>{row.units != null && row.units !== 0 ? unitsText(row.units) : ''}</td>
+                  <td>{row.price != null ? price(row.price) : ''}</td>
+                  <td>{row.wall ? formatBarTime(Date.parse(row.wall) / 1000, zone) : ''}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+      <p className={styles.disclaimer}>
+        Paper only: no order leaves ChartLab. A model’s record, not financial advice.
+      </p>
+      {confirming !== null && (
+        <ConfirmDialog
+          title={confirming === 'retire' ? 'Retire the account' : 'Reset the account'}
+          message={
+            confirming === 'retire'
+              ? `Retire “${account.name}”? It is sold at this moment and stops for good; it stays in the history.`
+              : `Reset “${account.name}”? It is retired (it stays in the history) and a new account of the profile starts.`
+          }
+          confirmLabel={confirming === 'retire' ? 'Retire the account' : 'Retire and start anew'}
+          onConfirm={() => {
+            const reset = confirming === 'reset';
+            setConfirming(null);
+            control('retire', () => {
+              onRetired(reset);
+            });
+          }}
+          onCancel={() => {
+            setConfirming(null);
+          }}
+        />
+      )}
+    </section>
+  );
+}

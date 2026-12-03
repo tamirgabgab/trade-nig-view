@@ -51,6 +51,8 @@ const DEFAULTS: Record<string, () => Route> = {
   '/api/data-quality/actions/all': () => ({ body: { enabled: false, rows: [] } }),
   // No trading halts recorded (as without Alpaca) unless a test stubs its own.
   '/api/halts': () => ({ body: { state: 'off', detail: '', delay_s: 900, halts: [] } }),
+  // The live accounts' notes (AG2): none unless a test stubs its own.
+  '/api/accounts/notes': () => ({ body: { seq: 0, log: [] } }),
   // No leaderboard families (the Strategy tab shows a note) unless a test stubs its own.
   ...Object.fromEntries(
     ['day', 'swing', 'position', 'long_term'].map((p) => [

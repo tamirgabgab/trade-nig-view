@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, type CSSProperties } from 'react';
 
 import styles from './App.module.css';
+import { useAccountNotes } from './api/accounts.ts';
 import { useAlertFirings } from './api/alerts.ts';
 import { AlertDialog } from './components/AlertDialog.tsx';
 import { BacktestPanel } from './components/BacktestPanel.tsx';
@@ -80,6 +81,7 @@ export function App() {
   }, [theme, accent, textScale]);
   useAppHotkeys();
   useAlertFirings();
+  useAccountNotes();
   useLivePrices();
   // Undo/redo records every chart change from here on.
   useEffect(() => recordHistory(), []);

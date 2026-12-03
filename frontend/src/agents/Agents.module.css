@@ -369,3 +369,14 @@
   display: flex;
   gap: var(--space-2);
 }
+
+/* The Accounts tab (AG2): the four profiles as cards above the chosen account. */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: var(--space-2);
+  margin: var(--space-2) 0;
+  padding: 0;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}

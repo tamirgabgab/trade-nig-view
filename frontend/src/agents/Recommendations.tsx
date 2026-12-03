@@ -1,5 +1,6 @@
 import { useState, type KeyboardEvent } from 'react';
 
+import { useStoredBoard } from '../api/accounts.ts';
 import { useBoard, type Board } from '../api/agents.ts';
 import { isIntraday } from '../api/bars.ts';
 import { errorText } from '../api/client.ts';
@@ -56,7 +57,8 @@ function Empty({ board, label }: { board: Board; label: string }) {
 
 /**
  * The Recommendations tab (AG1b, ADR 0089; mock 1A): a profile's board of at most five order
- * tickets from its saved model, a list on the left and the chosen ticket on the right.
+ * tickets from its saved model, a list on the left and the chosen ticket on the right. It opens
+ * on the board the scheduled run made (AG2): on the profile's account's model and dollars.
  */
 export function Recommendations() {
   const zone = useDisplayTimeZone();
@@ -67,9 +69,17 @@ export function Recommendations() {
   const [asOf, setAsOf] = useState('');
   const [picked, setPicked] = useState(0);
   const [error, setError] = useState<string | null>(null);
-  const query = useBoard({ profile, model, capital, asOf: asOf === '' ? null : asOf });
+  // The scheduled board (AG2), as the service made it at the last closed bar, until a field is
+  // changed or Refresh is clicked: then the board is read on request.
+  const [asked, setAsked] = useState(false);
+  const storedQuery = useStoredBoard(profile);
+  const stored = asked || model !== null || asOf !== '' ? null : (storedQuery.data ?? null);
+  const query = useBoard(
+    { profile, model, capital, asOf: asOf === '' ? null : asOf },
+    storedQuery.isFetched && stored === null,
+  );
   // The last board shown while the next loads, unless it is another profile's.
-  const board = query.data?.profile === profile ? query.data : undefined;
+  const board = stored?.board ?? (query.data?.profile === profile ? query.data : undefined);
   const label = profiles.find((p) => p.id === profile)?.label ?? profile;
   const tickets = board?.tickets ?? [];
   const index = Math.min(picked, Math.max(tickets.length - 1, 0));
@@ -121,6 +131,7 @@ export function Recommendations() {
               onClick={() => {
                 setProfile(id);
                 setModel(null);
+                setAsked(false);
                 setPicked(0);
               }}
             >
@@ -149,11 +160,14 @@ export function Recommendations() {
         </label>
         <NumberField
           label="Capital"
-          value={capital}
+          value={stored?.board.capital ?? capital}
           min={0}
           max={1e12}
           step={1000}
-          onCommit={setCapital}
+          onCommit={(value) => {
+            setCapital(value);
+            setAsked(true);
+          }}
         />
         <DateField label="As of" value={asOf} onChange={setAsOf} optional />
         {asOf !== '' && (
@@ -171,7 +185,10 @@ export function Recommendations() {
           type="button"
           className={research.choice}
           disabled={query.isFetching}
-          onClick={() => void query.refetch()}
+          onClick={() => {
+            if (stored === null) void query.refetch();
+            setAsked(true);
+          }}
         >
           Refresh
         </button>
@@ -196,8 +213,12 @@ export function Recommendations() {
           <>
             <p className={styles.muted}>
               {label} profile, {board.interval} bars ·{' '}
-              {asOf === '' ? 'the last closed bar' : `as of ${asOf}`} ·{' '}
-              {board.more > 0 && `${String(board.more)} more beyond the five · `}
+              {stored !== null
+                ? `made by the scheduled run at ${formatBarTime(Math.floor(Date.parse(stored.made_at) / 60_000) * 60, zone)}`
+                : asOf === ''
+                  ? 'the last closed bar'
+                  : `as of ${asOf}`}{' '}
+              · {board.more > 0 && `${String(board.more)} more beyond the five · `}
               {board.quiet} with nothing to do
               {Object.keys(board.skipped).length > 0 &&
                 ` · not read: ${Object.entries(board.skipped)

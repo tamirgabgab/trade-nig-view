@@ -56,6 +56,7 @@ const child = spawn(
       CHARTLAB_CORS_ORIGINS: 'http://127.0.0.1:5183',
       TIINGO_API_KEY: '',
       ANTHROPIC_API_KEY: '', // Claude is off in e2e: its answers are stubbed in the browser
+      AGENT_THREAD: '0', // the live accounts (AG2) step on Update now only: no board read meanwhile
     },
   },
 );

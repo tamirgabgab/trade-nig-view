@@ -10,7 +10,8 @@ import { NewAgentPanel } from './NewAgentPanel.tsx';
 /** The Paper agents tab (AG1b; mock 3A): the agents on the left, the chosen one on the right. */
 export function PaperAgents() {
   const agents = useAgents();
-  const list = agents.data ?? [];
+  // The live accounts (AG2) are agents too: their tab is Accounts.
+  const list = (agents.data ?? []).filter((a) => a.definition.account == null);
   const [picked, setPicked] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);

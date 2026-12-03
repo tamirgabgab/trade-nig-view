@@ -704,6 +704,7 @@
     "Planner › Compare › Simulation › Correlation of the apartment with the market": "guide-planner#compare",
     "App toolbar › Views › Agents": "guide-chart#views",
     "Agents › Agent pages › Recommendations": "todo",
+    "Agents › Agent pages › Accounts": "todo",
     "Agents › Agent pages › Paper agents": "todo",
     "Agents › Recommendations › Profile › Position": "todo",
     "Agents › Recommendations › Profile › Long-term": "todo",
@@ -714,7 +715,13 @@
     "Agents › Recommendations › As of": "todo",
     "Agents › Recommendations › Choose As of on a calendar": "todo",
     "Agents › Recommendations › Refresh": "todo",
-    "Agents › Paper agents › Agent list › New paper agent": "todo"
+    "Agents › Paper agents › Agent list › New paper agent": "todo",
+    "Agents › Accounts › Update now": "todo",
+    "Agents › Accounts › Position No account": "todo",
+    "Agents › Accounts › Long-term No account": "todo",
+    "Agents › Accounts › Swing No account": "todo",
+    "Agents › Accounts › Day No account": "todo",
+    "Agents › Accounts › Start an account": "todo"
   },
   "manual": {
     "Chart › Bar replay › Pause (while playing)": "guide-chart#bar-replay",
@@ -802,6 +809,12 @@
     "Agents › Paper agents › New paper agent › Run › Forward, to the last closed bar": "todo",
     "Agents › Paper agents › New paper agent › End": "todo",
     "Agents › Paper agents › New paper agent › Create the agent": "todo",
-    "Agents › Paper agents › New paper agent › Cancel": "todo"
+    "Agents › Paper agents › New paper agent › Cancel": "todo",
+    "Agents › Accounts › (a profile with an account: its shekels and profit)": "todo",
+    "Agents › Accounts › Start the <profile> account › Close / Side › Long only / Short only / Long and short": "todo",
+    "Agents › Accounts › Start the <profile> account › Model / Amount ₪ / Start the account / Cancel": "todo",
+    "Agents › Accounts › (an account) › Pause / Resume / Retire / Reset": "todo",
+    "Agents › Accounts › (an account) › Account › Positions / Orders waiting / Closed trades / Journal": "todo",
+    "Agents › Accounts › Earlier accounts › (a retired account)": "todo"
   }
 }

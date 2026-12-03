@@ -1,0 +1,149 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef } from 'react';
+
+import { useUiStore } from '../store/uiStore.ts';
+import { apiGet, apiPost, isRecord, type Schemas } from './client.ts';
+import type { ProfileId } from './strategies.ts';
+
+/**
+ * The live paper accounts (AG2, ADR 0090), `/api/accounts`: one a profile, in shekels, run by the
+ * backend's `AgentService` on the real clock. Paper only: nothing here sends an order anywhere.
+ */
+
+export type Account = Schemas['PaperAccountOut'];
+export type AccountView = Schemas['PaperAccountView'];
+export type Note = Schemas['Note'];
+export type StoredBoard = Schemas['StoredBoard'];
+export type Control = 'pause' | 'resume' | 'retire';
+export type Side = Account['side'];
+
+/** A response checked for a key it must have (the caller reads it as the schema's type). */
+function need(body: unknown, key: string, what: string): object {
+  if (!isRecord(body) || !(key in body)) throw new Error(`Unexpected ${what} response`);
+  return body;
+}
+
+const ACCOUNTS_KEY = ['accounts'];
+const POLL_MS = 30_000; // the service's own step
+
+export const useAccounts = () =>
+  useQuery({
+    queryKey: ACCOUNTS_KEY,
+    queryFn: () =>
+      apiGet('/accounts', (b) => {
+        if (!Array.isArray(b)) throw new Error('Unexpected accounts response');
+        return b as Account[];
+      }),
+    refetchInterval: POLL_MS,
+  });
+
+const path = (id: string) => `/accounts/${encodeURIComponent(id)}`;
+
+export const useAccountView = (id: string | null) =>
+  useQuery({
+    queryKey: [...ACCOUNTS_KEY, id],
+    queryFn: () => apiGet(path(id ?? ''), (b) => need(b, 'curve', 'account') as AccountView),
+    enabled: id !== null,
+    refetchInterval: POLL_MS,
+  });
+
+/** The profile's saved models with their side, newest first: an account's choice. */
+export const useAccountModels = (profile: ProfileId) =>
+  useQuery({
+    queryKey: [...ACCOUNTS_KEY, 'models', profile],
+    queryFn: () =>
+      apiGet(`/accounts/models/${encodeURIComponent(profile)}`, (b) => {
+        if (!Array.isArray(b)) throw new Error('Unexpected models response');
+        return b as Schemas['ModelChoice'][];
+      }),
+  });
+
+/** The profile's board as the service last made it; null: not yet. */
+export const useStoredBoard = (profile: ProfileId) =>
+  useQuery({
+    queryKey: [...ACCOUNTS_KEY, 'board', profile],
+    queryFn: () =>
+      apiGet(`/accounts/boards/${encodeURIComponent(profile)}`, (b) =>
+        b === null ? null : (need(b, 'board', 'board') as StoredBoard),
+      ),
+    refetchInterval: POLL_MS,
+  });
+
+/** Start, pause, resume, retire, Update now; every account query reloads after each. */
+export function useAccountActions() {
+  const client = useQueryClient();
+  const after = <T>(request: Promise<T>) =>
+    request.finally(() => void client.invalidateQueries({ queryKey: ACCOUNTS_KEY }));
+  return {
+    start: (profile: ProfileId, model: string, capital: number) =>
+      after(
+        apiPost(
+          '/accounts',
+          { profile, model, capital },
+          (b) => need(b, 'id', 'account') as Account,
+        ),
+      ),
+    control: (id: string, kind: Control) =>
+      after(apiPost(`${path(id)}/${kind}`, {}, (b) => need(b, 'id', 'account') as Account)),
+    update: () =>
+      after(
+        apiPost('/accounts/update', {}, (b) => need(b, 'accounts', 'update') as Schemas['StepOut']),
+      ),
+  };
+}
+
+const SEEN = 'chartlab.accountNotes.seen';
+
+function readSeen(): number | null {
+  try {
+    const value = Number(localStorage.getItem(SEEN));
+    return Number.isFinite(value) && value > 0 ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeSeen(seq: number): void {
+  try {
+    localStorage.setItem(SEEN, String(seq));
+  } catch {
+    // Private mode: the notes since the page opened only.
+  }
+}
+
+/** Each new note (an account's orders and fills, a board's change, the summary of a long
+ *  absence): a toast, and a browser notification while the page is hidden. The last one shown is
+ *  remembered, so the notes made while the page was closed show when it opens. */
+export function useAccountNotes(): void {
+  const seen = useRef<number | null>(null);
+  const notes = useQuery({
+    queryKey: ['account-notes'],
+    queryFn: () =>
+      apiGet(
+        `/accounts/notes?since=${String(seen.current ?? readSeen() ?? 0)}`,
+        (b) => need(b, 'log', 'notes') as Schemas['Notes'],
+      ),
+    refetchInterval: POLL_MS,
+  });
+  const data = notes.data;
+  useEffect(() => {
+    if (data === undefined) return;
+    const last = seen.current ?? readSeen();
+    seen.current = data.seq;
+    writeSeen(data.seq);
+    if (last === null || data.seq <= last) return; // a first visit starts here
+    const fresh = (data.log ?? []).filter((n) => n.seq > last);
+    const newest = fresh.at(-1);
+    if (newest === undefined) return;
+    const more = fresh.length > 1 ? ` (and ${String(fresh.length - 1)} more)` : '';
+    useUiStore.getState().showToast(`${newest.title}: ${newest.body}${more}`);
+    if (document.hidden && 'Notification' in window && Notification.permission === 'granted') {
+      for (const n of fresh) {
+        new Notification(`ChartLab: ${n.title}`, {
+          body: n.body,
+          tag: `chartlab-note-${String(n.seq)}`,
+        });
+      }
+    }
+  }, [data]);
+}

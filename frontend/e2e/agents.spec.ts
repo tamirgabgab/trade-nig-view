@@ -2,8 +2,8 @@ import { expect, test, type APIRequestContext } from '@playwright/test';
 
 import { expectAccessible, freshStart } from './fixtures.ts';
 
-// The Agents view (AG1b, ADR 0089): a profile's board of order tickets from its saved model, and
-// the paper agents. The model is saved here from a long-term leaderboard run on three synthetic
+// The Agents view (AG1b, ADR 0089; AG2, ADR 0090): a profile's board of order tickets from its
+// saved model, its live account in shekels, and the paper agents. The model is saved here from a long-term leaderboard run on three synthetic
 // symbols whose drift persists for years (the backend's planted edge: the trend families find
 // it), and deleted at the end with them: the Strategy spec saves its own "Long-term — v1".
 
@@ -58,9 +58,7 @@ async function saveModel(request: APIRequestContext): Promise<string> {
   return ((await saved.json()) as { name: string }).name;
 }
 
-test('AG1b: a board of order tickets, and a paper agent made, run and deleted', async ({
-  page,
-}) => {
+test('AG1b, AG2: a board of order tickets, a paper agent, and a live account', async ({ page }) => {
   test.setTimeout(300_000);
   await freshStart(page);
   const name = await saveModel(page.request);
@@ -130,6 +128,57 @@ test('AG1b: a board of order tickets, and a paper agent made, run and deleted', 
   await expect(confirm).toContainText('E2E replay');
   await confirm.getByRole('button', { name: 'Delete E2E replay' }).click();
   await expect(view.getByRole('region', { name: 'E2E replay' })).toHaveCount(0);
+
+  // AG2: the model's live account in shekels, started flat, paused, resumed and retired.
+  await view.getByRole('tab', { name: 'Accounts' }).click();
+  const accounts = view.getByRole('tabpanel', { name: 'Accounts' });
+  await accounts.getByRole('button', { name: /^Long-term/ }).click();
+  await expect(accounts).toContainText('No Long-term account yet');
+  await accounts.getByRole('button', { name: 'Start an account' }).click();
+  const start = view.getByRole('complementary', { name: 'Start the Long-term account' });
+  await expectAccessible(page, 'Start an account');
+  if (!edge) {
+    // A model that does not beat buy-and-hold cannot run an account: hold the index.
+    await start.getByRole('button', { name: 'Start the account' }).click();
+    await expect(start.getByRole('alert')).toContainText('beats buy-and-hold');
+    await start.getByRole('button', { name: 'Cancel' }).click();
+  } else {
+    await expect(start.getByLabel('Model')).toHaveValue(name);
+    await start.getByRole('button', { name: 'Start the account' }).click();
+    await expect(start).toHaveCount(0);
+    const account = view.getByRole('region', { name: 'Long-term account' });
+    await expect(account).toContainText('Flat until its first session');
+    await expect(account).toContainText('₪100,000');
+    await accounts.getByRole('button', { name: 'Update now' }).click();
+    await expect(accounts.getByRole('status')).toContainText(/Ran|Nothing new/, {
+      timeout: 60_000,
+    });
+    await account.getByRole('button', { name: 'Pause' }).click();
+    await expect(account).toContainText('Paused');
+    await account.getByRole('button', { name: 'Resume' }).click();
+    await expect(account.getByRole('button', { name: 'Pause' })).toBeVisible();
+    await account.getByRole('tab', { name: 'Journal' }).click();
+    await expect(account.getByRole('table')).toContainText('resume');
+    await page.screenshot({ path: 'test-results/agents-accounts.png' });
+    await expectAccessible(page, 'Accounts');
+    await account.getByRole('button', { name: 'Retire' }).click();
+    const retire = page.getByRole('alertdialog');
+    await expect(retire).toContainText('Long-term account');
+    await retire.getByRole('button', { name: 'Retire the account' }).click();
+    await expect(accounts).toContainText('No Long-term account yet');
+    await expect(accounts.getByRole('navigation', { name: 'Earlier accounts' })).toContainText(
+      name,
+    );
+    // The retired account leaves with the test (an account is an agent: deleted as one).
+    const agents = (await (await page.request.get('/api/agents')).json()) as {
+      id: string;
+      revision: number;
+      definition: { account: unknown };
+    }[];
+    for (const a of agents.filter((x) => x.definition.account != null)) {
+      await page.request.delete(`/api/agents/${a.id}?revision=${String(a.revision)}`);
+    }
+  }
 
   // The model and its symbols leave with the test: the Strategy spec saves its own "v1".
   const saved = await page.request.get(`/api/strategies/${encodeURIComponent(name)}`);

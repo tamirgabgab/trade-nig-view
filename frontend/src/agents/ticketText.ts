@@ -36,6 +36,12 @@ const REASONS: Record<string, string> = {
 
 export const price = (value: number) => formatPrice(value, 2);
 export const money = (value: number) => `$${groupThousands(value.toFixed(0))}`;
+/** Shekels (AG2): "₪103,250", signed when ``sign`` ("+₪1,200", "−₪350"). */
+export function shekels(value: number, sign = false): string {
+  const whole = Math.round(value);
+  const text = `₪${groupThousands(String(Math.abs(whole)))}`;
+  return whole < 0 ? `−${text}` : sign && whole > 0 ? `+${text}` : text;
+}
 
 /** Whole units for a stock (no fraction), else to four decimals. */
 export function unitsText(units: number): string {

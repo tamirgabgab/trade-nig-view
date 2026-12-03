@@ -44,12 +44,13 @@ function boardPath({ profile, model, capital, asOf }: BoardQuery): string {
   return `/recommendations/${encodeURIComponent(profile)}?${params.toString()}`;
 }
 
-export const useBoard = (query: BoardQuery) =>
+export const useBoard = (query: BoardQuery, enabled = true) =>
   useQuery({
     queryKey: ['recommendations', query],
     queryFn: () => apiGet(boardPath(query), (b) => need(b, 'tickets', 'board') as unknown as Board),
     placeholderData: keepPreviousData,
     staleTime: 60_000,
+    enabled,
   });
 
 export const useAgents = () =>
