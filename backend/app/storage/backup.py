@@ -31,6 +31,7 @@ CLI: ``python -m app.storage.backup now [--bars] | list | restore [--from NAME] 
 from __future__ import annotations
 
 import argparse
+import contextlib
 import logging
 import re
 import shutil
@@ -76,10 +77,7 @@ class Backup:
     kind: Kind
     path: Path
     at: datetime  # UTC, from the name
-
-    @property
-    def size(self) -> int:
-        return self.path.stat().st_size
+    size: int  # bytes
 
 
 def backups(folder: Path) -> list[Backup]:
@@ -89,9 +87,13 @@ def backups(folder: Path) -> list[Backup]:
         for path in folder.iterdir():
             match = _NAME.match(path.name)
             if match:
+                try:
+                    size = path.stat().st_size
+                except FileNotFoundError:  # pruned meanwhile by another process
+                    continue
                 at = datetime.strptime(match[2], _STAMP).replace(tzinfo=UTC)
                 kind: Kind = "app" if match[1] == "app" else "bars"
-                found.append(Backup(kind, path, at))
+                found.append(Backup(kind, path, at, size))
     return sorted(found, key=lambda b: b.at, reverse=True)
 
 
@@ -134,7 +136,7 @@ def take(source: Path, folder: Path, kind: Kind, now: datetime) -> Backup:
         raise BackupError(f"backing up {source.name} failed: {exc}") from exc
     finally:
         part.unlink(missing_ok=True)
-    return Backup(kind, final, now.astimezone(UTC).replace(microsecond=0))
+    return Backup(kind, final, now.astimezone(UTC).replace(microsecond=0), final.stat().st_size)
 
 
 def keep(found: list[Backup], kind: Kind) -> set[Path]:
@@ -164,16 +166,18 @@ def prune(folder: Path, kind: Kind) -> None:
     kept = keep(found, kind)
     for backup in found:
         if backup.kind == kind and backup.path not in kept:
-            backup.path.unlink(missing_ok=True)  # another process may have pruned it
+            # Gone (another process pruned it) or held (OneDrive, an antivirus): the next prune.
+            with contextlib.suppress(OSError):
+                backup.path.unlink(missing_ok=True)
 
 
 def clear_parts(folder: Path, now: datetime) -> None:
     """Delete the part files of copies that were killed (older than ``PART_AGE``)."""
     if folder.is_dir():
         for part in folder.glob(".*.part"):
-            with_time = datetime.fromtimestamp(part.stat().st_mtime, UTC)
-            if now - with_time > PART_AGE:
-                part.unlink(missing_ok=True)
+            with contextlib.suppress(OSError):  # renamed or held meanwhile: the next start
+                if now - datetime.fromtimestamp(part.stat().st_mtime, UTC) > PART_AGE:
+                    part.unlink()
 
 
 def mirror(backup: Backup, folder: Path) -> None:
@@ -198,7 +202,7 @@ def summary(path: Path) -> str:
         "layouts": "SELECT count(*) FROM layouts",
     }
     parts: list[str] = []
-    with closing(sqlite3.connect(f"file:{path.as_posix()}?mode=ro", uri=True)) as conn:
+    with closing(sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)) as conn:
         for name, sql in counts.items():
             try:
                 row = conn.execute(sql).fetchone()
@@ -208,17 +212,16 @@ def summary(path: Path) -> str:
     return ", ".join(parts)
 
 
-def _move_aside(target: Path, stamp: str) -> list[tuple[Path, Path]]:
-    """Move ``target`` and its ``-wal`` / ``-shm`` aside; the (from, to) pairs moved."""
+def _move_aside(target: Path, stamp: str, moved: list[tuple[Path, Path]]) -> None:
+    """Move ``target`` and its ``-wal`` / ``-shm`` aside, adding each (from, to) to ``moved`` as
+    it goes (so a failure half-way can put them back)."""
     aside = target.with_name(f"{target.stem}-replaced-{stamp}.db")
-    moved: list[tuple[Path, Path]] = []
     for suffix in ("", "-wal", "-shm"):
         src = target.with_name(target.name + suffix)
         if src.exists():
             dst = aside.with_name(aside.name + suffix)
             src.replace(dst)
             moved.append((src, dst))
-    return moved
 
 
 def restore(backup: Path, data_dir: Path, now: datetime) -> Path | None:
@@ -229,17 +232,18 @@ def restore(backup: Path, data_dir: Path, now: datetime) -> Path | None:
         raise BackupError(f"{backup.name} is not a backup's name (app-... or bars-...)")
     check(backup)
     target = data_dir / f"{match[1]}.db"
-    moved = _move_aside(target, now.astimezone(UTC).strftime(_STAMP))
+    moved: list[tuple[Path, Path]] = []
     part = data_dir / f".restore-{uuid.uuid4().hex}.part"
     try:
+        _move_aside(target, now.astimezone(UTC).strftime(_STAMP), moved)
         shutil.copyfile(backup, part)
         part.replace(target)
     except OSError as exc:
         part.unlink(missing_ok=True)
-        for src, dst in moved:
+        for src, dst in reversed(moved):
             dst.replace(src)
         raise BackupError(f"restoring {backup.name} failed, nothing changed: {exc}") from exc
-    return moved[0][1] if moved else None
+    return next((dst for src, dst in moved if src == target), None)
 
 
 @dataclass(frozen=True)
@@ -265,7 +269,9 @@ class BackupService:
     ) -> None:
         self.data_dir, self.folder, self.mirror_dir = data_dir, data_dir / "backups", mirror_dir
         self._clock = clock
-        self._lock = threading.Lock()
+        # One lock a kind: Back up now never waits behind a long bars.db copy.
+        self._locks = {"app": threading.Lock(), "bars": threading.Lock()}
+        self._looked = threading.Event()  # the thread's first pass is done
         self._errors: dict[str, str | None] = {"app": None, "bars": None, "mirror": None}
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
@@ -293,7 +299,7 @@ class BackupService:
 
     def run(self, kind: Kind) -> Backup:
         """Back ``kind`` up now, prune, and copy an ``app.db`` backup to the second folder."""
-        with self._lock:
+        with self._locks[kind]:
             now = self._clock()
             try:
                 made = take(self.data_dir / f"{kind}.db", self.folder, kind, now)
@@ -318,22 +324,29 @@ class BackupService:
         warning = None  # none before the first backup: a new install, or the tests
         if error:
             warning = f"The last backup failed: {error}"
-        elif age is not None and age >= STALE:
+        elif age is not None and age >= STALE and (self._thread is None or self._looked.is_set()):
+            # Not before the thread's first look (a minute after the start), which backs up.
             warning = f"The last backup of app.db is {age.days} days old"
         elif self._errors["mirror"]:
             warning = f"The second copy, to {self.mirror_dir}, failed: {self._errors['mirror']}"
         return Status(self.folder, self.mirror_dir, found, warning)
 
     def _loop(self) -> None:
-        clear_parts(self.folder, self._clock())
+        for folder in (self.folder, self.mirror_dir):
+            if folder is not None:
+                clear_parts(folder, self._clock())
         wait = FIRST_S
         while not self._stop.wait(wait):
             wait = POLL_S
-            for kind in self.due(self._clock()):
-                try:
-                    self.run(kind)
-                except BackupError:
-                    logger.exception("The backup of %s.db failed", kind)
+            try:
+                for kind in self.due(self._clock()):
+                    try:
+                        self.run(kind)
+                    except BackupError:  # in the status, too
+                        logger.exception("The backup of %s.db failed", kind)
+            except Exception:  # the thread lives on: it tries again in an hour
+                logger.exception("The backups' pass failed")
+            self._looked.set()
 
 
 # ---------------------------------------------------------------------- the scripts' side

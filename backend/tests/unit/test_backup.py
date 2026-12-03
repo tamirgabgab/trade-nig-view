@@ -8,6 +8,7 @@ import json
 import os
 import shutil
 import sqlite3
+import threading
 from contextlib import closing
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -283,4 +284,94 @@ def test_the_cli_backs_up_lists_and_restores(
 
 def test_backup_carries_its_time(tmp_path: Path) -> None:
     made = bk.take(_db(tmp_path / "bars.db"), tmp_path / "backups", "bars", NOW)
-    assert made == Backup("bars", tmp_path / "backups" / "bars-20261203T120000Z.db", NOW)
+    path = tmp_path / "backups" / "bars-20261203T120000Z.db"
+    assert made == Backup("bars", path, NOW, path.stat().st_size)
+    assert bk.backups(tmp_path / "backups") == [made]
+
+
+def test_a_held_old_backup_does_not_fail_the_backup(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    data = tmp_path / "data"
+    _db(data / "bars.db")
+    for weeks in (3, 2):
+        _touch(data / "backups", "bars", NOW - timedelta(weeks=weeks))
+    real = Path.unlink
+
+    def held(self: Path, missing_ok: bool = False) -> None:
+        if self.name.startswith("bars-"):
+            raise PermissionError("held by OneDrive")
+        real(self, missing_ok=missing_ok)
+
+    monkeypatch.setattr(Path, "unlink", held)
+    service = BackupService(data, None, clock=lambda: NOW, thread=False)
+    made = service.run("bars")  # the old one stays until a prune can delete it
+    assert made.path.exists()
+    assert len(bk.backups(data / "backups")) == 3
+    assert service.status().warning is None
+
+
+def test_a_restore_that_cannot_move_the_wal_puts_the_database_back(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    data = tmp_path / "data"
+    _db(data / "app.db", rows=2)
+    made = bk.take(data / "app.db", data / "backups", "app", NOW)
+    (data / "app.db-wal").write_bytes(b"")  # a WAL beside it (a backend just killed)
+    before = (data / "app.db").read_bytes()
+    real = Path.replace
+
+    def held(self: Path, target: Path) -> Path:
+        if self.name == "app.db-wal":
+            raise PermissionError("still open")
+        return real(self, target)
+
+    monkeypatch.setattr(Path, "replace", held)
+    with pytest.raises(BackupError, match="nothing changed"):
+        bk.restore(made.path, data, NOW)
+    assert (data / "app.db").read_bytes() == before
+    assert (data / "app.db-wal").exists()
+    assert list(data.glob("app-replaced-*")) == []
+
+
+def test_no_stale_warning_before_the_threads_first_look_and_it_survives_a_failed_pass(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    data = tmp_path / "data"
+    _db(data / "app.db")
+    _touch(data / "backups", "app", NOW - timedelta(days=3)).write_bytes(
+        (data / "app.db").read_bytes()
+    )
+    monkeypatch.setattr(bk, "FIRST_S", 3600.0)
+    waiting = BackupService(data, None, clock=lambda: NOW, thread=True)
+    try:
+        assert waiting.status().warning is None  # a backup is a minute away
+    finally:
+        waiting.stop()
+
+    monkeypatch.setattr(bk, "FIRST_S", 0.0)
+    monkeypatch.setattr(bk, "POLL_S", 0.01)
+    calls = [0]
+    real = BackupService.due
+
+    def flaky(self: BackupService, now: datetime) -> list[bk.Kind]:
+        calls[0] += 1
+        if calls[0] == 1:
+            raise OSError("the folder is busy")
+        return real(self, now)
+
+    monkeypatch.setattr(BackupService, "due", flaky)
+    service = BackupService(data, None, clock=lambda: NOW, thread=True)
+    try:
+        for _ in range(500):
+            if len(bk.backups(data / "backups")) == 2:
+                break
+            threading.Event().wait(0.01)
+        assert len(bk.backups(data / "backups")) == 2  # the second pass backed up
+    finally:
+        service.stop()
+
+
+def test_summary_reads_a_path_with_a_hash_and_a_space(tmp_path: Path) -> None:
+    path = _db(tmp_path / "a #b c" / "app.db", rows=1)
+    assert bk.summary(path) == "1 strategies"

@@ -27,7 +27,10 @@ spec nightly, blocking like every other job.
   the same way. A failure there is reported apart and never fails the backup. `bars.db` is not copied (its size).
   A file copy to a local path, not an outside service: CLAUDE.md §10 is untouched.
 - **The warning comes from the backend** (`GET /api/backups`): the last failure, or the newest `app.db` backup two
-  days old or more. None before the first backup (a new install, the tests, E2E), so no toast on every page load.
+  days old or more. None before the first backup (a new install, the tests, E2E), and no "old" warning before the
+  thread's first look of this start (it backs up a minute later), so no toast on every page load or every Monday.
+  The thread survives any failure of a pass (a backup held by OneDrive, a busy folder) and tries again in an hour;
+  each kind has its own lock, so Back up now never waits behind a long `bars.db` copy.
   The app shows it once as a toast when it opens, and in Settings › Data, which also has Back up now.
 - **Restore is a script, never an endpoint**: it needs the backend stopped. `restore.ps1` refuses while the icon's
   window runs, stops the hidden backend, and refuses while port 8000 answers. The backup is checked, the current
