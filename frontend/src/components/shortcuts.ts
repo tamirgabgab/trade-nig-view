@@ -1,6 +1,6 @@
 import { TOOL_SHORTCUTS } from './drawingTools.ts';
 
-export interface Shortcut {
+interface Shortcut {
   keys: string[];
   action: string;
 }
