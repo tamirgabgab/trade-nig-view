@@ -3762,6 +3762,11 @@ export interface components {
             /** Rows */
             rows: components["schemas"]["SlippageRow"][];
             /**
+             * Needs
+             * @description Fills that pay slippage before a proposal
+             */
+            needs: number;
+            /**
              * Proposed
              * @description The slippage measured, bps, from 20 fills
              */
@@ -10485,12 +10490,6 @@ export interface components {
              * @description Notes made
              */
             notes: number;
-            /**
-             * Reconciled
-             * @description Accounts reconciled (AG3)
-             * @default 0
-             */
-            reconciled: number;
         };
         /** StockRow */
         StockRow: {

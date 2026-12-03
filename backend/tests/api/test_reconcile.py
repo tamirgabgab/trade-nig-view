@@ -25,6 +25,7 @@ from app.api import agents as agents_api
 from app.api.agents import Desk
 from app.data.bar_service import BarService, BarsResult
 from app.data.halts import FROZEN
+from app.data.providers.base import ProviderError
 from app.data.seconds import Trades
 from app.models.bars import SECONDS_PER_DAY, FloatArray, IntArray, Interval
 from app.models.symbols import SymbolInfo
@@ -45,14 +46,16 @@ Change = Callable[[str, BarsResult, bool], BarsResult]
 class FakeTape:
     """A tape quoting ``bid`` and ``ask`` at every moment; ``pages`` its trades, page by page."""
 
-    def __init__(self, bid: float = 0.0, ask: float = 0.0) -> None:
-        self.bid, self.ask = bid, ask
+    def __init__(self, bid: float = 0.0, ask: float = 0.0, down: str = "") -> None:
+        self.bid, self.ask, self.down = bid, ask, down  # down: the symbol whose quotes fail
         self.asked: list[int] = []
         self.pages: list[Trades] = []
         self.read = 0  # pages handed out
 
     def quote(self, info: SymbolInfo, at: int) -> tuple[float, float] | None:
         self.asked.append(at)
+        if info.symbol == self.down:
+            raise ProviderError("Alpaca request failed: timed out")
         return (self.bid, self.ask) if self.ask else None
 
     def trades(self, info: SymbolInfo, first: int, last: int) -> Iterator[Trades]:
@@ -451,11 +454,16 @@ def test_the_service_reconciles_each_account_once_a_session_after_its_close(
     made: list[int] = []
     for close in closes[:4]:
         clock.now = _at(close + acc.FINAL_S - 60)
-        made.append(service.step().reconciled)  # the day's bars not final yet
+        service.step()
+        made.append(service.reconcile_due())  # the day's bars not final yet
         clock.now = _at(close + acc.FINAL_S)
-        made.append(service.step().reconciled)
+        held = api.get(f"/api/agents/{account}/reconcile").json()
+        service.step()  # Update now's: it never waits on a reconciliation
+        assert api.get(f"/api/agents/{account}/reconcile").json() == held
+        made.append(service.reconcile_due())
         clock.now = _at(close + acc.FINAL_S + 1800)
-        made.append(service.step().reconciled)  # done today
+        service.step()
+        made.append(service.reconcile_due())  # done today
     assert made == [0, 1, 0] * 4
     held = agents_api.Report.model_validate(api.get(f"/api/agents/{account}/reconcile").json())
     assert held.cursor == closes[3]
@@ -472,3 +480,37 @@ def test_a_replay_has_nothing_to_reconcile(api: TestClient, clock: Clock, model:
     r = api.post(f"/api/agents/{agent}/reconcile")
     assert (r.status_code, r.json()["code"]) == (422, "invalid_agent")
     assert api.get(f"/api/agents/{agent}/reconcile").json() is None
+
+
+def test_a_tape_error_leaves_that_fill_unchecked_and_asked_again(
+    api: TestClient, clock: Clock, model: str
+) -> None:
+    account, _ = _live(api, clock)
+    report = _reconcile(api, clock, account, FakeTape(bid=99.0, ask=101.0, down="MSFT"))
+    msft = [f for f in report.fills if f.symbol == "MSFT"]
+    assert msft
+    assert all(f.quote is None and not f.checked for f in msft)
+    assert all((f.note or "").startswith("Not checked: Alpaca request failed") for f in msft)
+    assert all(f.quote is not None for f in report.fills if f.symbol != "MSFT")
+    tape = FakeTape(bid=99.0, ask=101.0)
+    again = agents_api.reconcile(_desk(api, tape), account, clock.now)
+    assert len(tape.asked) == len(msft)  # only the fills the error left
+    assert all(f.quote is not None for f in again.fills)
+
+
+def _row(symbol: str, side: int, units: float) -> JournalRow:
+    return JournalRow(kind="fill", strategy="s", symbol=symbol, interval="1D", bar_time=0,
+                      action="entry", side=side, units=units, price=100.0, at="open")  # fmt: skip
+
+
+def test_a_difference_in_another_sleeve_follows_only_through_its_size() -> None:
+    cause = rec.Difference(n=1, what="changed", reason="revised", journal=_row("AAPL", 1, 10),
+                           final=_row("AAPL", 1, 11))  # fmt: skip
+    sized = rec._cause([cause], "changed", _row("MSFT", 1, 5), _row("MSFT", 1, 6))  # pyright: ignore[reportPrivateUsage]
+    assert sized is cause
+    turned = rec._cause([cause], "changed", _row("MSFT", 1, 5), _row("MSFT", -1, 5))  # pyright: ignore[reportPrivateUsage]
+    assert turned is None  # the side: no equity moves it
+    alone = rec._cause([cause], "journal_only", _row("MSFT", 1, 5), None)  # pyright: ignore[reportPrivateUsage]
+    assert alone is None
+    own = rec._cause([cause], "journal_only", _row("AAPL", 1, 5), None)  # pyright: ignore[reportPrivateUsage]
+    assert own is cause  # its own sleeve: any difference after

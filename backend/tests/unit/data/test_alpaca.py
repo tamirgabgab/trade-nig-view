@@ -8,11 +8,13 @@ import math
 import threading
 from collections.abc import Callable
 from datetime import UTC, date, datetime
+from typing import cast
 
 import httpx2
 import numpy as np
 import pytest
 
+from app.agent.reconcile import AlpacaTape
 from app.data.order_flow import Carry
 from app.data.providers.alpaca import (
     HISTORY_START,
@@ -843,3 +845,12 @@ def test_trade_pages_are_read_only_as_far_as_the_caller_reads_them() -> None:
     assert seen[0].url.path.endswith("/v2/stocks/AAPL/trades")
     assert seen[0].url.params["feed"] == "sip"
     assert seen[1].url.params["page_token"] == "1"  # noqa: S105 (a page token, not a password)
+
+
+def test_the_reconciliation_tape_asks_nothing_of_a_symbol_alpaca_does_not_serve() -> None:
+    tape = AlpacaTape(cast(AlpacaProvider, object()))  # any call would fail
+    synthetic = AAPL.model_copy(update={"symbol": "SYN:X", "type": "synthetic"})
+    days = np.array([20000, 20001], dtype=np.int64)
+    assert tape.quote(synthetic, 1_700_000_000) is None
+    assert list(tape.trades(synthetic, 0, 1)) == []
+    assert tape.splits(synthetic, days).tolist() == [1.0, 1.0]

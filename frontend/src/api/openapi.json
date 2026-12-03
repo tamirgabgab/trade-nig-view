@@ -9988,6 +9988,11 @@
             "type": "array",
             "title": "Rows"
           },
+          "needs": {
+            "type": "integer",
+            "title": "Needs",
+            "description": "Fills that pay slippage before a proposal"
+          },
           "proposed": {
             "anyOf": [
               {
@@ -10004,7 +10009,8 @@
         "type": "object",
         "required": [
           "profile",
-          "rows"
+          "rows",
+          "needs"
         ],
         "title": "Costs"
       },
@@ -25052,12 +25058,6 @@
             "type": "integer",
             "title": "Notes",
             "description": "Notes made"
-          },
-          "reconciled": {
-            "type": "integer",
-            "title": "Reconciled",
-            "description": "Accounts reconciled (AG3)",
-            "default": 0
           }
         },
         "type": "object",

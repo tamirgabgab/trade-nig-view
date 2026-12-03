@@ -76,6 +76,7 @@ export function ReconciliationTab({ id, when }: { id: string; when: (t: number) 
   const r = held.data;
   const profile = profiles?.find((p) => p.id === r?.costs.profile)?.label ?? r?.costs.profile;
   const paying = r?.costs.rows.filter((c) => c.kind !== 'limit').reduce((n, c) => n + c.fills, 0);
+  const own = r?.differences.filter((d) => d.follows == null && d.reason !== 'unexplained').length;
 
   const now = () => {
     setBusy(true);
@@ -106,8 +107,8 @@ export function ReconciliationTab({ id, when }: { id: string; when: (t: number) 
         {r != null && (
           <span className={styles.muted}>
             To {when(r.cursor)}, made {formatBarTime(Date.parse(r.made_at) / 1000, zone)}: {r.same}{' '}
-            the same, {r.differences.length} different ({r.differences.length - r.consequences} with
-            a cause of their own, {r.consequences} following one), {r.unexplained} unexplained.
+            the same, {r.differences.length} different ({own} with a cause of their own,{' '}
+            {r.consequences} following one), {r.unexplained} unexplained.
           </span>
         )}
       </div>
@@ -149,7 +150,7 @@ export function ReconciliationTab({ id, when }: { id: string; when: (t: number) 
             <p>
               {r.costs.proposed != null
                 ? `Proposed: slippage ${bps(r.costs.proposed)} for ${profile ?? ''}. Nothing changes until you edit the profile’s costs.`
-                : `A proposal needs 20 fills at the open, the close or a stop with a quote (${String(paying ?? 0)} so far).`}
+                : `A proposal needs ${String(r.costs.needs)} fills at the open, the close or a stop with a quote (${String(paying ?? 0)} so far).`}
             </p>
           </section>
           {r.differences.length > 0 ? (

@@ -77,6 +77,7 @@ const REPORT: Reconciliation = {
   ],
   costs: {
     profile: 'position',
+    needs: 20,
     rows: [
       {
         kind: 'open',
@@ -124,7 +125,11 @@ describe('ReconciliationTab (AG3)', () => {
     ]);
     expect(rows[0]).toHaveTextContent('filled (entry) 120 shares at 230.50');
     expect(rows[0]).toHaveTextContent('filled (entry) 120 shares at 228.20');
-    expect(screen.getByText(/9 the same, 3 different/)).toHaveTextContent('1 unexplained');
+    const summary = screen.getByText(/9 the same, 3 different/);
+    // The unexplained one has no cause of its own.
+    expect(summary).toHaveTextContent(
+      '(1 with a cause of their own, 1 following one), 1 unexplained',
+    );
     const fills = screen.getByRole('table', { name: 'Fill realism' });
     expect(fills).toHaveTextContent('+4.4 bps');
     expect(fills).toHaveTextContent('+2.2 bps');

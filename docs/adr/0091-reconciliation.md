@@ -31,9 +31,9 @@ Paper only (CLAUDE.md §10): the market data is Alpaca's market-data API at most
   sides differ by their bars' k), a halt (E8's columns on the decision's bar or next to it), a missing bar (the bar
   is not in the final data, or the span the deciding run read has a bar the final data lacks or lacks one it has),
   revised (a provisional bar the deciding run read differs from the final one), late (an identical decision, written
-  late). A difference with no evidence of its own **follows** the nearest one before it in its sleeve, else in the
-  account (sizes read the account's equity), and takes its reason (answer 57); with none before it, it is
-  **unexplained**, never guessed.
+  late). A difference with no evidence of its own **follows** the nearest one before it in its sleeve, else, when
+  only its units or price moved, in the account (sizes read the account's equity), and takes its reason (answer
+  57); with none, it is **unexplained**, never guessed.
 - **Execution realism on the final run's fills** (answer 58): the SIP quote that would have filled the order (the
   ask for a buy, the bid for a sale) one second after the bar's open, one second before its close, or, for a level
   inside the bar, the second the tape first reached it. A quote is at its day's prices; it is taken to the bars'

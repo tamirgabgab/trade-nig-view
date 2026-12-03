@@ -28,9 +28,10 @@ a **missing bar** (the decision's bar is not in the final data, or within the sp
 read it had a bar the final data lacks, or lacked one the final data has); **revised** (a
 provisional bar the deciding run read differs from the final one); **late** (an identical
 decision, written late); else none. A difference with no evidence of its own **follows** the
-nearest one before it in its sleeve, else in the account (the size reads the account's equity),
-and takes its reason; with none before it, it is **unexplained**. The deciding run of a journal
-row is the run that wrote it; of a decision the journal lacks, the first run that reached its bar.
+nearest one before it in its sleeve, else, when only its units or price moved, in the account
+(the size reads the account's equity), and takes its reason; with none, it is **unexplained**.
+The deciding run of a journal row is the run that wrote it; of a decision the journal lacks, the
+first run that reached its bar.
 
 **Execution realism**, on the final run's fills (the backtester's own prices, so that what is
 measured calibrates it): the SIP quote that would have filled the order at its moment (the ask
@@ -70,7 +71,8 @@ from app.backtest.engine import AT_CLOSE, AT_OPEN, Execution, Order
 from app.backtest.market import open_times
 from app.backtest.profiles import ProfileId
 from app.data.halts import AFTER, BEFORE, FROZEN, HELD_CLOSE
-from app.data.providers.alpaca import AlpacaProvider
+from app.data.providers.alpaca import AlpacaProvider, serves
+from app.data.providers.base import ProviderError
 from app.data.seconds import Trades, flags
 from app.data.sessions import daily_factor_per_session
 from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, IntArray, Interval
@@ -92,6 +94,7 @@ FillKind = Literal["open", "close", "stop", "limit"]
 Verdict = Literal["through", "touched", "not_reached", "not_checked"]
 SLIPPED: tuple[FillKind, ...] = ("open", "close", "stop")
 NO_TAPE = "No SIP access: the Alpaca keys are not set"
+CAPPED = f"More than {MAX_PAGES} pages of trades in a bar: read in part"
 
 
 class Difference(BaseModel):
@@ -155,6 +158,7 @@ class SlippageRow(BaseModel):
 class Costs(BaseModel):
     profile: ProfileId
     rows: list[SlippageRow]
+    needs: int = Field(description="Fills that pay slippage before a proposal")
     proposed: float | None = Field(
         default=None, description=f"The slippage measured, bps, from {MIN_FILLS} fills"
     )
@@ -190,20 +194,23 @@ class Tape(Protocol):
 
 
 class AlpacaTape:
-    """``Tape`` from Alpaca's market data, in the background (the chart's loads first)."""
+    """``Tape`` from Alpaca's market data, in the background (the chart's loads first); a symbol
+    Alpaca does not serve (a synthetic one) has no quote, no trades and no splits."""
 
     def __init__(self, alpaca: AlpacaProvider) -> None:
         self._alpaca = alpaca
 
     def quote(self, info: SymbolInfo, at: int) -> tuple[float, float] | None:
+        if not serves(info):
+            return None
         found = self._alpaca.quote_before(info, at, background=True)
         return (float(found.bid[-1]), float(found.ask[-1])) if len(found.bid) else None
 
     def trades(self, info: SymbolInfo, first: int, last: int) -> Iterator[Trades]:
-        return self._alpaca.trade_pages(info, first, last)
+        return self._alpaca.trade_pages(info, first, last) if serves(info) else iter(())
 
     def splits(self, info: SymbolInfo, days: IntArray) -> FloatArray:
-        return self._alpaca.day_factors(info, days)
+        return self._alpaca.day_factors(info, days) if serves(info) else np.ones(len(days))
 
 
 # ---------------------------------------------------------------------- the bars a run read
@@ -557,7 +564,7 @@ def classify(
         found = reason_of(what, j, f, ev)
         if found is None:
             d = Difference(n=n, what=what, reason="unexplained", journal=j, final=f)
-            cause = _cause(out, j or f)
+            cause = _cause(out, what, j, f)
             if cause is not None:
                 root = cause.follows or cause.n
                 d = d.model_copy(update={"reason": cause.reason, "follows": root})
@@ -570,9 +577,13 @@ def classify(
     return out
 
 
-def _cause(before: Sequence[Difference], row: JournalRow | None) -> Difference | None:
-    """The nearest difference before it in its sleeve, else in the account (not a late one: an
-    identical decision moves nothing)."""
+def _cause(
+    before: Sequence[Difference], what: What, j: JournalRow | None, f: JournalRow | None
+) -> Difference | None:
+    """The nearest difference before it in its sleeve; else, when only its size or price moved
+    (the account's equity sizes every sleeve), the nearest in the account. Never a late one: an
+    identical decision moves nothing."""
+    row = j or f
     assert row is not None  # noqa: S101 - one side at least
     sleeve = (row.strategy, row.symbol, row.interval)
     moved = [d for d in before if d.reason != "late"]
@@ -582,7 +593,16 @@ def _cause(before: Sequence[Difference], row: JournalRow | None) -> Difference |
         return (None, None, None) if r is None else (r.strategy, r.symbol, r.interval)
 
     own = [d for d in moved if of(d) == sleeve]
-    return own[-1] if own else moved[-1] if moved else None
+    if own:
+        return own[-1]
+    sized = j is not None and f is not None and what == "changed" and _kept(j) == _kept(f)
+    return moved[-1] if sized and moved else None
+
+
+def _kept(r: JournalRow) -> tuple[object, ...]:
+    """What an equity's move cannot change: the side, the reason, the place, the order."""
+    detail = r.detail or {}
+    return r.side, r.reason, r.at, detail.get("order"), _number(detail.get("limit"))
 
 
 # ---------------------------------------------------------------------- realism
@@ -700,6 +720,15 @@ def _quoted(
 ) -> FillCheck:
     if tape is None or factor is None:
         return check.model_copy(update={"note": NO_TAPE})
+    try:
+        return _quote(check, r, i, at, tape, factor)
+    except ProviderError as e:  # this fill only; not kept, so the next report asks again
+        return check.model_copy(update={"note": f"Not checked: {e}"})
+
+
+def _quote(
+    check: FillCheck, r: SleeveRun, i: int, at: int, tape: Tape, factor: Factor
+) -> FillCheck:
     c = factor(r, check.bar_time)
     if at == AT_OPEN:
         moment, at_quote = _bar_open(r, i) + 1, 0
@@ -756,7 +785,7 @@ def tape_checks(
 ) -> list[TapeCheck]:
     """Each limit order against the trades of the bars it waited (module docstring); one the
     last report checked and that has ended keeps its verdict."""
-    kept = {_tape_key(c): c for c in before if c.verdict != "not_checked" or c.note != NO_TAPE}
+    kept = {_tape_key(c): c for c in before if c.verdict != "not_checked" or c.note == CAPPED}
     out: list[TapeCheck] = []
     for r in sleeves:
         result = r.traded.result
@@ -783,7 +812,10 @@ def tape_checks(
             elif tape is None or factor is None:
                 out.append(check.model_copy(update={"note": NO_TAPE}))
             else:
-                out.append(_through(check, r, range(o.index + 1, end + 1), tape, factor))
+                try:
+                    out.append(_through(check, r, range(o.index + 1, end + 1), tape, factor))
+                except ProviderError as e:  # this order only; asked again by the next report
+                    out.append(check.model_copy(update={"note": f"Not checked: {e}"}))
     return out
 
 
@@ -835,7 +867,7 @@ def _through(check: TapeCheck, r: SleeveRun, bars: range, tape: Tape, factor: Fa
         verdict = "not_checked"
     else:
         verdict = "touched" if touched else "not_reached"
-    note = None if complete else f"More than {MAX_PAGES} pages of trades in a bar: read in part"
+    note = None if complete else CAPPED
     return check.model_copy(update={"verdict": verdict, "beyond": beyond, "note": note})
 
 
@@ -867,7 +899,7 @@ def costs(profile: ProfileId, fills: Sequence[FillCheck]) -> Costs:
             )
         )
     proposed = max(float(np.mean(pooled)), 0.0) if len(pooled) >= MIN_FILLS else None
-    return Costs(profile=profile, rows=rows, proposed=proposed)
+    return Costs(profile=profile, rows=rows, needs=MIN_FILLS, proposed=proposed)
 
 
 def _measured(c: FillCheck) -> float:

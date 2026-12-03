@@ -297,11 +297,12 @@ The second bottom line.
 
 Done 2026-12-03 (ADR 0091). As built, beyond the plan below: each live run stores beside the journal the bars it
 read that were not final (`agent_seen`, append-only) and its span; the final run goes to the earlier of the last
-run's cursor and now minus 16 minutes; a difference with no evidence of its own follows the one before it (sleeve,
-then account) and takes its reason, else it is unexplained; the realism is measured on the final run's fills (the
-engine's own prices, so that it calibrates the engine), the quote a day's price taken to the bars' adjustment; a
-limit order's tape check reads at most 20 pages of trades a bar; the report is stored beside the journal and its
-quotes and verdicts are reused, so each day asks SIP only for the new fills.
+run's cursor and now minus 16 minutes; a difference with no evidence of its own follows the one before it (its
+sleeve, else the account when only its size or price moved) and takes its reason, else it is unexplained; the
+realism is measured on the final run's fills (the engine's own prices, so that it calibrates the engine), the quote
+a day's price taken to the bars' adjustment; a limit order's tape check reads at most 20 pages of trades a bar; the
+report is stored beside the journal and its quotes and verdicts are reused, so each day asks SIP only for the new
+fills.
 
 - **The scoreboard:** run the agent again on the final data (SIP) from its start and compare with the journal.
   Each decision is the same or different; each difference gets a reason from a closed list: a provisional bar
