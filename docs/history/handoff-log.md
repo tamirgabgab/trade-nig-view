@@ -4172,3 +4172,24 @@
   2. ‏`GET /api/agents/{id}/journal`: שורת start, ‏orders ו-fills לפי סדר הסגירה, ושורת run לכל ריצה.
   3. ‏PUT אחרי ההתחלה מחזיר 409. ריצה אחורה (cursor מוקדם) לא כותבת כלום.
   4. ‏agent מסוג forward רץ עד הנר האחרון שנסגר.
+
+### 2026-12-02 — ‏Phase PU: מדריך המשתמש, ‏UG0 (המסגרת) ו-UG1 (פרק הגרף) (‏ADR 0087)
+- **המסגרת:** המשתמש ביקש מסמך שמסביר את כל האתר. התשובות שלו: באנגלית, בתוך האפליקציה, במקביל ל-Phase 5, כל כפתור עם צילומי מסך והסבר מושגי. שם ה-phase: ‏PU. ‏"תממש את UG0 ואת UG1 ללא שאלות נוספות", ולכן כל החלטה פתוחה קיבלה את ההמלצה (רשומה ב-`docs/GUIDE_PLAN.md`).
+- **מה נבנה:**
+  - פרקי המדריך ב-`docs/guide/<chapter>.md` מוגשים כדפי לימוד (`guide-<chapter>` ב-`/api/learn`), והתמונות ב-`/api/learn/guide/img/{name}` (שם מוגבל ל-`[a-z0-9-]+.png`). ב-Learn pages יש קבוצה Guide ראשונה, וה-drawer כותב "Guide".
+  - כפתור `?` בכותרת של ארבעה טאבים ב-sidebar (Watchlist, ‏Data window, ‏Object tree, ‏Alerts) ושל שישה דיאלוגים (חיפוש סימול ו-Compare, הגדרות, קיצורים, התראה, ‏Open layout, ‏Learn pages). הוא סוגר את הדיאלוג ופותח את הסעיף שלו ב-drawer. הפוקוס הראשון בדיאלוג נשאר על Close.
+  - שני פרקים: Getting started (התקנה, הפעלה, עדכון, מפתחות, ‏offline, ארבע התצוגות, עזרה באפליקציה) ו-The chart (כל פקד של הגרף), עם 7 צילומים.
+  - בדיקת כיסוי: `e2e/guide-coverage.spec.ts` עובר על כל הפקדים של האפליקציה (‏aria snapshot, ‏630 מפתחות) ונכשל על פקד בלי שורה ב-`docs/guide/controls.json`, על שורה ישנה ועל pattern שלא בשימוש. פקדים של פרקים שעוד לא נכתבו מסומנים `"todo"` (‏313).
+  - ‏`scripts/guide-shots.ps1` ו-`.sh` מצלמים מחדש (‏`GUIDE_SHOTS=1`, ‏1280 × 800, ‏deviceScaleFactor 2).
+  - כלל חדש ב-CLAUDE.md §9 וב-§11: סבב שמשנה פקד מעדכן את המדריך, את `controls.json` ואת הצילומים.
+- **‏ponytail (‏full, ‏`d5590dc`):** הפרקים ראשונים כבר בתשובת ה-index (בלי מיון מחדש בדיאלוג), וה-spec של הצילומים בוחר `menuitemradio` בלבד.
+- **‏code-review (‏high, ‏`ac04f97..HEAD`), שישה ממצאים, כולם תוקנו (`b2c11c0`):**
+  1. ‏`settled` במעבר על האפליקציה ספר גם "Loading" מוסתר ולא נכשל כשמשטח לא התייצב. עכשיו רק טקסט גלוי, ושגיאה אחרי 15 שניות.
+  2. לא הייתה בדיקה שהסעיף שכפתור `?` פותח קיים. עכשיו `test_guide.py` סורק את ה-frontend ובודק כל עוגן מול הכותרות.
+  3. ‏`ARCHITECTURE.md` לא הזכיר את המדריך: עודכן.
+  4. ‏`guide-shots` לא היה ב-CLAUDE.md §3 ו-§4: נוסף.
+  5. התיאור של `alpaca-keys.ps1` ב-Getting started היה שגוי: תוקן.
+  6. לא היה test לשכתוב `img/x.png` ל-route של ה-API: נוסף ב-`LearnPage.test.tsx`.
+- **‏simplify:** לא רץ. אחרי ה-ponytail וה-review לא נשארה כפילות.
+- **בדיקות:** כל ה-backend וכל ה-frontend (‏config ו-`schema.ts` השתנו), עם lint, format, types ו-`check:api`. ה-E2E של המסכים שהשתנו, כולל guide-coverage.
+- **הבא ב-PU:** ‏UG2 ואילך לפי `docs/GUIDE_PLAN.md` (‏Markets, ‏Research, ‏Planner, ה-sidebar של הניתוח והאסטרטגיה), במקביל ל-Phase 5.

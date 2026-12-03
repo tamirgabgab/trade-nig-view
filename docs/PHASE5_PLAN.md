@@ -1,6 +1,7 @@
 # Phase 5 — The paper agent: recommendations and live paper accounts (plan)
 
-- Status: **in progress** (2026-12-02): AG0 (ADR 0086), AG1a (ADR 0088) and AG1b (ADR 0089) done; AG2 next. Asked for by the user on 2026-12-02. Rounds AG0 to AG8; sizes and models in the
+- Status: **in progress** (2026-12-03): AG0 (ADR 0086), AG1a (ADR 0088), AG1b (ADR 0089) and AG2 (ADR 0090) done;
+  AG3 to AG7 next, in any order. Asked for by the user on 2026-12-02. Rounds AG0 to AG8; sizes and models in the
   table under [Rounds](#rounds). One round per session unless the user decides otherwise.
 - **The user's two bottom lines (2026-12-02):**
   1. **Recommendations:** the agent recommends future investments for each trader profile (Day, Swing, Position,
@@ -250,6 +251,18 @@ The first bottom line.
   a random walk; E2E of the view.
 
 ### AG2 — Live paper accounts
+
+Done 2026-12-03 (ADR 0090). As built, beyond the plan below: an account is an AG0 forward agent with an `account`
+block (the shekels, X₀ and its day), so every earlier agent keeps its hash; the shekels are a dollar sleeve
+translated (answers 35 and 36); a pause masks the signals of its bars and cancels an entry order still resting, so a
+run from the start gives the same journal; a live account fixes its bars a year to the year before its start (the
+estimate over the bars traded moved every past bar's borrow); the service downloads the model's bars again at each
+decision bar's close (the bar cache keeps 1h and daily bars 15 minutes); short only is a leaderboard side the user
+asks for ("Short only too": half as many trials again would deflate every row otherwise), and a saved model's name
+says its side as "long only", "long+short" or "short only" (so it fits a document name's 60 characters, which
+have no slash); an account refuses a
+model saved with no edge; the board stays sized in dollars (the account's, or USD 100,000); a reset is a retire
+and a new account; the band the backtest expected is AG5's (answer 52).
 
 The second bottom line.
 - **An account per profile, in shekels:** ILS 100,000 each at the start (editable per account), its date; the

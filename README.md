@@ -14,7 +14,7 @@ backtester and a future **paper-only** agent.
 > results, the indicators dialog, alerts and several charts at once; dates as DD/MM/YYYY with a calendar field);
 > Phase 5, the paper-only agent (recommendations for each trader profile and live paper accounts,
 > [PHASE5_PLAN.md](docs/PHASE5_PLAN.md)), has started: AG0 (the frame), AG1a (priced entry orders) and AG1b
-> (recommendations as order tickets and the Agents view) are done.
+> (recommendations as order tickets and the Agents view) and AG2 (live paper accounts in shekels) are done.
 > Live status: [HANDOFF.md](HANDOFF.md) (Hebrew) · sequencing: [PLAN.md](PLAN.md) · rounds:
 > [docs/ROADMAP.md](docs/ROADMAP.md) · Phase 4: [docs/PHASE4_PLAN.md](docs/PHASE4_PLAN.md).
 
@@ -94,6 +94,12 @@ user's machine.
   in one sentence, its exits, size, money at risk, forecast and expected value after costs, the context and the
   model's evidence, or "no edge: hold the index"), "as of" any past day; and paper agents on saved models, run
   to the last closed bar with their equity against buy-and-hold, positions, orders waiting and journal.
+- Live paper accounts, one for each trader profile, in shekels (ILS 100,000 by default): the profile's model
+  trades on its own on the real clock, on closed bars only; the equity, the profit since the start and today in two
+  parts (the trading and the dollar's move), the curve against buy-and-hold, positions marked live during a session,
+  closed trades and the journal; Pause, Resume, Retire and Reset; Update now; a note (toast and browser
+  notification) for each order, fill and change of a board, and one summary after a long absence. A scheduled task
+  keeps a hidden backend running in market hours (`install-agents.ps1`).
 - Realized volatility from the 5m bars (US stocks and ETFs, daily bars): each day's variance from its 78 bars and
   the night before, and a HAR-RV forecast, offered next to the OHLC estimators in the Volatility, Risk and Trade
   plan tabs and in a strategy's volatility-target size. Nothing changes until it is chosen, and where it cannot
