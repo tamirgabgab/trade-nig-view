@@ -171,7 +171,7 @@ class JournalRow(BaseModel):
         description="start: the hash; run: the equity, whether it diverged, the rows of the "
         "journal it no longer computes (`gone`, by seq); a priced order: its kind (`order`) and "
         "a stop-limit's `limit`; a block: the dollars `asked` and `given` (a stop: the day's "
-        "`change_pct`); a kill: its `drawdown_pct`, `equity` and `peak`",
+        "`change_pct`); a kill: its `drawdown_pct`",
     )
 
 

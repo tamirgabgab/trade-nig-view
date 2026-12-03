@@ -2,7 +2,6 @@ import { X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 import {
-  ALL_PROFILES,
   useAccountActions,
   useDefaultLimits,
   usePortfolioModels,
@@ -29,7 +28,7 @@ export function StartPortfolioPanel({
   onStarted: (account: Account) => void;
   onClose: () => void;
 }) {
-  const models = usePortfolioModels(ALL_PROFILES);
+  const models = usePortfolioModels();
   const actions = useAccountActions();
   const [name, setName] = useState('');
   const [picked, setPicked] = useState<string[]>([]);

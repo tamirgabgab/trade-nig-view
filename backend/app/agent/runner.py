@@ -364,13 +364,8 @@ def _events(
         keyed.append(((int(account.times[g]), after, 0, 0, 0), stop))
     if killed is not None:
         g = min(int(np.searchsorted(account.times, killed)), len(account.times) - 1)
-        equity = float(account.equity[g])
-        peak = max(capital, float(account.equity[: g + 1].max()))
-        kill = JournalRow(
-            kind="kill",
-            known_at=killed,
-            detail={"drawdown_pct": 100 * (equity / peak - 1), "equity": equity, "peak": peak},
-        )
+        down = float(drawdown(account.equity, capital)[g])
+        kill = JournalRow(kind="kill", known_at=killed, detail={"drawdown_pct": 100 * down})
         keyed.append(((killed, after, 1, 0, 0), kill))
     return [row for _, row in sorted(keyed, key=lambda kr: kr[0])]
 

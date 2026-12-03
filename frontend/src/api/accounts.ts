@@ -66,11 +66,13 @@ const modelsQuery = (profile: ProfileId) => ({
 export const useAccountModels = (profile: ProfileId) => useQuery(modelsQuery(profile));
 
 /** Every profile's saved models, each with its profile: a portfolio's choice (AG4). */
-export const usePortfolioModels = (profiles: readonly ProfileId[]) =>
+export const usePortfolioModels = () =>
   useQueries({
-    queries: profiles.map(modelsQuery),
+    queries: ALL_PROFILES.map(modelsQuery),
     combine: (results) =>
-      profiles.flatMap((profile, i) => (results[i]?.data ?? []).map((m) => ({ ...m, profile }))),
+      ALL_PROFILES.flatMap((profile, i) =>
+        (results[i]?.data ?? []).map((m) => ({ ...m, profile })),
+      ),
   });
 
 /** A new account's limits (AG4): a profile's, or the strictest of several (a portfolio's). */

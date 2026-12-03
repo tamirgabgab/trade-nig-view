@@ -18,7 +18,6 @@ const CUTS: Record<string, string> = {
   max_positions: 'positions limit',
   max_symbol: 'per-symbol limit',
   max_exposure: 'exposure limit',
-  daily_loss: 'daily loss stop',
 };
 
 /**
