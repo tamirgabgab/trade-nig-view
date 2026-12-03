@@ -9,6 +9,13 @@ in the history). The view is the account at its last run, in shekels, with a **p
 during a session: positions marked at the newest minute's price, and a market order due at the
 open shown filled at the session's first minute's open (a close of a position held: that position
 marked there). The layer does not size a new entry: its units come with the engine's next run.
+
+**Limits and portfolios (AG4, ADR 0093).** A new account starts with its profile's limits
+(``accounts.LIMITS``) unless the start sets others. A **portfolio** (the Portfolio card's: several,
+each named) trades several saved models, of one profile or several, at equal, fixed or risk parity
+weights, under the strictest of their profiles' limits by default, at the costs of the costliest
+(the highest slippage), and decides at the cursor of its quickest profile (a Day or Swing model:
+at each close, on the newest bars, its Position models' too).
 """
 
 from __future__ import annotations
@@ -23,9 +30,11 @@ from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 
 from app.agent.accounts import (
+    LIMITS,
     Status,
     cursor_now,
     first_session,
+    killed_at,
     late,
     next_open,
     parts,
@@ -35,8 +44,17 @@ from app.agent.accounts import (
     rates_at,
     retired_at,
     status_of,
+    strictest,
+    wait_of,
 )
-from app.agent.definition import AgentDefinition, AgentStrategy, Frozen, Shekels
+from app.agent.definition import (
+    MAX_SLEEVES,
+    AgentDefinition,
+    AgentStrategy,
+    Frozen,
+    Shekels,
+    Weighting,
+)
 from app.agent.journal import JournalRow
 from app.agent.runner import AgentRun, run_agent
 from app.agent.service import AgentService, Notes, StepOut, StoredBoard
@@ -45,8 +63,10 @@ from app.api.agents import (
     AgentStartedError,
     AgentTradeOut,
     Desk,
+    InvalidAgentError,
     PendingOut,
     PositionOut,
+    RiskOut,
     advance,
     clock,
     get_desk,
@@ -59,6 +79,7 @@ from app.api.leaderboard import DEFAULTS, NO_EDGE, saved_models
 from app.api.recommendations import ModelChoice, choices, models_of
 from app.api.strategies import StrategyNotFoundError, model_of
 from app.backtest.families import Side, side_of
+from app.backtest.portfolio import Limits
 from app.backtest.profiles import PROFILES, ProfileId
 from app.backtest.runs import TooFewBarsError
 from app.backtest.strategy import RulesStrategy
@@ -94,15 +115,43 @@ class PaperAccountIn(BaseModel):
     profile: ProfileId
     model: DocumentName = Field(description="A saved model of the profile (its side is its own)")
     capital: float = Field(default=100_000, gt=0, le=1e12, description="Shekels")
+    limits: Limits | None = Field(default=None, description="null: the profile's (AG4)")
+
+
+class PortfolioModel(BaseModel):
+    profile: ProfileId
+    model: DocumentName = Field(description="A saved model of the profile")
+    weight: float | None = Field(
+        default=None, gt=0, le=100, description="Fixed weights: its % of the equity"
+    )
+
+
+class PortfolioIn(BaseModel):
+    """A portfolio account (AG4): several models on one capital."""
+
+    name: DocumentName
+    models: list[PortfolioModel] = Field(min_length=1, max_length=MAX_SLEEVES)
+    capital: float = Field(default=100_000, gt=0, le=1e12, description="Shekels")
+    weighting: Weighting = "equal"
+    target_volatility_pct: float = Field(default=10, gt=0, le=100, description="Risk parity's")
+    limits: Limits | None = Field(
+        default=None, description="null: the strictest of its models' profiles'"
+    )
 
 
 class PaperAccountOut(BaseModel):
     id: str
     name: str
-    profile: ProfileId
-    model: str
-    side: Side
-    symbols: list[str]
+    profile: ProfileId = Field(
+        description="A portfolio's: its quickest profile, whose cursor it has"
+    )
+    portfolio: bool = Field(description="The Portfolio card's (AG4), not the profile's account")
+    model: str = Field(description="Its first model")
+    models: list[str]
+    side: Side = Field(description="Its first model's")
+    symbols: list[str] = Field(description="Every model's, each once")
+    weighting: Weighting
+    limits: Limits | None
     status: Status
     start: date = Field(description="Its first session: it starts flat")
     created: str = Field(description="When it was started (UTC, ISO 8601)")
@@ -146,6 +195,7 @@ class PaperAccountView(PaperAccountOut):
     trades: list[AgentTradeOut]
     journal: list[JournalRow]
     late: list[int] = Field(description="Journal rows (seq) written after the open they were for")
+    risk: RiskOut | None = Field(description="Its limits now (AG4); null: none")
 
 
 def _usd_ils(macro: MacroService) -> MacroSeries:
@@ -184,9 +234,13 @@ def _summary(
         id=agent_id,
         name=name,
         profile=definition.profile,
+        portfolio=shekels.portfolio,
         model=definition.strategies[0].strategy,
+        models=[s.strategy for s in definition.strategies],
         side=side_of(strategy) if isinstance(strategy, RulesStrategy) else "long",
-        symbols=definition.strategies[0].symbols,
+        symbols=list(dict.fromkeys(x for s in definition.strategies for x in s.symbols)),
+        weighting=definition.weighting,
+        limits=definition.limits,
         status=status_of(rows),
         start=definition.start,
         created=rows[0].wall if rows else "",
@@ -250,29 +304,108 @@ def start_account(
 def _start(body: PaperAccountIn, desk: Desk, macro: MacroService, now: datetime) -> str:
     label = PROFILES[body.profile].label
     for agent_id in _accounts(desk):
-        _, definition, _, rows, _ = _account(desk, agent_id)
-        if definition.profile == body.profile and status_of(rows) != "retired":
+        _, definition, shekels, rows, _ = _account(desk, agent_id)
+        live = status_of(rows) != "retired"
+        if live and definition.profile == body.profile and not shekels.portfolio:
             raise AccountExistsError(f"The {label} profile has an account: retire it first")
-    if body.model not in [n for _, n in saved_models(desk.strategies, body.profile)]:
-        raise StrategyNotFoundError(f"{body.model!r} is not a saved model of the {label} profile")
-    if body.model.endswith(NO_EDGE):
-        raise NoEdgeError(f"{body.model} does not beat buy-and-hold: the plan is to hold the index")
-    found = desk.strategies.get(body.model)
-    data = None if found is None else model_of(body.model, found[1])
-    if data is None or not data.symbols:
-        raise StrategyNotFoundError(f"{body.model!r} has no symbols it was validated on")
-    start = first_session(now)
-    rate, day = rate_before(_usd_ils(macro), start)
-    settings = DEFAULTS[body.profile].settings.model_copy(update={"capital": body.capital / rate})
-    definition = AgentDefinition(
-        profile=body.profile,
-        strategies=[AgentStrategy(strategy=body.model, symbols=data.symbols)],
-        settings=settings,
-        start=start,
-        mode="forward",
-        account=Shekels(capital=body.capital, rate=rate, rate_day=day),
+    symbols = _symbols(desk, body.profile, body.model)
+    limits = LIMITS[body.profile] if body.limits is None else body.limits
+    strategies = [AgentStrategy(strategy=body.model, symbols=symbols)]
+    definition = _definition(
+        desk, macro, now, body.profile, strategies, body.capital, body.profile, limits
     )
     return start_agent(desk, f"{label} account", definition, now).id
+
+
+def _symbols(desk: Desk, profile: ProfileId, model: str) -> list[str]:
+    """A saved model of ``profile`` that beats buy-and-hold: the symbols it was validated on."""
+    label = PROFILES[profile].label
+    if model not in [n for _, n in saved_models(desk.strategies, profile)]:
+        raise StrategyNotFoundError(f"{model!r} is not a saved model of the {label} profile")
+    if model.endswith(NO_EDGE):
+        raise NoEdgeError(f"{model} does not beat buy-and-hold: the plan is to hold the index")
+    found = desk.strategies.get(model)
+    data = None if found is None else model_of(model, found[1])
+    if data is None or not data.symbols:
+        raise StrategyNotFoundError(f"{model!r} has no symbols it was validated on")
+    return data.symbols
+
+
+def _definition(
+    desk: Desk,
+    macro: MacroService,
+    now: datetime,
+    profile: ProfileId,
+    strategies: list[AgentStrategy],
+    capital: float,
+    costs: ProfileId,
+    limits: Limits,
+    portfolio: bool = False,
+    **weights: object,
+) -> AgentDefinition:
+    """A live account flat until the next session, its shekels in dollars at the BoI's rate
+    before it, at ``costs``' profile's costs; limits all off: none."""
+    start = first_session(now)
+    rate, day = rate_before(_usd_ils(macro), start)
+    settings = DEFAULTS[costs].settings.model_copy(update={"capital": capital / rate})
+    on = any(v is not None for v in limits.model_dump().values())
+    return AgentDefinition.model_validate(
+        {
+            "profile": profile,
+            "strategies": strategies,
+            "settings": settings,
+            "start": start,
+            "mode": "forward",
+            "account": Shekels(capital=capital, rate=rate, rate_day=day, portfolio=portfolio),
+            "limits": limits if on else None,
+            **weights,
+        }
+    )
+
+
+@router.post("/accounts/portfolio", response_model=PaperAccountOut)
+def start_portfolio(
+    body: PortfolioIn,
+    desk: Annotated[Desk, Depends(get_desk)],
+    macro: Annotated[MacroService, Depends(get_macro_service)],
+    service: Annotated[AgentService, Depends(get_agent_service)],
+    now: Annotated[datetime, Depends(clock)],
+) -> PaperAccountOut:
+    """A new portfolio account (module docstring), flat until the next session."""
+    with service.lock:
+        for agent_id in _accounts(desk):
+            name, _, shekels, rows, _ = _account(desk, agent_id)
+            if shekels.portfolio and name == body.name and status_of(rows) != "retired":
+                raise AccountExistsError(f"A portfolio named {body.name!r} runs: name it anew")
+        names = [m.model for m in body.models]
+        if len(set(names)) < len(names):
+            raise InvalidAgentError("A model twice: each model once")
+        strategies = [
+            AgentStrategy(
+                strategy=m.model,
+                symbols=_symbols(desk, m.profile, m.model),
+                weight=m.weight if body.weighting == "fixed" else None,
+            )
+            for m in body.models
+        ]
+        profiles = list(dict.fromkeys(m.profile for m in body.models))
+        quickest = min(profiles, key=lambda p: (wait_of(p), list(ProfileId).index(p)))
+        costliest = max(profiles, key=lambda p: DEFAULTS[p].settings.slippage_bps)
+        limits = strictest(profiles) if body.limits is None else body.limits
+        definition = _definition(
+            desk, macro, now, quickest, strategies, body.capital, costliest, limits, True,
+            weighting=body.weighting, target_volatility_pct=body.target_volatility_pct,
+        )  # fmt: skip
+        agent_id = start_agent(desk, body.name, definition, now).id
+    return _summary(desk, agent_id, _series(macro), now)
+
+
+@router.get("/accounts/limits", response_model=Limits)
+def default_limits(
+    profile: Annotated[list[ProfileId], Query(min_length=1, description="One or several")],
+) -> Limits:
+    """A new account's limits: a profile's, or the strictest of several (a portfolio's)."""
+    return strictest(profile)
 
 
 @router.post("/accounts/update", response_model=StepOut)
@@ -331,6 +464,7 @@ def get_account(
         trades=[],
         journal=rows,
         late=seqs,
+        risk=None,
     )
     xt = summary.rate
     if summary.cursor is None or series is None or xt is None:
@@ -344,6 +478,7 @@ def get_account(
         desk.files,
         desk.profiles,
         pauses(rows),
+        killed_at(rows),
     )
     out = run_response(ran, [], diverged=False)
     retired = summary.status == "retired"
@@ -375,6 +510,7 @@ def get_account(
             "positions": positions,
             "pending": pending,
             "trades": out.trades,
+            "risk": out.risk,
         }
     )
 

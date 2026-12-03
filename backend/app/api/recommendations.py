@@ -1,4 +1,4 @@
-"""``/api/recommendations`` - a profile's board: what its saved model would do now, as order
+r"""``/api/recommendations`` - a profile's board: what its saved model would do now, as order
 tickets (AG1b, ADR 0089; ``app.agent.recommend``).
 
 Paper only (CLAUDE.md §10): a board is a model's output, not financial advice, and nothing here
@@ -8,19 +8,26 @@ closed by the cursor: now, or the end of a past day (``as_of``: the board as it 
 a bar within the model's data is marked in-sample). A model that does not beat buy-and-hold has no
 ticket: its board says so and shows the evidence. The five first tickets are the board
 (``recommend.ranked``); the symbols with nothing to do are counted.
+
+**The recommended portfolio (AG4, ADR 0093):** how the capital splits over the five, equally
+(a fifth each, as each ticket is sized) or by risk parity (:math:`\tau / (5 \sigma)`, :math:`\tau`
+10 %, :math:`\sigma` the symbol's HAR forecast a year at the last close), through the profile's
+default limits (``portfolio.admit``): each ticket that leaves a position gets an amount, its units
+the ticket's scaled to it, the limit that cut it, and what is left is cash.
 """
 
 from __future__ import annotations
 
 from datetime import date, datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field, TypeAdapter
 
+from app.agent.accounts import LIMITS
 from app.agent.definition import Frozen
 from app.agent.recommend import TOP, Ticket, ranked, ticket_of
-from app.agent.runner import cursor_of, run_sleeve
+from app.agent.runner import SleeveRun, cursor_of, run_sleeve
 from app.api.agents import clock
 from app.api.backtest import BacktestSettings
 from app.api.deps import (
@@ -33,6 +40,7 @@ from app.api.ideas import why
 from app.api.leaderboard import NO_EDGE, saved_models
 from app.api.strategies import Evidence, SavedModel, StrategyNotFoundError, model_of
 from app.backtest.families import Side, side_of
+from app.backtest.portfolio import Limits, Reason, admit
 from app.backtest.profiles import PROFILES, ProfileId
 from app.backtest.python_loader import PythonStrategies
 from app.backtest.strategy import RulesStrategy, Strategy
@@ -45,6 +53,8 @@ from app.storage.documents import DocumentStore
 router = APIRouter(tags=["recommendations"])
 
 _STRATEGY: TypeAdapter[Strategy] = TypeAdapter(Strategy)
+#: The board's risk parity: the volatility a year its five share.
+TARGET_VOLATILITY_PCT = 10.0
 #: A sleeve trades from its symbol's first bar: what the model would hold today.
 _FIRST = date(1970, 1, 1)
 
@@ -53,6 +63,24 @@ class ModelChoice(BaseModel):
     name: str
     edge: bool = Field(description="False: it does not beat buy-and-hold (no ticket)")
     side: Side = Field(description="The side its rules trade (AG2)")
+
+
+class Allocation(BaseModel):
+    symbol: str
+    asked_pct: float | None = Field(
+        description="Its weight, % of the capital; null: no volatility forecast yet"
+    )
+    amount: float = Field(description="Dollars, after the limits")
+    units: float | None = Field(description="The entry's units at that amount; null: no size")
+    cut: Reason | None = Field(description="The limit that cut it")
+
+
+class BoardPortfolio(BaseModel):
+    weighting: Literal["equal", "risk_parity"]
+    target_volatility_pct: float
+    limits: Limits = Field(description="The profile's defaults")
+    allocations: list[Allocation] = Field(description="The tickets that leave a position")
+    cash: float = Field(description="Dollars left")
 
 
 class BoardOut(BaseModel):
@@ -70,6 +98,10 @@ class BoardOut(BaseModel):
     more: int = Field(description="Tickets beyond the five")
     quiet: int = Field(description="Symbols with nothing to do: flat, no order")
     skipped: dict[str, str] = Field(description="Symbols that could not be read, and why")
+    portfolios: list[BoardPortfolio] = Field(
+        default_factory=list[BoardPortfolio],
+        description="The capital over the five, equal and risk parity (AG4)",
+    )
 
 
 def _read(strategies: DocumentStore, name: str) -> tuple[RulesStrategy, SavedModel] | None:
@@ -153,6 +185,7 @@ def get_recommendations(
     by_symbol = {} if data.evidence is None else {s.symbol: s for s in data.evidence.symbols}
     deps = service, files, profiles
     tickets: list[Ticket] = []
+    runs: dict[str, SleeveRun] = {}
     quiet, skipped = 0, dict[str, str]()
     for symbol in data.symbols:
         try:
@@ -168,12 +201,53 @@ def get_recommendations(
             quiet += 1
         else:
             tickets.append(ticket)
+            runs[ticket.symbol] = run
     tickets = ranked(tickets)
+    five = tickets[:TOP]
     return board.model_copy(
         update={
-            "tickets": tickets[:TOP],
+            "tickets": five,
             "more": max(len(tickets) - TOP, 0),
             "quiet": quiet,
             "skipped": skipped,
+            "portfolios": [
+                portfolio_of(w, five, runs, capital, LIMITS[profile])
+                for w in ("equal", "risk_parity")
+            ],
         }
+    )
+
+
+def portfolio_of(
+    weighting: Literal["equal", "risk_parity"],
+    tickets: list[Ticket],
+    runs: dict[str, SleeveRun],
+    capital: float,
+    limits: Limits,
+) -> BoardPortfolio:
+    """The capital over the tickets that leave a position (module docstring)."""
+    held = [t for t in tickets if t.side != 0]
+    weights: list[float | None] = []
+    for t in held:
+        sigma = 1.0 if weighting == "equal" else float(runs[t.symbol].volatility()[-1])
+        share = 1 / TOP if weighting == "equal" else TARGET_VOLATILITY_PCT / 100 / (TOP * sigma)
+        weights.append(share if sigma > 0 else None)
+    asked = [0.0 if w is None else w * capital for w in weights]
+    admitted = admit(asked, [t.symbol for t in held], {}, capital, capital, limits)
+    allocations = [
+        Allocation(
+            symbol=t.symbol,
+            asked_pct=None if w is None else 100 * w,
+            amount=amount,
+            units=None if t.size is None else t.size.units * amount / t.size.capital,
+            cut=why,
+        )
+        for t, w, (amount, why) in zip(held, weights, admitted, strict=True)
+    ]
+    return BoardPortfolio(
+        weighting=weighting,
+        target_volatility_pct=TARGET_VOLATILITY_PCT,
+        limits=limits,
+        allocations=allocations,
+        cash=capital - sum(a.amount for a in allocations),
     )
