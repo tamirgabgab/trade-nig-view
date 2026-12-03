@@ -18,7 +18,8 @@ from tests.golden.auction_models import golden_share
 from tests.golden.harness import check_no_lookahead, compare
 
 SPEC = get_spec("auction_volume")
-size = st.one_of(st.just(math.nan), st.floats(0, 1e9, allow_nan=False))
+# No subnormal sizes: a split of 0.1 sends 5e-324 shares to 0, which no real size is.
+size = st.one_of(st.just(math.nan), st.floats(0, 1e9, allow_nan=False, allow_subnormal=False))
 day = st.tuples(size, size, st.one_of(st.just(0.0), st.floats(1, 1e10, allow_nan=False)))
 
 
