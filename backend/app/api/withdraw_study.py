@@ -257,11 +257,12 @@ def _report(
 
 def _pooled[R: ManyRequest](
     body: R, service: BarService, macro: Macro, universe: Universe
-) -> tuple[R, list[str]]:
+) -> tuple[R, list[str], int | None]:
     """A request from a Market plan as one capital at the plan's overall cost share: the
-    realizations do not carry lots."""
+    realizations do not carry lots. Also the plan's first day (None: no plan), where a rate and
+    inflation scenario starts, as in the single run."""
     if body.plan is None:
-        return body, []
+        return body, [], None
     held = handed_over(body, body.plan, service, macro, universe)
     value = held.ran.result.value
     plan = body.plan
@@ -277,14 +278,15 @@ def _pooled[R: ManyRequest](
             f"The plan's cost is {100 * held.cost_share:.0f} % of its value: one pooled capital "
             "cannot carry a loss, so the starts and the worlds tax every gain from the first day"
         )
-    return body.model_copy(update={**changed, "market": market}), notes
+    return body.model_copy(update={**changed, "market": market}), notes, held.ran.first
 
 
 def _study(
     body: ManyRequest, service: BarService, macro: Macro, universe: Universe
 ) -> WithdrawManyResponse:
     check(body)
-    body, pooled = _pooled(body, service, macro, universe)
+    # Each window starts the scenario again on its own first day (ADR 0093).
+    body, pooled, _ = _pooled(body, service, macro, universe)
     if body.returns.mode != "mix":
         raise PlanError(
             "Windows of history need the Market tab's mix: on an assumed return every window is "
@@ -393,7 +395,7 @@ def _simulate(
     body: WithdrawSimulateRequest, service: BarService, macro: Macro, universe: Universe
 ) -> WithdrawManyResponse:
     check(body)
-    body, pooled = _pooled(body, service, macro, universe)
+    body, pooled, anchor = _pooled(body, service, macro, universe)
     assumed = body.returns.mode == "assumed"
     if assumed and body.method == "bootstrap":
         raise PlanError(
@@ -425,7 +427,7 @@ def _simulate(
         loan = body.home.loan_months if body.home is not None and body.home.loan > 0 else 0
         horizon = day_number(add_months(body.start, max(body.months, loan)))
         last = day_number(add_months(body.start, body.months))
-        path = cpi_path(spec, day_number(body.start), horizon, macro, cover=last)
+        path = cpi_path(spec, day_number(body.start), horizon, macro, anchor=anchor, cover=last)
     elif spec.mode == "historical":
         cpi = historical_cpi(macro.get("cpi").data)
         series["cpi"] = (cpi.days, cpi.values)

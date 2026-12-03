@@ -19,7 +19,7 @@ from app.planner.home import Betterment, Bracket, HomePlan, RentMode, rate_stres
 from app.planner.home_data import HomeSpec, home_series, month_days
 from app.planner.market import PlanError
 from app.planner.mortgage import RateKind, Repayment, Schedule, Track
-from app.planner.rates_path import followed, rate_move
+from app.planner.rates_path import followed
 
 router = APIRouter(tags=["planner"])
 
@@ -363,7 +363,7 @@ def _run(body: HomeRequest, macro: Macro) -> HomeResponse:
         inflation_spec(body.inflation), int(days[0]), int(days[-1]), macro, cover=int(days[held])
     )
     # A scenario moves today's quotes with its rate on the purchase day (ADR 0093).
-    spec = replace(spec, plan=followed(spec.plan, rate_move(path, body.start, macro)))
+    spec = replace(spec, plan=followed(spec.plan, path, macro))
     plan, tracks = spec.plan, list(spec.plan.tracks)
     series, warnings = home_series(spec, path, macro)
     result = run_home(plan, series)

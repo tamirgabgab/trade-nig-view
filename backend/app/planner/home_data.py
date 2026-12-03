@@ -132,9 +132,9 @@ def home_series(
                 raise PlanError(f"The {what} is published until {_date(last)}: end by then")
             warnings.append(f"After the last published {what} it is held flat")
         elif in_schedule and days[-1] > last + MONTH_DAYS:
-            warnings.append(
-                f"The schedule after the sale holds the {what} flat past its last published value"
-            )
+            # A scenario's path stops where its period does (a period must reach the sale).
+            end = "the scenario's period" if path.rate is not None else "its last published value"
+            warnings.append(f"The schedule after the sale holds the {what} flat past {end}")
 
     if value is None:  # a world's CPI ends with the plan by design: nothing was unpublished
         held_flat("CPI", int(path.days[-1]), any(t.linked for t in plan.tracks))

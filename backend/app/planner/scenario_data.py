@@ -62,7 +62,7 @@ from app.planner.inflation import CpiPath, historical_cpi, month_starts
 from app.planner.market import DAYS_PER_YEAR, MAX_STALE_DAYS, AssetData, PlanError
 from app.planner.mortgage import RateKind
 from app.planner.paths import Panel, World, WorldSpec, estimate, lognormal, monthly
-from app.planner.rates_path import followed, rate_move, today_rate
+from app.planner.rates_path import followed, today_rate
 from app.planner.scenario import Account, PairResult, Side, run_pair
 
 
@@ -354,10 +354,7 @@ def build(
     )
     if cpi.rate is not None and change.follow_rates:  # a scenario: the quotes follow its rate
         homes = [
-            None
-            if h is None
-            else replace(h, plan=followed(h.plan, rate_move(cpi, h.plan.start, macro)))
-            for h in homes
+            None if h is None else replace(h, plan=followed(h.plan, cpi, macro)) for h in homes
         ]
     if change.historical and not scenario and spec.inflation.mode == "historical":
         published = int(cpi.days[-1])

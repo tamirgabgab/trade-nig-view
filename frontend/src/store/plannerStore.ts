@@ -437,7 +437,11 @@ function readRateScenario(stored: unknown): RateScenarioForm {
   return {
     ...read,
     kind: read.kind === 'period' ? 'period' : 'steps',
-    steps: steps.length > 0 ? steps : DEFAULT_RATE_SCENARIO.steps,
+    // The first step is the start (the form shows no month for it); the others come after it.
+    steps:
+      steps.length > 0
+        ? steps.map((step, i) => ({ ...step, month: i === 0 ? 0 : Math.max(1, step.month) }))
+        : DEFAULT_RATE_SCENARIO.steps,
     period: MONTH.test(read.period) ? read.period : DEFAULT_RATE_SCENARIO.period,
   };
 }

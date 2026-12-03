@@ -83,5 +83,15 @@ describe('a stored form', () => {
       inflation: { ...DEFAULT_FORM.inflation, scenario: damaged },
     });
     expect(read?.inflation.scenario).toEqual({ ...DEFAULT_RATE_SCENARIO, on: true });
+    // A first step off month 0 (or a later one on it) would be refused by every run.
+    const moved = {
+      ...STEPS,
+      steps: [
+        { ...STEPS.steps[0], month: 5 },
+        { ...STEPS.steps[1], month: 0 },
+      ],
+    };
+    const fixed = readForm(withScenario(moved as typeof STEPS))?.inflation.scenario.steps;
+    expect(fixed?.map((step) => step.month)).toEqual([0, 1]);
   });
 });

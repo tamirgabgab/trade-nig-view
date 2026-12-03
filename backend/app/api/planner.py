@@ -552,10 +552,20 @@ def _rates_path(body: RatesPathRequest, macro: Macro) -> list[RatesPoint]:
     if last <= first:
         raise PlanError("The end must be after the start")
     path = cpi_path(inflation_spec(body.inflation), first, last, macro)
-    days = path.days[: int(np.searchsorted(path.days, last, side="right"))]
+    # The month dates before the end, and the end itself: the comparison's last day.
+    days = np.append(path.days[path.days < last], last)
     cpi = 100.0 * path.at(days) / path.at(first)
+    try:
+        boi, actual = macro.get("boi_rate").data, macro.get("cpi").data
+    except ChartLabError:  # history is drawn beside the scenario only when it can be read
+        return [
+            RatesPoint(
+                date=_to_date(int(d)), rate_pct=float(r) * 100, cpi=float(c),
+                history_rate_pct=None, history_cpi=None,
+            )
+            for d, r, c in zip(days, path.rate_at(days), cpi, strict=True)
+        ]  # fmt: skip
     # History as the Planner reads it: the rate in effect on the day, the CPI from 1994.
-    boi, actual = macro.get("boi_rate").data, macro.get("cpi").data
     index = np.searchsorted(boi.days, days, side="right") - 1
     rate = [
         float(boi.values[i]) if i >= 0 and d <= boi.days[-1] else None

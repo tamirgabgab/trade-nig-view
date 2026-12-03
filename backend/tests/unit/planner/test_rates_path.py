@@ -13,9 +13,10 @@ from app.planner.data import InflationSpec, cpi_path
 from app.planner.deposits import add_months, day_number
 from app.planner.home import HomePlan
 from app.planner.home_data import HomeSpec, home_series, month_days
+from app.planner.inflation import CpiPath
 from app.planner.market import PlanError
 from app.planner.mortgage import RateKind, Track
-from app.planner.rates_path import RateScenario, Step, followed, rate_move, scenario_path
+from app.planner.rates_path import RateScenario, Step, followed, scenario_path
 from app.planner.scenario_data import Change, OptionSpec, ScenarioSpec, build
 from tests.unit.planner.test_scenario_data import MACRO
 
@@ -105,11 +106,6 @@ def track(kind: RateKind = RateKind.FIXED, *, linked: bool = False) -> Track:
 
 def test_the_quotes_follow_the_scenarios_rate_on_the_purchase_day() -> None:
     # Today's rate is 0.25 %: a first step there moves nothing, one at 3 % moves by 2.75 points.
-    flat = scenario_path(steps((0, 0.0025, 0.02)), A, months(24), months(24), MACRO)
-    assert rate_move(flat, START, MACRO) == 0.0
-    high = scenario_path(steps((0, 0.03, 0.02), (12, 0.05, 0.02)), A, months(24), months(24), MACRO)
-    assert rate_move(high, START, MACRO) == pytest.approx(0.0275, abs=1e-15)
-    assert rate_move(high, add_months(START, 12), MACRO) == pytest.approx(0.0475, abs=1e-15)
     tracks = [
         track(),
         track(RateKind.VARIABLE),
@@ -117,9 +113,18 @@ def test_the_quotes_follow_the_scenarios_rate_on_the_purchase_day() -> None:
         track(RateKind.PRIME),
     ]
     plan = HomePlan(start=START, months=120, price=1e6, equity=4e5, tracks=tracks)
-    moved = followed(plan, 0.0275)
+    flat = scenario_path(steps((0, 0.0025, 0.02)), A, months(24), months(24), MACRO)
+    assert followed(plan, flat, MACRO) is plan
+    high = scenario_path(steps((0, 0.03, 0.02), (12, 0.05, 0.02)), A, months(24), months(24), MACRO)
+    moved = followed(plan, high, MACRO)
     assert [t.rate for t in moved.tracks] == pytest.approx([0.0675, 0.0675, 0.04, -0.005])
-    assert followed(plan, 0.0) is plan
+    later = followed(replace(plan, start=add_months(START, 12)), high, MACRO)
+    assert later.tracks[0].rate == pytest.approx(0.04 + 0.0475, abs=1e-15)
+    # Without a scenario, or with no track that moves, the published rate is not read.
+    history = CpiPath(high.days, high.values)
+    assert followed(plan, history, MACRO) is plan
+    fixed_only = replace(plan, tracks=[track(linked=True), track(RateKind.PRIME)])
+    assert followed(fixed_only, high, None) is fixed_only  # pyright: ignore[reportArgumentType]
 
 
 @pytest.mark.parametrize("rates_mode", ["assumed", "historical"])

@@ -109,6 +109,38 @@ def test_the_quotes_follow_a_scenario_that_starts_off_todays_rate(client: TestCl
     assert answer["tracks"][0]["first_rate"] == pytest.approx(0.04 + 0.03 - TODAY_RATE / 100)
 
 
+def test_withdraw_continues_a_handed_over_plans_scenario_in_its_one_run_and_its_worlds(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.api import withdraw, withdraw_study  # noqa: PLC0415
+    from app.planner import data  # noqa: PLC0415
+
+    anchors: dict[str, int | None] = {}
+    for name, module in (("run", withdraw), ("worlds", withdraw_study)):
+
+        def spy(*args: Any, _name: str = name, **kwargs: Any) -> Any:
+            anchors[_name] = kwargs.get("anchor")
+            return data.cpi_path(*args, **kwargs)
+
+        monkeypatch.setattr(module, "cpi_path", spy)
+    body = next(b for n, _, b in CASES if n == "withdraw-plan")
+    _post(client, "withdraw", body, SCENARIO)
+    _post(client, "withdraw/simulate", {**body, "runs": 10}, SCENARIO)
+    assert anchors["run"] is not None
+    assert anchors["worlds"] == anchors["run"]
+
+
+def test_a_period_that_ends_after_the_sale_says_the_schedule_holds_its_last_values(
+    client: TestClient,
+) -> None:
+    body = {**HOME, "end": "2020-01-15"}
+    answer = _post(client, "home", body, {**SCENARIO, "scenario": {"period": "2005-01-01"}})
+    assert {
+        "The schedule after the sale holds the CPI flat past the scenario's period",
+        "The schedule after the sale holds the Bank of Israel rate flat past the scenario's period",
+    } <= set(answer["warnings"])
+
+
 def test_a_period_too_short_for_the_plan_is_refused(client: TestClient) -> None:
     body = {**HOME, "end": "2020-01-15"}
     period = {**SCENARIO, "scenario": {"period": "2020-01-01"}}
@@ -137,6 +169,26 @@ def test_the_path_is_drawn_beside_history(client: TestClient) -> None:
     later = client.post("/api/planner/rates-path", json=future).json()
     assert {p["history_rate_pct"] for p in later} == {None}
     assert {p["history_cpi"] for p in later} == {None}
+    # An end off the month dates is the last point; history that cannot be read is left out.
+    off = client.post("/api/planner/rates-path", json={**body, "end": "2012-02-01"}).json()
+    assert [p["date"] for p in off[-2:]] == ["2012-01-15", "2012-02-01"]
+
+
+def test_the_path_is_drawn_without_history_when_it_cannot_be_read() -> None:
+    from app.api.planner import RatesPathRequest, _rates_path  # noqa: PLC0415  # pyright: ignore[reportPrivateUsage]
+    from app.errors import DataUnavailableError  # noqa: PLC0415
+
+    class NoHistory:
+        def get(self, id_: str) -> Any:
+            raise DataUnavailableError(f"No {id_}")
+
+    steps = {"steps": [{"month": 0, "rate_pct": 3, "inflation_pct": 2}]}
+    body = RatesPathRequest.model_validate(
+        {"start": "2010-01-15", "end": "2011-01-15", "inflation": {"scenario": steps}}
+    )
+    points = _rates_path(body, NoHistory())  # pyright: ignore[reportArgumentType]
+    assert len(points) == 13
+    assert {(p.history_rate_pct, p.history_cpi) for p in points} == {(None, None)}
 
 
 # --- Structure ---------------------------------------------------------------------------------

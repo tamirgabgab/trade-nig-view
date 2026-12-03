@@ -529,4 +529,31 @@ describe('PlannerCompare with a rate and inflation scenario', () => {
       screen.getByRole('img', { name: /^CPI, 100 on the first day: the scenario 128.0/ }),
     ).toBeVisible();
   });
+
+  it('keeps the comparison when the run without the scenario fails, with the reason', async () => {
+    const user = userEvent.setup();
+    const scenario = { ...DEFAULT_FORM.inflation.scenario, on: true };
+    usePlannerStore.getState().update({
+      inflation: { ...DEFAULT_FORM.inflation, mode: 'historical', scenario },
+    });
+    stubApi({
+      '/api/planner/tax-presets': { body: TAX_PRESETS },
+      '/api/planner/run': (_url, init) =>
+        (body(init) as { inflation: { scenario?: unknown } }).inflation.scenario === null
+          ? jsonResponse({ detail: 'The historical CPI is used from 1994 on', status: 422 }, 422)
+          : jsonResponse(SCENARIO_RESULT),
+      '/api/planner/rates-path': { body: [] },
+    });
+    renderWithQuery(<PlannerCompare hidden={false} />);
+    const compare = screen.getByRole('button', { name: 'Compare' });
+    await vi.waitFor(() => {
+      expect(compare).toBeEnabled();
+    });
+    await user.click(compare);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Without the rate and inflation scenario: The historical CPI is used from 1994 on',
+    );
+    expect(screen.getByRole('heading', { name: 'Breakeven rates' })).toBeVisible();
+    expect(screen.queryByRole('table', { name: 'With and without the scenario' })).toBeNull();
+  });
 });

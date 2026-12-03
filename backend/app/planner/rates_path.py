@@ -142,20 +142,17 @@ def today_rate(macro: Macro) -> float:
     return float(macro.get("boi_rate").data.values[-1]) / 100.0
 
 
-def rate_move(path: CpiPath, day: date, macro: Macro) -> float:
-    """How far the entered fixed and variable rates move for a purchase on ``day``: the
-    scenario's rate then minus today's (0 without a scenario)."""
-    if path.rate is None:
-        return 0.0
-    return float(path.rate_at(np.array([day_number(day)]))[0]) - today_rate(macro)
-
-
-def followed(plan: HomePlan, move: float) -> HomePlan:
-    """The plan with every fixed or variable track that is not CPI-linked moved by ``move``."""
+def followed(plan: HomePlan, path: CpiPath, macro: Macro) -> HomePlan:
+    """The plan with every fixed or variable track that is not CPI-linked moved by the
+    scenario's rate on its purchase day minus today's (as it is without a scenario, or with no
+    such track: then the published rate is not read)."""
+    moves = [t.kind is not RateKind.PRIME and not t.linked for t in plan.tracks]
+    if path.rate is None or not any(moves):
+        return plan
+    move = float(path.rate_at(np.array([day_number(plan.start)]))[0]) - today_rate(macro)
     if not move:
         return plan
     tracks = [
-        t if t.kind is RateKind.PRIME or t.linked else replace(t, rate=t.rate + move)
-        for t in plan.tracks
+        replace(t, rate=t.rate + move) if m else t for t, m in zip(plan.tracks, moves, strict=True)
     ]
     return replace(plan, tracks=tracks)

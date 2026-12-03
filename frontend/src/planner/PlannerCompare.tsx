@@ -12,7 +12,13 @@ import {
 } from '../api/planner.ts';
 import panel from '../components/IndicatorSettingsPanel.module.css';
 import { homesOf, usePlannerHomeStore } from '../store/plannerHomeStore.ts';
-import { formsOf, linked, SLOTS, usePlannerStore } from '../store/plannerStore.ts';
+import {
+  formsOf,
+  linked,
+  SLOTS,
+  usePlannerStore,
+  type PlannerForm,
+} from '../store/plannerStore.ts';
 import { optionNames, scenarioEffect, toScenario, type ScenarioEffect } from './compare.ts';
 import styles from './Planner.module.css';
 import { PlannerField } from './PlannerField.tsx';
@@ -54,6 +60,13 @@ const HORIZONS = [5, 10, 15, 20, 25, 30];
  * entered (POST /api/planner/run), for every start history allows (POST /api/planner/study) and
  * over many simulated worlds (POST /api/planner/simulate).
  */
+/** What runs in place of a rate and inflation scenario: the index chosen without it. */
+function withoutText({ mode, mean, sd, random }: PlannerForm['inflation']): string {
+  if (mode === 'historical') return 'the actual CPI';
+  const yearly = `assumed inflation of ${String(mean)}% a year`;
+  return random && sd > 0 ? `a drawn path of ${yearly} (σ ${String(sd)}%)` : yearly;
+}
+
 export function PlannerCompare({ hidden }: { hidden: boolean }) {
   // While option B is the same as option A, both are read from A's forms.
   const same = usePlannerStore((s) => s.same);
@@ -98,10 +111,7 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
     work(request, {
       names: optionNames(contents),
       rents: bought.filter((h) => h.rent.mode !== 'none').map((h) => h.rent.monthly),
-      without:
-        market.a.inflation.mode === 'historical'
-          ? 'the actual CPI'
-          : `assumed inflation of ${String(market.a.inflation.mean)}% a year`,
+      without: withoutText(market.a.inflation),
       run: shown.run + 1,
     })
       .catch((cause: unknown) => {
@@ -116,10 +126,18 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
         setStatus('idle');
       });
   };
+  // The run without the scenario can fail where the one with it did not (e.g. history before
+  // 1994): the comparison stays, with the reason above it.
+  const effectOf = (request: ScenarioRequest, one: ScenarioResult) =>
+    scenarioEffect(request, one).catch((cause: unknown) => {
+      const reason = cause instanceof Error ? cause.message : 'the request failed';
+      setError(`Without the rate and inflation scenario: ${reason}`);
+      return null;
+    });
   const compare = () => {
     start('comparing', async (request, next) => {
       const one = await runScenario(request);
-      setEffect(await scenarioEffect(request, one));
+      setEffect(await effectOf(request, one));
       setScenario(one);
       setStudy(null);
       setSimulation(null);
@@ -163,7 +181,7 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
           horizons_years: HORIZONS,
         }),
       ]);
-      setEffect(await scenarioEffect(request, one));
+      setEffect(await effectOf(request, one));
       setScenario(one);
       setStudy(many);
       setSimulation(null);
@@ -176,7 +194,7 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
         runScenario(request),
         simulateScenario({ ...request, ...toSimulation(settings, followRates) }),
       ]);
-      setEffect(await scenarioEffect(request, one));
+      setEffect(await effectOf(request, one));
       setScenario(one);
       setStudy(null);
       setSimulation(many);
