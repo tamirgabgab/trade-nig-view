@@ -8,7 +8,7 @@ result is not a forecast. The Strategy tab says so at its bottom: "Paper researc
 
 ## The Strategy tab
 
-The **Strategy** tab is in the sidebar's **Analysis** group. From top to bottom:
+The **Strategy** tab is in the sidebar's **Strategy** group. From top to bottom:
 
 - the **trader profile** buttons and the profile's facts;
 - **Describe a strategy**, the plain-words box (only when Claude is on);
@@ -57,9 +57,10 @@ and all three end in the same document, run by the same engine.
   this profile); **Examples** (the built-in ones, all of the Position profile: MA 20/50 cross with the weekly
   trend, RSI reversion outside trends, Monday open to Wednesday close); **Python files** (`<file>.py`, listed under
   every profile); and **From Claude: <name>** after you take Claude's answer.
-- Under it, the strategy's description and its rules in words: "enter when …", "exit when …", "Entries only while
-  …", "Also exits on the other side's entry" (see [Exits and closes](#exits-and-closes)) and its size when it is
-  not all of the equity.
+- Under it, the strategy's description and its rules in words: "enter when …", "Enters with …" (a priced entry
+  order, see [How orders fill](#how-orders-fill)), "exit when …", "Entries only while …", "Also exits on the other
+  side's entry", "Then …" (the break-even and the second target; see [Exits and closes](#exits-and-closes)) and
+  its size when it is not all of the equity.
 - **Trades a day / week / month / year at most:** the trade cap, 1 to 10,000, saved with the strategy. It counts
   the entries that open, in the period of their fill; an entry over the cap is refused and counted. Exits are
   never refused.
@@ -174,7 +175,7 @@ decision interval of the profile (otherwise the profile's first one). The indica
   open**. Calendar rules may fill at the same bar's open or close (see [The rule editor](#the-rule-editor)).
 - **An entry order.** A strategy may instead enter with a **limit**, a **stop**, a **stop-limit**, or a limit for
   the next session's opening or closing auction (daily and weekly bars only), priced from the signal bar's close or
-  an indicator's output, and good for the session, a number of bars, or until cancelled. The tab does not edit it
+  an indicator's output, and valid for the day, a number of bars, or until cancelled. The tab does not edit it
   yet: a leaderboard model can carry one, and the rule editor keeps it when you edit the rules. A limit fills only
   when the bar trades **through** its price (a touch fills nothing), at the open when the bar opens beyond it, and
   pays no slippage or spread; a stop fills at its price, or at the open when the bar gaps through it, and pays both.

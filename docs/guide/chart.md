@@ -27,9 +27,10 @@ and the command palette still work.
 
 ### Views
 
-- **Chart, Markets, Research, Planner, Agents:** switch the view. Each view keeps its state while you are
-  elsewhere; a reload opens the chart. Only the chart has the symbol-to-layout part of the toolbar. Agents shows
-  each profile's recommendations, as order tickets from its saved model, and the paper agents.
+- **Chart, Markets, Research, Planner, Agents:** switch the view. The chart keeps its state while you are
+  elsewhere; the other views start afresh each time they open (their own chapters say what they keep); a reload
+  opens the chart. Only the chart has the symbol-to-layout part of the toolbar. Agents shows each profile's
+  recommendations, as order tickets from its saved model, its live paper account, and the paper agents.
 
 ### Symbol and compare
 

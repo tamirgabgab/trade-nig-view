@@ -2,6 +2,7 @@ import { join } from 'node:path';
 
 import { test, type Page } from '@playwright/test';
 
+import { removeModel, saveEdgeModel, SYMBOLS } from './agentModel.ts';
 import { freshStart, openDetails } from './fixtures.ts';
 import { measure, undo } from './guideWalk.ts';
 
@@ -221,4 +222,99 @@ test('planner', async ({ page }) => {
   await page.mouse.move(0, 0);
   await page.waitForTimeout(1000);
   await page.screenshot(shot('planner-compare'));
+});
+
+/** A Long-term account as if started on 3 Jan 2005 at that day's Bank of Israel rate, run to the
+ *  end of the E2E data, so that it has a curve (a started account begins at the next session). */
+async function pastAccount(page: Page, model: string) {
+  const board = (await (await page.request.get('/api/leaderboard/long_term')).json()) as {
+    defaults: { settings: Record<string, unknown> };
+  };
+  const rate = 4.308; // 31 Dec 2004, backend/fixtures/macro/usd_ils_boi.csv
+  const definition = {
+    profile: 'long_term',
+    strategies: [{ strategy: model, symbols: SYMBOLS }],
+    settings: { ...board.defaults.settings, capital: 100_000 / rate },
+    start: '2005-01-03',
+    mode: 'forward',
+    account: { capital: 100_000, rate, rate_day: '2004-12-31' },
+  };
+  const made = await page.request.post('/api/agents', {
+    data: { name: 'Long-term account', definition },
+  });
+  if (!made.ok()) throw new Error(await made.text());
+  const { id } = (await made.json()) as { id: string };
+  const ran = await page.request.post(`/api/agents/${id}/run`, { data: { cursor: null } });
+  if (!ran.ok()) throw new Error(await ran.text());
+}
+
+test('agents', async ({ page }) => {
+  test.setTimeout(400_000);
+  let name: string | null = null;
+  try {
+    name = await saveEdgeModel(page.request);
+    await freshStart(page);
+    await page
+      .getByRole('navigation', { name: 'Views' })
+      .getByRole('button', { name: 'Agents' })
+      .click();
+    const view = page.getByRole('region', { name: 'Agents', exact: true });
+    await view
+      .getByRole('group', { name: 'Profile' })
+      .getByRole('button', { name: 'Long-term' })
+      .click();
+    await view.getByRole('article').waitFor({ timeout: 60_000 });
+    await view.getByLabel('As of', { exact: true }).fill('30/06/2005');
+    await view.getByLabel('As of', { exact: true }).press('Enter');
+    await view.getByText('as of 2005-06-30').waitFor({ timeout: 60_000 });
+    const tickets = view.getByRole('list', { name: 'Recommendations' }).getByRole('button');
+    const acting = tickets.filter({ hasNotText: /Hold EV/ });
+    await ((await acting.count()) > 0 ? acting : tickets).first().click();
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(1000);
+    await page.screenshot(shot('agents-recommendations'));
+
+    await view.getByRole('tab', { name: 'Paper agents' }).click();
+    await view.getByRole('button', { name: 'New paper agent', exact: true }).click();
+    const panel = view.getByRole('complementary', { name: 'New paper agent' });
+    await panel.getByLabel('Name').fill('Replay 2005-2006');
+    await panel.getByLabel('Model').selectOption(name);
+    await panel.getByLabel('Start', { exact: true }).fill('03/01/2005');
+    await panel.getByLabel('Start', { exact: true }).press('Enter');
+    await panel.getByLabel('End', { exact: true }).fill('29/12/2006');
+    await panel.getByLabel('End', { exact: true }).press('Enter');
+    await panel.getByRole('button', { name: 'Create the agent', exact: true }).click();
+    const agent = view.getByRole('region', { name: 'Replay 2005-2006' });
+    await agent.getByRole('button', { name: 'Run to the last closed bar', exact: true }).click();
+    await agent.getByText('Since start').waitFor({ timeout: 60_000 });
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(1000);
+    await page.screenshot(shot('agents-paper'));
+
+    await view.getByRole('tab', { name: 'Accounts' }).click();
+    const accounts = view.getByRole('tabpanel', { name: 'Accounts' });
+    await accounts.getByRole('button', { name: /^Long-term/ }).click();
+    await accounts.getByRole('button', { name: 'Start an account', exact: true }).click();
+    const start = view.getByRole('complementary', { name: 'Start the Long-term account' });
+    await start.getByLabel('Model').waitFor();
+    await page.waitForTimeout(500);
+    await page.screenshot(shot('agents-start'));
+    await start.getByRole('button', { name: 'Cancel', exact: true }).click();
+
+    await pastAccount(page, name);
+    await page.reload();
+    await page
+      .getByRole('navigation', { name: 'Views' })
+      .getByRole('button', { name: 'Agents' })
+      .click();
+    await view.getByRole('tab', { name: 'Accounts' }).click();
+    await accounts.getByRole('button', { name: /^Long-term/ }).click();
+    const account = view.getByRole('region', { name: 'Long-term account' });
+    await account.getByText('Trading', { exact: true }).waitFor({ timeout: 60_000 });
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(1500);
+    await page.screenshot(shot('agents-account'));
+  } finally {
+    await removeModel(page.request, name);
+  }
 });

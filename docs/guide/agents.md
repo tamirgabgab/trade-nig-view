@@ -74,7 +74,8 @@ A ticket is written like an order an investor would place, and every price on it
   - **Hold:** keep the position; nothing to place.
   
   In the list, **Waiting** marks an entry order placed at an earlier close and still resting. **In-sample** marks a
-  bar within the data the model was chosen on (its leaderboard run, the holdout included): the model has seen it.
+  bar within the data the model was chosen and checked on (its leaderboard run up to the holdout's end: the holdout
+  took no part in the choice, but the model was tested on it, so its result there is no longer unseen).
   **Bar not final yet** marks a bar that may still change (today's bar before the final data arrives; see
   [How late each one is](learn:guide-data#how-late-each-one-is)).
 - **The key line:** the order in one sentence, such as "Buy 37 AAPL at 228.40 or lower", and under it the stop, the
@@ -104,7 +105,8 @@ A ticket is written like an order an investor would place, and every price on it
   - **At risk:** units times the distance to the stop.
   
   The size is what the capital buys now, not what the run has compounded to since the symbol's first bar. "No size":
-  the capital buys no unit, or the volatility the size needs is not known yet.
+  the capital buys no unit, or a number the size needs is not known yet (the volatility forecast for a size by
+  volatility, the VaR when a VaR cap is on, the stop for a size by risk).
 - **Forecast:** the profile's forecast at the last closed bar ([Forecast probability](learn:forecast-probability)): its **Horizon** in bars
   (Position 5, Long-term 4, Swing 7, Day 12), the **Chance up** and the **Expected return**, a log return in percent.
   - **Expected value after costs:**
@@ -132,7 +134,7 @@ What the leaderboard knew of the model on this symbol when it was saved:
 
 ## Accounts
 
-![The Position account: its shekels, the profit split between the trading and the dollar, and its curve against buy-and-hold](img/agents-account.png)
+![A Long-term account on the test data, started in 2005 on three synthetic symbols that fall for years: its shekels, the profit split between the trading and the dollar, and its curve against buy-and-hold](img/agents-account.png)
 
 A **live paper account** runs one profile's saved model on the real clock, from an amount of shekels, and shows over
 time what it made or lost. There is at most one live account a profile.
@@ -232,7 +234,8 @@ Each of these is a row of the journal.
 
 - **Day** and **Swing** decide on a bar as soon as it closes, on the newest bars (a provisional bar too): their next
   bar opens at once.
-- **Position** and **Long-term** wait 16 minutes after the close for the final daily or weekly bar: their next open
+- **Position** and **Long-term** wait 16 minutes after the close for the final daily or weekly bar (the SIP's
+  bars are 15 minutes late): their next open
   is the next session's.
 - The accounts decide only while a backend runs. When it was off, the next run decides every bar closed meanwhile,
   in order, and marks those decisions **late**.
@@ -264,8 +267,8 @@ the clock: it runs when you ask. It is how to see what an account would have don
 
 - **Agent list:** the agents (an account is not listed here), each with its run (replay or forward) and whether it
   has started. **New paper agent** opens the panel:
-  - **Name**, **Model** (every saved strategy is listed, but only a model saved from a leaderboard has symbols to
-    trade; it lists them), **Capital** (dollars) and **Start** (its first session);
+  - **Name**, **Model** (the list holds every saved strategy, but only one saved from a leaderboard has symbols to
+    trade; the panel lists them), **Capital** (dollars) and **Start** (its first session);
   - **Run:** **Replay a window of the past** to an **End** day, or **Forward, to the last closed bar**;
   - **Create the agent** (it says what is missing), **Cancel** or **Close**.
 - **The agent:** its run, its model and its capital, and:

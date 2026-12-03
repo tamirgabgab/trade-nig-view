@@ -8,8 +8,10 @@ the app.
 Where a word means one thing in one place and another elsewhere, both are listed. The indicators' terms are in the
 learn pages' own [Glossary](learn:glossary).
 
-- **Account** (a live paper account): one profile's saved model run on the real clock from an amount of shekels; at
-  most one live account a profile ([Accounts](learn:guide-agents#accounts)). Not a broker account: ChartLab has none.
+- **Account:** in the Agents view, a live paper account: one profile's saved model run on the real clock from an
+  amount of shekels; at most one live account a profile ([Accounts](learn:guide-agents#accounts)). Not a broker
+  account: ChartLab has none. Elsewhere it is an amount of money: the Trade plan's **Account**, which sizes the plan
+  ([Trade plan](learn:guide-indicators-and-analysis#trade-plan)), and the Planner's market account.
 - **ADJ:** past prices lowered by the dividends paid since (splits are always adjusted, ADJ or not)
   ([Corporate actions and ADJ](learn:guide-data#corporate-actions-and-adj)).
 - **Agent** (a paper agent): a saved model run over a window of the past or forward from a day, on demand, in
@@ -20,14 +22,18 @@ learn pages' own [Glossary](learn:glossary).
   ([Auctions and halts](learn:guide-data#auctions-and-halts)).
 - **Backfill:** the background download of every symbol's history ([The backfill](learn:guide-data#the-backfill)).
 - **Bar:** one interval's open, high, low, close and volume. A bar is **closed** once its interval has ended.
-- **Board:** a profile's recommendations: at most five tickets from one saved model
-  ([Recommendations](learn:guide-agents#recommendations)).
+- **Board:** in the Agents view, a profile's recommendations: at most five tickets from one saved model
+  ([Recommendations](learn:guide-agents#recommendations)). In the Strategy tab, a profile's leaderboard
+  ([The leaderboard](learn:guide-strategies#the-leaderboard)).
 - **Break-even:** the price at which a position's stop moves to its entry price
   ([Exits and closes](learn:guide-strategies#exits-and-closes)).
 - **Buy-and-hold:** the same capital put into the same symbols at the start and held, the yardstick of every backtest,
   leaderboard row, agent and account.
-- **Capital:** the money a run starts from: dollars in a backtest, a board or a paper agent, shekels in an account and
-  in the Planner.
+- **Calendar:** the [Calendar](learn:calendar) indicator (the weekday, the day, the month and trading-day counters,
+  for strategies); the results panel's **Calendar** tab (each month's, year's and session's return); and the
+  sidebar's **Calendar** icon, kept for a later phase.
+- **Capital:** the money a run starts from: the symbol's currency in a backtest, dollars in a board or a paper
+  agent, shekels in an account and in the Planner.
 - **Context interval:** a longer interval a strategy may also read, once its bar has closed
   ([Trader profiles](learn:guide-strategies#trader-profiles)).
 - **Cost:** the commission, slippage, spread and borrow a fill or a short pays ([Costs](learn:guide-strategies#costs)).
@@ -35,7 +41,8 @@ learn pages' own [Glossary](learn:glossary).
   ([Trader profiles](learn:guide-strategies#trader-profiles)).
 - **Deflated Sharpe:** the chance that a Sharpe ratio beats the best of every configuration tried, given how many
   were tried ([The trial count and the Deflated Sharpe](learn:guide-strategies#the-trial-count-and-the-deflated-sharpe)).
-- **Equity:** what an account or a run is worth: its cash plus its positions sold at their last price.
+- **Equity:** what an account or a run is worth: its cash plus its positions sold at their last price. In the
+  Planner's apartment, **Equity ₪** is the down payment ([Apartment](learn:guide-planner#apartment)).
 - **ETH:** extended trading hours, before the open and after the close ([Extended hours](learn:guide-data#extended-hours)).
 - **Evidence:** what the leaderboard knew of a saved model when it was saved ([The evidence](learn:guide-agents#the-evidence)).
 - **Expected value after costs (EV):** a ticket's forecast return on its side, less the fills it still pays
@@ -48,15 +55,16 @@ learn pages' own [Glossary](learn:glossary).
   ([Forecast](learn:guide-indicators-and-analysis#forecast)); the **forecast** indicator, which the leaderboard's
   forecast families and a ticket read, gives the chance of a rise and the expected return
   ([Forecast probability](learn:forecast-probability)).
-- **Forward:** a paper agent that runs from its start to the last closed bar now; also "forward" in walk-forward
-  (below).
+- **Forward:** three meanings. A paper agent that runs from its start to the last closed bar now
+  ([Paper agents](learn:guide-agents#paper-agents)); a ticket's **forward record**, its tickets scored after they
+  were made ([The evidence](learn:guide-agents#the-evidence)); and "forward" in walk-forward (below).
 - **Halt:** a trading pause of a symbol, a regulatory halt or a limit-up limit-down pause
   ([Auctions and halts](learn:guide-data#auctions-and-halts)).
 - **Holdout:** the last 30 % of the symbols' common history, kept out of the leaderboard's choices and run once at the
   end ([The leaderboard](learn:guide-strategies#the-leaderboard)).
 - **IEX:** one exchange, whose trades give the live price of US stocks and ETFs ([Live prices](learn:guide-data#live-prices)).
 - **In-sample:** the data a choice was made on. In a walk-forward, a window's in-sample years; on a ticket, any bar
-  up to the last day of the data the model was chosen on, holdout included
+  up to the last day of the data the model was chosen and checked on, holdout included
   ([Reading a ticket](learn:guide-agents#reading-a-ticket)).
 - **Interval:** the length of a bar: 1 second to 1 month ([Intervals](learn:guide-chart#intervals)).
 - **Journal:** an agent's or account's record of every event, never changed
@@ -74,14 +82,18 @@ learn pages' own [Glossary](learn:glossary).
 - **Market order:** an order that fills at the next bar's open (by default), whatever its price.
 - **MinTRL** (minimum track record length): the out-of-sample record a Sharpe needs to stand above its trials' best
   ([The evidence](learn:guide-agents#the-evidence)).
-- **Model** (a saved model): a strategy saved from a leaderboard row with **Save as vN**: its rules, the symbols it was
-  validated on and its evidence ([The leaderboard](learn:guide-strategies#the-leaderboard)). Not a forecasting model:
-  for those, see Forecast.
+- **Model:** in the Agents view and the leaderboard, a saved model: a strategy saved from a leaderboard row with
+  **Save as vN**: its rules, the symbols it was validated on and its evidence
+  ([The leaderboard](learn:guide-strategies#the-leaderboard)); a strategy you saved yourself is not one. Elsewhere a
+  **Model** field picks Claude's model (Strategy tab), the forecast's model
+  ([Forecast](learn:guide-indicators-and-analysis#forecast)) or the Planner's purchase-price model.
 - **Out of sample:** the data after a choice was made, which it did not see ([Walk-forward](learn:guide-strategies#walk-forward)).
 - **Pane:** a strip of the chart under the prices, for an oscillator or the volume
   ([On the chart](learn:guide-indicators-and-analysis#on-the-chart)).
 - **Paper only:** no order leaves ChartLab; every order, fill and amount of money is ChartLab's own record
   ([Paper only](learn:guide-agents#paper-only)).
+- **Position:** three meanings: the **Position** profile (below); a holding, as in the **Positions** tabs; and the
+  Risk tab's **Position**, an amount of money ([Risk](learn:guide-indicators-and-analysis#risk)).
 - **Profile:** a trader's style, Day, Swing, Position or Long-term: the bars it decides on, its trade cap, whether it
   holds overnight ([Trader profiles](learn:guide-strategies#trader-profiles)).
 - **Provisional bar:** a bar filled in from another source while the SIP's is 15 minutes behind, drawn faded and
@@ -90,9 +102,14 @@ learn pages' own [Glossary](learn:glossary).
 - **Regime:** whether a series trends, mean-reverts or walks at random ([Regime](learn:guide-indicators-and-analysis#regime)).
 - **Replay:** two meanings. **Bar replay** plays a chart's past bar by bar ([Bar replay](learn:guide-chart#bar-replay));
   a paper agent's **replay** runs a model over a window of the past ([Paper agents](learn:guide-agents#paper-agents)).
-- **Session:** a market's trading day, from its open to its close (a coin's: a UTC day).
+- **Research:** the **Research** view (sectors compared, [Research](learn:guide-research)); the Strategy tab's
+  **Research** button and **Saved research** ([Research on a backtest](learn:guide-strategies#research-on-a-backtest)); and the ideas' research
+  area.
+- **Session:** a market's trading day, from its open to its close (a coin's: a UTC day). "For this session" in the
+  chart's settings and a **practice session** mean the app's own: until a reload, or one practice run.
 - **Sharpe ratio:** the mean return over its standard deviation, annualised.
-- **Side:** long, short, or both; a saved model's name says which (long only, long+short, short only).
+- **Side:** long, short, or both. "Both" is written **Long and short** in the panels, "long and short" in the
+  leaderboard, and "long+short" in a saved model's name (long only, long+short, short only).
 - **Signal:** a rule true at a bar's close: an entry or an exit ([Signals on the chart](learn:guide-strategies#signals-on-the-chart)).
 - **SIP:** the consolidated tape of every US exchange, Alpaca's 15-minute-late source of US bars
   ([The sources](learn:guide-data#the-sources)).
