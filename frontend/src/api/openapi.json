@@ -5699,7 +5699,7 @@
           "backups"
         ],
         "summary": "Back Up Now",
-        "description": "Back ``app.db`` up now (the answer carries a failure in ``error``).",
+        "description": "Back ``app.db`` up now (the answer carries a failure in ``warning``).",
         "operationId": "back_up_now_api_backups_post",
         "responses": {
           "200": {
@@ -8854,28 +8854,6 @@
             "type": "array",
             "title": "Backups"
           },
-          "error": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Error"
-          },
-          "mirror_error": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Mirror Error"
-          },
           "warning": {
             "anyOf": [
               {
@@ -8893,8 +8871,6 @@
           "folder",
           "mirror",
           "backups",
-          "error",
-          "mirror_error",
           "warning"
         ],
         "title": "BackupsOut"

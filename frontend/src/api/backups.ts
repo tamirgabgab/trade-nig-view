@@ -24,7 +24,7 @@ function parse(body: unknown): Backups {
 export const useBackups = () =>
   useQuery({ queryKey: KEY, queryFn: ({ signal }) => apiGet('/backups', parse, { signal }) });
 
-/** Back `app.db` up now; the answer (a failure in its `error`) replaces the list. */
+/** Back `app.db` up now; the answer (a failure in its `warning`) replaces the list. */
 export function useBackUpNow(): () => Promise<Backups> {
   const client = useQueryClient();
   return () =>

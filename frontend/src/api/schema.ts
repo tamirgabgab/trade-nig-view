@@ -2022,7 +2022,7 @@ export interface paths {
         put?: never;
         /**
          * Back Up Now
-         * @description Back ``app.db`` up now (the answer carries a failure in ``error``).
+         * @description Back ``app.db`` up now (the answer carries a failure in ``warning``).
          */
         post: operations["back_up_now_api_backups_post"];
         delete?: never;
@@ -3293,10 +3293,6 @@ export interface components {
             mirror: string | null;
             /** Backups */
             backups: components["schemas"]["BackupOut"][];
-            /** Error */
-            error: string | null;
-            /** Mirror Error */
-            mirror_error: string | null;
             /** Warning */
             warning: string | null;
         };

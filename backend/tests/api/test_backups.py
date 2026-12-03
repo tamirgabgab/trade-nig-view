@@ -13,7 +13,7 @@ def test_backups_none_then_one_after_back_up_now(client: TestClient) -> None:
 
     client.get("/api/layouts")  # app.db exists from the start
     made = client.post("/api/backups").json()
-    assert made["error"] is None
+    assert made["warning"] is None
     assert [b["kind"] for b in made["backups"]] == ["app"]
     assert made["backups"][0]["name"].startswith("app-")
     assert made["backups"][0]["size"] > 0

@@ -49,7 +49,6 @@ from app.config import get_settings
 logger = logging.getLogger(__name__)
 
 Kind = Literal["app", "bars"]
-KINDS: tuple[Kind, ...] = ("app", "bars")
 APP_EVERY = timedelta(days=1)
 BARS_EVERY = timedelta(days=7)
 BARS_KEEP = 2
@@ -250,9 +249,7 @@ class Status:
     folder: Path
     mirror: Path | None
     found: list[Backup]
-    error: str | None
-    mirror_error: str | None
-    warning: str | None
+    warning: str | None  # the last failure, a stale backup, or the second copy's failure
 
 
 class BackupService:
@@ -325,7 +322,7 @@ class BackupService:
             warning = f"The last backup of app.db is {age.days} days old"
         elif self._errors["mirror"]:
             warning = f"The second copy, to {self.mirror_dir}, failed: {self._errors['mirror']}"
-        return Status(self.folder, self.mirror_dir, found, error, self._errors["mirror"], warning)
+        return Status(self.folder, self.mirror_dir, found, warning)
 
     def _loop(self) -> None:
         clear_parts(self.folder, self._clock())
@@ -365,8 +362,9 @@ def _cli(argv: list[str] | None = None) -> int:
             for kind in ("app", "bars") if args.bars else ("app",):
                 made = service.run(kind)
                 print(f"Backed up {kind}.db to {made.path}")
-            if service.status().mirror_error:
-                print(f"Warning: {service.status().warning}")
+            warning = service.status().warning
+            if warning:
+                print(f"Warning: {warning}")
             return 0
         if not found:
             print(f"No backups in {service.folder} yet.")

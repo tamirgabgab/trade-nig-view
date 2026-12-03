@@ -29,8 +29,6 @@ export const BACKUPS = {
   folder: 'data/backups',
   mirror: null,
   backups: [],
-  error: null,
-  mirror_error: null,
   warning: null,
 };
 

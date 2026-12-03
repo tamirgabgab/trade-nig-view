@@ -166,11 +166,9 @@ def test_run_copies_to_the_second_folder_and_its_failure_does_not_fail_the_backu
     service = BackupService(data, blocked / "sub", clock=lambda: later, thread=False)
     made = service.run("app")
     assert made.path.exists()
-    status = service.status()
-    assert status.error is None
-    assert status.mirror_error is not None
-    assert status.warning is not None
-    assert status.warning.startswith("The second copy")
+    warning = service.status().warning
+    assert warning is not None
+    assert warning.startswith("The second copy")
 
 
 def test_the_warning_none_before_the_first_backup_then_a_failure_then_stale(
