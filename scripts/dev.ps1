@@ -38,6 +38,12 @@ function Start-ChartLab {
         return
     }
 
+    # The live accounts' hidden backend (agents-background.ps1) gives way to this one: it is
+    # stopped, and it stays off while this window is open (its PID file).
+    New-Item -ItemType Directory -Force -Path $DataDir | Out-Null
+    Set-Content -Path $ForegroundPid -Value $PID -Encoding ascii
+    Stop-BackgroundBackend
+
     if ($Open -and -not $NoUpdate) {
         # Desktop shortcut: fetch the latest version and reinstall libraries if they changed.
         & "$PSScriptRoot\update.ps1"
@@ -121,4 +127,10 @@ try {
         Read-Host 'Press Enter to close this window'
     }
     exit 1
+} finally {
+    # Ours only: a second window that found ChartLab running wrote none. A file left behind (the
+    # window closed) names a process that is gone: the background backend reads it as none.
+    if ((Test-Path $ForegroundPid) -and "$(Get-Content $ForegroundPid -Raw)".Trim() -eq "$PID") {
+        Remove-Item $ForegroundPid -ErrorAction SilentlyContinue
+    }
 }

@@ -49,3 +49,28 @@ function Save-Installed([string]$Dir, [string]$Into, [string[]]$Files) {
     $stamp = Join-Path (Join-Path $Dir $Into) '.chartlab-lock'
     Set-Content -Path $stamp -Value (Get-LockStamp $Dir $Files) -Encoding ascii
 }
+
+# The background backend of the live accounts (AG2, agents-background.ps1) and the app's own
+# (dev.ps1): each writes its PID in data\, so the app can stop the background one and the
+# background one never starts while the app runs.
+$script:DataDir = Join-Path $RepoRoot 'data'
+$script:BackgroundPid = Join-Path $DataDir 'backend-background.pid'
+$script:ForegroundPid = Join-Path $DataDir 'backend-foreground.pid'
+
+function Test-PidFile([string]$Path) {
+    if (-not (Test-Path $Path)) { return $false }
+    $id = "$(Get-Content $Path -Raw)".Trim()
+    return [bool]($id -match '^\d+$' -and (Get-Process -Id ([int]$id) -ErrorAction SilentlyContinue))
+}
+
+function Stop-BackgroundBackend {
+    if (-not (Test-Path $BackgroundPid)) { return }
+    $id = "$(Get-Content $BackgroundPid -Raw)".Trim()
+    if ($id -match '^\d+$' -and (Get-Process -Id ([int]$id) -ErrorAction SilentlyContinue)) {
+        Write-Host '==> Stopping the background backend of the accounts' -ForegroundColor Cyan
+        # /T: uv's python child too.
+        taskkill /PID $id /T /F | Out-Null
+        Start-Sleep -Seconds 1
+    }
+    Remove-Item $BackgroundPid -ErrorAction SilentlyContinue
+}
