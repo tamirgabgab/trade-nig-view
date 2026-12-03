@@ -34,6 +34,9 @@ const REASONS: Record<string, string> = {
   session: 'the session’s end',
 };
 
+/** Why an entry has no size: each cause `_units` of backend/app/backtest/engine.py has. */
+export const NO_SIZE =
+  'the capital buys no unit, or a number the size needs is not known yet (the volatility forecast for a size by volatility, the VaR under a VaR cap, the stop for a size by risk)';
 export const price = (value: number) => formatPrice(value, 2);
 export const money = (value: number) => `$${groupThousands(value.toFixed(0))}`;
 /** Shekels (AG2): "₪103,250", signed when ``sign`` ("+₪1,200", "−₪350"). */
@@ -129,7 +132,7 @@ export function summaryLine(t: Ticket): string {
       ? [`valid ${validText(t.order)}`]
       : []),
     ...(t.action === 'close' ? [REASONS[t.reason] ?? t.reason] : []),
-    ...(t.unsized ? ['no size: the capital buys no unit, or the VaR is not known yet'] : []),
+    ...(t.unsized ? [`no size: ${NO_SIZE}`] : []),
   ]
     .join(' · ')
     .replace(/^./, (c) => c.toUpperCase());

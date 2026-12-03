@@ -133,6 +133,17 @@ describe('ticketText', () => {
     expect(listLine(hold, day)).toBe('Long since 2026-11-02 · stop 180.00');
   });
 
+  it('an entry with no size names every cause the engine has', () => {
+    const line = summaryLine({ ...BASE, unsized: true });
+    for (const cause of [
+      'buys no unit',
+      'volatility forecast',
+      'VaR cap',
+      'stop for a size by risk',
+    ])
+      expect(line).toContain(cause);
+  });
+
   it('an order resting since an earlier close is waiting', () => {
     expect(actionWord(LIMIT_BUY)).toBe('Buy');
     expect(actionWord({ ...LIMIT_BUY, order: { ...ORDER, waiting: true } })).toBe('Waiting');

@@ -107,14 +107,16 @@ export function StartAccountPanel({
             ))}
           </select>
         </label>
-        <NumberField
-          label="Amount ₪"
-          value={capital}
-          min={1}
-          max={1e12}
-          step={1000}
-          onCommit={setCapital}
-        />
+        <div className={styles.amount}>
+          <NumberField
+            label="Amount ₪"
+            value={capital}
+            min={1}
+            max={1e12}
+            step={1000}
+            onCommit={setCapital}
+          />
+        </div>
         <p className={styles.muted}>
           It starts flat at the next session and trades every symbol of the model at an equal share.
           The shekels become dollars once, at the Bank of Israel’s rate before the start.

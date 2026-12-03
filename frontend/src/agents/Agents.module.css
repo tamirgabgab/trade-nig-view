@@ -360,6 +360,10 @@
   font-size: var(--font-size-sm);
 }
 
+.amount input {
+  width: 120px; /* 100,000 ₪ and more, grouped */
+}
+
 .formField legend {
   margin-bottom: var(--space-1);
   padding: 0;
