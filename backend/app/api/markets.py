@@ -19,11 +19,11 @@ day of the other.
 from __future__ import annotations
 
 import math
-from datetime import date
-from typing import Annotated
+from datetime import UTC, date, datetime
+from typing import Annotated, Literal
 
 import numpy as np
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 
 from app.analysis.sectors import PERIODS, Period, months_back
@@ -34,6 +34,7 @@ from app.api.deps import (
     get_news_service,
     get_universe,
 )
+from app.api.macro import MacroPoint
 from app.api.sectors import TAIL, TREND_WINDOW, Daily, breadth_of, groups, return_row
 from app.data.backfill import BackfillQueue
 from app.data.bar_service import BarService
@@ -42,9 +43,17 @@ from app.data.universe import Universe
 from app.errors import ChartLabError
 from app.indicators import news as news_indicator
 from app.indicators.registry import resolve_params
+from app.macro.derived import decisions, monthly_change, real_rate, yearly_change
 from app.macro.series import SERIES, MacroSeries
 from app.macro.service import MacroService
-from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, Interval, ts_to_date
+from app.models.bars import (
+    SECONDS_PER_DAY,
+    BarFrame,
+    FloatArray,
+    Interval,
+    ts_to_date,
+    ts_to_iso_dates,
+)
 from app.models.symbols import SymbolInfo
 
 router = APIRouter(tags=["markets"])
@@ -333,26 +342,6 @@ class MacroValue(BaseModel):
     error: str | None = Field(description="Why there is no value (the others still come)")
 
 
-def yearly_change(series: MacroSeries) -> MacroSeries:
-    r""":math:`100\,(I_m / I_{m-12} - 1)`: each month's change over the 12 months before it, in
-    percent, where the month a year back is in the series (matched by date, not by position)."""
-    pairs: dict[int, float] = {}
-    at = {int(d): float(v) for d, v in zip(series.days, series.values, strict=True)}
-    for d, v in at.items():
-        day = ts_to_date(d * SECONDS_PER_DAY)
-        back = at.get((months_back(day, 12) - date(1970, 1, 1)).days)
-        if back is not None and back > 0:
-            pairs[d] = 100.0 * (v / back - 1.0)
-    return MacroSeries.from_pairs(pairs)
-
-
-def decisions(series: MacroSeries) -> MacroSeries:
-    """A step series at the days it changed: the first day of each run of one value."""
-    keep = np.ones(len(series), dtype=bool)
-    keep[1:] = series.values[1:] != series.values[:-1]
-    return MacroSeries(series.days[keep], series.values[keep])
-
-
 def _macro(service: MacroService, wanted: str) -> MacroValue:
     source = "cpi" if wanted == INFLATION else wanted
     spec = SERIES[source]
@@ -401,3 +390,124 @@ def get_macro(service: Annotated[MacroService, Depends(get_macro_service)]) -> l
     """The Bank of Israel rate, the yearly inflation and the official dollar rate, each with the
     value before it; one series that cannot be had leaves the others."""
     return [_macro(service, wanted) for wanted in MACRO]
+
+
+# ---------------------------------------------------------------- macro history (M2)
+
+#: The first day of the history: the years before hold Israel's hyperinflation.
+HISTORY_FROM = date(1994, 1, 1)
+
+
+#: Each series of the history: its name, unit, shape and the note under its chart.
+HISTORY_SERIES: dict[str, tuple[str, str, Literal["steps", "monthly", "daily"], str]] = {
+    "boi_rate": ("Bank of Israel rate", "%", "steps", "In effect from each decision"),
+    "real_rate": (
+        "Real rate (Bank of Israel rate less the known inflation)",
+        "%",
+        "steps",
+        "Inflation over the 12 months of the last CPI published by that day (the CPI of a "
+        "month is known from the 16th of the next one)",
+    ),
+    "inflation": (
+        "Inflation over 12 months (CPI, CBS)",
+        "%",
+        "monthly",
+        "Dated by its month; published about the 15th of the next month",
+    ),
+    "cpi_monthly": (
+        "Monthly CPI change (CBS)",
+        "%",
+        "monthly",
+        "Dated by its month; published about the 15th of the next month",
+    ),
+    "usd_ils_boi": ("USD/ILS official rate", "ILS per USD", "daily", "Bank of Israel"),
+    "mortgage_fixed_cpi": (
+        "New mortgages: fixed, CPI-linked",
+        "%",
+        "monthly",
+        "Average rate of the month's new loans (from 2011-07)",
+    ),
+    "mortgage_fixed_unlinked": (
+        "New mortgages: fixed, not linked",
+        "%",
+        "monthly",
+        "Average rate of the month's new loans (from 2011-07)",
+    ),
+}
+
+
+class MacroHistory(BaseModel):
+    id: str
+    name: str
+    unit: str
+    shape: Literal["steps", "monthly", "daily"] = Field(
+        description="'steps' (holds until the next point), 'monthly' (a value of its month, "
+        "dated the 1st) or 'daily'"
+    )
+    note: str
+    stale: bool
+    error: str | None = Field(description="Why there are no points (the others still come)")
+    points: list[MacroPoint]
+
+
+def _since(series: MacroSeries, first: int, *, steps: bool) -> MacroSeries:
+    """The points from day ``first``; a step series also keeps the one in effect on it, moved
+    to it."""
+    keep = series.days >= first
+    if steps:
+        before = int(np.searchsorted(series.days, first, side="right")) - 1
+        if before >= 0 and not keep[before]:
+            days = np.concatenate(([first], series.days[keep]))
+            values = np.concatenate(([series.values[before]], series.values[keep]))
+            return MacroSeries(days, values)
+    return MacroSeries(series.days[keep], series.values[keep])
+
+
+def _history(service: MacroService, id_: str, first: int) -> MacroHistory:
+    """One series of the history from day ``first``; its own error leaves the others."""
+    name, unit, shape, note = HISTORY_SERIES[id_]
+    out = MacroHistory(
+        id=id_, name=name, unit=unit, shape=shape, note=note, stale=False, error=None, points=[]
+    )
+    try:
+        if id_ == "boi_rate":
+            cached = [service.get("boi_rate")]
+            data = decisions(cached[0].data)
+        elif id_ == "real_rate":
+            cached = [service.get("boi_rate"), service.get("cpi")]
+            data = real_rate(cached[0].data, cached[1].data)
+        elif id_ in ("inflation", "cpi_monthly"):
+            cached = [service.get("cpi")]
+            data = (yearly_change if id_ == "inflation" else monthly_change)(cached[0].data)
+        else:
+            cached = [service.get(id_)]
+            data = cached[0].data
+    except ChartLabError as exc:
+        return out.model_copy(update={"error": exc.detail})
+    data = _since(data, first, steps=shape == "steps")
+    return out.model_copy(
+        update={
+            "stale": any(c.stale for c in cached),
+            "error": None if len(data) else "No values in this range",
+            "points": [
+                MacroPoint(date=d, value=round(float(v), 6))
+                for d, v in zip(
+                    ts_to_iso_dates(data.days * SECONDS_PER_DAY), data.values, strict=True
+                )
+            ],
+        }
+    )
+
+
+@router.get("/markets/macro/history", response_model=list[MacroHistory])
+def get_macro_history(
+    service: Annotated[MacroService, Depends(get_macro_service)],
+    years: Annotated[int | None, Query(ge=1, le=40, description="None: from 1994")] = None,
+) -> list[MacroHistory]:
+    """Israel's rates and inflation over a range, ending today: the Bank of Israel rate, the
+    real rate, inflation over 12 months, the monthly CPI change, USD/ILS and the new mortgages'
+    rates. Each series comes on its own."""
+    today = datetime.now(UTC).date()
+    start = HISTORY_FROM if years is None else max(HISTORY_FROM, months_back(today, 12 * years))
+    first = (start - date(1970, 1, 1)).days
+    return [_history(service, id_, first) for id_ in HISTORY_SERIES]

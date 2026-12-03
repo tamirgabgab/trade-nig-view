@@ -1548,6 +1548,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/markets/macro/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Macro History
+         * @description Israel's rates and inflation over a range, ending today: the Bank of Israel rate, the
+         *     real rate, inflation over 12 months, the monthly CPI change, USD/ILS and the new mortgages'
+         *     rates. Each series comes on its own.
+         */
+        get: operations["get_macro_history_api_markets_macro_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ideas/propose": {
         parameters: {
             query?: never;
@@ -6369,6 +6391,32 @@ export interface components {
              * @description Configurations of these rules tried on this symbol
              */
             trials: number;
+        };
+        /** MacroHistory */
+        MacroHistory: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Unit */
+            unit: string;
+            /**
+             * Shape
+             * @description 'steps' (holds until the next point), 'monthly' (a value of its month, dated the 1st) or 'daily'
+             * @enum {string}
+             */
+            shape: "steps" | "monthly" | "daily";
+            /** Note */
+            note: string;
+            /** Stale */
+            stale: boolean;
+            /**
+             * Error
+             * @description Why there are no points (the others still come)
+             */
+            error: string | null;
+            /** Points */
+            points: components["schemas"]["MacroPoint"][];
         };
         /** MacroPoint */
         MacroPoint: {
@@ -15843,6 +15891,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MacroValue"][];
+                };
+            };
+        };
+    };
+    get_macro_history_api_markets_macro_history_get: {
+        parameters: {
+            query?: {
+                /** @description None: from 1994 */
+                years?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MacroHistory"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
