@@ -3,23 +3,32 @@
 Every Planner endpoint runs a request that reads the CPI and the Bank of Israel rate in every way
 it can (assumed, historical, CPI-linked and prime tracks, indexed deposits and withdrawals, the
 real-gain tax, windows of history and simulated worlds), and its whole answer must equal the
-one recorded in ``tests/fixtures/planner_baseline.json``, exactly: without a scenario, no
-number may move. Record again (``PLANNER_BASELINE=record``) only for a change the user decided.
+one recorded in ``tests/fixtures/planner_baseline.json``: without a scenario, no number may move.
+Record again (``PLANNER_BASELINE=record``) only for a change the user decided.
+
+Numbers are equal within ``REL`` (and ``ABS`` near zero), the rest exactly: numpy's vectorised
+``exp``, ``log`` and ``power`` differ by an ulp between CPUs (AVX-512 or not), and a runner without
+AVX-512 moved seven numbers of ``market/drawn`` by 1e-16 of themselves (the user's decision,
+2026-12-03). A real change, a cent on a million, is still a failure.
 """
 
 from __future__ import annotations
 
 import datetime as dt
 import json
+import math
 import os
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from fastapi.testclient import TestClient
 
 BASELINE = Path(__file__).resolve().parents[1] / "fixtures" / "planner_baseline.json"
 TODAY = dt.date(2026, 12, 3)
+#: The tolerance of a recorded number: an ulp is 2.2e-16 of it.
+REL = 1e-12
+ABS = 1e-9
 
 TRACKS: list[dict[str, Any]] = [
     {"months": 240, "kind": "prime", "rate_pct": -0.5},
@@ -115,6 +124,44 @@ def _answers(client: TestClient) -> dict[str, Any]:
     return answers
 
 
+def differences(answer: Any, recorded: Any, where: str = "") -> list[str]:
+    """Where ``answer`` differs from ``recorded``: numbers within ``REL`` / ``ABS``, booleans,
+    strings, None and the shape of lists and objects exactly."""
+    numbers = (int, float)
+    if (
+        isinstance(answer, numbers)
+        and isinstance(recorded, numbers)
+        and not isinstance(answer, bool)
+        and not isinstance(recorded, bool)
+    ):
+        close = math.isclose(answer, recorded, rel_tol=REL, abs_tol=ABS)
+        return [] if close else [f"{where}: {answer!r} != {recorded!r}"]
+    if isinstance(answer, dict) and isinstance(recorded, dict):
+        a, r = cast(dict[str, Any], answer), cast(dict[str, Any], recorded)
+        if a.keys() != r.keys():
+            return [f"{where}: keys {sorted(a.keys() ^ r.keys())}"]
+        return [d for k in a for d in differences(a[k], r[k], f"{where}.{k}")]
+    if isinstance(answer, list) and isinstance(recorded, list):
+        a_list, r_list = cast(list[Any], answer), cast(list[Any], recorded)
+        if len(a_list) != len(r_list):
+            return [f"{where}: {len(a_list)} items != {len(r_list)}"]
+        return [
+            d for i, (x, y) in enumerate(zip(a_list, r_list, strict=True))
+            for d in differences(x, y, f"{where}[{i}]")
+        ]  # fmt: skip
+    same = isinstance(answer, bool) == isinstance(recorded, bool) and answer == recorded
+    return [] if same else [f"{where}: {answer!r} != {recorded!r}"]
+
+
+def test_differences_holds_numbers_to_an_ulp_not_to_a_cent() -> None:
+    assert differences({"a": [1.0, "x"]}, {"a": [1.0 + 2.2e-16, "x"]}) == []
+    assert differences({"v": 1e6 + 0.01}, {"v": 1e6}) != []
+    assert differences({"v": 0.0}, {"v": 1e-10}) == []
+    assert differences({"v": True}, {"v": 1}) != []
+    assert differences({"v": None}, {"v": 0.0}) != []
+    assert differences([1.0], [1.0, 2.0]) != []
+
+
 def test_no_scenario_moves_no_number(
     e2e_client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -131,4 +178,4 @@ def test_no_scenario_moves_no_number(
     recorded = json.loads(BASELINE.read_text(encoding="utf-8"))
     assert answers.keys() == recorded.keys()
     for key, answer in answers.items():
-        assert answer == recorded[key], key
+        assert not differences(answer, recorded[key], key)
