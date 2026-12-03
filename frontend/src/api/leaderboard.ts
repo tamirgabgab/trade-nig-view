@@ -47,7 +47,7 @@ export const startLeaderboard = (profile: ProfileId, config: LeaderboardConfig) 
 export const stopLeaderboard = (profile: ProfileId) =>
   apiPost(`${path(profile)}/stop`, {}, () => null);
 
-/** Run the row's model on the holdout (if not yet) and save it as "<Profile> — vN". */
+/** Run the row's model on the holdout (if not yet) and save it as "<Profile> — vN · <side>". */
 export const saveLeaderboardModel = (profile: ProfileId, family: string, side: LeaderboardSide) =>
   apiPost(`${path(profile)}/save`, { family, side }, (body) => {
     if (!isRecord(body) || typeof body['name'] !== 'string') throw new Error('Unexpected save');

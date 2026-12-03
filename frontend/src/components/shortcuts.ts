@@ -1,0 +1,49 @@
+import { TOOL_SHORTCUTS } from './drawingTools.ts';
+
+interface Shortcut {
+  keys: string[];
+  action: string;
+}
+
+/**
+ * Every keyboard shortcut of the app, by section: the `?` dialog lists them, and the user guide's
+ * table (docs/guide/reference.md) is checked against them (shortcuts.test.ts).
+ */
+export const SHORTCUT_SECTIONS: { title: string; shortcuts: Shortcut[] }[] = [
+  {
+    title: 'Chart',
+    shortcuts: [
+      { keys: ['Ctrl+K'], action: 'Open the command palette (symbols, indicators, actions)' },
+      { keys: ['A–Z'], action: 'Search a symbol (start typing a ticker)' },
+      { keys: ['/'], action: 'Add an indicator' },
+      { keys: ['F'], action: 'Star the highlighted indicator (in the indicators list)' },
+      { keys: ['?'], action: 'Show keyboard shortcuts' },
+      { keys: ['Alt+S'], action: 'Copy the chart image' },
+      { keys: ['Ctrl+S'], action: 'Save the layout' },
+      { keys: ['Alt+R'], action: 'Reset the chart view' },
+      { keys: ['Alt+1–4'], action: 'Make chart 1 to 4 of the grid the active one' },
+      { keys: ['Alt+A'], action: 'Create an alert' },
+      { keys: ['Shift+→'], action: 'Next bar in a bar replay' },
+      { keys: ['Ctrl+Z'], action: 'Undo the last chart change' },
+      { keys: ['Ctrl+Y'], action: 'Redo' },
+      { keys: ['Esc'], action: 'Close a dialog, panel or menu' },
+    ],
+  },
+  {
+    title: 'Lists and menus',
+    shortcuts: [
+      { keys: ['↑', '↓'], action: 'Move the selection' },
+      { keys: ['Enter'], action: 'Pick the selected item' },
+      { keys: ['Tab'], action: 'Move to the next control' },
+    ],
+  },
+  {
+    title: 'Drawing',
+    shortcuts: [
+      ...TOOL_SHORTCUTS.map((t) => ({ keys: [t.shortcut ?? ''], action: t.label })),
+      { keys: ['Shift'], action: 'Keep a line at 45 degrees while drawing' },
+      { keys: ['Del'], action: 'Delete the selected drawing' },
+      { keys: ['Alt+Shift+H'], action: 'Hide or show all drawings' },
+    ],
+  },
+];

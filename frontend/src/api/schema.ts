@@ -1807,13 +1807,220 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Agent View
+         * @description A started agent at its last run's cursor, on the bars as they are now: what that run
+         *     showed. Nothing is written (``appended`` is empty); a run is ``POST``.
+         */
+        get: operations["agent_view_api_agents__agent_id__run_get"];
         put?: never;
         /**
          * Agent Run
          * @description The agent to the cursor: freezes a draft first; refused when it changed since.
          */
         post: operations["agent_run_api_agents__agent_id__run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Accounts
+         * @description Every account, newest first: a profile's live one is its newest not retired.
+         */
+        get: operations["list_accounts_api_accounts_get"];
+        put?: never;
+        /**
+         * Start Account
+         * @description A new account of the profile on one of its saved models, flat until the next session.
+         */
+        post: operations["start_account_api_accounts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Update Now
+         * @description Every account and board that is due, now: the automatic run's code (closed bars only,
+         *     nothing twice).
+         */
+        post: operations["update_now_api_accounts_update_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Account Notes */
+        get: operations["account_notes_api_accounts_notes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/boards/{profile}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Stored Board
+         * @description The profile's board as the service last made it (null: not yet).
+         */
+        get: operations["stored_board_api_accounts_boards__profile__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/models/{profile}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Account Models
+         * @description The profile's saved models with their side, newest first: an account's choice.
+         */
+        get: operations["account_models_api_accounts_models__profile__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/{agent_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Account
+         * @description The account at its last run, in shekels, with the session's provisional layer.
+         */
+        get: operations["get_account_api_accounts__agent_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/{agent_id}/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pause Account
+         * @description No new entry from now; the exits go on (a journal row).
+         */
+        post: operations["pause_account_api_accounts__agent_id__pause_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/{agent_id}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resume Account
+         * @description Entries again from the next close (a journal row).
+         */
+        post: operations["resume_account_api_accounts__agent_id__resume_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/{agent_id}/retire": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retire Account
+         * @description Sold at this moment and stopped for good; it stays in the history.
+         */
+        post: operations["retire_account_api_accounts__agent_id__retire_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recommendations/{profile}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Recommendations
+         * @description The profile's board (module docstring).
+         */
+        get: operations["get_recommendations_api_recommendations__profile__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2081,7 +2288,8 @@ export interface paths {
         put?: never;
         /**
          * Save Model
-         * @description Run the row's model on the holdout (if not yet), then save it as "<Profile> — vN".
+         * @description Run the row's model on the holdout (if not yet), then save it as "<Profile> — vN ·
+         *     <side>".
          */
         post: operations["save_model_api_leaderboard__profile__save_post"];
         delete?: never;
@@ -2421,6 +2629,8 @@ export interface components {
              * @description A replay's last session (inclusive)
              */
             end?: string | null;
+            /** @description A live account in shekels (AG2); null: an agent of AG0 */
+            account?: components["schemas"]["Shekels"] | null;
         };
         /** AgentIn */
         AgentIn: {
@@ -2480,6 +2690,11 @@ export interface components {
              * @description Ordered at the last close, for the next open
              */
             pending: components["schemas"]["PendingOut"][];
+            /**
+             * Trades
+             * @description Each sleeve's, as the chart draws them
+             */
+            trades: components["schemas"]["AgentTradeOut"][];
             /** Samples */
             samples: components["schemas"]["SampleOut"][];
             /**
@@ -2504,6 +2719,53 @@ export interface components {
             symbols: string[];
             /** @description A decision interval of the strategy's profile; null = its first */
             interval?: components["schemas"]["Interval"] | null;
+        };
+        /**
+         * AgentTradeOut
+         * @description A sleeve's trade (its pnl in the sleeve's own capital); one still open at the cursor is
+         *     marked at the last close there (``open``).
+         */
+        AgentTradeOut: {
+            /**
+             * Side
+             * @description long or short
+             */
+            side: string;
+            /** Entry Time */
+            entry_time: string | number;
+            /** Entry Price */
+            entry_price: number;
+            /** Exit Time */
+            exit_time: string | number;
+            /** Exit Price */
+            exit_price: number;
+            /**
+             * Reason
+             * @description exit, time, opposite, stop, break_even, trailing, target, session, ruin or end
+             */
+            reason: string;
+            /** Bars */
+            bars: number;
+            /** Pnl */
+            pnl: number;
+            /**
+             * Ret
+             * @description Net return of the trade (both fills' costs in)
+             */
+            ret: number;
+            /** R Multiple */
+            r_multiple: number | null;
+            /** Mae */
+            mae: number;
+            /** Mfe */
+            mfe: number;
+            /** Strategy */
+            strategy: string;
+            /** Symbol */
+            symbol: string;
+            interval: components["schemas"]["Interval"];
+            /** Open */
+            open: boolean;
         };
         /** Alert */
         Alert: {
@@ -3097,6 +3359,68 @@ export interface components {
             /** Note */
             note: string;
             spec: components["schemas"]["BettermentIn"];
+        };
+        /** BoardOut */
+        BoardOut: {
+            profile: components["schemas"]["ProfileId"];
+            /** @description The profile's decision bars */
+            interval: components["schemas"]["Interval"];
+            /**
+             * Models
+             * @description The profile's saved models, the newest first
+             */
+            models: components["schemas"]["ModelChoice"][];
+            /**
+             * Model
+             * @description The one read; null: the profile has none saved
+             */
+            model: string | null;
+            /**
+             * Edge
+             * @description False: no ticket, only the evidence
+             */
+            edge: boolean | null;
+            /** @description The model: its rules, exits and sizing */
+            strategy: components["schemas"]["RulesStrategy"] | null;
+            /**
+             * Data Until
+             * @description The last day of the data it was chosen on
+             */
+            data_until: string | null;
+            /** @description Null: saved before AG1b */
+            evidence: components["schemas"]["Evidence"] | null;
+            /**
+             * Capital
+             * @description Each ticket is sized on a fifth of it
+             */
+            capital: number;
+            /**
+             * Cursor
+             * @description UTC epoch s: the bars closed by it are read
+             */
+            cursor: number;
+            /**
+             * Tickets
+             * @description At most five, in the board's order
+             */
+            tickets: components["schemas"]["Ticket"][];
+            /**
+             * More
+             * @description Tickets beyond the five
+             */
+            more: number;
+            /**
+             * Quiet
+             * @description Symbols with nothing to do: flat, no order
+             */
+            quiet: number;
+            /**
+             * Skipped
+             * @description Symbols that could not be read, and why
+             */
+            skipped: {
+                [key: string]: string;
+            };
         };
         /**
          * BoundOut
@@ -3877,6 +4201,39 @@ export interface components {
              * @description With `bars`: how many
              */
             bars?: number | null;
+        };
+        /**
+         * Evidence
+         * @description What the leaderboard knew of a model when it was saved (AG1b).
+         */
+        Evidence: {
+            /** Family */
+            family: string;
+            /** Side */
+            side: string;
+            /** Median Dsr */
+            median_dsr: number | null;
+            /**
+             * Beat
+             * @description Symbols that beat buy-and-hold out of sample
+             */
+            beat: number;
+            /** Scored */
+            scored: number;
+            /**
+             * Trades
+             * @description Out-of-sample trades, over the symbols
+             */
+            trades: number;
+            /**
+             * Holdout Beat
+             * @description Symbols that beat buy-and-hold on the holdout
+             */
+            holdout_beat: number;
+            /** Holdout Symbols */
+            holdout_symbols: number;
+            /** Symbols */
+            symbols: components["schemas"]["SymbolEvidence"][];
         };
         /** EvidenceOut */
         EvidenceOut: {
@@ -5118,7 +5475,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "start" | "order" | "fill" | "run";
+            kind: "start" | "order" | "fill" | "run" | "pause" | "resume" | "retire";
             /**
              * Known At
              * @description When its bar closed (UTC epoch s); a run's: its cursor
@@ -5577,6 +5934,12 @@ export interface components {
             in_sample_years: number;
             /** Out Of Sample Years */
             out_of_sample_years: number;
+            /**
+             * Short Only
+             * @description Walk each family short only too (AG2): a half more trials, every row held to a higher bar
+             * @default false
+             */
+            short_only: boolean;
         };
         /** LeaderboardOut */
         LeaderboardOut: {
@@ -5660,6 +6023,91 @@ export interface components {
             discount: number;
             x: components["schemas"]["OptionLiquidity"];
             y: components["schemas"]["OptionLiquidity"];
+        };
+        /** LivePending */
+        LivePending: {
+            /** Strategy */
+            strategy: string;
+            /** Symbol */
+            symbol: string;
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "open" | "close" | "reverse";
+            /**
+             * Side
+             * @description The side it leaves the sleeve on: 1 long, -1 short, 0 flat
+             */
+            side: number;
+            /** Reason */
+            reason: string;
+            /**
+             * Decided At
+             * @description Its bar (UTC epoch s): it fills at the next open
+             */
+            decided_at: number;
+            /**
+             * Order
+             * @description The entry's order (AG1a)
+             * @default market
+             * @enum {string}
+             */
+            order: "market" | "limit" | "stop" | "stop_limit" | "limit_on_open" | "limit_on_close";
+            /**
+             * Price
+             * @description A priced order's limit or stop
+             */
+            price?: number | null;
+            /**
+             * Limit
+             * @description A stop-limit's limit
+             */
+            limit?: number | null;
+            /**
+             * Filled
+             * @description A market order due at an open that has come: the session's first price (provisional)
+             */
+            filled: number | null;
+        };
+        /** LivePosition */
+        LivePosition: {
+            /** Strategy */
+            strategy: string;
+            /** Symbol */
+            symbol: string;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "long" | "short";
+            /**
+             * Units
+             * @description In the account
+             */
+            units: number;
+            /**
+             * Entry Time
+             * @description Its entry's bar (UTC epoch s)
+             */
+            entry_time: number;
+            /** Entry Price */
+            entry_price: number;
+            /**
+             * Price
+             * @description Its last close
+             */
+            price: number;
+            /**
+             * Mark
+             * @description The newest minute's price in this session (provisional)
+             */
+            mark: number | null;
+            /**
+             * Profit
+             * @description Shekels, at the mark (else the last close), by its side
+             */
+            profit: number;
         };
         /** LotOut */
         LotOut: {
@@ -6166,6 +6614,22 @@ export interface components {
              */
             marked: boolean;
         };
+        /** ModelChoice */
+        ModelChoice: {
+            /** Name */
+            name: string;
+            /**
+             * Edge
+             * @description False: it does not beat buy-and-hold (no ticket)
+             */
+            edge: boolean;
+            /**
+             * Side
+             * @description The side its rules trade (AG2)
+             * @enum {string}
+             */
+            side: "long" | "both" | "short";
+        };
         /** ModelInfo */
         ModelInfo: {
             /**
@@ -6399,6 +6863,41 @@ export interface components {
              * @description Up to 5 of them, the unusual first, then by the ratio
              */
             top: components["schemas"]["NewsRow"][];
+        };
+        /** Note */
+        Note: {
+            /** Seq */
+            seq: number;
+            /**
+             * Wall
+             * @description When it was made (UTC, ISO 8601)
+             */
+            wall: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "account" | "board" | "summary";
+            profile?: components["schemas"]["ProfileId"] | null;
+            /**
+             * Account
+             * @description The account's id
+             */
+            account?: string | null;
+            /** Title */
+            title: string;
+            /** Body */
+            body: string;
+        };
+        /** Notes */
+        Notes: {
+            /**
+             * Seq
+             * @default 0
+             */
+            seq: number;
+            /** Log */
+            log?: components["schemas"]["Note"][];
         };
         /** NumberOut */
         NumberOut: {
@@ -6720,6 +7219,244 @@ export interface components {
              * @description Null during the window's warm-up
              */
             rho: (number | null)[];
+        };
+        /** PaperAccountIn */
+        PaperAccountIn: {
+            profile: components["schemas"]["ProfileId"];
+            /**
+             * Model
+             * @description A saved model of the profile (its side is its own)
+             */
+            model: string;
+            /**
+             * Capital
+             * @description Shekels
+             * @default 100000
+             */
+            capital: number;
+        };
+        /** PaperAccountOut */
+        PaperAccountOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            profile: components["schemas"]["ProfileId"];
+            /** Model */
+            model: string;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "long" | "both" | "short";
+            /** Symbols */
+            symbols: string[];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "live" | "paused" | "retired";
+            /**
+             * Start
+             * Format: date
+             * @description Its first session: it starts flat
+             */
+            start: string;
+            /**
+             * Created
+             * @description When it was started (UTC, ISO 8601)
+             */
+            created: string;
+            /**
+             * Capital
+             * @description Shekels at the start
+             */
+            capital: number;
+            /**
+             * Rate0
+             * @description X_0: shekels per dollar, the BoI rate before the start
+             */
+            rate0: number;
+            /**
+             * Rate0 Day
+             * Format: date
+             */
+            rate0_day: string;
+            /**
+             * Dollars
+             * @description E_0: the dollar sleeve, capital / X_0
+             */
+            dollars: number;
+            /**
+             * Cursor
+             * @description Its last run's (UTC epoch s); null: none yet
+             */
+            cursor: number | null;
+            /**
+             * Retired
+             * @description When it was retired (its cursor then)
+             */
+            retired: number | null;
+            /**
+             * Rate
+             * @description X_t: the BoI rate now (a retired one's: then)
+             */
+            rate: number | null;
+            /** Rate Day */
+            rate_day: string | null;
+            /**
+             * Equity
+             * @description Shekels at its last run: E_t X_t
+             */
+            equity: number | null;
+            /**
+             * Profit
+             * @description Shekels since the start: E_t X_t - E_0 X_0
+             */
+            profit: number | null;
+            /**
+             * Trading
+             * @description What the trading made: (E_t - E_0) X_t
+             */
+            trading: number | null;
+            /**
+             * Dollar
+             * @description What the dollar's move made: E_0 (X_t - X_0)
+             */
+            dollar: number | null;
+        };
+        /** PaperAccountView */
+        PaperAccountView: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            profile: components["schemas"]["ProfileId"];
+            /** Model */
+            model: string;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "long" | "both" | "short";
+            /** Symbols */
+            symbols: string[];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "live" | "paused" | "retired";
+            /**
+             * Start
+             * Format: date
+             * @description Its first session: it starts flat
+             */
+            start: string;
+            /**
+             * Created
+             * @description When it was started (UTC, ISO 8601)
+             */
+            created: string;
+            /**
+             * Capital
+             * @description Shekels at the start
+             */
+            capital: number;
+            /**
+             * Rate0
+             * @description X_0: shekels per dollar, the BoI rate before the start
+             */
+            rate0: number;
+            /**
+             * Rate0 Day
+             * Format: date
+             */
+            rate0_day: string;
+            /**
+             * Dollars
+             * @description E_0: the dollar sleeve, capital / X_0
+             */
+            dollars: number;
+            /**
+             * Cursor
+             * @description Its last run's (UTC epoch s); null: none yet
+             */
+            cursor: number | null;
+            /**
+             * Retired
+             * @description When it was retired (its cursor then)
+             */
+            retired: number | null;
+            /**
+             * Rate
+             * @description X_t: the BoI rate now (a retired one's: then)
+             */
+            rate: number | null;
+            /** Rate Day */
+            rate_day: string | null;
+            /**
+             * Equity
+             * @description Shekels at its last run: E_t X_t
+             */
+            equity: number | null;
+            /**
+             * Profit
+             * @description Shekels since the start: E_t X_t - E_0 X_0
+             */
+            profit: number | null;
+            /**
+             * Trading
+             * @description What the trading made: (E_t - E_0) X_t
+             */
+            trading: number | null;
+            /**
+             * Dollar
+             * @description What the dollar's move made: E_0 (X_t - X_0)
+             */
+            dollar: number | null;
+            /**
+             * Time
+             * @description When each point of the curve closed (UTC epoch s)
+             */
+            time: number[];
+            /**
+             * Curve
+             * @description Shekels at each point: E X
+             */
+            curve: number[];
+            /**
+             * Held
+             * @description The same shekels bought and held from its start
+             */
+            held: number[];
+            /**
+             * Today
+             * @description Shekels since the last session's close
+             */
+            today: number | null;
+            /**
+             * Provisional
+             * @description A session is open: the marks are provisional
+             */
+            provisional: boolean;
+            /**
+             * Live Equity
+             * @description Shekels with the provisional marks
+             */
+            live_equity: number | null;
+            /** Positions */
+            positions: components["schemas"]["LivePosition"][];
+            /** Pending */
+            pending: components["schemas"]["LivePending"][];
+            /** Trades */
+            trades: components["schemas"]["AgentTradeOut"][];
+            /** Journal */
+            journal: components["schemas"]["JournalRow"][];
+            /**
+             * Late
+             * @description Journal rows (seq) written after the open they were for
+             */
+            late: number[];
         };
         /** ParamInfo */
         ParamInfo: {
@@ -8181,7 +8918,7 @@ export interface components {
              * Side
              * @enum {string}
              */
-            side: "long" | "both";
+            side: "long" | "both" | "short";
             /** Name */
             name: string;
             /** Description */
@@ -8460,7 +9197,7 @@ export interface components {
              * Side
              * @enum {string}
              */
-            side: "long" | "both";
+            side: "long" | "both" | "short";
         };
         /**
          * SavedModel
@@ -8483,6 +9220,8 @@ export interface components {
              * @description Its holdout's first day
              */
             holdout_from?: string | null;
+            /** @description Its leaderboard row's results (null: saved before AG1b) */
+            evidence?: components["schemas"]["Evidence"] | null;
         };
         /** SavedResearch */
         SavedResearch: {
@@ -8917,6 +9656,28 @@ export interface components {
             /** Revision */
             revision: number;
             session: components["schemas"]["Session"];
+        };
+        /**
+         * Shekels
+         * @description A live account's shekels: the dollar sleeve it trades is ``capital / rate`` (AG2).
+         */
+        Shekels: {
+            /**
+             * Capital
+             * @description ILS at the start
+             */
+            capital: number;
+            /**
+             * Rate
+             * @description X_0: shekels per dollar, the last BoI rate before
+             */
+            rate: number;
+            /**
+             * Rate Day
+             * Format: date
+             * @description The day of that rate
+             */
+            rate_day: string;
         };
         /**
          * ShuffleDefinition
@@ -9502,6 +10263,24 @@ export interface components {
              */
             hit_rate: number | null;
         };
+        /** StepOut */
+        StepOut: {
+            /**
+             * Accounts
+             * @description Accounts that ran
+             */
+            accounts: number;
+            /**
+             * Boards
+             * @description Boards made again
+             */
+            boards: number;
+            /**
+             * Notes
+             * @description Notes made
+             */
+            notes: number;
+        };
         /** StockRow */
         StockRow: {
             /** Symbol */
@@ -9544,6 +10323,15 @@ export interface components {
              * @description The last bar's volume over the mean of the 20 bars before it; a bar still forming counts its volume so far
              */
             volume_ratio: number | null;
+        };
+        /** StoredBoard */
+        StoredBoard: {
+            /**
+             * Made At
+             * @description When the service made it (UTC, ISO 8601)
+             */
+            made_at: string;
+            board: components["schemas"]["BoardOut"];
         };
         /** StrategyCatalog */
         StrategyCatalog: {
@@ -9937,6 +10725,48 @@ export interface components {
             idea: components["schemas"]["IdeaOut"] | null;
         };
         /**
+         * SymbolEvidence
+         * @description A saved model's result on one symbol, as its leaderboard row had it.
+         */
+        SymbolEvidence: {
+            /** Symbol */
+            symbol: string;
+            /**
+             * Deflated Sharpe
+             * @description Out of sample, among `trials`
+             */
+            deflated_sharpe: number | null;
+            /** Trials */
+            trials: number;
+            /**
+             * Beat
+             * @description Out of sample: its net annual return above holding
+             */
+            beat: boolean | null;
+            /**
+             * Track Bars
+             * @description Its out-of-sample record, in bars
+             */
+            track_bars: number | null;
+            /**
+             * Min Track Bars
+             * @description MinTRL: the bars its Sharpe needs to stand above its trials' best at 95 %; null: no record is long enough (the Sharpe is not above it)
+             */
+            min_track_bars: number | null;
+            /** Bars Per Year */
+            bars_per_year: number | null;
+            /**
+             * Holdout Return
+             * @description Its net annual return on the holdout
+             */
+            holdout_return: number | null;
+            /**
+             * Holdout Hold Return
+             * @description Buy-and-hold's, over the same bars
+             */
+            holdout_hold_return: number | null;
+        };
+        /**
          * SymbolInfo
          * @description One tradable or reference instrument.
          */
@@ -10060,6 +10890,11 @@ export interface components {
             bars_per_year?: number | null;
             /** Deflated Sharpe */
             deflated_sharpe?: number | null;
+            /**
+             * Benchmark
+             * @description SR0, a bar: the best Sharpe its trials would reach with no skill (null in a row saved before AG1b)
+             */
+            benchmark?: number | null;
             /**
              * Trials
              * @description Configurations of the profile's families on it
@@ -10263,6 +11098,221 @@ export interface components {
             dividend_pct: number;
             /** @default nominal */
             base: components["schemas"]["TaxBase"];
+        };
+        /** Ticket */
+        Ticket: {
+            /** Symbol */
+            symbol: string;
+            /** Name */
+            name: string;
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "buy" | "sell_short" | "reverse" | "close" | "hold";
+            /**
+             * Side
+             * @description The side it leaves the sleeve on: 1 long, -1 short, 0 flat
+             */
+            side: number;
+            /**
+             * Reason
+             * @description Why the model closes: exit, time, opposite, session
+             */
+            reason: string;
+            /**
+             * Time
+             * @description The last closed bar, as /api/bars
+             */
+            time: string | number;
+            /**
+             * Close
+             * @description Its close
+             */
+            close: number;
+            /**
+             * In Sample
+             * @description That bar is within the data the model was chosen on
+             */
+            in_sample: boolean;
+            /**
+             * Provisional
+             * @description That bar may still change (today's, not final yet)
+             */
+            provisional: boolean;
+            /** @description Null for a hold */
+            order: components["schemas"]["TicketOrder"] | null;
+            /**
+             * Reference
+             * @description An entry's price for the size and the exits: the order's, or the last close
+             */
+            reference: number | null;
+            exits: components["schemas"]["TicketExits"] | null;
+            /** @description An entry's; null with `unsized`, or no entry */
+            size: components["schemas"]["TicketSize"] | null;
+            /**
+             * Unsized
+             * @description An entry the sleeve's capital cannot size (no unit, no VaR)
+             */
+            unsized: boolean;
+            held: components["schemas"]["TicketHeld"] | null;
+            forecast: components["schemas"]["TicketForecast"] | null;
+            /**
+             * Expected Value
+             * @description %, after costs (ADR 0089)
+             */
+            expected_value: number | null;
+            /** Regime */
+            regime: ("trend" | "random" | "reversion") | null;
+            /** Volatility Percentile */
+            volatility_percentile: number | null;
+            news: components["schemas"]["TicketNews"] | null;
+            evidence: components["schemas"]["SymbolEvidence"] | null;
+        };
+        /**
+         * TicketExits
+         * @description The exit orders that go with the position: prices (an entry's: from its reference).
+         */
+        TicketExits: {
+            /** Stop */
+            stop: number | null;
+            /** Target */
+            target: number | null;
+            /**
+             * Second Target
+             * @description Scale out: what the first target leaves
+             */
+            second_target: number | null;
+            /**
+             * First Share
+             * @description Scale out: % of the units the first closes
+             */
+            first_share: number | null;
+            /**
+             * Trailing
+             * @description The trailing stop's level now
+             */
+            trailing: number | null;
+            /**
+             * Break Even
+             * @description The price that moves the stop to the entry
+             */
+            break_even: number | null;
+            /** Time Stop Bars */
+            time_stop_bars: number | null;
+        };
+        /** TicketForecast */
+        TicketForecast: {
+            /**
+             * Horizon
+             * @description Bars ahead: the profile's
+             */
+            horizon: number;
+            /**
+             * P Up
+             * @description %
+             */
+            p_up: number;
+            /**
+             * Expected
+             * @description %, a log return
+             */
+            expected: number;
+        };
+        /** TicketHeld */
+        TicketHeld: {
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "long" | "short";
+            /** Entry Time */
+            entry_time: string | number;
+            /** Entry Price */
+            entry_price: number;
+            /**
+             * Bars
+             * @description Bars since its entry's
+             */
+            bars: number;
+            /**
+             * Change
+             * @description The last close against the entry, by its side (a ratio)
+             */
+            change: number;
+        };
+        /** TicketNews */
+        TicketNews: {
+            /**
+             * Count
+             * @description Headlines on the last closed bar
+             */
+            count: number;
+            /** Unusual */
+            unusual: boolean;
+            /**
+             * Ratio
+             * @description Against the usual
+             */
+            ratio: number | null;
+        };
+        /** TicketOrder */
+        TicketOrder: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "market" | "limit" | "stop" | "stop_limit" | "limit_on_open" | "limit_on_close";
+            /**
+             * Price
+             * @description A limit's limit or a stop's stop; null: market
+             */
+            price: number | null;
+            /**
+             * Limit
+             * @description A stop-limit's limit
+             */
+            limit: number | null;
+            /**
+             * Time In Force
+             * @description A priced order's; null: it fills at the next open
+             */
+            time_in_force: ("day" | "bars" | "gtc") | null;
+            /**
+             * Bars
+             * @description With `bars`: how many
+             */
+            bars: number | null;
+            /**
+             * Placed
+             * @description The bar whose close made it, as /api/bars
+             */
+            placed: string | number;
+            /**
+             * Waiting
+             * @description Made at an earlier close and still resting
+             */
+            waiting: boolean;
+        };
+        /** TicketSize */
+        TicketSize: {
+            /**
+             * Capital
+             * @description The sleeve's: a fifth of the board's
+             */
+            capital: number;
+            /** Units */
+            units: number;
+            /**
+             * Value
+             * @description units x the reference price
+             */
+            value: number;
+            /**
+             * Risk
+             * @description The money lost at the stop; null: no stop
+             */
+            risk: number | null;
         };
         /** TrackIn */
         TrackIn: {
@@ -15011,6 +16061,44 @@ export interface operations {
             };
         };
     };
+    agent_view_api_agents__agent_id__run_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agent_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentRunResponse"];
+                };
+            };
+            /** @description Not started yet, or changed since (problem+json) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     agent_run_api_agents__agent_id__run_post: {
         parameters: {
             query?: never;
@@ -15033,6 +16121,334 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AgentRunResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_accounts_api_accounts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperAccountOut"][];
+                };
+            };
+        };
+    };
+    start_account_api_accounts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaperAccountIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperAccountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_now_api_accounts_update_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepOut"];
+                };
+            };
+        };
+    };
+    account_notes_api_accounts_notes_get: {
+        parameters: {
+            query?: {
+                /** @description The last note's seq already shown */
+                since?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notes"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stored_board_api_accounts_boards__profile__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile: components["schemas"]["ProfileId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoredBoard"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    account_models_api_accounts_models__profile__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile: components["schemas"]["ProfileId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelChoice"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_account_api_accounts__agent_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agent_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperAccountView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pause_account_api_accounts__agent_id__pause_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agent_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperAccountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resume_account_api_accounts__agent_id__resume_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agent_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperAccountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retire_account_api_accounts__agent_id__retire_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agent_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperAccountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_recommendations_api_recommendations__profile__get: {
+        parameters: {
+            query?: {
+                /** @description A saved model; null: the newest */
+                model?: string | null;
+                capital?: number;
+                /** @description A past day (all of it); null: the last closed bar now */
+                as_of?: string | null;
+            };
+            header?: never;
+            path: {
+                profile: components["schemas"]["ProfileId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardOut"];
                 };
             };
             /** @description Validation Error */

@@ -19,6 +19,7 @@ from app.backtest.evaluation import (
     bootstrap_trades,
     deflated_sharpe,
     expected_max_sharpe,
+    min_track_record,
     moments,
     pbo,
     psr,
@@ -38,6 +39,28 @@ def test_the_deflated_sharpe_of_the_papers_example() -> None:
     assert deflated_sharpe(m, 1, 0.5 / 250) == psr(m, 0.0)  # one trial: nothing to deflate
     assert expected_max_sharpe(1, 1.0) == 0
     assert expected_max_sharpe(10, 1.0) < expected_max_sharpe(1000, 1.0)
+
+
+def test_the_minimum_track_record_is_where_the_psr_reaches_its_confidence() -> None:
+    # By hand: daily normal returns with an annual Sharpe of 2 (0.12649 a day) against 0 at 95 %:
+    # 1 + (1 + 0.5 * 0.016) * (1.644854 / 0.126491) ** 2 = 171.45 days.
+    normal = Moments(2 / math.sqrt(250), 0.0, 3.0, 0)
+    assert min_track_record(normal, 0.0) == pytest.approx(171.45, abs=0.01)
+    # The inverse of the PSR: a record of that length is at the confidence, whatever the shape.
+    for m, bar, confidence in (
+        (normal, 0.0, 0.95),
+        (Moments(0.11, -3.0, 10.0, 0), 0.04, 0.95),
+        (Moments(0.05, 0.4, 5.0, 0), 0.01, 0.99),
+    ):
+        length = min_track_record(m, bar, confidence)
+        # psr reads only the count's root: a fraction of a return is fine here.
+        at = Moments(m.sharpe, m.skew, m.kurtosis, length)  # pyright: ignore[reportArgumentType]
+        assert psr(at, bar) == pytest.approx(confidence, abs=1e-12)
+    # A fatter left tail needs a longer record; a Sharpe under the bar never gets there.
+    assert min_track_record(Moments(0.1, -3.0, 10.0, 0), 0.0) > min_track_record(
+        Moments(0.1, 0.0, 3.0, 0), 0.0
+    )
+    assert min_track_record(normal, normal.sharpe) == math.inf
 
 
 def test_the_moments_of_returns() -> None:

@@ -12,6 +12,15 @@ r"""Honest evaluation (B4, ADR 0047): pure statistics of luck against skill.
 
   with :math:`N` trials whose per-bar Sharpes vary by :math:`V` and Euler's :math:`\gamma`;
   :math:`\mathrm{DSR} = \mathrm{PSR}(SR_0)` (:math:`SR_0 = 0` for one trial).
+* **Minimum track record length** (the same paper of 2012): the returns a Sharpe of this size
+  and shape needs for :math:`\mathrm{PSR}(SR^*)` to reach the confidence :math:`1 - \alpha`,
+
+  .. math::
+      \mathrm{MinTRL} = 1 + \Big(1 - \gamma_3 \widehat{SR}
+      + \tfrac{\gamma_4 - 1}{4}\widehat{SR}^2\Big)
+      \left(\frac{z_{1-\alpha}}{\widehat{SR} - SR^*}\right)^{2}
+
+  (infinite when :math:`\widehat{SR} \le SR^*`: no record is long enough).
 * **Probability of backtest overfitting** (CSCV, Bailey et al. 2017): the bars split into
   ``blocks`` in order; for each half of them as in-sample, the configuration with the best
   in-sample Sharpe takes its out-of-sample rank :math:`\omega = k / (N + 1)` (1 the worst);
@@ -82,6 +91,15 @@ def expected_max_sharpe(trials: int, variance: float) -> float:
 
 def deflated_sharpe(m: Moments, trials: int, variance: float) -> float:
     return psr(m, expected_max_sharpe(trials, variance))
+
+
+def min_track_record(m: Moments, benchmark: float, confidence: float = 0.95) -> float:
+    """MinTRL: the returns ``m``'s Sharpe and shape need for ``psr(m, benchmark)`` to reach
+    ``confidence`` (module docstring); inf when the Sharpe does not beat ``benchmark``."""
+    spread = 1 - m.skew * m.sharpe + (m.kurtosis - 1) / 4 * m.sharpe**2
+    if not m.sharpe > benchmark or not spread > 0:
+        return math.inf
+    return 1 + spread * (NORMAL.inv_cdf(confidence) / (m.sharpe - benchmark)) ** 2
 
 
 def pbo(returns: FloatArray, blocks: int = BLOCKS) -> tuple[float, list[float]]:

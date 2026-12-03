@@ -64,6 +64,37 @@ class StrategySummary(BaseModel):
     profile: str
 
 
+class SymbolEvidence(BaseModel):
+    """A saved model's result on one symbol, as its leaderboard row had it."""
+
+    symbol: str
+    deflated_sharpe: float | None = Field(description="Out of sample, among `trials`")
+    trials: int
+    beat: bool | None = Field(description="Out of sample: its net annual return above holding")
+    track_bars: int | None = Field(description="Its out-of-sample record, in bars")
+    min_track_bars: float | None = Field(
+        description="MinTRL: the bars its Sharpe needs to stand above its trials' best at 95 %; "
+        "null: no record is long enough (the Sharpe is not above it)"
+    )
+    bars_per_year: float | None
+    holdout_return: float | None = Field(description="Its net annual return on the holdout")
+    holdout_hold_return: float | None = Field(description="Buy-and-hold's, over the same bars")
+
+
+class Evidence(BaseModel):
+    """What the leaderboard knew of a model when it was saved (AG1b)."""
+
+    family: str
+    side: str
+    median_dsr: float | None
+    beat: int = Field(description="Symbols that beat buy-and-hold out of sample")
+    scored: int
+    trades: int = Field(description="Out-of-sample trades, over the symbols")
+    holdout_beat: int = Field(description="Symbols that beat buy-and-hold on the holdout")
+    holdout_symbols: int
+    symbols: list[SymbolEvidence]
+
+
 class SavedModel(BaseModel):
     """Where a leaderboard model comes from (AG0, ADR 0086): the data it was chosen on."""
 
@@ -76,6 +107,9 @@ class SavedModel(BaseModel):
         description="The symbols it was walked forward on (empty: saved before AG0)",
     )
     holdout_from: date | None = Field(default=None, description="Its holdout's first day")
+    evidence: Evidence | None = Field(
+        default=None, description="Its leaderboard row's results (null: saved before AG1b)"
+    )
 
 
 class StrategyDocument(BaseModel):

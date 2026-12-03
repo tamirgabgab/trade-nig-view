@@ -4,6 +4,7 @@ import { DEFAULT_COSTS, type BacktestQuery, type CostSettings } from '../api/bac
 import type { SweepQuery, WalkQuery } from '../api/evaluate.ts';
 import type { ScreenQuery, WatchlistQuery } from '../api/watchlistRuns.ts';
 import type { ProfileId, Strategy } from '../api/strategies.ts';
+import type { BacktestTrade } from '../api/backtest.ts';
 
 export type StrategySource = 'saved' | 'example' | 'python' | 'new' | 'claude';
 
@@ -30,6 +31,12 @@ export interface Run {
   split: string | null;
 }
 
+export interface AgentTrades {
+  symbol: string;
+  interval: string;
+  trades: readonly BacktestTrade[];
+}
+
 /** The capital and the costs of the tab's backtests and ideas. */
 export type RunSettings = CostSettings;
 
@@ -53,6 +60,9 @@ interface StrategyState {
   resultsOpen: boolean;
   /** Draw the run's trades on the chart. */
   showTrades: boolean;
+  /** A paper agent's trades on one symbol (AG1b): drawn instead of the run's while they match
+   *  the chart; a backtest run clears them. */
+  agentTrades: AgentTrades | null;
   resultsTab: ResultsTab;
   /** The Evaluate section's last sweep, walk-forward and luck check (B4). */
   sweep: SweepQuery | null;
@@ -71,6 +81,7 @@ interface StrategyState {
   showRun: (run: Run) => void;
   setResultsOpen: (open: boolean) => void;
   setShowTrades: (show: boolean) => void;
+  setAgentTrades: (trades: AgentTrades | null) => void;
   setResultsTab: (tab: ResultsTab) => void;
   /** Run this evaluation and open its tab of the results panel. */
   showSweep: (query: SweepQuery) => void;
@@ -100,6 +111,7 @@ export const useStrategyStore = create<StrategyState>()((set) => ({
   run: null,
   resultsOpen: false,
   showTrades: true,
+  agentTrades: null,
   resultsTab: 'overview',
   sweep: null,
   walk: null,
@@ -127,6 +139,7 @@ export const useStrategyStore = create<StrategyState>()((set) => ({
   showRun: (run) => {
     set((s) => ({
       run,
+      agentTrades: null,
       resultsOpen: true,
       resultsTab: EVALUATIONS.includes(s.resultsTab) ? 'overview' : s.resultsTab,
     }));
@@ -136,6 +149,9 @@ export const useStrategyStore = create<StrategyState>()((set) => ({
   },
   setShowTrades: (showTrades) => {
     set({ showTrades });
+  },
+  setAgentTrades: (agentTrades) => {
+    set({ agentTrades, showTrades: true });
   },
   setResultsTab: (resultsTab) => {
     set({ resultsTab });

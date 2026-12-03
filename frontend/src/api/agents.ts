@@ -1,0 +1,105 @@
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+
+import type { CostSettings } from './backtest.ts';
+import { apiDelete, apiGet, apiPost, isRecord, type Schemas } from './client.ts';
+import type { ProfileId } from './strategies.ts';
+
+/**
+ * The Agents view's data (AG1b, ADR 0089): each profile's board of recommendations, and the paper
+ * agents (AG0) with their runs and journals. Paper only: nothing here sends an order anywhere.
+ */
+
+export type Board = Schemas['BoardOut'];
+export type Ticket = Schemas['Ticket'];
+export type Agent = Schemas['AgentOut'];
+export type AgentDefinition = Schemas['AgentDefinition'];
+export type AgentRun = Schemas['AgentRunResponse'];
+export type JournalRow = Schemas['JournalRow'];
+export type SavedModel = Schemas['SavedModel'];
+
+/** A response checked for a key it must have (the caller reads it as the schema's type). */
+function need(body: unknown, key: string, what: string): Record<string, unknown> {
+  if (!isRecord(body) || !(key in body)) throw new Error(`Unexpected ${what} response`);
+  return body;
+}
+
+function listOf(body: unknown, what: string): unknown[] {
+  if (!Array.isArray(body)) throw new Error(`Unexpected ${what} response`);
+  return body as unknown[];
+}
+
+export interface BoardQuery {
+  profile: ProfileId;
+  /** null: the newest. */
+  model: string | null;
+  capital: number;
+  /** 'YYYY-MM-DD'; null: the last closed bar now. */
+  asOf: string | null;
+}
+
+function boardPath({ profile, model, capital, asOf }: BoardQuery): string {
+  const params = new URLSearchParams({ capital: String(capital) });
+  if (model !== null) params.set('model', model);
+  if (asOf !== null) params.set('as_of', asOf);
+  return `/recommendations/${encodeURIComponent(profile)}?${params.toString()}`;
+}
+
+export const useBoard = (query: BoardQuery, enabled = true) =>
+  useQuery({
+    queryKey: ['recommendations', query],
+    queryFn: () => apiGet(boardPath(query), (b) => need(b, 'tickets', 'board') as unknown as Board),
+    placeholderData: keepPreviousData,
+    staleTime: 60_000,
+    enabled,
+  });
+
+export const useAgents = () =>
+  useQuery({
+    queryKey: ['agents'],
+    queryFn: () => apiGet('/agents', (b) => listOf(b, 'agents') as Agent[]),
+  });
+
+const agentPath = (id: string) => `/agents/${encodeURIComponent(id)}`;
+
+/** A started agent as its last run left it (nothing written); null for a draft. */
+export const useAgentView = (agent: Agent | null) =>
+  useQuery({
+    queryKey: ['agent-run', agent?.id, agent?.revision],
+    queryFn: () =>
+      apiGet(
+        `${agentPath(agent?.id ?? '')}/run`,
+        (b) => need(b, 'equity', 'agent') as unknown as AgentRun,
+      ),
+    enabled: agent !== null && agent.hash !== null && agent.hash !== undefined,
+  });
+
+export const useAgentJournal = (agent: Agent | null) =>
+  useQuery({
+    queryKey: ['agent-journal', agent?.id],
+    queryFn: () =>
+      apiGet(`${agentPath(agent?.id ?? '')}/journal`, (b) => listOf(b, 'journal') as JournalRow[]),
+    enabled: agent !== null,
+  });
+
+/** Run the agent to its end (a replay) or to now (forward): its journal takes what is new. */
+export const runAgent = (id: string) =>
+  apiPost(
+    `${agentPath(id)}/run`,
+    { cursor: null },
+    (b) => need(b, 'equity', 'run') as unknown as AgentRun,
+  );
+
+/** The backend fills in the settings the panel does not set (`decide_after`, ...). */
+export const createAgent = (
+  name: string,
+  definition: Omit<AgentDefinition, 'settings'> & { settings: CostSettings },
+) => apiPost('/agents', { name, definition }, (b) => need(b, 'id', 'agent') as unknown as Agent);
+
+export const deleteAgent = (agent: Agent) => apiDelete(agentPath(agent.id), agent.revision);
+
+/** A saved model's data: the symbols it was validated on (empty for a strategy of the user's). */
+export const fetchModel = (name: string) =>
+  apiGet(`/strategies/${encodeURIComponent(name)}`, (body) => {
+    if (!isRecord(body)) throw new Error('Unexpected strategy response');
+    return (body['model'] ?? null) as SavedModel | null;
+  });

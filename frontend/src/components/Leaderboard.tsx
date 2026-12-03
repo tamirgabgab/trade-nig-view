@@ -14,9 +14,9 @@ const PROFILES: [ProfileId, string][] = [
 
 /**
  * The leaderboard of a profile (P4 B7, ADR 0050): every family of the profile, long only and long
- * and short, walked forward on its symbols together as a background job, ranked by the median
- * out-of-sample Deflated Sharpe; the top row is run once on the holdout; Save stores a row as
- * "<Profile> — vN".
+ * and short (and short only when asked, AG2), walked forward on its symbols together as a
+ * background job, ranked by the median out-of-sample Deflated Sharpe; the top row is run once on
+ * the holdout; Save stores a row as "<Profile> — vN · <side>".
  */
 export function Leaderboard() {
   const tabProfile = useStrategyStore((s) => s.profile);

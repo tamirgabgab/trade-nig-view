@@ -1,6 +1,7 @@
 # Phase 5 — The paper agent: recommendations and live paper accounts (plan)
 
-- Status: **in progress** (2026-12-02): AG0 done (ADR 0086). Asked for by the user on 2026-12-02. Rounds AG0 to AG8; sizes and models in the
+- Status: **in progress** (2026-12-03): AG0 (ADR 0086), AG1a (ADR 0088), AG1b (ADR 0089) and AG2 (ADR 0090) done;
+  AG3 to AG7 next, in any order. Asked for by the user on 2026-12-02. Rounds AG0 to AG8; sizes and models in the
   table under [Rounds](#rounds). One round per session unless the user decides otherwise.
 - **The user's two bottom lines (2026-12-02):**
   1. **Recommendations:** the agent recommends future investments for each trader profile (Day, Swing, Position,
@@ -209,6 +210,15 @@ example market against a limit at 0.25, 0.5 and 1 ATR), not every combination.
 
 ### AG1b — Recommendations per profile, and the Agents view
 
+Done 2026-12-02 (ADR 0089). As built: a ticket is what a paper agent's sleeve on the profile's saved model leaves at
+the cursor (an order waiting, else a position held), sized by the engine's own `position_at` on a fifth of the
+board's capital; the expected value after costs is the forecast's expected return on the ticket's side less the
+fills still to pay; a leaderboard row saved from now on keeps its evidence (out-of-sample Deflated Sharpe, MinTRL,
+holdout against buy-and-hold). The board is computed when it is asked for (`/api/recommendations/{profile}`): the
+cadence and the notifications below are AG2's, with the live accounts. A cap of trades per period is checked when
+the order fills, so a ticket can say buy while the cap is full. The Agents view has two tabs, Recommendations and
+Paper agents (create, run to the last closed bar, journal, trades on the chart, delete).
+
 The first bottom line.
 - **A recommendation** (one per symbol and profile, on the last closed bar of the profile's decision interval) is an
   **order ticket**:
@@ -241,6 +251,18 @@ The first bottom line.
   a random walk; E2E of the view.
 
 ### AG2 — Live paper accounts
+
+Done 2026-12-03 (ADR 0090). As built, beyond the plan below: an account is an AG0 forward agent with an `account`
+block (the shekels, X₀ and its day), so every earlier agent keeps its hash; the shekels are a dollar sleeve
+translated (answers 35 and 36); a pause masks the signals of its bars and cancels an entry order still resting, so a
+run from the start gives the same journal; a live account fixes its bars a year to the year before its start (the
+estimate over the bars traded moved every past bar's borrow); the service downloads the model's bars again at each
+decision bar's close (the bar cache keeps 1h and daily bars 15 minutes); short only is a leaderboard side the user
+asks for ("Short only too": half as many trials again would deflate every row otherwise), and a saved model's name
+says its side as "long only", "long+short" or "short only" (so it fits a document name's 60 characters, which
+have no slash); an account refuses a
+model saved with no edge; the board stays sized in dollars (the account's, or USD 100,000); a reset is a retire
+and a new account; the band the backtest expected is AG5's (answer 52).
 
 The second bottom line.
 - **An account per profile, in shekels:** ILS 100,000 each at the start (editable per account), its date; the
@@ -387,3 +409,27 @@ price, the bar's own where none is stored (counted, as E7); the opposite signal,
 session's end cancel a waiting order; a recommendation is what the validated model would do: the ranking orders, it
 never filters; the board is computed on request up to the last closed bar (the background run and the notifications
 are AG2's).
+
+## The user's answers before AG2 (2026-12-03)
+
+| # | Question | Answer | Round |
+|---|---|---|---|
+| 34 | Split AG2 in two | No: one round | AG2 |
+| 35 | The shekel convention | A dollar sleeve translated for display: the shekel capital is converted to dollars once, at the Bank of Israel's representative rate before the start; the engine counts in dollars as today; the equity in shekels is the equity in dollars times the day's representative rate (the cash too is exposed to the dollar, as a dollar account at an Israeli broker) | AG2 |
+| 36 | The two parts of the profit in shekels | The trading at today's rate, the dollar on the amount converted at the start: trading = (E_t − E_0)·X_t, dollar = E_0·(X_t − X_0); they add up to E_t·X_t − E_0·X_0 exactly | AG2 |
+| 37 | What a profile's live account trades | Every symbol its model was validated on, at 1/N each (the agent of AG0, equal to the engine); every recommendation is traded, those beyond the board's five too | AG2 |
+| 38 | The model's versions | Three sides: long only, short only, long and short (the model picks its side at each bar). The leaderboard walks a third side, short only, so each side is validated as it trades (each counted among the trials); a saved model's name says its side; an account picks a side, then a model of that side (its newest by default) | AG2 |
+| 39 | The board's cadence | Scheduled: at each closed decision bar of the profile (Day 5m, Swing 1h, Position daily, Long-term weekly), on the account's model, stored and shown at once with its time; a notification when the five change (a symbol in or out, an action changed). No periodic summaries. A past day (As of) stays on request | AG2 |
+| 40 | Notifications | Orders, fills and exits (with their reason), and a change of a board; not problems | AG2 |
+| 41 | After a long absence | One summary for all the accounts ("While ChartLab was closed: ..."); the details are in the journals | AG2 |
+| 42 | Short only | A third side of the leaderboard (not a model's long side dropped) | AG2 |
+| 43 | "Update now" | Yes: one button for all the accounts and boards, the same code as the automatic run (closed bars only, nothing twice); each agent's "Run to the last closed bar" stays | AG2 |
+| 44 | The scheduled task | Weekdays from 15:00 to 00:00 Israel time (the New York session in both summer-time regimes), checked every 15 minutes, a backend that fell restarted; installed by `install-agents.ps1` (`-Remove` deletes it), as `install-collector.ps1` | AG2 |
+| 45 | Crypto | Later: no model is validated on coins yet; a round of its own (a leaderboard on BTC, ETH and SOL, a task around the clock) | AG2 |
+| 46 | Pause | No new entries while paused; a position held keeps its exits (stop, target, trailing, the exit signal); Resume enters again from the next bar. Each is a journal row and part of the deterministic run. Retire stops for good (its last number is the account sold at that moment, kept in the history); Reset starts a new account | AG2 |
+| 47 | The account during a session | The engine's number at the last close and a provisional layer over it: positions marked at the live price, a market order due at the open shown filled at the session's first price; all marked provisional until the bar closes and SIP arrives | AG2 |
+| 48 | Which profiles decide on the provisional bars | Day and Swing at once (their next bar opens at once); Position and Long-term wait for the final bar (16 minutes after the close: their next open is the next session) | AG2 |
+| 49 | How an account opens | The user starts it (a side, a model, the amount, ILS 100,000 by default); it starts flat at the next session, as the engine from that day: its first entry is a new signal of the model | AG2 |
+| 50 | The desktop shortcut and the background backend | The shortcut takes over: it stops the background backend, updates and starts as today; after its window closes the task brings the background one back within 15 minutes (the bars closed meanwhile are decided at once and marked late) | AG2 |
+| 51 | Where the accounts are | A third tab of the Agents view, Accounts: the four profiles as cards, the chosen account below | AG2 |
+| 52 | The band the backtest expected | Left to AG5 (an honest band from the out-of-sample and holdout returns); AG2 draws buy-and-hold only | AG2 |

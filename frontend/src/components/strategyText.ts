@@ -77,6 +77,45 @@ export function exitsText(exits: Exits | undefined): string[] {
   ];
 }
 
+type Entry = NonNullable<RulesStrategy['entry']>;
+
+const ENTRY_KINDS: Record<Entry['kind'], string> = {
+  market: 'a market order at the next open',
+  limit: 'a limit order',
+  stop: 'a stop order',
+  stop_limit: 'a stop-limit order',
+  limit_on_open: 'a limit order in the opening auction',
+  limit_on_close: 'a limit order in the closing auction',
+};
+
+/** How an entry is ordered (AG1a): read-only, null for the default (a market order). */
+export function entryText(entry: Entry | undefined, atrLength = 14): string | null {
+  if (entry === undefined || entry.kind === 'market') return null;
+  const base = entry.long_at || entry.short_at ? 'the price chosen' : 'the signal bar’s close';
+  const offset = entry.offset ? `, ${levelText(entry.offset, atrLength)} away from ${base}` : '';
+  const limit = entry.limit ? `, its limit ${levelText(entry.limit, atrLength)} beyond` : '';
+  const valid = {
+    day: 'for the day',
+    bars: `for ${String(entry.bars ?? 1)} bars`,
+    gtc: 'until cancelled',
+  }[entry.time_in_force];
+  return `${ENTRY_KINDS[entry.kind]}${offset}${limit}, valid ${valid}`;
+}
+
+/** The scale-out and break-even of the exits (AG1a), when set. */
+export function exitPlanText(exits: Exits | undefined): string[] {
+  const e: Partial<Exits> = exits ?? {};
+  const atr = e.atr_length ?? 14;
+  return [
+    ...(e.second_target
+      ? [
+          `closes ${String(e.first_share ?? 50)}% at the target and the rest at ${levelText(e.second_target, atr)}`,
+        ]
+      : []),
+    ...(e.break_even ? [`moves the stop to the entry after ${levelText(e.break_even, atr)}`] : []),
+  ];
+}
+
 type Sizing = NonNullable<Strategy['sizing']>;
 
 /** How much each entry trades (B3): "all of the equity" by default. */

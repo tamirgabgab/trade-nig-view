@@ -86,6 +86,7 @@ def test_a_saved_model_keeps_its_data_only_while_its_rules_stay(api: TestClient)
         "data_until": "2026-11-28",
         "symbols": [],
         "holdout_from": None,
+        "evidence": None,  # saved before AG1b kept it
     }
     assert api.get("/api/strategies/Mine").json()["model"] is None  # not a model's name
     renamed = SMA_CROSS | {"description": "my notes"}

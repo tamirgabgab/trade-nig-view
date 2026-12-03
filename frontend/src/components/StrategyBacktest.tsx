@@ -224,6 +224,9 @@ export function StrategyBacktest({ strategy }: { strategy: Strategy }) {
             {d.unsized > 0
               ? `; ${String(d.unsized)} entries had no size (no stop level, forecast or VaR history yet, or less than one share)`
               : ''}
+            {d.expired + d.cancelled > 0
+              ? `; ${String(d.expired)} entry orders expired unfilled and ${String(d.cancelled)} were cancelled`
+              : ''}
             .{' '}
             {query !== null &&
               spreadText(

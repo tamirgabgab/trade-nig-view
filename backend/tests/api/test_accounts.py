@@ -1,0 +1,439 @@
+"""``/api/accounts`` and ``AgentService`` (AG2): a live account on a fake clock, its bars served one
+by one; no decision on a bar still open, nothing twice across a restart, its equity the engine's
+on the same bars, its shekels, pause, retire, the notes, the late summary and the board."""
+
+from __future__ import annotations
+
+import threading
+from dataclasses import replace
+from datetime import UTC, date, datetime, timedelta
+from types import SimpleNamespace
+from typing import Any, cast
+
+import numpy as np
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from app.agent import accounts as acc
+from app.agent.definition import AgentDefinition
+from app.agent.journal import JournalRow
+from app.agent.runner import run_agent
+from app.agent.service import AgentService, board_change, describe
+from app.api import accounts as accounts_api
+from app.api import agents as agents_api
+from app.api.agents import Desk, started_of
+from app.data.bar_service import BarService, BarsResult
+from app.data.trading_calendar import nyse_hours
+from app.errors import DataUnavailableError
+from app.macro.series import MacroSeries
+from app.storage.documents import SCHEMA_VERSION, DocumentStore
+from tests.api.test_strategies import SMA_CROSS
+
+MODEL = "Position — v1 · long+short"
+SYMBOLS = ["AAPL", "SPY", "MSFT"]
+START = datetime(2026, 10, 30, 21, 0, tzinfo=UTC)  # Friday 17:00 New York: Monday starts
+RTOL = 1e-12
+
+
+class Clock:
+    def __init__(self, now: datetime) -> None:
+        self.now = now
+
+    def __call__(self) -> datetime:
+        return self.now
+
+
+def _state(api: TestClient) -> Any:
+    return cast(FastAPI, api.app).state
+
+
+def _service(api: TestClient, clock: Clock) -> AgentService:
+    """A new service on the app's stores (a restart), stepped by hand on ``clock``."""
+    s = _state(api)
+    desk = Desk(
+        s.agents, s.agent_journal, s.strategies, s.bar_service, s.python_strategies,
+        s.spread_profiles,
+    )  # fmt: skip
+    s.agent_service = AgentService(desk, s.agent_notes, s.agent_boards, clock=clock, thread=False)
+    return s.agent_service
+
+
+@pytest.fixture
+def clock(api: TestClient, monkeypatch: pytest.MonkeyPatch) -> Clock:
+    """The app's clock, and its provider serving only the bars that have opened by it (the one
+    still open with them)."""
+    now = Clock(START)
+    cast(FastAPI, api.app).dependency_overrides[agents_api.clock] = now
+    service = cast(BarService, _state(api).bar_service)
+    real = service.get_bars
+
+    def served(symbol: str, interval: Any, **kwargs: Any) -> BarsResult:
+        if kwargs.get("until") is None:  # the provider has nothing after today
+            kwargs["until"] = now().date()
+        limit = kwargs.pop("limit", 5000)  # the newest of those opened by now
+        bars = real(symbol, interval, **kwargs)
+        opened = int(np.searchsorted(bars.frame.time, now().timestamp(), side="right"))
+        return replace(bars, frame=bars.frame.take(slice(max(opened - limit, 0), opened)))
+
+    monkeypatch.setattr(service, "get_bars", served)
+    return now
+
+
+@pytest.fixture
+def model(api: TestClient) -> str:
+    store = cast(DocumentStore, _state(api).strategies)
+    document: dict[str, object] = {
+        "schema_version": SCHEMA_VERSION,
+        "strategy": SMA_CROSS,
+        "model": {"data_until": "2026-06-01", "symbols": SYMBOLS},
+    }
+    store.put(MODEL, 0, document)
+    return MODEL
+
+
+def _open(api: TestClient, capital: float = 100_000) -> dict[str, Any]:
+    r = api.post("/api/accounts", json={"profile": "position", "model": MODEL, "capital": capital})
+    assert r.status_code == 200, r.text
+    return cast(dict[str, Any], r.json())
+
+
+def _closes(first: date, last: date) -> list[int]:
+    """The NYSE sessions' closes from ``first`` to ``last``."""
+    days, _, closes = nyse_hours()
+    lo = (first - date(1970, 1, 1)).days
+    hi = (last - date(1970, 1, 1)).days
+    return [int(c) for d, c in zip(days, closes, strict=True) if lo <= d <= hi]
+
+
+def _at(t: int) -> datetime:
+    return datetime.fromtimestamp(t, UTC)
+
+
+def _journal(api: TestClient, account: str) -> list[dict[str, Any]]:
+    return list(api.get(f"/api/agents/{account}/journal").json())
+
+
+def _key(row: dict[str, Any]) -> tuple[Any, ...]:
+    keys = ("kind", "known_at", "bar_time", "strategy", "symbol", "action", "side", "reason")
+    return tuple(row[k] for k in (*keys, "units", "price", "at"))
+
+
+def _events(rows: list[dict[str, Any]]) -> list[tuple[Any, ...]]:
+    return [_key(r) for r in rows if r["kind"] in ("order", "fill")]
+
+
+def test_an_account_starts_flat_at_the_next_session_in_shekels(
+    api: TestClient, clock: Clock, model: str
+) -> None:
+    choices = api.get("/api/accounts/models/position").json()
+    assert choices == [{"name": MODEL, "edge": True, "side": "both"}]
+    account = _open(api)
+    assert (account["start"], account["status"], account["side"]) == ("2026-11-02", "live", "both")
+    assert account["rate0_day"] == "2026-10-30"  # the BoI's last rate before the start
+    assert account["dollars"] == pytest.approx(100_000 / account["rate0"], rel=RTOL)
+    assert account["cursor"] is None
+    assert account["equity"] is None
+    again = api.post("/api/accounts", json={"profile": "position", "model": MODEL})
+    assert (again.status_code, again.json()["code"]) == (409, "account_exists")
+    # A forward agent of AG0 on the same model hashes as before AG2: no account block.
+    definition = AgentDefinition.model_validate(
+        {"profile": "position", "strategies": [{"strategy": MODEL, "symbols": ["AAPL"]}],
+         "start": "2026-11-02", "mode": "forward"}
+    )  # fmt: skip
+    assert "account" not in definition.model_dump(mode="json", exclude_none=True)
+
+
+def test_a_new_account_runs_bar_by_bar_as_one_run_and_a_restart_takes_nothing_twice(
+    api: TestClient, clock: Clock, model: str
+) -> None:
+    account = _open(api)["id"]
+    service = _service(api, clock)
+    closes = _closes(date(2026, 11, 2), date(2026, 11, 20))
+    runs = 0
+    for k, close in enumerate(closes):
+        clock.now = _at(close + acc.FINAL_S - 60)  # the final bar is not in yet: no decision
+        assert service.step().accounts == 0
+        clock.now = _at(close + acc.FINAL_S)
+        assert service.step().accounts == 1
+        runs += 1
+        if k == len(closes) // 2:
+            service = _service(api, clock)  # a restart
+            assert service.step().accounts == 0  # nothing new: nothing twice
+        rows = _journal(api, account)
+        cursor = close  # the account's cursor now: its wait before
+        assert rows[-1]["kind"] == "run"
+        assert rows[-1]["known_at"] == cursor
+        # Nothing decided on a bar not closed by the cursor it was written at.
+        assert all(r["known_at"] <= cursor for r in rows if r["kind"] in ("order", "fill"))
+    rows = _journal(api, account)
+    assert sum(r["kind"] == "run" for r in rows) == runs
+    events = _events(rows)
+    assert len(events) == len(set(events))  # nothing twice
+    # The same account run once to the last cursor: the same events, the same equity.
+    state = _state(api)
+    found = state.agents.get(account)
+    started = started_of(found[1])
+    assert started is not None
+    definition = AgentDefinition.model_validate(found[1]["definition"])
+    whole = run_agent(
+        definition, started.strategies, closes[-1], True, state.bar_service,
+        state.python_strategies, state.spread_profiles, [],
+    )  # fmt: skip
+    assert sorted(events) == sorted(_key(e.model_dump()) for e in whole.events)
+    last = rows[-1]["detail"]["equity"]
+    np.testing.assert_allclose(last, whole.account.equity[-1], rtol=RTOL)
+    # Its shekels: E_t X_t, and the profit's two parts add up.
+    view = api.get(f"/api/accounts/{account}").json()
+    assert view["cursor"] == closes[-1]
+    np.testing.assert_allclose(view["equity"], last * view["rate"], rtol=RTOL)
+    np.testing.assert_allclose(
+        view["trading"] + view["dollar"], view["equity"] - 100_000, rtol=1e-9
+    )
+    np.testing.assert_allclose(view["curve"][-1], last * view["rate"], rtol=RTOL)
+    assert len(view["curve"]) == len(view["held"]) == len(view["time"])
+
+
+def test_swing_decides_at_each_close_on_the_newest_bars_never_on_one_still_open(
+    api: TestClient, clock: Clock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    store = cast(DocumentStore, _state(api).strategies)
+    swing = "Swing — v1 · long+short"
+    document: dict[str, object] = {
+        "schema_version": SCHEMA_VERSION,
+        "strategy": {**SMA_CROSS, "profile": "swing"},
+        "model": {"data_until": "2026-06-01", "symbols": ["AAPL"]},
+    }
+    store.put(swing, 0, document)
+    clock.now = datetime(2026, 11, 6, 21, 0, tzinfo=UTC)  # Friday's close: Monday starts
+    body = {"profile": "swing", "model": swing, "capital": 50_000}
+    account = api.post("/api/accounts", json=body).json()["id"]
+    service = _service(api, clock)
+    bar_service = cast(BarService, _state(api).bar_service)
+    real = bar_service.history
+    refreshed: list[float] = []  # the moments a step needed bars fetched after
+
+    def history(info: Any, base: Any, extended: bool = False, fresh_after: Any = None) -> Any:
+        if fresh_after is not None:
+            refreshed.append(fresh_after)
+        return real(info, base, extended, fresh_after)
+
+    monkeypatch.setattr(bar_service, "history", history)
+    days, opens, closes = nyse_hours()
+    week = [
+        i for i, d in enumerate(days) if date(2026, 11, 9) <= _date(int(d)) <= date(2026, 11, 13)
+    ]
+    ends: list[int] = []  # each 1h bar's close: on the hour from the open's half, the last at 16:00
+    for i in week:
+        ends += [*range(int(opens[i]) + 3600, int(closes[i]), 3600), int(closes[i])]
+    for t in range(int(opens[week[0]]), int(closes[week[-1]]) + 1, 1800):
+        clock.now = _at(t)
+        assert service.step().accounts == (1 if t in ends else 0)  # a bar closed by now, or none
+    rows = _journal(api, account)
+    assert [r["known_at"] for r in rows if r["kind"] == "run"] == ends  # at once, Swing waits 0
+    # Each on bars fetched after its close (the board's too), not the cache's of 15 minutes.
+    assert set(ends) <= set(refreshed)
+    # Each decision is on a bar closed by its moment: the bar's open an hour before at least
+    # (the last of a session, half an hour).
+    decided = [r for r in rows if r["kind"] in ("order", "fill")]
+    assert decided
+    assert all(r["bar_time"] + 1800 <= r["known_at"] for r in rows if r["kind"] == "order")
+    state = _state(api)
+    found = state.agents.get(account)
+    started = started_of(found[1])
+    assert started is not None
+    whole = run_agent(
+        AgentDefinition.model_validate(found[1]["definition"]), started.strategies, ends[-1],
+        True, state.bar_service, state.python_strategies, state.spread_profiles, [],
+    )  # fmt: skip
+    assert sorted(_events(rows)) == sorted(_key(e.model_dump()) for e in whole.events)
+    np.testing.assert_allclose(rows[-1]["detail"]["equity"], whole.account.equity[-1], rtol=RTOL)
+
+
+def _date(number: int) -> date:
+    return date(1970, 1, 1) + timedelta(days=number)
+
+
+def test_a_pause_opens_nothing_and_keeps_the_exits(
+    api: TestClient, clock: Clock, model: str
+) -> None:
+    account = _open(api)["id"]
+    service = _service(api, clock)
+    closes = _closes(date(2026, 11, 2), date(2026, 11, 20))
+    clock.now = _at(closes[0] + acc.FINAL_S)
+    service.step()
+    paused = api.post(f"/api/accounts/{account}/pause")
+    assert paused.json()["status"] == "paused"
+    assert api.post(f"/api/accounts/{account}/pause").status_code == 409
+    pause_cursor = _journal(api, account)[-1]["known_at"]
+    for close in closes[1:10]:
+        clock.now = _at(close + acc.FINAL_S)
+        service.step()  # a paused account runs: its exits
+    assert api.post(f"/api/accounts/{account}/resume").json()["status"] == "live"
+    resume_cursor = _journal(api, account)[-1]["known_at"]
+    for close in closes[10:]:
+        clock.now = _at(close + acc.FINAL_S)
+        service.step()
+    rows = _journal(api, account)
+    opened = [
+        r
+        for r in rows
+        if r["kind"] == "order" and r["action"] in ("open", "reverse")
+        and pause_cursor < r["known_at"] <= resume_cursor
+    ]  # fmt: skip
+    assert opened == []
+    # The pause is part of the run: run once with it, the same events.
+    state = _state(api)
+    found = state.agents.get(account)
+    started = started_of(found[1])
+    assert started is not None
+    whole = run_agent(
+        AgentDefinition.model_validate(found[1]["definition"]), started.strategies, closes[-1],
+        True, state.bar_service, state.python_strategies, state.spread_profiles,
+        [(pause_cursor, resume_cursor)],
+    )  # fmt: skip
+    assert sorted(_events(rows)) == sorted(_key(e.model_dump()) for e in whole.events)
+    # Without the pause, the same bars open something then: the pause did block it.
+    free = run_agent(
+        AgentDefinition.model_validate(found[1]["definition"]), started.strategies, closes[-1],
+        True, state.bar_service, state.python_strategies, state.spread_profiles, [],
+    )  # fmt: skip
+    assert any(
+        e.kind == "order" and e.action in ("open", "reverse")
+        and pause_cursor < (e.known_at or 0) <= resume_cursor
+        for e in free.events
+    )  # fmt: skip
+
+
+def test_retire_sells_at_that_moment_and_stops_for_good(
+    api: TestClient, clock: Clock, model: str
+) -> None:
+    account = _open(api)["id"]
+    service = _service(api, clock)
+    closes = _closes(date(2026, 11, 2), date(2026, 11, 13))
+    for close in closes:
+        clock.now = _at(close + acc.FINAL_S)
+        service.step()
+    clock.now = _at(closes[-1] + acc.FINAL_S + 3600)
+    retired = api.post(f"/api/accounts/{account}/retire").json()
+    assert retired["status"] == "retired"
+    rows = _journal(api, account)
+    assert [r["kind"] for r in rows[-2:]] == ["run", "retire"]
+    before = api.get(f"/api/agents/{account}/run", params={"cursor": rows[-2]["known_at"]}).json()
+    assert before["positions"]  # held until the retire: then sold
+    view = api.get(f"/api/accounts/{account}").json()
+    assert (view["positions"], view["pending"]) == ([], [])
+    assert view["trades"]
+    assert not any(t["open"] for t in view["trades"])
+    clock.now = _at(closes[-1] + 5 * 86_400)
+    assert service.step().accounts == 0
+    assert api.post(f"/api/accounts/{account}/resume").status_code == 409
+    # A reset: a new account of the profile; the retired one stays in the history.
+    fresh = _open(api)
+    listed = [a["id"] for a in api.get("/api/accounts").json()]
+    assert listed == [fresh["id"], account]
+
+
+def test_two_starts_at_once_make_one_account(
+    api: TestClient, clock: Clock, model: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    real = accounts_api.start_agent
+    others: list[threading.Thread] = []
+    codes: list[int] = []
+
+    def racing(*args: Any) -> Any:
+        if not others:  # the first start: another one meanwhile
+            body = {"profile": "position", "model": MODEL}
+            others.append(threading.Thread(target=lambda: codes.append(
+                api.post("/api/accounts", json=body).status_code
+            )))  # fmt: skip
+            others[0].start()
+            others[0].join(1.0)  # it waits for this one (without the lock: a second account)
+        return real(*args)
+
+    monkeypatch.setattr(accounts_api, "start_agent", racing)
+    _open(api)
+    others[0].join()
+    assert codes == [409]
+    assert len(api.get("/api/accounts").json()) == 1
+
+
+def test_a_long_absence_is_one_summary_and_each_step_a_note_an_account(
+    api: TestClient, clock: Clock, model: str
+) -> None:
+    account = _open(api)["id"]
+    service = _service(api, clock)
+    closes = _closes(date(2026, 11, 2), date(2026, 11, 20))
+    clock.now = _at(closes[-1] + acc.FINAL_S)  # the app was closed for three weeks
+    service.step()
+    notes = api.get("/api/accounts/notes").json()["log"]
+    summaries = [n for n in notes if n["kind"] == "summary"]
+    assert len(summaries) == 1
+    assert summaries[0]["title"] == "While ChartLab was closed"
+    assert "Position account" in summaries[0]["body"]
+    # A decision on the last bar is in time (before the next open): a note of its own.
+    seqs = api.get(f"/api/accounts/{account}").json()["late"]
+    late = [r for r in _journal(api, account) if r["seq"] in seqs]
+    assert late
+    assert all(r["known_at"] < closes[-1] for r in late)
+    seq = api.get("/api/accounts/notes").json()["seq"]
+    assert api.get("/api/accounts/notes", params={"since": seq}).json()["log"] == []
+
+
+def test_update_now_is_the_step_and_the_board_is_stored(
+    api: TestClient, clock: Clock, model: str
+) -> None:
+    account = _open(api)["id"]
+    _service(api, clock)
+    clock.now = _at(_closes(date(2026, 11, 2), date(2026, 11, 2))[0] + acc.FINAL_S)
+    first = api.post("/api/accounts/update").json()
+    assert (first["accounts"], first["boards"]) == (1, 1)
+    again = api.post("/api/accounts/update").json()
+    assert (again["accounts"], again["boards"]) == (0, 0)  # nothing new closed
+    stored = api.get("/api/accounts/boards/position").json()
+    assert stored["board"]["model"] == MODEL
+    assert stored["board"]["cursor"] == int(clock.now.timestamp()) - acc.FINAL_S
+    assert api.get("/api/accounts/boards/day").json() is None  # no model of the Day profile
+    # A newer model: the account's is still the one read; once retired, the newest is, and the
+    # stored board is not served until a step makes it again.
+    found = _state(api).strategies.get(MODEL)
+    _state(api).strategies.put("Position — v2 · long+short", 0, found[1])
+    assert api.get("/api/accounts/boards/position").json()["board"]["model"] == MODEL
+    api.post(f"/api/accounts/{account}/retire")
+    assert api.get("/api/accounts/boards/position").json() is None
+    assert api.post("/api/accounts/update").json()["boards"] == 1
+    stored = api.get("/api/accounts/boards/position").json()
+    assert stored["board"]["model"] == "Position — v2 · long+short"
+
+
+def test_shekels_and_late_by_hand() -> None:
+    e0, x0, et, xt = 30_000.0, 3.5, 33_000.0, 3.3
+    trading, dollar = acc.parts(e0, x0, et, xt)
+    assert (trading, dollar) == pytest.approx((3_000 * 3.3, 30_000 * -0.2), rel=1e-12)
+    assert trading + dollar == pytest.approx(et * xt - e0 * x0, rel=1e-12)
+    rates = MacroSeries.from_pairs({(date(2026, 11, 2) - date(1970, 1, 1)).days: 3.7})
+    assert acc.rate_before(rates, date(2026, 11, 3)) == (3.7, date(2026, 11, 2))
+    with pytest.raises(DataUnavailableError):  # a 503 the panel shows, not a 500
+        acc.rate_before(rates, date(2026, 11, 2))
+    # A Friday close decided on Saturday: in time for Monday's open; on Monday at 10:00, late.
+    friday = int(datetime(2026, 11, 20, 21, tzinfo=UTC).timestamp())
+    row = describe_row(friday)
+    assert not acc.late(row, datetime(2026, 11, 21, 12, tzinfo=UTC))
+    assert acc.late(row, datetime(2026, 11, 23, 15, tzinfo=UTC))
+    assert acc.next_open(friday) == int(datetime(2026, 11, 23, 14, 30, tzinfo=UTC).timestamp())
+
+
+def describe_row(known_at: int) -> JournalRow:
+    return JournalRow(kind="order", known_at=known_at, symbol="AAPL", action="open", side=1)
+
+
+def test_words() -> None:
+    assert describe(describe_row(0)) == "buy AAPL at the next open"
+
+    def board(*tickets: tuple[str, str]) -> Any:
+        return SimpleNamespace(tickets=[SimpleNamespace(symbol=s, action=a) for s, a in tickets])
+
+    before = board(("AAPL", "hold"), ("SPY", "buy"))
+    assert board_change(before, before) is None
+    after = board(("AAPL", "sell"), ("MSFT", "buy"))
+    assert board_change(before, after) == "In: MSFT (buy). Out: SPY. Now: AAPL sell."

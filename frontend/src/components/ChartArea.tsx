@@ -737,6 +737,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
   // open at the cursor shows up to it (B6). While practising, the user's own trades instead.
   const run = useStrategyStore((s) => s.run);
   const showTrades = useStrategyStore((s) => s.showTrades);
+  const agentTrades = useStrategyStore((s) => s.agentTrades);
   const tabStrategy = useStrategyStore((s) => s.current?.strategy);
   const backtest = useBacktest(run?.query ?? null).data;
   useEffect(() => {
@@ -754,7 +755,23 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
       practice !== undefined &&
       practice.symbol === symbol &&
       practice.interval === interval;
-    const trades = practising ? (mine ? practice.trades : []) : own ? backtest.trades : [];
+    // A paper agent's trades (AG1b) when they are on the chart's symbol and bars.
+    const agent =
+      active &&
+      showTrades &&
+      ownBars &&
+      agentTrades !== null &&
+      agentTrades.symbol === symbol &&
+      agentTrades.interval === interval;
+    const trades = practising
+      ? mine
+        ? practice.trades
+        : []
+      : agent
+        ? agentTrades.trades
+        : own
+          ? backtest.trades
+          : [];
     const last = bars.at(-1);
     tradeBoxesRef.current = trades.flatMap((t) => {
       const entry = barIndex.get(t.entry_time);
@@ -784,6 +801,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
   }, [
     backtest,
     showTrades,
+    agentTrades,
     run,
     tabStrategy,
     ownBars,

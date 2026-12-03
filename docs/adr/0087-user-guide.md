@@ -48,3 +48,8 @@ changes.
   ideas (still counted as tried) and the Position leaderboard run stay in the e2e backend's data.
 - Markets, Research and the Planner got their `?` with their chapters (UG5); a view's `?` opens the section of the
   tab on screen.
+- UG6 and UG7 (2026-12-03) close the phase: The paper agent, Troubleshooting and FAQ, and Reference. The walk also
+  runs the Agents view on a long-term model saved on synthetic symbols (`e2e/agentModel.ts`): a board, a paper
+  agent's replay and an account's whole life, every agent, the model and the symbols deleted after; the Long-term
+  leaderboard run stays. No entry is `"todo"` any more and `test_guide.py` refuses one. The shortcuts table is
+  generated from the dialog's registry (`components/shortcuts.ts`) and a vitest keeps the guide's copy equal to it.

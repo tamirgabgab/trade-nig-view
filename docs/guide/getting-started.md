@@ -1,8 +1,8 @@
 # Getting started
 
 ChartLab is a charting and research platform that runs on your own computer: a Python backend on port 8000 and a
-web page on port 5173. It shows market data, computes indicators, backtests strategies and plans a home against the
-market. It never trades: nothing in it can place an order, and nothing it shows is financial advice.
+web page on port 5173. It shows market data, computes indicators, backtests strategies, runs saved models on paper
+and plans a home against the market. It never trades: nothing in it can place an order, and nothing it shows is financial advice.
 
 ![The chart view on the test data](img/overview.png)
 
@@ -42,8 +42,8 @@ Copy-Item .env.example .env
 - `.\scripts\update.ps1` pulls the latest version (`git pull --ff-only`, so it never merges or overwrites your own
   changes) and reinstalls the libraries only when their lock files changed or the last install failed. The desktop
   icon runs it first; offline, the icon starts the version already on disk.
-- Your data stays: the downloaded bars, the layouts, the watchlists and the alerts live in `data\` and in the
-  browser, outside what an update touches.
+- Your data stays: the downloaded bars, the layouts, watchlists, alerts, strategies, agents and accounts live in
+  `data\` and in the browser, outside what an update touches ([What is kept on disk](learn:guide-data#what-is-kept-on-disk)).
 
 ## Keys
 
@@ -53,7 +53,7 @@ to the page.
 | Key | What it adds | Without it |
 |---|---|---|
 | `ALPACA_API_KEY_ID`, `ALPACA_API_SECRET_KEY` | Alpaca's market data: intraday bars from 2016, seconds, the live price, quotes and the bid-ask spread, auctions, halts, news, crypto's intraday bars | Yahoo's bars only (minutes for the last 30 to 60 days), no live price |
-| `ANTHROPIC_API_KEY` | Claude in the Strategy tab: translating a strategy in your own words, proposing ideas | Those buttons are off; everything else works |
+| `ANTHROPIC_API_KEY` | Claude in the Strategy tab: translating a strategy in your own words, proposing ideas, explaining an evaluation in words, and the leaderboard's Claude's families | Those buttons are off; everything else works |
 | `TIINGO_API_KEY` | A fallback source of US stocks' and ETFs' daily bars | Yahoo alone |
 
 - Alpaca also needs its name in `.env`'s provider list, first: `DATA_PROVIDERS=alpaca,yahoo,tiingo` (the default,
@@ -73,10 +73,10 @@ the right end of the bottom bar says **API offline data**. The bar snapshots are
 `.\scripts\make-fixtures.ps1`; until it has run, only the macro numbers are there and the charts are empty
 ([Offline mode](learn:guide-data#offline-mode)).
 
-## The four views
+## The five views
 
-The buttons at the left of the top toolbar switch between the app's four views; each keeps its state when you
-leave it.
+The buttons at the left of the top toolbar switch between the app's five views. The chart keeps its state when you
+leave it; the other views start afresh each time they open.
 
 | View | What it is for | Chapter |
 |---|---|---|
@@ -84,15 +84,18 @@ leave it.
 | Markets | The day at a glance: index tiles, the sectors' map, movers, breadth, news and Israel's macro numbers | [Markets](learn:guide-markets) |
 | Research | Sectors compared: returns, relative strength, correlation, rotation, breadth | [Research](learn:guide-research) |
 | Planner | Home against the market, withdrawals and synthetic symbols, in shekels | [Planner](learn:guide-planner) |
+| Agents | A profile's recommendations written as orders, live paper accounts in shekels, and paper agents that replay a saved model; paper only | [The paper agent](learn:guide-agents) |
 
 ## Help inside the app
 
-- **Learn pages** (the book icon at the bottom of the sidebar's icons, or `Ctrl+K` and "Open a learn page…"): a
+- **Learn pages** (the book icon in the sidebar's icons, above Calendar, or `Ctrl+K` and "Open a learn page…"): a
   searchable list of this guide's chapters, every indicator's page and the concept pages (warm-up, lag, backtesting
   honestly, ...). A pick opens it in the drawer on the right; links inside a page open other pages.
 - **The `?` buttons** in the header of a sidebar tab or a dialog open this guide at that tab's or dialog's section.
 - **Tooltips:** hold the pointer over any icon for its name and shortcut. `?` on the chart lists every keyboard
-  shortcut.
+  shortcut, as does [Keyboard shortcuts](learn:guide-reference#keyboard-shortcuts).
+- When something does not work, see [Troubleshooting and FAQ](learn:guide-troubleshooting); the guide's terms are in
+  the [Glossary](learn:guide-reference#glossary).
 - An indicator's **Learn** button (in its legend row, or in the Indicators dialog) opens its page: the formula, the
   defaults, how to read it, its pitfalls and an exercise. [Reading the indicators by
   family](learn:guide-indicators-and-analysis#reading-the-indicators-by-family) lists them all.

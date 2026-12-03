@@ -48,6 +48,7 @@ Treat every indicator like a DUT (golden model, directed + property tests, score
 | Check Alpaca's auctions (any hour) and trading statuses (market hours) for E7/E8 (prints and saves `data/alpaca-auctions-probe.txt`) | `cd backend; uv run python ..\scripts\alpaca_auctions_probe.py` | — |
 | Check and record Alpaca's news for E9: depth by year, headlines a day, paging (prints and saves `data/alpaca-news-probe.txt`; any hour) | `cd backend; uv run python ..\scripts\alpaca_news_probe.py` | — |
 | Check and record Alpaca's crypto data, REST and stream (prints and saves `data/alpaca-crypto-probe.txt`; any hour) | `cd backend; uv run python ..\scripts\alpaca_crypto_probe.py` | — |
+| Keep a hidden backend running in market hours for the live paper accounts (AG2): weekdays 15:00-00:00 every 15 min (`-Remove` deletes it; the desktop shortcut takes over while open) | `.\scripts\install-agents.ps1` (runs `agents-background.ps1`) | — |
 | Collect what Alpaca does not keep (daily bars, Yahoo's 1m/5m/1h windows) of the watchlists now / schedule it on weekdays | `.\scripts\collect-intraday.ps1` / `.\scripts\install-collector.ps1` | `./scripts/collect-intraday.sh` |
 | Backfill every symbol's history without the app (1h and 5m to 2016; `-Minute AAPL,SPY` marks symbols for 1m, `-Flow AAPL` for the order flow of their recent sessions) | `.\scripts\backfill.ps1` | `./scripts/backfill.sh` |
 | Retake the user guide's screenshots (`docs/guide/img`, on the E2E data) | `.\scripts\guide-shots.ps1` | `./scripts/guide-shots.sh` |
@@ -67,7 +68,7 @@ ruff), never `uv run <tool>`. The user's Windows blocks the unsigned launcher `.
 - `strategies/` — the user's Python strategies (`SPEC` + `signals(bars, params, ind)`, ADR 0036), in git.
 - `frontend/` — React app (`src/api`, `src/chart`, `src/drawings`, `src/components`, `src/markets`, `src/planner`, `src/research`, `src/store`, `src/styles`, `src/test`), `e2e/`.
 - `docs/` — `ROADMAP.md`, `ARCHITECTURE.md`, `TRADINGVIEW_RESEARCH.md`, `adr/`, `indicators/` (learn pages).
-- `scripts/` — setup, dev, test, lint, update, gen-api in `.ps1` + `.sh`; `backfill` and `guide-shots` in `.ps1` + `.sh`; `make-fixtures.ps1`, `install-shortcut.ps1`, `install-collector.ps1`, `alpaca-keys.ps1`, `alpaca-probe.ps1`, `record-alpaca.ps1` (Windows only); `alpaca_stream_probe.py`, `alpaca_crypto_probe.py`, `alpaca_auctions_probe.py`, `alpaca_news_probe.py`, `check_universe.py` (the user's machine).
+- `scripts/` — setup, dev, test, lint, update, gen-api in `.ps1` + `.sh`; `backfill` and `guide-shots` in `.ps1` + `.sh`; `make-fixtures.ps1`, `install-shortcut.ps1`, `install-collector.ps1`, `install-agents.ps1`, `agents-background.ps1`, `alpaca-keys.ps1`, `alpaca-probe.ps1`, `record-alpaca.ps1` (Windows only); `alpaca_stream_probe.py`, `alpaca_crypto_probe.py`, `alpaca_auctions_probe.py`, `alpaca_news_probe.py`, `check_universe.py` (the user's machine).
 - `.github/workflows/` — CI (quality gates on ubuntu + windows, e2e on ubuntu).
 
 ## 5. Conventions
@@ -143,7 +144,9 @@ ruff), never `uv run <tool>`. The user's Windows blocks the unsigned launcher `.
   5. Check the CI run of the pushed commit: every job green, the Windows gates included
      (`gh api repos/tamirgabgab/trade-nig-view/commits/<sha>/check-runs`). A round does not close on a red job:
      fix it, or tell the user why it is red.
-  6. Give the demo checklist in Hebrew; STOP and wait for approval.
+  6. Give the demo checklist in Hebrew; STOP and wait for approval. **Until the remaining rounds are done (user's
+     instruction, 2026-12-03):** a round's demo checklist goes to `HANDOFF.md` ("דמו שממתין לסוף") instead of
+     waiting for the user's check; after the last round, give every pending round's demo at once.
 - **Every PowerShell block given to the user** (a demo checklist, a command to run) starts with `cd $HOME\chartlab`,
   so it runs from the app's folder wherever the terminal opened (user's instruction, 2026-12-02).
 - Git: **all work goes to `main`** (user's standing instruction, 2026-11-22). Commit on `main` and push to

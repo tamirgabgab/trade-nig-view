@@ -20,15 +20,6 @@ param([switch]$Open, [switch]$NoUpdate)
 $AppUrl = 'http://localhost:5173'
 $HealthUrl = 'http://127.0.0.1:8000/api/health'
 
-function Test-Url([string]$Url) {
-    try {
-        Invoke-WebRequest -Uri $Url -UseBasicParsing -TimeoutSec 2 | Out-Null
-        return $true
-    } catch {
-        return $false
-    }
-}
-
 function Start-ChartLab {
     $Host.UI.RawUI.WindowTitle = 'ChartLab - close this window to stop'
 
@@ -37,6 +28,12 @@ function Start-ChartLab {
         if ($Open) { Start-Process $AppUrl }
         return
     }
+
+    # The live accounts' hidden backend (agents-background.ps1) gives way to this one: it is
+    # stopped, and it stays off while this window is open (its PID file).
+    New-Item -ItemType Directory -Force -Path $DataDir | Out-Null
+    Write-PidFile $ForegroundPid (Get-Process -Id $PID)
+    Stop-BackgroundBackend
 
     if ($Open -and -not $NoUpdate) {
         # Desktop shortcut: fetch the latest version and reinstall libraries if they changed.
@@ -121,4 +118,11 @@ try {
         Read-Host 'Press Enter to close this window'
     }
     exit 1
+} finally {
+    # Ours only: a second window that found ChartLab running wrote none. A file left behind (the
+    # window closed) names a process that is gone: the background backend reads it as none.
+    $own = Get-PidFile $ForegroundPid
+    if ($own -and $own.Id -eq $PID) {
+        Remove-Item $ForegroundPid -ErrorAction SilentlyContinue
+    }
 }

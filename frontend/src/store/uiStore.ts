@@ -17,7 +17,7 @@ export type SnapshotMode = 'copy' | 'download';
 export const PAGE_PREFIX = 'page:';
 
 /** What the right side panel shows. */
-export type View = 'chart' | 'markets' | 'planner' | 'research';
+export type View = 'chart' | 'markets' | 'planner' | 'research' | 'agents';
 
 export type SidebarTab =
   | 'watchlist'

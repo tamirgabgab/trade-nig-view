@@ -4144,3 +4144,73 @@
 - **‏AAPL:** ‏119 תשובות זהות ל-`5388a34`. שונים רק אריחי Markets (‏BTC ראשון) ו-Default חדש (יש לו section של Crypto).
 - **‏ux-audit:** ‏1280 ו-960 עברו; סימן ה-live של אריח מטבע לא מוכח ב-E2E (בלי זרם) ונבדק ב-unit test.
 - **פתוח:** ‏ETH ו-SOL אינם בנתוני ה-E2E; ה-Default השמור של המשתמש לא נגעו בו (כלל E0).
+
+### 2026-12-02 — ‏AG0: המסגרת של הסוכן על נייר (‏backend, ‏ADR 0086)
+- **המסגרת:** המשתמש ביקש את AG0 בלבד, בלי UI, עם שאלות לפני מימוש. התשובות: ה-engine מקבל תוספות; ה-agent ננעל בריצה הראשונה (טיוטה נערכת ב-PUT); בלוק model ליד האסטרטגיה; אסטרטגיה של המשתמש היא in-sample עד היום שבו נשמרה; מחיקה מוחקת גם את היומן; forward היא ריצה ידנית עד הנר האחרון שנסגר; כמה פרופילים ב-agent אחד (כל sleeve לפי הפרופיל של האסטרטגיה שלו, הפרופיל של ה-agent הוא תווית); ה-equity ב-cursor הוא ערך המימוש, והפוזיציות הפתוחות מוצגות לצדו.
+- **מה נבנה:**
+  - **הגדרה** (`app/agent/definition.py`, ‏`DocumentStore("agents")`): פרופיל, עד 50 sleeves (אסטרטגיה שמורה על סימולים, אינטרוול אופציונלי), ‏USD, ‏settings של backtest, התחלה, ‏`replay` (עם `end`) או `forward`. ריצה ראשונה מעתיקה כל אסטרטגיה (עם `data_until` ו-SHA-256 של קובץ Python), ומחשבת hash ‏(SHA-256 של JSON קנוני, בלי השם). ה-hash נשמר במסמך ובשורה הראשונה של היומן, ונבדק בכל ריצה (409 `agent_started`).
+  - **יומן** (`app/agent/journal.py`): טבלה `agent_journal` ב-`app.db`, שורות `start`, ‏`order`, ‏`fill` ו-`run`. ‏triggers ב-SQLite חוסמים UPDATE, וחוסמים DELETE כל עוד ה-agent קיים. מחיקת ה-agent מוחקת את השורות שלו. ריצה כותבת רק אחרי השורות שקראה (409 `journal_changed`).
+  - **‏cursor = רגע** (UTC). יום ב-replay הוא חצות UTC שאחריו, ו-forward הוא עכשיו. כל sleeve טוען עד ה-session של הרגע, ושומר רק נרות שנסגרו עד אליו: `close_times` ב-`market.py` (ו-`last_closed` קורא אותו עכשיו). ה-signals מחושבים רק על הנרות האלה.
+  - **‏engine:** ‏`Run.orders`, ‏`Run.executions`, ‏`Run.marked` ו-`decide_last` (גם הסגירה האחרונה מחליטה). ה-golden model רושם אותו דבר ומושווה על כל נר. אף תוצאה מספרית לא השתנתה.
+  - **החשבון = `portfolio.combine`** במשקל 1/N על כל ה-sleeves, על רשת רגעי הסגירה. תוספות: `opens` (‏`open_times`: נר יומי נפתח בתחילת ה-session שלו, חוזה CME בערב שלפני) ו-`sold` (מכירה בסוף). ‏`Combined.scale` נותן את ה-units של כל fill בחשבון.
+  - **מודל שמור** (`SavedModel`): שמירה מה-leaderboard כותבת `model: {data_until, symbols, holdout_from}`. מודל ישן נקרא מהתיאור ("Data to ...").
+  - **‏API:** ‏`POST/GET /agents`, ‏`GET/PUT/DELETE /agents/{id}`, ‏`GET /agents/{id}/journal`, ‏`POST /agents/{id}/run` (‏`AgentRunResponse`).
+- **בדיקות:** ‏`tests/api/test_agents.py`: ‏19 בדיקות. בין השאר שוויון ל-`/backtest` ול-portfolio של watchlist ‏(rtol 1e-12), ‏no-lookahead ב-hypothesis (נרות יום ושעה ומטבע), דטרמיניזם, ‏hash, ‏in-sample, ‏late ו-gone, ‏forward עם שעון קבוע, וכשל בכתיבה הראשונה. ‏`close_times` ו-`open_times` נבדקו מול מודל סקלרי ב-`zoneinfo`. יש property ל-`decide_last` ובדיקות ל-`combine` וליומן. סה"כ באזור: ‏5808 עברו.
+- **‏ponytail (‏full):** הוסרו `file_sha256` ו-`window_end` (שורה אחת, קריאה אחת), ‏defaults שאף אחד לא משתמש בהם ב-`Run`, ו-try/except ברשימת ה-agents (`f216fd6`).
+- **‏code-review (‏high) על `1243f8f..HEAD`:** שישה ממצאים, כולם תוקנו (`ddf6d82`):
+  1. ב-forward, אירועים של נר שהגיע אחרי הריצה (פיגור של ה-provider) לא נכתבו אף פעם, ו-`diverged` נשאר `True` לתמיד. עכשיו הם נכתבים (late), ושורות שכבר לא מחושבות נרשמות לפי seq ב-`gone`, פעם אחת.
+  2. שתי ריצות במקביל כתבו כל אירוע פעמיים. עכשיו `append` נדחה אם היומן השתנה.
+  3. כשל בכתיבה אחרי ההקפאה היה נועל את ה-agent לתמיד. עכשיו ריצה שמוצאת יומן ריק כותבת את שורת ה-`start`.
+  4. ‏sizing של נר יומי לפי חצות UTC (‏lookahead קטן ב-CME). עכשיו לפי `open_times`.
+  5. ‏`friday_hours=""` נפל לשעות של ארה"ב. עכשיו חוזר ל-`cash_hours`.
+  6. ‏`wall` לא השתמש ב-`clock`.
+  - נוסף, באותו commit: השם `RunResponse` התנגש עם זה של ה-planner ב-OpenAPI ושבר את ה-typecheck של ה-frontend. השם עכשיו `AgentRunResponse`.
+- **‏simplify:** לא רץ. ה-ponytail כבר קיצץ, ותיקוני ה-review מקומיים.
+- **קיצורי דרך ידועים (ב-ADR):** נר שבועי או חודשי נסגר בסוף התקופה; יציאה בתוך נר ארוך יכולה לממן את הכניסה שלו (סדר ההזמנה בסגירה); ההתאמה לדיבידנד לפי ה-`adj_close` של היום, כך שבריפליי המחירים לפני דיבידנד מאוחר מוכפלים בפקטור (ההחלטות של כללים בלי סקאלה וה-equity לא משתנים).
+- **דמו (‏backend בלבד, דרך `/docs` או PowerShell):**
+  1. לשמור אסטרטגיה, ליצור agent מסוג replay על AAPL ו-SPY ‏(2020–2021), להריץ עד 2020-12-31 ואז עד הסוף. ה-equity שווה להרצת watchlist על אותן מניות.
+  2. ‏`GET /api/agents/{id}/journal`: שורת start, ‏orders ו-fills לפי סדר הסגירה, ושורת run לכל ריצה.
+  3. ‏PUT אחרי ההתחלה מחזיר 409. ריצה אחורה (cursor מוקדם) לא כותבת כלום.
+  4. ‏agent מסוג forward רץ עד הנר האחרון שנסגר.
+
+### 2026-12-02 — ‏Phase PU: מדריך המשתמש, ‏UG0 (המסגרת) ו-UG1 (פרק הגרף) (‏ADR 0087)
+- **המסגרת:** המשתמש ביקש מסמך שמסביר את כל האתר. התשובות שלו: באנגלית, בתוך האפליקציה, במקביל ל-Phase 5, כל כפתור עם צילומי מסך והסבר מושגי. שם ה-phase: ‏PU. ‏"תממש את UG0 ואת UG1 ללא שאלות נוספות", ולכן כל החלטה פתוחה קיבלה את ההמלצה (רשומה ב-`docs/GUIDE_PLAN.md`).
+- **מה נבנה:**
+  - פרקי המדריך ב-`docs/guide/<chapter>.md` מוגשים כדפי לימוד (`guide-<chapter>` ב-`/api/learn`), והתמונות ב-`/api/learn/guide/img/{name}` (שם מוגבל ל-`[a-z0-9-]+.png`). ב-Learn pages יש קבוצה Guide ראשונה, וה-drawer כותב "Guide".
+  - כפתור `?` בכותרת של ארבעה טאבים ב-sidebar (Watchlist, ‏Data window, ‏Object tree, ‏Alerts) ושל שישה דיאלוגים (חיפוש סימול ו-Compare, הגדרות, קיצורים, התראה, ‏Open layout, ‏Learn pages). הוא סוגר את הדיאלוג ופותח את הסעיף שלו ב-drawer. הפוקוס הראשון בדיאלוג נשאר על Close.
+  - שני פרקים: Getting started (התקנה, הפעלה, עדכון, מפתחות, ‏offline, ארבע התצוגות, עזרה באפליקציה) ו-The chart (כל פקד של הגרף), עם 7 צילומים.
+  - בדיקת כיסוי: `e2e/guide-coverage.spec.ts` עובר על כל הפקדים של האפליקציה (‏aria snapshot, ‏630 מפתחות) ונכשל על פקד בלי שורה ב-`docs/guide/controls.json`, על שורה ישנה ועל pattern שלא בשימוש. פקדים של פרקים שעוד לא נכתבו מסומנים `"todo"` (‏313).
+  - ‏`scripts/guide-shots.ps1` ו-`.sh` מצלמים מחדש (‏`GUIDE_SHOTS=1`, ‏1280 × 800, ‏deviceScaleFactor 2).
+  - כלל חדש ב-CLAUDE.md §9 וב-§11: סבב שמשנה פקד מעדכן את המדריך, את `controls.json` ואת הצילומים.
+- **‏ponytail (‏full, ‏`d5590dc`):** הפרקים ראשונים כבר בתשובת ה-index (בלי מיון מחדש בדיאלוג), וה-spec של הצילומים בוחר `menuitemradio` בלבד.
+- **‏code-review (‏high, ‏`ac04f97..HEAD`), שישה ממצאים, כולם תוקנו (`b2c11c0`):**
+  1. ‏`settled` במעבר על האפליקציה ספר גם "Loading" מוסתר ולא נכשל כשמשטח לא התייצב. עכשיו רק טקסט גלוי, ושגיאה אחרי 15 שניות.
+  2. לא הייתה בדיקה שהסעיף שכפתור `?` פותח קיים. עכשיו `test_guide.py` סורק את ה-frontend ובודק כל עוגן מול הכותרות.
+  3. ‏`ARCHITECTURE.md` לא הזכיר את המדריך: עודכן.
+  4. ‏`guide-shots` לא היה ב-CLAUDE.md §3 ו-§4: נוסף.
+  5. התיאור של `alpaca-keys.ps1` ב-Getting started היה שגוי: תוקן.
+  6. לא היה test לשכתוב `img/x.png` ל-route של ה-API: נוסף ב-`LearnPage.test.tsx`.
+- **‏simplify:** לא רץ. אחרי ה-ponytail וה-review לא נשארה כפילות.
+- **בדיקות:** כל ה-backend וכל ה-frontend (‏config ו-`schema.ts` השתנו), עם lint, format, types ו-`check:api`. ה-E2E של המסכים שהשתנו, כולל guide-coverage.
+- **הבא ב-PU:** ‏UG2 ואילך לפי `docs/GUIDE_PLAN.md` (‏Markets, ‏Research, ‏Planner, ה-sidebar של הניתוח והאסטרטגיה), במקביל ל-Phase 5.
+
+### 2026-12-02 — ‏Phase PU: ‏UG2 (אינדיקטורים וניתוח) ו-UG3 (נתונים)
+- **המסגרת:** המשתמש ביקש את UG2 ואת UG3 ב-session אחד, עם שאלות אמריקאיות לפני המימוש. התשובות: להרחיב את ה-walk (לצייר טווח Statistics ו-Trade plan), ‏patterns לשורות של כל סימול בטבלאות Backfill ו-Corporate actions, צילומים של Statistics, ‏Trade plan ו-Risk (וגם של דיאלוג האינדיקטורים, ‏Data quality ו-Backfill), ומשפחות כפסקה ורשימה לכל קטגוריה ב-registry. ההחלטות רשומות ב-`docs/GUIDE_PLAN.md`.
+- **מה נבנה:**
+  - פרק `docs/guide/indicators-and-analysis.md`: דיאלוג האינדיקטורים, ה-legend, ‏panes, ‏levels וההגדרות; שש משפחות עם קישורי `learn:` לכל 42 דפי הלימוד; כל טאב ניתוח (Statistics, ‏Forecast, ‏Volatility, ‏Regime, ‏Risk, ‏Trade plan, ‏News) עם "למה", כל פקד בשורה, "How to use it" ו-"What it does not tell you". כל טענה סטטיסטית נבדקה מול `backend/app/analysis` וה-docstrings.
+  - פרק `docs/guide/data.md`: המקורות והעיכובים (‏Yahoo, ‏Alpaca, ‏IEX מול SIP, נרות זמניים), מה נשמר, ‏offline, ‏Data quality, ה-backfill, פעולות חברה ו-ADJ, ‏Gaps, מחירים חיים, שניות ו-SPR, ‏ETH, קריפטו, מכרזים ועצירות, זרימת פקודות והסקריפטים.
+  - כפתור `?` בשבעת טאבי הניתוח, ב-Data quality וב-Gaps, בדיאלוג האינדיקטורים ובפאנל ההגדרות של אינדיקטור (סוגר את הפאנל ופותח את הסעיף).
+  - ‏`controls.json`: כל פקד של הטאבים והדיאלוגים האלה ממופה לסעיף שלו. נשארו 271 "todo" (‏Strategy, ‏Markets, ‏Research, ‏Planner).
+  - תיקונים בפרקי UG1: ‏Alpaca צריך `alpaca` ב-`DATA_PROVIDERS`, ‏offline בלי נרות עד `make-fixtures.ps1`, תג פעולות החברה מסמן מחלוקת, ו-`alpaca-probe.ps1` בודק REST בלבד.
+  - שישה צילומים חדשים ב-`docs/guide/img`.
+- **‏ponytail (‏full, ‏`a4fc77c`):** קוד הציור של ה-walk ושל הצילומים אוחד לעזרים `measure` ו-`undo` ב-`guideWalk.ts`.
+- **‏code-review (‏high, ‏`3adb3f9..HEAD`), חמישה ממצאים, כולם תוקנו (`788afad`):**
+  1. לכותרת המשפחה ולכותרת הטאב היה אותו עוגן `#volatility`, ולכן ה-`?` של טאב Volatility פתח את המשפחה. הכותרת של המשפחה עכשיו Volatility indicators, ו-`test_guide.py` נכשל על שתי כותרות עם אותו עוגן.
+  2. ה-walk לא פתח את ה-Details של טאבי הניתוח (השמות ב-FOLDED באות גדולה, וב-rail באות קטנה). עכשיו הוא פותח אותם, ונמצא פקד שחסר: ‏Bars ahead של ה-Validation. הוא תועד.
+  3. ניקוי הציורים בתחילת ה-walk לא בדק את תשובת ה-PUT. עכשיו `clearDrawings` ב-`fixtures.ts` נכשל בקול, וגם `drawings.spec.ts` משתמש בו.
+  4. ‏`unfold` שכפל את `openDetails` שכבר קיים: נמחק.
+  5. רשימת ה-levels נקראה כמלאה: נוסף "among others".
+- **‏simplify:** לא רץ. אחרי ה-ponytail וה-review לא נשארה כפילות.
+- **סתירות בטקסט של ה-UI שנשארו (המדריך הולך לפי הקוד), רשומות ב-`docs/GUIDE_PLAN.md`:** ‏tooltip הנר הזמני אומר 15 דקות (הקוד חותך ב-16), ה-tooltip של SPR לא מזכיר מטבעות, ההערה ב-Backfill אומרת "+1m", מפתחות ב-`.env.example` בלי provider, התיאור של `backfill.ps1` בלי מכרזים וחדשות, וב-README כתוב 97 סימולים (יש 100).
+- **בדיקות:** ‏`test_guide`, ‏`test_learn_pages` ו-`test_learn`; ‏vitest של הקומפוננטות שהשתנו; ‏lint, ‏format ו-types; ה-E2E של guide-coverage, ‏drawings, ‏a11y, ‏indicators, ‏backfill, ‏news, ‏realized ו-shell.
+- **הבא ב-PU:** ‏UG4 (אסטרטגיות) או UG5 (‏Markets, ‏Research, ‏Planner), במקביל ל-Phase 5.

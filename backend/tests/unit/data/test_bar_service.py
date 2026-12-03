@@ -156,6 +156,24 @@ def test_after_ttl_only_the_tail_is_refreshed(make_service: Factory) -> None:
     assert provider.calls[1] == ("AAA", TODAY - timedelta(days=10), TODAY)
 
 
+def test_a_series_fetched_before_fresh_after_is_refreshed_within_its_ttl(
+    make_service: Factory,
+) -> None:
+    """A live account's bar closed after the cache was fetched: its final bar is downloaded."""
+    provider = FakeProvider("p", history())
+    service, clock = make_service(provider)
+    service.daily(AAA)
+    fetched = clock.now
+
+    clock.now += 60.0
+    service.history(AAA, Interval.D1, fresh_after=fetched)  # fetched at it: the cache
+    assert len(provider.calls) == 1
+    service.history(AAA, Interval.D1, fresh_after=fetched + 30.0)
+    assert len(provider.calls) == 2
+    service.history(AAA, Interval.D1, fresh_after=fetched + 30.0)  # fetched since: the cache
+    assert len(provider.calls) == 2
+
+
 def test_corrected_last_bar_is_accepted_without_full_reload(make_service: Factory) -> None:
     provider = FakeProvider("p", history())
     service, clock = make_service(provider)

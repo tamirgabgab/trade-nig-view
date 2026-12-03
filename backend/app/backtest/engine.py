@@ -87,6 +87,8 @@ marked at that close before, ``Run.marked``).
 every fill (``Run.executions``: its bar, where in it, the units and the price). With
 ``decide_last`` the last bar's close decides too, as every other close does: its order waits for
 a bar that is not there yet (the paper agent's order for the next open). Nothing else changes.
+``Run.held`` is the position still open after the last bar, and ``position_at`` the position an
+entry would open (the units and the levels above): what a recommendation's ticket reads (AG1b).
 
 **Priced entry orders** (AG1a, ADR 0088; ``entry``, without it every entry is a market order as
 above). An entry the close of bar :math:`t` decides becomes an order at the price of that close
@@ -233,6 +235,12 @@ class Settings:
     # A session's open and close fill at its official auctions where stored (E7).
     auction_fills: bool = False
 
+    @property
+    def rate(self) -> float:
+        """A fill's proportional cost, as the decisions (and a recommendation's expected value)
+        price it: the commission and the slippage by the price."""
+        return self.cost + self.slippage
+
     def fee(self, units: float, value: float) -> float:
         """The commission of a fill of ``units`` worth ``value``."""
         return self.cost * value + self.per_unit * units + self.per_fill
@@ -344,10 +352,13 @@ class Run:
     orders: list[Order]
     executions: list[Execution]
     waiting: Order | None  # the order still to fill after the last bar (``decide_last``)
+    held: Position | None  # the position still open after the last bar, as its close left it
 
 
 @dataclass(slots=True)
-class _Position:
+class Position:
+    """An open position: its units, its entry and its exits' levels as they stand."""
+
     side: int
     units: float
     entry_index: int
@@ -386,6 +397,88 @@ def _distance(level: Level | None, price: float, atr: float) -> float | None:
         return None
     d = price * level.value / 100 if level.kind == "percent" else atr * level.value
     return d if math.isfinite(d) and d > 0 else None  # no ATR yet: no level
+
+
+def _units(
+    market: Market, size: Sizing, cash: float, t: int, side: int, price: float, stop: float | None
+) -> float:
+    """The units of an entry at ``price`` in bar ``t`` (0: none), by ``size`` (the module
+    docstring)."""
+    v = size.value
+    before = t - 1 if t > 0 else None
+    match size.kind:
+        case "equity":
+            money = cash * v / 100
+        case "money":
+            money = v
+        case "units":
+            money = v * price
+        case "risk":
+            money = cash * v / 100 * price / stop if stop else math.nan
+        case "volatility":
+            vol = market.vol[before] if market.vol is not None and before is not None else 0.0
+            money = cash * v / 100 / vol if vol > 0 else math.nan
+    money = min(money, cash)
+    if size.var_cap is not None:
+        var = market.var_long if side == 1 else market.var_short
+        q = float(var[before]) if var is not None and before is not None else math.nan
+        if math.isnan(q):  # no VaR yet: no size
+            money = math.nan
+        elif q > 0:  # a VaR of zero (no losing bar in 250) cannot bind
+            money = min(money, cash * size.var_cap / 100 / q)
+    if not money > 0:  # NaN too: a size that could not be computed
+        return 0.0
+    if not market.whole_units:
+        return money / price
+    # A ratio within 1e-12 of a whole number is that number: 3 units at p is money 3p, and
+    # 3p / p can be 2.9999999999999996 in floats (V7-8).
+    return math.floor(money / price * (1 + 1e-12))
+
+
+def position_at(
+    market: Market,
+    exits: Exits,
+    size: Sizing,
+    cash: float,
+    t: int,
+    side: int,
+    price: float,
+    own_stop: float = math.nan,
+    at_close: bool = False,
+) -> Position | None:
+    """The position an entry filled at ``price`` in bar ``t`` opens from ``cash``: its units
+    (``size``) and its exits' levels, from the ATR, the volatility forecast and the VaR of the
+    bar before; None when it has no size. ``own_stop``: the entry's own stop, % of the fill
+    (B6). ``t`` may be the bar after the last: the order a recommendation names (AG1b)."""
+    atr = float(market.atr[t - 1]) if t > 0 else math.nan
+    stop = price * own_stop / 100 if own_stop > 0 else _distance(exits.stop, price, atr)
+    target = _distance(exits.target, price, atr)
+    trail = _distance(exits.trailing, price, atr)
+    second = _distance(exits.second_target, price, atr)
+    even = _distance(exits.break_even, price, atr)
+    units = _units(market, size, cash, t, side, price, stop)
+    if units <= 0:
+        return None
+    return Position(
+        side=side,
+        units=units,
+        entry_index=t,
+        entry_price=price,
+        equity_before=cash,
+        notional=units * price,
+        stop=None if stop is None else price - side * stop,
+        target=None if target is None else price + side * target,
+        trail=None if trail is None else price - side * trail,
+        trail_distance=trail or 0.0,
+        risk=None if stop is None else stop / price,
+        low=price,
+        high=price,
+        at_close=at_close,
+        # A second target not beyond the first (levels of two kinds): no scale out.
+        target2=price + side * second if second and target and second > target else None,
+        even=None if even is None else price + side * even,
+        size=units,
+    )
 
 
 def _log_growth(g: float, side: int) -> float:
@@ -447,10 +540,10 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
     n = len(f)
     # The decisions and the hindsight price a fill at its proportional costs (commission and
     # slippage by the price); the fixed ones, the range slippage and the borrow need the trade.
-    cost, horizon = settings.cost + settings.slippage, settings.reversal_window
+    cost, horizon = settings.rate, settings.reversal_window
     bpy = market.bars_per_year
     cash = settings.capital
-    pos: _Position | None = None
+    pos: Position | None = None
     pending: tuple[str, int, str] | None = None  # (close | open | reverse, new side, reason)
     resting: _Resting | None = None  # the priced entry order waiting (AG1a)
     carried: int | None = None  # the bar whose close's calendar fills a halt moved to an open
@@ -534,38 +627,6 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
         closed[pos.side].append((math.log(max(1.0 + ret, 1e-12)), bars))
         pos = None
 
-    def units_for(t: int, side: int, price: float, stop: float | None) -> float:
-        """The units of an entry at ``price`` (0: none), by ``size`` (the module docstring)."""
-        v = size.value
-        before = t - 1 if t > 0 else None
-        match size.kind:
-            case "equity":
-                money = cash * v / 100
-            case "money":
-                money = v
-            case "units":
-                money = v * price
-            case "risk":
-                money = cash * v / 100 * price / stop if stop else math.nan
-            case "volatility":
-                vol = market.vol[before] if market.vol is not None and before is not None else 0.0
-                money = cash * v / 100 / vol if vol > 0 else math.nan
-        money = min(money, cash)
-        if size.var_cap is not None:
-            var = market.var_long if side == 1 else market.var_short
-            q = float(var[before]) if var is not None and before is not None else math.nan
-            if math.isnan(q):  # no VaR yet: no size
-                money = math.nan
-            elif q > 0:  # a VaR of zero (no losing bar in 250) cannot bind
-                money = min(money, cash * size.var_cap / 100 / q)
-        if not money > 0:  # NaN too: a size that could not be computed
-            return 0.0
-        if not market.whole_units:
-            return money / price
-        # A ratio within 1e-12 of a whole number is that number: 3 units at p is money 3p, and
-        # 3p / p can be 2.9999999999999996 in floats (V7-8).
-        return math.floor(money / price * (1 + 1e-12))
-
     def open_at(
         t: int, side: int, price: float, at_close: bool = False, at: int | None = None
     ) -> None:
@@ -575,42 +636,15 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
         where = int(at_close) if at is None else at
         if at is None:
             price = fill(t, side, price, where)
-        atr = float(market.atr[t - 1]) if t > 0 else math.nan
         own = math.nan if stops is None else float(stops[t])
-        stop = price * own / 100 if own > 0 else _distance(exits.stop, price, atr)
-        target = _distance(exits.target, price, atr)
-        trail = _distance(exits.trailing, price, atr)
-        second = _distance(exits.second_target, price, atr)
-        even = _distance(exits.break_even, price, atr)
-        units = units_for(t, side, price, stop)
-        if units <= 0:
+        opened = position_at(market, exits, size, cash, t, side, price, own, at_close)
+        if opened is None:
             dec.unsized += 1
             return
         fell_back(t, where)
-        executions.append(Execution(t, where, side, True, units, price, ""))
-        notional = units * price
-        before = cash
-        cash = cash - side * notional - fee(units, notional)  # a long pays, a short receives
-        pos = _Position(
-            side=side,
-            units=units,
-            entry_index=t,
-            entry_price=price,
-            equity_before=before,
-            notional=notional,
-            stop=None if stop is None else price - side * stop,
-            target=None if target is None else price + side * target,
-            trail=None if trail is None else price - side * trail,
-            trail_distance=trail or 0.0,
-            risk=None if stop is None else stop / price,
-            low=price,
-            high=price,
-            at_close=at_close,
-            # A second target not beyond the first (levels of two kinds): no scale out.
-            target2=price + side * second if second and target and second > target else None,
-            even=None if even is None else price + side * even,
-            size=units,
-        )
+        executions.append(Execution(t, where, side, True, opened.units, price, ""))
+        cash = cash - side * opened.notional - fee(opened.units, opened.notional)
+        pos = opened  # a long pays, a short receives
         cap_used[int(market.period[t])] = cap_used.get(int(market.period[t]), 0) + 1
 
     def enter(
@@ -759,7 +793,7 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
             return True, True
         return False, False
 
-    def fills_since(mark: tuple[int, _Position | None]) -> int:
+    def fills_since(mark: tuple[int, Position | None]) -> int:
         """The fills since ``mark`` (the trades and the position then): each trade closed, and
         a position opened."""
         return len(trades) - mark[0] + (pos is not None and pos is not mark[1])
@@ -1008,7 +1042,7 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
             elif entry.day and session is None:
                 drop(t, "expire", "day")
 
-    open_at_end, marked = pos is not None, float(equity[-1])
+    open_at_end, marked, held = pos is not None, float(equity[-1]), pos
     if pos is not None:
         close_at(n - 1, float(c[n - 1]), "end", True)
         equity[-1] = cash
@@ -1021,4 +1055,6 @@ def run(  # noqa: PLR0912, PLR0915 - one bar loop, one state; the docstring is t
         waiting = next(x for x in reversed(orders) if x.action in ("open", "reverse"))
     elif pending is not None:
         waiting = orders[-1]
-    return Run(equity, in_market, trades, dec, open_at_end, marked, orders, executions, waiting)
+    return Run(
+        equity, in_market, trades, dec, open_at_end, marked, orders, executions, waiting, held
+    )

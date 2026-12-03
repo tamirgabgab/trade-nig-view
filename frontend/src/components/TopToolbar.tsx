@@ -147,6 +147,7 @@ export function TopToolbar({ className }: TopToolbarProps) {
       {chart && <ChartLayoutMenu />}
       {chart && <LayoutMenu />}
       <IconButton
+        className={chart ? styles.ampleOnly : ''}
         label={isLightTheme(theme) ? 'Switch to dark theme' : 'Switch to light theme'}
         tooltipSide="bottom-end"
         icon={isLightTheme(theme) ? <Moon size={ICON_SIZE} /> : <Sun size={ICON_SIZE} />}

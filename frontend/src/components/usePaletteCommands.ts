@@ -278,6 +278,15 @@ export function usePaletteCommands(): Command[] {
       },
     },
     {
+      id: 'go-agents',
+      group: 'View',
+      label: 'Go to agents',
+      keywords: 'recommendations tickets orders paper agent model board page',
+      run: () => {
+        ui().setView('agents');
+      },
+    },
+    {
       id: 'shortcuts',
       group: 'View',
       label: 'Show keyboard shortcuts',

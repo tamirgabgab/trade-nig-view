@@ -43,6 +43,7 @@ const DEFAULTS: Board['defaults'] = {
   },
   in_sample_years: 10,
   out_of_sample_years: 3,
+  short_only: false,
 };
 
 const row = (family: string, rank: number | null, extra: Partial<LeaderboardRow> = {}) =>

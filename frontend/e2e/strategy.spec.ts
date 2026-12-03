@@ -563,7 +563,7 @@ test('B7a: a leaderboard run in the background, ranked, its top saved and opened
   const board = tab.getByRole('region', { name: 'Leaderboard' });
   await board.getByLabel('Profile').selectOption('long_term');
   await expect(board).toContainText('Weekly trend (11 points)');
-  const symbols = board.getByLabel('Symbols');
+  const symbols = board.getByRole('textbox', { name: 'Symbols' });
   await symbols.fill('AAPL, NVDA');
   await symbols.blur();
   // The e2e data has one long history (AAPL): shorter windows give it enough trades.
@@ -571,7 +571,19 @@ test('B7a: a leaderboard run in the background, ranked, its top saved and opened
   await board.getByLabel('Out of sample, years').fill('2');
   await board.getByLabel('Out of sample, years').blur();
   await board.getByRole('button', { name: 'Run' }).click();
-  await expect(board).toContainText('is seen only by the chosen model', { timeout: 150_000 });
+  // This run's, not an earlier spec's (agents.spec leaves a long-term run on synthetic symbols).
+  await expect
+    .poll(
+      async () => {
+        const { run } = (await (await page.request.get('/api/leaderboard/long_term')).json()) as {
+          run: { status: string; config: { symbols: string[] } } | null;
+        };
+        return run && `${run.status} ${run.config.symbols.join(',')}`;
+      },
+      { timeout: 150_000, intervals: [1000] },
+    )
+    .toBe('done AAPL,NVDA');
+  await expect(board).toContainText('is seen only by the chosen model', { timeout: 30_000 });
   const rows = board.getByRole('table', { name: 'Leaderboard rows' });
   await expect(rows.getByRole('row')).toHaveCount(15); // the header and 7 families x 2 sides
   await expect(board.getByText(/^Holdout from /)).toHaveCount(1); // the top row's, shown in full

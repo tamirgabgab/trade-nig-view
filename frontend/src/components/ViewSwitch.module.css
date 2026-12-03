@@ -21,8 +21,8 @@
   font-size: var(--font-size-md);
 }
 
-/* Below 1440px the views are square 28px icons; the tooltip names them. */
-@media (max-width: 1439px) {
+/* Below 1560px the views are square 28px icons; the tooltip names them. */
+@media (max-width: 1559px) {
   .switch .item {
     min-width: 28px;
     padding: 0;

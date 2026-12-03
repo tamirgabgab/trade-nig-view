@@ -19,7 +19,9 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app import __version__
 from app.agent.journal import Journal
+from app.agent.service import AgentService
 from app.api import (
+    accounts,
     agents,
     alerts,
     analysis,
@@ -46,6 +48,7 @@ from app.api import (
     practice,
     quality,
     quotes,
+    recommendations,
     regime,
     research,
     risk,
@@ -300,6 +303,7 @@ def close_stores(app: FastAPI) -> None:
     app.state.backfill.stop()  # and this one to both databases; it closes its own store
     app.state.spread_profiles.stop()  # and this one to bars.db
     app.state.alerts.stop()  # its thread writes to its store, then closes it
+    app.state.agent_service.stop()  # and this one to the journal and its stores
     for feed in (app.state.live_feed, app.state.halt_feed, app.state.news_poll):
         if feed is not None:
             feed.stop()
@@ -316,6 +320,8 @@ def close_stores(app: FastAPI) -> None:
         "leaderboard",
         "agents",
         "agent_journal",
+        "agent_notes",
+        "agent_boards",
         "synthetic",
     )
     for name in stores:
@@ -429,6 +435,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         DocumentStore(app_db, "alerts", AlertNotFoundError), app.state.bar_service, live_feed
     )
     app.state.python_strategies = PythonStrategies(settings.strategies_dir)
+    app.state.agent_notes = DocumentStore(app_db, "agent_notes", ChartLabError)
+    app.state.agent_boards = DocumentStore(app_db, "agent_boards", ChartLabError)
+    desk = agents.Desk(
+        app.state.agents,
+        app.state.agent_journal,
+        app.state.strategies,
+        app.state.bar_service,
+        app.state.python_strategies,
+        app.state.spread_profiles,
+    )
+    app.state.agent_service = AgentService(
+        desk, app.state.agent_notes, app.state.agent_boards, thread=settings.agent_thread
+    )
     app.state.claude = None
     if settings.anthropic_api_key is not None:
         import anthropic  # noqa: PLC0415 - only with a key: the SDK adds ~1 s to the start
@@ -473,6 +492,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         evaluate.router,
         watchlist_runs.router,
         agents.router,
+        accounts.router,
+        recommendations.router,
         halts.router,
         alerts.router,
         news.router,

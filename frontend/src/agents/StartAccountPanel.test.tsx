@@ -1,0 +1,75 @@
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+
+import { renderWithQuery } from '../test/render.tsx';
+import { StartAccountPanel } from './StartAccountPanel.tsx';
+
+const MODELS = [
+  { name: 'Position — v3 · long+short', edge: true, side: 'both' },
+  { name: 'Position — v2 · long only (does not beat buy-and-hold)', edge: false, side: 'long' },
+  { name: 'Position — v1 · long only', edge: true, side: 'long' },
+];
+
+function stub() {
+  const fetch = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>((url) => {
+    const body = url.includes('/api/accounts/models/')
+      ? MODELS
+      : { id: 'a1', name: 'Position account', profile: 'position' };
+    return Promise.resolve(
+      new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } }),
+    );
+  });
+  vi.stubGlobal('fetch', fetch);
+  return fetch;
+}
+
+function panel(onStarted = vi.fn()) {
+  renderWithQuery(
+    <StartAccountPanel
+      profile="position"
+      label="Position"
+      onStarted={onStarted}
+      onClose={() => undefined}
+    />,
+  );
+  return onStarted;
+}
+
+describe('StartAccountPanel (AG2)', () => {
+  it("opens on the newest model's side, and a side lists only its models", async () => {
+    stub();
+    panel();
+    const model = screen.getByLabelText('Model');
+    await waitFor(() => {
+      expect(model).toHaveValue('Position — v3 · long+short');
+    });
+    expect(screen.getByLabelText('Long and short')).toBeChecked();
+    fireEvent.click(screen.getByLabelText('Long only'));
+    // The newest with an edge; the one without cannot be chosen.
+    expect(model).toHaveValue('Position — v1 · long only');
+    const options = screen.getAllByRole('option');
+    expect(options.map((o) => o.textContent)).toEqual([MODELS[1]?.name, MODELS[2]?.name]);
+    expect(options[0]).toBeDisabled();
+    fireEvent.click(screen.getByLabelText('Short only'));
+    expect(model).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Start the account' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('No Position model of this side');
+  });
+
+  it('starts the chosen model with the shekels', async () => {
+    const fetch = stub();
+    const onStarted = panel();
+    await waitFor(() => {
+      expect(screen.getByLabelText('Model')).toHaveValue('Position — v3 · long+short');
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Start the account' }));
+    await waitFor(() => {
+      expect(onStarted).toHaveBeenCalled();
+    });
+    const init = fetch.mock.calls.map((call) => call[1]).find((i) => i?.method === 'POST');
+    expect(JSON.parse(typeof init?.body === 'string' ? init.body : '')).toEqual({
+      profile: 'position',
+      model: 'Position — v3 · long+short',
+      capital: 100_000,
+    });
+  });
+});

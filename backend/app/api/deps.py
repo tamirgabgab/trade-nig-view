@@ -34,6 +34,7 @@ MEMORY = 2e9
 if TYPE_CHECKING:
     import anthropic
 
+    from app.agent.service import AgentService
     from app.api.leaderboard import Jobs
 
 
@@ -145,6 +146,10 @@ def get_agents(request: Request) -> DocumentStore:
 
 def get_agent_journal(request: Request) -> Journal:
     return cast("Journal", request.app.state.agent_journal)
+
+
+def get_agent_service(request: Request) -> AgentService:
+    return cast("AgentService", request.app.state.agent_service)
 
 
 def get_practice(request: Request) -> DocumentStore:

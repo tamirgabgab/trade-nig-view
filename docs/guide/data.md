@@ -69,7 +69,9 @@ after it the session's last minutes can be missing until the SIP serves them.
 
 - `data\bars.db` (SQLite): every bar downloaded, with its source, and the order flow, auctions, halts, news,
   spread and macro tables. Deleting it is safe: the app downloads again.
-- `data\app.db`: layouts, watchlists, drawings, alerts and the backfill's state.
+- `data\app.db`: layouts, watchlists, drawings, alerts, the backfill's state, strategies, research, ideas, trial
+  counts, practice sessions, Planner scenarios, synthetic symbols, leaderboard runs, agents, accounts and their
+  journals.
 - A series is downloaded whole the first time and only its newest bars afterwards. If the newest bars disagree
   with the stored ones (a split or a dividend), the history is downloaded again.
 - When every source fails, the chart shows the stored bars and a note that they are stale.

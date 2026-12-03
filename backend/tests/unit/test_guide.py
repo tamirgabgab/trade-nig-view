@@ -1,5 +1,6 @@
 """The user guide (Phase PU, ADR 0087): every chapter exists, every picture it shows is there,
-every learn: link resolves, and every section ``docs/guide/controls.json`` names is a heading.
+every learn: link and in-chapter ``#anchor`` link resolves, and every control
+``docs/guide/controls.json`` lists has a section, which is a heading.
 
 The other half, that every control of the app has an entry there, is the E2E test
 ``frontend/e2e/guide-coverage.spec.ts``."""
@@ -21,6 +22,7 @@ GUIDE_DIR: Path = REPO_ROOT / "docs" / "guide"  # Settings.guide_dir's default
 CONTROLS: Path = GUIDE_DIR / "controls.json"
 _IMAGE = re.compile(r"!\[[^\]]*\]\(([^)\s]+)\)")
 _LEARN_LINK = re.compile(r"\]\(learn:([^)\s]*)\)")
+_LOCAL_LINK = re.compile(r"\]\(#([^)\s]*)\)")
 _SECTION = re.compile(r"""['"](guide-[a-z-]+)#([a-z0-9-]+)['"]""")
 
 
@@ -59,19 +61,18 @@ def test_a_chapters_pictures_and_links_resolve(slug: str) -> None:
             f"{slug}: no page {page!r}"
         )
         assert not anchor or anchor in _anchors(page), f"{slug}: no heading #{anchor} in {page}"
+    for anchor in _LOCAL_LINK.findall(markdown):
+        assert anchor in _anchors(slug), f"{slug}: no heading #{anchor}"
 
 
 def test_every_section_controls_json_names_is_a_heading() -> None:
     entries: dict[str, Any] = json.loads(CONTROLS.read_text(encoding="utf-8"))
     sections = {
-        section
-        for part in ("controls", "patterns", "manual")
-        for section in entries[part].values()
-        if section != "todo"
+        section for part in ("controls", "patterns", "manual") for section in entries[part].values()
     }
     for section in sorted(sections):
         page, _, anchor = section.partition("#")
-        assert page in GUIDE_PAGES, f"controls.json: no chapter {page!r}"
+        assert page in GUIDE_PAGES, f"controls.json: no chapter {page!r}"  # "todo" fails here
         assert anchor in _anchors(page), f"controls.json: no heading #{anchor} in {page}"
     for pattern in entries["patterns"]:
         re.compile(pattern)

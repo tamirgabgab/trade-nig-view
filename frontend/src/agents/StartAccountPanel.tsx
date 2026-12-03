@@ -1,0 +1,139 @@
+import { X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+
+import { useAccountActions, useAccountModels, type Account, type Side } from '../api/accounts.ts';
+import { errorText } from '../api/client.ts';
+import type { ProfileId } from '../api/strategies.ts';
+import { IconButton } from '../components/IconButton.tsx';
+import { NumberField } from '../components/NumberField.tsx';
+import research from '../research/Research.module.css';
+import styles from './Agents.module.css';
+
+const SIDES: readonly [Side, string][] = [
+  ['long', 'Long only'],
+  ['short', 'Short only'],
+  ['both', 'Long and short'],
+];
+
+/**
+ * "Start an account" (AG2): a side, a saved model of that side (its newest by default) and the
+ * shekels; a model that does not beat buy-and-hold cannot be chosen. The account starts flat at the next session: its first entry is a new signal.
+ */
+export function StartAccountPanel({
+  profile,
+  label,
+  onStarted,
+  onClose,
+}: {
+  profile: ProfileId;
+  label: string;
+  onStarted: (account: Account) => void;
+  onClose: () => void;
+}) {
+  const models = useAccountModels(profile);
+  const actions = useAccountActions();
+  const [chosen, setSide] = useState<Side | null>(null);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [capital, setCapital] = useState(100_000);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const first = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    first.current?.focus();
+  }, []);
+  // The newest model's side until one is chosen.
+  const side = chosen ?? models.data?.find((m) => m.edge)?.side ?? 'long';
+  const mine = (models.data ?? []).filter((m) => m.side === side);
+  const model = mine.find((m) => m.name === picked) ?? mine.find((m) => m.edge) ?? null;
+
+  const start = () => {
+    if (model === null) {
+      setError(`No ${label} model of this side beats buy-and-hold: save one from its leaderboard.`);
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    actions.start(profile, model.name, capital).then(onStarted, (e: unknown) => {
+      setError(errorText(e));
+      setBusy(false);
+    });
+  };
+
+  return (
+    <aside className={styles.panel} aria-labelledby="start-account-title">
+      <header className={styles.panelHead}>
+        <h2 id="start-account-title">Start the {label} account</h2>
+        <IconButton
+          label="Close"
+          tooltip="Close without starting"
+          icon={<X size={16} />}
+          onClick={onClose}
+        />
+      </header>
+      <div className={styles.form}>
+        <fieldset className={styles.formField}>
+          <legend>Side</legend>
+          {SIDES.map(([id, name], i) => (
+            <label key={id}>
+              <input
+                ref={i === 0 ? first : undefined}
+                type="radio"
+                name="account-side"
+                checked={side === id}
+                onChange={() => {
+                  setSide(id);
+                  setPicked(null);
+                }}
+              />{' '}
+              {name}
+            </label>
+          ))}
+        </fieldset>
+        <label className={styles.formField}>
+          Model
+          <select
+            className={research.choice}
+            value={model?.name ?? ''}
+            disabled={mine.length === 0}
+            onChange={(e) => {
+              setPicked(e.target.value);
+            }}
+          >
+            {mine.length === 0 && <option value="">None saved of this side</option>}
+            {mine.map((m) => (
+              <option key={m.name} value={m.name} disabled={!m.edge}>
+                {m.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <NumberField
+          label="Amount ₪"
+          value={capital}
+          min={1}
+          max={1e12}
+          step={1000}
+          onCommit={setCapital}
+        />
+        <p className={styles.muted}>
+          It starts flat at the next session and trades every symbol of the model at an equal share.
+          The shekels become dollars once, at the Bank of Israel’s rate before the start.
+        </p>
+        {error !== null && (
+          <p className={research.error} role="alert">
+            {error}
+          </p>
+        )}
+        <div className={styles.formActions}>
+          <button type="button" className={styles.primary} disabled={busy} onClick={start}>
+            Start the account
+          </button>
+          <button type="button" className={styles.button} onClick={onClose}>
+            Cancel
+          </button>
+        </div>
+        <p className={styles.muted}>Paper only: no order leaves ChartLab.</p>
+      </div>
+    </aside>
+  );
+}

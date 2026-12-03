@@ -1,0 +1,278 @@
+import { useState, type KeyboardEvent } from 'react';
+
+import { useStoredBoard } from '../api/accounts.ts';
+import { useBoard, type Board } from '../api/agents.ts';
+import { isIntraday } from '../api/bars.ts';
+import { errorText } from '../api/client.ts';
+import { fetchStrategy, useProfiles, type ProfileId } from '../api/strategies.ts';
+import { DateField } from '../components/DateField.tsx';
+import { formatBarTime } from '../components/formatClock.ts';
+import { NumberField } from '../components/NumberField.tsx';
+import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
+import research from '../research/Research.module.css';
+import { useChartStore } from '../store/chartStore.ts';
+import { useStrategyStore } from '../store/strategyStore.ts';
+import { useUiStore } from '../store/uiStore.ts';
+import styles from './Agents.module.css';
+import { actionWord, barDay, listLine, signedPercent } from './ticketText.ts';
+import { TicketView } from './TicketView.tsx';
+
+const PROFILES: readonly ProfileId[] = ['position', 'long_term', 'swing', 'day'];
+
+/** What a board with no ticket says: no model, no edge, or nothing to do. */
+function Empty({ board, label }: { board: Board; label: string }) {
+  if (board.model === null) {
+    return (
+      <p className={research.note}>
+        No saved model for the {label} profile. Run its leaderboard in the Strategy tab and save the
+        top row: its board then shows here.
+      </p>
+    );
+  }
+  const e = board.evidence;
+  if (board.edge === false) {
+    return (
+      <section className={styles.noEdge} aria-labelledby="no-edge">
+        <h2 id="no-edge">No edge found: hold the index</h2>
+        <p>
+          {board.model} does not beat buy-and-hold out of sample, so it gives no ticket. Buying and
+          holding an index fund is the plan this evidence supports.
+        </p>
+        {e && (
+          <p className={styles.muted}>
+            {e.family}: beat buy-and-hold on {e.beat} of {e.scored} symbols out of sample and{' '}
+            {e.holdout_beat} of {e.holdout_symbols} on the holdout; median Deflated Sharpe{' '}
+            {e.median_dsr != null ? e.median_dsr.toFixed(2) : '—'}.
+          </p>
+        )}
+      </section>
+    );
+  }
+  return (
+    <p className={research.note}>
+      Nothing to do on the model’s symbols: none is held and none has an order.
+    </p>
+  );
+}
+
+/**
+ * The Recommendations tab (AG1b, ADR 0089; mock 1A): a profile's board of at most five order
+ * tickets from its saved model, a list on the left and the chosen ticket on the right. It opens
+ * on the board the scheduled run made (AG2): on the profile's account's model and dollars.
+ */
+export function Recommendations() {
+  const zone = useDisplayTimeZone();
+  const profiles = useProfiles().data ?? [];
+  const [profile, setProfile] = useState<ProfileId>(() => useStrategyStore.getState().profile);
+  const [model, setModel] = useState<string | null>(null);
+  const [capital, setCapital] = useState(100_000);
+  const [asOf, setAsOf] = useState('');
+  const [picked, setPicked] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  // The scheduled board (AG2), as the service made it at the last closed bar, until a field is
+  // changed or Refresh is clicked: then the board is read on request.
+  const [asked, setAsked] = useState(false);
+  const storedQuery = useStoredBoard(profile);
+  const stored = asked || model !== null || asOf !== '' ? null : (storedQuery.data ?? null);
+  const query = useBoard(
+    { profile, model, capital, asOf: asOf === '' ? null : asOf },
+    storedQuery.isFetched && stored === null,
+  );
+  // The last board shown while the next loads, unless it is another profile's.
+  const board = stored?.board ?? (query.data?.profile === profile ? query.data : undefined);
+  const label = profiles.find((p) => p.id === profile)?.label ?? profile;
+  const tickets = board?.tickets ?? [];
+  const index = Math.min(picked, Math.max(tickets.length - 1, 0));
+  const ticket = tickets[index];
+  const intraday = board !== undefined && isIntraday(board.interval);
+  const when = (time: string | number) => formatBarTime(barDay(time, intraday), zone);
+
+  const chart = (symbol: string) => {
+    useChartStore.getState().setSymbol(symbol);
+    if (board) useChartStore.getState().setInterval(board.interval);
+    useUiStore.getState().setView('chart');
+  };
+  const openModel = () => {
+    const name = board?.model;
+    if (!name) return;
+    fetchStrategy(name).then(
+      ({ revision, strategy }) => {
+        const s = useStrategyStore.getState();
+        s.setProfile(profile);
+        s.choose({ source: 'saved', name, revision, strategy });
+        useUiStore.getState().openSidebar('strategy');
+        useUiStore.getState().setView('chart');
+      },
+      (e: unknown) => {
+        setError(errorText(e));
+      },
+    );
+  };
+  // Up and down move along the list (its buttons are one Tab stop: the chosen one).
+  const onKey = (e: KeyboardEvent<HTMLUListElement>) => {
+    const step = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
+    if (step === 0 || tickets.length === 0) return;
+    e.preventDefault();
+    const next = (index + step + tickets.length) % tickets.length;
+    setPicked(next);
+    e.currentTarget.querySelectorAll('button')[next]?.focus();
+  };
+
+  return (
+    <div className={research.panel}>
+      <div className={research.bar}>
+        <div className={research.group} role="group" aria-label="Profile">
+          {PROFILES.map((id) => (
+            <button
+              key={id}
+              type="button"
+              className={research.choice}
+              aria-pressed={profile === id}
+              onClick={() => {
+                setProfile(id);
+                setModel(null);
+                setAsked(false);
+                setPicked(0);
+              }}
+            >
+              {profiles.find((p) => p.id === id)?.label ?? id}
+            </button>
+          ))}
+        </div>
+        <label className={research.field}>
+          Model
+          <select
+            className={research.choice}
+            value={board?.model ?? ''}
+            disabled={!board || board.models.length === 0}
+            onChange={(e) => {
+              setModel(e.target.value);
+              setPicked(0);
+            }}
+          >
+            {board?.models.length === 0 && <option value="">None saved</option>}
+            {board?.models.map((m) => (
+              <option key={m.name} value={m.name}>
+                {m.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <NumberField
+          label="Capital"
+          value={stored?.board.capital ?? capital}
+          min={0}
+          max={1e12}
+          step={1000}
+          onCommit={(value) => {
+            setCapital(value);
+            setAsked(true);
+          }}
+        />
+        <DateField label="As of" value={asOf} onChange={setAsOf} optional />
+        {asOf !== '' && (
+          <button
+            type="button"
+            className={research.choice}
+            onClick={() => {
+              setAsOf('');
+            }}
+          >
+            Last closed bar
+          </button>
+        )}
+        <button
+          type="button"
+          className={research.choice}
+          disabled={query.isFetching}
+          onClick={() => {
+            if (stored === null) void query.refetch();
+            setAsked(true);
+          }}
+        >
+          Refresh
+        </button>
+      </div>
+      <div className={research.page}>
+        {query.isError && (
+          <p className={research.error} role="alert">
+            {errorText(query.error)}
+          </p>
+        )}
+        {error !== null && (
+          <p className={research.error} role="alert">
+            {error}
+          </p>
+        )}
+        {board === undefined && !query.isError && (
+          <p className={research.note} role="status">
+            Reading the {label} board…
+          </p>
+        )}
+        {board !== undefined && (
+          <>
+            <p className={styles.muted}>
+              {label} profile, {board.interval} bars ·{' '}
+              {stored !== null
+                ? `made by the scheduled run at ${formatBarTime(Math.floor(Date.parse(stored.made_at) / 60_000) * 60, zone)}`
+                : asOf === ''
+                  ? 'the last closed bar'
+                  : `as of ${asOf}`}{' '}
+              · {board.more > 0 && `${String(board.more)} more beyond the five · `}
+              {board.quiet} with nothing to do
+              {Object.keys(board.skipped).length > 0 &&
+                ` · not read: ${Object.entries(board.skipped)
+                  .map(([s, why]) => `${s} (${why})`)
+                  .join(', ')}`}
+            </p>
+            {ticket === undefined ? (
+              <Empty board={board} label={label} />
+            ) : (
+              <div className={styles.split}>
+                <ul className={styles.tickets} aria-label="Recommendations" onKeyDown={onKey}>
+                  {tickets.map((t, i) => (
+                    <li key={t.symbol}>
+                      <button
+                        type="button"
+                        className={styles.item}
+                        aria-current={i === index ? 'true' : undefined}
+                        tabIndex={i === index ? 0 : -1}
+                        onClick={() => {
+                          setPicked(i);
+                        }}
+                      >
+                        <span className={styles.itemHead}>
+                          <strong>{t.symbol}</strong>
+                          <span className={styles.badge} data-action={t.action}>
+                            {actionWord(t)}
+                          </span>
+                          <span className={styles.ev} title="Expected value after costs">
+                            EV {signedPercent(t.expected_value)}
+                          </span>
+                        </span>
+                        <span className={styles.muted}>{listLine(t, when)}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                <TicketView
+                  ticket={ticket}
+                  board={board}
+                  zone={zone}
+                  onChart={() => {
+                    chart(ticket.symbol);
+                  }}
+                  onModel={openModel}
+                />
+              </div>
+            )}
+          </>
+        )}
+        <p className={styles.disclaimer}>
+          A model’s output, not financial advice. Acting on it outside ChartLab is your own
+          decision.
+        </p>
+      </div>
+    </div>
+  );
+}

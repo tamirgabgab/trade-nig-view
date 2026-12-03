@@ -17,7 +17,7 @@ from app.api import leaderboard as api
 from app.api.evaluate import CONFIDENT
 from app.api.sectors import NO_SECTOR
 from app.backtest.families import Axis, Family
-from app.backtest.profiles import ProfileId
+from app.backtest.profiles import PROFILES, ProfileId
 from app.backtest.strategy import RulesStrategy
 from app.storage.documents import Document, DocumentStore
 from tests.api.test_assistant import KEY, Claude, message
@@ -134,7 +134,15 @@ def long_term(symbols: list[str]) -> dict[str, Any]:
     return {**api.DEFAULTS[ProfileId.LONG_TERM].model_dump(mode="json"), "symbols": symbols}
 
 
-def test_a_planted_edge_is_found_and_saves_as_v1_then_v2(client: TestClient) -> None:
+def test_a_saved_name_fits_a_document_name() -> None:
+    for profile in PROFILES.values():
+        for side in api.NAME_SIDES.values():
+            assert len(f"{profile.label} — v1000 · {side}{api.NO_EDGE}") <= 60
+
+
+def test_a_planted_edge_is_found_and_saves_as_v1_then_v2(  # noqa: PLR0915 - one run, read whole
+    client: TestClient,
+) -> None:
     # The reversal scenario's drift persists for years: the trend families have an edge.
     # 10,000 days: 6 windows of 10 years in sample and 3 out before the holdout.
     symbols = [synthetic(client, f"rev{k}", "reversal", k, bars=10_000) for k in (1, 2, 3)]
@@ -170,23 +178,46 @@ def test_a_planted_edge_is_found_and_saves_as_v1_then_v2(client: TestClient) -> 
     )
     assert saved.status_code == 200, saved.text
     name = saved.json()["name"]
-    assert name == "Long-term — v1"  # it beats buy-and-hold: no mark
+    side = api.NAME_SIDES[top["side"]]
+    assert name == f"Long-term — v1 · {side}"  # it beats buy-and-hold: no mark
     document = client.get(f"/api/strategies/{name}").json()
     strategy = document["strategy"]
     # AG0: the data it was chosen on, as a field, not only in its description.
-    assert document["model"] == {
-        "data_until": run["until"],
-        "symbols": symbols,
-        "holdout_from": run["holdout"],
-    }
+    model = document["model"]
+    assert (model["data_until"], model["symbols"], model["holdout_from"]) == (
+        run["until"],
+        symbols,
+        run["holdout"],
+    )
+    # AG1b: the row's evidence stays with the model, each symbol's MinTRL with it.
+    evidence = model["evidence"]
+    held = saved.json()["row"]["holdout"]
+    assert (evidence["family"], evidence["side"]) == (top["name"], top["side"])
+    assert (evidence["median_dsr"], evidence["beat"], evidence["scored"]) == (
+        top["median_dsr"],
+        3,
+        3,
+    )
+    assert (evidence["holdout_beat"], evidence["holdout_symbols"]) == (held["beat"], 3)
+    for s, row, h in zip(evidence["symbols"], top["symbols"], held["symbols"], strict=True):
+        assert (s["symbol"], s["deflated_sharpe"], s["trials"]) == (
+            row["symbol"],
+            row["deflated_sharpe"],
+            row["trials"],
+        )
+        assert s["track_bars"] == row["returns"]["count"]
+        # A Deflated Sharpe above 95 % is a record longer than its MinTRL, and the reverse.
+        assert s["min_track_bars"] is not None
+        assert (s["min_track_bars"] <= s["track_bars"]) == (s["deflated_sharpe"] >= 0.95)
+        assert (s["holdout_return"] > s["holdout_hold_return"]) == h["beat"]
     lengths = [ind["params"]["length"] for ind in strategy["indicators"]]
     assert lengths[: len(top["values"])] == top["values"]
     assert "Out of sample: median Deflated Sharpe" in strategy["description"]
     again = client.post(
         f"{URL}/long_term/save", json={"family": top["family"], "side": top["side"]}
     )
-    assert again.json()["name"] == "Long-term — v2"
-    assert client.get(f"{URL}/long_term").json()["saved"][0] == "Long-term — v2"
+    assert again.json()["name"] == f"Long-term — v2 · {side}"
+    assert client.get(f"{URL}/long_term").json()["saved"][0] == f"Long-term — v2 · {side}"
     # A row saved later gets its own holdout.
     later = client.post(
         f"{URL}/long_term/save", json={"family": rows[1]["family"], "side": rows[1]["side"]}
@@ -274,9 +305,30 @@ def test_random_walks_give_nothing_confident(client: TestClient) -> None:
     saved = client.post(
         f"{URL}/long_term/save", json={"family": top["family"], "side": top["side"]}
     )
-    assert saved.json()["name"] == "Long-term — v1 (does not beat buy-and-hold)"
+    side = api.NAME_SIDES[top["side"]]
+    assert saved.json()["name"] == f"Long-term — v1 · {side} (does not beat buy-and-hold)"
     description = client.get(f"/api/strategies/{saved.json()['name']}").json()["strategy"]
     assert description["description"].endswith("It does not beat buy-and-hold after costs.")
+
+
+def test_short_only_is_a_third_side_when_asked(client: TestClient) -> None:
+    symbols = [synthetic(client, f"sho{k}", "reversal", k, bars=1800) for k in (1, 2)]
+    assert client.post(f"{URL}/position/run", json=config(symbols, short_only=True)).is_success
+    run = finish(client)["run"]
+    assert run["status"] == "done", run["error"]
+    rows = run["rows"]
+    assert len(rows) == 6 * 3  # 6 families x 3 sides, each with a short side
+    short = next(r for r in rows if r["side"] == "short")
+    assert short["name"].endswith(", short only")
+    saved = client.post(f"{URL}/position/save", json={"family": short["family"], "side": "short"})
+    name = saved.json()["name"]
+    assert name.startswith("Position — v1 · short only")
+    strategy = client.get(f"/api/strategies/{name}").json()["strategy"]
+    assert strategy["short"]["entry"]
+    assert not strategy["long"]["entry"]
+    # The same choices without it: a new run, two sides.
+    client.post(f"{URL}/position/run", json=config(symbols))
+    assert {r["side"] for r in finish(client)["run"]["rows"]} == {"long", "both"}
 
 
 def test_resume_walks_only_what_is_missing(

@@ -1,7 +1,8 @@
 # Phase PU — The user guide (plan)
 
-- Status: **in progress**: UG0 and UG1 done (2026-12-02, [ADR 0087](adr/0087-user-guide.md)), UG2 and UG3 done
-  (2026-12-02, one session), UG4 and UG5 done (2026-12-02, one session); planned 2026-12-02. Asked for by the user on 2026-12-02: one document that explains the whole app,
+- Status: **done** (2026-12-03): UG0 and UG1 (2026-12-02, [ADR 0087](adr/0087-user-guide.md)), UG2 and UG3
+  (2026-12-02, one session), UG4 and UG5 (2026-12-02, one session), UG6 and UG7 (2026-12-03, one session); planned
+  2026-12-02. From now on each round keeps its chapter and `controls.json` current (CLAUDE.md §9). Asked for by the user on 2026-12-02: one document that explains the whole app,
   what every button does, how to build a strategy, the paper agent, the indicators, how to use and start everything.
   Rounds UG0 to UG7; sizes and models in the tables under [Rounds](#rounds). One round per session unless the user decides
   otherwise.
@@ -182,3 +183,51 @@ UI text the code contradicts, left as it is (the guide follows the code; a separ
 - Planner: the percent rule's "the withdrawals alone never empty the account" (1,200 % a year does); the "Fees paid"
   card leaves out the management fee it includes; the sale "before Sold on" is on or before; the Withdraw option
   "25% of the real gain" also applies the linear split before 2014.
+
+## UG6 and UG7 (2026-12-03, one session)
+
+The user's answers before the work:
+
+| Question | Answer |
+|---|---|
+| UG7's chapters | Two: `troubleshooting.md` (troubleshooting and the FAQ) and `reference.md` (the glossary and the shortcuts) |
+| The Agents walk | Full: the synthetic symbols and a Long-term model; a board with its tickets and a past day; a paper agent's replay, run; an account started, **Update now**, Pause and Resume, Reset's and Retire's questions, retired and shown under **Earlier accounts**; cleaned up in `finally` |
+| Screenshots | Four: a board with a ticket, an account with its curve, a paper agent, the **Start an account** panel |
+| A guide paragraph the code contradicts | Fixed in the guide, by the code, and recorded below; UI text is only recorded |
+| The shortcuts table | Built from the code (`components/shortcuts.ts`, the dialog's registry) and kept so by a test (`shortcuts.test.ts`); `chart.md`'s table moves to `reference.md`, which the dialog's `?` opens |
+| The FAQ and the glossary | The FAQ from the decisions in HANDOFF and the ADRs; a glossary of the guide's own terms (the indicators' terms stay in the learn pages' glossary) |
+
+Decisions taken on the way:
+- `e2e/agentModel.ts` holds the model the Agents specs and the guide share: three synthetic symbols, a Long-term
+  leaderboard run on them, a saved row (`saveEdgeModel`: the best row that beats buy-and-hold), and `removeModel`,
+  which deletes every agent and account, the model and the symbols, and fails when a delete does.
+- The walk's Agents part runs last, after the Planner; the coverage test's limit is 15 minutes.
+- An account started from the panel is flat until the next session, after the E2E data, so it has no curve. The
+  account picture uses an account made through `POST /api/agents` with the panel's definition and a start on
+  3 Jan 2005 (at that day's Bank of Israel rate), run at once (`guide-shots.spec.ts`, `pastAccount`).
+- The tickets, the paper agents and the profile cards carry data in their names: patterns. No Agents control is
+  `manual` any more.
+- `test_guide.py` now refuses "todo" (every section must be a heading) and checks a chapter's own `(#anchor)` links.
+
+The read-through of the whole guide (UG7), fixed in the guide by the code:
+- Stale after AG1a–AG2: getting-started's "four views" (now five, with Agents and links to the new chapters);
+  chart.md's Agents line left out the accounts; `app.db`'s contents (data.md, getting-started) left out the
+  strategies, research, ideas, trials, practice, scenarios, synthetic symbols, leaderboard runs, agents, accounts and
+  journals; the Strategy tab's rules in words left out "Enters with …" and "Then …"; an entry order is "valid for
+  the day", not "good for the session"; the `ANTHROPIC_API_KEY` row left out Explain in words and Claude's families;
+  the book icon is not the last of the rail (Calendar is).
+- Contradicting paragraphs: "each view keeps its state" (only the chart does; the other views mount afresh, as
+  their chapters said); the Strategy tab is in the **Strategy** group, not Analysis; a ticket's "In-sample" covers
+  the holdout because the model was checked on it, though the holdout took no part in its choice (both places now
+  say "chosen and checked on"); a backtest's capital is in the symbol's currency (the glossary said dollars); a
+  ticket's "No size" also comes from a size by volatility or by risk.
+- Terms used in two or more meanings are listed with each meaning in the glossary: Account, Board, Calendar,
+  Equity, Forecast, Forward, In-sample, Model, Position, Provisional, Replay, Research, Session, Side, Stop.
+- No broken link: every `learn:` link, cross-chapter anchor and picture resolved; `test_guide.py` now also checks a
+  chapter's own `(#anchor)` links.
+
+UI text the code contradicts, left as it is (a separate task):
+- The shortcuts dialog does not list `Ctrl+Shift+Z`, which also redoes, nor that `Cmd` stands for `Ctrl` on a Mac.
+- The ticket's "No size: the capital buys no unit, or the VaR is not known yet" leaves out a size by volatility
+  (no volatility forecast yet) and a size by risk with no stop.
+- The **Start the … account** panel's **Amount ₪** field is too narrow for its own default: 100,000 shows as "10000".

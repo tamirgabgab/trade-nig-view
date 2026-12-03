@@ -139,12 +139,14 @@ def test_every_family_signals_on_its_profiles_bars(family: Family) -> None:
         listing = intraday(frame, interval, "S3")
     else:
         listing = daily(family.profile, "S3")
-    for side in ("long", "both"):
+    for side in ("long", "short", "both"):  # the last: both sides have an entry
         _, strategy = next(iter(family.points(side)))
         signals = rule_signals(strategy, listing.source)
         assert len(signals.long_entry) == len(listing.frame)
         if side == "long":
             assert not signals.short_entry.any()
+        if side == "short":
+            assert not signals.long_entry.any()
     if not family.id.startswith("forecast"):  # a forecast needs a longer history to fit
         assert signals.long_entry.any() or signals.short_entry.any()
 
