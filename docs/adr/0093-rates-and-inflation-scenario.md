@@ -36,7 +36,9 @@ history); the user wants a path other than history, and a proof that every reade
   recorded baseline case twice: history plus the flat scenario {0.25%, 0%} must equal the assumed model at 0% and
   0.25%, which fails for any reader that bypasses the path.
 - **Anchoring.** The path lives on the month dates of its anchor (the plan's first day, a window's, a world's), so
-  the scenario starts again with each window. The past (an apartment bought before the plan's first day, Withdraw's
+  the scenario starts again with each window. Withdraw on a plan handed over from the Market tab continues the
+  plan's scenario from the plan's first day, in its one run and in its simulated worlds alike; its windows of
+  history (Study) start it again on each window's first day, as every window does. The past (an apartment bought before the plan's first day, Withdraw's
   existing mortgage via `home_cost`) stays on history.
 - **A period's levels**: the CPI as the period's ratios (100 · I_{p+k} / I_p) and the BoI rate as it was on each of
   its months' first days, so the period's real rate is kept, at the price of a jump from today's rate in its first
@@ -45,14 +47,18 @@ history); the user wants a path other than history, and a proof that every reade
   months, the plan M"): nothing is assumed.
 - **The rates entered follow.** The fixed and variable rates typed are today's quotes. With a scenario a track that
   is neither prime nor CPI-linked takes its rate plus the scenario's rate on the purchase day minus the last
-  published BoI rate, in every run (the windows of history already did this with history's rate). Prime follows
-  by itself; a linked track keeps a real rate. Withdraw's loan exists already and does not follow.
+  published BoI rate, in every run: the Apartment tab, Compare, and its windows and worlds unless Compare's
+  "follow the rates" box is cleared, as without a scenario. Prime follows by itself; a linked track keeps a real
+  rate. Withdraw's loan exists already and does not follow. The published rate is read only when a track can
+  follow, so a steps scenario with no such track needs no macro data.
 - **Replaces** the Inflation choice and every apartment's rate mode (the apartment's select shows "From the
   scenario", disabled). It is kept in the form (local storage, saved plans) and sent by every request builder.
 - **The UI**: a checkbox "Use a rate and inflation scenario" under the Inflation section rather than a third
   option of the Index select, because the scenario replaces the rate too, not only the index; its first step is
   filled from today's BoI rate and inflation. Compare runs the plan again without it and shows both side by side,
-  with the scenario's rate and CPI against history's on small charts (`POST /api/planner/rates-path`).
+  with the scenario's rate and CPI against history's on small charts (`POST /api/planner/rates-path`, to the
+  comparison's last day; drawn without history when history cannot be read). A run without the scenario that
+  fails (e.g. history before 1994) leaves the comparison on screen, with the reason.
 - **With no scenario nothing changes**: the baseline test (`test_planner_baseline.py`, recorded before M3 in
   1c98040) compares every Planner answer with the recorded one.
 

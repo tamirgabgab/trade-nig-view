@@ -140,7 +140,8 @@
 - **‏M3, מה נבנה:**
   - **התפר:** ‏`cpi_path` ב-`app/planner/data.py` הוא המקום היחיד שכל קורא של המדד ושל ריבית בנק ישראל שואל. עם תרחיש הוא מחזיר את המסלול של `app/planner/rates_path.py`, ו-`CpiPath` נושא עכשיו גם `rate`. ‏`home_series`, העולמות (`WorldSpec.path`), החלונות, ‏Withdraw ו-Simulate קוראים ממנו.
   - **הוכחה:** ‏baseline של כל תשובות ה-Planner נרשם לפני M3 (`1c98040`), ובלי תרחיש שום מספר לא זז. בדיקה מבדילה: היסטוריה עם התרחיש השטוח {0.25%, 0%} שווה למודל המונח 0% ו-0.25%, בכל מקרי ה-baseline. בדיקה מבנית מונה כל פונקציה שמותר לה לקרוא את המדד או את הריבית ישירות. ‏mutations נבדקו, וכולן נתפסו חוץ מהחזרת המדד ל-panel של עולם (לא משנה תוצאה).
-  - **הציטוטים זזים:** מסלול קבוע או משתנה שאינו צמוד מקבל את הריבית של התרחיש ביום הקנייה פחות הריבית של היום. ההלוואה של Withdraw כבר קיימת ולא זזה.
+  - **הציטוטים זזים:** מסלול קבוע או משתנה שאינו צמוד מקבל את הריבית של התרחיש ביום הקנייה פחות הריבית של היום: בטאב Apartment, ב-Compare, ובחלונות ובעולמות שלו, אלא אם מורידים ב-Compare את הסימון של "follow the rates" (כמו בלי תרחיש). ההלוואה של Withdraw כבר קיימת ולא זזה.
+  - **‏Withdraw עם תוכנית מ-Market:** ההרצה הבודדת ו-Simulate ממשיכים את התרחיש מהיום הראשון של התוכנית, ו-Study מתחיל אותו מחדש בכל חלון, כמו כל חלון. להחלטת המשתמש: אם צריך גם ב-Study להמשיך.
   - **‏API:** ‏`InflationIn.scenario` (צעדים או period), ו-`POST /api/planner/rates-path` לגרפים.
   - **‏frontend:** תיבת סימון "Use a rate and inflation scenario" ב-Inflation (ולא אפשרות שלישית בבורר Index, כי התרחיש מחליף גם את הריבית), טבלת צעדים, ‏Period from, ‏"From the scenario" ב-Apartment, ו-"With and without the rate and inflation scenario" ב-Compare עם טבלה ושני גרפים.
   - **מדריך:** סעיף חדש ב-`planner.md`, שלוש שורות ב-`controls.json` ושתי תמונות.
@@ -155,7 +156,9 @@
   7. ההערה "Without the scenario" לא אמרה שהמדד מוגרל.
   8. צעד ראשון שמור שאינו בחודש 0: עכשיו נקרא כחודש 0.
 - **‏simplify:** לא רץ. הכפילות היחידה (שני גרפי ה-SVG) לא שווה הפשטה.
-- **בדיקות:** ‏backend מלא (‏`schema.ts` השתנה); ‏ruff, ‏format ו-pyright; ‏vitest של planner, ‏store, ‏markets ו-api; ‏lint, ‏typecheck ו-format; ה-E2E של planner, ‏markets ו-guide-coverage; צילומי המדריך של ה-planner.
+- **אחרי הסקירה, לפי ה-advisor:** בדיקת שקילות שה-follow זהה ב-`/run`, ‏`/study` ו-`/simulate`; ה-ADR וה-docstring עודכנו לתיקונים.
+- **מחוץ לסבב:** בדיקת ה-property של Auction Volume נכשלה בהרצה המלאה על גודל תת-נורמלי (`5e-324` כפול 0.1 הופך ל-0). ה-strategy לא מייצרת עוד גדלים כאלה; ה-golden model לא השתנה.
+- **בדיקות:** ‏backend מלא על הקוד הסופי (6753 עברו; ‏`schema.ts` השתנה); ‏ruff, ‏format ו-pyright; ‏vitest של planner, ‏store, ‏markets ו-api; ‏lint, ‏typecheck ו-format; ה-E2E של planner, ‏markets ו-guide-coverage; צילומי המדריך של ה-planner.
 - **הבא:** ‏M4→M5→M6 ואז M7 (`docs/PHASE_M_PLAN.md`), או AG4 עד AG7.
 
 ### 2026-12-03 — ‏AG3: השוואת היומן מול הנתונים הסופיים, וריאליזם של הביצוע (‏ADR 0092)
