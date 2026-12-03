@@ -278,7 +278,6 @@ export function useMarketsOverview() {
   return { ...query, data };
 }
 
-/** The Bank of Israel's rate, the yearly inflation and the official dollar rate. */
 /** One series of Israel's macro history (M2, ADR 0093). */
 export interface MacroHistory {
   id: string;
@@ -329,6 +328,7 @@ export function useMacroHistory(years: number | null) {
   });
 }
 
+/** The Bank of Israel's rate, the yearly inflation and the official dollar rate. */
 export function useMacroValues() {
   return useQuery({
     queryKey: ['markets', 'macro'],
