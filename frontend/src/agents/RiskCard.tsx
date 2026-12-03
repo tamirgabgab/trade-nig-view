@@ -21,7 +21,7 @@ const limit = (v: number | null | undefined, text: (v: number) => string) =>
   v == null ? 'no limit' : text(v);
 
 /**
- * An account's or an agent's limits now (AG4, ADR 0093): its exposure, largest symbol, positions,
+ * An account's or an agent's limits now (AG4, ADR 0094): its exposure, largest symbol, positions,
  * the day's change and the fall from its peak against each limit, and what the limits cut.
  */
 export function RiskCard({ risk, when }: { risk: Risk; when: (t: number) => string }) {

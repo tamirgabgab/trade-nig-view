@@ -237,3 +237,74 @@
   font-size: var(--font-size-xl);
   font-weight: 600;
 }
+
+/* Israel over time (M2): a card across the page under the others, small charts in a grid. */
+.history {
+  margin-top: var(--space-3);
+}
+
+.macroGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--space-3) var(--space-4);
+}
+
+.macroChart {
+  margin: 0;
+  min-width: 0;
+}
+
+.macroChart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: pan-y;
+}
+
+/* The name, then the value read: one line each, so the charts of a row line up. */
+.macroHead {
+  display: grid;
+  font-size: var(--font-size-sm);
+}
+
+.macroHead > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.macroName {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.macroRead {
+  color: var(--color-text-strong);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.macroLine {
+  fill: none;
+  stroke: var(--color-series-1);
+  stroke-width: 1.5;
+}
+
+.macroAxis {
+  stroke: var(--color-border-strong);
+}
+
+.macroZero {
+  stroke: var(--color-border-strong);
+  stroke-dasharray: 3 3;
+}
+
+.macroTick {
+  fill: var(--color-text-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.macroDot {
+  fill: var(--color-series-1);
+}

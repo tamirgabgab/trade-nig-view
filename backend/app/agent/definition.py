@@ -13,7 +13,7 @@ A **live account** (AG2, ADR 0090) is a forward agent with an ``account`` block:
 shekels, converted to dollars once at the Bank of Israel's rate before its start (``rate``, the
 dollar sleeve's :math:`X_0`). A definition without one hashes as before AG2.
 
-**Weights and limits (AG4, ADR 0093).** The account weighs its sleeves equally (:math:`1/N`, as
+**Weights and limits (AG4, ADR 0094).** The account weighs its sleeves equally (:math:`1/N`, as
 before AG4), by a fixed weight a strategy (its % of the equity, shared by its symbols), or by risk
 parity (:math:`\tau / (N \sigma)`, ``portfolio``); its ``limits`` gate the entries
 (``portfolio.admit``) and stop it at a drawdown (``runner``). Each AG4 field at its default is left

@@ -37,7 +37,7 @@ an exit within a longer bar may fund its entry).
 sleeve's fills, its units included, is the portfolio's at that scale (``Combined.scale``, at each of
 the sleeve's bars; 0 where it has no allocation).
 
-**Limits (AG4, ADR 0093).** An account with limits (``Gates``) admits a bar's entries through
+**Limits (AG4, ADR 0094).** An account with limits (``Gates``) admits a bar's entries through
 ``admit``: the number of symbols held, a symbol's share of the equity (trimmed to it), and the
 exposure, whose room the bar's entries share pro rata (no exposure limit: the cash, first come
 first served); a cut is a ``Gate`` (``given`` 0: blocked; an entry the cash left at 0 is skipped).
@@ -101,7 +101,7 @@ Reason = Literal["daily_loss", "max_positions", "max_symbol", "max_exposure"]
 
 
 class Limits(BaseModel):
-    """An account's risk limits (AG4, ADR 0093), each null: off. They hold the money the account
+    """An account's risk limits (AG4, ADR 0094), each null: off. They hold the money the account
     gives its sleeves (the allocations), not what a position's units are worth."""
 
     max_exposure_pct: float | None = Field(

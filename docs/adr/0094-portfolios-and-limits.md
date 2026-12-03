@@ -1,4 +1,4 @@
-# ADR 0093 — Portfolios, weights, limits and the kill switch
+# ADR 0094 — Portfolios, weights, limits and the kill switch
 
 - Status: Accepted (2026-12-03)
 

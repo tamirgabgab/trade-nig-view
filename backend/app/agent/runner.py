@@ -27,7 +27,7 @@ from the next close. A live account's bars a year (the borrow's, a volatility's)
 year before its start: the engine's own estimate, over the bars traded, would move every past
 bar's borrow with each new bar, and a fill's units with it.
 
-**Weights and limits (AG4, ADR 0093).** The account weighs its sleeves by the definition's
+**Weights and limits (AG4, ADR 0094).** The account weighs its sleeves by the definition's
 ``weighting`` (``definition``; risk parity's :math:`\sigma` the sleeve's HAR forecast a year at the
 close before the entry, none yet: no allocation) and gates their entries by its ``limits``
 (``portfolio.combine``): each entry a limit cut is a ``block`` row (``blocked`` or ``trimmed``,

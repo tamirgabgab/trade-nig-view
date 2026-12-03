@@ -1,0 +1,121 @@
+import type { RatesPoint } from '../api/planner.ts';
+import { datesIn } from '../components/calendar.ts';
+import { extent, niceTicks, scale } from '../components/plotScale.ts';
+import styles from './Planner.module.css';
+import { useChartWidth } from './useChartWidth.ts';
+
+const H = 160;
+const LEFT = 10;
+const RIGHT = 10;
+const TOP = 12;
+const AXIS = 24;
+const DAY_MS = 86_400_000;
+
+const dayOf = (iso: string) => Date.parse(`${iso}T00:00:00Z`) / DAY_MS;
+
+/** What a chart draws: the scenario's value and history's of each point. */
+const SERIES = {
+  rate: {
+    title: 'Bank of Israel rate %',
+    of: (p: RatesPoint): [number, number | null] => [p.rate_pct, p.history_rate_pct],
+    text: (v: number) => `${v.toFixed(2)}%`,
+  },
+  cpi: {
+    title: 'CPI, 100 on the first day',
+    of: (p: RatesPoint): [number, number | null] => [p.cpi, p.history_cpi],
+    text: (v: number) => v.toFixed(1),
+  },
+};
+
+/**
+ * A rate and inflation scenario's path beside history's over the comparison's dates (M3): the
+ * Bank of Israel rate (a step a month: a level holds until the next) or the CPI. History stops
+ * where its data does.
+ */
+export function PlannerRatesChart({
+  points,
+  series,
+}: {
+  points: RatesPoint[];
+  series: keyof typeof SERIES;
+}) {
+  const [box, W] = useChartWidth();
+  const { title, of, text } = SERIES[series];
+  const first = points[0];
+  const final = points.at(-1);
+  if (first === undefined || final === undefined) return null;
+  const start = dayOf(first.date);
+  const end = Math.max(dayOf(final.date), start + 1);
+  const px = scale([start, end], [LEFT, W - RIGHT]);
+  const values = points.flatMap((p) => of(p).filter((v): v is number => v !== null));
+  const [low, high] = extent(values, 0.08);
+  const py = scale([low, high], [H - AXIS, TOP]);
+  const line = (pick: (p: RatesPoint) => number | null) => {
+    const known = points.filter((p) => pick(p) !== null);
+    return known
+      .flatMap((p, i) => {
+        const [x, y] = [px(dayOf(p.date)), py(pick(p) ?? 0)];
+        const next = known[i + 1];
+        // A rate holds until the next month: a step; the CPI moves along the month: a line.
+        return series === 'rate' && next !== undefined
+          ? [
+              `${x.toFixed(1)},${y.toFixed(1)}`,
+              `${px(dayOf(next.date)).toFixed(1)},${y.toFixed(1)}`,
+            ]
+          : [`${x.toFixed(1)},${y.toFixed(1)}`];
+      })
+      .join(' ');
+  };
+  const years = niceTicks(
+    new Date(start * DAY_MS).getUTCFullYear(),
+    new Date(end * DAY_MS).getUTCFullYear(),
+    Math.max(2, Math.round(W / 110)),
+  ).filter((year) => Number.isInteger(year) && dayOf(`${String(year)}-01-01`) >= start);
+  const [scenarioEnd, historyEnd] = of(final);
+  const history = points.some((p) => of(p)[1] !== null);
+  return (
+    <figure className={styles.histogram} ref={box}>
+      <figcaption className={styles.chartTitle}>{title}</figcaption>
+      <svg
+        viewBox={`0 0 ${String(W)} ${String(H)}`}
+        role="img"
+        aria-label={`${title}: the scenario ${text(scenarioEnd)} on ${datesIn(final.date)}${historyEnd === null ? '' : `, history ${text(historyEnd)}`}`}
+      >
+        <line className={styles.baseline} x1={LEFT} x2={W - RIGHT} y1={H - AXIS} y2={H - AXIS} />
+        {niceTicks(low, high, 3)
+          .filter((value) => py(value) > TOP + 8 && py(value) < H - AXIS - 8)
+          .map((value) => (
+            <g key={value} className={styles.grid}>
+              <line x1={LEFT} x2={W - RIGHT} y1={py(value)} y2={py(value)} />
+              <text className={styles.axisTick} x={LEFT} y={py(value) - 4}>
+                {value}
+              </text>
+            </g>
+          ))}
+        {years.map((year) => (
+          <text
+            key={year}
+            className={styles.axisTick}
+            x={px(dayOf(`${String(year)}-01-01`))}
+            y={H - 7}
+            textAnchor="middle"
+          >
+            {year}
+          </text>
+        ))}
+        {history && (
+          <g className={styles.lineYForced}>
+            <polyline points={line((p) => of(p)[1])} />
+          </g>
+        )}
+        <g className={styles.lineX}>
+          <polyline points={line((p) => of(p)[0])} />
+        </g>
+      </svg>
+      <div className={styles.legend}>
+        <span className={styles.keyLineX}>The scenario</span>
+        {history && <span className={styles.keyYForced}>History</span>}
+      </div>
+    </figure>
+  );
+}

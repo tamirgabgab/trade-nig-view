@@ -2819,6 +2819,52 @@
         }
       }
     },
+    "/api/planner/rates-path": {
+      "post": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Rates Path",
+        "description": "A rate and inflation scenario's path from ``start`` to ``end``, beside history's\n(ADR 0093).",
+        "operationId": "rates_path_api_planner_rates_path_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RatesPathRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RatesPoint"
+                  },
+                  "type": "array",
+                  "title": "Response Rates Path Api Planner Rates Path Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/planner/tax-presets": {
       "get": {
         "tags": [
@@ -4495,6 +4541,64 @@
                   },
                   "type": "array",
                   "title": "Response Get Macro Api Markets Macro Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/markets/macro/history": {
+      "get": {
+        "tags": [
+          "markets"
+        ],
+        "summary": "Get Macro History",
+        "description": "Israel's rates and inflation over a range, ending today: the Bank of Israel rate, the\nreal rate, inflation over 12 months, the monthly CPI change, USD/ILS and the new mortgages'\nrates. Each series comes on its own.",
+        "operationId": "get_macro_history_api_markets_macro_history_get",
+        "parameters": [
+          {
+            "name": "years",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 40,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "None: from 1994",
+              "title": "Years"
+            },
+            "description": "None: from 1994"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MacroHistory"
+                  },
+                  "title": "Response Get Macro History Api Markets Macro History Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -14185,6 +14289,17 @@
             ],
             "title": "Seed",
             "description": "Draw a path; null: the mean path"
+          },
+          "scenario": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RateScenarioIn"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Replaces the index chosen here and every Bank of Israel rate of the plan"
           }
         },
         "type": "object",
@@ -15625,7 +15740,7 @@
         },
         "type": "object",
         "title": "Limits",
-        "description": "An account's risk limits (AG4, ADR 0093), each null: off. They hold the money the account\ngives its sleeves (the allocations), not what a position's units are worth."
+        "description": "An account's risk limits (AG4, ADR 0094), each null: off. They hold the money the account\ngives its sleeves (the allocations), not what a position's units are worth."
       },
       "LiquidityOut": {
         "properties": {
@@ -15977,6 +16092,71 @@
           "trials"
         ],
         "title": "LuckResponse"
+      },
+      "MacroHistory": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "shape": {
+            "type": "string",
+            "enum": [
+              "steps",
+              "monthly",
+              "daily"
+            ],
+            "title": "Shape",
+            "description": "'steps' (holds until the next point), 'monthly' (a value of its month, dated the 1st) or 'daily'"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "stale": {
+            "type": "boolean",
+            "title": "Stale"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error",
+            "description": "Why there are no points (the others still come)"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/MacroPoint"
+            },
+            "type": "array",
+            "title": "Points"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "unit",
+          "shape",
+          "note",
+          "stale",
+          "error",
+          "points"
+        ],
+        "title": "MacroHistory"
       },
       "MacroPoint": {
         "properties": {
@@ -20842,6 +21022,66 @@
         ],
         "title": "RateKind"
       },
+      "RateScenarioIn": {
+        "properties": {
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/RateStepIn"
+            },
+            "type": "array",
+            "maxItems": 24,
+            "title": "Steps"
+          },
+          "period": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period",
+            "description": "The 1st of the period's first month"
+          }
+        },
+        "type": "object",
+        "title": "RateScenarioIn",
+        "description": "A path of the Bank of Israel rate and the CPI (ADR 0093): levels from a month on, or a\nperiod of history moved to the plan's first day."
+      },
+      "RateStepIn": {
+        "properties": {
+          "month": {
+            "type": "integer",
+            "maximum": 1200.0,
+            "minimum": 0.0,
+            "title": "Month",
+            "description": "From this month of the plan on (0: its first)"
+          },
+          "rate_pct": {
+            "type": "number",
+            "maximum": 50.0,
+            "minimum": -5.0,
+            "title": "Rate Pct",
+            "description": "The Bank of Israel rate"
+          },
+          "inflation_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": -20.0,
+            "title": "Inflation Pct",
+            "description": "Yearly"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "rate_pct",
+          "inflation_pct"
+        ],
+        "title": "RateStepIn"
+      },
       "RatesIn": {
         "properties": {
           "mode": {
@@ -20879,6 +21119,82 @@
         },
         "type": "object",
         "title": "RatesIn"
+      },
+      "RatesPathRequest": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          },
+          "inflation": {
+            "$ref": "#/components/schemas/InflationIn"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "inflation"
+        ],
+        "title": "RatesPathRequest"
+      },
+      "RatesPoint": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "rate_pct": {
+            "type": "number",
+            "title": "Rate Pct"
+          },
+          "cpi": {
+            "type": "number",
+            "title": "Cpi",
+            "description": "100 on the first day"
+          },
+          "history_rate_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "History Rate Pct",
+            "description": "Null: before or after the data"
+          },
+          "history_cpi": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "History Cpi",
+            "description": "100 on the first day; null: not published"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "rate_pct",
+          "cpi",
+          "history_rate_pct",
+          "history_cpi"
+        ],
+        "title": "RatesPoint",
+        "description": "The scenario's Bank of Israel rate and CPI on one of its month dates, and history's."
       },
       "RealizationOut": {
         "properties": {
@@ -22509,7 +22825,7 @@
           "killed"
         ],
         "title": "RiskOut",
-        "description": "An account's limits at its last close (AG4, ADR 0093), each measure against its limit."
+        "description": "An account's limits at its last close (AG4, ADR 0094), each measure against its limit."
       },
       "RiskResponse": {
         "properties": {

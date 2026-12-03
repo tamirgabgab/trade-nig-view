@@ -1,4 +1,4 @@
-"""An agent's weights and limits (AG4, ADR 0093) on real bars: the hash of a definition from before
+"""An agent's weights and limits (AG4, ADR 0094) on real bars: the hash of a definition from before
 AG4 does not move, the kill switch leaves the account flat for good (and given back from the
 journal, the same run), a limit's block is journaled beside the fill it left at 0 units, a daily
 loss stop blocks only later entries of its session, fixed and risk parity weights size the first

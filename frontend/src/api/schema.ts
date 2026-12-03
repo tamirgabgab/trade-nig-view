@@ -939,6 +939,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/planner/rates-path": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rates Path
+         * @description A rate and inflation scenario's path from ``start`` to ``end``, beside history's
+         *     (ADR 0093).
+         */
+        post: operations["rates_path_api_planner_rates_path_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/planner/tax-presets": {
         parameters: {
             query?: never;
@@ -1540,6 +1561,28 @@ export interface paths {
          *     value before it; one series that cannot be had leaves the others.
          */
         get: operations["get_macro_api_markets_macro_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/markets/macro/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Macro History
+         * @description Israel's rates and inflation over a range, ending today: the Bank of Israel rate, the
+         *     real rate, inflation over 12 months, the monthly CPI change, USD/ILS and the new mortgages'
+         *     rates. Each series comes on its own.
+         */
+        get: operations["get_macro_history_api_markets_macro_history_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5752,6 +5795,8 @@ export interface components {
              * @description Draw a path; null: the mean path
              */
             seed?: number | null;
+            /** @description Replaces the index chosen here and every Bank of Israel rate of the plan */
+            scenario?: components["schemas"]["RateScenarioIn"] | null;
         };
         /**
          * Interval
@@ -6326,7 +6371,7 @@ export interface components {
         };
         /**
          * Limits
-         * @description An account's risk limits (AG4, ADR 0093), each null: off. They hold the money the account
+         * @description An account's risk limits (AG4, ADR 0094), each null: off. They hold the money the account
          *     gives its sleeves (the allocations), not what a position's units are worth.
          */
         Limits: {
@@ -6515,6 +6560,32 @@ export interface components {
              * @description Configurations of these rules tried on this symbol
              */
             trials: number;
+        };
+        /** MacroHistory */
+        MacroHistory: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Unit */
+            unit: string;
+            /**
+             * Shape
+             * @description 'steps' (holds until the next point), 'monthly' (a value of its month, dated the 1st) or 'daily'
+             * @enum {string}
+             */
+            shape: "steps" | "monthly" | "daily";
+            /** Note */
+            note: string;
+            /** Stale */
+            stale: boolean;
+            /**
+             * Error
+             * @description Why there are no points (the others still come)
+             */
+            error: string | null;
+            /** Points */
+            points: components["schemas"]["MacroPoint"][];
         };
         /** MacroPoint */
         MacroPoint: {
@@ -8622,6 +8693,38 @@ export interface components {
          * @enum {string}
          */
         RateKind: "fixed" | "prime" | "variable";
+        /**
+         * RateScenarioIn
+         * @description A path of the Bank of Israel rate and the CPI (ADR 0093): levels from a month on, or a
+         *     period of history moved to the plan's first day.
+         */
+        RateScenarioIn: {
+            /** Steps */
+            steps?: components["schemas"]["RateStepIn"][];
+            /**
+             * Period
+             * @description The 1st of the period's first month
+             */
+            period?: string | null;
+        };
+        /** RateStepIn */
+        RateStepIn: {
+            /**
+             * Month
+             * @description From this month of the plan on (0: its first)
+             */
+            month: number;
+            /**
+             * Rate Pct
+             * @description The Bank of Israel rate
+             */
+            rate_pct: number;
+            /**
+             * Inflation Pct
+             * @description Yearly
+             */
+            inflation_pct: number;
+        };
         /** RatesIn */
         RatesIn: {
             /**
@@ -8647,6 +8750,48 @@ export interface components {
              * @default 0
              */
             shock_after_months: number;
+        };
+        /** RatesPathRequest */
+        RatesPathRequest: {
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            inflation: components["schemas"]["InflationIn"];
+        };
+        /**
+         * RatesPoint
+         * @description The scenario's Bank of Israel rate and CPI on one of its month dates, and history's.
+         */
+        RatesPoint: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Rate Pct */
+            rate_pct: number;
+            /**
+             * Cpi
+             * @description 100 on the first day
+             */
+            cpi: number;
+            /**
+             * History Rate Pct
+             * @description Null: before or after the data
+             */
+            history_rate_pct: number | null;
+            /**
+             * History Cpi
+             * @description 100 on the first day; null: not published
+             */
+            history_cpi: number | null;
         };
         /** RealizationOut */
         RealizationOut: {
@@ -9270,7 +9415,7 @@ export interface components {
         };
         /**
          * RiskOut
-         * @description An account's limits at its last close (AG4, ADR 0093), each measure against its limit.
+         * @description An account's limits at its last close (AG4, ADR 0094), each measure against its limit.
          */
         RiskOut: {
             limits: components["schemas"]["Limits"];
@@ -14977,6 +15122,39 @@ export interface operations {
             };
         };
     };
+    rates_path_api_planner_rates_path_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RatesPathRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RatesPoint"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_tax_presets_api_planner_tax_presets_get: {
         parameters: {
             query?: never;
@@ -16146,6 +16324,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MacroValue"][];
+                };
+            };
+        };
+    };
+    get_macro_history_api_markets_macro_history_get: {
+        parameters: {
+            query?: {
+                /** @description None: from 1994 */
+                years?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MacroHistory"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

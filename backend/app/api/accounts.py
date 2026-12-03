@@ -10,7 +10,7 @@ during a session: positions marked at the newest minute's price, and a market or
 open shown filled at the session's first minute's open (a close of a position held: that position
 marked there). The layer does not size a new entry: its units come with the engine's next run.
 
-**Limits and portfolios (AG4, ADR 0093).** A new account starts with its profile's limits
+**Limits and portfolios (AG4, ADR 0094).** A new account starts with its profile's limits
 (``accounts.LIMITS``) unless the start sets others. A **portfolio** (the Portfolio card's: several,
 each named) trades several saved models, of one profile or several, at equal, fixed or risk parity
 weights, under the strictest of their profiles' limits by default, at the costs of the costliest

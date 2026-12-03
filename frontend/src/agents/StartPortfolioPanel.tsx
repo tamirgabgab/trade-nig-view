@@ -17,7 +17,7 @@ import { LimitsFields } from './LimitsFields.tsx';
 import { WeightingFields, type Weighting } from './WeightingFields.tsx';
 
 /**
- * "Start a portfolio" (AG4, ADR 0093): a name, saved models of any profiles (each beating
+ * "Start a portfolio" (AG4, ADR 0094): a name, saved models of any profiles (each beating
  * buy-and-hold), how the capital splits over them, the limits (the strictest of their profiles'
  * by default) and the shekels. It starts flat at the next session, beside the profiles' accounts.
  */

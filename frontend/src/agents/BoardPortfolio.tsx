@@ -21,7 +21,7 @@ const CUTS: Record<string, string> = {
 };
 
 /**
- * The board's recommended portfolio (AG4, ADR 0093): the capital over the tickets that leave a
+ * The board's recommended portfolio (AG4, ADR 0094): the capital over the tickets that leave a
  * position, equally (a fifth each) or by risk parity, through the profile's limits; each one's
  * dollars and units, the limit that cut it, and the cash left.
  */

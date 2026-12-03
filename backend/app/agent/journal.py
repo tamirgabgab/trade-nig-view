@@ -4,7 +4,7 @@ One row per event, in the order written: ``start`` (the hash the agent froze, it
 ``order`` (a decision at a bar's close: open, close or reverse, for the next open), ``fill`` (a
 fill: its units in the account and its price) and ``run`` (the cursor a run reached, its equity); a
 live account's (AG2) ``pause``, ``resume`` and ``retire``, at the cursor they took effect
-(``known_at``); an account with limits' (AG4, ADR 0093) ``block`` (an entry a limit cut:
+(``known_at``); an account with limits' (AG4, ADR 0094) ``block`` (an entry a limit cut:
 ``blocked`` or ``trimmed``, or a daily loss ``stop``) and ``kill`` (the kill switch). Each row has
 the wall-clock time it was written, the bar it is about and when that
 bar closed (``known_at``), where the bars came from and whether the bar is in the strategy's sample.

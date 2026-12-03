@@ -134,7 +134,7 @@ test('the research pages', async ({ page }) => {
 test('the markets page', async ({ page }) => {
   await page.getByRole('button', { name: 'Markets', exact: true }).click();
   const markets = page.getByRole('region', { name: 'Markets' });
-  await expect(markets.getByRole('region', { name: 'Israel' })).toContainText('since');
+  await expect(markets.getByRole('region', { name: 'Israel', exact: true })).toContainText('since');
   await expectAccessible(page, 'markets');
   await markets
     .getByRole('region', { name: 'Movers' })

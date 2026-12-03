@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 
-import { test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 import { removeModel, saveEdgeModel, SYMBOLS } from './agentModel.ts';
 import { freshStart, openDetails } from './fixtures.ts';
@@ -191,6 +191,9 @@ test('markets and research', async ({ page }) => {
   await page.mouse.move(0, 0);
   await page.waitForTimeout(1000);
   await page.screenshot(shot('markets'));
+  const history = markets.getByRole('region', { name: 'Israel over time' });
+  await history.getByRole('img', { name: /^Real rate: / }).waitFor();
+  await history.screenshot(shot('markets-israel-over-time'));
 
   await views.getByRole('button', { name: 'Research' }).click();
   const research = page.getByRole('region', { name: 'Research', exact: true });
@@ -222,6 +225,29 @@ test('planner', async ({ page }) => {
   await page.mouse.move(0, 0);
   await page.waitForTimeout(1000);
   await page.screenshot(shot('planner-compare'));
+
+  // A rate and inflation scenario: +3 points from the third year, beside the plan without it.
+  await planner.getByRole('tab', { name: 'Market' }).click();
+  const market = planner.getByRole('tabpanel', { name: 'Market' });
+  await market.getByLabel('Use a rate and inflation scenario').check();
+  await expect(market.getByLabel('Step 1 rate %')).toHaveValue('0.25');
+  await market.getByRole('button', { name: 'Add a step' }).click();
+  await market.getByLabel('Step 2 from month').fill('24');
+  await market.getByLabel('Step 2 rate %').fill('3.25');
+  await market.getByLabel('Step 2 inflation %').fill('5');
+  await market
+    .getByRole('group', { name: 'Inflation' })
+    .screenshot(shot('planner-rate-scenario-form'));
+  await planner.getByRole('tab', { name: 'Compare' }).click();
+  await planner.getByRole('button', { name: 'Compare', exact: true }).click();
+  const effect = planner.getByRole('region', {
+    name: 'With and without the rate and inflation scenario',
+  });
+  await effect
+    .getByRole('img', { name: /^CPI, 100 on the first day/ })
+    .waitFor({ timeout: 60_000 });
+  await page.mouse.move(0, 0);
+  await effect.screenshot(shot('planner-rate-scenario'));
 });
 
 /** A Long-term account as if started on 3 Jan 2005 at that day's Bank of Israel rate, run to the
@@ -238,7 +264,7 @@ async function pastAccount(page: Page, model: string) {
     start: '2005-01-03',
     mode: 'forward',
     account: { capital: 100_000, rate, rate_day: '2004-12-31' },
-    // The Long-term defaults (accounts.LIMITS, ADR 0093): its Risk card shows.
+    // The Long-term defaults (accounts.LIMITS, ADR 0094): its Risk card shows.
     limits: { max_exposure_pct: 100, max_symbol_pct: 30, max_positions: 12, kill_drawdown_pct: 25 },
   };
   const made = await page.request.post('/api/agents', {

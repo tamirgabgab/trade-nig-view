@@ -9,7 +9,7 @@ a bar within the model's data is marked in-sample). A model that does not beat b
 ticket: its board says so and shows the evidence. The five first tickets are the board
 (``recommend.ranked``); the symbols with nothing to do are counted.
 
-**The recommended portfolio (AG4, ADR 0093):** how the capital splits over the five, equally
+**The recommended portfolio (AG4, ADR 0094):** how the capital splits over the five, equally
 (a fifth each, as each ticket is sized) or by risk parity (:math:`\tau / (5 \sigma)`, :math:`\tau`
 10 %, :math:`\sigma` the symbol's HAR forecast a year at the last close), through the profile's
 default limits (``portfolio.admit``): each ticket that leaves a position gets an amount, its units

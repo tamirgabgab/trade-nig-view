@@ -11,7 +11,7 @@ const WEIGHTINGS: readonly [Weighting, string][] = [
 ];
 
 /**
- * How the capital splits over the models (AG4, ADR 0093): equally over every symbol, a fixed %
+ * How the capital splits over the models (AG4, ADR 0094): equally over every symbol, a fixed %
  * a model (split over its symbols), or risk parity (the target volatility over n·σ, σ each
  * symbol's forecast).
  */

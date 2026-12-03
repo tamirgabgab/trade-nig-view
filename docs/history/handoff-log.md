@@ -4266,3 +4266,23 @@
   10. ‏Capital 0: לא נדרש, ה-`min` של NumberField לא כולל.
 - **‏simplify:** לא רץ: לא נשארה כפילות ששווה להסיר.
 - **בדיקות:** ‏backend מלא (קוד משותף: engine, ‏leaderboard, ‏strategies); ‏vitest מלא; ‏lint, ‏format ו-types; ה-E2E של agents, ‏guide-coverage, ‏strategy ו-a11y.
+
+### 2026-12-03 — ‏AG2: חשבונות נייר חיים בשקלים על השעון האמיתי (‏ADR 0090)
+- **המסגרת:** המשתמש ביקש את AG2 כמקשה אחת. נייר בלבד: בלי broker adapter ובלי endpoint של מסחר, ו-`test_alpaca_safety.py` ירוק. מפתחות רק ב-`.env`. אסור להחליט על נר פתוח (חוץ מ-Day ו-Swing על הנרות הזמניים), אסור שאתחול יחליט פעמיים, וה-equity של החשבון שווה לזה של ה-engine על אותם נרות. כל אלה נבדקים על שעון מזויף שהנרות מגיעים בו אחד אחד. אף מספר קיים לא זז. התשובות 34 עד 52 רשומות ב-`docs/PHASE5_PLAN.md` ("The user's answers before AG2").
+- **מה נבנה:**
+  - **‏leaderboard (`e92cdd7`):** צד שלישי, short only, כשמסמנים "Short only too" (ברירת המחדל כבויה, אז ריצה עם אותן בחירות נותנת אותם מספרים). שם של מודל שמור כולל את הצד: "<Profile> — vN · long only | long+short | short only".
+  - **‏backend (`1f3d8bc`):** חשבון הוא agent של AG0 עם בלוק `account` (`Shekels`: הון בשקלים, ‏X₀ והיום שלו). ‏agent בלי הבלוק שומר את ה-hash שלו. שקלים כ-dollar sleeve: E₀ = C/X₀, ההון בשקלים E_t·X_t, מסחר (E_t − E₀)·X_t ודולר E₀·(X_t − X₀). ביומן נוספו השורות `pause`, ‏`resume` ו-`retire`. ‏pause ממסך את ה-signals ומבטל פקודת כניסה שממתינה. ‏bars a year קבוע (השנה שלפני ההתחלה). ‏`AgentService` רץ כל 30 שניות וגם מ-Update now, ומריץ כל חשבון והלוח של כל פרופיל כשנסגר נר החלטה. ‏Day ו-Swing מחליטים מיד, ‏Position ו-Long-term אחרי 16 דקות. הערות: הזמנות ו-fills, שינוי של הלוח, וסיכום אחד אחרי היעדרות. ‏`/api/accounts`. בתצוגה יש שכבה זמנית בזמן מסחר.
+  - **‏frontend (`5b00d7f`):** טאב Accounts שלישי ב-Agents: ארבעה כרטיסים, החשבון הנבחר (Equity, ‏Since start, ‏Today, ‏Trading, ‏The dollar, ‏₪ per $, עקומה מול buy-and-hold, ‏Positions, ‏Orders waiting, ‏Closed trades, ‏Journal עם תג late, ‏Pause, ‏Resume, ‏Retire ו-Reset עם אישור), חשבונות קודמים, ‏Start an account (צד, מודל של הצד, סכום) ו-Update now. ההערות מוצגות כ-toast ובדפדפן. ה-Recommendations מראה את הלוח השמור עם הזמן שלו.
+  - **סקריפטים (`a4c3548`):** ‏`install-agents.ps1` (משימה "ChartLab agents", בימי חול מ-15:00 למשך 9 שעות, כל 15 דקות, ו-`-Remove` מוחק) ו-`agents-background.ps1` (מעלה backend מוסתר אם אין חלון בחזית, אין backend ברקע ואין תשובה ב-`/api/health`). ‏`dev.ps1` לוקח פיקוד: עוצר את ה-backend של הרקע וכותב קובץ PID משלו.
+  - **מדריך:** הפקדים החדשים ב-`controls.json` (חלקם "todo" עד UG6). ב-`strategies.md` נוספו הצדדים.
+- **‏ponytail (‏full, ‏`dc16ac8`):** חשבון נקרא פעם אחת, השער נמצא בחיפוש אחד, ו-`Test-Url` משותף.
+- **‏code-review (‏high, ‏`d437651..HEAD`), שבעה ממצאים, כולם תוקנו:**
+  1. שם של מודל Long-term בלי edge, כמו "Long-term — v10 · long and short (does not beat buy-and-hold)", עובר את 60 התווים של שם מסמך, והשמירה נכשלה. עכשיו כתוב "long+short" ("/" אסור בשם מסמך), ובדיקה מוודאת שכל שם נכנס ב-60 תווים.
+  2. ה-cache שומר נרות 1h ו-1D עד 15 דקות, אז Swing היה מחליט על נרות שנשמרו לפני הסגירה ו-Position על נר יומי לא סופי. עכשיו בכל סגירה השירות מוריד מחדש את הנרות של כל הסימולים של המודל, אלא אם הם נשלפו אחרי שהנר כבר היה סופי (`BarService.history(fresh_after=...)`).
+  3. ‏`readSeen` דחה 0, ולכן ביקור שלא ראה הערות שכח אותן והערות מהזמן שהדף היה סגור לא הוצגו. תוקן, ונוספה בדיקה.
+  4. חשבון שפרש הציג פוזיציות והזמנות שנמכרו בפרישה. עכשיו הן ריקות, וכל העסקאות סגורות.
+  5. שתי פתיחות בבת אחת יכלו ליצור שני חשבונות לאותו פרופיל. עכשיו lock אחד משמש גם את הפתיחה וגם את הצעד, ובדיקה מוכיחה שבלעדיו נוצרים שניים.
+  6. כשאין שער של בנק ישראל לפני ההתחלה, ‏`ValueError` החזיר 500. עכשיו מוחזר 503 עם הודעה.
+  7. ‏Windows ממחזר PID, וקובץ PID ישן יכול להצביע על תהליך זר: המשימה הייתה חושבת שהחלון פתוח, או מריצה `taskkill /T /F` על תהליך אחר. עכשיו הקובץ שומר גם את זמן ההתחלה של התהליך.
+- **‏simplify:** לא רץ. אחרי ה-ponytail והתיקונים לא נשארה כפילות ששווה להסיר.
+- **בדיקות:** ‏`tests/api` ו-`tests/unit/data` (קוד משותף: ‏`BarService`, ‏1693 עברו), ‏`test_leaderboard`, ‏`test_agent_journal` ו-`test_alpaca_safety`; ‏ruff, ‏format ו-pyright; כל ה-vitest (‏`schema.ts` השתנה, ‏1444 עברו); ‏lint, ‏typecheck ו-format; ה-E2E של agents, ‏smoke ו-multichart (ה-top bar בלי גלישה מ-960px) ו-guide-coverage. ‏guide-coverage ו-multichart נכשלו פעם אחת כשרצו במקביל ל-vitest (timeout בטעינה), ועברו בהרצה לבד. ‏`.ps1` נבדקים ב-CI תחת PowerShell 5.1.

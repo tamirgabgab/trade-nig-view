@@ -31,7 +31,7 @@ const ROWS: readonly [Key, string, string, string, number, number][] = [
 ];
 
 /**
- * An account's limits (AG4, ADR 0093): each on (a number) or off. Turned on, a limit starts at
+ * An account's limits (AG4, ADR 0094): each on (a number) or off. Turned on, a limit starts at
  * its default (`defaults`: the profile's, or the strictest of a portfolio's profiles).
  */
 export function LimitsFields({

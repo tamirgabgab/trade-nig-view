@@ -162,7 +162,7 @@ class SampleOut(BaseModel):
 
 
 class RiskOut(BaseModel):
-    """An account's limits at its last close (AG4, ADR 0093), each measure against its limit."""
+    """An account's limits at its last close (AG4, ADR 0094), each measure against its limit."""
 
     limits: Limits
     exposure_pct: float = Field(description="Its allocations, % of the equity")

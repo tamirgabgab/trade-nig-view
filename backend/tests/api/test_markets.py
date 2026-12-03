@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import csv
 import shutil
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
@@ -15,15 +15,19 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
-from app.api.markets import decisions, volume_ratio, yearly_change
+from app.analysis.sectors import months_back
+from app.api.markets import volume_ratio
 from app.data.cache.news_cache import NewsCache
 from app.data.news import Headline
 from app.errors import DataUnavailableError
+from app.macro.derived import decisions, yearly_change
+from app.macro.fixtures import read_macro_fixture
 from app.macro.series import MacroSeries
 from app.macro.service import MacroService
 from app.main import create_app
 from app.models.bars import date_to_ts
 from tests.api.conftest import E2E_DATA
+from tests.conftest import FIXTURES_DIR as FIXTURES
 from tests.conftest import IsolatedSettings
 
 Row = dict[str, Any]
@@ -249,3 +253,59 @@ def test_the_volume_ratio_needs_the_window_and_a_volume_before() -> None:
     assert volume_ratio(np.array([1.0] * 20 + [3.0])) == pytest.approx(3.0)
     assert volume_ratio(np.array([1.0] * 20)) is None
     assert volume_ratio(np.array([0.0] * 20 + [5.0])) is None
+
+
+#: The committed Bank of Israel snapshots (``scripts/make_macro_fixtures.py``).
+SNAPSHOTS = Path(__file__).resolve().parents[2] / "fixtures"
+
+
+@pytest.fixture
+def snapshots(tmp_path: Path) -> Iterator[TestClient]:
+    settings = IsolatedSettings(
+        offline=True,
+        chartlab_data_dir=tmp_path / "data",
+        universe_file=FIXTURES / "universe.toml",
+        fixtures_dir=SNAPSHOTS,
+    )
+    with TestClient(create_app(settings)) as test_client:
+        yield test_client
+
+
+def test_the_macro_history_from_the_offline_snapshots(snapshots: TestClient) -> None:
+    """The real Bank of Israel snapshots: every series from 1994, the real rate on the known
+    CPI, a step series held from the range's first day."""
+    client = snapshots
+    body = client.get("/api/markets/macro/history").json()
+    assert [s["id"] for s in body] == [
+        "boi_rate", "real_rate", "inflation", "cpi_monthly", "usd_ils_boi",
+        "mortgage_fixed_cpi", "mortgage_fixed_unlinked",
+    ]  # fmt: skip
+    series = {s["id"]: s for s in body}
+    assert all(s["error"] is None and s["points"][0]["date"] >= "1994-01-01" for s in body)
+    # The rate's snapshot starts on 1994-01-27.
+    assert series["boi_rate"]["points"][0]["date"] == "1994-01-27"
+    # The last real rate: the last rate less October 2026's 12-month change, known from
+    # 2026-11-16 (the rate snapshot runs to 2026-11-26).
+    cpi = read_macro_fixture(SNAPSHOTS / "macro" / "cpi.csv")
+    by_month = {
+        str(np.datetime64(int(d), "D")): v for d, v in zip(cpi.days, cpi.values, strict=True)
+    }
+    october = 100 * (by_month["2026-10-01"] / by_month["2025-10-01"] - 1)
+    last = series["real_rate"]["points"][-1]
+    assert last["date"] == "2026-11-16"
+    assert last["value"] == pytest.approx(3.25 - october, abs=1e-6)
+    assert series["inflation"]["points"][-1] == {"date": "2026-10-01", "value": round(october, 6)}
+
+
+def test_the_macro_history_range(snapshots: TestClient) -> None:
+    client = snapshots
+    one = client.get("/api/markets/macro/history", params={"years": 1}).json()
+    rate = next(s for s in one if s["id"] == "boi_rate")["points"]
+    # A step series starts with the rate in effect on the range's first day, a year back.
+    first = months_back(datetime.now(UTC).date(), 12)
+    snapshot = read_macro_fixture(SNAPSHOTS / "macro" / "boi_rate.csv")
+    held = snapshot.values[
+        np.searchsorted(snapshot.days, (first - date(1970, 1, 1)).days, side="right") - 1
+    ]
+    assert rate[0] == {"date": first.isoformat(), "value": float(held)}
+    assert client.get("/api/markets/macro/history", params={"years": 0}).status_code == 422

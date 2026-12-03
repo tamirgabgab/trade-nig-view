@@ -154,6 +154,26 @@ export const runScenario = (request: ScenarioRequest) =>
 export const studyScenario = (request: StudyRequest) =>
   apiPost('/planner/study', request, parseStudy);
 
+/** POST /api/planner/rates-path: a rate and inflation scenario's path beside history's. */
+export type RatesPoint = Schemas['RatesPoint'];
+
+export function parseRatesPath(body: unknown): RatesPoint[] {
+  const ok =
+    Array.isArray(body) &&
+    body.every(
+      (p) =>
+        isRecord(p) &&
+        typeof p['date'] === 'string' &&
+        typeof p['rate_pct'] === 'number' &&
+        typeof p['cpi'] === 'number',
+    );
+  if (!ok) throw new Error('Unexpected /api/planner/rates-path response');
+  return body as RatesPoint[];
+}
+
+export const ratesPath = (request: Schemas['RatesPathRequest']) =>
+  apiPost('/planner/rates-path', request, parseRatesPath);
+
 /** POST /api/planner/simulate: the scenario over many simulated worlds. */
 export type SimulateRequest = Schemas['SimulateRequest'];
 export type SimulationResult = Schemas['SimulateResponse'];

@@ -100,9 +100,26 @@ test('the market overview: index tiles, the map and the movers by the day or a p
   await expect(us.getByRole('cell').nth(1)).toHaveText(String(ranked(days, -1).length));
 
   // The Bank of Israel's rate is of its last decision, against the rate before it.
-  const israel = markets.getByRole('region', { name: 'Israel' });
+  const israel = markets.getByRole('region', { name: 'Israel', exact: true });
   await expect(israel).toContainText('0.25% since 01/01/2015');
   await expect(israel).toContainText('-3.75 pt from 4.00% (01/01/2005)');
+
+  // Israel over time (M2): the real rate is the rate less the inflation of the last CPI known,
+  // August's (the E2E CPI ends there), known from 16 September; the CPI grows 0.2 % a month.
+  const history = markets.getByRole('region', { name: 'Israel over time' });
+  await expect(
+    history.getByRole('img', {
+      name: 'Real rate: -2.18% on 16/09/2026',
+    }),
+  ).toBeVisible();
+  // Since 1994 the rate starts at 10 %: the pointer at the left edge reads it.
+  await Promise.all([
+    page.waitForResponse((r) => r.url().endsWith('/api/markets/macro/history')),
+    history.getByRole('combobox', { name: 'Range' }).selectOption('Since 1994'),
+  ]);
+  const rate = history.getByRole('img', { name: /^Bank of Israel rate: 0\.25% on / });
+  await rate.hover({ position: { x: 2, y: 40 } });
+  await expect(history).toContainText('10.00% (27/01/1994)');
 
   // A sector's title opens Research.
   await markets.getByRole('button', { name: 'Financials', exact: true }).click();

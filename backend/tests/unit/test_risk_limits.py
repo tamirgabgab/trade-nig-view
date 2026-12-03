@@ -1,4 +1,4 @@
-"""An account's limits (AG4, ADR 0093): ``admit`` by hand and against a scalar golden model, the
+"""An account's limits (AG4, ADR 0094): ``admit`` by hand and against a scalar golden model, the
 gated ``combine`` by hand (positions, a symbol's cap, the exposure pro rata, the daily loss stop),
 and its properties: no leverage, never more symbols than allowed, every episode taken, skipped or
 blocked once; without limits, the entries as before."""

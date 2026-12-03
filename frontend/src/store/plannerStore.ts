@@ -31,6 +31,32 @@ export interface PlannerRecurring {
   indexed: boolean;
 }
 
+/** From month `month` of the plan on: the Bank of Israel rate and the yearly inflation, in %. */
+export interface RateStep {
+  month: number;
+  rate: number;
+  inflation: number;
+}
+
+/**
+ * A rate and inflation scenario (M3, ADR 0093): when on, it replaces the index chosen above and
+ * every Bank of Israel rate of the plan, the apartments' own rates included.
+ */
+export interface RateScenarioForm {
+  on: boolean;
+  kind: 'steps' | 'period';
+  steps: RateStep[];
+  /** 'YYYY-MM': the period of history moved to the plan's first day. */
+  period: string;
+}
+
+export const DEFAULT_RATE_SCENARIO: RateScenarioForm = {
+  on: false,
+  kind: 'steps',
+  steps: [{ month: 0, rate: 4.5, inflation: 2.5 }],
+  period: '2008-01',
+};
+
 /** The market side's inputs (percentages in %, money in shekels). */
 export interface PlannerForm {
   assets: PlannerAsset[];
@@ -51,6 +77,7 @@ export interface PlannerForm {
     sd: number;
     persistence: number;
     random: boolean;
+    scenario: RateScenarioForm;
   };
 }
 
@@ -63,7 +90,14 @@ export const DEFAULT_FORM: PlannerForm = {
   fees: { deposit: 0, buy: 0, sell: 0, management: 0, monthly: 0 },
   taxes: { gains: 25, dividend: 25, base: 'nominal' },
   fill: { mode: 'close', granularity: 'medium', random: false },
-  inflation: { mode: 'assumed', mean: 2.5, sd: 0, persistence: 0, random: false },
+  inflation: {
+    mode: 'assumed',
+    mean: 2.5,
+    sd: 0,
+    persistence: 0,
+    random: false,
+    scenario: DEFAULT_RATE_SCENARIO,
+  },
 };
 
 /** The seed of "draw at random": fixed, so a run can be repeated. */
@@ -114,13 +148,33 @@ export function toRequest(form: PlannerForm): MarketRequest {
       granularity: form.fill.granularity,
       seed: form.fill.random ? SEED : null,
     },
-    inflation: {
-      mode: form.inflation.mode,
-      mean_pct: form.inflation.mean,
-      sd_pct: form.inflation.sd,
-      persistence: form.inflation.persistence,
-      seed: form.inflation.random ? SEED : null,
-    },
+    inflation: inflationRequest(form.inflation),
+  };
+}
+
+/** The API's inflation: the index chosen, and the scenario that replaces it when it is on. */
+export function inflationRequest(inflation: PlannerForm['inflation']): Inflation {
+  const { scenario } = inflation;
+  return {
+    mode: inflation.mode,
+    mean_pct: inflation.mean,
+    sd_pct: inflation.sd,
+    persistence: inflation.persistence,
+    seed: inflation.random ? SEED : null,
+    ...(scenario.on && {
+      scenario:
+        scenario.kind === 'period'
+          ? { period: `${scenario.period}-01` }
+          : {
+              steps: [...scenario.steps]
+                .sort((a, b) => a.month - b.month)
+                .map((step) => ({
+                  month: Math.round(step.month),
+                  rate_pct: step.rate,
+                  inflation_pct: step.inflation,
+                })),
+            },
+    }),
   };
 }
 
@@ -360,7 +414,36 @@ export function readForm(form: unknown): PlannerForm | null {
     Array.isArray(form['deposits']) &&
     Array.isArray(form['recurring']) &&
     (Object.keys(DEFAULT_FORM) as (keyof PlannerForm)[]).every((key) => key in form);
-  return ok ? (form as unknown as PlannerForm) : null;
+  if (!ok) return null;
+  const read = form as unknown as PlannerForm;
+  // A form saved before the rate scenario (M3) has none: it loads with the scenario off.
+  const inflation = isRecord(form['inflation']) ? form['inflation'] : {};
+  return {
+    ...read,
+    inflation: { ...read.inflation, scenario: readRateScenario(inflation['scenario']) },
+  };
+}
+
+const MONTH = /^\d{4}-\d{2}$/;
+
+function readRateScenario(stored: unknown): RateScenarioForm {
+  const read = sameKinds(DEFAULT_RATE_SCENARIO, stored);
+  const from = isRecord(stored) ? stored['steps'] : undefined;
+  const steps = Array.isArray(from)
+    ? from
+        .filter(isRecord)
+        .map((step) => sameKinds(DEFAULT_RATE_SCENARIO.steps[0] as RateStep, step))
+    : [];
+  return {
+    ...read,
+    kind: read.kind === 'period' ? 'period' : 'steps',
+    // The first step is the start (the form shows no month for it); the others come after it.
+    steps:
+      steps.length > 0
+        ? steps.map((step, i) => ({ ...step, month: i === 0 ? 0 : Math.max(1, step.month) }))
+        : DEFAULT_RATE_SCENARIO.steps,
+    period: MONTH.test(read.period) ? read.period : DEFAULT_RATE_SCENARIO.period,
+  };
 }
 
 export const readSlot = (slot: unknown): Slot => (slot === 'b' ? 'b' : 'a');
