@@ -74,6 +74,7 @@ export function PlannerRateScenario() {
               Scenario
               <select
                 className={panel.control}
+                aria-label="Scenario"
                 value={scenario.kind}
                 onChange={(event) => {
                   set({ kind: event.target.value === 'period' ? 'period' : 'steps' });
@@ -89,6 +90,7 @@ export function PlannerRateScenario() {
                 <input
                   type="month"
                   className={panel.control}
+                  aria-label="Period from"
                   min="1994-02"
                   value={scenario.period}
                   onChange={(event) => {
