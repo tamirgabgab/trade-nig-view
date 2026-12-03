@@ -327,7 +327,7 @@ export function AccountDetail({
                   .filter((t) => !t.open)
                   .reverse()
                   .map((t) => (
-                    <tr key={`${t.symbol} ${String(t.entry_time)}`}>
+                    <tr key={`${t.strategy} ${t.symbol} ${String(t.entry_time)}`}>
                       <th scope="row">{t.symbol}</th>
                       <td>{t.side}</td>
                       <td>

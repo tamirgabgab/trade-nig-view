@@ -39,7 +39,8 @@ the sleeve's bars; 0 where it has no allocation).
 
 **Limits (AG4, ADR 0093).** An account with limits (``Gates``) admits a bar's entries through
 ``admit``: the number of symbols held, a symbol's share of the equity (trimmed to it), and the
-exposure, whose room the bar's entries share pro rata; a cut is a ``Gate`` (``given`` 0: blocked).
+exposure, whose room the bar's entries share pro rata (no exposure limit: the cash, first come
+first served); a cut is a ``Gate`` (``given`` 0: blocked; an entry the cash left at 0 is skipped).
 A **daily loss** stop: once the equity at a close is down :math:`L` since the last close before the
 session opened, no entry whose bar opens later in that session is taken. Without limits the entries
 are taken as above, first come first served, exactly as before AG4.
@@ -161,7 +162,7 @@ def admit(
     2. ``max_symbol_pct`` :math:`p`: a symbol's allocations, the entries before it included, at
        most :math:`p E`.
     3. ``max_exposure_pct`` :math:`x`: the entries share the room :math:`\text{cash} - (1-x) E`
-       pro rata (:math:`x` = 100 % or off: the cash, no leverage).
+       pro rata; off: the cash, first come first served, as without limits (no leverage).
     """
     out: list[tuple[float, Reason | None]] = [(a, None) for a in asked]
     names = {s for s, v in held.items() if v > 0}
@@ -179,8 +180,13 @@ def admit(
                 amount = max(room, 0.0)
                 out[j] = amount, "max_symbol"
         used[s] = used.get(s, 0.0) + amount
-    share = (limits.max_exposure_pct or 100) / 100
-    room = cash - (1 - share) * equity
+    if limits.max_exposure_pct is None:
+        left = cash
+        for j, (a, why) in enumerate(out):
+            out[j] = min(a, max(left, 0.0)), why
+            left -= out[j][0]
+        return out
+    room = cash - (1 - limits.max_exposure_pct / 100) * equity
     total = sum(a for a, _ in out)
     if total > max(room, 0.0):
         f = max(room, 0.0) / total
@@ -322,6 +328,8 @@ def combine(  # noqa: PLR0912, PLR0915 - one pass, its state in one place
             if why is not None:
                 gated.append(Gate(i, k, why, asked, amount))
             if not amount > 0:
+                if why is None:  # no cash left: skipped, as without limits
+                    skipped[i] += 1
                 continue
             cash -= amount
             taken[i] += 1

@@ -27,7 +27,7 @@ from typing import Annotated, Literal
 
 import numpy as np
 from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
 from app.agent.accounts import (
     LIMITS,
@@ -344,23 +344,26 @@ def _definition(
     **weights: object,
 ) -> AgentDefinition:
     """A live account flat until the next session, its shekels in dollars at the BoI's rate
-    before it, at ``costs``' profile's costs; limits all off: none."""
+    before it, at ``costs``' profile's costs; one the definition refuses (fixed weights over
+    100 %, too many sleeves) is a 422."""
     start = first_session(now)
     rate, day = rate_before(_usd_ils(macro), start)
     settings = DEFAULTS[costs].settings.model_copy(update={"capital": capital / rate})
-    on = any(v is not None for v in limits.model_dump().values())
-    return AgentDefinition.model_validate(
-        {
-            "profile": profile,
-            "strategies": strategies,
-            "settings": settings,
-            "start": start,
-            "mode": "forward",
-            "account": Shekels(capital=capital, rate=rate, rate_day=day, portfolio=portfolio),
-            "limits": limits if on else None,
-            **weights,
-        }
-    )
+    try:
+        return AgentDefinition.model_validate(
+            {
+                "profile": profile,
+                "strategies": strategies,
+                "settings": settings,
+                "start": start,
+                "mode": "forward",
+                "account": Shekels(capital=capital, rate=rate, rate_day=day, portfolio=portfolio),
+                "limits": limits,
+                **weights,
+            }
+        )
+    except ValidationError as e:
+        raise InvalidAgentError("; ".join(str(x["msg"]) for x in e.errors())) from e
 
 
 @router.post("/accounts/portfolio", response_model=PaperAccountOut)
@@ -492,7 +495,8 @@ def get_account(
     session = None if retired else nyse_session_at(now.timestamp())
     marks = {} if session is None else _marks(desk, ran, session[0])
     pending = [
-        LivePending(**p.model_dump(), filled=marks.get(p.symbol, _NONE)[0]) for p in out.pending
+        LivePending(**p.model_dump(), filled=marks.get((p.strategy, p.symbol), _NONE)[0])
+        for p in out.pending
     ]
     positions, gain = _positions(out.positions, pending, marks, xt)
     live = float(out.equity[-1]) * xt + gain
@@ -519,8 +523,9 @@ def _wall(row: JournalRow) -> datetime:
     return datetime.fromisoformat(row.wall) if row.wall else datetime.now(UTC)
 
 
-#: symbol: (a market order's provisional fill, the newest minute's close)
-Marks = dict[str, tuple[float | None, float]]
+#: (strategy, symbol): (a market order's provisional fill, the newest minute's close); a
+#: portfolio's two models may trade one symbol
+Marks = dict[tuple[str, str], tuple[float | None, float]]
 _NONE: tuple[float | None, float] = (None, float("nan"))
 
 
@@ -541,7 +546,7 @@ def _marks(desk: Desk, ran: AgentRun, opened: int) -> Marks:
         due = next_open(int(r.closes[-1]))
         at = today[frame.time[today] >= due]
         market = order is not None and order.price is None and len(at) > 0
-        out[r.info.symbol] = (
+        out[r.frozen.name, r.info.symbol] = (
             (float(frame.open[at[0]]) if market else None),
             float(frame.close[today[-1]]),
         )
@@ -558,7 +563,7 @@ def _positions(
     fills = {(p.strategy, p.symbol): p.filled for p in pending if p.filled is not None}
     for p in held:
         sign = 1 if p.side == "long" else -1
-        newest = marks.get(p.symbol, _NONE)[1]
+        newest = marks.get((p.strategy, p.symbol), _NONE)[1]
         price = fills.get((p.strategy, p.symbol)) or (None if np.isnan(newest) else newest)
         at = p.price if price is None else price
         gain += sign * p.units * (at - p.price) * xt

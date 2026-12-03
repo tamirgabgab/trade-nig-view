@@ -122,6 +122,7 @@ export function StartPortfolioPanel({
                     setPicked(
                       e.target.checked ? [...picked, m.name] : picked.filter((n) => n !== m.name),
                     );
+                    setLimits(null); // the defaults are the strictest of the models' profiles
                   }}
                 />{' '}
                 {m.name}

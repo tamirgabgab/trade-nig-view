@@ -28,7 +28,7 @@ import json
 from datetime import date
 from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.api.backtest import BacktestSettings
 from app.backtest.portfolio import Limits
@@ -94,6 +94,12 @@ class AgentDefinition(BaseModel):
         default=10, gt=0, le=100, description="Risk parity's volatility a year, shared by all"
     )
     limits: Limits | None = Field(default=None, description="The risk limits (AG4); null: none")
+
+    @field_validator("limits")
+    @classmethod
+    def _off(cls, limits: Limits | None) -> Limits | None:
+        """Every limit off: none (the account trades as before AG4, and hashes so)."""
+        return None if limits is None or not limits.model_dump(exclude_none=True) else limits
 
     @model_validator(mode="after")
     def _window(self) -> Self:

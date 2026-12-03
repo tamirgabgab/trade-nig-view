@@ -58,11 +58,14 @@ export function NewAgentPanel({
   const limits = edited ?? defaults ?? null;
   // Fixed weights: each model's, an equal share until one is typed.
   const weight = (model: string) => weights[model] ?? Math.floor(100 / Math.max(models.length, 1));
+  // One model: its weights are not shown, so it is sized equally whatever was chosen with more.
+  const how = models.length > 1 ? weighting : 'equal';
 
   const add = (picked: string) => {
     const profile = saved.find((s) => s.name === picked)?.profile as ProfileId | undefined;
     if (picked === '' || profile === undefined || models.some((m) => m.name === picked)) return;
     setModels([...models, { name: picked, profile, symbols: null }]);
+    setLimits(null); // the defaults are the models' profiles'
     // Its answer lands on it if it is still chosen.
     fetchModel(picked).then(
       (m) => {
@@ -103,14 +106,14 @@ export function NewAgentPanel({
       strategies: models.map((m) => ({
         strategy: m.name,
         symbols: m.symbols ?? [],
-        weight: weighting === 'fixed' ? weight(m.name) : null,
+        weight: how === 'fixed' ? weight(m.name) : null,
       })),
       currency: 'USD',
       settings: { ...DEFAULT_COSTS, capital },
       start,
       mode,
       end: mode === 'replay' ? end : null,
-      weighting,
+      weighting: how,
       target_volatility_pct: target,
       limits: limited ? limits : null,
     }).then(onCreated, (err: unknown) => {
@@ -173,6 +176,7 @@ export function NewAgentPanel({
                     icon={<Trash2 size={14} />}
                     onClick={() => {
                       setModels(models.filter((c) => c.name !== m.name));
+                      setLimits(null);
                     }}
                   />
                 </div>
@@ -181,7 +185,7 @@ export function NewAgentPanel({
                     Its symbols ({m.symbols.length}): {m.symbols.join(', ')}
                   </p>
                 )}
-                {weighting === 'fixed' && (
+                {how === 'fixed' && (
                   <NumberField
                     label={`Weight of ${m.name} %`}
                     value={weight(m.name)}

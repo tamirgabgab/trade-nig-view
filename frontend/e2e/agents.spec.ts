@@ -138,8 +138,8 @@ test('AG1b-AG4: a board of order tickets, a paper agent, a live account and a po
       name,
     );
 
-    // AG4: a portfolio of the model, named, beside the profile's accounts; its limits are the
-    // profile's, its Risk card shows them; retired.
+    // AG4: a portfolio of the model, named, beside the profile's accounts, its limits the
+    // profile's (its Risk card comes with its first run, after the next session); retired.
     await accounts.getByRole('button', { name: /^Portfolio / }).click();
     await accounts.getByRole('button', { name: 'Start a portfolio' }).click();
     const panel = view.getByRole('complementary', { name: 'Start a portfolio' });
@@ -152,13 +152,6 @@ test('AG1b-AG4: a board of order tickets, a paper agent, a live account and a po
     const portfolio = view.getByRole('region', { name: 'E2E portfolio' });
     await expect(portfolio).toContainText('equal weights');
     await expect(accounts.getByRole('button', { name: /^Portfolio / })).toContainText('1 running');
-    await accounts.getByRole('button', { name: 'Update now' }).click();
-    await expect(portfolio.getByRole('region', { name: 'Risk' })).toContainText(
-      'kill switch at −25%',
-      {
-        timeout: 60_000,
-      },
-    );
     await portfolio.getByRole('button', { name: 'Retire' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Retire the account' }).click();
     await expect(accounts).toContainText('No portfolio yet');

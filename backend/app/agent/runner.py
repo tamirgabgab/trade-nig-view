@@ -33,7 +33,8 @@ close before the entry, none yet: no allocation) and gates their entries by its 
 (``portfolio.combine``): each entry a limit cut is a ``block`` row (``blocked`` or ``trimmed``,
 its reason, the dollars asked and given), each daily loss stop a ``block`` row ``stop``.
 **The kill switch:** the first close :math:`c^*` at which the account's equity (in dollars) is
-:math:`D` below its peak (``portfolio.drawdown``) is a ``kill`` row; from it each sleeve enters
+:math:`D` below its peak (``portfolio.drawdown``), on final bars (a provisional bar may be revised:
+a kill is for good), is a ``kill`` row; from it each sleeve enters
 nothing and holds nothing (its exit signals at every close from :math:`c^*`): flat at its next
 open, for good. Found once, the sleeves run again from it; journaled, the kill is given
 (``killed``), as a pause is.
@@ -279,6 +280,8 @@ def run_agent(
     definition's order; ``paused``: a live account's pauses (``run_sleeve``); ``killed``: its
     journaled kill switch (none: found here, when its limits have one)."""
     deps = (service, files, profiles)
+    if killed is not None and killed > cursor:  # a later kill: not known at this cursor
+        killed = None
     first = definition.start, definition.settings
     owners = [s for s in definition.strategies for _ in s.symbols]
 
@@ -304,7 +307,15 @@ def run_agent(
     account = combine([r.sleeve() for r in sleeves], capital, weight, gates)
     kill = None if limits is None else limits.kill_drawdown_pct
     if killed is None and kill is not None:
-        hit = np.flatnonzero(drawdown(account.equity, capital) <= -kill / 100)
+        # On final bars only: a kill is for good, and a provisional bar may be revised.
+        provisional = [
+            int(r.closes[t])
+            for r in sleeves
+            if r.provisional_from is not None
+            and (t := int(np.searchsorted(r.frame.time, r.provisional_from))) < len(r.closes)
+        ]
+        final = account.times < min(provisional, default=np.iinfo(np.int64).max)
+        hit = np.flatnonzero((drawdown(account.equity, capital) <= -kill / 100) & final)
         if len(hit):  # flat from its close: the sleeves again (it fires once)
             killed = int(account.times[hit[0]])
             strategies, sleeves = sleeves_to(killed)

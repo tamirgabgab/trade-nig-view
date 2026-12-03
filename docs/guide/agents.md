@@ -233,7 +233,7 @@ limit off is no limit. Each new account starts on its profile's:
 | Long-term | 100 % | 30 % | 12 | off | 25 % |
 
 - **Exposure %:** the most of the equity in the market at once. Entries of one bar that ask for more than the room
-  left share it in proportion.
+  left share it in proportion. Off, the cash goes to the first to ask, as with no limits.
 - **Per symbol %:** the most of the equity in one symbol (its entries of two models together). An entry that would
   go over is **trimmed** to the room left.
 - **Positions:** the most symbols held at once; a new symbol beyond it is **blocked** (the first to ask enter first).

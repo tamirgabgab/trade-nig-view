@@ -735,6 +735,8 @@
     "Agents › Recommendations › Last closed bar": "guide-agents#recommendations",
     "Agents › Recommendations › Open the chart": "guide-agents#reading-a-ticket",
     "Agents › Recommendations › Open the model in Strategy": "guide-agents#reading-a-ticket",
+    "Agents › Recommendations › Portfolio › Weights › Equal": "guide-agents#the-recommended-portfolio",
+    "Agents › Recommendations › Portfolio › Weights › Risk parity": "guide-agents#the-recommended-portfolio",
     "Agents › Paper agents › New paper agent › Close": "guide-agents#paper-agents",
     "Agents › Paper agents › New paper agent › Name": "guide-agents#paper-agents",
     "Agents › Paper agents › New paper agent › Model": "guide-agents#paper-agents",
@@ -876,8 +878,6 @@
     "Agents › Accounts › Start a portfolio › Weight of (a model) %": "guide-agents#starting-a-portfolio",
     "Agents › Accounts › Start a portfolio › Limits › (each limit)": "guide-agents#limits-and-the-kill-switch",
     "Agents › Accounts › Portfolios › (a running portfolio)": "guide-agents#accounts",
-    "Agents › Accounts › Portfolio (n) running": "guide-agents#accounts",
-    "Agents › Recommendations › Portfolio › Weights › Equal": "guide-agents#the-recommended-portfolio",
-    "Agents › Recommendations › Portfolio › Weights › Risk parity": "guide-agents#the-recommended-portfolio"
+    "Agents › Accounts › Portfolio (n) running": "guide-agents#accounts"
   }
 }

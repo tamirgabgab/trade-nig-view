@@ -60,12 +60,17 @@ def test_a_symbol_is_trimmed_to_its_cap_with_what_it_holds() -> None:
 
 
 def test_the_exposure_room_is_shared_pro_rata() -> None:
-    out = admit([20, 40], ["A", "B"], {}, 100, 30, Limits())  # the cash: 30
+    out = admit([20, 40], ["A", "B"], {}, 100, 30, Limits(max_exposure_pct=100))  # the cash: 30
     assert [a for a, _ in out] == pytest.approx([10, 20])
     assert [why for _, why in out] == ["max_exposure", "max_exposure"]
     half = admit([20, 40], ["A", "B"], {"C": 20}, 100, 80, Limits(max_exposure_pct=50))
     assert [a for a, _ in half] == pytest.approx([10, 20])  # 50 of 100, 20 held: 30 left
     assert admit([5], ["A"], {}, 100, 100, Limits(max_exposure_pct=50)) == [(5, None)]
+
+
+def test_without_an_exposure_limit_the_cash_goes_first_come_first_served() -> None:
+    out = admit([20, 40, 5], ["A", "B", "C"], {}, 100, 30, Limits(max_symbol_pct=50))
+    assert out == [(20, None), (10, None), (0, None)]  # as without limits: C is skipped
 
 
 def _golden(
@@ -96,8 +101,13 @@ def _golden(
                 amount, why = max(cap, 0.0), "max_symbol"
         amounts.append(amount)
         reasons.append(why)
-    x = 1.0 if limits.max_exposure_pct is None else limits.max_exposure_pct / 100
-    room = max(cash - (1 - x) * equity, 0.0)
+    if limits.max_exposure_pct is None:  # the cash, first come first served
+        left = cash
+        for j, a in enumerate(amounts):
+            amounts[j] = min(a, max(left, 0.0))
+            left -= amounts[j]
+        return list(zip(amounts, reasons, strict=True))
+    room = max(cash - (1 - limits.max_exposure_pct / 100) * equity, 0.0)
     total = sum(amounts)
     if total > room:
         f = room / total
