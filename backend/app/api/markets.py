@@ -402,23 +402,23 @@ HISTORY_FROM = date(1994, 1, 1)
 HISTORY_SERIES: dict[str, tuple[str, str, Literal["steps", "monthly", "daily"], str]] = {
     "boi_rate": ("Bank of Israel rate", "%", "steps", "In effect from each decision"),
     "real_rate": (
-        "Real rate (Bank of Israel rate less the known inflation)",
+        "Real rate",
         "%",
         "steps",
-        "Inflation over the 12 months of the last CPI published by that day (the CPI of a "
-        "month is known from the 16th of the next one)",
+        "The Bank of Israel rate less the inflation over 12 months of the last CPI published "
+        "by that day (a month's CPI is known from the 16th of the next one)",
     ),
     "inflation": (
-        "Inflation over 12 months (CPI, CBS)",
+        "Inflation over 12 months",
         "%",
         "monthly",
-        "Dated by its month; published about the 15th of the next month",
+        "The CBS's CPI, dated by its month; published about the 15th of the next month",
     ),
     "cpi_monthly": (
-        "Monthly CPI change (CBS)",
+        "Monthly CPI change",
         "%",
         "monthly",
-        "Dated by its month; published about the 15th of the next month",
+        "The CBS's CPI, dated by its month; published about the 15th of the next month",
     ),
     "usd_ils_boi": ("USD/ILS official rate", "ILS per USD", "daily", "Bank of Israel"),
     "mortgage_fixed_cpi": (
