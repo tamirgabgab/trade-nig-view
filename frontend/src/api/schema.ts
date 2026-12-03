@@ -939,6 +939,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/planner/rates-path": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rates Path
+         * @description A rate and inflation scenario's path from ``start`` to ``end``, beside history's
+         *     (ADR 0093).
+         */
+        post: operations["rates_path_api_planner_rates_path_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/planner/tax-presets": {
         parameters: {
             query?: never;
@@ -5660,6 +5681,8 @@ export interface components {
              * @description Draw a path; null: the mean path
              */
             seed?: number | null;
+            /** @description Replaces the index chosen here and every Bank of Israel rate of the plan */
+            scenario?: components["schemas"]["RateScenarioIn"] | null;
         };
         /**
          * Interval
@@ -8434,6 +8457,38 @@ export interface components {
          * @enum {string}
          */
         RateKind: "fixed" | "prime" | "variable";
+        /**
+         * RateScenarioIn
+         * @description A path of the Bank of Israel rate and the CPI (ADR 0093): levels from a month on, or a
+         *     period of history moved to the plan's first day.
+         */
+        RateScenarioIn: {
+            /** Steps */
+            steps?: components["schemas"]["RateStepIn"][];
+            /**
+             * Period
+             * @description The 1st of the period's first month
+             */
+            period?: string | null;
+        };
+        /** RateStepIn */
+        RateStepIn: {
+            /**
+             * Month
+             * @description From this month of the plan on (0: its first)
+             */
+            month: number;
+            /**
+             * Rate Pct
+             * @description The Bank of Israel rate
+             */
+            rate_pct: number;
+            /**
+             * Inflation Pct
+             * @description Yearly
+             */
+            inflation_pct: number;
+        };
         /** RatesIn */
         RatesIn: {
             /**
@@ -8459,6 +8514,48 @@ export interface components {
              * @default 0
              */
             shock_after_months: number;
+        };
+        /** RatesPathRequest */
+        RatesPathRequest: {
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            inflation: components["schemas"]["InflationIn"];
+        };
+        /**
+         * RatesPoint
+         * @description The scenario's Bank of Israel rate and CPI on one of its month dates, and history's.
+         */
+        RatesPoint: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Rate Pct */
+            rate_pct: number;
+            /**
+             * Cpi
+             * @description 100 on the first day
+             */
+            cpi: number;
+            /**
+             * History Rate Pct
+             * @description Null: before or after the data
+             */
+            history_rate_pct: number | null;
+            /**
+             * History Cpi
+             * @description 100 on the first day; null: not published
+             */
+            history_cpi: number | null;
         };
         /** RealizationOut */
         RealizationOut: {
@@ -14709,6 +14806,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MarketResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rates_path_api_planner_rates_path_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RatesPathRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RatesPoint"][];
                 };
             };
             /** @description Validation Error */

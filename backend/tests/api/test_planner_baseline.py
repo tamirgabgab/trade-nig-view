@@ -85,16 +85,16 @@ CASES: list[tuple[str, str, dict[str, Any]]] = [
 ]  # fmt: skip
 
 
-class _FrozenDatetime(dt.datetime):
+class FrozenDatetime(dt.datetime):
     @classmethod
-    def now(cls, tz: dt.tzinfo | None = None) -> _FrozenDatetime:
+    def now(cls, tz: dt.tzinfo | None = None) -> FrozenDatetime:
         return cls(TODAY.year, TODAY.month, TODAY.day, 12, tzinfo=tz)
 
 
-class _FrozenDt:
+class FrozenDt:
     """The ``datetime`` module as the Planner's API modules see it, with today pinned."""
 
-    datetime = _FrozenDatetime
+    datetime = FrozenDatetime
 
     def __getattr__(self, name: str) -> Any:
         return getattr(dt, name)
@@ -121,7 +121,7 @@ def test_no_scenario_moves_no_number(
     from app.api import scenario, withdraw_study  # noqa: PLC0415
 
     for module in (scenario, withdraw_study):
-        monkeypatch.setattr(module, "dt", _FrozenDt())
+        monkeypatch.setattr(module, "dt", FrozenDt())
     answers = _answers(e2e_client)
     # Every case must run, or the baseline guards nothing.
     failed = {k: v["body"] for k, v in answers.items() if v["status"] != 200}

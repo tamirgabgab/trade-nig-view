@@ -303,8 +303,12 @@ def _study(
         last = day_number(add_months(start, body.months))
         loan = body.home.loan_months if body.home is not None and body.home.loan > 0 else 0
         horizon = day_number(add_months(start, max(body.months, loan)))
-        cpi = cpi_path(spec, day_number(start), horizon, macro)
-        if spec.mode == "historical" and last > int(cpi.days[-1]) + MONTH_DAYS:
+        cpi = cpi_path(spec, day_number(start), horizon, macro, cover=last)
+        if (
+            spec.scenario is None
+            and spec.mode == "historical"
+            and last > int(cpi.days[-1]) + MONTH_DAYS
+        ):
             raise PlanError(f"The CPI is published until {_date(cpi.days[-1])}: end by then")
         grid = sample(mix, start, body.months, account.taxes, cpi)
         if body.home is None:
@@ -415,7 +419,14 @@ def _simulate(
     if model is None:
         for asset in mix:
             series.update(asset_series(asset))
-    if spec.mode == "historical":
+    # A rate and inflation scenario is one path in every world: the CPI is not resampled then.
+    path = None
+    if spec.scenario is not None:
+        loan = body.home.loan_months if body.home is not None and body.home.loan > 0 else 0
+        horizon = day_number(add_months(body.start, max(body.months, loan)))
+        last = day_number(add_months(body.start, body.months))
+        path = cpi_path(spec, day_number(body.start), horizon, macro, cover=last)
+    elif spec.mode == "historical":
         cpi = historical_cpi(macro.get("cpi").data)
         series["cpi"] = (cpi.days, cpi.values)
     if indexed_home:
@@ -432,6 +443,7 @@ def _simulate(
         market=None if model is None else (model.mean_pct / 100, model.sd_pct / 100),
         inflation=spec,
         dwellings=(DWELLING,) if indexed_home else (),
+        path=path,
     )
     grids: list[Grid] = []
     homes: list[Home] = []

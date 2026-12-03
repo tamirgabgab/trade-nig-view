@@ -6,11 +6,11 @@ import datetime as dt
 import zoneinfo
 from dataclasses import dataclass
 from http import HTTPStatus
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 
 import numpy as np
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.api.deps import get_bar_service, get_macro_service, get_universe
 from app.data.bar_service import BarService
@@ -34,7 +34,8 @@ from app.planner.data import (
 )
 from app.planner.deposits import Deposit, Recurring, day_number, expand
 from app.planner.fills import FillMode, Granularity
-from app.planner.inflation import CpiPath
+from app.planner.home_data import MONTH_DAYS
+from app.planner.inflation import HISTORICAL_FROM, CpiPath
 from app.planner.market import (
     Fees,
     FillSpec,
@@ -44,6 +45,7 @@ from app.planner.market import (
     Taxes,
     run_market,
 )
+from app.planner.rates_path import RateScenario, Step
 
 router = APIRouter(tags=["planner"])
 
@@ -127,6 +129,26 @@ class FillIn(BaseModel):
     )
 
 
+class RateStepIn(BaseModel):
+    month: int = Field(ge=0, le=1200, description="From this month of the plan on (0: its first)")
+    rate_pct: float = Field(ge=-5, le=50, description="The Bank of Israel rate")
+    inflation_pct: float = Field(ge=-20, le=100, description="Yearly")
+
+
+class RateScenarioIn(BaseModel):
+    """A path of the Bank of Israel rate and the CPI (ADR 0093): levels from a month on, or a
+    period of history moved to the plan's first day."""
+
+    steps: list[RateStepIn] = Field(default_factory=list[RateStepIn], max_length=24)
+    period: dt.date | None = Field(default=None, description="The 1st of the period's first month")
+
+    @model_validator(mode="after")
+    def _one_kind(self) -> Self:
+        if (self.period is None) == (not self.steps):
+            raise ValueError("A scenario is either steps or a period of history")
+        return self
+
+
 class InflationIn(BaseModel):
     mode: Literal["assumed", "historical"] = "assumed"
     mean_pct: float = Field(default=2.5, ge=-20, le=100)
@@ -135,6 +157,10 @@ class InflationIn(BaseModel):
         default=0.0, ge=0, lt=1, description="AR(1) coefficient of the years"
     )
     seed: int | None = Field(default=None, ge=0, description="Draw a path; null: the mean path")
+    scenario: RateScenarioIn | None = Field(
+        default=None,
+        description="Replaces the index chosen here and every Bank of Israel rate of the plan",
+    )
 
 
 class AssetsRequest(BaseModel):
@@ -283,8 +309,19 @@ def asset_depths(
 
 
 def inflation_spec(spec: InflationIn) -> InflationSpec:
+    scenario = spec.scenario
     return InflationSpec(
-        spec.mode, spec.mean_pct / 100, spec.sd_pct / 100, spec.persistence, spec.seed
+        spec.mode,
+        spec.mean_pct / 100,
+        spec.sd_pct / 100,
+        spec.persistence,
+        spec.seed,
+        None
+        if scenario is None
+        else RateScenario(
+            tuple(Step(s.month, s.rate_pct / 100, s.inflation_pct / 100) for s in scenario.steps),
+            scenario.period,
+        ),
     )
 
 
@@ -478,3 +515,64 @@ def _run(
         ],
         warnings=warnings,
     )
+
+
+class RatesPathRequest(BaseModel):
+    start: dt.date
+    end: dt.date
+    inflation: InflationIn
+
+
+class RatesPoint(BaseModel):
+    """The scenario's Bank of Israel rate and CPI on one of its month dates, and history's."""
+
+    date: dt.date
+    rate_pct: float
+    cpi: float = Field(description="100 on the first day")
+    history_rate_pct: float | None = Field(description="Null: before or after the data")
+    history_cpi: float | None = Field(description="100 on the first day; null: not published")
+
+
+@router.post("/planner/rates-path", response_model=list[RatesPoint])
+def rates_path(
+    body: RatesPathRequest, macro: Annotated[MacroService, Depends(get_macro_service)]
+) -> list[RatesPoint]:
+    """A rate and inflation scenario's path from ``start`` to ``end``, beside history's
+    (ADR 0093)."""
+    try:
+        return _rates_path(body, macro)
+    except PlanError as exc:
+        raise InvalidPlanError.at_field(exc) from exc
+
+
+def _rates_path(body: RatesPathRequest, macro: Macro) -> list[RatesPoint]:
+    if body.inflation.scenario is None:
+        raise PlanError("There is no rate and inflation scenario to show")
+    first, last = day_number(body.start), day_number(body.end)
+    if last <= first:
+        raise PlanError("The end must be after the start")
+    path = cpi_path(inflation_spec(body.inflation), first, last, macro)
+    days = path.days[: int(np.searchsorted(path.days, last, side="right"))]
+    cpi = 100.0 * path.at(days) / path.at(first)
+    # History as the Planner reads it: the rate in effect on the day, the CPI from 1994.
+    boi, actual = macro.get("boi_rate").data, macro.get("cpi").data
+    index = np.searchsorted(boi.days, days, side="right") - 1
+    rate = [
+        float(boi.values[i]) if i >= 0 and d <= boi.days[-1] else None
+        for i, d in zip(index, days, strict=True)
+    ]
+    known = first >= HISTORICAL_FROM and first >= actual.days[0]
+    history = CpiPath(actual.days, actual.values)
+    base = float(history.at(first))
+    return [
+        RatesPoint(
+            date=_to_date(int(d)),
+            rate_pct=float(r) * 100,
+            cpi=float(c),
+            history_rate_pct=h,
+            history_cpi=100.0 * float(history.at(int(d))) / base
+            if known and d <= actual.days[-1] + MONTH_DAYS
+            else None,
+        )
+        for d, r, c, h in zip(days, path.rate_at(days), cpi, rate, strict=True)
+    ]

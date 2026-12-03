@@ -62,6 +62,7 @@ from app.planner.inflation import CpiPath, historical_cpi, month_starts
 from app.planner.market import DAYS_PER_YEAR, MAX_STALE_DAYS, AssetData, PlanError
 from app.planner.mortgage import RateKind
 from app.planner.paths import Panel, World, WorldSpec, estimate, lognormal, monthly
+from app.planner.rates_path import followed, rate_move, today_rate
 from app.planner.scenario import Account, PairResult, Side, run_pair
 
 
@@ -158,7 +159,11 @@ def _world_rate(world: World, days: IntArray) -> FloatArray | None:
     return world.rate[np.clip(month, 0, len(world.rate) - 1)]
 
 
-def _moved_home(spec: HomeSpec, change: Change, delta: int, macro: Macro) -> HomeSpec:
+def _moved_home(
+    spec: HomeSpec, change: Change, delta: int, macro: Macro, *, scenario: bool
+) -> HomeSpec:
+    """The apartment under a change. With a rate and inflation scenario (``scenario``) its rates
+    follow the scenario's, in :func:`build`, not history's or a world's."""
     plan = spec.plan
     months = plan.months + delta
     if months < 1:
@@ -166,7 +171,7 @@ def _moved_home(spec: HomeSpec, change: Change, delta: int, macro: Macro) -> Hom
     start = add_months(plan.start, change.shift)
     follow = 0.0
     world = change.world
-    if change.follow_rates and spec.rates_mode == "historical":
+    if change.follow_rates and not scenario and spec.rates_mode == "historical":
         if world is not None and world.rate_now is not None:
             rate = _world_rate(world, np.array([day_number(start)]))
             follow = 0.0 if rate is None else float(rate[0]) - world.rate_now
@@ -316,8 +321,9 @@ def build(
     """The two options of one realization, its end date, its CPI and warnings."""
     term = term_months(spec)
     delta = 0 if change.months is None else change.months - term
+    scenario = spec.inflation.scenario is not None
     homes = [
-        None if o.home is None else _moved_home(o.home, change, delta, macro)
+        None if o.home is None else _moved_home(o.home, change, delta, macro, scenario=scenario)
         for o in (spec.x, spec.y)
     ]
     sold = [add_months(h.plan.start, h.plan.months) for h in homes if h is not None]
@@ -341,8 +347,19 @@ def build(
     )
     world = change.world
     accounts = _changed_accounts(spec, change, first, end_day)
-    cpi = world.cpi if world is not None else cpi_path(spec.inflation, first, last, macro)
-    if change.historical and spec.inflation.mode == "historical":
+    cpi = (
+        world.cpi
+        if world is not None
+        else cpi_path(spec.inflation, first, last, macro, cover=end_day)
+    )
+    if cpi.rate is not None and change.follow_rates:  # a scenario: the quotes follow its rate
+        homes = [
+            None
+            if h is None
+            else replace(h, plan=followed(h.plan, rate_move(cpi, h.plan.start, macro)))
+            for h in homes
+        ]
+    if change.historical and not scenario and spec.inflation.mode == "historical":
         published = int(cpi.days[-1])
         if end_day > published + MONTH_DAYS:
             raise PlanError(f"The CPI is published until {_date(published)}: end by then")
@@ -440,7 +457,9 @@ def history_panel(spec: ScenarioSpec, macro: Macro, *, assets: bool) -> Panel | 
         for account in _accounts(spec):
             for asset in account.assets:
                 series.update(asset_series(asset))
-    if spec.inflation.mode == "historical":
+    # A rate and inflation scenario is one path in every world: neither is resampled then.
+    scenario = spec.inflation.scenario is not None
+    if not scenario and spec.inflation.mode == "historical":
         cpi = historical_cpi(macro.get("cpi").data)
         series["cpi"] = (cpi.days, cpi.values)
     homes = _homes(spec)
@@ -448,7 +467,7 @@ def history_panel(spec: ScenarioSpec, macro: Macro, *, assets: bool) -> Panel | 
         if home.value_mode == "historical":
             index = dwelling_index(macro, home.value_series)
             series[home.value_series] = (index.days, index.values)
-    rates = any(h.rates_mode == "historical" for h in homes)
+    rates = not scenario and any(h.rates_mode == "historical" for h in homes)
     if rates:
         boi = macro.get("boi_rate").data
         series["rate"] = (boi.days, boi.values / 100.0)
@@ -510,7 +529,16 @@ def world_spec(
     end = max(add_months(h.plan.start, h.plan.months) for h in homes) if homes else spec.end
     months = (end.year - first.year) * 12 + end.month - first.month
     months += add_months(first, months) < end
-    rates = any(h.rates_mode == "historical" for h in homes)
+    path = None
+    if spec.inflation.scenario is not None:
+        horizon = max(
+            [end] + [add_months(h.plan.start, max(t.months for t in h.plan.tracks))
+                     for h in homes if h.plan.tracks]
+        )  # fmt: skip
+        path = cpi_path(
+            spec.inflation, day_number(first), day_number(horizon), macro, cover=day_number(end)
+        )
+    rates = path is None and any(h.rates_mode == "historical" for h in homes)
     return WorldSpec(
         first=day_number(first),
         months=max(months, 1),
@@ -523,8 +551,9 @@ def world_spec(
         market=market,
         inflation=spec.inflation,
         dwellings=sorted({h.value_series for h in homes if h.value_mode == "historical"}),
-        rate_now=float(macro.get("boi_rate").data.values[-1]) / 100.0 if rates else None,
+        rate_now=today_rate(macro) if rates else None,
         correlation=correlation,
+        path=path,
     )
 
 

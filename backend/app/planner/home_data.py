@@ -3,9 +3,10 @@
 Every series has one value per month date :math:`d_0, d_1, \\dots` (the purchase day moved by
 whole months).
 
-* **The anchor rate** (prime, variable tracks): the Bank of Israel rate on each date (the last
-  one published on or before it; held at the last value beyond the data), or an assumed constant
-  with an optional jump after some months.
+* **The anchor rate** (prime, variable tracks): a rate and inflation scenario's when the CPI
+  path carries one (``app.planner.rates_path``), whatever the apartment chose; else the Bank of
+  Israel rate on each date (the last one published on or before it; held at the last value
+  beyond the data), or an assumed constant with an optional jump after some months.
 * **The apartment's value index**: a CBS dwelling price index, interpolated geometrically
   between its monthly values (the plan must lie inside the index's dates), or an assumed path
   (``app.planner.home.assumed_values``).
@@ -140,6 +141,13 @@ def home_series(
     cpi = path.at(days)
     if anchor is not None:
         pass
+    elif path.rate is not None:  # a rate and inflation scenario, whatever the apartment chose
+        anchor = path.rate_at(days)
+        held_flat(
+            "Bank of Israel rate",
+            int(path.days[-1]),
+            any(t.kind is not RateKind.FIXED for t in plan.tracks),
+        )
     elif spec.rates_mode == "historical":
         anchor = historical_anchor(macro, days)
         held_flat(

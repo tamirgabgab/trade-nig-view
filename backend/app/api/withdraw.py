@@ -487,8 +487,16 @@ def _run(
     # A mortgage that ends after the plan still needs its index (its balance at a sale).
     loan_months = body.home.loan_months if body.home is not None and body.home.loan > 0 else 0
     horizon = day_number(add_months(body.start, max(body.months, loan_months)))
-    cpi = cpi_path(inflation_spec(body.inflation), first, horizon, macro)
     held = None if body.plan is None else handed_over(body, body.plan, service, macro, universe)
+    # A scenario runs on from the handed-over plan's first day, not again from the withdrawals'.
+    cpi = cpi_path(
+        inflation_spec(body.inflation),
+        first,
+        horizon,
+        macro,
+        anchor=None if held is None else held.ran.first,
+        cover=last,
+    )
     account = (
         account_of(body, service, macro, universe, mix=body.returns.mode == "mix")
         if held is None

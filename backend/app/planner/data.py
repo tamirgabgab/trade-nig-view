@@ -41,6 +41,7 @@ from app.planner.deposits import Deposit, day_number
 from app.planner.fills import fill_prices
 from app.planner.inflation import HISTORICAL_FROM, CpiPath, assumed_cpi, historical_cpi
 from app.planner.market import AssetData, FillSpec, PlanError
+from app.planner.rates_path import RateScenario, scenario_path
 
 TICKER = re.compile(r"^[A-Za-z0-9.^=\-]{1,20}$")
 USD_ILS = "ILS=X"
@@ -73,7 +74,8 @@ class MacroMemo:
 
 @dataclass(frozen=True, slots=True)
 class InflationSpec:
-    """Which index a plan uses: the assumed model's parameters, or the actual one."""
+    """Which index a plan uses: the assumed model's parameters, or the actual one; a rate and
+    inflation scenario, when there is one, replaces both (and every Bank of Israel rate)."""
 
     mode: Literal["assumed", "historical"] = "assumed"
     mean: float = 0.025
@@ -81,10 +83,29 @@ class InflationSpec:
     persistence: float = 0.0
     #: Draw a path; None: the mean path.
     seed: int | None = None
+    scenario: RateScenario | None = None
 
 
-def cpi_path(spec: InflationSpec, first_day: int, last_day: int, macro: Macro) -> CpiPath:
-    """The plan's index over ``first_day .. last_day``."""
+def cpi_path(
+    spec: InflationSpec,
+    first_day: int,
+    last_day: int,
+    macro: Macro,
+    *,
+    anchor: int | None = None,
+    cover: int | None = None,
+) -> CpiPath:
+    """The plan's index over ``first_day .. last_day``: **the one place every reader of the CPI
+    and the Bank of Israel rate gets them from** (ADR 0093). A scenario starts on ``anchor``
+    (default the first day) and must reach ``cover`` (the plan's end; default the last day)."""
+    if spec.scenario is not None:
+        return scenario_path(
+            spec.scenario,
+            first_day if anchor is None else anchor,
+            last_day,
+            last_day if cover is None else cover,
+            macro,
+        )
     if spec.mode == "historical":
         if first_day < HISTORICAL_FROM:
             raise PlanError("The historical CPI is used from 1994 on: start later or assume one")
