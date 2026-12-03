@@ -2007,6 +2007,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/backups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Backups
+         * @description The backups and their state.
+         */
+        get: operations["list_backups_api_backups_get"];
+        put?: never;
+        /**
+         * Back Up Now
+         * @description Back ``app.db`` up now (the answer carries a failure in ``error``).
+         */
+        post: operations["back_up_now_api_backups_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/recommendations/{profile}": {
         parameters: {
             query?: never;
@@ -3246,6 +3270,35 @@ export interface components {
              * @description H in decision bars; null = the profile's
              */
             reversal_window?: number | null;
+        };
+        /** BackupOut */
+        BackupOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "app" | "bars";
+            /** Name */
+            name: string;
+            /** Time */
+            time: number;
+            /** Size */
+            size: number;
+        };
+        /** BackupsOut */
+        BackupsOut: {
+            /** Folder */
+            folder: string;
+            /** Mirror */
+            mirror: string | null;
+            /** Backups */
+            backups: components["schemas"]["BackupOut"][];
+            /** Error */
+            error: string | null;
+            /** Mirror Error */
+            mirror_error: string | null;
+            /** Warning */
+            warning: string | null;
         };
         /** Bar */
         Bar: {
@@ -16421,6 +16474,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_backups_api_backups_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupsOut"];
+                };
+            };
+        };
+    };
+    back_up_now_api_backups_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupsOut"];
                 };
             };
         };
