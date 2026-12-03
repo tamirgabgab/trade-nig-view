@@ -238,6 +238,8 @@ async function pastAccount(page: Page, model: string) {
     start: '2005-01-03',
     mode: 'forward',
     account: { capital: 100_000, rate, rate_day: '2004-12-31' },
+    // The Long-term defaults (accounts.LIMITS, ADR 0093): its Risk card shows.
+    limits: { max_exposure_pct: 100, max_symbol_pct: 30, max_positions: 12, kill_drawdown_pct: 25 },
   };
   const made = await page.request.post('/api/agents', {
     data: { name: 'Long-term account', definition },
@@ -311,6 +313,7 @@ test('agents', async ({ page }) => {
     await accounts.getByRole('button', { name: /^Long-term/ }).click();
     const account = view.getByRole('region', { name: 'Long-term account' });
     await account.getByText('Trading', { exact: true }).waitFor({ timeout: 60_000 });
+    await account.getByRole('region', { name: 'Risk' }).waitFor();
     await page.mouse.move(0, 0);
     await page.waitForTimeout(1500);
     await page.screenshot(shot('agents-account'));

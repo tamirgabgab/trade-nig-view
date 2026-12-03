@@ -148,7 +148,7 @@ position held), through the profile's [limits](#limits-and-the-kill-switch):
 
 ## Accounts
 
-![A Long-term account on the test data, started in 2005 on three synthetic symbols that fall for years and end in 2018 (so its **Today** spans the years since): its shekels, the profit split between the trading and the dollar, and its curve against buy-and-hold](img/agents-account.png)
+![A Long-term account on the test data, started in 2005 on three synthetic symbols that fall for years and end in 2018 (so its **Today** spans the years since), under the Long-term limits: its shekels, the profit split between the trading and the dollar, its Risk card, and its curve against buy-and-hold](img/agents-account.png)
 
 A **live paper account** runs one profile's saved model on the real clock, from an amount of shekels, and shows over
 time what it made or lost. There is at most one live account a profile, and any number of
