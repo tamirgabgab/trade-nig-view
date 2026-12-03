@@ -36,7 +36,7 @@ from app.agent.accounts import (
     retired_at,
     status_of,
 )
-from app.agent.definition import AgentDefinition, AgentStrategy, Shekels
+from app.agent.definition import AgentDefinition, AgentStrategy, Frozen, Shekels
 from app.agent.journal import JournalRow
 from app.agent.runner import AgentRun, run_agent
 from app.agent.service import AgentService, Notes, StepOut, StoredBoard
@@ -152,12 +152,18 @@ def _usd_ils(macro: MacroService) -> MacroSeries:
     return macro.get("usd_ils_boi").data
 
 
-def _account(desk: Desk, agent_id: str) -> tuple[str, AgentDefinition, Shekels, list[JournalRow]]:
+Account = tuple[str, AgentDefinition, Shekels, list[JournalRow], list[Frozen]]
+
+
+def _account(desk: Desk, agent_id: str) -> Account:
+    """Its name, definition, shekels, journal and frozen strategies (frozen at its start)."""
     found = desk.store.get(agent_id)
     definition = None if found is None else AgentDefinition.model_validate(found[1]["definition"])
-    if found is None or definition is None or definition.account is None:
+    started = None if found is None else started_of(found[1])
+    if found is None or definition is None or definition.account is None or started is None:
         raise AgentNotFoundError(f"No account {agent_id!r}")
-    return str(found[1]["name"]), definition, definition.account, desk.journal.rows(agent_id)
+    rows = desk.journal.rows(agent_id)
+    return str(found[1]["name"]), definition, definition.account, rows, started.strategies
 
 
 def _summary(
@@ -165,10 +171,8 @@ def _summary(
 ) -> PaperAccountOut:
     """The account at its last run; its rate is the one at ``now`` (a retired one's: at its
     retirement), never a rate the clock has not reached."""
-    name, definition, shekels, rows = _account(desk, agent_id)
-    found = desk.store.get(agent_id)
-    started = None if found is None else started_of(found[1])
-    strategy = None if started is None else started.strategies[0].strategy
+    name, definition, shekels, rows, frozen = _account(desk, agent_id)
+    strategy = frozen[0].strategy
     runs = [r for r in rows if r.kind == "run"]
     e0 = definition.settings.capital
     et = float((runs[-1].detail or {})["equity"]) if runs else None  # type: ignore[arg-type]
@@ -239,7 +243,7 @@ def start_account(
     """A new account of the profile on one of its saved models, flat until the next session."""
     label = PROFILES[body.profile].label
     for agent_id in _accounts(desk):
-        _, definition, _, rows = _account(desk, agent_id)
+        _, definition, _, rows, _ = _account(desk, agent_id)
         if definition.profile == body.profile and status_of(rows) != "retired":
             raise AccountExistsError(f"The {label} profile has an account: retire it first")
     if body.model not in [n for _, n in saved_models(desk.strategies, body.profile)]:
@@ -304,8 +308,9 @@ def get_account(
     now: Annotated[datetime, Depends(clock)],
 ) -> PaperAccountView:
     """The account at its last run, in shekels, with the session's provisional layer."""
-    summary = _summary(desk, agent_id, _series(macro), now)
-    _, definition, shekels, rows = _account(desk, agent_id)
+    series = _series(macro)
+    summary = _summary(desk, agent_id, series, now)
+    _, definition, shekels, rows, frozen = _account(desk, agent_id)
     seqs = [r.seq for r in rows if r.kind in ("order", "fill") and late(r, _wall(r))]
     empty = PaperAccountView(
         **summary.model_dump(),
@@ -321,16 +326,12 @@ def get_account(
         journal=rows,
         late=seqs,
     )
-    series = _series(macro)
     xt = summary.rate
     if summary.cursor is None or series is None or xt is None:
         return empty
-    found = desk.store.get(agent_id)
-    started = None if found is None else started_of(found[1])
-    assert started is not None  # noqa: S101 - an account is frozen at its start
     ran = run_agent(
         definition,
-        started.strategies,
+        frozen,
         summary.cursor,
         True,
         desk.service,
@@ -423,7 +424,7 @@ def _positions(
 def _control(
     desk: Desk, agent_id: str, kind: Literal["pause", "resume", "retire"], now: datetime
 ) -> None:
-    _, definition, _, rows = _account(desk, agent_id)
+    _, definition, _, rows, _ = _account(desk, agent_id)
     status = status_of(rows)
     allowed = {"pause": "live", "resume": "paused"}.get(kind)
     if status == "retired" or (allowed is not None and status != allowed):

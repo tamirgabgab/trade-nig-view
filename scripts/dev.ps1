@@ -20,15 +20,6 @@ param([switch]$Open, [switch]$NoUpdate)
 $AppUrl = 'http://localhost:5173'
 $HealthUrl = 'http://127.0.0.1:8000/api/health'
 
-function Test-Url([string]$Url) {
-    try {
-        Invoke-WebRequest -Uri $Url -UseBasicParsing -TimeoutSec 2 | Out-Null
-        return $true
-    } catch {
-        return $false
-    }
-}
-
 function Start-ChartLab {
     $Host.UI.RawUI.WindowTitle = 'ChartLab - close this window to stop'
 

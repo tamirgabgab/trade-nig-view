@@ -106,10 +106,10 @@ def first_session(now: datetime) -> date:
 
 def rate_before(series: MacroSeries, day: date) -> tuple[float, date]:
     """The last BoI rate on a day before ``day``: an account's :math:`X_0`."""
-    at = int(np.searchsorted(series.days, (day - date(1970, 1, 1)).days)) - 1
-    if at < 0:
+    found = rate_at(series, (day - date(1970, 1, 1)).days * SECONDS_PER_DAY - 1)
+    if found is None:
         raise ValueError(f"No Bank of Israel rate before {day}")
-    return float(series.values[at]), date(1970, 1, 1) + timedelta(days=int(series.days[at]))
+    return found
 
 
 def rate_at(series: MacroSeries, moment: int) -> tuple[float, date] | None:

@@ -57,6 +57,15 @@ $script:DataDir = Join-Path $RepoRoot 'data'
 $script:BackgroundPid = Join-Path $DataDir 'backend-background.pid'
 $script:ForegroundPid = Join-Path $DataDir 'backend-foreground.pid'
 
+function Test-Url([string]$Url) {
+    try {
+        Invoke-WebRequest -Uri $Url -UseBasicParsing -TimeoutSec 2 | Out-Null
+        return $true
+    } catch {
+        return $false
+    }
+}
+
 function Test-PidFile([string]$Path) {
     if (-not (Test-Path $Path)) { return $false }
     $id = "$(Get-Content $Path -Raw)".Trim()

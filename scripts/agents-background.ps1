@@ -25,15 +25,6 @@ param(
 $HealthUrl = 'http://127.0.0.1:8000/api/health'
 $log = Join-Path $DataDir 'agents-background.log'
 
-function Test-Backend {
-    try {
-        Invoke-WebRequest -Uri $HealthUrl -UseBasicParsing -TimeoutSec 2 | Out-Null
-        return $true
-    } catch {
-        return $false
-    }
-}
-
 # The window this run belongs to: the last start at or before now, and its end.
 $start = [datetime]::Today.Add([TimeSpan]::Parse($From))
 if ($start -gt (Get-Date)) { $start = $start.AddDays(-1) }
@@ -46,7 +37,7 @@ New-Item -ItemType Directory -Force -Path $DataDir | Out-Null
 
 while ((Get-Date) -lt $stop) {
     $open = Test-PidFile $ForegroundPid
-    if (-not $open -and -not (Test-PidFile $BackgroundPid) -and -not (Test-Backend)) {
+    if (-not $open -and -not (Test-PidFile $BackgroundPid) -and -not (Test-Url $HealthUrl)) {
         # 'python -m uvicorn', not uvicorn.exe: Smart App Control blocks uv's launchers.
         $uvicornArgs = @('run', 'python', '-m', 'uvicorn', '--factory', 'app.main:create_app',
             '--host', '127.0.0.1', '--port', '8000', '--timeout-graceful-shutdown', '3')
