@@ -764,9 +764,13 @@
     "Agents › Accounts › Long-term account › Account › Positions": "guide-agents#accounts",
     "Agents › Accounts › Long-term account › Account › Orders waiting": "guide-agents#accounts",
     "Agents › Accounts › Long-term account › Account › Closed trades": "guide-agents#accounts",
-    "Agents › Accounts › Long-term account › Account › Journal": "guide-agents#accounts"
+    "Agents › Accounts › Long-term account › Account › Journal": "guide-agents#accounts",
+    "Agents › Accounts › Long-term account › Account › Reconciliation": "guide-agents#reconciliation"
   },
   "manual": {
+    "Agents › Accounts › Long-term account › Account › Reconciliation › Reconcile now": "guide-agents#reconciliation",
+    "Agents › Paper agents › (a forward agent) › Agent › Reconciliation": "guide-agents#reconciliation",
+    "Agents › Paper agents › (a forward agent) › Agent › Reconciliation › Reconcile now": "guide-agents#reconciliation",
     "Chart › Bar replay › Pause (while playing)": "guide-chart#bar-replay",
     "Chart menu (right-click) › Reset chart view": "guide-chart#the-chart-area",
     "Chart menu (right-click) › Add indicator": "guide-chart#the-chart-area",

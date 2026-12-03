@@ -41,6 +41,7 @@ export function ShortcutsDialog() {
             </dl>
           </section>
         ))}
+        <p className={styles.note}>On a Mac, Cmd stands for Ctrl.</p>
       </div>
     </ModalShell>
   );

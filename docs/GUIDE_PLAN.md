@@ -226,8 +226,5 @@ The read-through of the whole guide (UG7), fixed in the guide by the code:
 - No broken link: every `learn:` link, cross-chapter anchor and picture resolved; `test_guide.py` now also checks a
   chapter's own `(#anchor)` links.
 
-UI text the code contradicts, left as it is (fixed in AG3, the user's decision of 2026-12-03):
-- The shortcuts dialog does not list `Ctrl+Shift+Z`, which also redoes, nor that `Cmd` stands for `Ctrl` on a Mac.
-- The ticket's "No size: the capital buys no unit, or the VaR is not known yet" leaves out a size by volatility
-  (no volatility forecast yet) and a size by risk with no stop.
-- The **Start the … account** panel's **Amount ₪** field is too narrow for its own default: 100,000 shows as "10000".
+The three UI texts UG7 found contradicting the code (the shortcuts dialog's redo and `Cmd`, a ticket's "No size",
+the **Amount ₪** field's width) were fixed in AG3 (2026-12-03).

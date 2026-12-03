@@ -139,8 +139,8 @@ learn pages' own [Glossary](learn:glossary).
 ## Keyboard shortcuts
 
 **Show keyboard shortcuts** (`?` on the chart) lists the same table. While a dialog is open the chart's shortcuts
-wait, except `Ctrl+S` and `Ctrl+K`; `Ctrl+K` works even in a text field. `Ctrl+Shift+Z` also redoes, and on a Mac
-`Cmd` stands for `Ctrl`. `Esc` also cancels a drawing in progress.
+wait, except `Ctrl+S` and `Ctrl+K`; `Ctrl+K` works even in a text field. On a Mac `Cmd` stands for `Ctrl`, as the
+dialog says under the table. `Esc` also cancels a drawing in progress.
 
 | Where | Keys | Action |
 |---|---|---|
@@ -156,7 +156,7 @@ wait, except `Ctrl+S` and `Ctrl+K`; `Ctrl+K` works even in a text field. `Ctrl+S
 | Chart | `Alt+A` | Create an alert |
 | Chart | `Shift+→` | Next bar in a bar replay |
 | Chart | `Ctrl+Z` | Undo the last chart change |
-| Chart | `Ctrl+Y` | Redo |
+| Chart | `Ctrl+Y` `Ctrl+Shift+Z` | Redo |
 | Chart | `Esc` | Close a dialog, panel or menu |
 | Lists and menus | `↑` `↓` | Move the selection |
 | Lists and menus | `Enter` | Pick the selected item |

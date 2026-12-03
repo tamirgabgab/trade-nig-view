@@ -33,6 +33,8 @@ describe('ShortcutsDialog', () => {
     const dialog = screen.getByRole('dialog', { name: 'Keyboard shortcuts' });
     expect(dialog).toHaveTextContent('Add an indicator');
     expect(dialog).toHaveTextContent('Trend line');
+    expect(dialog).toHaveTextContent('Ctrl+Shift+Z');
+    expect(dialog).toHaveTextContent('On a Mac, Cmd stands for Ctrl.');
     expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
     // While it is open, typing does not stack a symbol search on top.
     await user.keyboard('a');
