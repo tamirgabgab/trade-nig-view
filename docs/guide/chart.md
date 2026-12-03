@@ -318,28 +318,9 @@ Changes apply as you make them and are kept in this browser for every chart.
 
 ## Keyboard shortcuts and the command palette
 
-- **Show keyboard shortcuts** (`?`) lists them all; the ones of the chart:
-
-| Key | Action |
-|---|---|
-| `Ctrl+K` | The command palette |
-| A letter or digit | Search a symbol |
-| `/` | Add an indicator (`F` stars the highlighted one in the list) |
-| `?` | The shortcuts |
-| `Alt+S` | Copy the chart's image |
-| `Ctrl+S` | Save the layout |
-| `Alt+R` | Reset the chart view |
-| `Alt+1` to `Alt+4` | Make that chart of the grid the active one |
-| `Alt+A` | Create an alert |
-| `Shift+→` | The next bar of a replay |
-| `Ctrl+Z`, `Ctrl+Y` | Undo, redo |
-| `Alt+T`, `Alt+H`, `Alt+V`, `Alt+F` | Trend line, horizontal line, vertical line, Fib retracement |
-| `Alt+Shift+H` | Hide or show all drawings |
-| `Del` | Delete the selected drawing |
-| `Esc` | Close a dialog, panel or menu; cancel a drawing |
-
-  In lists and menus, `↑` `↓` move, `Enter` picks and `Tab` goes to the next control. While a dialog is open the
-  chart's shortcuts wait, except `Ctrl+S` and `Ctrl+K`.
+- **Show keyboard shortcuts** (`?`) lists every shortcut, as does
+  [Keyboard shortcuts](learn:guide-reference#keyboard-shortcuts) in the Reference chapter. `Esc` also cancels a
+  drawing in progress.
 - **The command palette** (`Ctrl+K`, even in a text field): **Search commands** finds, as you type:
   - the indicators on the chart (edit, learn, hide, remove);
   - chart commands: every interval (seconds included), chart type, grid and sync, range, scale and ADJ, and

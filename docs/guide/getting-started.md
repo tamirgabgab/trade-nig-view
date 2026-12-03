@@ -1,8 +1,8 @@
 # Getting started
 
 ChartLab is a charting and research platform that runs on your own computer: a Python backend on port 8000 and a
-web page on port 5173. It shows market data, computes indicators, backtests strategies and plans a home against the
-market. It never trades: nothing in it can place an order, and nothing it shows is financial advice.
+web page on port 5173. It shows market data, computes indicators, backtests strategies, runs saved models on paper
+and plans a home against the market. It never trades: nothing in it can place an order, and nothing it shows is financial advice.
 
 ![The chart view on the test data](img/overview.png)
 
@@ -73,9 +73,9 @@ the right end of the bottom bar says **API offline data**. The bar snapshots are
 `.\scripts\make-fixtures.ps1`; until it has run, only the macro numbers are there and the charts are empty
 ([Offline mode](learn:guide-data#offline-mode)).
 
-## The four views
+## The five views
 
-The buttons at the left of the top toolbar switch between the app's four views; each keeps its state when you
+The buttons at the left of the top toolbar switch between the app's five views; each keeps its state when you
 leave it.
 
 | View | What it is for | Chapter |
@@ -84,6 +84,7 @@ leave it.
 | Markets | The day at a glance: index tiles, the sectors' map, movers, breadth, news and Israel's macro numbers | [Markets](learn:guide-markets) |
 | Research | Sectors compared: returns, relative strength, correlation, rotation, breadth | [Research](learn:guide-research) |
 | Planner | Home against the market, withdrawals and synthetic symbols, in shekels | [Planner](learn:guide-planner) |
+| Agents | A profile's recommendations written as orders, live paper accounts in shekels, and paper agents that replay a saved model; paper only | [The paper agent](learn:guide-agents) |
 
 ## Help inside the app
 
@@ -92,7 +93,9 @@ leave it.
   honestly, ...). A pick opens it in the drawer on the right; links inside a page open other pages.
 - **The `?` buttons** in the header of a sidebar tab or a dialog open this guide at that tab's or dialog's section.
 - **Tooltips:** hold the pointer over any icon for its name and shortcut. `?` on the chart lists every keyboard
-  shortcut.
+  shortcut, as does [Keyboard shortcuts](learn:guide-reference#keyboard-shortcuts).
+- When something does not work, see [Troubleshooting and FAQ](learn:guide-troubleshooting); the guide's terms are in
+  the [Glossary](learn:guide-reference#glossary).
 - An indicator's **Learn** button (in its legend row, or in the Indicators dialog) opens its page: the formula, the
   defaults, how to read it, its pitfalls and an exercise. [Reading the indicators by
   family](learn:guide-indicators-and-analysis#reading-the-indicators-by-family) lists them all.
