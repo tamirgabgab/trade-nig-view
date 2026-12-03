@@ -157,7 +157,8 @@
   8. צעד ראשון שמור שאינו בחודש 0: עכשיו נקרא כחודש 0.
 - **‏simplify:** לא רץ. הכפילות היחידה (שני גרפי ה-SVG) לא שווה הפשטה.
 - **אחרי הסקירה, לפי ה-advisor:** בדיקת שקילות שה-follow זהה ב-`/run`, ‏`/study` ו-`/simulate`; ה-ADR וה-docstring עודכנו לתיקונים.
-- **בדיקות:** ‏backend מלא על הקוד הסופי (‏`schema.ts` השתנה); ‏ruff, ‏format ו-pyright; ‏vitest של planner, ‏store, ‏markets ו-api; ‏lint, ‏typecheck ו-format; ה-E2E של planner, ‏markets ו-guide-coverage; צילומי המדריך של ה-planner.
+- **מחוץ לסבב:** בדיקת ה-property של Auction Volume נכשלה בהרצה המלאה על גודל תת-נורמלי (`5e-324` כפול 0.1 הופך ל-0). ה-strategy לא מייצרת עוד גדלים כאלה; ה-golden model לא השתנה.
+- **בדיקות:** ‏backend מלא על הקוד הסופי (6753 עברו; ‏`schema.ts` השתנה); ‏ruff, ‏format ו-pyright; ‏vitest של planner, ‏store, ‏markets ו-api; ‏lint, ‏typecheck ו-format; ה-E2E של planner, ‏markets ו-guide-coverage; צילומי המדריך של ה-planner.
 - **הבא:** ‏M4→M5→M6 ואז M7 (`docs/PHASE_M_PLAN.md`), או AG4 עד AG7.
 
 ### 2026-12-03 — ‏AG3: השוואת היומן מול הנתונים הסופיים, וריאליזם של הביצוע (‏ADR 0092)
