@@ -36,7 +36,7 @@ const VIEWS: { view: View; label: string; tooltip: string; icon: ReactNode }[] =
   {
     view: 'agents',
     label: 'Agents',
-    tooltip: 'Go to the agents: recommendations and paper agents',
+    tooltip: 'Go to the agents: recommendations, accounts and paper agents',
     icon: <Bot size={ICON_SIZE} />,
   },
 ];
