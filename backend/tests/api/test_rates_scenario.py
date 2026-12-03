@@ -26,6 +26,7 @@ from fastapi.testclient import TestClient
 from tests.api.test_planner_baseline import CASES, HOME, TRACKS, FrozenDt
 
 TODAY_RATE = 0.25
+CASES_BY_NAME = {name: body for name, _, body in CASES}
 FLAT: dict[str, Any] = {"mode": "assumed", "mean_pct": 0}
 FLAT_RATES: dict[str, Any] = {"mode": "assumed", "base_pct": TODAY_RATE}
 SCENARIO: dict[str, Any] = {
@@ -107,6 +108,23 @@ def test_the_quotes_follow_a_scenario_that_starts_off_todays_rate(client: TestCl
     high = {"steps": [{"month": 0, "rate_pct": 3, "inflation_pct": 0}]}
     answer = _post(client, "home", body, {**SCENARIO, "scenario": high})
     assert answer["tracks"][0]["first_rate"] == pytest.approx(0.04 + 0.03 - TODAY_RATE / 100)
+
+
+@pytest.mark.parametrize(
+    ("path", "extra"), [("run", {}), ("study", {"step_months": 12}), ("simulate", {"runs": 10})]
+)
+def test_compare_follows_the_quotes_as_the_apartment_tab_does(
+    client: TestClient, path: str, extra: dict[str, Any]
+) -> None:
+    # A fixed track at 4 % under a scenario at 3 % is one at 6.75 % under today's 0.25 %.
+    def answer(rate_pct: float, scenario_pct: float) -> Any:
+        home = {**HOME, "tracks": [{"months": 240, "rate_pct": rate_pct}]}
+        body = {**CASES_BY_NAME["run"], "x": {"home": home}, **extra}
+        steps = {"steps": [{"month": 0, "rate_pct": scenario_pct, "inflation_pct": 2}]}
+        return _without_warnings(_post(client, path, body, {**SCENARIO, "scenario": steps}))
+
+    assert answer(4, 3) == answer(4 + 3 - TODAY_RATE, TODAY_RATE)
+    assert answer(4, 3) != answer(4, TODAY_RATE)
 
 
 def test_withdraw_continues_a_handed_over_plans_scenario_in_its_one_run_and_its_worlds(

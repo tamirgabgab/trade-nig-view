@@ -31,7 +31,11 @@ With a scenario a fixed or variable track that is not CPI-linked takes its rate 
 :math:`\\text{rate}(d_0') - i_{\\text{now}}`, the scenario's rate on the purchase day minus the
 last published one, in every run (a window of history does the same with history's rate). A
 first step at today's rate moves nothing. Prime tracks follow the rate by themselves; linked
-tracks keep a real rate. Withdraw's mortgage is one that exists already: it does not follow.
+tracks keep a real rate. Withdraw's mortgage is one that exists already: it does not follow. The
+published rate is read only when a track can follow.
+
+**Withdraw on a handed-over plan** anchors the path on the plan's first day, in its one run and
+its worlds: the scenario goes on from the Market tab's plan. Its windows start it again.
 """
 
 from __future__ import annotations
