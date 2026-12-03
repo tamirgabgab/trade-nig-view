@@ -26,6 +26,17 @@ close: that close cancels it (the side's exit signal, as the engine reads one). 
 from the next close. A live account's bars a year (the borrow's, a volatility's) are those of the
 year before its start: the engine's own estimate, over the bars traded, would move every past
 bar's borrow with each new bar, and a fill's units with it.
+
+**Weights and limits (AG4, ADR 0093).** The account weighs its sleeves by the definition's
+``weighting`` (``definition``; risk parity's :math:`\sigma` the sleeve's HAR forecast a year at the
+close before the entry, none yet: no allocation) and gates their entries by its ``limits``
+(``portfolio.combine``): each entry a limit cut is a ``block`` row (``blocked`` or ``trimmed``,
+its reason, the dollars asked and given), each daily loss stop a ``block`` row ``stop``.
+**The kill switch:** the first close :math:`c^*` at which the account's equity (in dollars) is
+:math:`D` below its peak (``portfolio.drawdown``) is a ``kill`` row; from it each sleeve enters
+nothing and holds nothing (its exit signals at every close from :math:`c^*`): flat at its next
+open, for good. Found once, the sleeves run again from it; journaled, the kill is given
+(``killed``), as a pause is.
 """
 
 from __future__ import annotations
@@ -41,18 +52,29 @@ from app.api.strategies import signals_of, source_of
 from app.backtest.engine import AT_CLOSE, AT_OPEN, BoolArray, Run, Settings
 from app.backtest.market import YEAR_SECONDS, close_times, first_bar, open_times
 from app.backtest.metrics import Metrics, compute
-from app.backtest.portfolio import Combined, Sleeve, combine, held_equally
+from app.backtest.portfolio import (
+    Combined,
+    Gates,
+    Limits,
+    Sleeve,
+    Weight,
+    combine,
+    drawdown,
+    held_equally,
+)
 from app.backtest.profiles import PROFILES
 from app.backtest.python_loader import PythonStrategies
 from app.backtest.runs import TooFewBarsError, Traded, hold, trade
 from app.backtest.signals import IndicatorSource, Signals, bar_days
+from app.backtest.sizing import har_volatility
 from app.data.bar_service import BarService
 from app.data.sessions import session_days
 from app.data.spread_profile import SpreadProfiles
+from app.data.trading_calendar import nyse_hours
 from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, IntArray, Interval
 from app.models.symbols import SymbolInfo
 
-from .definition import AgentDefinition, Frozen
+from .definition import AgentDefinition, AgentStrategy, Frozen
 from .journal import JournalRow
 
 AT = {AT_OPEN: "open", AT_CLOSE: "close"}  # else inside
@@ -99,6 +121,15 @@ class SleeveRun:
         opens = open_times(self.frame.time[s:], self.interval, self.info)
         return Sleeve(self.closes[s:], equity, trades, opens=opens, sold=float(r.equity[-1]))
 
+    def volatility(self) -> FloatArray:
+        """The HAR volatility forecast a year at each close (NaN before the first fit)."""
+        market = self.traded.market
+        return (
+            market.vol
+            if market.vol is not None
+            else har_volatility(self.frame, market.bars_per_year)
+        )
+
 
 @dataclass(frozen=True, slots=True, eq=False)
 class AgentRun:
@@ -109,6 +140,9 @@ class AgentRun:
     held: FloatArray  # the sleeves' symbols bought and held in equal weight, on the account's grid
     held_metrics: Metrics
     events: list[JournalRow]
+    capital: float  # the dollars it started with
+    limits: Limits | None  # AG4's
+    killed: int | None  # the kill switch's close (AG4)
 
 
 def _until(info: SymbolInfo, cursor: int) -> date:
@@ -126,10 +160,12 @@ def run_sleeve(
     live: bool,
     deps: tuple[BarService, PythonStrategies, SpreadProfiles],
     paused: Sequence[Span] | None = None,
+    killed: int | None = None,
 ) -> SleeveRun | None:
     """``frozen`` on ``symbol`` to ``cursor`` (``live``: now, with the newest bars, provisional
     ones too), for an ``account``: its first session traded, its capital and costs; ``paused``:
-    a live account's pauses (AG2; not None: its bars a year are the year's before its start)."""
+    a live account's pauses (AG2; not None: its bars a year are the year's before its start);
+    ``killed``: the kill switch's close (AG4: nothing held from it)."""
     service, files, profiles = deps
     first, costs = account
     profile = PROFILES[frozen.strategy.profile]
@@ -148,6 +184,8 @@ def run_sleeve(
     blocked = np.zeros(n, dtype=np.bool_)
     for p, r in paused or ():
         blocked |= (closes[:n] > p) & (closes[:n] <= r)
+    flat = closes[:n] >= (killed if killed is not None else np.iinfo(np.int64).max)
+    blocked |= flat
     per_year = None if paused is None else _year_before(frame, start)
 
     def run(s: Signals) -> Traded:
@@ -164,7 +202,7 @@ def run_sleeve(
             bars_per_year=per_year,
         )
 
-    traded = _paused(run, signals, blocked) if blocked.any() else run(signals)
+    traded = _paused(run, signals, blocked, flat) if blocked.any() else run(signals)
     return SleeveRun(
         frozen,
         info,
@@ -189,15 +227,18 @@ def _year_before(frame: BarFrame, start: int) -> float | None:
     return (start - lo) / years if start - lo > 1 and years > 0 else None
 
 
-def _paused(run: Callable[[Signals], Traded], signals: Signals, blocked: BoolArray) -> Traded:
-    """``signals`` traded with no entry at a ``blocked`` close (module docstring): one run more
-    for each pause that starts with a priced entry order resting."""
+def _paused(
+    run: Callable[[Signals], Traded], signals: Signals, blocked: BoolArray, flat: BoolArray
+) -> Traded:
+    """``signals`` traded with no entry at a ``blocked`` close and every exit at a ``flat`` one
+    (module docstring): one run more for each pause that starts with a priced entry order
+    resting."""
     s = replace(
         signals,
         long_entry=signals.long_entry & ~blocked,
         short_entry=signals.short_entry & ~blocked,
-        long_exit=signals.long_exit | (blocked & signals.short_entry),
-        short_exit=signals.short_exit | (blocked & signals.long_entry),
+        long_exit=signals.long_exit | (blocked & signals.short_entry) | flat,
+        short_exit=signals.short_exit | (blocked & signals.long_entry) | flat,
     )
     traded = run(s)
     for t in np.flatnonzero(blocked & ~np.concatenate(([False], blocked[:-1]))):
@@ -232,22 +273,42 @@ def run_agent(
     files: PythonStrategies,
     profiles: SpreadProfiles,
     paused: Sequence[Span] | None = None,
+    killed: int | None = None,
 ) -> AgentRun:
     """The agent to ``cursor`` (module docstring); ``frozen``: its strategies, in the
-    definition's order; ``paused``: a live account's pauses (``run_sleeve``)."""
+    definition's order; ``paused``: a live account's pauses (``run_sleeve``); ``killed``: its
+    journaled kill switch (none: found here, when its limits have one)."""
     deps = (service, files, profiles)
-    account = definition.start, definition.settings
-    runs = [
-        run_sleeve(f, symbol, s.interval, account, cursor, live, deps, paused)
-        for s, f in zip(definition.strategies, frozen, strict=True)
-        for symbol in s.symbols
-    ]
-    n = len(runs)
-    sleeves = [r for r in runs if r is not None]
+    first = definition.start, definition.settings
+    owners = [s for s in definition.strategies for _ in s.symbols]
+
+    def sleeves_to(killed: int | None) -> tuple[list[AgentStrategy], list[SleeveRun]]:
+        runs = [
+            run_sleeve(f, symbol, s.interval, first, cursor, live, deps, paused, killed)
+            for s, f in zip(definition.strategies, frozen, strict=True)
+            for symbol in s.symbols
+        ]
+        kept = [(s, r) for s, r in zip(owners, runs, strict=True) if r is not None]
+        return [s for s, _ in kept], [r for _, r in kept]
+
+    n = len(owners)
+    strategies, sleeves = sleeves_to(killed)
     if not sleeves:
         raise TooFewBarsError("No bar has closed yet from the agent's start: run it later")
     capital = definition.settings.capital
-    account = combine([r.sleeve() for r in sleeves], capital, lambda _i, _k: 1 / n)
+    limits = definition.limits
+    gates = (
+        None if limits is None else Gates(limits, [r.info.symbol for r in sleeves], nyse_hours()[1])
+    )
+    weight = _weight(definition, strategies, sleeves, n)
+    account = combine([r.sleeve() for r in sleeves], capital, weight, gates)
+    kill = None if limits is None else limits.kill_drawdown_pct
+    if killed is None and kill is not None:
+        hit = np.flatnonzero(drawdown(account.equity, capital) <= -kill / 100)
+        if len(hit):  # flat from its close: the sleeves again (it fires once)
+            killed = int(account.times[hit[0]])
+            strategies, sleeves = sleeves_to(killed)
+            account = combine([r.sleeve() for r in sleeves], capital, weight, gates)
     # The years from the first bar opened to the last: as a watchlist's portfolio reads them.
     opened = [r.frame.time[r.start :] for r in sleeves]
     years = float(max(t[-1] for t in opened) - min(t[0] for t in opened)) / YEAR_SECONDS
@@ -259,21 +320,67 @@ def run_agent(
         account.times,
     )
     held_metrics = compute(held, [], np.ones(len(held), dtype=np.bool_), years, per_year, capital)
-    events = _events(sleeves, account)
-    return AgentRun(cursor, sleeves, account, metrics, held, held_metrics, events)
+    events = _events(sleeves, account, killed, capital)
+    return AgentRun(
+        cursor, sleeves, account, metrics, held, held_metrics, events, capital, limits, killed
+    )
 
 
-def _events(sleeves: list[SleeveRun], account: Combined) -> list[JournalRow]:
-    """Each sleeve's orders and fills as journal rows, in the order they became known."""
-    keyed = [kr for i, r in enumerate(sleeves) for kr in _sleeve_events(i, r, account.scale[i])]
+def _weight(
+    definition: AgentDefinition, strategies: list[AgentStrategy], sleeves: list[SleeveRun], n: int
+) -> Weight:
+    """Each sleeve's weight at an entry, of ``n`` sleeves (those without a bar yet included)."""
+    if definition.weighting == "fixed":
+        shares = [(s.weight or 0) / 100 / len(s.symbols) for s in strategies]
+        return lambda i, _k: shares[i]
+    if definition.weighting == "risk_parity":
+        vols = [r.volatility() for r in sleeves]
+        target = definition.target_volatility_pct / 100
+
+        def parity(i: int, k: int) -> float | None:
+            at = sleeves[i].start + k - 1  # the close before the entry
+            sigma = float(vols[i][at]) if at >= 0 else float("nan")
+            return target / (n * sigma) if sigma > 0 else None
+
+        return parity
+    return lambda _i, _k: 1 / n
+
+
+def _events(
+    sleeves: list[SleeveRun], account: Combined, killed: int | None, capital: float
+) -> list[JournalRow]:
+    """Each sleeve's orders, fills and blocks, and the account's stops and kill, as journal rows
+    in the order they became known (at one close: the sleeves' rows first)."""
+    keyed = [kr for i, r in enumerate(sleeves) for kr in _sleeve_events(i, r, account)]
+    after = len(sleeves)
+    for g, change in account.stops:
+        stop = JournalRow(
+            kind="block",
+            known_at=int(account.times[g]),
+            action="stop",
+            reason="daily_loss",
+            detail={"change_pct": 100 * change},
+        )
+        keyed.append(((int(account.times[g]), after, 0, 0, 0), stop))
+    if killed is not None:
+        g = min(int(np.searchsorted(account.times, killed)), len(account.times) - 1)
+        equity = float(account.equity[g])
+        peak = max(capital, float(account.equity[: g + 1].max()))
+        kill = JournalRow(
+            kind="kill",
+            known_at=killed,
+            detail={"drawdown_pct": 100 * (equity / peak - 1), "equity": equity, "peak": peak},
+        )
+        keyed.append(((killed, after, 1, 0, 0), kill))
     return [row for _, row in sorted(keyed, key=lambda kr: kr[0])]
 
 
 def _sleeve_events(
-    i: int, r: SleeveRun, scale: FloatArray
+    i: int, r: SleeveRun, account: Combined
 ) -> list[tuple[tuple[int, int, int, int, int], JournalRow]]:
     """Sleeve ``i``'s rows, each with its place: when known, then the sleeve, its bar, a bar's
-    fills before its close's order."""
+    blocks, then its fills, then its close's order."""
+    scale = account.scale[i]
     days = bar_days(r.frame, r.interval)
     limit = (r.frozen.data_until - date(1970, 1, 1)).days
 
@@ -294,6 +401,16 @@ def _sleeve_events(
         )
 
     out: list[tuple[tuple[int, int, int, int, int], JournalRow]] = []
+    for j, gate in enumerate(x for x in account.gates if x.sleeve == i):
+        t = r.start + gate.bar
+        block = row(
+            t,
+            kind="block",
+            action="trimmed" if gate.given > 0 else "blocked",
+            reason=gate.reason,
+            detail={"asked": gate.asked, "given": gate.given},
+        )
+        out.append(((int(r.closes[t]), i, t, 0, j - len(account.gates)), block))
     result = r.traded.result
     for j, e in enumerate(result.executions):
         if e.reason == "end":  # the sale at the cursor: the position is still open

@@ -23,6 +23,7 @@ from app.agent.service import AgentService, board_change, describe
 from app.api import accounts as accounts_api
 from app.api import agents as agents_api
 from app.api.agents import Desk, started_of
+from app.backtest.profiles import ProfileId
 from app.data.bar_service import BarService, BarsResult
 from app.data.trading_calendar import nyse_hours
 from app.errors import DataUnavailableError
@@ -34,6 +35,8 @@ MODEL = "Position — v1 · long+short"
 SYMBOLS = ["AAPL", "SPY", "MSFT"]
 START = datetime(2026, 10, 30, 21, 0, tzinfo=UTC)  # Friday 17:00 New York: Monday starts
 RTOL = 1e-12
+#: The rows a run decides: its limits' too (AG4)
+DECIDED = ("order", "fill", "block", "kill")
 
 
 class Clock:
@@ -120,7 +123,7 @@ def _key(row: dict[str, Any]) -> tuple[Any, ...]:
 
 
 def _events(rows: list[dict[str, Any]]) -> list[tuple[Any, ...]]:
-    return [_key(r) for r in rows if r["kind"] in ("order", "fill")]
+    return [_key(r) for r in rows if r["kind"] in DECIDED]
 
 
 def test_an_account_starts_flat_at_the_next_session_in_shekels(
@@ -165,7 +168,7 @@ def test_a_new_account_runs_bar_by_bar_as_one_run_and_a_restart_takes_nothing_tw
         assert rows[-1]["kind"] == "run"
         assert rows[-1]["known_at"] == cursor
         # Nothing decided on a bar not closed by the cursor it was written at.
-        assert all(r["known_at"] <= cursor for r in rows if r["kind"] in ("order", "fill"))
+        assert all(r["known_at"] <= cursor for r in rows if r["kind"] in DECIDED)
     rows = _journal(api, account)
     assert sum(r["kind"] == "run" for r in rows) == runs
     events = _events(rows)
@@ -437,3 +440,90 @@ def test_words() -> None:
     assert board_change(before, before) is None
     after = board(("AAPL", "sell"), ("MSFT", "buy"))
     assert board_change(before, after) == "In: MSFT (buy). Out: SPY. Now: AAPL sell."
+
+
+def _swing_model(api: TestClient) -> str:
+    """A saved model of the Swing profile, on AAPL (its 1h bars are in the fixtures)."""
+    store = cast(DocumentStore, _state(api).strategies)
+    swing = "Swing — v1 · long+short"
+    document: dict[str, object] = {
+        "schema_version": SCHEMA_VERSION,
+        "strategy": {**SMA_CROSS, "profile": "swing"},
+        "model": {"data_until": "2026-06-01", "symbols": ["AAPL"]},
+    }
+    store.put(swing, 0, document)
+    return swing
+
+
+def test_an_account_has_its_profile_s_limits_and_a_portfolio_the_strictest(
+    api: TestClient, clock: Clock, model: str
+) -> None:
+    position = acc.LIMITS[ProfileId.POSITION].model_dump()
+    assert _open(api)["limits"] == position
+    both = api.get("/api/accounts/limits", params={"profile": ["day", "position"]}).json()
+    assert both == {
+        "max_exposure_pct": 100, "max_symbol_pct": 25, "max_positions": 8,
+        "daily_loss_pct": 2, "kill_drawdown_pct": 10,
+    }  # fmt: skip
+    assert api.get("/api/accounts/limits").status_code == 422  # a profile at least
+    swing = _swing_model(api)
+    body: dict[str, Any] = {
+        "name": "Core",
+        "models": [{"profile": "position", "model": MODEL}, {"profile": "swing", "model": swing}],
+        "capital": 50_000,
+    }
+    r = api.post("/api/accounts/portfolio", json=body)
+    assert r.status_code == 200, r.text
+    core = r.json()
+    # Beside the Position account; the Swing profile's cursor (the quicker), both profiles' limits.
+    assert (core["name"], core["portfolio"], core["profile"]) == ("Core", True, "swing")
+    assert core["models"] == [MODEL, swing]
+    assert core["symbols"] == SYMBOLS  # AAPL once
+    assert core["limits"] == acc.strictest([ProfileId.POSITION, ProfileId.SWING]).model_dump()
+    assert core["limits"]["daily_loss_pct"] == 3  # the Swing profile's: Position has none
+    again = api.post("/api/accounts/portfolio", json=body)
+    assert (again.status_code, again.json()["code"]) == (409, "account_exists")
+    twice = body | {"name": "Twice", "models": [body["models"][0], body["models"][0]]}
+    assert api.post("/api/accounts/portfolio", json=twice).status_code == 422
+    # Fixed weights, its limits all off: none.
+    fixed: dict[str, Any] = body | {
+        "name": "Fixed",
+        "weighting": "fixed",
+        "models": [m | {"weight": 40} for m in body["models"]],
+        "limits": {},
+    }
+    r = api.post("/api/accounts/portfolio", json=fixed)
+    assert r.status_code == 200, r.text
+    assert (r.json()["weighting"], r.json()["limits"]) == ("fixed", None)
+    found = _state(api).agents.get(r.json()["id"])
+    assert [s["weight"] for s in found[1]["definition"]["strategies"]] == [40, 40]
+    listed = api.get("/api/accounts").json()
+    assert sorted(a["portfolio"] for a in listed) == [False, True, True]
+
+
+def test_the_kill_switch_stops_an_account_for_good(
+    api: TestClient, clock: Clock, model: str
+) -> None:
+    body = {"profile": "position", "model": MODEL, "limits": {"kill_drawdown_pct": 0.5}}
+    r = api.post("/api/accounts", json=body)
+    assert r.status_code == 200, r.text
+    account = r.json()["id"]
+    service = _service(api, clock)
+    for close in _closes(date(2026, 11, 2), date(2026, 11, 20)):
+        clock.now = _at(close + acc.FINAL_S)
+        service.step()
+    rows = _journal(api, account)
+    (kill,) = [r for r in rows if r["kind"] == "kill"]
+    assert kill["detail"]["drawdown_pct"] <= -0.5
+    view = api.get(f"/api/accounts/{account}").json()
+    assert view["status"] == "stopped"
+    assert (view["positions"], view["pending"]) == ([], [])
+    assert view["risk"]["killed"] == kill["known_at"]
+    assert api.post(f"/api/accounts/{account}/pause").status_code == 409
+    notes = api.get("/api/accounts/notes").json()["log"]
+    assert [n["title"] for n in notes if "kill switch" in n["title"]] == [
+        "Position account: kill switch"
+    ]
+    # A reset: retire it, then a new account of the profile.
+    assert api.post(f"/api/accounts/{account}/retire").json()["status"] == "retired"
+    assert _open(api)["status"] == "live"

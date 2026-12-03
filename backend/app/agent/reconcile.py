@@ -924,7 +924,8 @@ def report_of(
 ) -> Report:
     """``ran`` (the final run) against the journal's ``rows``, its fills against the market;
     ``before``: the last report, whose quotes and verdicts are kept."""
-    count, pairs = pair(decisions(rows, ran.cursor), ran.events)
+    final = [e for e in ran.events if e.kind in ("order", "fill")]  # a limit's rows follow them
+    count, pairs = pair(decisions(rows, ran.cursor), final)
     differences = classify(pairs, Evidence.of(ran, rows, read))
     fills = fill_checks(ran.sleeves, tape, factor, before.fills if before else ())
     limits = tape_checks(ran.sleeves, tape, factor, before.limits if before else ())
