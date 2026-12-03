@@ -1,6 +1,6 @@
 # Phase M — Israel's money: rates, inflation, tax and retirement; and keeping the data safe (plan)
 
-- Status: **planned** (2026-12-03), asked for by the user on 2026-12-03 from the list of directions given after
+- Status: **in progress** (2026-12-03): M0 and M1 done (ADR 0091), asked for by the user on 2026-12-03 from the list of directions given after
   Phase PU closed: items 8 (rates and inflation), 9 (tax across the years and the savings vehicles), 10 (retirement in
   two phases), 13 (E2E on Windows) and 14 (backup and restore). Rounds M0 to M7; sizes and models in [Rounds](#rounds).
   One round per session unless the user decides otherwise. It runs beside Phase 5 (AG3 to AG8): no round of either
@@ -31,8 +31,8 @@
 
 | Round | What | Size | Needs | Recommended model (effort) | Economical model (effort) | What the economical one risks |
 |---|---|---|---|---|---|---|
-| M0 | **Backup and restore** of `app.db`: a consistent copy while the app runs, kept N days, checked, and a restore that never overwrites without a copy | S | — | Sonnet 5.5 (high) | Sonnet 5.5 (medium) | A copy taken mid-write (WAL); a restore over a running backend |
-| M1 | **E2E on Windows in CI**: the Playwright job on `windows-latest` too, with the paths, the ports and the scripts it brings out | S–M | — | Sonnet 5.5 (high) | Sonnet 5.5 (medium) | A flaky job hidden with retries instead of fixed |
+| M0 ✅ | **Backup and restore** of `app.db`: a consistent copy while the app runs, kept N days, checked, and a restore that never overwrites without a copy | S | — | Sonnet 5.5 (high) | Sonnet 5.5 (medium) | A copy taken mid-write (WAL); a restore over a running backend |
+| M1 ✅ | **E2E on Windows in CI**: the Playwright job on `windows-latest` too, with the paths, the ports and the scripts it brings out | S–M | — | Sonnet 5.5 (high) | Sonnet 5.5 (medium) | A flaky job hidden with retries instead of fixed |
 | M2 | **Rates and inflation in Markets**: each Israeli series with its history on a chart, the real rate, the monthly CPI print | M | — | Sonnet 5.5 (high) | Sonnet 5.5 (medium) | A real rate computed with the wrong month's CPI (lookahead) |
 | M3 | **A rate and inflation scenario in the Planner**: paths other than history, applied to every place the Planner uses the CPI or the rate | M–L | M2 | Opus 5.5 (high) | Sonnet 5.5 (high) | A path applied in one place and not in another (mortgage vs tax indexation) |
 | M4 | **Tax across the years** for a market account: each year's realized gains and losses, losses set off and carried forward, dividends, the foreign tax withheld | L | — | Opus 5.5 (xhigh) | Opus 5.5 (high) | A wrong order of set-off; a real gain indexed from the wrong day; a rule stated without its source |
@@ -45,29 +45,32 @@ user's platform). M2 → M3 and M4 → M5 → M6 are two chains that can run in 
 
 ## The rounds
 
-### M0 — Backup and restore
+### M0 — Backup and restore (done, 2026-12-03, ADR 0091)
 
-- `scripts/backup.ps1` / `.sh`: a copy of `app.db` with SQLite's online backup API (`sqlite3.Connection.backup`, in
-  the standard library), safe while the backend writes (WAL); to `data\backups\app-YYYY-MM-DD-HHMM.db`; keeps the
-  last N (default 14). `PRAGMA integrity_check` on the copy, and a check that the main tables are there; a failed
-  check deletes the copy and says so.
-- A daily backup from the scheduled task that already runs (`install-agents.ps1` / `install-collector.ps1`), and one
-  each time the desktop icon opens the app (`dev.ps1`), at most one a day.
-- `scripts/restore.ps1` / `.sh`: lists the backups, stops the backend (as `dev.ps1` stops the hidden one), moves the
-  current `app.db` aside (never deletes it) and puts the chosen copy in place.
-- Optional: `BACKUP_DIR` in `.env` (a synced folder such as OneDrive) for a second copy off the disk. A file copy, not
-  an outside service (CLAUDE.md §10 untouched).
-- `bars.db` is not backed up: it is downloaded again.
-- Tests: a backup while a writer is mid-transaction restores to a consistent database; a corrupt copy is refused;
-  restore keeps the file it replaces.
+The user's answers (2026-12-03): the backend backs up once a day; tiers of 7 days, 4 weeks and 12 months; a second
+folder from `.env` (`BACKUP_DIR`); `bars.db` too, weekly, 2 kept; a line in Settings with a warning; a restore
+script with a numbered list and a confirmation.
 
-### M1 — E2E on Windows in CI
+- `app/storage/backup.py`: SQLite's online backup into a part file, made one file (`journal_mode=DELETE`), checked
+  (`integrity_check`), renamed `<kind>-YYYYMMDDTHHMMSSZ.db`; tiers kept, pruned only after a checked copy; the copy
+  to `BACKUP_DIR`; a thread that looks a minute after the start and hourly, due read from the files; a CLI
+  (`now`, `list`, `restore`).
+- `GET` / `POST /api/backups`; Settings › Data (the newest of each, the folders, the warning, Back up now); a toast
+  when the app opens if the last backup failed or is two days old (none before the first).
+- `scripts/backup` and `scripts/restore` (`.ps1` + `.sh`): the restore refuses while ChartLab is open, stops the
+  hidden backend, moves the current file and its `-wal` / `-shm` aside and puts them back on a failure.
+- Tests: a backup mid-transaction, a corrupt copy refused, a killed copy never a backup, the tiers, due from the
+  files, the second folder's failure apart, the warning, restore keeps and puts back; the API, the tab, the toast,
+  an E2E of Back up now; CI runs both scripts under PowerShell 5.1.
 
-- The E2E job on `windows-latest` as well as ubuntu: the same specs, `--trace off`.
-- What it is expected to find: paths (`\` vs `/`, `import.meta.dirname`), line endings, the ports' release on
-  Windows, Chromium's fonts (the screenshots are not compared, CLAUDE.md), the backend's start under Windows.
-- Cost: a Windows runner is slower; if the job is too long, the choice for the user is a subset on every push and
-  the whole suite nightly. No retries to hide a flaky test: a flake is fixed or reported.
+### M1 — E2E on Windows in CI (done, 2026-12-03, ADR 0091)
+
+The user's answers (2026-12-03): a subset on every push and every spec nightly; a Windows failure blocks.
+
+- The E2E job is a matrix of ubuntu and Windows. On a push Windows runs smoke, shell, workspace, drawings,
+  backfill, strategy and planner; nightly (01:17 UTC) and by hand (Actions › CI › Run workflow) every spec, on
+  Windows only. The concurrency group includes the event, so a push does not cancel the nightly.
+- The first full Windows run, and what it found, are in HANDOFF.
 
 ### M2 — Rates and inflation in Markets
 
@@ -137,8 +140,8 @@ user's platform). M2 → M3 and M4 → M5 → M6 are two chains that can run in 
 
 | # | Question | Round |
 |---|---|---|
-| 1 | How many backups to keep, and a second folder off the disk (e.g. OneDrive)? | M0 |
-| 2 | E2E on Windows on every push, or a subset on every push and the whole suite nightly? | M1 |
+| 1 | ~~How many backups to keep, and a second folder off the disk?~~ Tiers 7+4+12, `BACKUP_DIR` (2026-12-03) | M0 |
+| 2 | ~~E2E on Windows on every push, or a subset and the whole suite nightly?~~ A subset, nightly whole (2026-12-03) | M1 |
 | 3 | The macro series as chart symbols too, or only Markets' small charts? | M2 |
 | 4 | The scenario as steps, as a historical period moved, or both? | M3 |
 | 5 | Foreign withholding tax and its credit: in M4, or later? | M4 |

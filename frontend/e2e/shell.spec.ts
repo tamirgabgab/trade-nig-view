@@ -63,10 +63,16 @@ test('a learn page narrows the chart on a wide window and lies over it on a narr
 
   // 1440px: a column at the right edge; the chart (its price scale too) ends where it begins.
   await expect.poll(async () => (await box(chart)).width).toBeLessThan(before.width - 300);
+  // The column slides in: its edge is read once it has stopped (a loaded runner caught it at 1440.7).
+  await expect
+    .poll(async () => {
+      const b = await box(drawer);
+      return b.x + b.width;
+    })
+    .toBeCloseTo(1440, 0);
   const column = await box(drawer);
   const narrowed = await box(chart);
   expect(narrowed.x + narrowed.width).toBeLessThanOrEqual(column.x + 1);
-  expect(column.x + column.width).toBeCloseTo(1440, 0);
   // The canvas inside follows (the chart redraws to its new width).
   const canvas = await box(page.getByTestId('chart-canvas'));
   expect(canvas.x + canvas.width).toBeLessThanOrEqual(column.x + 1);
@@ -84,4 +90,16 @@ test('a learn page narrows the chart on a wide window and lies over it on a narr
   await openLearnPage(page);
   await page.waitForTimeout(300);
   expect((await box(chart)).width).toBeCloseTo(wide.width, 0);
+});
+
+test('Settings › Data backs app.db up now and lists the backup (M0)', async ({ page }) => {
+  await page.getByRole('button', { name: 'Open chart settings' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Settings' });
+  await dialog.getByRole('tab', { name: 'Data' }).click();
+  await expect(dialog.getByText(/^0 backups in/)).toBeVisible();
+  await expect(dialog.getByText('none yet')).toHaveCount(2);
+  await dialog.getByRole('button', { name: 'Back up now' }).click();
+  await expect(dialog.getByText(/^1 backup in/)).toBeVisible();
+  await expect(dialog.getByText('none yet')).toHaveCount(1); // bars.db: weekly, by the backend
+  await expect(dialog.getByRole('alert')).toHaveCount(0);
 });

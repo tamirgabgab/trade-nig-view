@@ -189,6 +189,9 @@ Changes apply as you make them and are kept in this browser for every chart.
   - **Symbol watermark:** the symbol and interval written large behind the bars. A synthetic symbol always says
     so.
   - **Watchlist heatmap:** the day's-change tiles under the watchlist.
+- **Data** tab: the backups of `app.db` and `bars.db` ([Backups](learn:guide-data#backups)): the newest of each, how
+  many are kept and where, the second folder (`BACKUP_DIR`), a warning when the last one failed or is two days old,
+  and **Back up now**. Its `?` opens that section.
 
 ## The drawing toolbar
 

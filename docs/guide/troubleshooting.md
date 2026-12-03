@@ -94,6 +94,20 @@ git status
 .\scripts\setup.ps1
 ```
 
+### A backup failed, or my data is gone
+
+**Settings › Data** says why the last backup failed (for example no free space, or `app.db` does not exist yet on
+a new install). To go back to a backup, close ChartLab and run the restore; the current file is kept aside:
+
+```powershell
+cd $HOME\chartlab
+.\scripts\restore.ps1
+```
+
+"ChartLab is open: close its window first" means the desktop icon's window still runs; "A backend still answers
+on port 8000" means another one does (a `.\scripts\dev.ps1` window): stop it with `Ctrl+C`.
+[Backups](learn:guide-data#backups) tells how they are made and kept.
+
 ### The accounts do not move
 
 - An account decides only while a backend runs: keep ChartLab open in market hours, or install the scheduled task
@@ -176,5 +190,7 @@ long-term model that does not beat buy-and-hold, within them.
 ### Where is my data, and what is safe to delete?
 
 In `data\` at the app's folder: `bars.db` (every bar downloaded and the market tables; safe to delete, it is
-downloaded again) and `app.db` (layouts, watchlists, drawings, alerts, strategies, agents, accounts and their
-journals; deleting it loses them). An update never touches either ([Keep it up to date](learn:guide-getting-started#keep-it-up-to-date)).
+downloaded again, except what the sources no longer keep) and `app.db` (layouts, watchlists, drawings, alerts,
+strategies, agents, accounts and their journals; deleting it loses them, unless a backup is restored). Their
+backups are in `data\backups` ([Backups](learn:guide-data#backups)). An update never touches any of them
+([Keep it up to date](learn:guide-getting-started#keep-it-up-to-date)).
