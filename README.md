@@ -130,6 +130,8 @@ user's machine.
 - A market account with Israeli taxes and fees (XIRR, nominal and real), an apartment with up to three mortgage
   tracks, their comparison over history and over a thousand simulated worlds, withdrawals, and what the answer
   depends on; every engine with its own learn page.
+- A rate and inflation scenario (steps, or a period of history moved to the plan's start) that every reader of the
+  CPI and the Bank of Israel rate takes, in every tab, and Compare with and without it.
 - Every Planner tab says what it answers before a run; a date the data cannot reach is marked under its field
   with a button that moves it to the first date that works; the results lead with the net value on the sale day,
   three numbers beside it and three groups.
@@ -178,7 +180,8 @@ user's machine.
 - A Markets view, the overview at a glance: index tiles (SPX, NDX, DJI, VIX, TA35, TA125, a US index with its ETF
   live under it), the sector map, the movers (up, down and unusual volume, the US and Tel Aviv each on its own),
   breadth, the day's news and the Bank of Israel's rate, yearly inflation and dollar rate with the value before
-  each; one Period (the day, or 1W to 3Y) for the map and the movers, the US stocks live in market hours. A symbol
+  each, and Israel over time (the rate, the real rate on the CPI known that day, inflation, the monthly CPI, USD/ILS
+  and the new mortgages' rates, on small charts); one Period (the day, or 1W to 3Y) for the map and the movers, the US stocks live in market hours. A symbol
   charts it, a news row opens its News tab, a sector's title opens Research.
 - Yahoo (default), Tiingo fallback, Alpaca SIP bars back to 2016, bars to the second from SIP trades, the
   bid-ask spread from SIP quotes and live prices from the IEX stream (market data only), a SQLite cache, a Data

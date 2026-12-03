@@ -4235,3 +4235,34 @@
 - **בדיקות:** ‏`test_guide`, ‏`test_learn_pages` ו-`test_learn` (321); ‏ruff ו-pyright ל-`learn.py`; ‏lint, ‏typecheck ו-format של ה-frontend; ה-E2E של guide-coverage, ‏planner, ‏sectors, ‏strategy, ‏markets, ‏a11y ו-shell (38 עברו), ושוב guide-coverage ו-strategy אחרי תיקוני ה-review (13 עברו).
 - **‏AG1a נכנס באמצע (מ-session מקביל, ‏ADR 0088):** אחרי המיזוג של `origin/main` עודכן הפרק: פקודות כניסה (limit, ‏stop, ‏stop-limit ו-limit למכרז), ‏break-even ויציאה בשני יעדים, המשפחות "by a limit" ו-"by a stop" של ה-leaderboard, והקריאה הפסימית של נר. ‏guide-coverage ו-strategy עברו שוב על הקוד הממוזג, וצילום ה-leaderboard צולם מחדש (משפחות "by a limit" ו-"by a stop"). כל טענה בפסקאות האלה נבדקה מול `engine.py`, ‏`runs.entry_of` ו-`leaderboard._model`, ולא מול ה-ADR. ל-AG1a אין פקדים חדשים ב-UI.
 - **הבא ב-PU:** ‏UG6 (הסוכן), אחרי סבבי AG.
+
+### 2026-12-02 — ‏AG1a (סוגי פקודות כניסה, ‏ADR 0088) ו-AG1b (המלצות ככרטיסי פקודה ומסך Agents, ‏ADR 0089)
+- **המסגרת:** המשתמש ביקש את AG1a ואחריו את AG1b ב-session אחד, ברצף ולא כמקשה אחת: כל סבב עם ה-pipeline, ה-push וה-CI שלו. נייר בלבד: בלי broker adapter ובלי endpoint של מסחר, ו-`test_alpaca_safety.py` ירוק. התשובות לשאלות שלפני הסבבים רשומות ב-`docs/PHASE5_PLAN.md` ("The user's answers before AG1a and AG1b").
+- **‏AG1a, מה נבנה (‏backend, נדחף ב-`1d88168`, ‏CI ירוק):**
+  - ‏`EntryOrder` באסטרטגיה: market, ‏limit, ‏stop, ‏stop-limit, ‏limit-on-open ו-limit-on-close, בסיס לכל צד (אינדיקטור או שדה מחיר), ‏offset ב-% או ב-ATR, ו-time in force (‏day, ‏N נרות, ‏gtc).
+  - מילוי שמרני בתוך נר: limit רק כשהנר עובר דרך המחיר (נגיעה לא ממלאת), stop במחיר הגרוע מבין הרמה והפתיחה, ובנר של המילוי ה-stop קודם ל-target. ‏limit משלם עמלה בלבד.
+  - כל פקודה שלא התמלאה נרשמת (cancel או expire) ונספרת; ‏`Run.waiting` היא הפקודה שממתינה אחרי הנר האחרון.
+  - יציאות: break-even ו-scale-out בשני יעדים.
+  - ‏leaderboard: משפחת limit (המרחק הוא ציר, 0 הוא market) ומשפחת breakout עם stop. סוג הפקודה נספר בניסיונות.
+  - ברירת המחדל היא market בפתיחה הבאה: אף תוצאה קודמת לא זזה (327 תשובות שמורות הושוו). ה-golden model למד את אותם כללים ומושווה על כל נר.
+  - ‏code-review (‏high): עורך הכללים שמר את פקודת הכניסה, פקודת day אחרי עצירה, ומילוי שהתקרה דוחה נרשם (`36b0d57`); בסיס המחיר של אסטרטגיית Python הגיע ל-engine (`74afb49`).
+- **‏AG1b, מה נבנה:**
+  - **‏backend:** ‏`engine.position_at` (פתיחת פוזיציה כפונקציה: גודל, תקרת VaR, ‏stop, ‏target, ‏trailing, ‏scale-out, ‏break-even), שה-engine והכרטיס קוראים לה; ‏`Run.held`; ‏MinTRL (‏`evaluation.min_track_record`); ‏`SavedModel.evidence` נשמר בשמירה מה-leaderboard; ‏`app/agent/recommend.py`; ‏`GET /api/recommendations/{profile}?model=&capital=&as_of=`; ‏`GET /api/agents/{id}/run` (קריאה בלבד). אף תוצאה לא זזה.
+  - **כרטיס:** ריצה של sleeve כמו של agent מהנר הראשון של הסימול, על חמישית מההון. הפעולה: buy, ‏sell short, ‏reverse, ‏close, ‏hold. ‏EV אחרי עלויות = s·E + 100·k·ln(1−c). הסדר: מה שדורש פעולה, ואז EV, ואז ה-holdout מעל buy-and-hold. חמישה ראשונים, והשאר נספרים.
+  - **‏frontend:** תצוגה חמישית Agents עם שני טאבים: Recommendations (פרופיל, מודל, הון, "As of", רשימה וכרטיס מלא, "No edge found: hold the index", הסתייגות "not financial advice") ו-Paper agents (רשימה, פאנל של agent חדש, ‏KPIs, ‏equity מול buy-and-hold, פוזיציות, פקודות ממתינות, יומן, "Run to the last closed bar", העסקאות על הגרף, מחיקה עם אישור בשם). בטאב Strategy: שורת "Enters with …" ו-"Then …", ו-backtest סופר פקודות שפקעו ובוטלו.
+  - **מדריך:** ‏Agents בשורת ה-Views ב-`chart.md`; שאר הפקדים "todo" ב-`controls.json`; הצילומים צולמו מחדש.
+  - **‏E2E:** ‏`agents.spec.ts` יוצר שלושה סימולים סינתטיים עם מגמה (SYN:E2EREV1..3), מריץ את ה-leaderboard של Long-term, בודק את הלוח, יום עבר, ‏agent של replay, ‏axe, ומוחק הכול בסוף.
+- **‏ponytail (‏full, ‏`e6fa14a`):** הוסרו exports שאף אחד לא משתמש בהם ועוזר של שימוש אחד.
+- **‏code-review (‏high, ‏`1d88168..HEAD`), עשרה ממצאים; תשעה תוקנו (`22e985b`), אחד לא נדרש:**
+  1. ‏reverse כשאין פוזיציה פתוחה: עכשיו buy או sell short.
+  2. שם של מודל שנשמר מעליו אסטרטגיה אחרת החזיר 500: עכשיו הוא לא מודל של הלוח.
+  3. שגיאה ב-`ticket_of` הפילה את כל הלוח: עכשיו הסימול ב-skipped עם הסיבה.
+  4. ‏MinTRL שלא נמדד הוצג כ"אין אורך שמספיק": עכשיו "its need not measured" כש-DSR מעל 0.5.
+  5. ‏race בבחירת מודל בפאנל של agent חדש: נשמר ה-ref של הבחירה.
+  6. ‏Create שלא עשה כלום בשקט: עכשיו הודעה על כל שדה חסר.
+  7. לוח של פרופיל אחר הוצג בזמן טעינה: עכשיו רק של הפרופיל הנבחר.
+  8. עסקאות על הגרף מכמה אינטרוולים: רק אינטרוול אחד.
+  9. ‏`AgentDetail` בקובץ משלו.
+  10. ‏Capital 0: לא נדרש, ה-`min` של NumberField לא כולל.
+- **‏simplify:** לא רץ: לא נשארה כפילות ששווה להסיר.
+- **בדיקות:** ‏backend מלא (קוד משותף: engine, ‏leaderboard, ‏strategies); ‏vitest מלא; ‏lint, ‏format ו-types; ה-E2E של agents, ‏guide-coverage, ‏strategy ו-a11y.

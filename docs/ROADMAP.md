@@ -760,8 +760,10 @@ other. Every tax and pension number with its source and date; no advice wording.
   `bars.db` weekly by the backend's online backup, Settings › Data with Back up now and a warning, a restore script
   that keeps the replaced file (ADR 0091)
 - [x] M1 — E2E on Windows in CI: a subset on every push, every spec nightly and by hand (ADR 0091)
-- [ ] M2 — Rates and inflation in Markets: each Israeli series' history on a chart, the real rate (no lookahead)
-- [ ] M3 — A rate and inflation scenario in the Planner, applied to every reader of the CPI and the rate
+- [x] M2 — Rates and inflation in Markets: each Israeli series' history on a small chart, the real rate on the CPI
+  known that day (from the 16th of the next month; no lookahead) (ADR 0093)
+- [x] M3 — A rate and inflation scenario in the Planner (steps, or a period of history moved), through one seam
+  every reader of the CPI and the rate takes, the quotes following it, and Compare with and without it (ADR 0093)
 - [ ] M4 — Tax across the years for a market account: realized gains, losses set off and carried forward,
   dividends, the real gain
 - [ ] M5 — The savings vehicles compared: a plain account, a study fund, an investment provident fund

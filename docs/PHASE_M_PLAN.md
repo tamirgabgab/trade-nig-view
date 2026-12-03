@@ -33,8 +33,8 @@
 |---|---|---|---|---|---|---|
 | M0 ✅ | **Backup and restore** of `app.db`: a consistent copy while the app runs, kept N days, checked, and a restore that never overwrites without a copy | S | — | Sonnet 5.5 (high) | Sonnet 5.5 (medium) | A copy taken mid-write (WAL); a restore over a running backend |
 | M1 ✅ | **E2E on Windows in CI**: the Playwright job on `windows-latest` too, with the paths, the ports and the scripts it brings out | S–M | — | Sonnet 5.5 (high) | Sonnet 5.5 (medium) | A flaky job hidden with retries instead of fixed |
-| M2 | **Rates and inflation in Markets**: each Israeli series with its history on a chart, the real rate, the monthly CPI print | M | — | Sonnet 5.5 (high) | Sonnet 5.5 (medium) | A real rate computed with the wrong month's CPI (lookahead) |
-| M3 | **A rate and inflation scenario in the Planner**: paths other than history, applied to every place the Planner uses the CPI or the rate | M–L | M2 | Opus 5.5 (high) | Sonnet 5.5 (high) | A path applied in one place and not in another (mortgage vs tax indexation) |
+| M2 ✅ | **Rates and inflation in Markets**: each Israeli series with its history on a chart, the real rate, the monthly CPI print | M | — | Sonnet 5.5 (high) | Sonnet 5.5 (medium) | A real rate computed with the wrong month's CPI (lookahead) |
+| M3 ✅ | **A rate and inflation scenario in the Planner**: paths other than history, applied to every place the Planner uses the CPI or the rate | M–L | M2 | Opus 5.5 (high) | Sonnet 5.5 (high) | A path applied in one place and not in another (mortgage vs tax indexation) |
 | M4 | **Tax across the years** for a market account: each year's realized gains and losses, losses set off and carried forward, dividends, the foreign tax withheld | L | — | Opus 5.5 (xhigh) | Opus 5.5 (high) | A wrong order of set-off; a real gain indexed from the wrong day; a rule stated without its source |
 | M5 | **The savings vehicles compared**: a plain account, a study fund (keren hishtalmut) and an investment provident fund (kupat gemel lehashkaa), same deposits, same market | L | M4 | Opus 5.5 (high) | Sonnet 5.5 (high) | Stale ceilings; a vehicle's rule simplified without saying so |
 | M6 | **Retirement in two phases**: deposits for N years, then withdrawals by a rule, in one run; the chance the money runs out, by vehicle | M–L | M4, M5 | Opus 5.5 (high) | Sonnet 5.5 (high) | Tax counted twice at the switch; the withdrawal maths re-derived instead of reused |
@@ -72,7 +72,7 @@ The user's answers (2026-12-03): a subset on every push and every spec nightly; 
   Windows only. The concurrency group includes the event, so a push does not cancel the nightly.
 - The first full Windows run, and what it found, are in HANDOFF.
 
-### M2 — Rates and inflation in Markets
+### M2 — Rates and inflation in Markets (done, 2026-12-03, ADR 0093)
 
 - Markets → Israel gets a history: each series (the Bank of Israel rate, the CPI's change over 12 months, the
   monthly CPI change, USD/ILS, the new mortgages' rates) on a small chart, with a range.
@@ -83,7 +83,7 @@ The user's answers (2026-12-03): a subset on every push and every spec nightly; 
 - A new series (if any, e.g. the market's expected inflation) only after its Bank of Israel series code is checked
   against the API, with a snapshot committed.
 
-### M3 — A rate and inflation scenario in the Planner
+### M3 — A rate and inflation scenario in the Planner (done, 2026-12-03, ADR 0093)
 
 - A scenario besides history: a path for the Bank of Israel rate and for inflation, set by steps ("+2 points for 3
   years, then back") or taken from a historical period moved to the plan's start.
@@ -91,6 +91,14 @@ The user's answers (2026-12-03): a subset on every push and every spec nightly; 
   withdrawals, the real-gain tax's indexation, the real value of the results. A test that every reader takes the
   scenario's path, not history's.
 - Compare shows history against the scenario side by side.
+
+**The user's answers before M2 and M3 (2026-12-03).** M2: small charts only; the real rate is the BoI rate minus
+the inflation over 12 months of the CPI known that day, a plain difference; a month's CPI is known from the 16th of
+the next; only the existing series. M3: both forms (steps, a period moved); kept in the form, with Compare showing
+the plan without it too; it applies from the plan's first day on, the past stays on history; it replaces both the
+index chosen and the apartments' rates; a period keeps its rate levels as they were; a step is a level from month
+N; windows and worlds take it as one fixed path; the entered quotes follow it in every run; a period too short for
+the plan is refused with a message.
 
 ### M4 — Tax across the years
 
@@ -142,8 +150,8 @@ The user's answers (2026-12-03): a subset on every push and every spec nightly; 
 |---|---|---|
 | 1 | ~~How many backups to keep, and a second folder off the disk?~~ Tiers 7+4+12, `BACKUP_DIR` (2026-12-03) | M0 |
 | 2 | ~~E2E on Windows on every push, or a subset and the whole suite nightly?~~ A subset, nightly whole (2026-12-03) | M1 |
-| 3 | The macro series as chart symbols too, or only Markets' small charts? | M2 |
-| 4 | The scenario as steps, as a historical period moved, or both? | M3 |
+| 3 | ~~The macro series as chart symbols too, or only Markets' small charts?~~ Small charts only (2026-12-03) | M2 |
+| 4 | ~~The scenario as steps, as a historical period moved, or both?~~ Both (2026-12-03) | M3 |
 | 5 | Foreign withholding tax and its credit: in M4, or later? | M4 |
 | 6 | Vehicles: the three above only, or also a pension fund's savings part (no annuity)? | M5 |
 | 7 | The retirement plan by age (birth date) or by years from today? | M6 |
