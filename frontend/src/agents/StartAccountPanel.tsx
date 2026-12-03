@@ -1,13 +1,21 @@
 import { X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
-import { useAccountActions, useAccountModels, type Account, type Side } from '../api/accounts.ts';
+import {
+  useAccountActions,
+  useAccountModels,
+  useDefaultLimits,
+  type Account,
+  type Limits,
+  type Side,
+} from '../api/accounts.ts';
 import { errorText } from '../api/client.ts';
 import type { ProfileId } from '../api/strategies.ts';
 import { IconButton } from '../components/IconButton.tsx';
 import { NumberField } from '../components/NumberField.tsx';
 import research from '../research/Research.module.css';
 import styles from './Agents.module.css';
+import { LimitsFields } from './LimitsFields.tsx';
 
 const SIDES: readonly [Side, string][] = [
   ['long', 'Long only'],
@@ -16,8 +24,9 @@ const SIDES: readonly [Side, string][] = [
 ];
 
 /**
- * "Start an account" (AG2): a side, a saved model of that side (its newest by default) and the
- * shekels; a model that does not beat buy-and-hold cannot be chosen. The account starts flat at the next session: its first entry is a new signal.
+ * "Start an account" (AG2): a side, a saved model of that side (its newest by default), the
+ * shekels and its limits (AG4: the profile's by default); a model that does not beat buy-and-hold
+ * cannot be chosen. The account starts flat at the next session: its first entry is a new signal.
  */
 export function StartAccountPanel({
   profile,
@@ -35,6 +44,9 @@ export function StartAccountPanel({
   const [chosen, setSide] = useState<Side | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const [capital, setCapital] = useState(100_000);
+  const defaults = useDefaultLimits([profile]).data;
+  const [edited, setLimits] = useState<Limits | null>(null);
+  const limits = edited ?? defaults ?? null;
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const first = useRef<HTMLInputElement>(null);
@@ -53,7 +65,7 @@ export function StartAccountPanel({
     }
     setBusy(true);
     setError(null);
-    actions.start(profile, model.name, capital).then(onStarted, (e: unknown) => {
+    actions.start(profile, model.name, capital, limits).then(onStarted, (e: unknown) => {
       setError(errorText(e));
       setBusy(false);
     });
@@ -117,6 +129,9 @@ export function StartAccountPanel({
             onCommit={setCapital}
           />
         </div>
+        {limits !== null && (
+          <LimitsFields value={limits} defaults={defaults} onChange={setLimits} />
+        )}
         <p className={styles.muted}>
           It starts flat at the next session and trades every symbol of the model at an equal share.
           The shekels become dollars once, at the Bank of Israel’s rate before the start.

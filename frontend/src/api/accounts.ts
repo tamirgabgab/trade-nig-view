@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 
 import { useUiStore } from '../store/uiStore.ts';
@@ -16,6 +16,12 @@ export type Note = Schemas['Note'];
 export type StoredBoard = Schemas['StoredBoard'];
 export type Control = 'pause' | 'resume' | 'retire';
 export type Side = Account['side'];
+export type Limits = Schemas['Limits'];
+export type Risk = Schemas['RiskOut'];
+export type PortfolioIn = Schemas['PortfolioIn'];
+
+/** The profiles, in the cards' order. */
+export const ALL_PROFILES: readonly ProfileId[] = ['position', 'long_term', 'swing', 'day'];
 
 /** A response checked for a key it must have (the caller reads it as the schema's type). */
 function need(body: unknown, key: string, what: string): object {
@@ -47,15 +53,36 @@ export const useAccountView = (id: string | null) =>
     refetchInterval: POLL_MS,
   });
 
+const modelsQuery = (profile: ProfileId) => ({
+  queryKey: [...ACCOUNTS_KEY, 'models', profile],
+  queryFn: () =>
+    apiGet(`/accounts/models/${encodeURIComponent(profile)}`, (b) => {
+      if (!Array.isArray(b)) throw new Error('Unexpected models response');
+      return b as Schemas['ModelChoice'][];
+    }),
+});
+
 /** The profile's saved models with their side, newest first: an account's choice. */
-export const useAccountModels = (profile: ProfileId) =>
+export const useAccountModels = (profile: ProfileId) => useQuery(modelsQuery(profile));
+
+/** Every profile's saved models, each with its profile: a portfolio's choice (AG4). */
+export const usePortfolioModels = (profiles: readonly ProfileId[]) =>
+  useQueries({
+    queries: profiles.map(modelsQuery),
+    combine: (results) =>
+      profiles.flatMap((profile, i) => (results[i]?.data ?? []).map((m) => ({ ...m, profile }))),
+  });
+
+/** A new account's limits (AG4): a profile's, or the strictest of several (a portfolio's). */
+export const useDefaultLimits = (profiles: readonly ProfileId[]) =>
   useQuery({
-    queryKey: [...ACCOUNTS_KEY, 'models', profile],
+    queryKey: [...ACCOUNTS_KEY, 'limits', ...profiles],
     queryFn: () =>
-      apiGet(`/accounts/models/${encodeURIComponent(profile)}`, (b) => {
-        if (!Array.isArray(b)) throw new Error('Unexpected models response');
-        return b as Schemas['ModelChoice'][];
-      }),
+      apiGet(
+        `/accounts/limits?${profiles.map((p) => `profile=${encodeURIComponent(p)}`).join('&')}`,
+        (b) => need(b, 'max_positions', 'limits') as Limits,
+      ),
+    enabled: profiles.length > 0,
   });
 
 /** The profile's board as the service last made it; null: not yet. */
@@ -69,20 +96,23 @@ export const useStoredBoard = (profile: ProfileId) =>
     refetchInterval: POLL_MS,
   });
 
-/** Start, pause, resume, retire, Update now; every account query reloads after each. */
+/** Start (a profile's account or a portfolio), pause, resume, retire, Update now; every account
+ *  query reloads after each. */
 export function useAccountActions() {
   const client = useQueryClient();
   const after = <T>(request: Promise<T>) =>
     request.finally(() => void client.invalidateQueries({ queryKey: ACCOUNTS_KEY }));
   return {
-    start: (profile: ProfileId, model: string, capital: number) =>
+    start: (profile: ProfileId, model: string, capital: number, limits: Limits | null) =>
       after(
         apiPost(
           '/accounts',
-          { profile, model, capital },
+          { profile, model, capital, limits },
           (b) => need(b, 'id', 'account') as Account,
         ),
       ),
+    startPortfolio: (body: PortfolioIn) =>
+      after(apiPost('/accounts/portfolio', body, (b) => need(b, 'id', 'account') as Account)),
     control: (id: string, kind: Control) =>
       after(apiPost(`${path(id)}/${kind}`, {}, (b) => need(b, 'id', 'account') as Account)),
     update: () =>

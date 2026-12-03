@@ -1,0 +1,43 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+
+import type { Board } from '../api/agents.ts';
+import { BoardPortfolio } from './BoardPortfolio.tsx';
+
+const LIMITS = { max_exposure_pct: 100, max_symbol_pct: 25, max_positions: 12 };
+
+const board = {
+  capital: 100_000,
+  portfolios: [
+    {
+      weighting: 'equal',
+      target_volatility_pct: 10,
+      limits: LIMITS,
+      allocations: [{ symbol: 'AAPL', asked_pct: 20, amount: 20_000, units: 100, cut: null }],
+      cash: 80_000,
+    },
+    {
+      weighting: 'risk_parity',
+      target_volatility_pct: 10,
+      limits: LIMITS,
+      allocations: [
+        { symbol: 'AAPL', asked_pct: 40, amount: 25_000, units: 125, cut: 'max_symbol' },
+      ],
+      cash: 75_000,
+    },
+  ],
+} as unknown as Board; // only the fields the portfolio reads
+
+describe('BoardPortfolio (AG4)', () => {
+  it('shows the capital over the tickets, equally or by risk parity, with the limit that cut', () => {
+    render(<BoardPortfolio board={board} />);
+    expect(screen.getByRole('row', { name: /AAPL/ })).toHaveTextContent(
+      'AAPL20.0%$20,000100 shares',
+    );
+    expect(screen.getByText(/Cash left \$80,000 of \$100,000/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Risk parity' }));
+    expect(screen.getByRole('row', { name: /AAPL/ })).toHaveTextContent(
+      'AAPL40.0%$25,000125 sharesper-symbol limit',
+    );
+    expect(screen.getByText(/Cash left \$75,000/)).toBeInTheDocument();
+  });
+});

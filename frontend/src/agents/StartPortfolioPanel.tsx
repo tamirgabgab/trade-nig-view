@@ -1,0 +1,186 @@
+import { X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+
+import {
+  ALL_PROFILES,
+  useAccountActions,
+  useDefaultLimits,
+  usePortfolioModels,
+  type Account,
+  type Limits,
+} from '../api/accounts.ts';
+import { errorText } from '../api/client.ts';
+import { IconButton } from '../components/IconButton.tsx';
+import { NumberField } from '../components/NumberField.tsx';
+import research from '../research/Research.module.css';
+import styles from './Agents.module.css';
+import { LimitsFields } from './LimitsFields.tsx';
+import { WeightingFields, type Weighting } from './WeightingFields.tsx';
+
+/**
+ * "Start a portfolio" (AG4, ADR 0093): a name, saved models of any profiles (each beating
+ * buy-and-hold), how the capital splits over them, the limits (the strictest of their profiles'
+ * by default) and the shekels. It starts flat at the next session, beside the profiles' accounts.
+ */
+export function StartPortfolioPanel({
+  onStarted,
+  onClose,
+}: {
+  onStarted: (account: Account) => void;
+  onClose: () => void;
+}) {
+  const models = usePortfolioModels(ALL_PROFILES);
+  const actions = useAccountActions();
+  const [name, setName] = useState('');
+  const [picked, setPicked] = useState<string[]>([]);
+  const [weights, setWeights] = useState<Record<string, number>>({});
+  const [weighting, setWeighting] = useState<Weighting>('equal');
+  const [target, setTarget] = useState(10);
+  const [capital, setCapital] = useState(100_000);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const first = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    first.current?.focus();
+  }, []);
+  const chosen = models.filter((m) => picked.includes(m.name));
+  const profiles = [...new Set(chosen.map((m) => m.profile))];
+  const defaults = useDefaultLimits(profiles).data;
+  const [edited, setLimits] = useState<Limits | null>(null);
+  const limits = edited ?? defaults ?? null;
+  // Fixed weights: each model's, an equal share until one is typed.
+  const weight = (model: string) => weights[model] ?? Math.floor(100 / Math.max(picked.length, 1));
+
+  const start = () => {
+    const missing =
+      name.trim() === ''
+        ? 'Name the portfolio.'
+        : chosen.length === 0
+          ? 'Choose one model at least.'
+          : null;
+    if (missing !== null) {
+      setError(missing);
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    actions
+      .startPortfolio({
+        name: name.trim(),
+        models: chosen.map((m) => ({
+          profile: m.profile,
+          model: m.name,
+          weight: weighting === 'fixed' ? weight(m.name) : null,
+        })),
+        capital,
+        weighting,
+        target_volatility_pct: target,
+        limits,
+      })
+      .then(onStarted, (e: unknown) => {
+        setError(errorText(e));
+        setBusy(false);
+      });
+  };
+
+  return (
+    <aside className={styles.panel} aria-labelledby="start-portfolio-title">
+      <header className={styles.panelHead}>
+        <h2 id="start-portfolio-title">Start a portfolio</h2>
+        <IconButton
+          label="Close"
+          tooltip="Close without starting"
+          icon={<X size={16} />}
+          onClick={onClose}
+        />
+      </header>
+      <div className={styles.form}>
+        <label className={styles.formField}>
+          Name
+          <input
+            ref={first}
+            className={research.choice}
+            value={name}
+            maxLength={80}
+            onChange={(e) => {
+              setName(e.target.value);
+            }}
+          />
+        </label>
+        <fieldset className={styles.formField}>
+          <legend>Models</legend>
+          {models.length === 0 && (
+            <p className={styles.muted}>No saved model yet: save one from a leaderboard.</p>
+          )}
+          {models.map((m) => (
+            <div key={m.name} className={styles.limit}>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={picked.includes(m.name)}
+                  disabled={!m.edge}
+                  onChange={(e) => {
+                    setPicked(
+                      e.target.checked ? [...picked, m.name] : picked.filter((n) => n !== m.name),
+                    );
+                  }}
+                />{' '}
+                {m.name}
+              </label>
+              {weighting === 'fixed' && picked.includes(m.name) && (
+                <NumberField
+                  label={`Weight of ${m.name} %`}
+                  value={weight(m.name)}
+                  min={0}
+                  max={100}
+                  step={5}
+                  onCommit={(v) => {
+                    setWeights({ ...weights, [m.name]: v });
+                  }}
+                />
+              )}
+            </div>
+          ))}
+        </fieldset>
+        <WeightingFields
+          name="portfolio-weighting"
+          weighting={weighting}
+          target={target}
+          onWeighting={setWeighting}
+          onTarget={setTarget}
+        />
+        {limits !== null && (
+          <LimitsFields value={limits} defaults={defaults} onChange={setLimits} />
+        )}
+        <div className={styles.amount}>
+          <NumberField
+            label="Amount ₪"
+            value={capital}
+            min={1}
+            max={1e12}
+            step={1000}
+            onCommit={setCapital}
+          />
+        </div>
+        <p className={styles.muted}>
+          It starts flat at the next session and trades every symbol of its models on one capital.
+          The shekels become dollars once, at the Bank of Israel’s rate before the start.
+        </p>
+        {error !== null && (
+          <p className={research.error} role="alert">
+            {error}
+          </p>
+        )}
+        <div className={styles.formActions}>
+          <button type="button" className={styles.primary} disabled={busy} onClick={start}>
+            Start the portfolio
+          </button>
+          <button type="button" className={styles.button} onClick={onClose}>
+            Cancel
+          </button>
+        </div>
+        <p className={styles.muted}>Paper only: no order leaves ChartLab.</p>
+      </div>
+    </aside>
+  );
+}

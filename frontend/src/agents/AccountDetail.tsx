@@ -13,6 +13,7 @@ import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
 import research from '../research/Research.module.css';
 import styles from './Agents.module.css';
 import { ReconciliationTab } from './ReconciliationTab.tsx';
+import { RiskCard } from './RiskCard.tsx';
 import { barDay, ORDER_KINDS, price, shekels, signedPercent, unitsText } from './ticketText.ts';
 
 const TABS = [
@@ -24,7 +25,8 @@ const TABS = [
 ] as const;
 type Tab = (typeof TABS)[number][0];
 
-const STATUS = { live: 'Live', paused: 'Paused', retired: 'Retired' } as const;
+const STATUS = { live: 'Live', paused: 'Paused', stopped: 'Stopped', retired: 'Retired' } as const;
+const WEIGHTS = { equal: 'equal weights', fixed: 'fixed weights', risk_parity: 'risk parity' };
 
 function Kpi({ term, value, title }: { term: string; value: string; title?: string }) {
   return (
@@ -39,7 +41,8 @@ function Kpi({ term, value, title }: { term: string; value: string; title?: stri
  * A live account (AG2, ADR 0090): its shekels, the profit in two parts (the trading and the
  * dollar), its curve against buy-and-hold, positions marked during a session (provisional),
  * orders, closed trades and journal (late decisions marked), its reconciliation against the final
- * data (AG3); Pause, Resume, Retire and Reset.
+ * data (AG3), its limits now (AG4); Pause, Resume, Retire and Reset. The kill switch stops it for
+ * good (AG4): Retire and Reset only.
  */
 export function AccountDetail({
   account,
@@ -90,13 +93,15 @@ export function AccountDetail({
         </h2>
         <span className={styles.badge}>{STATUS[account.status]}</span>
         <span className={styles.muted}>
-          {account.model} · from {account.start} · {shekels(account.capital)} at{' '}
-          {account.rate0.toFixed(3)} ₪/$ · {account.symbols.join(', ')}
+          {account.models.join(' + ')}
+          {account.portfolio && ` (${WEIGHTS[account.weighting]})`} · from {account.start} ·{' '}
+          {shekels(account.capital)} at {account.rate0.toFixed(3)} ₪/$ ·{' '}
+          {account.symbols.join(', ')}
         </span>
       </header>
       {account.status !== 'retired' && (
         <div className={styles.actions}>
-          {account.status === 'live' ? (
+          {account.status === 'stopped' ? null : account.status === 'live' ? (
             <button
               type="button"
               className={styles.button}
@@ -151,6 +156,13 @@ export function AccountDetail({
       {view.isError && (
         <p className={research.error} role="alert">
           {errorText(view.error)}
+        </p>
+      )}
+      {account.status === 'stopped' && (
+        <p className={research.note}>
+          The kill switch stopped it
+          {v?.risk?.killed != null ? ` at ${when(v.risk.killed)}` : ''}: it sold everything and
+          enters nothing more. Reset starts a new account.
         </p>
       )}
       {account.cursor == null && (
@@ -210,6 +222,7 @@ export function AccountDetail({
           />
         </>
       )}
+      {v?.risk != null && <RiskCard risk={v.risk} when={when} />}
       <div className={settingsCss.tabs} role="tablist" aria-label="Account">
         {TABS.map(([id, name]) => (
           <button
