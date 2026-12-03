@@ -476,3 +476,57 @@ describe('PlannerCompare', () => {
     expect(screen.queryByRole('heading', { name: 'Breakeven rates' })).not.toBeInTheDocument();
   });
 });
+
+describe('PlannerCompare with a rate and inflation scenario', () => {
+  it('runs the plan without it too, and shows both beside the scenario’s path', async () => {
+    const user = userEvent.setup();
+    const sent: unknown[] = [];
+    const scenario = { ...DEFAULT_FORM.inflation.scenario, on: true };
+    usePlannerStore.getState().update({ inflation: { ...DEFAULT_FORM.inflation, scenario } });
+    stubApi({
+      '/api/planner/tax-presets': { body: TAX_PRESETS },
+      '/api/planner/run': (_url, init) => {
+        const request = body(init) as { inflation: { scenario?: unknown } };
+        sent.push(request.inflation.scenario ?? null);
+        const without = request.inflation.scenario === null;
+        return jsonResponse(
+          without ? { ...SCENARIO_RESULT, difference: -150_000 } : SCENARIO_RESULT,
+        );
+      },
+      '/api/planner/rates-path': {
+        body: [
+          { date: '2015-01-15', rate_pct: 4.5, cpi: 100, history_rate_pct: 0.1, history_cpi: 100 },
+          {
+            date: '2025-01-15',
+            rate_pct: 4.5,
+            cpi: 128,
+            history_rate_pct: null,
+            history_cpi: null,
+          },
+        ],
+      },
+    });
+    renderWithQuery(<PlannerCompare hidden={false} />);
+    const compare = screen.getByRole('button', { name: 'Compare' });
+    await vi.waitFor(() => {
+      expect(compare).toBeEnabled();
+    });
+    await user.click(compare);
+    const table = await screen.findByRole('table', { name: 'With and without the scenario' });
+    expect(sent).toEqual([{ steps: [{ month: 0, rate_pct: 4.5, inflation_pct: 2.5 }] }, null]);
+    expect(within(table).getByText('Apartment minus market').closest('tr')).toHaveTextContent(
+      'Apartment minus market−₪400,000−₪150,000',
+    );
+    expect(
+      screen.getByText(/^Without the scenario: assumed inflation of 2.5% a year/),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('img', {
+        name: 'Bank of Israel rate %: the scenario 4.50% on 15/01/2025',
+      }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('img', { name: /^CPI, 100 on the first day: the scenario 128.0/ }),
+    ).toBeVisible();
+  });
+});

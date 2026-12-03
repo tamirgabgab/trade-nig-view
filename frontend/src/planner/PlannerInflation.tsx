@@ -2,8 +2,12 @@ import panel from '../components/IndicatorSettingsPanel.module.css';
 import { usePlannerStore } from '../store/plannerStore.ts';
 import styles from './Planner.module.css';
 import { PlannerNumber } from './PlannerNumber.tsx';
+import { PlannerRateScenario } from './PlannerRateScenario.tsx';
 
-/** The inflation both sides of the planner use: real results, linked tracks, indexed costs. */
+/**
+ * The inflation both sides of the planner use: real results, linked tracks, indexed costs; and a
+ * rate and inflation scenario that replaces it and every Bank of Israel rate.
+ */
 export function PlannerInflation() {
   const inflation = usePlannerStore((s) => s.form.inflation);
   const update = usePlannerStore((s) => s.update);
@@ -79,6 +83,7 @@ export function PlannerInflation() {
         Each year’s rate = mean + persistence × (last year’s rate − mean) + noise; a year’s rate is
         spread evenly over its months. Without a draw the index follows the mean.
       </p>
+      <PlannerRateScenario />
     </fieldset>
   );
 }

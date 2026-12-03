@@ -1,4 +1,12 @@
-import type { BettermentSpec, ScenarioRequest, TaxBracket } from '../api/planner.ts';
+import {
+  ratesPath,
+  runScenario,
+  type BettermentSpec,
+  type RatesPoint,
+  type ScenarioRequest,
+  type ScenarioResult,
+  type TaxBracket,
+} from '../api/planner.ts';
 import { toHomeRequest, type HomeForm } from '../store/plannerHomeStore.ts';
 import {
   toRequest,
@@ -71,4 +79,28 @@ export function optionNames(contents: Record<Slot, OptionContents>): [string, st
     home ? (deposits ? 'Apartment and account' : 'Apartment') : 'Market';
   const [a, b] = [name(contents.a), name(contents.b)];
   return a === b ? [`${a} A`, `${b} B`] : [a, b];
+}
+
+/** The comparison without its rate and inflation scenario, and the scenario's path. */
+export interface ScenarioEffect {
+  without: ScenarioResult;
+  path: RatesPoint[];
+}
+
+/**
+ * With a rate and inflation scenario on, the same comparison on the index and the rates chosen
+ * without it, and the scenario's path beside history's over the comparison's dates (null: no
+ * scenario).
+ */
+export async function scenarioEffect(
+  request: ScenarioRequest,
+  result: ScenarioResult,
+): Promise<ScenarioEffect | null> {
+  const inflation = request.inflation;
+  if (!inflation.scenario) return null;
+  const [without, path] = await Promise.all([
+    runScenario({ ...request, inflation: { ...inflation, scenario: null } }),
+    ratesPath({ start: result.start, end: result.end, inflation }),
+  ]);
+  return { without, path };
 }

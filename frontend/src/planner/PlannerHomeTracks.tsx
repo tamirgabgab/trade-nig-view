@@ -7,6 +7,7 @@ import {
   usePlannerHomeStore,
   type HomeTrack,
 } from '../store/plannerHomeStore.ts';
+import { usePlannerStore } from '../store/plannerStore.ts';
 import styles from './Planner.module.css';
 import { PlannerField } from './PlannerField.tsx';
 import { PlannerSelect } from './PlannerSelect.tsx';
@@ -46,7 +47,9 @@ export function PlannerHomeTracks() {
   const change = (index: number, changes: Partial<HomeTrack>) => {
     update({ tracks: tracks.map((t, i) => (i === index ? { ...t, ...changes } : t)) });
   };
-  const assumed = rates.mode === 'assumed';
+  // A rate and inflation scenario (the Market tab's Inflation) sets the rate of every apartment.
+  const fromScenario = usePlannerStore((s) => s.form.inflation.scenario.on);
+  const assumed = rates.mode === 'assumed' && !fromScenario;
   return (
     <fieldset className={styles.section}>
       <legend>Mortgage</legend>
@@ -169,14 +172,24 @@ export function PlannerHomeTracks() {
         Add track
       </button>
       <div className={styles.grid}>
-        <PlannerSelect
-          label="Bank of Israel rate"
-          value={rates.mode}
-          options={RATE_MODES}
-          onChange={(mode) => {
-            update({ rates: { ...rates, mode } });
-          }}
-        />
+        {fromScenario ? (
+          <PlannerSelect
+            label="Bank of Israel rate"
+            value="scenario"
+            options={[['scenario', 'From the scenario']]}
+            disabled
+            onChange={() => undefined}
+          />
+        ) : (
+          <PlannerSelect
+            label="Bank of Israel rate"
+            value={rates.mode}
+            options={RATE_MODES}
+            onChange={(mode) => {
+              update({ rates: { ...rates, mode } });
+            }}
+          />
+        )}
         <PlannerField
           label="Assumed rate %"
           value={rates.base}
@@ -212,6 +225,8 @@ export function PlannerHomeTracks() {
         Prime is the Bank of Israel rate + 1.5%. A variable track keeps its rate until a reset, then
         moves by the change in the Bank of Israel rate since the last one. A shock moves the assumed
         rate once, to test the payments.
+        {fromScenario &&
+          ' The rate and inflation scenario of the Market tab’s Inflation sets the rate now, and moves the fixed and variable quotes by its rate on the purchase day less today’s.'}
       </p>
       <PlannerLearn page="mortgage-tracks">Mortgage tracks</PlannerLearn>
     </fieldset>

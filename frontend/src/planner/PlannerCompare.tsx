@@ -13,10 +13,11 @@ import {
 import panel from '../components/IndicatorSettingsPanel.module.css';
 import { homesOf, usePlannerHomeStore } from '../store/plannerHomeStore.ts';
 import { formsOf, linked, SLOTS, usePlannerStore } from '../store/plannerStore.ts';
-import { optionNames, toScenario } from './compare.ts';
+import { optionNames, scenarioEffect, toScenario, type ScenarioEffect } from './compare.ts';
 import styles from './Planner.module.css';
 import { PlannerField } from './PlannerField.tsx';
 import { PlannerScenario } from './PlannerScenario.tsx';
+import { PlannerScenarioEffect } from './PlannerScenarioEffect.tsx';
 import { PlannerScenarios } from './PlannerScenarios.tsx';
 import { PlannerSimulation } from './PlannerSimulation.tsx';
 import { PlannerSimulationForm } from './PlannerSimulationForm.tsx';
@@ -32,6 +33,8 @@ type Status = 'idle' | 'comparing' | 'studying' | 'simulating';
 interface Shown {
   names: [string, string];
   rents: number[];
+  /** What a rate and inflation scenario is compared with: the index chosen without it. */
+  without: string;
   /** Counts the requests, so each simulation's chart starts fresh. */
   run: number;
 }
@@ -70,11 +73,18 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
   const taxes = both && linked(same, both);
   const [status, setStatus] = useState<Status>('idle');
   const [scenario, setScenario] = useState<ScenarioResult | null>(null);
+  // With a rate and inflation scenario: the comparison without it, and the scenario's path.
+  const [effect, setEffect] = useState<ScenarioEffect | null>(null);
   const [study, setStudy] = useState<StudyResult | null>(null);
   const [simulation, setSimulation] = useState<SimulationResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   // What the results were made under: a later edit of the forms must not relabel them.
-  const [shown, setShown] = useState<Shown>({ names: ['Apartment', 'Market'], rents: [], run: 0 });
+  const [shown, setShown] = useState<Shown>({
+    names: ['Apartment', 'Market'],
+    rents: [],
+    without: '',
+    run: 0,
+  });
 
   const bought = SLOTS.filter((slot) => contents[slot].home).map((slot) => homes[slot]);
   const request =
@@ -88,12 +98,17 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
     work(request, {
       names: optionNames(contents),
       rents: bought.filter((h) => h.rent.mode !== 'none').map((h) => h.rent.monthly),
+      without:
+        market.a.inflation.mode === 'historical'
+          ? 'the actual CPI'
+          : `assumed inflation of ${String(market.a.inflation.mean)}% a year`,
       run: shown.run + 1,
     })
       .catch((cause: unknown) => {
         setError(cause instanceof Error ? cause.message : 'The request failed');
         // Never an error above the results of an earlier, different comparison.
         setScenario(null);
+        setEffect(null);
         setStudy(null);
         setSimulation(null);
       })
@@ -103,7 +118,9 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
   };
   const compare = () => {
     start('comparing', async (request, next) => {
-      setScenario(await runScenario(request));
+      const one = await runScenario(request);
+      setEffect(await scenarioEffect(request, one));
+      setScenario(one);
       setStudy(null);
       setSimulation(null);
       setShown(next);
@@ -146,6 +163,7 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
           horizons_years: HORIZONS,
         }),
       ]);
+      setEffect(await scenarioEffect(request, one));
       setScenario(one);
       setStudy(many);
       setSimulation(null);
@@ -158,6 +176,7 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
         runScenario(request),
         simulateScenario({ ...request, ...toSimulation(settings, followRates) }),
       ]);
+      setEffect(await scenarioEffect(request, one));
       setScenario(one);
       setStudy(null);
       setSimulation(many);
@@ -345,6 +364,14 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
         )}
         {scenario !== null && (
           <PlannerScenario result={scenario} names={shown.names} rents={shown.rents} />
+        )}
+        {scenario !== null && effect !== null && (
+          <PlannerScenarioEffect
+            result={scenario}
+            effect={effect}
+            names={shown.names}
+            without={shown.without}
+          />
         )}
         {study !== null && <PlannerStudy result={study} names={shown.names} />}
         {simulation !== null && (

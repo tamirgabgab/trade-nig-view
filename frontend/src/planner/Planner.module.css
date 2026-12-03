@@ -454,6 +454,13 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* The name over a small chart (the rate and inflation scenario's path). */
+.chartTitle {
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
 .between {
   fill: var(--color-accent-soft);
 }
