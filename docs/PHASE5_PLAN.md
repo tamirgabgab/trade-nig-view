@@ -351,6 +351,12 @@ The second bottom line.
 - Learn pages: paper trading and forward testing (incubation, pre-registration, MinTRL); "Backtest vs live: why
   they differ"; risk limits and the kill switch; meta-labeling; reading a recommendation.
 - The phase's review, the docs, and a guide to running the live accounts on the user's machine.
+- The user guide's read-through of the phase (asked for by the user on 2026-12-03; Phase PU closed with UG7): read
+  `docs/guide/agents.md` whole against the code after AG3 to AG7, as UG7 read the whole guide: stale facts,
+  paragraphs that contradict each other or the code, a term used in two meanings (add it to the glossary in
+  `docs/guide/reference.md`), and the FAQ in `docs/guide/troubleshooting.md`. Each round keeps its own controls
+  current (CLAUDE.md §9); this pass checks the chapter reads as one. Fixes and any UI text that contradicts the
+  code are recorded in `docs/GUIDE_PLAN.md`, the pictures retaken with `scripts/guide-shots`.
 
 ## Out of scope
 

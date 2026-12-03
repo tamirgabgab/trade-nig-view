@@ -722,7 +722,7 @@ newly designed phase that the user must explicitly start. Evaluated only with P4
   recommendations, v1 against v2 on paper
 - [ ] AG6 — ML: a meta-labeling filter on the recommendations, walked forward with purging and an embargo
 - [ ] AG7 — Claude: each recommendation explained, a periodic review whose hypotheses become Ideas
-- [ ] AG8 — learn pages and the phase's close
+- [ ] AG8 — learn pages and the phase's close, with a read-through of the guide's agent chapter
 
 ### Phase PU — The user guide (done, 2026-12-03)
 Planned on 2026-12-02 with the user ([GUIDE_PLAN.md](GUIDE_PLAN.md)): the guide inside the app, in English, every
