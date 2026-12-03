@@ -63,10 +63,16 @@ test('a learn page narrows the chart on a wide window and lies over it on a narr
 
   // 1440px: a column at the right edge; the chart (its price scale too) ends where it begins.
   await expect.poll(async () => (await box(chart)).width).toBeLessThan(before.width - 300);
+  // The column slides in: its edge is read once it has stopped (a loaded runner caught it at 1440.7).
+  await expect
+    .poll(async () => {
+      const b = await box(drawer);
+      return b.x + b.width;
+    })
+    .toBeCloseTo(1440, 0);
   const column = await box(drawer);
   const narrowed = await box(chart);
   expect(narrowed.x + narrowed.width).toBeLessThanOrEqual(column.x + 1);
-  expect(column.x + column.width).toBeCloseTo(1440, 0);
   // The canvas inside follows (the chart redraws to its new width).
   const canvas = await box(page.getByTestId('chart-canvas'));
   expect(canvas.x + canvas.width).toBeLessThanOrEqual(column.x + 1);
