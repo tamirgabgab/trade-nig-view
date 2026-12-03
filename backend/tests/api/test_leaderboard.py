@@ -16,8 +16,8 @@ from fastapi.testclient import TestClient
 from app.api import leaderboard as api
 from app.api.evaluate import CONFIDENT
 from app.api.sectors import NO_SECTOR
-from app.backtest.families import SIDE_LABELS, Axis, Family
-from app.backtest.profiles import ProfileId
+from app.backtest.families import Axis, Family
+from app.backtest.profiles import PROFILES, ProfileId
 from app.backtest.strategy import RulesStrategy
 from app.storage.documents import Document, DocumentStore
 from tests.api.test_assistant import KEY, Claude, message
@@ -134,6 +134,12 @@ def long_term(symbols: list[str]) -> dict[str, Any]:
     return {**api.DEFAULTS[ProfileId.LONG_TERM].model_dump(mode="json"), "symbols": symbols}
 
 
+def test_a_saved_name_fits_a_document_name() -> None:
+    for profile in PROFILES.values():
+        for side in api.NAME_SIDES.values():
+            assert len(f"{profile.label} — v1000 · {side}{api.NO_EDGE}") <= 60
+
+
 def test_a_planted_edge_is_found_and_saves_as_v1_then_v2(  # noqa: PLR0915 - one run, read whole
     client: TestClient,
 ) -> None:
@@ -172,7 +178,7 @@ def test_a_planted_edge_is_found_and_saves_as_v1_then_v2(  # noqa: PLR0915 - one
     )
     assert saved.status_code == 200, saved.text
     name = saved.json()["name"]
-    side = SIDE_LABELS[top["side"]]
+    side = api.NAME_SIDES[top["side"]]
     assert name == f"Long-term — v1 · {side}"  # it beats buy-and-hold: no mark
     document = client.get(f"/api/strategies/{name}").json()
     strategy = document["strategy"]
@@ -299,7 +305,7 @@ def test_random_walks_give_nothing_confident(client: TestClient) -> None:
     saved = client.post(
         f"{URL}/long_term/save", json={"family": top["family"], "side": top["side"]}
     )
-    side = SIDE_LABELS[top["side"]]
+    side = api.NAME_SIDES[top["side"]]
     assert saved.json()["name"] == f"Long-term — v1 · {side} (does not beat buy-and-hold)"
     description = client.get(f"/api/strategies/{saved.json()['name']}").json()["strategy"]
     assert description["description"].endswith("It does not beat buy-and-hold after costs.")

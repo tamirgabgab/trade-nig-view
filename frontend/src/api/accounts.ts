@@ -96,8 +96,10 @@ const SEEN = 'chartlab.accountNotes.seen';
 
 function readSeen(): number | null {
   try {
-    const value = Number(localStorage.getItem(SEEN));
-    return Number.isFinite(value) && value > 0 ? value : null;
+    const stored = localStorage.getItem(SEEN);
+    const value = Number(stored);
+    // 0 is a visit that saw no note yet: the notes made since show.
+    return stored !== null && Number.isInteger(value) && value >= 0 ? value : null;
   } catch {
     return null;
   }

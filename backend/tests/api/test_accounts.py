@@ -4,6 +4,7 @@ on the same bars, its shekels, pause, retire, the notes, the late summary and th
 
 from __future__ import annotations
 
+import threading
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from types import SimpleNamespace
@@ -19,14 +20,17 @@ from app.agent.definition import AgentDefinition
 from app.agent.journal import JournalRow
 from app.agent.runner import run_agent
 from app.agent.service import AgentService, board_change, describe
+from app.api import accounts as accounts_api
 from app.api import agents as agents_api
 from app.api.agents import Desk, started_of
 from app.data.bar_service import BarService, BarsResult
 from app.data.trading_calendar import nyse_hours
+from app.errors import DataUnavailableError
+from app.macro.series import MacroSeries
 from app.storage.documents import SCHEMA_VERSION, DocumentStore
 from tests.api.test_strategies import SMA_CROSS
 
-MODEL = "Position — v1 · long and short"
+MODEL = "Position — v1 · long+short"
 SYMBOLS = ["AAPL", "SPY", "MSFT"]
 START = datetime(2026, 10, 30, 21, 0, tzinfo=UTC)  # Friday 17:00 New York: Monday starts
 RTOL = 1e-12
@@ -191,10 +195,10 @@ def test_a_new_account_runs_bar_by_bar_as_one_run_and_a_restart_takes_nothing_tw
 
 
 def test_swing_decides_at_each_close_on_the_newest_bars_never_on_one_still_open(
-    api: TestClient, clock: Clock
+    api: TestClient, clock: Clock, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     store = cast(DocumentStore, _state(api).strategies)
-    swing = "Swing — v1 · long and short"
+    swing = "Swing — v1 · long+short"
     document: dict[str, object] = {
         "schema_version": SCHEMA_VERSION,
         "strategy": {**SMA_CROSS, "profile": "swing"},
@@ -205,6 +209,16 @@ def test_swing_decides_at_each_close_on_the_newest_bars_never_on_one_still_open(
     body = {"profile": "swing", "model": swing, "capital": 50_000}
     account = api.post("/api/accounts", json=body).json()["id"]
     service = _service(api, clock)
+    bar_service = cast(BarService, _state(api).bar_service)
+    real = bar_service.history
+    refreshed: list[float] = []  # the moments a step needed bars fetched after
+
+    def history(info: Any, base: Any, extended: bool = False, fresh_after: Any = None) -> Any:
+        if fresh_after is not None:
+            refreshed.append(fresh_after)
+        return real(info, base, extended, fresh_after)
+
+    monkeypatch.setattr(bar_service, "history", history)
     days, opens, closes = nyse_hours()
     week = [
         i for i, d in enumerate(days) if date(2026, 11, 9) <= _date(int(d)) <= date(2026, 11, 13)
@@ -217,6 +231,8 @@ def test_swing_decides_at_each_close_on_the_newest_bars_never_on_one_still_open(
         assert service.step().accounts == (1 if t in ends else 0)  # a bar closed by now, or none
     rows = _journal(api, account)
     assert [r["known_at"] for r in rows if r["kind"] == "run"] == ends  # at once, Swing waits 0
+    # Each on bars fetched after its close (the board's too), not the cache's of 15 minutes.
+    assert set(ends) <= set(refreshed)
     # Each decision is on a bar closed by its moment: the bar's open an hour before at least
     # (the last of a session, half an hour).
     decided = [r for r in rows if r["kind"] in ("order", "fill")]
@@ -303,6 +319,12 @@ def test_retire_sells_at_that_moment_and_stops_for_good(
     assert retired["status"] == "retired"
     rows = _journal(api, account)
     assert [r["kind"] for r in rows[-2:]] == ["run", "retire"]
+    before = api.get(f"/api/agents/{account}/run", params={"cursor": rows[-2]["known_at"]}).json()
+    assert before["positions"]  # held until the retire: then sold
+    view = api.get(f"/api/accounts/{account}").json()
+    assert (view["positions"], view["pending"]) == ([], [])
+    assert view["trades"]
+    assert not any(t["open"] for t in view["trades"])
     clock.now = _at(closes[-1] + 5 * 86_400)
     assert service.step().accounts == 0
     assert api.post(f"/api/accounts/{account}/resume").status_code == 409
@@ -310,6 +332,30 @@ def test_retire_sells_at_that_moment_and_stops_for_good(
     fresh = _open(api)
     listed = [a["id"] for a in api.get("/api/accounts").json()]
     assert listed == [fresh["id"], account]
+
+
+def test_two_starts_at_once_make_one_account(
+    api: TestClient, clock: Clock, model: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    real = accounts_api.start_agent
+    others: list[threading.Thread] = []
+    codes: list[int] = []
+
+    def racing(*args: Any) -> Any:
+        if not others:  # the first start: another one meanwhile
+            body = {"profile": "position", "model": MODEL}
+            others.append(threading.Thread(target=lambda: codes.append(
+                api.post("/api/accounts", json=body).status_code
+            )))  # fmt: skip
+            others[0].start()
+            others[0].join(1.0)  # it waits for this one (without the lock: a second account)
+        return real(*args)
+
+    monkeypatch.setattr(accounts_api, "start_agent", racing)
+    _open(api)
+    others[0].join()
+    assert codes == [409]
+    assert len(api.get("/api/accounts").json()) == 1
 
 
 def test_a_long_absence_is_one_summary_and_each_step_a_note_an_account(
@@ -351,13 +397,13 @@ def test_update_now_is_the_step_and_the_board_is_stored(
     # A newer model: the account's is still the one read; once retired, the newest is, and the
     # stored board is not served until a step makes it again.
     found = _state(api).strategies.get(MODEL)
-    _state(api).strategies.put("Position — v2 · long and short", 0, found[1])
+    _state(api).strategies.put("Position — v2 · long+short", 0, found[1])
     assert api.get("/api/accounts/boards/position").json()["board"]["model"] == MODEL
     api.post(f"/api/accounts/{account}/retire")
     assert api.get("/api/accounts/boards/position").json() is None
     assert api.post("/api/accounts/update").json()["boards"] == 1
     stored = api.get("/api/accounts/boards/position").json()
-    assert stored["board"]["model"] == "Position — v2 · long and short"
+    assert stored["board"]["model"] == "Position — v2 · long+short"
 
 
 def test_shekels_and_late_by_hand() -> None:
@@ -365,6 +411,10 @@ def test_shekels_and_late_by_hand() -> None:
     trading, dollar = acc.parts(e0, x0, et, xt)
     assert (trading, dollar) == pytest.approx((3_000 * 3.3, 30_000 * -0.2), rel=1e-12)
     assert trading + dollar == pytest.approx(et * xt - e0 * x0, rel=1e-12)
+    rates = MacroSeries.from_pairs({(date(2026, 11, 2) - date(1970, 1, 1)).days: 3.7})
+    assert acc.rate_before(rates, date(2026, 11, 3)) == (3.7, date(2026, 11, 2))
+    with pytest.raises(DataUnavailableError):  # a 503 the panel shows, not a 500
+        acc.rate_before(rates, date(2026, 11, 2))
     # A Friday close decided on Saturday: in time for Monday's open; on Monday at 10:00, late.
     friday = int(datetime(2026, 11, 20, 21, tzinfo=UTC).timestamp())
     row = describe_row(friday)

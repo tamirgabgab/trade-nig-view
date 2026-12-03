@@ -439,6 +439,8 @@ def narrowed(row: RowOut, keep: Callable[[str], bool]) -> RowOut:
 
 #: What a saved model's name ends with when it does not beat buy-and-hold: a board's "no edge".
 NO_EDGE = " (does not beat buy-and-hold)"
+#: A saved model's side in its name: with the mark, a name fits a document name (60 characters).
+NAME_SIDES: dict[Side, str] = {"long": "long only", "both": "long+short", "short": "short only"}
 
 
 def evidence_of(row: RowOut) -> Evidence:
@@ -956,7 +958,7 @@ def save_model(
     label = PROFILES[profile].label
     version = max((v for v, _ in saved_models(strategies, profile)), default=0) + 1
     good = beats(row)
-    name = f"{label} — v{version} · {SIDE_LABELS[row.side]}" + ("" if good else NO_EDGE)
+    name = f"{label} — v{version} · {NAME_SIDES[row.side]}" + ("" if good else NO_EDGE)
     held = row.holdout
     assert held is not None  # noqa: S101 - set above
     numbers = ", ".join(f"{a} {v:g}" for a, v in zip(row.axes, row.values or [], strict=False))

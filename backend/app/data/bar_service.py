@@ -469,9 +469,16 @@ class BarService:
         """Return the cached daily history, downloading or refreshing it when needed."""
         return self.history(info, Interval.D1)
 
-    def history(self, info: SymbolInfo, base: Interval, extended: bool = False) -> CachedBars:
+    def history(
+        self,
+        info: SymbolInfo,
+        base: Interval,
+        extended: bool = False,
+        fresh_after: float | None = None,
+    ) -> CachedBars:
         """The cached series of ``base``; ``extended``: the separate series with the extended
-        hours (US stocks and ETFs, 1m and 5m, ADR 0045)."""
+        hours (US stocks and ETFs, 1m and 5m, ADR 0045); ``fresh_after`` (epoch seconds): a
+        series fetched before it is refreshed, whatever its TTL (a live account's bar closed)."""
         if base not in BASE_INTERVALS:
             raise ValueError(f"{base} is not a base interval")
         if is_synthetic(info):
@@ -479,7 +486,7 @@ class BarService:
         with self._lock_for(f"{info.symbol}|{series_key(base, extended)}"):
             if base is Interval.SEC1:
                 return self._ensure_seconds(info)
-            return self._ensure(info, base, extended)
+            return self._ensure(info, base, extended, fresh_after)
 
     # ------------------------------------------------------------------ bars to the second
 
@@ -734,12 +741,18 @@ class BarService:
             and ts_to_date(coverage.start_ts) > ALPACA_HISTORY_START
         )
 
-    def _ensure(self, info: SymbolInfo, base: Interval, ext: bool = False) -> CachedBars:
+    def _ensure(
+        self, info: SymbolInfo, base: Interval, ext: bool = False, fresh_after: float | None = None
+    ) -> CachedBars:
         key = series_key(base, ext)
         coverage = self._cache.coverage(info.symbol, key)
         now = self._clock()
         ttl = self._ttl_s.get(base, self._refresh_ttl_s)
-        if coverage is not None and now - coverage.fetched_at < ttl:
+        if (
+            coverage is not None
+            and now - coverage.fetched_at < ttl
+            and coverage.fetched_at >= (fresh_after or 0)
+        ):
             return CachedBars(
                 self._cache.read(info.symbol, key),
                 coverage.source,

@@ -24,7 +24,6 @@ from collections.abc import Callable, Sequence
 from datetime import UTC, date, datetime
 from typing import Literal
 
-import numpy as np
 from pydantic import BaseModel, Field
 
 from app.api.agents import Desk, advance
@@ -36,7 +35,7 @@ from app.errors import ChartLabError
 from app.models.bars import Interval
 from app.storage.documents import DocumentStore
 
-from .accounts import cursor_now, late, status_of
+from .accounts import cursor_now, late, status_of, wait_of
 from .definition import AgentDefinition
 from .journal import JournalChangedError, JournalRow
 
@@ -128,7 +127,7 @@ class AgentService:
         thread: bool = True,
     ) -> None:
         self._desk, self._notes, self._boards, self._clock = desk, notes, boards, clock
-        self._lock = threading.Lock()  # one step at a time
+        self.lock = threading.Lock()  # one step, or one account's start (POST /accounts), at a time
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
         if thread:
@@ -158,7 +157,7 @@ class AgentService:
 
     def step(self) -> StepOut:
         """Run every account and board that is due (module docstring)."""
-        with self._lock:
+        with self.lock:
             now = self._clock()
             notes: list[Note] = []
             ran, late_rows = self._accounts(now, notes)
@@ -198,7 +197,7 @@ class AgentService:
             since = _midnight(definition.start) if last is None else last
             model = definition.strategies[0]
             cursor = cursor_now(definition.profile, now)
-            if not self._closed(model.symbols[0], definition.profile, since, cursor):
+            if not self._closed(model.symbols, definition.profile, since, cursor):
                 continue
             try:
                 done = advance(self._desk, agent_id, None, now)
@@ -224,7 +223,7 @@ class AgentService:
             stored = self.board(profile)
             cursor = cursor_now(profile, now)
             since = -1 if stored is None else stored.board.cursor
-            if not symbols or not self._closed(symbols[0], profile, since, cursor):
+            if not symbols or not self._closed(symbols, profile, since, cursor):
                 continue
             try:
                 board = get_recommendations(
@@ -260,16 +259,25 @@ class AgentService:
         symbols = [] if found is None else list(found[1].symbols)
         return name, symbols, BOARD_CAPITAL if account is None else account.settings.capital
 
-    def _closed(self, symbol: str, profile: ProfileId, since: int, cursor: int) -> bool:
-        """Whether a decision bar of ``symbol`` closed in (``since``, ``cursor``]."""
+    def _closed(self, symbols: Sequence[str], profile: ProfileId, since: int, cursor: int) -> bool:
+        """Whether a decision bar of the first symbol closed in (``since``, ``cursor``]; if so,
+        every symbol's bars are downloaded again unless fetched after it was final (its close
+        plus the profile's wait): the cache keeps 1h and daily bars up to 15 minutes."""
         interval: Interval = PROFILES[profile].decision_intervals[0]
+        service = self._desk.service
         try:
-            bars = self._desk.service.get_bars(symbol, interval, limit=3)
+            bars = service.get_bars(symbols[0], interval, limit=3)
+            closes = close_times(bars.frame.time, interval, bars.symbol)
+            due = closes[(closes > since) & (closes <= cursor)]
+            if not len(due):
+                return False
+            final = float(due[-1]) + wait_of(profile)
+            for symbol in symbols:
+                service.history(service.resolve(symbol), interval.base, fresh_after=final)
         except (ChartLabError, ValueError) as e:
-            logger.warning("No %s bars of %s to check: %s", interval, symbol, e)
+            logger.warning("No %s bars of %s to check: %s", interval, ", ".join(symbols), e)
             return False
-        closes = close_times(bars.frame.time, interval, bars.symbol)
-        return bool(np.any((closes > since) & (closes <= cursor)))
+        return True
 
     def _read_notes(self) -> tuple[int, Notes]:
         found = self._notes.get(DOCUMENT)

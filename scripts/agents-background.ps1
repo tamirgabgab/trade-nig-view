@@ -36,15 +36,15 @@ if ((Get-Date) -ge $stop) {
 New-Item -ItemType Directory -Force -Path $DataDir | Out-Null
 
 while ((Get-Date) -lt $stop) {
-    $open = Test-PidFile $ForegroundPid
-    if (-not $open -and -not (Test-PidFile $BackgroundPid) -and -not (Test-Url $HealthUrl)) {
+    $open = Get-PidFile $ForegroundPid
+    if (-not $open -and -not (Get-PidFile $BackgroundPid) -and -not (Test-Url $HealthUrl)) {
         # 'python -m uvicorn', not uvicorn.exe: Smart App Control blocks uv's launchers.
         $uvicornArgs = @('run', 'python', '-m', 'uvicorn', '--factory', 'app.main:create_app',
             '--host', '127.0.0.1', '--port', '8000', '--timeout-graceful-shutdown', '3')
         $backend = Start-Process -FilePath 'uv' -ArgumentList $uvicornArgs -PassThru `
             -WorkingDirectory $BackendDir -WindowStyle Hidden `
             -RedirectStandardOutput $log -RedirectStandardError "$log.err"
-        Set-Content -Path $BackgroundPid -Value $backend.Id -Encoding ascii
+        Write-PidFile $BackgroundPid $backend
     }
     Start-Sleep -Seconds 60
 }

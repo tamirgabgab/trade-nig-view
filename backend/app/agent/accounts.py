@@ -28,6 +28,7 @@ import numpy as np
 
 from app.backtest.profiles import ProfileId
 from app.data.trading_calendar import nyse_hours
+from app.errors import DataUnavailableError
 from app.macro.series import MacroSeries
 from app.models.bars import SECONDS_PER_DAY, FloatArray, IntArray
 
@@ -108,7 +109,7 @@ def rate_before(series: MacroSeries, day: date) -> tuple[float, date]:
     """The last BoI rate on a day before ``day``: an account's :math:`X_0`."""
     found = rate_at(series, (day - date(1970, 1, 1)).days * SECONDS_PER_DAY - 1)
     if found is None:
-        raise ValueError(f"No Bank of Israel rate before {day}")
+        raise DataUnavailableError(f"No Bank of Israel dollar rate before {day} yet")
     return found
 
 

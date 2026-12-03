@@ -66,19 +66,32 @@ function Test-Url([string]$Url) {
     }
 }
 
-function Test-PidFile([string]$Path) {
-    if (-not (Test-Path $Path)) { return $false }
-    $id = "$(Get-Content $Path -Raw)".Trim()
-    return [bool]($id -match '^\d+$' -and (Get-Process -Id ([int]$id) -ErrorAction SilentlyContinue))
+# A PID file holds "<id> <start time ticks>": Windows reuses ids, the start time tells them apart.
+function Write-PidFile([string]$Path, [System.Diagnostics.Process]$Process) {
+    Set-Content -Path $Path -Value "$($Process.Id) $($Process.StartTime.Ticks)" -Encoding ascii
+}
+
+# The process a PID file names while it still runs, else $null.
+function Get-PidFile([string]$Path) {
+    if (-not (Test-Path $Path)) { return $null }
+    $id, $ticks = "$(Get-Content $Path -Raw)".Trim() -split ' '
+    if ($id -notmatch '^\d+$') { return $null }
+    $process = Get-Process -Id ([int]$id) -ErrorAction SilentlyContinue
+    if (-not $process) { return $null }
+    try {
+        if ("$($process.StartTime.Ticks)" -eq $ticks) { return $process }
+    } catch {
+        # Another user's process (its start time is denied): the id was reused.
+    }
+    return $null
 }
 
 function Stop-BackgroundBackend {
-    if (-not (Test-Path $BackgroundPid)) { return }
-    $id = "$(Get-Content $BackgroundPid -Raw)".Trim()
-    if ($id -match '^\d+$' -and (Get-Process -Id ([int]$id) -ErrorAction SilentlyContinue)) {
+    $process = Get-PidFile $BackgroundPid
+    if ($process) {
         Write-Host '==> Stopping the background backend of the accounts' -ForegroundColor Cyan
         # /T: uv's python child too.
-        taskkill /PID $id /T /F | Out-Null
+        taskkill /PID $process.Id /T /F | Out-Null
         Start-Sleep -Seconds 1
     }
     Remove-Item $BackgroundPid -ErrorAction SilentlyContinue

@@ -455,7 +455,7 @@ they did out of sample, after correcting for every try.
   stays unranked, with a note. **Beat** counts the symbols where it beat buy-and-hold.
 - **Leaderboard rows:** click a row to see its symbols and its holdout. The top row is run on the holdout, as is
   any row you save.
-- **Save as vN:** saves the final model as the strategy "<Profile> — vN · <side>" (long only, long and short, or
+- **Save as vN:** saves the final model as the strategy "<Profile> — vN · <side>" (long only, long+short, or
   short only), marked "(does not beat buy-and-hold)"
   unless more than half the symbols beat it out of sample and on the holdout. **Open in the tab** loads it.
 - **Read the rows on:** re-reads the rows on one sector's symbols, without running again.

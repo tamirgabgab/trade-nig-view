@@ -238,9 +238,16 @@ def start_account(
     body: PaperAccountIn,
     desk: Annotated[Desk, Depends(get_desk)],
     macro: Annotated[MacroService, Depends(get_macro_service)],
+    service: Annotated[AgentService, Depends(get_agent_service)],
     now: Annotated[datetime, Depends(clock)],
 ) -> PaperAccountOut:
     """A new account of the profile on one of its saved models, flat until the next session."""
+    with service.lock:  # two starts at once: one account
+        agent_id = _start(body, desk, macro, now)
+    return _summary(desk, agent_id, _series(macro), now)
+
+
+def _start(body: PaperAccountIn, desk: Desk, macro: MacroService, now: datetime) -> str:
     label = PROFILES[body.profile].label
     for agent_id in _accounts(desk):
         _, definition, _, rows, _ = _account(desk, agent_id)
@@ -265,8 +272,7 @@ def start_account(
         mode="forward",
         account=Shekels(capital=body.capital, rate=rate, rate_day=day),
     )
-    out = start_agent(desk, f"{label} account", definition, now)
-    return _summary(desk, out.id, _series(macro), now)
+    return start_agent(desk, f"{label} account", definition, now).id
 
 
 @router.post("/accounts/update", response_model=StepOut)
@@ -340,11 +346,15 @@ def get_account(
         pauses(rows),
     )
     out = run_response(ran, [], diverged=False)
+    retired = summary.status == "retired"
+    if retired:  # sold at its retire run: nothing held or waiting, every trade closed
+        closed = [t.model_copy(update={"open": False}) for t in out.trades]
+        out = out.model_copy(update={"positions": [], "pending": [], "trades": closed})
     times = np.asarray(out.time, dtype=np.int64)
     rates = rates_at(series, times, shekels.rate)
     curve = np.asarray(out.equity) * rates
     held = np.asarray(out.buy_and_hold_equity) * rates
-    session = None if summary.status == "retired" else nyse_session_at(now.timestamp())
+    session = None if retired else nyse_session_at(now.timestamp())
     marks = {} if session is None else _marks(desk, ran, session[0])
     pending = [
         LivePending(**p.model_dump(), filled=marks.get(p.symbol, _NONE)[0]) for p in out.pending

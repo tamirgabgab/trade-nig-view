@@ -4,7 +4,7 @@ import { renderWithQuery } from '../test/render.tsx';
 import { StartAccountPanel } from './StartAccountPanel.tsx';
 
 const MODELS = [
-  { name: 'Position — v3 · long and short', edge: true, side: 'both' },
+  { name: 'Position — v3 · long+short', edge: true, side: 'both' },
   { name: 'Position — v2 · long only (does not beat buy-and-hold)', edge: false, side: 'long' },
   { name: 'Position — v1 · long only', edge: true, side: 'long' },
 ];
@@ -40,7 +40,7 @@ describe('StartAccountPanel (AG2)', () => {
     panel();
     const model = screen.getByLabelText('Model');
     await waitFor(() => {
-      expect(model).toHaveValue('Position — v3 · long and short');
+      expect(model).toHaveValue('Position — v3 · long+short');
     });
     expect(screen.getByLabelText('Long and short')).toBeChecked();
     fireEvent.click(screen.getByLabelText('Long only'));
@@ -59,7 +59,7 @@ describe('StartAccountPanel (AG2)', () => {
     const fetch = stub();
     const onStarted = panel();
     await waitFor(() => {
-      expect(screen.getByLabelText('Model')).toHaveValue('Position — v3 · long and short');
+      expect(screen.getByLabelText('Model')).toHaveValue('Position — v3 · long+short');
     });
     fireEvent.click(screen.getByRole('button', { name: 'Start the account' }));
     await waitFor(() => {
@@ -68,7 +68,7 @@ describe('StartAccountPanel (AG2)', () => {
     const init = fetch.mock.calls.map((call) => call[1]).find((i) => i?.method === 'POST');
     expect(JSON.parse(typeof init?.body === 'string' ? init.body : '')).toEqual({
       profile: 'position',
-      model: 'Position — v3 · long and short',
+      model: 'Position — v3 · long+short',
       capital: 100_000,
     });
   });

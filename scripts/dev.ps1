@@ -32,7 +32,7 @@ function Start-ChartLab {
     # The live accounts' hidden backend (agents-background.ps1) gives way to this one: it is
     # stopped, and it stays off while this window is open (its PID file).
     New-Item -ItemType Directory -Force -Path $DataDir | Out-Null
-    Set-Content -Path $ForegroundPid -Value $PID -Encoding ascii
+    Write-PidFile $ForegroundPid (Get-Process -Id $PID)
     Stop-BackgroundBackend
 
     if ($Open -and -not $NoUpdate) {
@@ -121,7 +121,8 @@ try {
 } finally {
     # Ours only: a second window that found ChartLab running wrote none. A file left behind (the
     # window closed) names a process that is gone: the background backend reads it as none.
-    if ((Test-Path $ForegroundPid) -and "$(Get-Content $ForegroundPid -Raw)".Trim() -eq "$PID") {
+    $own = Get-PidFile $ForegroundPid
+    if ($own -and $own.Id -eq $PID) {
         Remove-Item $ForegroundPid -ErrorAction SilentlyContinue
     }
 }
