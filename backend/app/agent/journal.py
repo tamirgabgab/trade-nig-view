@@ -11,7 +11,7 @@ SQLite enforces the rest: a row is never updated, and none is deleted while its 
 deleting the agent (its document in ``agents``) deletes its rows in the same statement. A run
 writes after the rows it read, or not at all (two runs at once: the second is refused).
 
-Beside it (AG3, ADR 0091), on the same terms: ``agent_seen``, the bars a forward agent's run read
+Beside it (AG3, ADR 0092), on the same terms: ``agent_seen``, the bars a forward agent's run read
 that were not final yet (``SeenBar``, written with the run's rows: append-only, gone with the
 agent), and ``agent_reconciliation``, each agent's last reconciliation report (replaced by the
 next; the journal itself is never rewritten).

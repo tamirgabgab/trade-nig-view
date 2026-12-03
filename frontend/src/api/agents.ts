@@ -87,7 +87,7 @@ const reconcileKey = (id: string) => ['agent-reconcile', id];
 const report = (b: unknown) =>
   need(b, 'differences', 'reconciliation') as unknown as Reconciliation;
 
-/** A forward agent's (an account's) last reconciliation (AG3, ADR 0091); null: none yet. */
+/** A forward agent's (an account's) last reconciliation (AG3, ADR 0092); null: none yet. */
 export const useReconciliation = (id: string, enabled = true) =>
   useQuery({
     queryKey: reconcileKey(id),

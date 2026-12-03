@@ -61,7 +61,7 @@ function decision(row: JournalRow | null | undefined): string {
 }
 
 /**
- * A forward agent's (an account's) reconciliation (AG3, ADR 0091): its journal against a run on the
+ * A forward agent's (an account's) reconciliation (AG3, ADR 0092): its journal against a run on the
  * final data, each difference with one reason or unexplained; the fills against SIP's quotes and
  * the auctions; the limit orders against the tape; the slippage measured and a proposal that
  * changes nothing by itself. ``when`` shows a bar in the display zone.

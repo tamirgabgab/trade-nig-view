@@ -4193,3 +4193,45 @@
 - **‏simplify:** לא רץ. אחרי ה-ponytail וה-review לא נשארה כפילות.
 - **בדיקות:** כל ה-backend וכל ה-frontend (‏config ו-`schema.ts` השתנו), עם lint, format, types ו-`check:api`. ה-E2E של המסכים שהשתנו, כולל guide-coverage.
 - **הבא ב-PU:** ‏UG2 ואילך לפי `docs/GUIDE_PLAN.md` (‏Markets, ‏Research, ‏Planner, ה-sidebar של הניתוח והאסטרטגיה), במקביל ל-Phase 5.
+
+### 2026-12-02 — ‏Phase PU: ‏UG2 (אינדיקטורים וניתוח) ו-UG3 (נתונים)
+- **המסגרת:** המשתמש ביקש את UG2 ואת UG3 ב-session אחד, עם שאלות אמריקאיות לפני המימוש. התשובות: להרחיב את ה-walk (לצייר טווח Statistics ו-Trade plan), ‏patterns לשורות של כל סימול בטבלאות Backfill ו-Corporate actions, צילומים של Statistics, ‏Trade plan ו-Risk (וגם של דיאלוג האינדיקטורים, ‏Data quality ו-Backfill), ומשפחות כפסקה ורשימה לכל קטגוריה ב-registry. ההחלטות רשומות ב-`docs/GUIDE_PLAN.md`.
+- **מה נבנה:**
+  - פרק `docs/guide/indicators-and-analysis.md`: דיאלוג האינדיקטורים, ה-legend, ‏panes, ‏levels וההגדרות; שש משפחות עם קישורי `learn:` לכל 42 דפי הלימוד; כל טאב ניתוח (Statistics, ‏Forecast, ‏Volatility, ‏Regime, ‏Risk, ‏Trade plan, ‏News) עם "למה", כל פקד בשורה, "How to use it" ו-"What it does not tell you". כל טענה סטטיסטית נבדקה מול `backend/app/analysis` וה-docstrings.
+  - פרק `docs/guide/data.md`: המקורות והעיכובים (‏Yahoo, ‏Alpaca, ‏IEX מול SIP, נרות זמניים), מה נשמר, ‏offline, ‏Data quality, ה-backfill, פעולות חברה ו-ADJ, ‏Gaps, מחירים חיים, שניות ו-SPR, ‏ETH, קריפטו, מכרזים ועצירות, זרימת פקודות והסקריפטים.
+  - כפתור `?` בשבעת טאבי הניתוח, ב-Data quality וב-Gaps, בדיאלוג האינדיקטורים ובפאנל ההגדרות של אינדיקטור (סוגר את הפאנל ופותח את הסעיף).
+  - ‏`controls.json`: כל פקד של הטאבים והדיאלוגים האלה ממופה לסעיף שלו. נשארו 271 "todo" (‏Strategy, ‏Markets, ‏Research, ‏Planner).
+  - תיקונים בפרקי UG1: ‏Alpaca צריך `alpaca` ב-`DATA_PROVIDERS`, ‏offline בלי נרות עד `make-fixtures.ps1`, תג פעולות החברה מסמן מחלוקת, ו-`alpaca-probe.ps1` בודק REST בלבד.
+  - שישה צילומים חדשים ב-`docs/guide/img`.
+- **‏ponytail (‏full, ‏`a4fc77c`):** קוד הציור של ה-walk ושל הצילומים אוחד לעזרים `measure` ו-`undo` ב-`guideWalk.ts`.
+- **‏code-review (‏high, ‏`3adb3f9..HEAD`), חמישה ממצאים, כולם תוקנו (`788afad`):**
+  1. לכותרת המשפחה ולכותרת הטאב היה אותו עוגן `#volatility`, ולכן ה-`?` של טאב Volatility פתח את המשפחה. הכותרת של המשפחה עכשיו Volatility indicators, ו-`test_guide.py` נכשל על שתי כותרות עם אותו עוגן.
+  2. ה-walk לא פתח את ה-Details של טאבי הניתוח (השמות ב-FOLDED באות גדולה, וב-rail באות קטנה). עכשיו הוא פותח אותם, ונמצא פקד שחסר: ‏Bars ahead של ה-Validation. הוא תועד.
+  3. ניקוי הציורים בתחילת ה-walk לא בדק את תשובת ה-PUT. עכשיו `clearDrawings` ב-`fixtures.ts` נכשל בקול, וגם `drawings.spec.ts` משתמש בו.
+  4. ‏`unfold` שכפל את `openDetails` שכבר קיים: נמחק.
+  5. רשימת ה-levels נקראה כמלאה: נוסף "among others".
+- **‏simplify:** לא רץ. אחרי ה-ponytail וה-review לא נשארה כפילות.
+- **סתירות בטקסט של ה-UI שנשארו (המדריך הולך לפי הקוד), רשומות ב-`docs/GUIDE_PLAN.md`:** ‏tooltip הנר הזמני אומר 15 דקות (הקוד חותך ב-16), ה-tooltip של SPR לא מזכיר מטבעות, ההערה ב-Backfill אומרת "+1m", מפתחות ב-`.env.example` בלי provider, התיאור של `backfill.ps1` בלי מכרזים וחדשות, וב-README כתוב 97 סימולים (יש 100).
+- **בדיקות:** ‏`test_guide`, ‏`test_learn_pages` ו-`test_learn`; ‏vitest של הקומפוננטות שהשתנו; ‏lint, ‏format ו-types; ה-E2E של guide-coverage, ‏drawings, ‏a11y, ‏indicators, ‏backfill, ‏news, ‏realized ו-shell.
+- **הבא ב-PU:** ‏UG4 (אסטרטגיות) או UG5 (‏Markets, ‏Research, ‏Planner), במקביל ל-Phase 5.
+
+### 2026-12-02 — ‏Phase PU: ‏UG4 (אסטרטגיות) ו-UG5 (‏Markets, ‏Research ו-Planner)
+- **המסגרת:** המשתמש ביקש את UG4 ואת UG5 ב-session אחד, עם שאלות אמריקאיות לפני המימוש. התשובות: שלושה פרקים ל-UG5, ‏Claude מדומה (mock) ב-walk, צילומים של Strategy (‏backtest ו-Evaluate), ה-Leaderboard, ‏Markets, ‏Research וה-Planner, וסתירות בטקסט של ה-UI נרשמות בלבד, בלי תיקון. ההחלטות רשומות ב-`docs/GUIDE_PLAN.md`.
+- **מה נבנה:**
+  - פרק `docs/guide/strategies.md`: הפרופילים; שלוש דרכים לבנות אסטרטגיה (עורך הכללים, ‏Claude, קובץ Python); ה-backtest (איך פקודות מתמלאות, סגירות, גודל פוזיציה, עלויות, פאנל התוצאות); ‏Evaluate (‏sweep, ‏walk-forward, מזל מול מיומנות, מונה הניסיונות ו-Deflated Sharpe); ההרצה על ה-watchlist, התיק, לפי סקטור וה-screener; ‏Ideas, ה-leaderboard, ‏replay ותרגול, ומה ש-backtest לא אומר.
+  - פרקים `docs/guide/markets.md`, ‏`docs/guide/research.md` ו-`docs/guide/planner.md`. ב-Research הנוסחאות כ-LaTeX (רוטציה, עוצמה יחסית) ופרק survivorship. ב-Planner: ארבעת הצדדים, משיכות, סימולים סינתטיים ומקור מספרי המס. מדרגות מס הרכישה, הוראת הדירה הנוספת ותקרת השבח מצוטטות מהוראת רשות המסים 1/2026 כפי שהיא בקוד; סדר FIFO כתוב במפורש כמגיע ממקורות משניים. כל עובדה נלקחה מהקוד, לא מה-tooltips.
+  - כפתור `?` בטאב Strategy, ב-Markets, וב-Research וב-Planner לפי הטאב הפתוח (`.head` ב-`Planner.module.css`).
+  - ה-walk מריץ עכשיו backtest ואת טאבי התוצאות, ‏Research והסבר במילים, ‏sweep, ‏walk-forward, בדיקת מזל, הרצה על ה-watchlist עם Portfolio ו-Sectors, ‏screener, תרגול ב-replay, קובץ Python, ‏leaderboard קטן על Position, את דיאלוג הסימול הסינתטי לפי סוג, ואת כל הריצות של ה-Planner על נתוני ה-E2E. ‏Claude מדומה (`claudeOn` ב-`fixtures.ts`, וגם `strategy.spec.ts` משתמש בו). ה-walk לא שומר אסטרטגיה, ובסוף (גם אחרי כישלון) מסתיר את ה-ideas ומוחק את סשן התרגול שהריצות שלו שמרו. לוקח כארבע דקות.
+  - ‏`controls.json`: אין יותר "todo" (648 פקדים, ‏42 patterns, ‏64 manual). שורות חוזרות (שורות העורך, עסקאות, משפחות ה-leaderboard, ‏ideas, שורות לפי סימול, אריחים) מכוסות ב-patterns.
+  - שבעה צילומים חדשים ב-`docs/guide/img`, כולל הרצה על ה-watchlist לפי סקטור. טבלת התצוגות ב-`getting-started.md` מקשרת עכשיו לפרקים החדשים, במקום "to come".
+- **‏ponytail (‏full):** לא נמצא מה לקצץ. ה-walk משתמש בעזרים הקיימים, שלושת ה-mocks של Claude אוחדו ל-`claudeOn`, והכפתורים הם `GuideButton` הקיים. מפות ה-`GUIDE` נשארו כמחרוזות מלאות, כי `test_guide.py` בודק רק literals שלמים.
+- **‏code-review (‏high, ‏`30e5c3d..HEAD`), ארבעה ממצאים, כולם תוקנו (`bb1050e`):**
+  1. ניקוי ה-ideas של ה-walk לא רץ אם ה-walk נכשל באמצע, ולא בדק את תשובת ה-DELETE: retry היה משאיר כרטיס ", swept" שני ומפיל את B4 ב-`strategy.spec.ts`. עכשיו הניקוי ב-`finally` ונכשל על DELETE שלא הצליח.
+  2. התיעוד אמר שה-walk "לא שומר כלום". בפועל idea נמחקת רק בהסתרה (נספרת כ-tried), מוני הניסיונות גדלים וריצת ה-leaderboard של Position נשמרת. הניסוח תוקן ב-`guideWalk.ts`, ב-ADR 0087 וב-`GUIDE_PLAN.md`.
+  3. מצב Pause של ה-replay (בזמן ניגון) לא היה רשום: נוסף כ-manual.
+  4. לבדיקת הצילום של Markets ו-Research לא היה timeout משלה: נוסף.
+- **‏simplify:** לא רץ. הכפילות היחידה היא כמה שורות הכנה של ה-Planner בין `guide-shots.spec.ts` ל-walk, בשני קבצים נפרדים.
+- **סתירות בטקסט של ה-UI שנשארו (המדריך הולך לפי הקוד), כ-25, רשומות ב-`docs/GUIDE_PLAN.md`:** למשל "the results Claude saw" בכרטיס ה-idea (‏Claude לא רואה תוצאות), "seen only by the chosen model" ב-leaderboard (שורות שמורות רצות גם על ה-holdout), "all the stocks" ב-Breadth (רק 55 המניות של ארה"ב), וב-Planner "the withdrawals alone never empty the account" בכלל האחוז.
+- **בדיקות:** ‏`test_guide`, ‏`test_learn_pages` ו-`test_learn` (321); ‏ruff ו-pyright ל-`learn.py`; ‏lint, ‏typecheck ו-format של ה-frontend; ה-E2E של guide-coverage, ‏planner, ‏sectors, ‏strategy, ‏markets, ‏a11y ו-shell (38 עברו), ושוב guide-coverage ו-strategy אחרי תיקוני ה-review (13 עברו).
+- **‏AG1a נכנס באמצע (מ-session מקביל, ‏ADR 0088):** אחרי המיזוג של `origin/main` עודכן הפרק: פקודות כניסה (limit, ‏stop, ‏stop-limit ו-limit למכרז), ‏break-even ויציאה בשני יעדים, המשפחות "by a limit" ו-"by a stop" של ה-leaderboard, והקריאה הפסימית של נר. ‏guide-coverage ו-strategy עברו שוב על הקוד הממוזג, וצילום ה-leaderboard צולם מחדש (משפחות "by a limit" ו-"by a stop"). כל טענה בפסקאות האלה נבדקה מול `engine.py`, ‏`runs.entry_of` ו-`leaderboard._model`, ולא מול ה-ADR. ל-AG1a אין פקדים חדשים ב-UI.
+- **הבא ב-PU:** ‏UG6 (הסוכן), אחרי סבבי AG.

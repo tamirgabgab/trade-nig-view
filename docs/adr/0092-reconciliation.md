@@ -1,4 +1,4 @@
-# ADR 0091 — Reconciliation against the final data, and execution realism
+# ADR 0092 — Reconciliation against the final data, and execution realism
 
 - Status: Accepted (2026-12-03)
 

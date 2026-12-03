@@ -1,4 +1,4 @@
-r"""Reconciliation (AG3, ADR 0091): a forward agent's journal against a run on the final data, and
+r"""Reconciliation (AG3, ADR 0092): a forward agent's journal against a run on the final data, and
 its fills against the market.
 
 **The bars a run read.** Each run of a forward agent writes beside its journal (``agent_seen``)
