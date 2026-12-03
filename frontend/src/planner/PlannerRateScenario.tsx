@@ -178,7 +178,7 @@ export function PlannerRateScenario() {
                 className={panel.secondary}
                 disabled={steps.length >= MOST_STEPS}
                 onClick={() => {
-                  const last = steps.at(-1) ?? DEFAULT_RATE_SCENARIO.steps[0];
+                  const last = steps.at(-1);
                   if (last === undefined) return;
                   set({ steps: [...steps, { ...last, month: last.month + 36 }] });
                 }}

@@ -115,7 +115,7 @@ def _period(start: date, grid: IntArray, cover: int, macro: Macro) -> CpiPath:
     known[known] = cpi.days[at[known]] == months[known]
     have = int(np.argmin(known)) if not known.all() else len(months)
     need = int(np.searchsorted(grid, cover))
-    if have == 0 or have <= need:
+    if have <= need:
         raise PlanError(
             f"The period from {name} covers {max(have - 1, 0)} months, the plan {need}: start "
             "it earlier or shorten the plan"
