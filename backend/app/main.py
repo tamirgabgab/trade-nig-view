@@ -19,6 +19,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app import __version__
 from app.agent.journal import Journal
+from app.agent.reconcile import AlpacaTape
 from app.agent.service import AgentService
 from app.api import (
     accounts,
@@ -437,6 +438,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     app.state.python_strategies = PythonStrategies(settings.strategies_dir)
     app.state.agent_notes = DocumentStore(app_db, "agent_notes", ChartLabError)
     app.state.agent_boards = DocumentStore(app_db, "agent_boards", ChartLabError)
+    alpaca = next((p for p in providers if isinstance(p, AlpacaProvider)), None)
+    app.state.tape = None if alpaca is None else AlpacaTape(alpaca)  # AG3's quotes and trades
     desk = agents.Desk(
         app.state.agents,
         app.state.agent_journal,
@@ -444,6 +447,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         app.state.bar_service,
         app.state.python_strategies,
         app.state.spread_profiles,
+        app.state.tape,
     )
     app.state.agent_service = AgentService(
         desk, app.state.agent_notes, app.state.agent_boards, thread=settings.agent_thread

@@ -1800,6 +1800,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/agents/{agent_id}/reconcile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Agent Reconciliation
+         * @description The last report (none yet: null).
+         */
+        get: operations["agent_reconciliation_api_agents__agent_id__reconcile_get"];
+        put?: never;
+        /**
+         * Agent Reconcile
+         * @description Reconcile now: the journal against a run on the final data, and the fills against SIP's
+         *     quotes and trades (AG3). Writes the report only: never the journal.
+         */
+        post: operations["agent_reconcile_api_agents__agent_id__reconcile_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/agents/{agent_id}/run": {
         parameters: {
             query?: never;
@@ -3731,6 +3756,17 @@ export interface components {
             /** Trades */
             trades: number;
         };
+        /** Costs */
+        Costs: {
+            profile: components["schemas"]["ProfileId"];
+            /** Rows */
+            rows: components["schemas"]["SlippageRow"][];
+            /**
+             * Proposed
+             * @description The slippage measured, bps, from 20 fills
+             */
+            proposed?: number | null;
+        };
         /** CurrentJob */
         CurrentJob: {
             /** Symbol */
@@ -3891,6 +3927,41 @@ export interface components {
              * @description Nothing older is left to download
              */
             complete: boolean;
+        };
+        /** Difference */
+        Difference: {
+            /**
+             * N
+             * @description Its number, for a consequence's `follows`
+             */
+            n: number;
+            /**
+             * What
+             * @enum {string}
+             */
+            what: "changed" | "journal_only" | "final_only" | "late";
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "corporate_action" | "halt" | "missing_bar" | "revised" | "late" | "unexplained";
+            /**
+             * Follows
+             * @description The difference it is a consequence of
+             */
+            follows?: number | null;
+            /**
+             * Bar
+             * @description The bar the evidence is about (UTC epoch s)
+             */
+            bar?: number | null;
+            /**
+             * Evidence
+             * @default
+             */
+            evidence: string;
+            journal?: components["schemas"]["JournalRow"] | null;
+            final?: components["schemas"]["JournalRow"] | null;
         };
         /** Distribution */
         Distribution: {
@@ -4379,6 +4450,74 @@ export interface components {
              * @default true
              */
             visible: boolean;
+        };
+        /**
+         * FillCheck
+         * @description A fill of the final run against the market.
+         */
+        FillCheck: {
+            /** Strategy */
+            strategy: string;
+            /** Symbol */
+            symbol: string;
+            interval: components["schemas"]["Interval"];
+            /** Bar Time */
+            bar_time: number;
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "entry" | "exit";
+            /** Buy */
+            buy: boolean;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "open" | "close" | "stop" | "limit";
+            /**
+             * Price
+             * @description The engine's
+             */
+            price: number;
+            /**
+             * Assumed
+             * @description The engine's slippage, bps (a limit: 0)
+             */
+            assumed: number;
+            /**
+             * Moment
+             * @description When the quote was taken (UTC epoch s)
+             */
+            moment?: number | null;
+            /**
+             * Quote
+             * @description The ask of a buy, the bid of a sale
+             */
+            quote?: number | null;
+            /**
+             * Shortfall
+             * @description Against the quote, bps
+             */
+            shortfall?: number | null;
+            /**
+             * Auction
+             * @description The official auction's price
+             */
+            auction?: number | null;
+            /**
+             * Auction Shortfall
+             * @description Against it, bps
+             */
+            auction_shortfall?: number | null;
+            /**
+             * Checked
+             * @description The tape was asked (reused by the next)
+             * @default false
+             */
+            checked: boolean;
+            /** Note */
+            note?: string | null;
         };
         /** FillIn */
         FillIn: {
@@ -8495,6 +8634,44 @@ export interface components {
          * @enum {string}
          */
         Repayment: "spitzer" | "equal_principal" | "grace" | "balloon";
+        /** Report */
+        Report: {
+            /**
+             * Made At
+             * @description UTC, ISO 8601
+             */
+            made_at: string;
+            /**
+             * Cursor
+             * @description Reconciled to (UTC epoch s)
+             */
+            cursor: number;
+            /** Same */
+            same: number;
+            /** Differences */
+            differences: components["schemas"]["Difference"][];
+            /**
+             * Primary
+             * @description The differences with evidence of their own
+             */
+            primary: {
+                [key: string]: number;
+            };
+            /** Consequences */
+            consequences: number;
+            /** Unexplained */
+            unexplained: number;
+            /** Fills */
+            fills: components["schemas"]["FillCheck"][];
+            /** Limits */
+            limits: components["schemas"]["TapeCheck"][];
+            costs: components["schemas"]["Costs"];
+            /**
+             * Tape
+             * @description SIP's quotes and trades were within reach
+             */
+            tape: boolean;
+        };
         /** Resampled */
         Resampled: {
             /** Draws */
@@ -10028,6 +10205,41 @@ export interface components {
              */
             forecast: "har" | "har_rv";
         };
+        /** SlippageRow */
+        SlippageRow: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "open" | "close" | "stop" | "limit";
+            /**
+             * Fills
+             * @description With a quote
+             */
+            fills: number;
+            /**
+             * Assumed
+             * @description bps
+             */
+            assumed: number;
+            /**
+             * Measured
+             * @description The mean, bps
+             */
+            measured?: number | null;
+            /** Median */
+            median?: number | null;
+            /**
+             * Auction
+             * @description The mean shortfall, bps
+             */
+            auction?: number | null;
+            /**
+             * Auction Fills
+             * @default 0
+             */
+            auction_fills: number;
+        };
         /** Split */
         Split: {
             /**
@@ -10280,6 +10492,12 @@ export interface components {
              * @description Notes made
              */
             notes: number;
+            /**
+             * Reconciled
+             * @description Accounts reconciled (AG3)
+             * @default 0
+             */
+            reconciled: number;
         };
         /** StockRow */
         StockRow: {
@@ -11067,6 +11285,53 @@ export interface components {
             revision: number;
             /** Definition */
             definition: components["schemas"]["ScenarioDefinition"] | components["schemas"]["DwellingDefinition"] | components["schemas"]["ParametricDefinition"] | components["schemas"]["ShuffleDefinition"];
+        };
+        /**
+         * TapeCheck
+         * @description A limit order against the SIP trades of the bars it waited.
+         */
+        TapeCheck: {
+            /** Strategy */
+            strategy: string;
+            /** Symbol */
+            symbol: string;
+            interval: components["schemas"]["Interval"];
+            /**
+             * Placed
+             * @description Its decision's bar (UTC epoch s)
+             */
+            placed: number;
+            /** Buy */
+            buy: boolean;
+            /** Price */
+            price: number;
+            /**
+             * Ended
+             * @enum {string}
+             */
+            ended: "filled" | "expired" | "cancelled" | "waiting";
+            /**
+             * Bars
+             * @description Bars it waited
+             */
+            bars: number;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "through" | "touched" | "not_reached" | "not_checked";
+            /**
+             * Beyond
+             * @description Shares traded beyond its price
+             */
+            beyond?: number | null;
+            /**
+             * Units
+             * @description Its fill's, in the account
+             */
+            units?: number | null;
+            /** Note */
+            note?: string | null;
         };
         /**
          * TaxBase
@@ -16049,6 +16314,75 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["JournalRow"][];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    agent_reconciliation_api_agents__agent_id__reconcile_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agent_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Report"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    agent_reconcile_api_agents__agent_id__reconcile_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agent_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Report"];
+                };
+            };
+            /** @description Not started yet, or changed since (problem+json) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

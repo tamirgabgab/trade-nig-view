@@ -5162,6 +5162,105 @@
         }
       }
     },
+    "/api/agents/{agent_id}/reconcile": {
+      "post": {
+        "tags": [
+          "agents"
+        ],
+        "summary": "Agent Reconcile",
+        "description": "Reconcile now: the journal against a run on the final data, and the fills against SIP's\nquotes and trades (AG3). Writes the report only: never the journal.",
+        "operationId": "agent_reconcile_api_agents__agent_id__reconcile_post",
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "title": "Agent Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Report"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not started yet, or changed since (problem+json)"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "agents"
+        ],
+        "summary": "Agent Reconciliation",
+        "description": "The last report (none yet: null).",
+        "operationId": "agent_reconciliation_api_agents__agent_id__reconcile_get",
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "title": "Agent Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Report"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Agent Reconciliation Api Agents  Agent Id  Reconcile Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/agents/{agent_id}/run": {
       "post": {
         "tags": [
@@ -9877,6 +9976,38 @@
         ],
         "title": "CostRow"
       },
+      "Costs": {
+        "properties": {
+          "profile": {
+            "$ref": "#/components/schemas/ProfileId"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/SlippageRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "proposed": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposed",
+            "description": "The slippage measured, bps, from 20 fills"
+          }
+        },
+        "type": "object",
+        "required": [
+          "profile",
+          "rows"
+        ],
+        "title": "Costs"
+      },
       "CurrentJob": {
         "properties": {
           "symbol": {
@@ -10176,6 +10307,93 @@
           "complete"
         ],
         "title": "DepthOut"
+      },
+      "Difference": {
+        "properties": {
+          "n": {
+            "type": "integer",
+            "title": "N",
+            "description": "Its number, for a consequence's `follows`"
+          },
+          "what": {
+            "type": "string",
+            "enum": [
+              "changed",
+              "journal_only",
+              "final_only",
+              "late"
+            ],
+            "title": "What"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "corporate_action",
+              "halt",
+              "missing_bar",
+              "revised",
+              "late",
+              "unexplained"
+            ],
+            "title": "Reason"
+          },
+          "follows": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Follows",
+            "description": "The difference it is a consequence of"
+          },
+          "bar": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bar",
+            "description": "The bar the evidence is about (UTC epoch s)"
+          },
+          "evidence": {
+            "type": "string",
+            "title": "Evidence",
+            "default": ""
+          },
+          "journal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JournalRow"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "final": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JournalRow"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "n",
+          "what",
+          "reason"
+        ],
+        "title": "Difference"
       },
       "Distribution": {
         "properties": {
@@ -11277,6 +11495,148 @@
         ],
         "title": "FibLevel",
         "description": "One Fibonacci level: ratio ``value`` (0 = second anchor for a retracement), shown or not."
+      },
+      "FillCheck": {
+        "properties": {
+          "strategy": {
+            "type": "string",
+            "title": "Strategy"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "interval": {
+            "$ref": "#/components/schemas/Interval"
+          },
+          "bar_time": {
+            "type": "integer",
+            "title": "Bar Time"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "entry",
+              "exit"
+            ],
+            "title": "Action"
+          },
+          "buy": {
+            "type": "boolean",
+            "title": "Buy"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "open",
+              "close",
+              "stop",
+              "limit"
+            ],
+            "title": "Kind"
+          },
+          "price": {
+            "type": "number",
+            "title": "Price",
+            "description": "The engine's"
+          },
+          "assumed": {
+            "type": "number",
+            "title": "Assumed",
+            "description": "The engine's slippage, bps (a limit: 0)"
+          },
+          "moment": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moment",
+            "description": "When the quote was taken (UTC epoch s)"
+          },
+          "quote": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quote",
+            "description": "The ask of a buy, the bid of a sale"
+          },
+          "shortfall": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shortfall",
+            "description": "Against the quote, bps"
+          },
+          "auction": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auction",
+            "description": "The official auction's price"
+          },
+          "auction_shortfall": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auction Shortfall",
+            "description": "Against it, bps"
+          },
+          "checked": {
+            "type": "boolean",
+            "title": "Checked",
+            "description": "The tape was asked (reused by the next)",
+            "default": false
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "strategy",
+          "symbol",
+          "interval",
+          "bar_time",
+          "action",
+          "buy",
+          "kind",
+          "price",
+          "assumed"
+        ],
+        "title": "FillCheck",
+        "description": "A fill of the final run against the market."
       },
       "FillIn": {
         "properties": {
@@ -20498,6 +20858,84 @@
         ],
         "title": "Repayment"
       },
+      "Report": {
+        "properties": {
+          "made_at": {
+            "type": "string",
+            "title": "Made At",
+            "description": "UTC, ISO 8601"
+          },
+          "cursor": {
+            "type": "integer",
+            "title": "Cursor",
+            "description": "Reconciled to (UTC epoch s)"
+          },
+          "same": {
+            "type": "integer",
+            "title": "Same"
+          },
+          "differences": {
+            "items": {
+              "$ref": "#/components/schemas/Difference"
+            },
+            "type": "array",
+            "title": "Differences"
+          },
+          "primary": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Primary",
+            "description": "The differences with evidence of their own"
+          },
+          "consequences": {
+            "type": "integer",
+            "title": "Consequences"
+          },
+          "unexplained": {
+            "type": "integer",
+            "title": "Unexplained"
+          },
+          "fills": {
+            "items": {
+              "$ref": "#/components/schemas/FillCheck"
+            },
+            "type": "array",
+            "title": "Fills"
+          },
+          "limits": {
+            "items": {
+              "$ref": "#/components/schemas/TapeCheck"
+            },
+            "type": "array",
+            "title": "Limits"
+          },
+          "costs": {
+            "$ref": "#/components/schemas/Costs"
+          },
+          "tape": {
+            "type": "boolean",
+            "title": "Tape",
+            "description": "SIP's quotes and trades were within reach"
+          }
+        },
+        "type": "object",
+        "required": [
+          "made_at",
+          "cursor",
+          "same",
+          "differences",
+          "primary",
+          "consequences",
+          "unexplained",
+          "fills",
+          "limits",
+          "costs",
+          "tape"
+        ],
+        "title": "Report"
+      },
       "Resampled": {
         "properties": {
           "draws": {
@@ -24066,6 +24504,77 @@
         "title": "Sizing",
         "description": "How much an entry buys or sells (B3, ADR 0046); never more than the equity (no leverage).\n\n* ``equity``: ``value`` % of the equity (100: all of it, as in B1);\n* ``units``: ``value`` units; ``money``: ``value`` in the symbol's currency;\n* ``risk``: the units that lose ``value`` % of the equity at the stop (``exits.stop``);\n* ``volatility``: ``value`` % a year of target volatility over the forecast's: the HAR\n  forecast from the OHLC bars (``forecast`` ``har``, the default), or the HAR-RV forecast\n  from the realized variance of the 5m bars (``har_rv``, E6: daily bars of a symbol that has\n  them; elsewhere it has no value and the entries are unsized).\n\n``var_cap``: at most this % of the equity as the position's one-bar 99 % VaR (historical,\nthe 250 bars before); null: no cap."
       },
+      "SlippageRow": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "open",
+              "close",
+              "stop",
+              "limit"
+            ],
+            "title": "Kind"
+          },
+          "fills": {
+            "type": "integer",
+            "title": "Fills",
+            "description": "With a quote"
+          },
+          "assumed": {
+            "type": "number",
+            "title": "Assumed",
+            "description": "bps"
+          },
+          "measured": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Measured",
+            "description": "The mean, bps"
+          },
+          "median": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median"
+          },
+          "auction": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auction",
+            "description": "The mean shortfall, bps"
+          },
+          "auction_fills": {
+            "type": "integer",
+            "title": "Auction Fills",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "fills",
+          "assumed"
+        ],
+        "title": "SlippageRow"
+      },
       "Split": {
         "properties": {
           "first": {
@@ -24552,6 +25061,12 @@
             "type": "integer",
             "title": "Notes",
             "description": "Notes made"
+          },
+          "reconciled": {
+            "type": "integer",
+            "title": "Reconciled",
+            "description": "Accounts reconciled (AG3)",
+            "default": 0
           }
         },
         "type": "object",
@@ -26547,6 +27062,108 @@
         ],
         "title": "SyntheticUpdate",
         "description": "``PUT`` body: the definition and the revision it was based on (0 creates)."
+      },
+      "TapeCheck": {
+        "properties": {
+          "strategy": {
+            "type": "string",
+            "title": "Strategy"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "interval": {
+            "$ref": "#/components/schemas/Interval"
+          },
+          "placed": {
+            "type": "integer",
+            "title": "Placed",
+            "description": "Its decision's bar (UTC epoch s)"
+          },
+          "buy": {
+            "type": "boolean",
+            "title": "Buy"
+          },
+          "price": {
+            "type": "number",
+            "title": "Price"
+          },
+          "ended": {
+            "type": "string",
+            "enum": [
+              "filled",
+              "expired",
+              "cancelled",
+              "waiting"
+            ],
+            "title": "Ended"
+          },
+          "bars": {
+            "type": "integer",
+            "title": "Bars",
+            "description": "Bars it waited"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "through",
+              "touched",
+              "not_reached",
+              "not_checked"
+            ],
+            "title": "Verdict"
+          },
+          "beyond": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Beyond",
+            "description": "Shares traded beyond its price"
+          },
+          "units": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Units",
+            "description": "Its fill's, in the account"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "strategy",
+          "symbol",
+          "interval",
+          "placed",
+          "buy",
+          "price",
+          "ended",
+          "bars",
+          "verdict"
+        ],
+        "title": "TapeCheck",
+        "description": "A limit order against the SIP trades of the bars it waited."
       },
       "TaxBase": {
         "type": "string",

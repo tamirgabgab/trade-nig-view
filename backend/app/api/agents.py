@@ -9,6 +9,10 @@ with the journal: an event the journal does not hold is appended too (late: its 
 that run), and one of the journal's it no longer computes is ``gone`` (its bars changed, e.g. a
 provisional bar made final, a dividend that rescaled the history); either makes the run
 ``diverged``, once. A cursor at or before the last run's appends nothing: a look back.
+
+A forward agent's run also writes the bars it read that were not final yet, and its ``run`` row
+the span it read (AG3); ``/agents/{id}/reconcile`` compares the journal with a run on the final
+data (``app.agent.reconcile``) and keeps the report beside it.
 """
 
 from __future__ import annotations
@@ -23,9 +27,10 @@ from typing import Annotated, Literal, cast
 from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, Field, TypeAdapter
 
-from app.agent.accounts import cursor_now, pauses, status_of
+from app.agent.accounts import FINAL_S, cursor_now, pauses, status_of
 from app.agent.definition import AgentDefinition, Frozen, digest
-from app.agent.journal import Journal, JournalRow
+from app.agent.journal import Journal, JournalRow, SeenBar
+from app.agent.reconcile import Report, Tape, bars_read, factor_of, report_of
 from app.agent.runner import AgentRun, Span, cursor_of, run_agent
 from app.api.backtest import TradeOut, trades_out
 from app.api.deps import (
@@ -35,6 +40,7 @@ from app.api.deps import (
     get_python_strategies,
     get_spread_profiles,
     get_strategies,
+    get_tape,
 )
 from app.api.strategies import InvalidStrategyError, StrategyNotFoundError, bar_times, model_of
 from app.backtest.metrics import Metrics
@@ -348,6 +354,7 @@ class Desk:
     service: BarService
     files: PythonStrategies
     profiles: SpreadProfiles
+    tape: Tape | None = None  # SIP's quotes and trades (AG3); None: no Alpaca keys
 
 
 def get_desk(
@@ -357,8 +364,9 @@ def get_desk(
     service: Annotated[BarService, Depends(get_bar_service)],
     files: Annotated[PythonStrategies, Depends(get_python_strategies)],
     profiles: Annotated[SpreadProfiles, Depends(get_spread_profiles)],
+    tape: Annotated[Tape | None, Depends(get_tape)],
 ) -> Desk:
-    return Desk(store, journal, strategies, service, files, profiles)
+    return Desk(store, journal, strategies, service, files, profiles, tape)
 
 
 @dataclass(frozen=True, slots=True, eq=False)
@@ -411,6 +419,7 @@ def advance(desk: Desk, agent_id: str, at: date | int | None, now: datetime) -> 
     appended, gone = _new_rows(ran, rows, last)
     late = 0 if last is None else sum((e.known_at or 0) <= last for e in appended)
     diverged = bool(late or gone)
+    seen: list[SeenBar] = []
     if last is None or cursor > last:
         equity = float(ran.account.equity[-1])
         detail: dict[str, object] = {
@@ -419,6 +428,11 @@ def advance(desk: Desk, agent_id: str, at: date | int | None, now: datetime) -> 
             "late": late,
             "gone": gone,
         }
+        if live:  # the bars it read not final yet (AG3)
+            previous = next((r for r in reversed(rows) if r.kind == "run"), None)
+            seen, detail["seen"] = bars_read(
+                ran, previous, lambda s, iv, since: desk.journal.seen(agent_id, s, iv, since)
+            )
         appended.append(JournalRow(kind="run", known_at=cursor, detail=detail))
     else:  # a look back writes nothing
         appended = []
@@ -429,9 +443,75 @@ def advance(desk: Desk, agent_id: str, at: date | int | None, now: datetime) -> 
         appended.insert(0, JournalRow(kind="start", detail={"hash": hashed}))
     wall = now.isoformat(timespec="seconds")
     desk.journal.append(
-        agent_id, [r.model_copy(update={"wall": wall}) for r in appended], len(rows)
+        agent_id, [r.model_copy(update={"wall": wall}) for r in appended], len(rows), seen
     )
     return Advanced(ran, desk.journal.rows(agent_id)[len(rows) :], diverged)
+
+
+def reconcile(desk: Desk, agent_id: str, now: datetime) -> Report:
+    """A forward agent's journal against a run on the final data (``app.agent.reconcile``), to
+    the earlier of its last run's cursor and now minus ``FINAL_S``, its bars downloaded again
+    first; the report replaces the last one. "Reconcile now"'s and the service's daily run."""
+    _, document = _get(desk.store, agent_id)
+    definition = AgentDefinition.model_validate(document["definition"])
+    if definition.mode != "forward":
+        raise InvalidAgentError("A replay reads final bars only: it has nothing to reconcile")
+    started = started_of(document)
+    rows = desk.journal.rows(agent_id)
+    last = max((r.known_at or 0 for r in rows if r.kind == "run"), default=None)
+    if started is None or last is None:
+        raise AgentNotStartedError("This agent has not run yet: run it first")
+    frozen = started.strategies
+    _verify(digest(definition, frozen), started.hash, rows, frozen, desk.files)
+    cursor = min(last, int(now.timestamp()) - FINAL_S)
+    service = desk.service
+    for s, f in zip(definition.strategies, frozen, strict=True):
+        interval = s.interval or PROFILES[f.strategy.profile].decision_intervals[0]
+        for symbol in s.symbols:
+            service.history(service.resolve(symbol), interval.base, fresh_after=cursor + FINAL_S)
+    deps = service, desk.files, desk.profiles
+    ran = run_agent(definition, frozen, cursor, False, *deps, _paused(definition, rows))
+    held = desk.journal.report(agent_id)
+    tape = desk.tape
+    report = report_of(
+        ran,
+        rows,
+        lambda s, iv: desk.journal.seen(agent_id, s, iv),
+        definition.profile,
+        tape,
+        None if tape is None else factor_of(lambda info: service.daily(info).frame, tape),
+        None if held is None else Report.model_validate_json(held),
+        now,
+    )
+    desk.journal.put_report(agent_id, report.model_dump_json())
+    return report
+
+
+@router.post(
+    "/agents/{agent_id}/reconcile",
+    response_model=Report,
+    responses={409: {"description": "Not started yet, or changed since (problem+json)"}},
+)
+def agent_reconcile(
+    agent_id: DocumentName,
+    desk: Annotated[Desk, Depends(get_desk)],
+    now: Annotated[datetime, Depends(clock)],
+) -> Report:
+    """Reconcile now: the journal against a run on the final data, and the fills against SIP's
+    quotes and trades (AG3). Writes the report only: never the journal."""
+    return reconcile(desk, agent_id, now)
+
+
+@router.get("/agents/{agent_id}/reconcile", response_model=Report | None)
+def agent_reconciliation(
+    agent_id: DocumentName,
+    store: Annotated[DocumentStore, Depends(get_agents)],
+    journal: Annotated[Journal, Depends(get_agent_journal)],
+) -> Report | None:
+    """The last report (none yet: null)."""
+    _get(store, agent_id)
+    held = journal.report(agent_id)
+    return None if held is None else Report.model_validate_json(held)
 
 
 @router.post("/agents/{agent_id}/run", response_model=AgentRunResponse)

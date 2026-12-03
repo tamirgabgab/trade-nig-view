@@ -820,3 +820,26 @@ def test_a_news_page_without_a_list_is_refused() -> None:
 
     with pytest.raises(ProviderError, match="news"):
         provider(handler).news([AAPL], 0, 100)
+
+
+def test_trade_pages_are_read_only_as_far_as_the_caller_reads_them() -> None:
+    """AG3's scan: a page a request, SIP's, in the background; the next page is asked only when
+    the caller reads on."""
+    seen: list[httpx2.Request] = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        seen.append(request)
+        i = int(request.url.params.get("page_token", "0"))
+        rows = [{"t": f"2026-11-24T15:00:0{i}.5Z", "p": 100.0 + i, "s": 10, "c": ["@"], "z": "C"}]
+        return httpx2.Response(200, json={"trades": rows, "next_page_token": str(i + 1)})
+
+    pages = provider(handler).trade_pages(
+        AAPL, utc("2026-11-24T15:00:00"), utc("2026-11-24T15:59:59")
+    )
+    first = next(pages)
+    assert (first.price.tolist(), len(seen)) == ([100.0], 1)
+    assert next(pages).price.tolist() == [101.0]
+    assert len(seen) == 2  # never more than read
+    assert seen[0].url.path.endswith("/v2/stocks/AAPL/trades")
+    assert seen[0].url.params["feed"] == "sip"
+    assert seen[1].url.params["page_token"] == "1"  # noqa: S105 (a page token, not a password)

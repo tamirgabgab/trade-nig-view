@@ -83,6 +83,7 @@ class SleeveRun:
     source: str
     provisional_from: int | None
     indicators: IndicatorSource  # on the same bars: what a recommendation reads beside the run
+    adjusted: bool = False  # its prices carry the dividends (AG3: a quote is scaled as they are)
 
     def sleeve(self) -> Sleeve:
         """As the account reads it: from its first bar traded, a position still open at the
@@ -176,6 +177,7 @@ def run_sleeve(
         bars.source,
         bars.provisional_from,
         indicators,
+        bars.adjusted,
     )
 
 

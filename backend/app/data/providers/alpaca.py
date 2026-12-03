@@ -359,6 +359,14 @@ class AlpacaProvider:
         pages = self._series(symbol, "trades", params, background=background)
         return Trades.from_rows([row for page in pages for row in page])
 
+    def trade_pages(self, symbol: SymbolInfo, first: int, last: int) -> Iterator[Trades]:
+        """``first..last``'s trades (whole seconds, inclusive), a page at a time as the caller
+        reads them, in the background: a reconciliation's scan stops where it has its answer
+        (AG3)."""
+        params = {"start": _rfc3339(first), "end": _last_ns(last), "limit": str(PAGE_LIMIT)}
+        for page in self._series(symbol, "trades", params, background=True):
+            yield Trades.from_rows(page)
+
     def halt_prices(self, symbol: SymbolInfo, start: float, end: float) -> tuple[float, float]:
         """The last price-setting trade before a halt begun at ``start`` (since its UTC day
         began) and the first after it ended at ``end`` (to its UTC day's end), ``NaN`` where none:
