@@ -36,6 +36,7 @@
 | PG | Look and feel: a review of the whole UI (2026-12-01) and rounds G0–G9: foundations, the shell, verdict cards, backtest KPIs, Research at full width, a market overview, the planner's results, the indicators dialog, alerts, several charts ([DESIGN_PLAN.md](DESIGN_PLAN.md)) | XL | G0 to G9 done (2026-12-01 to 2026-12-02, ADR 0073 to 0085); G5 and G9 approved (2026-12-02); the date round awaits its demo |
 | P5 | The paper agent: recommendations for each trader profile and live paper accounts with their profit and loss over time, rounds AG0–AG8 ([PHASE5_PLAN.md](PHASE5_PLAN.md)); paper only | XL | in progress: AG0 (ADR 0086, backend only), AG1a (ADR 0088) and AG1b (ADR 0089) done 2026-12-02, AG2 (ADR 0090) 2026-12-03; AG3 to AG7 next, in any order |
 | PU | The user guide inside the app: every button, tab and field, how-tos (a strategy, a backtest, the backfill), the concepts and limits of each tool, automatic screenshots and a coverage test against the UI, rounds UG0–UG7 ([GUIDE_PLAN.md](GUIDE_PLAN.md)); in parallel with P5 | L | done (2026-12-03): UG0–UG7 |
+| PM | Israel's money and keeping the data safe: backup and restore of `app.db`, E2E on Windows in CI, the Israeli rate and inflation in Markets and as Planner scenarios, tax across the years, the savings vehicles compared (a plain account, a study fund, an investment provident fund), retirement in two phases; rounds M0–M7 ([PHASE_M_PLAN.md](PHASE_M_PLAN.md)); beside P5 | XL | planned (2026-12-03) |
 
 ---
 
@@ -750,3 +751,17 @@ control with a line, screenshots taken automatically, the concepts and limits of
 - [x] UG7 — Closing: Troubleshooting and FAQ, Reference (a glossary and the shortcuts table, built from the
   shortcuts dialog's registry and tested against it), a read-through of the whole guide (fixes in GUIDE_PLAN), and
   no "todo" left in `controls.json` (a test refuses one)
+
+### Phase M — Israel's money, and keeping the data safe (planned, 2026-12-03)
+Asked for by the user on 2026-12-03 ([PHASE_M_PLAN.md](PHASE_M_PLAN.md)); beside P5, no round of either needs the
+other. Every tax and pension number with its source and date; no advice wording.
+- [ ] M0 — Backup and restore of `app.db`: SQLite's online backup while the app runs, checked, kept N days, daily
+  from the scheduled task; a restore that moves the current file aside
+- [ ] M1 — E2E on Windows in CI
+- [ ] M2 — Rates and inflation in Markets: each Israeli series' history on a chart, the real rate (no lookahead)
+- [ ] M3 — A rate and inflation scenario in the Planner, applied to every reader of the CPI and the rate
+- [ ] M4 — Tax across the years for a market account: realized gains, losses set off and carried forward,
+  dividends, the real gain
+- [ ] M5 — The savings vehicles compared: a plain account, a study fund, an investment provident fund
+- [ ] M6 — Retirement in two phases: deposits, then withdrawals, and the chance the money runs out, by vehicle
+- [ ] M7 — Learn pages, the guide and the close
