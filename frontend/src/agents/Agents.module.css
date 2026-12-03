@@ -380,3 +380,29 @@
   list-style: none;
   font-variant-numeric: tabular-nums;
 }
+
+/* The Reconciliation tab (AG3): the costs card above the tables. */
+.reconciliation {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.costs {
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.costs h3 {
+  margin: 0 0 var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+.costs p {
+  margin: 0;
+}

@@ -1,7 +1,14 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { deleteAgent, runAgent, useAgentJournal, useAgentView, type Agent } from '../api/agents.ts';
+import {
+  deleteAgent,
+  runAgent,
+  useAgentJournal,
+  useAgentView,
+  useReconciliationLabel,
+  type Agent,
+} from '../api/agents.ts';
 import { DEFAULT_COSTS } from '../api/backtest.ts';
 import { isInterval, isIntraday } from '../api/bars.ts';
 import { useProfiles } from '../api/strategies.ts';
@@ -16,12 +23,14 @@ import { useChartStore } from '../store/chartStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import styles from './Agents.module.css';
+import { ReconciliationTab } from './ReconciliationTab.tsx';
 import { barDay, money, ORDER_KINDS, price, signedPercent, unitsText } from './ticketText.ts';
 
 const TABS = [
   ['positions', 'Positions'],
   ['orders', 'Orders waiting'],
   ['journal', 'Journal'],
+  ['reconciliation', 'Reconciliation'],
 ] as const;
 type Tab = (typeof TABS)[number][0];
 
@@ -34,7 +43,10 @@ function Kpi({ term, value }: { term: string; value: string }) {
   );
 }
 
-/** One agent: its KPIs, equity, positions, orders and journal, run, delete, trades on the chart. */
+/**
+ * One agent: its KPIs, equity, positions, orders and journal (a forward one's reconciliation too),
+ * run, delete, trades on the chart.
+ */
 export function AgentDetail({ agent, onDeleted }: { agent: Agent; onDeleted: () => void }) {
   const zone = useDisplayTimeZone();
   const client = useQueryClient();
@@ -56,6 +68,10 @@ export function AgentDetail({ agent, onDeleted }: { agent: Agent; onDeleted: () 
   const intraday = bars === undefined || isIntraday(bars);
   const when = (t: string | number) => formatBarTime(barDay(t, intraday), zone);
   const started = agent.hash != null;
+  // A replay reads final bars only: nothing to reconcile.
+  const forward = started && d.mode === 'forward';
+  const reconciliation = useReconciliationLabel(agent.id, forward);
+  const tabs = TABS.filter(([id]) => forward || id !== 'reconciliation');
 
   const run = () => {
     setBusy(true);
@@ -194,7 +210,7 @@ export function AgentDetail({ agent, onDeleted }: { agent: Agent; onDeleted: () 
       {started && (
         <>
           <div className={settingsCss.tabs} role="tablist" aria-label="Agent">
-            {TABS.map(([id, name]) => (
+            {tabs.map(([id, name]) => (
               <button
                 key={id}
                 type="button"
@@ -206,7 +222,7 @@ export function AgentDetail({ agent, onDeleted }: { agent: Agent; onDeleted: () 
                   setTab(id);
                 }}
               >
-                {name}
+                {id === 'reconciliation' ? reconciliation : name}
               </button>
             ))}
           </div>
@@ -305,6 +321,7 @@ export function AgentDetail({ agent, onDeleted }: { agent: Agent; onDeleted: () 
                 </tbody>
               </table>
             )}
+            {tab === 'reconciliation' && <ReconciliationTab id={agent.id} when={when} />}
           </div>
         </>
       )}

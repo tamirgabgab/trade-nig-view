@@ -460,7 +460,7 @@ def reconcile(desk: Desk, agent_id: str, now: datetime) -> Report:
     rows = desk.journal.rows(agent_id)
     last = max((r.known_at or 0 for r in rows if r.kind == "run"), default=None)
     if started is None or last is None:
-        raise AgentNotStartedError("This agent has not run yet: run it first")
+        raise AgentNotStartedError("Nothing to reconcile yet: it has not run")
     frozen = started.strategies
     _verify(digest(definition, frozen), started.hash, rows, frozen, desk.files)
     cursor = min(last, int(now.timestamp()) - FINAL_S)

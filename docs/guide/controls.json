@@ -800,6 +800,8 @@
     "Agents › Paper agents › (an agent) › Agent › Positions": "todo",
     "Agents › Paper agents › (an agent) › Agent › Orders waiting": "todo",
     "Agents › Paper agents › (an agent) › Agent › Journal": "todo",
+    "Agents › Paper agents › (a forward agent) › Agent › Reconciliation (N unexplained)": "todo",
+    "Agents › Paper agents › (a forward agent) › Agent › Reconciliation › Reconcile now": "todo",
     "Agents › Paper agents › New paper agent › Close": "todo",
     "Agents › Paper agents › New paper agent › Name": "todo",
     "Agents › Paper agents › New paper agent › Model": "todo",
@@ -815,6 +817,8 @@
     "Agents › Accounts › Start the <profile> account › Model / Amount ₪ / Start the account / Cancel": "todo",
     "Agents › Accounts › (an account) › Pause / Resume / Retire / Reset": "todo",
     "Agents › Accounts › (an account) › Account › Positions / Orders waiting / Closed trades / Journal": "todo",
+    "Agents › Accounts › (an account) › Account › Reconciliation (N unexplained)": "todo",
+    "Agents › Accounts › (an account) › Account › Reconciliation › Reconcile now": "todo",
     "Agents › Accounts › Earlier accounts › (a retired account)": "todo"
   }
 }
