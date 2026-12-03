@@ -10,10 +10,17 @@ import { expectAccessible, freshStart } from './fixtures.ts';
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
+let name: string | null = null;
+// The model, its symbols and every agent leave with the test, also when it fails (the guide's walk
+// and pictures make the same symbols): the Strategy spec saves its own "v1".
+test.afterEach(async ({ request }) => {
+  await removeModel(request, name);
+});
+
 test('AG1b, AG2: a board of order tickets, a paper agent, and a live account', async ({ page }) => {
   test.setTimeout(300_000);
   await freshStart(page);
-  const name = await saveModel(page.request);
+  name = await saveModel(page.request);
   const edge = !name.endsWith(NO_EDGE);
 
   await page.getByRole('button', { name: 'Agents', exact: true }).click();
@@ -122,8 +129,4 @@ test('AG1b, AG2: a board of order tickets, a paper agent, and a live account', a
       name,
     );
   }
-
-  // The model, its symbols and every agent leave with the test: the Strategy spec saves its own
-  // "v1".
-  await removeModel(page.request, name);
 });

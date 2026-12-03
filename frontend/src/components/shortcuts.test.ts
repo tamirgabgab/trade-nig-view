@@ -1,18 +1,13 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-
 import { describe, expect, it } from 'vitest';
 
+import reference from '../../../docs/guide/reference.md?raw';
 import { SHORTCUT_SECTIONS } from './shortcuts.ts';
 
 /** The user guide's shortcuts table (Phase PU, UG7): built from the registry, row for row. */
-// From frontend/, where the tests run (jsdom's import.meta.url is not a file URL).
-const GUIDE = join(process.cwd(), '..', 'docs', 'guide', 'reference.md');
 
 /** The rows of the table under "## Keyboard shortcuts", without its header. */
 function guideRows(): string[] {
-  const text = readFileSync(GUIDE, 'utf8');
-  const section = text.split(/^## Keyboard shortcuts$/m)[1]?.split(/^## /m)[0] ?? '';
+  const section = reference.split(/^## Keyboard shortcuts$/m)[1]?.split(/^## /m)[0] ?? '';
   return section
     .split('\n')
     .filter((line) => line.startsWith('|'))

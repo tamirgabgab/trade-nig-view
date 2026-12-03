@@ -139,8 +139,8 @@ learn pages' own [Glossary](learn:glossary).
 ## Keyboard shortcuts
 
 **Show keyboard shortcuts** (`?` on the chart) lists the same table. While a dialog is open the chart's shortcuts
-wait, except `Ctrl+S` and `Ctrl+K`; `Ctrl+K` works even in a text field. On a Mac, `Cmd` stands for `Ctrl`, and
-`Ctrl+Shift+Z` redoes too. `Esc` also cancels a drawing in progress.
+wait, except `Ctrl+S` and `Ctrl+K`; `Ctrl+K` works even in a text field. `Ctrl+Shift+Z` also redoes, and on a Mac
+`Cmd` stands for `Ctrl`. `Esc` also cancels a drawing in progress.
 
 | Where | Keys | Action |
 |---|---|---|
