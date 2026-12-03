@@ -1,14 +1,14 @@
 """``/api/leaderboard`` - the final models: one validated set per profile (B7, ADR 0050).
 
-A profile's leaderboard walks every family (``app.backtest.families``), long only and long and
-short, forward on the profile's symbols together (``app.backtest.leaderboard``), as a background
-job: each finished family is saved at once, so a run stopped midway resumes where it stopped. A
-family's rank is the median over the symbols of its out-of-sample Deflated Sharpe, deflated by
-every configuration of every family of the profile tried on the symbol (the conservative count);
-beside it, on how many symbols it beat buy-and-hold after costs. A family needs ``MIN_TRADES`` out
-of sample over all the symbols to be ranked. The top row, and any row saved, is then run once on the
-holdout no choice has seen; Save stores it as the strategy "<Profile> — vN", marked when it does not
-beat buy-and-hold after costs.
+A profile's leaderboard walks every family (``app.backtest.families``), long only, and long and
+short (and short only when asked, AG2), forward on the profile's symbols together
+(``app.backtest.leaderboard``), as a background job: each finished family is saved at once, so a run
+stopped midway resumes where it stopped. A family's rank is the median over the symbols of its
+out-of-sample Deflated Sharpe, deflated by every configuration of every family of the profile tried
+on the symbol (the conservative count); beside it, on how many symbols it beat buy-and-hold after
+costs. A family needs ``MIN_TRADES`` out of sample over all the symbols to be ranked. The top row,
+and any row saved, is then run once on the holdout no choice has seen; Save stores it as the
+strategy "<Profile> — vN · <side>", marked when it does not beat buy-and-hold after costs.
 """
 
 from __future__ import annotations
@@ -98,6 +98,15 @@ class LeaderboardConfig(BaseModel):
     settings: BacktestSettings
     in_sample_years: float = Field(ge=0.25, le=50)
     out_of_sample_years: float = Field(ge=0.05, le=20)
+    short_only: bool = Field(
+        default=False,
+        description="Walk each family short only too (AG2): a half more trials, every row held "
+        "to a higher bar",
+    )
+
+    @property
+    def sides(self) -> tuple[Side, ...]:
+        return SIDES if self.short_only else SIDES[:2]
 
     @field_validator("symbols")
     @classmethod
@@ -618,11 +627,24 @@ def axes_of(strategy: RulesStrategy) -> tuple[Axis, ...]:
     out: list[Axis] = []
     for what, base, integer, low, high, path in numbers(strategy, cap, ()):
         values = sorted({moved(base, step, integer, low, high) for step in WALK_STEPS})
-        # The long-only variant has no short side: a number of it cannot move there.
+        # The long-only variant has no short side: a number of it cannot move there (one of the
+        # long side does not move the short-only variant: its points are one configuration).
         movable = path[0] not in ("short", "max_trades")
         if movable and len(values) > 1 and len(out) < 2:  # noqa: PLR2004
             out.append(Axis(what, tuple(path), tuple(values), integer))
     return tuple(out)
+
+
+def _walks(family: Family, side: Side) -> bool:
+    """Short only walks a family with a short side (a long-only family has nothing to enter)."""
+    return side != "short" or bool(family.strategy.short.entry)
+
+
+def _parts(
+    store: DocumentStore, profile: ProfileId, config: LeaderboardConfig
+) -> list[tuple[Family, Side]]:
+    """The run's families, each side it walks."""
+    return [(f, d) for f in families(store, profile) for d in config.sides if _walks(f, d)]
 
 
 def _rows(document: Document) -> dict[str, RowOut]:
@@ -667,7 +689,7 @@ def run_job(  # noqa: PLR0915 - one run in order: load, walk each family, deflat
         settings = engine_settings(config.settings, prof, profiles)
         first = min(int(x.frame.time[0]) for x in listings)
         count = len(lb.windows(first, holdout, config.in_sample_years, config.out_of_sample_years))
-        parts: list[tuple[Family, Side]] = [(f, d) for f in families(store, profile) for d in SIDES]
+        parts = _parts(store, profile, config)
         job.total = count * len(parts)
         save()
         for family, side in parts:
@@ -706,7 +728,7 @@ def run_job(  # noqa: PLR0915 - one run in order: load, walk each family, deflat
                 top, listings, profile, config, holdout, store, profiles
             )
         # A family added while it ran (Claude's) is not walked yet: Run resumes with it.
-        missing = any(f"{f.id}:{d}" not in rows for f in families(store, profile) for d in SIDES)
+        missing = any(f"{f.id}:{d}" not in rows for f, d in _parts(store, profile, config))
         document["status"] = "stopped" if missing else "done"
     except lb.Stopped:
         document["status"] = "stopped"
@@ -868,7 +890,11 @@ def start_run(
     config = body.model_dump(mode="json")
     with jobs.idle():  # no other run starts between the check and the writes
         revision, last = read_run(store, profile)
-        resume = last is not None and last.get("status") != "done" and last.get("config") == config
+        resume = (
+            last is not None
+            and last.get("status") != "done"
+            and LeaderboardConfig.model_validate(last["config"]).model_dump(mode="json") == config
+        )
         document: Document = (
             last
             if last is not None and resume
@@ -907,7 +933,8 @@ def save_model(
     service: Annotated[BarService, Depends(get_bar_service)],
     profiles: Annotated[SpreadProfiles, Depends(get_spread_profiles)],
 ) -> SaveOut:
-    """Run the row's model on the holdout (if not yet), then save it as "<Profile> — vN"."""
+    """Run the row's model on the holdout (if not yet), then save it as "<Profile> — vN ·
+    <side>"."""
     if jobs.running() is not None:
         raise LeaderboardBusyError("A leaderboard is running: save when it has finished")
     revision, document = read_run(store, profile)
@@ -929,7 +956,7 @@ def save_model(
     label = PROFILES[profile].label
     version = max((v for v, _ in saved_models(strategies, profile)), default=0) + 1
     good = beats(row)
-    name = f"{label} — v{version}" + ("" if good else NO_EDGE)
+    name = f"{label} — v{version} · {SIDE_LABELS[row.side]}" + ("" if good else NO_EDGE)
     held = row.holdout
     assert held is not None  # noqa: S101 - set above
     numbers = ", ".join(f"{a} {v:g}" for a, v in zip(row.axes, row.values or [], strict=False))
@@ -999,9 +1026,10 @@ def propose_families(
                 raise ValueError(f"families[{i}]: {name!r} is already on the leaderboard")
             described = strategy.model_copy(update={"description": d.summary[:500]})
             fam = Family(f"claude_{uuid.uuid4().hex[:8]}", profile, name, described, axes)
-            try:  # every point of both sides must be a valid strategy
+            try:  # every point of each side must be a valid strategy
                 for side in SIDES:
-                    list(fam.points(side))
+                    if _walks(fam, side):
+                        list(fam.points(side))
             except (ValueError, IndexError, KeyError) as e:
                 raise ValueError(f"families[{i}] ({d.name}): {why(e)}") from None
             out.append(fam)

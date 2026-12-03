@@ -18,7 +18,7 @@ from app.backtest import leaderboard as lb
 from app.backtest import sizing
 from app.backtest.engine import Settings, Trade
 from app.backtest.evaluation import Moments
-from app.backtest.families import FAMILIES, families_of, variant
+from app.backtest.families import FAMILIES, SIDES, families_of, side_of, variant
 from app.backtest.market import YEAR_SECONDS
 from app.backtest.metrics import Metrics
 from app.backtest.profiles import PROFILES, ProfileId
@@ -391,13 +391,16 @@ def test_the_holdout_run_starts_at_the_holdout_and_trades_only_after_it() -> Non
 
 def test_every_family_point_is_a_valid_strategy_of_its_profile() -> None:
     for family in FAMILIES:
-        for side in ("long", "both"):
+        for side in SIDES:
             points = list(family.points(side))
-            assert len(points) == np.prod([len(a.values) for a in family.axes])
+            # Short only, a forecast's thresholds are its long side's: one point of them.
+            moves = [a for a in family.axes if (side, a.path[0]) != ("short", "long")]
+            assert len(points) == np.prod([len(a.values) for a in moves])
             assert len(points) <= 100
+            assert len({s.model_dump_json() for _, s in points}) == len(points)  # no repeat
             for values, strategy in points:
                 assert strategy.profile == family.profile
-                assert (side == "long") == (not strategy.short.entry)
+                assert side_of(strategy) == side
                 assert len(values) == len(family.axes)
 
 

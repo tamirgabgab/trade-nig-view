@@ -117,7 +117,7 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
           .filter((fam) => !fam.claude)
           .map((fam) => `${fam.name} (${String(fam.points)} points)`)
           .join(', ')}
-        : each long only, and long and short.
+        : each long only, and long and short{config.short_only && ', and short only'}.
         {(profile === 'day' || profile === 'swing') &&
           " Day and Swing read Alpaca's 5-minute and hourly bars: on your machine, first run " +
             '.\\scripts\\collect-intraday.ps1 -Backfill 2016-01-01 and the symbols.'}
@@ -215,6 +215,19 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
             edit({ out_of_sample_years: v });
           }}
         />
+        <label
+          className={f.check}
+          title="Each family short only too: more trials, so every row is held to a higher bar"
+        >
+          <input
+            type="checkbox"
+            checked={config.short_only}
+            onChange={(event) => {
+              edit({ short_only: event.target.checked });
+            }}
+          />
+          Short only too
+        </label>
       </div>
       <div className={styles.actions}>
         <button

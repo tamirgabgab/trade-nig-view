@@ -6155,7 +6155,7 @@
           "leaderboard"
         ],
         "summary": "Save Model",
-        "description": "Run the row's model on the holdout (if not yet), then save it as \"<Profile> — vN\".",
+        "description": "Run the row's model on the holdout (if not yet), then save it as \"<Profile> — vN · <side>\".",
         "operationId": "save_model_api_leaderboard__profile__save_post",
         "parameters": [
           {
@@ -14162,6 +14162,12 @@
             "maximum": 20.0,
             "minimum": 0.05,
             "title": "Out Of Sample Years"
+          },
+          "short_only": {
+            "type": "boolean",
+            "title": "Short Only",
+            "description": "Walk each family short only too (AG2): a half more trials, every row held to a higher bar",
+            "default": false
           }
         },
         "type": "object",
@@ -15603,12 +15609,23 @@
             "type": "boolean",
             "title": "Edge",
             "description": "False: it does not beat buy-and-hold (no ticket)"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "long",
+              "both",
+              "short"
+            ],
+            "title": "Side",
+            "description": "The side its rules trade (AG2)"
           }
         },
         "type": "object",
         "required": [
           "name",
-          "edge"
+          "edge",
+          "side"
         ],
         "title": "ModelChoice"
       },
@@ -20385,7 +20402,8 @@
             "type": "string",
             "enum": [
               "long",
-              "both"
+              "both",
+              "short"
             ],
             "title": "Side"
           },
@@ -21059,7 +21077,8 @@
             "type": "string",
             "enum": [
               "long",
-              "both"
+              "both",
+              "short"
             ],
             "title": "Side"
           }

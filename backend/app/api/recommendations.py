@@ -32,6 +32,7 @@ from app.api.deps import (
 from app.api.ideas import why
 from app.api.leaderboard import NO_EDGE, saved_models
 from app.api.strategies import Evidence, SavedModel, StrategyNotFoundError, model_of
+from app.backtest.families import Side, side_of
 from app.backtest.profiles import PROFILES, ProfileId
 from app.backtest.python_loader import PythonStrategies
 from app.backtest.strategy import RulesStrategy, Strategy
@@ -51,6 +52,7 @@ _FIRST = date(1970, 1, 1)
 class ModelChoice(BaseModel):
     name: str
     edge: bool = Field(description="False: it does not beat buy-and-hold (no ticket)")
+    side: Side = Field(description="The side its rules trade (AG2)")
 
 
 class BoardOut(BaseModel):
@@ -103,7 +105,10 @@ def get_recommendations(
     board = BoardOut(
         profile=profile,
         interval=PROFILES[profile].decision_intervals[0],
-        models=[ModelChoice(name=n, edge=not n.endswith(NO_EDGE)) for n in names],
+        models=[
+            ModelChoice(name=n, edge=not n.endswith(NO_EDGE), side=side_of(m[0]))
+            for n, m in models.items()
+        ],
         model=name,
         edge=None,
         strategy=None,

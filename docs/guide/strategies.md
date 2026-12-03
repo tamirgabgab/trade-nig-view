@@ -435,12 +435,15 @@ they did out of sample, after correcting for every try.
 - **Profile:** the board to show (the tab's profile at first).
 - **Families:** built in per profile (Position: moving-average trend, channel breakout, pullback in a trend,
   forecast, and the pullback by a limit and the breakout by a stop; Long-term, Swing and Day have their own), each
-  walked **long only** and **long and short**. In a "by a limit" family the limit's distance under the close is one
+  walked **long only** and **long and short**, and **short only** too when **Short only too** is on (a family
+  with a short side). In a "by a limit" family the limit's distance under the close is one
   of the numbers walked (0 is a market order), so each distance is a trial too.
 - **Symbols** (up to 20; ten large US names at first) and **Fill with a sector's stocks**.
 - **Commission %**, **Slippage, bps**, **Borrow %, a year**, **In sample, years** and **Out of sample, years:**
   the run's choices (per profile at first: Day 0.25 and 1/12 years, Swing 1 and 0.25, Position 4 and 1,
   Long-term 10 and 3). **Defaults** restores them.
+- **Short only too:** walks each family short only as a third side. Its configurations are trials as well: every
+  row of the profile is then deflated by more of them, so a confident row is rarer.
 - **Run** (or **Resume**) starts the run in the background, one board at a time; **Stop** stops it after the
   current window. Each family is kept as it finishes.
 - **How a row is made:** the last 30 % of the symbols' common history (from one date for all) is a **holdout**.
@@ -452,7 +455,8 @@ they did out of sample, after correcting for every try.
   stays unranked, with a note. **Beat** counts the symbols where it beat buy-and-hold.
 - **Leaderboard rows:** click a row to see its symbols and its holdout. The top row is run on the holdout, as is
   any row you save.
-- **Save as vN:** saves the final model as the strategy "<Profile> — vN", marked "(does not beat buy-and-hold)"
+- **Save as vN:** saves the final model as the strategy "<Profile> — vN · <side>" (long only, long and short, or
+  short only), marked "(does not beat buy-and-hold)"
   unless more than half the symbols beat it out of sample and on the holdout. **Open in the tab** loads it.
 - **Read the rows on:** re-reads the rows on one sector's symbols, without running again.
 - **Claude's families** (with Claude): **Families** (1 to 3), **Model**, **Effort**, **Looking for (optional)**

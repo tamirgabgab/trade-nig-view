@@ -2106,7 +2106,7 @@ export interface paths {
         put?: never;
         /**
          * Save Model
-         * @description Run the row's model on the holdout (if not yet), then save it as "<Profile> — vN".
+         * @description Run the row's model on the holdout (if not yet), then save it as "<Profile> — vN · <side>".
          */
         post: operations["save_model_api_leaderboard__profile__save_post"];
         delete?: never;
@@ -5749,6 +5749,12 @@ export interface components {
             in_sample_years: number;
             /** Out Of Sample Years */
             out_of_sample_years: number;
+            /**
+             * Short Only
+             * @description Walk each family short only too (AG2): a half more trials, every row held to a higher bar
+             * @default false
+             */
+            short_only: boolean;
         };
         /** LeaderboardOut */
         LeaderboardOut: {
@@ -6347,6 +6353,12 @@ export interface components {
              * @description False: it does not beat buy-and-hold (no ticket)
              */
             edge: boolean;
+            /**
+             * Side
+             * @description The side its rules trade (AG2)
+             * @enum {string}
+             */
+            side: "long" | "both" | "short";
         };
         /** ModelInfo */
         ModelInfo: {
@@ -8363,7 +8375,7 @@ export interface components {
              * Side
              * @enum {string}
              */
-            side: "long" | "both";
+            side: "long" | "both" | "short";
             /** Name */
             name: string;
             /** Description */
@@ -8642,7 +8654,7 @@ export interface components {
              * Side
              * @enum {string}
              */
-            side: "long" | "both";
+            side: "long" | "both" | "short";
         };
         /**
          * SavedModel

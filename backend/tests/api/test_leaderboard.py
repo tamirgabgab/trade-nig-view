@@ -16,7 +16,7 @@ from fastapi.testclient import TestClient
 from app.api import leaderboard as api
 from app.api.evaluate import CONFIDENT
 from app.api.sectors import NO_SECTOR
-from app.backtest.families import Axis, Family
+from app.backtest.families import SIDE_LABELS, Axis, Family
 from app.backtest.profiles import ProfileId
 from app.backtest.strategy import RulesStrategy
 from app.storage.documents import Document, DocumentStore
@@ -172,7 +172,8 @@ def test_a_planted_edge_is_found_and_saves_as_v1_then_v2(  # noqa: PLR0915 - one
     )
     assert saved.status_code == 200, saved.text
     name = saved.json()["name"]
-    assert name == "Long-term — v1"  # it beats buy-and-hold: no mark
+    side = SIDE_LABELS[top["side"]]
+    assert name == f"Long-term — v1 · {side}"  # it beats buy-and-hold: no mark
     document = client.get(f"/api/strategies/{name}").json()
     strategy = document["strategy"]
     # AG0: the data it was chosen on, as a field, not only in its description.
@@ -209,8 +210,8 @@ def test_a_planted_edge_is_found_and_saves_as_v1_then_v2(  # noqa: PLR0915 - one
     again = client.post(
         f"{URL}/long_term/save", json={"family": top["family"], "side": top["side"]}
     )
-    assert again.json()["name"] == "Long-term — v2"
-    assert client.get(f"{URL}/long_term").json()["saved"][0] == "Long-term — v2"
+    assert again.json()["name"] == f"Long-term — v2 · {side}"
+    assert client.get(f"{URL}/long_term").json()["saved"][0] == f"Long-term — v2 · {side}"
     # A row saved later gets its own holdout.
     later = client.post(
         f"{URL}/long_term/save", json={"family": rows[1]["family"], "side": rows[1]["side"]}
@@ -298,9 +299,30 @@ def test_random_walks_give_nothing_confident(client: TestClient) -> None:
     saved = client.post(
         f"{URL}/long_term/save", json={"family": top["family"], "side": top["side"]}
     )
-    assert saved.json()["name"] == "Long-term — v1 (does not beat buy-and-hold)"
+    side = SIDE_LABELS[top["side"]]
+    assert saved.json()["name"] == f"Long-term — v1 · {side} (does not beat buy-and-hold)"
     description = client.get(f"/api/strategies/{saved.json()['name']}").json()["strategy"]
     assert description["description"].endswith("It does not beat buy-and-hold after costs.")
+
+
+def test_short_only_is_a_third_side_when_asked(client: TestClient) -> None:
+    symbols = [synthetic(client, f"sho{k}", "reversal", k, bars=1800) for k in (1, 2)]
+    assert client.post(f"{URL}/position/run", json=config(symbols, short_only=True)).is_success
+    run = finish(client)["run"]
+    assert run["status"] == "done", run["error"]
+    rows = run["rows"]
+    assert len(rows) == 6 * 3  # 6 families x 3 sides, each with a short side
+    short = next(r for r in rows if r["side"] == "short")
+    assert short["name"].endswith(", short only")
+    saved = client.post(f"{URL}/position/save", json={"family": short["family"], "side": "short"})
+    name = saved.json()["name"]
+    assert name.startswith("Position — v1 · short only")
+    strategy = client.get(f"/api/strategies/{name}").json()["strategy"]
+    assert strategy["short"]["entry"]
+    assert not strategy["long"]["entry"]
+    # The same choices without it: a new run, two sides.
+    client.post(f"{URL}/position/run", json=config(symbols))
+    assert {r["side"] for r in finish(client)["run"]["rows"]} == {"long", "both"}
 
 
 def test_resume_walks_only_what_is_missing(

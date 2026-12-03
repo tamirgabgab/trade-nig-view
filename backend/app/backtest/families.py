@@ -2,10 +2,10 @@
 leaderboard walks forward on its symbols, each with the one or two numbers it tunes.
 
 Each family is written once with both sides, the short mirroring the long; ``variant`` drops the
-short side for the long-only run. Position families size by a 15 % volatility target with a
-3 ATR stop (the plan: trends with volatility sizing); Long-term families hold all the equity and
-leave by their rules only. A breakout reads the channel of the bars before (``ago: 1``): the
-Donchian window includes the bar itself.
+short side for the long-only run and the long side for the short-only one (AG2). Position families
+size by a 15 % volatility target with a 3 ATR stop (the plan: trends with volatility sizing);
+Long-term families hold all the equity and leave by their rules only. A breakout reads the channel
+of the bars before (``ago: 1``): the Donchian window includes the bar itself.
 
 **Order types** (AG1a, ADR 0088): beside the families above, whose entries are market orders at
 the next open, each profile has two that place a priced order. A pullback or a reversion with a
@@ -27,9 +27,15 @@ from .profiles import ProfileId
 from .research import with_number
 from .strategy import EntryOrder, RulesStrategy, SideRules
 
-Side = Literal["long", "both"]
-SIDES: tuple[Side, ...] = ("long", "both")
-SIDE_LABELS: dict[Side, str] = {"long": "long only", "both": "long and short"}
+Side = Literal["long", "both", "short"]
+SIDES: tuple[Side, ...] = ("long", "both", "short")
+SIDE_LABELS: dict[Side, str] = {
+    "long": "long only",
+    "both": "long and short",
+    "short": "short only",
+}
+#: The side each variant drops.
+_DROPS: dict[Side, str] = {"long": "short", "short": "long"}
 
 
 @dataclass(frozen=True, slots=True)
@@ -53,6 +59,8 @@ class Family:
         of 0: a market order at the next open)."""
         s = variant(self.strategy, side)
         for a, v in zip(self.axes, values, strict=True):
+            if a.path[0] == _DROPS.get(side):  # a number of the dropped side moves nothing
+                continue
             if a.path == _LIMIT and v == 0:
                 s = s.model_copy(update={"entry": EntryOrder()})
             else:
@@ -61,14 +69,25 @@ class Family:
         return s
 
     def points(self, side: Side) -> Iterator[tuple[list[float], RulesStrategy]]:
-        """Every point of the grid (the first axis outer) as the strategy of ``side``."""
-        for values in itertools.product(*(a.values for a in self.axes)):
+        """Every point of the grid (the first axis outer) as the strategy of ``side``; an axis of
+        the side it drops stays at its first number (a forecast's thresholds, short only)."""
+        drops = _DROPS.get(side)
+        grid = (a.values[:1] if a.path[0] == drops else a.values for a in self.axes)
+        for values in itertools.product(*grid):
             yield list(values), self.at(side, values)
 
 
 def variant(strategy: RulesStrategy, side: Side) -> RulesStrategy:
-    """``strategy`` long only (its short side dropped), or as it is."""
-    return strategy if side == "both" else strategy.model_copy(update={"short": SideRules()})
+    """``strategy`` long only (its short side dropped), short only (its long side dropped), or as
+    it is."""
+    drops = _DROPS.get(side)
+    return strategy if drops is None else strategy.model_copy(update={drops: SideRules()})
+
+
+def side_of(strategy: RulesStrategy) -> Side:
+    """The sides a strategy enters on (none at all: long only, as it trades nothing)."""
+    long, short = bool(strategy.long.entry), bool(strategy.short.entry)
+    return "both" if long and short else "short" if short else "long"
 
 
 def _ind(i: int, output: str, ago: int = 0) -> dict[str, Any]:

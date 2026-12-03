@@ -78,7 +78,7 @@ def test_a_planted_edge_ranks_first(client: TestClient) -> None:
     assert (board["model"], board["edge"], board["models"]) == (
         "Position — v1",
         True,
-        [{"name": "Position — v1", "edge": True}],
+        [{"name": "Position — v1", "edge": True, "side": "long"}],  # ALWAYS: long only
     )
     tickets = board["tickets"]
     assert tickets[0]["symbol"] == up
@@ -150,7 +150,7 @@ def test_a_model_that_does_not_beat_buy_and_hold_shows_no_edge(client: TestClien
     assert name.endswith(" (does not beat buy-and-hold)")
     board = _board(client, "long_term")
     assert (board["model"], board["edge"], board["tickets"]) == (name, False, [])
-    assert board["models"] == [{"name": name, "edge": False}]
+    assert board["models"] == [{"name": name, "edge": False, "side": top["side"]}]
     evidence = board["evidence"]
     assert evidence["beat"] * 2 <= evidence["scored"]
     assert [s["symbol"] for s in evidence["symbols"]] == walks
