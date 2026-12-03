@@ -32,6 +32,12 @@ user's machine.
   test walks the app, backtests, planner runs, paper agents and accounts included, and fails when a control has no
   line in the guide.
 
+**Your data, backed up**
+- The backend backs up `app.db` (strategies, layouts, agents, accounts and their journals) once a day and `bars.db`
+  once a week, consistent while the app runs and checked before it counts; kept in tiers (7 days, 4 weeks, 12
+  months), with a second copy in a folder of your choice (e.g. OneDrive). Settings › Data shows them and backs up
+  now; `.\scripts\restore.ps1` puts one back and keeps the file it replaces.
+
 **Charting**
 - Candles, hollow, bars, line, area and Heikin Ashi; log and % scales; intervals from 1s to monthly (seconds built
   from the consolidated tape's trades, with a bid-ask spread pane), with extended hours for US stocks; compare up

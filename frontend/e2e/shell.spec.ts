@@ -85,3 +85,15 @@ test('a learn page narrows the chart on a wide window and lies over it on a narr
   await page.waitForTimeout(300);
   expect((await box(chart)).width).toBeCloseTo(wide.width, 0);
 });
+
+test('Settings › Data backs app.db up now and lists the backup (M0)', async ({ page }) => {
+  await page.getByRole('button', { name: 'Open chart settings' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Settings' });
+  await dialog.getByRole('tab', { name: 'Data' }).click();
+  await expect(dialog.getByText(/^0 backups in/)).toBeVisible();
+  await expect(dialog.getByText('none yet')).toHaveCount(2);
+  await dialog.getByRole('button', { name: 'Back up now' }).click();
+  await expect(dialog.getByText(/^1 backup in/)).toBeVisible();
+  await expect(dialog.getByText('none yet')).toHaveCount(1); // bars.db: weekly, by the backend
+  await expect(dialog.getByRole('alert')).toHaveCount(0);
+});
