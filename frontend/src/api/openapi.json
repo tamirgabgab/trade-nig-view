@@ -20881,14 +20881,6 @@
             "type": "array",
             "title": "Differences"
           },
-          "primary": {
-            "additionalProperties": {
-              "type": "integer"
-            },
-            "type": "object",
-            "title": "Primary",
-            "description": "The differences with evidence of their own"
-          },
           "consequences": {
             "type": "integer",
             "title": "Consequences"
@@ -20926,7 +20918,6 @@
           "cursor",
           "same",
           "differences",
-          "primary",
           "consequences",
           "unexplained",
           "fills",
@@ -27125,18 +27116,6 @@
             ],
             "title": "Beyond",
             "description": "Shares traded beyond its price"
-          },
-          "units": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Units",
-            "description": "Its fill's, in the account"
           },
           "note": {
             "anyOf": [

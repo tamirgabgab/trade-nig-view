@@ -57,7 +57,6 @@ from __future__ import annotations
 
 import bisect
 import itertools
-from collections import Counter
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -140,7 +139,6 @@ class TapeCheck(BaseModel):
     bars: int = Field(description="Bars it waited")
     verdict: Verdict
     beyond: float | None = Field(default=None, description="Shares traded beyond its price")
-    units: float | None = Field(default=None, description="Its fill's, in the account")
     note: str | None = None
 
 
@@ -167,7 +165,6 @@ class Report(BaseModel):
     cursor: int = Field(description="Reconciled to (UTC epoch s)")
     same: int
     differences: list[Difference]
-    primary: dict[str, int] = Field(description="The differences with evidence of their own")
     consequences: int
     unexplained: int
     fills: list[FillCheck]
@@ -753,18 +750,12 @@ def _reached(
 
 def tape_checks(
     sleeves: Sequence[SleeveRun],
-    events: Sequence[JournalRow],
     tape: Tape | None,
     factor: Factor | None,
     before: Sequence[TapeCheck] = (),
 ) -> list[TapeCheck]:
     """Each limit order against the trades of the bars it waited (module docstring); one the
     last report checked and that has ended keeps its verdict."""
-    units = {
-        (e.strategy, e.symbol, e.bar_time): e.units
-        for e in events
-        if e.kind == "fill" and e.action == "entry"
-    }
     kept = {_tape_key(c): c for c in before if c.verdict != "not_checked" or c.note != NO_TAPE}
     out: list[TapeCheck] = []
     for r in sleeves:
@@ -775,11 +766,6 @@ def tape_checks(
             ended, end = _end(r, k, o)
             if end <= o.index:
                 continue
-            fill = (
-                units.get((r.frozen.name, r.info.symbol, int(r.frame.time[end])))
-                if ended == "filled"
-                else None
-            )
             check = TapeCheck(
                 strategy=r.frozen.name,
                 symbol=r.info.symbol,
@@ -790,7 +776,6 @@ def tape_checks(
                 ended=ended,
                 bars=end - o.index,
                 verdict="not_checked",
-                units=fill,
             )
             held = kept.get(_tape_key(check))
             if held is not None and ended != "waiting":
@@ -910,14 +895,12 @@ def report_of(
     count, pairs = pair(decisions(rows, ran.cursor), ran.events)
     differences = classify(pairs, Evidence.of(ran, rows, read))
     fills = fill_checks(ran.sleeves, tape, factor, before.fills if before else ())
-    limits = tape_checks(ran.sleeves, ran.events, tape, factor, before.limits if before else ())
-    primary = Counter(d.reason for d in differences if d.follows is None)
+    limits = tape_checks(ran.sleeves, tape, factor, before.limits if before else ())
     return Report(
         made_at=now.astimezone(UTC).isoformat(timespec="seconds"),
         cursor=ran.cursor,
         same=count,
         differences=differences,
-        primary=dict(primary),
         consequences=sum(d.follows is not None for d in differences),
         unexplained=sum(d.reason == "unexplained" for d in differences),
         fills=fills,

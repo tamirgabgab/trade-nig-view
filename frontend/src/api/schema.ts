@@ -8650,13 +8650,6 @@ export interface components {
             same: number;
             /** Differences */
             differences: components["schemas"]["Difference"][];
-            /**
-             * Primary
-             * @description The differences with evidence of their own
-             */
-            primary: {
-                [key: string]: number;
-            };
             /** Consequences */
             consequences: number;
             /** Unexplained */
@@ -11325,11 +11318,6 @@ export interface components {
              * @description Shares traded beyond its price
              */
             beyond?: number | null;
-            /**
-             * Units
-             * @description Its fill's, in the account
-             */
-            units?: number | null;
             /** Note */
             note?: string | null;
         };

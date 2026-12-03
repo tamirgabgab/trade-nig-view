@@ -40,7 +40,6 @@ const REPORT: Reconciliation = {
     },
     { n: 3, what: 'final_only', reason: 'unexplained', evidence: '', final: ROW },
   ],
-  primary: { revised: 1, unexplained: 1 },
   consequences: 1,
   unexplained: 1,
   fills: [

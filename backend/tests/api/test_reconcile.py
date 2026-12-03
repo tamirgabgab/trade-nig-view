@@ -196,7 +196,7 @@ def test_a_provisional_bar_revised_by_sip_is_revised_and_its_consequences_follow
     # Everything after it is its own revision or follows one: nothing unexplained.
     assert report.unexplained == 0
     assert all(d.reason == "revised" for d in report.differences)
-    assert report.primary["revised"] >= 1
+    assert any(d.reason == "revised" and d.follows is None for d in report.differences)
 
 
 def _live_planted(
