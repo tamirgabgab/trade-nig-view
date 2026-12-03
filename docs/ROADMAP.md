@@ -715,7 +715,8 @@ newly designed phase that the user must explicitly start. Evaluated only with P4
 - [x] AG2 — live paper accounts: the agent on the real clock (closed bars only), profit and loss over time against
   buy-and-hold, notifications; the live accounts start counting time here — done 2026-12-03 (ADR 0090)
 - [ ] AG3 — reconciliation: the journal against a fresh run on the final data, each difference with its reason;
-  execution realism against the quotes and the auctions
+  execution realism against the quotes and the auctions; three UI texts the guide found wrong (the shortcuts
+  dialog's redo and Cmd, a ticket's "No size", the Amount ₪ field's width)
 - [ ] AG4 — a recommended portfolio per profile and a risk manager (exposure limits, a daily loss stop, a drawdown
   kill switch)
 - [ ] AG5 — honest evaluation: the expectation band, the minimum track record length, calibration of the

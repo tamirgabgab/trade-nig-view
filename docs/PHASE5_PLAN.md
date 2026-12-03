@@ -304,6 +304,17 @@ The second bottom line.
 - **Calibration:** what was measured comes back as a proposed cost setting for the backtester ("assumed X bps,
   measured Y bps"); applied only by the user.
 - **Tests:** planted differences (a revised bar, a halt) are caught with the right reason.
+- **Three UI texts the guide found contradicting the code (UG7, `docs/GUIDE_PLAN.md`; added by the user on
+  2026-12-03):**
+  - the shortcuts dialog (`components/shortcuts.ts`) lists `Ctrl+Shift+Z` as redo too (`redoesChart` takes it)
+    and says that `Cmd` stands for `Ctrl` on a Mac; the guide's table follows (`shortcuts.test.ts` checks it);
+  - a ticket's "No size" (`agents/TicketView.tsx`) names every cause the engine has (`_units` in
+    `backtest/engine.py`): the capital buys no unit, no volatility forecast yet for a size by volatility, no VaR
+    yet under a VaR cap, no stop for a size by risk;
+  - the **Amount ₪** field of the **Start the … account** panel is wide enough for its own default (100,000 shows
+    as "10000" today) and for larger amounts.
+  Then the guide's lines are brought in line (`docs/guide/agents.md`, `reference.md`) and the entries removed from
+  GUIDE_PLAN's list of UI texts left as they are.
 
 ### AG4 — A recommended portfolio and a risk manager
 
