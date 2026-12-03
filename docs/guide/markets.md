@@ -92,6 +92,26 @@ A series is kept for 6 hours, then downloaded again. When the download fails the
 last refresh failed"; with no copy at all that one series reads "Not available". With `OFFLINE=1` the series come
 from the committed snapshots.
 
+## Israel over time
+
+Under the other cards, one small chart for each of Israel's rates and prices, over the **Range** you choose (1, 5 or
+10 years, or since 1994; the years before hold Israel's hyperinflation). Each chart names its last value; move the
+pointer over it to read any day or month.
+
+![Israel over time: the rate, the real rate, inflation and the dollar on the E2E data](img/markets-israel-over-time.png)
+
+- **Bank of Israel rate:** a step for each decision, in effect until the next one.
+- **Real rate:** the Bank of Israel rate less the inflation over 12 months of the last CPI *known* that day. A month's
+  CPI counts as known from the 16th of the next month (the CBS publishes it on the 15th, in the evening), so the real
+  rate on a day uses no CPI published after it. It is a plain difference, in percentage points, and it moves on a
+  decision day or a publication day.
+- **Inflation over 12 months** and **Monthly CPI change:** dated by the month they describe, not the day they came out.
+- **USD/ILS official rate:** the Bank of Israel's representative rate, daily.
+- **New mortgages: fixed, CPI-linked** and **fixed, not linked:** the average rate of each month's new loans, from
+  July 2011.
+
+The charts read the same cached series as the [Israel](#israel) card.
+
 ## What Markets does not tell you
 
 - **Weights.** Every tile is the same size and breadth is a head count; nothing is weighted by market value.

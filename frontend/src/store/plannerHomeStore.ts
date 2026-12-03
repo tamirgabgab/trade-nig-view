@@ -4,6 +4,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import type { BettermentSpec, HomeRequest, TaxBracket, TaxPresets } from '../api/planner.ts';
 import {
   bySlot,
+  inflationRequest,
   isRecord,
   readSlot,
   usePlannerStore,
@@ -179,9 +180,8 @@ export function resolveTaxes(
   return purchase === undefined || betterment === undefined ? null : { purchase, betterment };
 }
 
-/** The seeds of "draw a path": fixed, so a run can be repeated. */
-const SEED = 1;
-/** Another one for the value, or it would move with the inflation draw for draw. */
+/** The seed of "draw a path" of the value: not the inflation's (1), or the two would move
+ *  together draw for draw. */
 const VALUE_SEED = 2;
 
 /** The API request of a form, its two tax tables and the planner's shared inflation. */
@@ -240,13 +240,7 @@ export function toHomeRequest(
       early_repayment_pct: home.costs.earlyRepayment,
       betterment: taxes.betterment,
     },
-    inflation: {
-      mode: inflation.mode,
-      mean_pct: inflation.mean,
-      sd_pct: inflation.sd,
-      persistence: inflation.persistence,
-      seed: inflation.random ? SEED : null,
-    },
+    inflation: inflationRequest(inflation),
   };
 }
 

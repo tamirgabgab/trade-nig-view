@@ -25,7 +25,7 @@ export const SHORTCUT_SECTIONS: { title: string; shortcuts: Shortcut[] }[] = [
       { keys: ['Alt+A'], action: 'Create an alert' },
       { keys: ['Shift+→'], action: 'Next bar in a bar replay' },
       { keys: ['Ctrl+Z'], action: 'Undo the last chart change' },
-      { keys: ['Ctrl+Y'], action: 'Redo' },
+      { keys: ['Ctrl+Y', 'Ctrl+Shift+Z'], action: 'Redo' },
       { keys: ['Esc'], action: 'Close a dialog, panel or menu' },
     ],
   },

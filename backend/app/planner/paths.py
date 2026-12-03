@@ -25,7 +25,9 @@ log-volatility :math:`\\sigma`: its monthly log step is
 :math:`\\ln(1 + \\mu)/12 - \\sigma^2/24 + (\\sigma/\\sqrt{12})\\,z`, :math:`z \\sim N(0, 1)`. The
 :math:`-\\sigma^2/24` makes :math:`\\mu` the *expected* growth at any volatility, the same
 convention as the apartment's assumed value. A modelled market is one such asset in shekels,
-replacing every mix. The CPI's model is ``app.planner.inflation``.
+replacing every mix. The CPI's model is ``app.planner.inflation``. A rate and inflation scenario
+(``app.planner.rates_path``) is one fixed path of the CPI and the rate, the same in every world:
+neither is resampled then.
 
 An apartment whose value is modelled uses shocks :math:`\\rho z_m + \\sqrt{1 - \\rho^2}\\,z_h`,
 with :math:`z_m` the market's shocks of the same months and :math:`z_h` its own: a correlation
@@ -98,6 +100,8 @@ class WorldSpec:
     rate_now: float | None = None
     #: Between the shocks of a modelled apartment value and those of a modelled market.
     correlation: float = 0.0
+    #: A rate and inflation scenario's path: every world's CPI and Bank of Israel rate.
+    path: CpiPath | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -194,7 +198,9 @@ def make_world(spec: WorldSpec, index: int) -> World:
                 source.symbol, source.weight, days, close, close, close, close, factor, fx,
                 source.dividend_yield,
             )  # fmt: skip
-    if spec.inflation.mode == "historical":
+    if spec.path is not None:
+        cpi = spec.path
+    elif spec.inflation.mode == "historical":
         cpi = CpiPath(grid, 100.0 * resampled("cpi"))
     else:
         cpi = assumed_cpi(

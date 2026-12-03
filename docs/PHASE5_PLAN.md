@@ -1,7 +1,7 @@
 # Phase 5 — The paper agent: recommendations and live paper accounts (plan)
 
-- Status: **in progress** (2026-12-03): AG0 (ADR 0086), AG1a (ADR 0088), AG1b (ADR 0089) and AG2 (ADR 0090) done;
-  AG3 to AG7 next, in any order. Asked for by the user on 2026-12-02. Rounds AG0 to AG8; sizes and models in the
+- Status: **in progress** (2026-12-03): AG0 (ADR 0086), AG1a (ADR 0088), AG1b (ADR 0089), AG2 (ADR 0090) and AG3
+  (ADR 0092) done; AG4 to AG7 next, in any order. Asked for by the user on 2026-12-02. Rounds AG0 to AG8; sizes and models in the
   table under [Rounds](#rounds). One round per session unless the user decides otherwise.
 - **The user's two bottom lines (2026-12-02):**
   1. **Recommendations:** the agent recommends future investments for each trader profile (Day, Swing, Position,
@@ -295,6 +295,15 @@ The second bottom line.
 
 ### AG3 — Reconciliation and execution realism
 
+Done 2026-12-03 (ADR 0092). As built, beyond the plan below: each live run stores beside the journal the bars it
+read that were not final (`agent_seen`, append-only) and its span; the final run goes to the earlier of the last
+run's cursor and now minus 16 minutes; a difference with no evidence of its own follows the one before it (its
+sleeve, else the account when only its size or price moved) and takes its reason, else it is unexplained; the
+realism is measured on the final run's fills (the engine's own prices, so that it calibrates the engine), the quote
+a day's price taken to the bars' adjustment; a limit order's tape check reads at most 20 pages of trades a bar; the
+report is stored beside the journal and its quotes and verdicts are reused, so each day asks SIP only for the new
+fills.
+
 - **The scoreboard:** run the agent again on the final data (SIP) from its start and compare with the journal.
   Each decision is the same or different; each difference gets a reason from a closed list: a provisional bar
   revised by SIP, a late decision, a halt, a corporate action, a missing bar.
@@ -304,6 +313,7 @@ The second bottom line.
 - **Calibration:** what was measured comes back as a proposed cost setting for the backtester ("assumed X bps,
   measured Y bps"); applied only by the user.
 - **Tests:** planted differences (a revised bar, a halt) are caught with the right reason.
+- **Decided with the user (2026-12-03):** answers 53 to 61 below.
 - **Three UI texts the guide found contradicting the code (UG7, `docs/GUIDE_PLAN.md`; added by the user on
   2026-12-03):**
   - the shortcuts dialog (`components/shortcuts.ts`) lists `Ctrl+Shift+Z` as redo too (`redoesChart` takes it)
@@ -450,3 +460,17 @@ are AG2's).
 | 50 | The desktop shortcut and the background backend | The shortcut takes over: it stops the background backend, updates and starts as today; after its window closes the task brings the background one back within 15 minutes (the bars closed meanwhile are decided at once and marked late) | AG2 |
 | 51 | Where the accounts are | A third tab of the Agents view, Accounts: the four profiles as cards, the chosen account below | AG2 |
 | 52 | The band the backtest expected | Left to AG5 (an honest band from the out-of-sample and holdout returns); AG2 draws buy-and-hold only | AG2 |
+
+## The user's answers before AG3 (2026-12-03)
+
+| # | Question | Answer | Round |
+|---|---|---|---|
+| 53 | When the reconciliation runs | Once a day and on a button: `AgentService` reconciles each account 16 minutes after the session's close, when the day's bars are final; **Reconcile now** runs it at once. It reaches only to 16 minutes ago, so no provisional bar enters it | AG3 |
+| 54 | Where it is shown | A fifth tab, Reconciliation, in an account of the Accounts tab (beside Positions, Orders waiting, Closed trades and Journal), and the same tab in a forward agent of Paper agents; not in a replay (it has no provisional bars) | AG3 |
+| 55 | A notification | None (as answer 40): the tab's label counts the unexplained differences, "Reconciliation (1)" | AG3 |
+| 56 | The closed list and more than one reason | One reason, the first that fits in this order: corporate action (the same decision, its price times a factor that rescaled its bar uniformly, to 1e-6), halt (a halt recorded on the decision's bar or the fill's), missing bar (a bar the deciding run lacked in the span it read, or one the final data lacks), revised (a provisional bar the run read that differs from the final one), late (the same decision exactly, written more than 2 minutes after the open it was for, as AG2's tag); none fits: unexplained. From the strongest evidence to the weakest; late last, as it applies to an identical decision only | AG3 |
+| 57 | A difference caused by an earlier one | It inherits the reason of the difference before it (in its sleeve, else in the account, through the size), marked "follows #N"; the summary counts the primary differences and their consequences apart; no difference before it: unexplained | AG3 |
+| 58 | The bars a run read | An append-only table beside the journal: from AG3 on, each run of a forward agent writes the bars it read that were not final yet (the provisional tail and each symbol's new bars, and those that were provisional at the last run), only the new or changed ones; the run row's detail keeps the span it read. Rows written before AG3 get revised or missing bar only with a record; without one: unexplained | AG3 |
+| 59 | The quote's moment | The fill's: a fill at a bar's open, the quote one second after the open (after the opening auction's print); a stop inside a bar, the second the tape reached the stop; a fill at the close, one second before it. The shortfall is s·(Q − P)/P in bps (positive: reality was worse than the engine assumed) | AG3 |
+| 60 | The tape check of the limit orders | Every limit order, filled, expired or cancelled, over the bars it waited: the SIP trades downloaded once from Alpaca in the background, only the verdict kept (through, with the volume traded beyond its price against its units; touched only; not reached; not checked); 20 pages a bar at most, beyond: not checked | AG3 |
+| 61 | The cost proposal | A Costs card at the tab's top, a row a kind of fill (market at the open, at the close, a stop or a level, a limit): "Slippage: assumed 1.0 bps, measured 3.4 bps (mean of 14 fills, median 2.9); at the auction −0.4 bps"; from 20 fills "Proposed: slippage 3.4 bps for Position". No button: the setting is changed by hand (a strategy's settings, or the profile's default on request) | AG3 |

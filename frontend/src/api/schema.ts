@@ -939,6 +939,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/planner/rates-path": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rates Path
+         * @description A rate and inflation scenario's path from ``start`` to ``end``, beside history's
+         *     (ADR 0093).
+         */
+        post: operations["rates_path_api_planner_rates_path_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/planner/tax-presets": {
         parameters: {
             query?: never;
@@ -1548,6 +1569,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/markets/macro/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Macro History
+         * @description Israel's rates and inflation over a range, ending today: the Bank of Israel rate, the
+         *     real rate, inflation over 12 months, the monthly CPI change, USD/ILS and the new mortgages'
+         *     rates. Each series comes on its own.
+         */
+        get: operations["get_macro_history_api_markets_macro_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ideas/propose": {
         parameters: {
             query?: never;
@@ -1794,6 +1837,31 @@ export interface paths {
         get: operations["agent_journal_api_agents__agent_id__journal_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/agents/{agent_id}/reconcile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Agent Reconciliation
+         * @description The last report (none yet: null).
+         */
+        get: operations["agent_reconciliation_api_agents__agent_id__reconcile_get"];
+        put?: never;
+        /**
+         * Agent Reconcile
+         * @description Reconcile now: the journal against a run on the final data, and the fills against SIP's
+         *     quotes and trades (AG3). Writes the report only: never the journal.
+         */
+        post: operations["agent_reconcile_api_agents__agent_id__reconcile_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3780,6 +3848,22 @@ export interface components {
             /** Trades */
             trades: number;
         };
+        /** Costs */
+        Costs: {
+            profile: components["schemas"]["ProfileId"];
+            /** Rows */
+            rows: components["schemas"]["SlippageRow"][];
+            /**
+             * Needs
+             * @description Fills that pay slippage before a proposal
+             */
+            needs: number;
+            /**
+             * Proposed
+             * @description The slippage measured, bps, from 20 fills
+             */
+            proposed?: number | null;
+        };
         /** CurrentJob */
         CurrentJob: {
             /** Symbol */
@@ -3940,6 +4024,41 @@ export interface components {
              * @description Nothing older is left to download
              */
             complete: boolean;
+        };
+        /** Difference */
+        Difference: {
+            /**
+             * N
+             * @description Its number, for a consequence's `follows`
+             */
+            n: number;
+            /**
+             * What
+             * @enum {string}
+             */
+            what: "changed" | "journal_only" | "final_only" | "late";
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "corporate_action" | "halt" | "missing_bar" | "revised" | "late" | "unexplained";
+            /**
+             * Follows
+             * @description The difference it is a consequence of
+             */
+            follows?: number | null;
+            /**
+             * Bar
+             * @description The bar the evidence is about (UTC epoch s)
+             */
+            bar?: number | null;
+            /**
+             * Evidence
+             * @default
+             */
+            evidence: string;
+            journal?: components["schemas"]["JournalRow"] | null;
+            final?: components["schemas"]["JournalRow"] | null;
         };
         /** Distribution */
         Distribution: {
@@ -4428,6 +4547,74 @@ export interface components {
              * @default true
              */
             visible: boolean;
+        };
+        /**
+         * FillCheck
+         * @description A fill of the final run against the market.
+         */
+        FillCheck: {
+            /** Strategy */
+            strategy: string;
+            /** Symbol */
+            symbol: string;
+            interval: components["schemas"]["Interval"];
+            /** Bar Time */
+            bar_time: number;
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "entry" | "exit";
+            /** Buy */
+            buy: boolean;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "open" | "close" | "stop" | "limit";
+            /**
+             * Price
+             * @description The engine's
+             */
+            price: number;
+            /**
+             * Assumed
+             * @description The engine's slippage, bps (a limit: 0)
+             */
+            assumed: number;
+            /**
+             * Moment
+             * @description When the quote was taken (UTC epoch s)
+             */
+            moment?: number | null;
+            /**
+             * Quote
+             * @description The ask of a buy, the bid of a sale
+             */
+            quote?: number | null;
+            /**
+             * Shortfall
+             * @description Against the quote, bps
+             */
+            shortfall?: number | null;
+            /**
+             * Auction
+             * @description The official auction's price
+             */
+            auction?: number | null;
+            /**
+             * Auction Shortfall
+             * @description Against it, bps
+             */
+            auction_shortfall?: number | null;
+            /**
+             * Checked
+             * @description The tape was asked (reused by the next)
+             * @default false
+             */
+            checked: boolean;
+            /** Note */
+            note?: string | null;
         };
         /** FillIn */
         FillIn: {
@@ -5494,6 +5681,8 @@ export interface components {
              * @description Draw a path; null: the mean path
              */
             seed?: number | null;
+            /** @description Replaces the index chosen here and every Bank of Israel rate of the plan */
+            scenario?: components["schemas"]["RateScenarioIn"] | null;
         };
         /**
          * Interval
@@ -6225,6 +6414,32 @@ export interface components {
              * @description Configurations of these rules tried on this symbol
              */
             trials: number;
+        };
+        /** MacroHistory */
+        MacroHistory: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Unit */
+            unit: string;
+            /**
+             * Shape
+             * @description 'steps' (holds until the next point), 'monthly' (a value of its month, dated the 1st) or 'daily'
+             * @enum {string}
+             */
+            shape: "steps" | "monthly" | "daily";
+            /** Note */
+            note: string;
+            /** Stale */
+            stale: boolean;
+            /**
+             * Error
+             * @description Why there are no points (the others still come)
+             */
+            error: string | null;
+            /** Points */
+            points: components["schemas"]["MacroPoint"][];
         };
         /** MacroPoint */
         MacroPoint: {
@@ -8242,6 +8457,38 @@ export interface components {
          * @enum {string}
          */
         RateKind: "fixed" | "prime" | "variable";
+        /**
+         * RateScenarioIn
+         * @description A path of the Bank of Israel rate and the CPI (ADR 0093): levels from a month on, or a
+         *     period of history moved to the plan's first day.
+         */
+        RateScenarioIn: {
+            /** Steps */
+            steps?: components["schemas"]["RateStepIn"][];
+            /**
+             * Period
+             * @description The 1st of the period's first month
+             */
+            period?: string | null;
+        };
+        /** RateStepIn */
+        RateStepIn: {
+            /**
+             * Month
+             * @description From this month of the plan on (0: its first)
+             */
+            month: number;
+            /**
+             * Rate Pct
+             * @description The Bank of Israel rate
+             */
+            rate_pct: number;
+            /**
+             * Inflation Pct
+             * @description Yearly
+             */
+            inflation_pct: number;
+        };
         /** RatesIn */
         RatesIn: {
             /**
@@ -8267,6 +8514,48 @@ export interface components {
              * @default 0
              */
             shock_after_months: number;
+        };
+        /** RatesPathRequest */
+        RatesPathRequest: {
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            inflation: components["schemas"]["InflationIn"];
+        };
+        /**
+         * RatesPoint
+         * @description The scenario's Bank of Israel rate and CPI on one of its month dates, and history's.
+         */
+        RatesPoint: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Rate Pct */
+            rate_pct: number;
+            /**
+             * Cpi
+             * @description 100 on the first day
+             */
+            cpi: number;
+            /**
+             * History Rate Pct
+             * @description Null: before or after the data
+             */
+            history_rate_pct: number | null;
+            /**
+             * History Cpi
+             * @description 100 on the first day; null: not published
+             */
+            history_cpi: number | null;
         };
         /** RealizationOut */
         RealizationOut: {
@@ -8544,6 +8833,37 @@ export interface components {
          * @enum {string}
          */
         Repayment: "spitzer" | "equal_principal" | "grace" | "balloon";
+        /** Report */
+        Report: {
+            /**
+             * Made At
+             * @description UTC, ISO 8601
+             */
+            made_at: string;
+            /**
+             * Cursor
+             * @description Reconciled to (UTC epoch s)
+             */
+            cursor: number;
+            /** Same */
+            same: number;
+            /** Differences */
+            differences: components["schemas"]["Difference"][];
+            /** Consequences */
+            consequences: number;
+            /** Unexplained */
+            unexplained: number;
+            /** Fills */
+            fills: components["schemas"]["FillCheck"][];
+            /** Limits */
+            limits: components["schemas"]["TapeCheck"][];
+            costs: components["schemas"]["Costs"];
+            /**
+             * Tape
+             * @description SIP's quotes and trades were within reach
+             */
+            tape: boolean;
+        };
         /** Resampled */
         Resampled: {
             /** Draws */
@@ -10077,6 +10397,41 @@ export interface components {
              */
             forecast: "har" | "har_rv";
         };
+        /** SlippageRow */
+        SlippageRow: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "open" | "close" | "stop" | "limit";
+            /**
+             * Fills
+             * @description With a quote
+             */
+            fills: number;
+            /**
+             * Assumed
+             * @description bps
+             */
+            assumed: number;
+            /**
+             * Measured
+             * @description The mean, bps
+             */
+            measured?: number | null;
+            /** Median */
+            median?: number | null;
+            /**
+             * Auction
+             * @description The mean shortfall, bps
+             */
+            auction?: number | null;
+            /**
+             * Auction Fills
+             * @default 0
+             */
+            auction_fills: number;
+        };
         /** Split */
         Split: {
             /**
@@ -11116,6 +11471,48 @@ export interface components {
             revision: number;
             /** Definition */
             definition: components["schemas"]["ScenarioDefinition"] | components["schemas"]["DwellingDefinition"] | components["schemas"]["ParametricDefinition"] | components["schemas"]["ShuffleDefinition"];
+        };
+        /**
+         * TapeCheck
+         * @description A limit order against the SIP trades of the bars it waited.
+         */
+        TapeCheck: {
+            /** Strategy */
+            strategy: string;
+            /** Symbol */
+            symbol: string;
+            interval: components["schemas"]["Interval"];
+            /**
+             * Placed
+             * @description Its decision's bar (UTC epoch s)
+             */
+            placed: number;
+            /** Buy */
+            buy: boolean;
+            /** Price */
+            price: number;
+            /**
+             * Ended
+             * @enum {string}
+             */
+            ended: "filled" | "expired" | "cancelled" | "waiting";
+            /**
+             * Bars
+             * @description Bars it waited
+             */
+            bars: number;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "through" | "touched" | "not_reached" | "not_checked";
+            /**
+             * Beyond
+             * @description Shares traded beyond its price
+             */
+            beyond?: number | null;
+            /** Note */
+            note?: string | null;
         };
         /**
          * TaxBase
@@ -14422,6 +14819,39 @@ export interface operations {
             };
         };
     };
+    rates_path_api_planner_rates_path_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RatesPathRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RatesPoint"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_tax_presets_api_planner_tax_presets_get: {
         parameters: {
             query?: never;
@@ -15595,6 +16025,38 @@ export interface operations {
             };
         };
     };
+    get_macro_history_api_markets_macro_history_get: {
+        parameters: {
+            query?: {
+                /** @description None: from 1994 */
+                years?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MacroHistory"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     propose_ideas_api_ideas_propose_post: {
         parameters: {
             query?: never;
@@ -16098,6 +16560,75 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["JournalRow"][];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    agent_reconciliation_api_agents__agent_id__reconcile_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agent_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Report"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    agent_reconcile_api_agents__agent_id__reconcile_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agent_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Report"];
+                };
+            };
+            /** @description Not started yet, or changed since (problem+json) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

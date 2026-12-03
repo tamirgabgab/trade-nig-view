@@ -17,7 +17,9 @@ test.afterEach(async ({ request }) => {
   await removeModel(request, name);
 });
 
-test('AG1b, AG2: a board of order tickets, a paper agent, and a live account', async ({ page }) => {
+test('AG1b, AG2, AG3: a board of order tickets, a paper agent, and a live account', async ({
+  page,
+}) => {
   test.setTimeout(300_000);
   await freshStart(page);
   name = await saveModel(page.request);
@@ -118,6 +120,13 @@ test('AG1b, AG2: a board of order tickets, a paper agent, and a live account', a
     await expect(account.getByRole('button', { name: 'Pause' })).toBeVisible();
     await account.getByRole('tab', { name: 'Journal' }).click();
     await expect(account.getByRole('table')).toContainText('resume');
+    // AG3: nothing reconciled until a session's bars are final; Reconcile now says why not yet.
+    await account.getByRole('tab', { name: 'Reconciliation' }).click();
+    await expect(account).toContainText('Not reconciled yet');
+    await account.getByRole('button', { name: 'Reconcile now' }).click();
+    await expect(account.getByRole('alert').or(account.getByText(/\d+ the same, /))).toBeVisible({
+      timeout: 60_000,
+    });
     await page.screenshot({ path: 'test-results/agents-accounts.png' });
     await expectAccessible(page, 'Accounts');
     await account.getByRole('button', { name: 'Retire' }).click();

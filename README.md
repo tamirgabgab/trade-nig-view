@@ -14,7 +14,8 @@ backtester and a future **paper-only** agent.
 > results, the indicators dialog, alerts and several charts at once; dates as DD/MM/YYYY with a calendar field);
 > Phase 5, the paper-only agent (recommendations for each trader profile and live paper accounts,
 > [PHASE5_PLAN.md](docs/PHASE5_PLAN.md)), has started: AG0 (the frame), AG1a (priced entry orders) and AG1b
-> (recommendations as order tickets and the Agents view) and AG2 (live paper accounts in shekels) are done.
+> (recommendations as order tickets and the Agents view), AG2 (live paper accounts in shekels) and AG3
+> (reconciliation against the final data, and execution realism) are done.
 > Live status: [HANDOFF.md](HANDOFF.md) (Hebrew) · sequencing: [PLAN.md](PLAN.md) · rounds:
 > [docs/ROADMAP.md](docs/ROADMAP.md) · Phase 4: [docs/PHASE4_PLAN.md](docs/PHASE4_PLAN.md).
 
@@ -107,6 +108,12 @@ user's machine.
   closed trades and the journal; Pause, Resume, Retire and Reset; Update now; a note (toast and browser
   notification) for each order, fill and change of a board, and one summary after a long absence. A scheduled task
   keeps a hidden backend running in market hours (`install-agents.ps1`).
+- Reconciliation of each live account (and forward agent) against the final data, once a day 16 minutes after the
+  close or with Reconcile now: every decision the same or different, each difference with one reason (a
+  provisional bar revised, a late decision, a halt, a corporate action, a missing bar, or one it follows) or marked
+  unexplained; each fill against the SIP quote and the official auction as implementation shortfall in bps; each
+  limit order checked against the tape (traded through, touched, not reached); the slippage measured against the
+  profile's and, from 20 fills, a proposed setting that changes nothing by itself. The journal is never rewritten.
 - Realized volatility from the 5m bars (US stocks and ETFs, daily bars): each day's variance from its 78 bars and
   the night before, and a HAR-RV forecast, offered next to the OHLC estimators in the Volatility, Risk and Trade
   plan tabs and in a strategy's volatility-target size. Nothing changes until it is chosen, and where it cannot
@@ -123,6 +130,8 @@ user's machine.
 - A market account with Israeli taxes and fees (XIRR, nominal and real), an apartment with up to three mortgage
   tracks, their comparison over history and over a thousand simulated worlds, withdrawals, and what the answer
   depends on; every engine with its own learn page.
+- A rate and inflation scenario (steps, or a period of history moved to the plan's start) that every reader of the
+  CPI and the Bank of Israel rate takes, in every tab, and Compare with and without it.
 - Every Planner tab says what it answers before a run; a date the data cannot reach is marked under its field
   with a button that moves it to the first date that works; the results lead with the net value on the sale day,
   three numbers beside it and three groups.
@@ -171,7 +180,8 @@ user's machine.
 - A Markets view, the overview at a glance: index tiles (SPX, NDX, DJI, VIX, TA35, TA125, a US index with its ETF
   live under it), the sector map, the movers (up, down and unusual volume, the US and Tel Aviv each on its own),
   breadth, the day's news and the Bank of Israel's rate, yearly inflation and dollar rate with the value before
-  each; one Period (the day, or 1W to 3Y) for the map and the movers, the US stocks live in market hours. A symbol
+  each, and Israel over time (the rate, the real rate on the CPI known that day, inflation, the monthly CPI, USD/ILS
+  and the new mortgages' rates, on small charts); one Period (the day, or 1W to 3Y) for the map and the movers, the US stocks live in market hours. A symbol
   charts it, a news row opens its News tab, a sector's title opens Research.
 - Yahoo (default), Tiingo fallback, Alpaca SIP bars back to 2016, bars to the second from SIP trades, the
   bid-ask spread from SIP quotes and live prices from the IEX stream (market data only), a SQLite cache, a Data

@@ -257,11 +257,12 @@ def _report(
 
 def _pooled[R: ManyRequest](
     body: R, service: BarService, macro: Macro, universe: Universe
-) -> tuple[R, list[str]]:
+) -> tuple[R, list[str], int | None]:
     """A request from a Market plan as one capital at the plan's overall cost share: the
-    realizations do not carry lots."""
+    realizations do not carry lots. Also the plan's first day (None: no plan), where a rate and
+    inflation scenario starts, as in the single run."""
     if body.plan is None:
-        return body, []
+        return body, [], None
     held = handed_over(body, body.plan, service, macro, universe)
     value = held.ran.result.value
     plan = body.plan
@@ -277,14 +278,15 @@ def _pooled[R: ManyRequest](
             f"The plan's cost is {100 * held.cost_share:.0f} % of its value: one pooled capital "
             "cannot carry a loss, so the starts and the worlds tax every gain from the first day"
         )
-    return body.model_copy(update={**changed, "market": market}), notes
+    return body.model_copy(update={**changed, "market": market}), notes, held.ran.first
 
 
 def _study(
     body: ManyRequest, service: BarService, macro: Macro, universe: Universe
 ) -> WithdrawManyResponse:
     check(body)
-    body, pooled = _pooled(body, service, macro, universe)
+    # Each window starts the scenario again on its own first day (ADR 0093).
+    body, pooled, _ = _pooled(body, service, macro, universe)
     if body.returns.mode != "mix":
         raise PlanError(
             "Windows of history need the Market tab's mix: on an assumed return every window is "
@@ -303,8 +305,12 @@ def _study(
         last = day_number(add_months(start, body.months))
         loan = body.home.loan_months if body.home is not None and body.home.loan > 0 else 0
         horizon = day_number(add_months(start, max(body.months, loan)))
-        cpi = cpi_path(spec, day_number(start), horizon, macro)
-        if spec.mode == "historical" and last > int(cpi.days[-1]) + MONTH_DAYS:
+        cpi = cpi_path(spec, day_number(start), horizon, macro, cover=last)
+        if (
+            spec.scenario is None
+            and spec.mode == "historical"
+            and last > int(cpi.days[-1]) + MONTH_DAYS
+        ):
             raise PlanError(f"The CPI is published until {_date(cpi.days[-1])}: end by then")
         grid = sample(mix, start, body.months, account.taxes, cpi)
         if body.home is None:
@@ -389,7 +395,7 @@ def _simulate(
     body: WithdrawSimulateRequest, service: BarService, macro: Macro, universe: Universe
 ) -> WithdrawManyResponse:
     check(body)
-    body, pooled = _pooled(body, service, macro, universe)
+    body, pooled, anchor = _pooled(body, service, macro, universe)
     assumed = body.returns.mode == "assumed"
     if assumed and body.method == "bootstrap":
         raise PlanError(
@@ -415,7 +421,14 @@ def _simulate(
     if model is None:
         for asset in mix:
             series.update(asset_series(asset))
-    if spec.mode == "historical":
+    # A rate and inflation scenario is one path in every world: the CPI is not resampled then.
+    path = None
+    if spec.scenario is not None:
+        loan = body.home.loan_months if body.home is not None and body.home.loan > 0 else 0
+        horizon = day_number(add_months(body.start, max(body.months, loan)))
+        last = day_number(add_months(body.start, body.months))
+        path = cpi_path(spec, day_number(body.start), horizon, macro, anchor=anchor, cover=last)
+    elif spec.mode == "historical":
         cpi = historical_cpi(macro.get("cpi").data)
         series["cpi"] = (cpi.days, cpi.values)
     if indexed_home:
@@ -432,6 +445,7 @@ def _simulate(
         market=None if model is None else (model.mean_pct / 100, model.sd_pct / 100),
         inflation=spec,
         dwellings=(DWELLING,) if indexed_home else (),
+        path=path,
     )
     grids: list[Grid] = []
     homes: list[Home] = []

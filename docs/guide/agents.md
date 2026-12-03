@@ -149,11 +149,12 @@ time what it made or lost. There is at most one live account a profile.
 - **The account:** its name, its status (Live, Paused, Retired), its model, its first session, its shekels at the
   rate of the start, and its symbols; then the figures of
   [Profit and loss in shekels](#profit-and-loss-in-shekels), its curve against buy-and-hold (**Scale:** **Auto**,
-  **Linear** or **Log**), and four tabs:
+  **Linear** or **Log**), and five tabs:
   - **Positions:** each symbol held, its side, units, entry and price now, and the profit in shekels;
   - **Orders waiting:** the orders decided at a close and not filled yet;
   - **Closed trades:** entry and exit, the return and the reason, newest first;
-  - **Journal:** see [The journal and notifications](#the-journal-and-notifications).
+  - **Journal:** see [The journal and notifications](#the-journal-and-notifications);
+  - **Reconciliation:** see [Reconciliation](#reconciliation).
 - **Earlier accounts:** the profile's retired accounts, each with its model, its first session and its profit.
   Click one to show it (its positions are sold, its trades all closed).
 - During a session the account is marked at the newest minute's price: "a session is open, the positions marked at
@@ -230,6 +231,36 @@ Each of these is a row of the journal.
   the [Alerts](learn:guide-chart#alerts) tab). Decisions taken late make one note for all the accounts, "While
   ChartLab was closed". Notes made while the page was closed show when it opens.
 
+### Reconciliation
+
+The **Reconciliation** tab compares the journal, written on the bars as they were then, with the same model run again
+on the final bars, and the fills with what the market offered. It is in every account and in a forward paper agent
+(a replay reads final bars only). Its label says how many differences have no reason: "Reconciliation
+(2 unexplained)".
+
+- **When:** once a day, 16 minutes after a session closes, while a backend runs; **Reconcile now** runs it at once.
+  Nothing is written to the journal: the report is kept beside it, and the next one replaces it.
+- **The summary line:** the bar it reaches, when it was made, and how many decisions are the same, how many differ
+  (with a cause of their own, following one) and how many are unexplained.
+- **Differences:** each decision that is **Changed** (another price, units or kind), **Journal only**, **Final only**
+  or **Late**, with its bar, its symbol, the journal's and the final run's decision, and one **Reason**, the first
+  that fits: a **Corporate action** (the bars read were the final ones times one factor), a **Trading halt**, a
+  **Missing bar**, a **Provisional bar revised** (a bar read before it was final changed), a **Late decision**. A
+  difference with no evidence of its own that comes after one in its symbol (or, when only its units or price
+  moved, in the account) **follows** it and takes its reason ("follows #1"). Any other is **Unexplained**: never
+  guessed.
+- **Fill realism:** each fill of the final run against the SIP quote that would have filled it (the ask for a buy,
+  the bid for a sale) one second after the bar's open, one second before its close, or the second the tape reached
+  a stop or a limit; the **Shortfall** in bps (positive when the market was worse than the engine), and at a
+  session's open or close the official **Auction** price and the shortfall against it.
+- **Limit orders on the tape:** each limit order, filled or not, over the bars it waited: **Traded through** (volume
+  beyond the limit), **Touched only**, **Not reached**, or **Not checked** (more than 20 pages of trades in a bar).
+- **Costs:** for each kind of fill (at the open, the close, a stop, a limit) the slippage the profile assumes and
+  the one measured (mean and median), and the auction's shortfall. From 20 fills at the open, the close or a stop
+  with a quote, a **Proposed** slippage: it changes nothing until you edit the profile's costs yourself.
+- Without the [Alpaca keys](learn:guide-data#the-sources) the comparison still runs, and the tab says "No SIP
+  access": the fills and the limit orders are not checked against the market.
+
 ### When the accounts decide
 
 - **Day** and **Swing** decide on a bar as soon as it closes, on the newest bars (a provisional bar too): their next
@@ -279,7 +310,8 @@ the clock: it runs when you ask. It is how to see what an account would have don
   - **Delete** (confirmed by name): the agent and its journal.
   - **Equity**, **Since start**, **Buy-and-hold** (the model's symbols at equal shares), **Open positions**,
     **Orders waiting** and **Expired unfilled**; the equity curve against buy-and-hold, "sold at the last closes"
-    (**Scale:** **Auto**, **Linear** or **Log**); and the tabs **Positions**, **Orders waiting** and **Journal**.
+    (**Scale:** **Auto**, **Linear** or **Log**); and the tabs **Positions**, **Orders waiting** and **Journal**,
+    and for a forward agent **Reconciliation** ([Reconciliation](#reconciliation)).
 - A run checks that nothing changed since the agent froze (its definition, its copy of the model, a Python
   strategy's file); if anything did, the agent refuses to run: create a new one.
 - A run that finds a past event different from the journal's (a bar made final, a dividend that rescaled the

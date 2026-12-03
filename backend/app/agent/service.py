@@ -14,30 +14,39 @@ Every ``POLL_S`` seconds, and on **Update now**, one **step** (one at a time):
 * **Notes** (the toasts and browser notifications): an account's orders and fills, one note an
   account a step; a board's change. Decisions written after the open they were for (the app was
   closed) make one summary for all the accounts, not a note each. Problems are logged, not noted.
+* **Each account's reconciliation** (AG3, ``app.api.agents.reconcile``), the thread's after its
+  step (not Update now's), once a session has closed since its last and ``FINAL_S`` has passed
+  (the day's bars are final): a retired account's too, once, to its end. No note: its tab
+  counts what is unexplained.
 """
 
 from __future__ import annotations
 
 import logging
+import sys
 import threading
 from collections.abc import Callable, Sequence
 from datetime import UTC, date, datetime
 from typing import Literal
 
+import numpy as np
 from pydantic import BaseModel, Field
 
-from app.api.agents import Desk, advance
+from app.api.agents import Desk, advance, reconcile
 from app.api.recommendations import BoardOut, get_recommendations, models_of
 from app.backtest.market import close_times
 from app.backtest.profiles import PROFILES, ProfileId
 from app.backtest.runs import TooFewBarsError
+from app.data.providers.base import ProviderError
+from app.data.trading_calendar import nyse_hours
 from app.errors import ChartLabError
 from app.models.bars import Interval
 from app.storage.documents import DocumentStore
 
-from .accounts import cursor_now, late, status_of, wait_of
+from .accounts import FINAL_S, cursor_now, late, status_of, wait_of
 from .definition import AgentDefinition
 from .journal import JournalChangedError, JournalRow
+from .reconcile import Report
 
 logger = logging.getLogger(__name__)
 
@@ -129,6 +138,7 @@ class AgentService:
         self._desk, self._notes, self._boards, self._clock = desk, notes, boards, clock
         self.lock = threading.Lock()  # one step, or one account's start (POST /accounts), at a time
         self._stop = threading.Event()
+        self._reconciled: dict[str, int] = {}  # each account: nothing due up to here
         self._thread: threading.Thread | None = None
         if thread:
             self._thread = threading.Thread(target=self._loop, name="agents", daemon=True)
@@ -171,10 +181,11 @@ class AgentService:
 
     def _loop(self) -> None:
         while not self._stop.wait(POLL_S):
-            try:
-                self.step()
-            except Exception:
-                logger.exception("The accounts' step failed")
+            for work in (self.step, self.reconcile_due):
+                try:
+                    work()
+                except Exception:
+                    logger.exception("The accounts' %s failed", work.__name__)
 
     def _live(self) -> list[tuple[str, str, AgentDefinition, list[JournalRow]]]:
         """(id, name, definition, journal) of each account not retired, oldest first."""
@@ -215,6 +226,38 @@ class AgentService:
             if fresh:
                 notes.append(_account_note(agent_id, name, definition.profile, fresh))
         return ran, behind
+
+    def reconcile_due(self) -> int:
+        """Reconcile each account due (module docstring): the thread's, after its step, outside
+        the lock (Update now never waits on it). One that fails is logged and waits for the next
+        session (Reconcile now runs it at once)."""
+        now = self._clock()
+        made = 0
+        reach = int(now.timestamp()) - FINAL_S
+        for agent_id, _, _, document in sorted(self._desk.store.list(), key=lambda r: r[0]):
+            definition = AgentDefinition.model_validate(document["definition"])
+            done = self._reconciled.get(agent_id)
+            if definition.account is None or (
+                done is not None and not _session_closed(done, reach)
+            ):
+                continue  # nothing can be due: its journal is not read
+            rows = self._desk.journal.rows(agent_id)
+            runs = [r.known_at or 0 for r in rows if r.kind == "run"]
+            if not runs:
+                continue
+            if done is None:
+                held = self._desk.journal.report(agent_id)
+                done = -1 if held is None else Report.model_validate_json(held).cursor
+            upto = min(max(runs), reach)
+            if _session_closed(max(done, _midnight(definition.start)), upto):
+                try:
+                    reconcile(self._desk, agent_id, now)
+                    made += 1
+                except (ChartLabError, ProviderError, ValueError) as e:
+                    logger.warning("Account %s was not reconciled: %s", document["name"], e)
+            # Nothing due up to ``upto`` now; a retired account never runs again.
+            self._reconciled[agent_id] = sys.maxsize if status_of(rows) == "retired" else upto
+        return made
 
     def _boards_due(self, now: datetime, notes: list[Note]) -> int:
         made = 0
@@ -301,6 +344,13 @@ def _wall(now: datetime) -> str:
 
 def _midnight(day: date) -> int:
     return int(datetime(day.year, day.month, day.day, tzinfo=UTC).timestamp()) - 1
+
+
+def _session_closed(after: int, upto: int) -> bool:
+    """Whether an NYSE session closed in (``after``, ``upto``]."""
+    _, _, closes = nyse_hours()
+    i = int(np.searchsorted(closes, upto, side="right"))
+    return i > 0 and int(closes[i - 1]) > after
 
 
 def _note(

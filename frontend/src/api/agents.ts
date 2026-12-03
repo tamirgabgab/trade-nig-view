@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type { CostSettings } from './backtest.ts';
 import { apiDelete, apiGet, apiPost, isRecord, type Schemas } from './client.ts';
@@ -16,6 +16,8 @@ export type AgentDefinition = Schemas['AgentDefinition'];
 export type AgentRun = Schemas['AgentRunResponse'];
 export type JournalRow = Schemas['JournalRow'];
 export type SavedModel = Schemas['SavedModel'];
+export type Reconciliation = Schemas['Report'];
+export type Difference = Schemas['Difference'];
 
 /** A response checked for a key it must have (the caller reads it as the schema's type). */
 function need(body: unknown, key: string, what: string): Record<string, unknown> {
@@ -80,6 +82,35 @@ export const useAgentJournal = (agent: Agent | null) =>
       apiGet(`${agentPath(agent?.id ?? '')}/journal`, (b) => listOf(b, 'journal') as JournalRow[]),
     enabled: agent !== null,
   });
+
+const reconcileKey = (id: string) => ['agent-reconcile', id];
+const report = (b: unknown) =>
+  need(b, 'differences', 'reconciliation') as unknown as Reconciliation;
+
+/** A forward agent's (an account's) last reconciliation (AG3, ADR 0092); null: none yet. */
+export const useReconciliation = (id: string, enabled = true) =>
+  useQuery({
+    queryKey: reconcileKey(id),
+    queryFn: () => apiGet(`${agentPath(id)}/reconcile`, (b) => (b === null ? null : report(b))),
+    refetchInterval: 60_000, // the service's daily one shows within a minute
+    enabled,
+  });
+
+/** The tab's label: its unexplained differences counted (no notification). */
+export function useReconciliationLabel(id: string, enabled = true): string {
+  const unexplained = useReconciliation(id, enabled).data?.unexplained ?? 0;
+  return unexplained > 0 ? `Reconciliation (${String(unexplained)} unexplained)` : 'Reconciliation';
+}
+
+/** Reconcile now: the report is shown at once. */
+export function useReconcile(id: string) {
+  const client = useQueryClient();
+  return () =>
+    apiPost(`${agentPath(id)}/reconcile`, null, report).then((made) => {
+      client.setQueryData(reconcileKey(id), made);
+      return made;
+    });
+}
 
 /** Run the agent to its end (a replay) or to now (forward): its journal takes what is new. */
 export const runAgent = (id: string) =>

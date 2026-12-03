@@ -9,6 +9,7 @@ import {
   barDay,
   keyLine,
   money,
+  NO_SIZE,
   ORDER_KINDS,
   price,
   signedPercent,
@@ -186,7 +187,7 @@ export function TicketView({
             ) : (
               <p className={styles.muted}>
                 {t.unsized
-                  ? 'No size: the capital buys no unit, or the VaR is not known yet.'
+                  ? `No size: ${NO_SIZE}.`
                   : 'No new size: the order keeps or closes what is held.'}
               </p>
             )}

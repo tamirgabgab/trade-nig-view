@@ -576,7 +576,12 @@ def _study(
     term = term_months(spec)
     summary = study.summarize(windows, term)
     homes = [o.home for o in (spec.x, spec.y) if o.home is not None]
-    if body.follow_rates and homes and all(h.rates_mode != "historical" for h in homes):
+    if (
+        body.follow_rates
+        and homes
+        and spec.inflation.scenario is None
+        and all(h.rates_mode != "historical" for h in homes)
+    ):
         warnings.append(
             "The tracks' rates do not follow the Bank of Israel rate: the apartment's rates are "
             "assumed, so every window has the rates as entered"

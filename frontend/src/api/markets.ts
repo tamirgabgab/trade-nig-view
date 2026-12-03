@@ -278,6 +278,56 @@ export function useMarketsOverview() {
   return { ...query, data };
 }
 
+/** One series of Israel's macro history (M2, ADR 0093). */
+export interface MacroHistory {
+  id: string;
+  name: string;
+  unit: string;
+  /** 'steps' holds each value until the next; 'monthly' is a value of its month (dated the 1st). */
+  shape: 'steps' | 'monthly' | 'daily';
+  note: string;
+  stale: boolean;
+  error: string | null;
+  points: { date: string; value: number }[];
+}
+
+const SHAPES = new Set(['steps', 'monthly', 'daily']);
+
+export function parseMacroHistory(body: unknown): MacroHistory[] {
+  if (!Array.isArray(body)) throw new Error('Unexpected /api/markets/macro/history response');
+  return records(body).map((item) => {
+    const field = fieldsOf<Schemas['MacroHistory']>(item);
+    const shape = text(field('shape'));
+    const points = field('points');
+    return {
+      id: text(field('id')),
+      name: text(field('name')),
+      unit: text(field('unit')),
+      shape: SHAPES.has(shape) ? (shape as MacroHistory['shape']) : 'daily',
+      note: text(field('note')),
+      stale: field('stale') === true,
+      error: textOrNull(field('error')),
+      points: Array.isArray(points)
+        ? records(points).map((p) => ({ date: text(p.date), value: Number(p.value) }))
+        : [],
+    };
+  });
+}
+
+/** Israel's rates and inflation over `years` (null: from 1994); the BoI publishes daily. */
+export function useMacroHistory(years: number | null) {
+  return useQuery({
+    queryKey: ['markets', 'macro', 'history', years],
+    queryFn: ({ signal }) =>
+      apiGet(
+        years === null ? '/markets/macro/history' : `/markets/macro/history?years=${String(years)}`,
+        parseMacroHistory,
+        { signal },
+      ),
+    staleTime: 60 * 60_000,
+  });
+}
+
 /** The Bank of Israel's rate, the yearly inflation and the official dollar rate. */
 export function useMacroValues() {
   return useQuery({

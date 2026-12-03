@@ -209,7 +209,13 @@ def _warnings(body: SimulateRequest, spec: ScenarioSpec) -> list[str]:
     homes = [o.home for o in (spec.x, spec.y) if o.home is not None]
     accounts = [o.account for o in (spec.x, spec.y) if o.account is not None]
     notes: list[str] = []
-    if body.follow_rates and homes and all(h.rates_mode != "historical" for h in homes):
+    scenario = spec.inflation.scenario is not None
+    if (
+        body.follow_rates
+        and homes
+        and not scenario
+        and all(h.rates_mode != "historical" for h in homes)
+    ):
         notes.append(
             "The tracks' rates do not follow the Bank of Israel rate: the apartment's rates are "
             "assumed, so every world has the rates as entered"
@@ -219,7 +225,12 @@ def _warnings(body: SimulateRequest, spec: ScenarioSpec) -> list[str]:
             "The apartment's value has no volatility: it is the same in every world. Set a "
             "standard deviation, or use the dwelling price index"
         )
-    if spec.inflation.mode == "assumed" and spec.inflation.sd == 0:
+    if scenario:
+        notes.append(
+            "The rate and inflation scenario is one path: the CPI and the Bank of Israel rate "
+            "are the same in every world"
+        )
+    elif spec.inflation.mode == "assumed" and spec.inflation.sd == 0:
         notes.append("Inflation has no spread: it is the same in every world")
     if body.method == "bootstrap" and body.correlation != 0:
         notes.append("The correlation applies only to a modelled market (Monte Carlo)")

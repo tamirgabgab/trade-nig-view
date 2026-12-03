@@ -35,6 +35,7 @@ MEMORY = 2e9
 if TYPE_CHECKING:
     import anthropic
 
+    from app.agent.reconcile import Tape
     from app.agent.service import AgentService
     from app.api.leaderboard import Jobs
 
@@ -147,6 +148,11 @@ def get_agents(request: Request) -> DocumentStore:
 
 def get_agent_journal(request: Request) -> Journal:
     return cast("Journal", request.app.state.agent_journal)
+
+
+def get_tape(request: Request) -> Tape | None:
+    """SIP's quotes and trades for a reconciliation (AG3); None without Alpaca."""
+    return cast("Tape | None", getattr(request.app.state, "tape", None))
 
 
 def get_backups(request: Request) -> BackupService:

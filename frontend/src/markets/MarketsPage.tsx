@@ -10,6 +10,7 @@ import { useUiStore } from '../store/uiStore.ts';
 import { BreadthCard } from './BreadthCard.tsx';
 import { IndexTiles } from './IndexTiles.tsx';
 import { MacroCard } from './MacroCard.tsx';
+import { MacroHistoryCard } from './MacroHistoryCard.tsx';
 import { MarketMap } from './MarketMap.tsx';
 import styles from './Markets.module.css';
 import { Movers } from './Movers.tsx';
@@ -20,7 +21,8 @@ const DAY = '1D';
 
 /**
  * The market overview (G5, ADR 0084): the index tiles on top; the sector map on the left, the
- * movers, breadth, news and Israel's macro values beside it (under it below 1100 px). Read from
+ * movers, breadth, news and Israel's macro values beside it (under it below 1100 px), and Israel's
+ * rates and inflation over time across the bottom (M2). Read from
  * the cache every minute, the US stocks and ETFs priced live in market hours. The chart stays
  * mounted under the page; a symbol charts it.
  */
@@ -85,6 +87,7 @@ export function MarketsPage({ className }: { className: string | undefined }) {
                 <MacroCard />
               </div>
             </div>
+            <MacroHistoryCard />
           </>
         )}
       </div>

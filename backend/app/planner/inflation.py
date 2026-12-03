@@ -38,14 +38,25 @@ HISTORICAL_FROM = int(np.datetime64("1994-01-01", "D").astype(np.int64))
 
 @dataclass(frozen=True, slots=True)
 class CpiPath:
-    """Index levels at month starts (day numbers, increasing)."""
+    """Index levels at month starts (day numbers, increasing), and with a rate and inflation
+    scenario (``app.planner.rates_path``) the Bank of Israel rate from each of them."""
 
     days: IntArray
     values: FloatArray
+    #: The Bank of Israel rate (a fraction) from each day to the next; None: history's or the
+    #: apartment's own assumption, as it chooses.
+    rate: FloatArray | None = None
 
     def at(self, days: IntArray | int) -> FloatArray:
         """The index on ``days`` (geometric inside a month; flat beyond the ends)."""
         return np.exp(np.interp(days, self.days, np.log(self.values)))
+
+    def rate_at(self, days: IntArray) -> FloatArray:
+        """The scenario's rate on ``days``: the one from the last day on or before each (the
+        first before them, the last beyond them)."""
+        assert self.rate is not None  # noqa: S101 - asked only of a scenario's path
+        index = np.searchsorted(self.days, days, side="right") - 1
+        return self.rate[np.clip(index, 0, len(self.rate) - 1)]
 
 
 def month_starts(first_day: int, last_day: int) -> IntArray:

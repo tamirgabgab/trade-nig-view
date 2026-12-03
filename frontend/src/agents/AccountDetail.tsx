@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import { useAccountActions, useAccountView, type Account, type Control } from '../api/accounts.ts';
+import { useReconciliationLabel } from '../api/agents.ts';
 import { isIntraday } from '../api/bars.ts';
 import { errorText } from '../api/client.ts';
 import { useProfiles } from '../api/strategies.ts';
@@ -11,6 +12,7 @@ import settingsCss from '../components/SettingsDialog.module.css';
 import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
 import research from '../research/Research.module.css';
 import styles from './Agents.module.css';
+import { ReconciliationTab } from './ReconciliationTab.tsx';
 import { barDay, ORDER_KINDS, price, shekels, signedPercent, unitsText } from './ticketText.ts';
 
 const TABS = [
@@ -18,6 +20,7 @@ const TABS = [
   ['orders', 'Orders waiting'],
   ['trades', 'Closed trades'],
   ['journal', 'Journal'],
+  ['reconciliation', 'Reconciliation'],
 ] as const;
 type Tab = (typeof TABS)[number][0];
 
@@ -35,7 +38,8 @@ function Kpi({ term, value, title }: { term: string; value: string; title?: stri
 /**
  * A live account (AG2, ADR 0090): its shekels, the profit in two parts (the trading and the
  * dollar), its curve against buy-and-hold, positions marked during a session (provisional),
- * orders, closed trades and journal (late decisions marked); Pause, Resume, Retire and Reset.
+ * orders, closed trades and journal (late decisions marked), its reconciliation against the final
+ * data (AG3); Pause, Resume, Retire and Reset.
  */
 export function AccountDetail({
   account,
@@ -57,6 +61,7 @@ export function AccountDetail({
   const when = (t: string | number) => formatBarTime(barDay(t, intraday), zone);
   const v = view.data;
   const late = new Set(v?.late ?? []);
+  const reconciliation = useReconciliationLabel(account.id);
 
   const control = (kind: Control, then?: () => void) => {
     setBusy(true);
@@ -218,7 +223,7 @@ export function AccountDetail({
               setTab(id);
             }}
           >
-            {name}
+            {id === 'reconciliation' ? reconciliation : name}
           </button>
         ))}
       </div>
@@ -370,6 +375,7 @@ export function AccountDetail({
             </tbody>
           </table>
         )}
+        {tab === 'reconciliation' && <ReconciliationTab id={account.id} when={when} />}
       </div>
       <p className={styles.disclaimer}>
         Paper only: no order leaves ChartLab. A model’s record, not financial advice.

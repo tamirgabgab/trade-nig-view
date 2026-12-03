@@ -23,9 +23,47 @@ advice.
     AR(1) model, $\pi_y = \mu + \varphi(\pi_{y-1} - \mu) + \sigma\sqrt{1-\varphi^2}\,\varepsilon$, floored at
     −50 %.
   - **Draw a path:** draws one path (seed 1); without it the path is the mean.
+  - **Use a rate and inflation scenario:** replaces all of the above and every Bank of Israel rate, see
+    [A rate and inflation scenario](#a-rate-and-inflation-scenario).
 - After a run, **Download CSV: …** beside a table downloads it.
 - When an input stops a run, the message names it: **Go to the field** focuses it, and a date button such as
   **Start on 22/02/2021** applies the first date the data allows.
+
+## A rate and inflation scenario
+
+Under **Inflation**, **Use a rate and inflation scenario** replaces the index chosen there, and every Bank of Israel
+rate of the plan, with one path: in every tab and for both options.
+
+![The scenario in the Inflation section: today's values, then 3.25 % and 5 % inflation from month 24](img/planner-rate-scenario-form.png)
+
+- **Scenario:** **Steps: a rate and an inflation from a month on**, or **A period of history, moved to the plan's
+  start**.
+- **Steps:** each row holds from its month until the next row's: **Step 2 from month** (the first row is month 0,
+  the plan's first day), **Step 2 rate %** (the Bank of Israel rate) and **Step 2 inflation %** (a year, spread
+  evenly over its months). Ticking the box fills the first row with today's Bank of Israel rate and inflation over
+  12 months, from the [Israel](learn:guide-markets#israel) card, unless you typed it already. **Add a step** adds a
+  row 36 months after the last; **Remove step 2** removes one. "Two points more for three years, then back" is three
+  rows.
+- **Period from** (a month, from 1994-02): the CPI of that period month by month, and the Bank of Israel rate as it
+  was on each of its months' first day. The rate keeps its levels, so the period's real rate is kept, at the price of
+  a jump from today's rate in the first month. The period must reach the plan's end, or the run stops with a message
+  such as "The period from 2020-01 covers 77 months, the plan 120"; a mortgage's schedule past the sale holds its
+  last values, with a warning.
+- **What reads it:** the prime and variable tracks, the CPI-linked tracks, indexed deposits and withdrawals, the
+  real-gain tax, a rent that follows the CPI, and every real value. It starts on the plan's first day, again on each
+  window's in **Run history**, and is one path in every simulated world (the CPI and the rate are then not
+  resampled). What came before the plan stays on history: Withdraw indexes the cost of an apartment bought before
+  its first day by the actual CPI.
+- **Your quotes follow it.** The fixed and variable rates you type are today's quotes: with a scenario, a track that
+  is not CPI-linked gets its rate plus the scenario's rate on its purchase day less today's. A first step at today's
+  rate moves nothing. Prime tracks follow the rate by themselves; linked tracks keep their real rate; Withdraw's
+  mortgage exists already and does not move. In **Run history** and **Simulate** this follows Compare's **Move the
+  tracks' rates with the Bank of Israel rate of each start** box.
+- The Apartment tab's **Bank of Israel rate** then reads **From the scenario**, and its assumed rate and shock are
+  off.
+- **Compare** runs the plan with and without the scenario, under its results (see [Compare](#compare)).
+
+The scenario is kept with the forms and with a saved scenario; one saved before it existed loads with the box off.
 
 ## Market
 
@@ -138,6 +176,13 @@ if it has none). See [Same money](learn:same-money).
 - After Simulate: **Measure** (the end value or the yearly return, real or nominal) and the range **Lower bound a**
   to **Upper bound b**, as sliders and as fields: each option's share of worlds in the range, with a 95 % interval
   of the simulation's error only.
+- **With and without the rate and inflation scenario** (when the scenario is on): after **Compare**, **Run history**
+  or **Simulate**, a table of each option's end value and the gap, nominal and real, for the plan with the scenario
+  and without it (the index chosen under Inflation and each apartment's own rate), and two charts of the scenario's
+  path beside history's: the Bank of Israel rate, and the CPI from 100 on the first day. History stops where its
+  data does.
+
+  ![With and without the scenario: the table and the path against history](img/planner-rate-scenario.png)
 - **Saved scenarios:** **Scenario name** and **Save scenario** save the Market, Apartment and Compare tabs; once
   one exists, **Saved scenario** with **Load scenario** and **Delete scenario**.
 - More in [Overlapping windows](learn:overlapping-windows), [Simulated worlds](learn:simulated-worlds),
