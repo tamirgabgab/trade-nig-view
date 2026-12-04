@@ -412,7 +412,41 @@ def test_a_loss_counted_as_a_shield_returns_its_tax() -> None:
     # (8,000 - 10,000) * 25 % = -500: the loss's tax counted as money.
     assert shield.tax == pytest.approx(-500.0)
     assert shield.net_value == pytest.approx(8_500.0)
+    # Taxed every year the same: its tax and its net value agree.
+    assert yearly.tax == pytest.approx(-500.0)
     assert yearly.net_value == pytest.approx(8_500.0)
+
+
+def test_a_rebalanced_account_is_its_deposits_shares() -> None:
+    # A rebalance and a tax sale move money between the lots: the deposit rows still add up
+    # to the account, each its share of it from the day it joined.
+    up = _steps([(START, 100.0), (date(2020, 6, 1), 150.0)])
+    down = replace(_steps([(START, 100.0), (date(2020, 6, 1), 50.0)]), symbol="DWN")
+    deposits = [Deposit(START, 20_000.0), Deposit(date(2021, 2, 1), 10_000.0)]
+    taxes = replace(YEARLY, rebalance=True)
+    result = run_market([up, down], deposits, END, taxes=taxes, cpi=FLAT_CPI)
+    rows = result.deposits
+    assert sum(r.value for r in rows) == pytest.approx(result.value, rel=1e-12)
+    # The second deposit joined an account worth 19,6xx at its own value, and the price held.
+    assert rows[1].value == pytest.approx(10_000.0, rel=1e-9)
+
+
+def test_the_gross_return_counts_the_years_tax_as_money_taken_out() -> None:
+    # A price that grows at a constant rate: before tax, any deposits earn that rate, however
+    # the tax is paid. The fee sells every month, so every year pays a tax.
+    a = asset("STP", price=10.0)
+    years = (a.days - a.days[0]) / 365.25
+    close = 10.0 * 1.08**years
+    growing = replace(a, open=close, high=close, low=close, close=close)
+    deposits = expand([Deposit(START, 10_000.0)], [Recurring(date(2020, 3, 1), 500.0, count=20)])
+    fees = Fees(management=0.01)
+    at_end = run_market([growing], deposits, END, fees=fees, cpi=FLAT_CPI)
+    yearly = run_market([growing], deposits, END, fees=fees, taxes=YEARLY, cpi=FLAT_CPI)
+    assert sum(y.tax for y in yearly.years[:-1]) > 0
+    assert yearly.xirr_gross == pytest.approx(at_end.xirr_gross, abs=2e-4)
+    assert yearly.xirr_net is not None
+    assert yearly.xirr_gross is not None
+    assert yearly.xirr_net < yearly.xirr_gross
 
 
 # ---------------------------------------------------------------- properties

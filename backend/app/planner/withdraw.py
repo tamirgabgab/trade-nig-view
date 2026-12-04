@@ -347,16 +347,18 @@ def _leaves(
 
 
 def handover(bought: Sequence[Lot], grid: Grid, sell: float) -> Lots:
-    """The lots of a market account (``run_market``'s, a block of deposits per asset) on the day
-    it becomes the withdrawal plan's: ``grid`` starts on that day. A lot's units are its value
+    """The lots of a market account (``run_market``'s, a block per asset: its deposits, and when
+    taxed every year its years' purchases too) on the day it becomes the withdrawal plan's:
+    ``grid`` starts on that day. A lot's units are its value
     there; its cost is what the market account would tax it on, the indexed cost less the account
     fees its units already paid, so selling everything on that day pays the same tax."""
     assets = grid.unit.shape[1]
     deposits = len(bought) // assets
     if deposits > MAX_LOTS:
         raise PlanError(
-            f"A plan of more than {MAX_LOTS} deposits cannot be handed over lot by lot: "
-            "use a capital and a cost share"
+            f"A plan of more than {MAX_LOTS} lots an asset (its deposits, and a purchase a year "
+            "when taxed every year) cannot be handed over lot by lot: use a capital and a cost "
+            "share"
         )
     value = np.array([lot.value for lot in bought]).reshape(assets, deposits).T
     gain = np.array([lot.gain for lot in bought]).reshape(assets, deposits).T

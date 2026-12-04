@@ -306,6 +306,7 @@ def run_yearly(  # noqa: PLR0915 - the account's months, in order; the docstring
             else:
                 # g(low) < 0 <= g(high); the smallest fraction that pays the tax is wanted.
                 low, high, g_low, g_high, side = 0.0, 1.0, -owed, brings - due(1.0), 0
+                over = g_high  # what selling ``high`` brings above its tax (g_high is scaled)
                 for _ in range(ROOT_STEPS):
                     mid = min(max((low * g_high - high * g_low) / (g_high - g_low), low), high)
                     g = mid * brings - due(mid)
@@ -313,9 +314,9 @@ def run_yearly(  # noqa: PLR0915 - the account's months, in order; the docstring
                         low, g_low = mid, g
                         g_high, side = (g_high / 2, -1) if side == -1 else (g_high, -1)
                     else:
-                        high, g_high = mid, g
+                        high, g_high, over = mid, g, g
                         g_low, side = (g_low / 2, 1) if side == 1 else (g_low, 1)
-                    if g_high <= ROOT_OVERPAY * brings or high - low <= ROOT_WIDTH:
+                    if over <= ROOT_OVERPAY * brings or high - low <= ROOT_WIDTH:
                         break
                 fraction = high
         if fraction > 0:
@@ -323,8 +324,12 @@ def run_yearly(  # noqa: PLR0915 - the account's months, in order; the docstring
             sell(acc, take(acc, fraction), m, keep)
         net = acc.year.gains + acc.year.losses
         settled = settle(net, acc.carried, dividends, taxes.dividend)
-        if settled.refund > 0 and not sold_out:
-            buy(acc, settled.refund * weights, m, slot)
+        # A refund, or what the sale brought above the tax, is put back in the account.
+        back = fraction * brings - (taxes.gains * settled.taxable - settled.refund)
+        if back > 0 and not sold_out:
+            buy(acc, back * weights, m, slot)
+        if m < events:  # the year's tax left the account (a refund came in)
+            paid_out[m] = fraction * brings - max(back, 0.0)
         gross = float(acc.dividends.sum())
         row = TaxYear(
             year=year,
@@ -346,11 +351,27 @@ def run_yearly(  # noqa: PLR0915 - the account's months, in order; the docstring
         acc.year = _Year(commissions=acc.year.commissions)
         return row
 
+    # Taxed every year, the lots are sold first in, first out and rebalanced into the years'
+    # purchases: a deposit's row is its share of the one account, from the event it joins it.
+    pool = np.zeros(n)
+
+    def join(acc: _Account, m: int) -> None:
+        """``activate``, and each deposit it brings buys shares of the account at its value."""
+        before = float((acc.u.sum(axis=1) * bars.price[:, m]).sum())
+        activate(acc, m)
+        worth = np.where(starts == m, start_u, 0.0) * bars.price[:, m][:, None]
+        brought = worth[np.arange(assets)[:, None], column_of].sum(axis=0)
+        if before <= 0:
+            pool[:] = 0.0
+        shares = float(pool.sum())
+        pool[:] += brought / (before / shares if shares > 0 else 1.0)
+
     phi = np.zeros(events)
     paid = np.zeros(events)
+    paid_out = np.zeros(events)
     path_value = np.zeros(events)
     for m in range(events):
-        activate(account, m)
+        join(account, m)
         count_dividends(account, m)
         value = float((account.u.sum(axis=1) * bars.price[:, m]).sum())
         fee = min(value, value * p.monthly_rate + fees.monthly) if value > 0 else 0.0
@@ -364,7 +385,7 @@ def run_yearly(  # noqa: PLR0915 - the account's months, in order; the docstring
         path_value[m] = float((account.u.sum(axis=1) * bars.price[:, m]).sum())
 
     end = events
-    activate(account, end)
+    join(account, end)
     count_dividends(account, end)
     unit_value = bars.price[:, end][:, None]
     held = account.u * unit_value  # what each lot is worth on the end day, unsold
@@ -411,14 +432,15 @@ def run_yearly(  # noqa: PLR0915 - the account's months, in order; the docstring
     tax = sum(y.tax for y in years)
     # The earlier years' tax was paid from the account; what it could not pay is still owed.
     net_value = proceeds - final.tax + final.refund - sum(y.unpaid for y in years)
-    if taxes.shield:
+    if taxes.shield:  # the loss left at the end, worth its tax (as when taxed once)
         net_value += taxes.gains * final.carried
+        tax -= taxes.gains * final.carried
 
-    value_by_deposit = np.zeros(n)
+    shares = float(pool.sum())
+    value_by_deposit = pool / shares * value_total if shares > 0 else np.zeros(n)
     lot_rows: list[Lot] = []
     for a, asset in enumerate(p.used):
         cols = column_of[a]
-        value_by_deposit += held[a, cols]
         lot_rows.extend(
             Lot(
                 deposit=j,
@@ -467,7 +489,11 @@ def run_yearly(  # noqa: PLR0915 - the account's months, in order; the docstring
         commissions=commissions,
         account_fees=float(paid.sum()),
         dividend_tax=sum(y.dividend_tax + y.foreign_tax - y.refund for y in years),
-        xirr_gross=xirr(flow_days, np.concatenate((-amounts, [proceeds]))),
+        # Before tax: the years' tax counts as money taken out of the account.
+        xirr_gross=xirr(
+            np.concatenate((flow_days, p.fee_days)),
+            np.concatenate((-amounts, [proceeds], paid_out)),
+        ),
         xirr_net=xirr(flow_days, net_flows),
         net_value_real=net_value * float(deflate[-1]),
         xirr_net_real=xirr(flow_days, net_flows * deflate),
