@@ -343,3 +343,11 @@ Each entry is:
 6. The order against Phase UX: DEF0 now, and DEF1 together with UX4, or Phase UX first?
 7. A monthly budget for Claude: wanted, and does it block or only warn?
 8. Sounds: wanted at all?
+
+### Answers (2026-12-04)
+1. Settings live in `app.db`.
+3. The default rounding mode is half away from zero (`halfExpand`).
+4. A changed calculation default applies to new runs only, and each run records it.
+6. The order: DEF0 now, and DEF1 together with UX4.
+
+Questions 2, 5, 7 and 8 are still open.
