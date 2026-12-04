@@ -335,6 +335,8 @@ def close_stores(app: FastAPI) -> None:
         "agent_journal",
         "agent_notes",
         "agent_boards",
+        "explanations",
+        "reviews",
         "synthetic",
     )
     for name in stores:
