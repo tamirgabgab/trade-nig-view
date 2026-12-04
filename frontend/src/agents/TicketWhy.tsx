@@ -10,6 +10,8 @@ import { usageText } from '../components/claudeUsage.ts';
 import research from '../research/Research.module.css';
 import styles from './Agents.module.css';
 import { filledText } from './ticketText.ts';
+import { ClaudeOff } from '../components/ClaudeOff.tsx';
+import { Button } from '../components/Button.tsx';
 
 /**
  * A ticket's Why (AG7, ADR 0098): Claude's words on the card's own facts, every number filled
@@ -63,17 +65,10 @@ export function TicketWhy({ ticket, board }: { ticket: Ticket; board: Board }) {
         </>
       )}
       {info.data?.enabled === false ? (
-        why === null && (
-          <p className={styles.muted}>
-            Claude is off: put ANTHROPIC_API_KEY=&lt;your key&gt; in the .env file to have a ticket
-            explained. Everything else works without it.
-          </p>
-        )
+        why === null && <ClaudeOff to="explain a ticket" />
       ) : (
         <p>
-          <button
-            type="button"
-            className={styles.button}
+          <Button
             disabled={
               pending ||
               model === '' ||
@@ -84,7 +79,7 @@ export function TicketWhy({ ticket, board }: { ticket: Ticket; board: Board }) {
             onClick={explain}
           >
             Explain
-          </button>{' '}
+          </Button>{' '}
           <span className={styles.muted} role={pending ? 'status' : undefined}>
             {pending
               ? 'Claude is explaining…'

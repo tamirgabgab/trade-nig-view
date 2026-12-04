@@ -43,7 +43,9 @@ describe('TicketWhy', () => {
   it('says how to turn Claude on, and nothing breaks without it', async () => {
     stubApi({});
     renderWithQuery(<TicketWhy ticket={TICKET} board={BOARD} />);
-    expect(await screen.findByText(/Claude is off: put ANTHROPIC_API_KEY/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Claude is off, so it cannot explain a ticket/),
+    ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Explain' })).toBeNull();
   });
 

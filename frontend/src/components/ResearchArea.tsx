@@ -13,6 +13,7 @@ import f from './ForecastPanel.module.css';
 import { IdeaCard, type UseIdea } from './IdeaCard.tsx';
 import styles from './StrategyPanel.module.css';
 import { useChartSignals } from './useChartSignals.ts';
+import { Button } from './Button.tsx';
 
 const COUNTS = [3, 4, 5];
 
@@ -75,12 +76,8 @@ export function ResearchArea({ onUse }: { onUse: UseIdea }) {
   return (
     <div className={f.section}>
       <h3 className={f.heading}>Research area</h3>
-      {info.data?.enabled === false ? (
-        <p className={f.note}>
-          Claude is off: put ANTHROPIC_API_KEY=&lt;your key&gt; in the .env file at the repo root
-          and restart the app.
-        </p>
-      ) : (
+      {/* Claude off: said once, at the top of the tab (UX3). */}
+      {info.data?.enabled === false ? null : (
         <>
           <label className={styles.stack}>
             Your goal
@@ -129,14 +126,13 @@ export function ResearchArea({ onUse }: { onUse: UseIdea }) {
                 From “{current.name}”
               </label>
             )}
-            <button
-              type="button"
-              className={f.button}
+            <Button
+              size="sm"
               disabled={pending || goal.trim() === '' || info.data === undefined}
               onClick={propose}
             >
               Propose ideas
-            </button>
+            </Button>
           </div>
           <p className={f.note}>
             On {symbol}, at {costsText(settings)} as in the backtest. Claude sees the results of the

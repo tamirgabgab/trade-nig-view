@@ -13,6 +13,7 @@ import { ClaudeOptions } from './ClaudeOptions.tsx';
 import { usageText } from './claudeUsage.ts';
 import f from './ForecastPanel.module.css';
 import styles from './StrategyPanel.module.css';
+import { Button } from './Button.tsx';
 
 const COUNTS = [1, 2, 3];
 
@@ -85,12 +86,8 @@ export function LeaderboardClaude({
           ))}
         </ul>
       )}
-      {info.data?.enabled === false ? (
-        <p className={f.note}>
-          Claude is off: put ANTHROPIC_API_KEY=&lt;your key&gt; in the .env file to ask it for more
-          families.
-        </p>
-      ) : (
+      {/* Claude off: said once, at the top of the tab (UX3). */}
+      {info.data?.enabled === false ? null : (
         <>
           <div className={styles.actions}>
             <label className={f.field}>
@@ -126,14 +123,13 @@ export function LeaderboardClaude({
               }}
             />
           </label>
-          <button
-            type="button"
-            className={f.button}
+          <Button
+            size="sm"
             disabled={pending || running || info.data === undefined}
             onClick={propose}
           >
             Ask Claude for families
-          </button>
+          </Button>
           <p className={f.note}>
             Claude sees the families above and your words, no data and no result; Run then walks its
             families like the others, every point counted.

@@ -16,6 +16,8 @@ import { AssistantAnswer } from './AssistantAnswer.tsx';
 import { ClaudeOptions } from './ClaudeOptions.tsx';
 import f from './ForecastPanel.module.css';
 import styles from './StrategyPanel.module.css';
+import { ClaudeOff } from './ClaudeOff.tsx';
+import { Button } from './Button.tsx';
 
 /** The turns the backend takes back (20 answers). */
 const MAX_TURNS = 40;
@@ -46,10 +48,7 @@ export function StrategyAssistant({
     return (
       <div className={f.section}>
         <h3 className={f.heading}>Describe a strategy</h3>
-        <p className={f.note}>
-          Claude is off: put ANTHROPIC_API_KEY=&lt;your key&gt; in the .env file at the repo root
-          and restart the app.
-        </p>
+        <ClaudeOff to="describe a strategy, run the research area or add leaderboard families" />
       </div>
     );
   }
@@ -97,18 +96,16 @@ export function StrategyAssistant({
           onModel={setModel}
           onEffort={setEffort}
         />
-        <button
-          type="button"
-          className={f.button}
+        <Button
+          size="sm"
           disabled={pending || full || text.trim() === '' || info.data === undefined}
           onClick={send}
         >
           {history.length === 0 ? 'Translate' : 'Send correction'}
-        </button>
+        </Button>
         {history.length > 0 && (
-          <button
-            type="button"
-            className={f.button}
+          <Button
+            size="sm"
             disabled={pending}
             onClick={() => {
               setResult(null);
@@ -116,22 +113,21 @@ export function StrategyAssistant({
             }}
           >
             Start over
-          </button>
+          </Button>
         )}
       </div>
       {full && <p className={f.note}>This conversation is long: start over to go on.</p>}
       {info.isError && (
         <p className={styles.error} role="alert">
           {errorText(info.error)}{' '}
-          <button
-            type="button"
-            className={f.button}
+          <Button
+            size="sm"
             onClick={() => {
               void info.refetch();
             }}
           >
             Retry
-          </button>
+          </Button>
         </p>
       )}
       {pending && (

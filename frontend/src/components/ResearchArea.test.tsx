@@ -290,7 +290,8 @@ describe('ResearchArea', () => {
     const user = userEvent.setup();
     renderWithQuery(<ResearchArea onUse={vi.fn()} />);
     const card = await screen.findByRole('region', { name: 'Idea: RSI 10' });
-    expect(screen.getByText(/Claude is off/)).toBeInTheDocument();
+    // Claude off: no goal to ask with (the tab says it once, UX3); the saved ideas stay.
+    expect(screen.queryByRole('textbox', { name: 'Your goal' })).toBeNull();
     await user.click(within(card).getByRole('button', { name: 'Delete idea' }));
     expect(deleted).toEqual([]); // asked first
     await user.click(

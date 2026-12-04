@@ -11,6 +11,8 @@ import { formatFraction, formatPercent, formatPrice } from './formatNumber.ts';
 import { LuckHistogram } from './LuckHistogram.tsx';
 import styles from './StrategyPanel.module.css';
 import { datesIn } from './calendar.ts';
+import { ClaudeOff } from './ClaudeOff.tsx';
+import { Button } from './Button.tsx';
 
 /**
  * A research's results (C2): the template summary, then each check as a table, the luck check
@@ -227,7 +229,7 @@ export function ResearchView({
       <h4 className={styles.subheading}>In words</h4>
       {explanation !== null && <p className={styles.explanation}>{explanation}</p>}
       {info?.enabled === false ? (
-        <p className={f.note}>Claude is off: put ANTHROPIC_API_KEY in .env to have it explained.</p>
+        <ClaudeOff to="explain it in words" />
       ) : (
         <div className={styles.actions}>
           <ClaudeOptions
@@ -237,9 +239,9 @@ export function ResearchView({
             onModel={setModel}
             onEffort={setEffort}
           />
-          <button type="button" className={f.button} disabled={pending} onClick={explain}>
+          <Button size="sm" disabled={pending} onClick={explain}>
             Explain in words
-          </button>
+          </Button>
         </div>
       )}
       {pending && (
