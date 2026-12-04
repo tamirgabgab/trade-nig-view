@@ -44,6 +44,7 @@ from app.api import (
     home,
     ideas,
     indicators,
+    jobs,
     layouts,
     leaderboard,
     learn,
@@ -311,6 +312,7 @@ def close_stores(app: FastAPI) -> None:
     """Close the connections to ``app.db`` an app opened (a throw-away app, before its data
     directory is deleted)."""
     app.state.leaderboard_jobs.stop_all()  # its thread writes to the stores
+    app.state.planner_jobs.stop_all()  # its thread reads the bar cache
     app.state.backfill.stop()  # and this one to both databases; it closes its own store
     app.state.spread_profiles.stop()  # and this one to bars.db
     app.state.alerts.stop()  # its thread writes to its store, then closes it
@@ -447,6 +449,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     app.state.agents = DocumentStore(app_db, "agents", agents.AgentNotFoundError)
     app.state.agent_journal = Journal(app_db)  # after "agents": its triggers name it
     app.state.leaderboard_jobs = leaderboard.Jobs()
+    app.state.planner_jobs = jobs.Jobs()
     app.state.leaderboard_jobs.resume = partial(
         leaderboard.resume_run,
         store=app.state.leaderboard,
@@ -559,6 +562,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         news.router,
         practice.router,
         leaderboard.router,
+        jobs.router,
         simulate.router,
         withdraw.router,
         withdraw_study.router,

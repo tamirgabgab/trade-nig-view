@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import datetime as dt
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 from typing import Annotated, Literal
 
@@ -27,6 +28,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
 from app.api.deps import MEMORY, get_bar_service, get_macro_service, get_universe
+from app.api.jobs import JobOut, Jobs, Tick, get_planner_jobs, job_out, no_tick
 from app.api.planner import (
     InvalidPlanError,
     fees_of,
@@ -62,13 +64,15 @@ from app.planner.retire import Realization, Switched, Terms, handed, phase_one
 from app.planner.scenario_data import asset_key, asset_series, panel_of
 from app.planner.study import effective_samples
 from app.planner.vehicles import CEILING_DAY, Kind, Vehicle, ceilings
-from app.planner.withdraw import Plan, Rule, run_parts
+from app.planner.withdraw import Many, Plan, Rule, run_parts
 from app.planner.withdraw_study import largest
 
 router = APIRouter(tags=["planner"])
 
 #: A run longer than this many seconds says how long it took, and why.
 SLOW = 10.0
+#: How many amounts the sustainable search usually tries.
+SEARCH_TRIES = 16
 
 type BoolArray = npt.NDArray[np.bool_]
 #: How a realization reads its months: all history, history then drawn, or all drawn.
@@ -280,6 +284,21 @@ def _notes(body: RetireRequest, vehicles: list[Vehicle]) -> list[str]:
     return notes
 
 
+def _searched(body: RetireRequest, alternative: int) -> bool:
+    """The sustainable amount is looked for: a fixed rule, and the vehicles' only when asked."""
+    return body.rule.kind is Rule.FIXED and (alternative == 0 or body.vehicles_sustainable)
+
+
+def _shares(setup: _Setup) -> tuple[float, float, int]:
+    """The progress at the end of the first phase and of the withdrawals, and how many
+    alternatives the search runs on. Measured at 500 worlds (M8): the withdrawals take about
+    0.2 of the first phase, and each search about 1.2 of it over the alternatives."""
+    alternatives = 1 + len(setup.terms.vehicles)
+    searches = sum(_searched(setup.body, a) for a in range(alternatives))
+    total = 1.2 + 1.2 * searches / alternatives
+    return 1 / total, 1.2 / total, searches
+
+
 def _reading(setup: _Setup, shift: int, *, history: bool) -> Reading:
     """How the plan moved by ``shift`` months reads its months: all history when it ends by the
     splice and ``history`` allows it, history then drawn when it starts before the splice and
@@ -342,10 +361,11 @@ def _realization(setup: _Setup, shift: int, number: int, reading: Reading) -> Re
 
 
 def _run(
-    setup: _Setup, shifts: list[int], *, history: bool
+    setup: _Setup, shifts: list[int], *, history: bool, tick: Tick = no_tick
 ) -> tuple[_Ran, list[int], dict[int, str]]:
     """The first phase on the plan moved by each shift (world ``k`` for the ``k``-th). Returns
     what ran, the shifts that ran, and why the others could not."""
+    upto = _shares(setup)[0]
     readings: list[Reading] = [_reading(setup, shift, history=history) for shift in shifts]
     terms, plan = setup.terms, setup.plan
     # A world drawn whole from a modelled market holds one asset, not the mix.
@@ -355,6 +375,8 @@ def _run(
     shifted: list[int] = []
     reasons: dict[int, str] = {}
     for number, (shift, reading) in enumerate(zip(shifts, readings, strict=True)):
+        # A start that cannot run fails at once: it leaves the count.
+        tick(upto * len(shifted) / max(len(shifts) - len(reasons), 1))
         try:
             got = phase_one(terms, _realization(setup, shift, number, reading), setup.body.months)
         except PlanError as exc:
@@ -367,13 +389,17 @@ def _run(
 
 
 def _study(
-    body: RetireRequest, service: BarService, macro: Macro, universe: Universe
+    body: RetireRequest,
+    service: BarService,
+    macro: Macro,
+    universe: Universe,
+    tick: Tick = no_tick,
 ) -> WithdrawManyResponse:
     started = time.perf_counter()
     setup = _setup(body, service, macro, universe)
     # A start a month, from the earliest the mix could have to the last before the data ends.
     shifts = month_shifts(setup.first, EARLIEST_START, _date(setup.splice - 1), 1)
-    ran, shifted, reasons = _run(setup, shifts, history=True)
+    ran, shifted, reasons = _run(setup, shifts, history=True, tick=tick)
     if not shifted:
         nearest = min(reasons, key=abs, default=None)
         why = "the range holds no month" if nearest is None else reasons[nearest]
@@ -397,11 +423,16 @@ def _study(
         after=reasons.get(shifted[-1] + 1)
         or f"A plan that starts after {_date(setup.splice - 1):%m/%Y} has no month of history: "
         "Simulate draws it",
+        tick=tick,
     )
 
 
 def _simulate(
-    body: RetireRequest, service: BarService, macro: Macro, universe: Universe
+    body: RetireRequest,
+    service: BarService,
+    macro: Macro,
+    universe: Universe,
+    tick: Tick = no_tick,
 ) -> WithdrawManyResponse:
     started = time.perf_counter()
     setup = _setup(body, service, macro, universe)
@@ -413,7 +444,7 @@ def _simulate(
             f"{body.runs:,} worlds of {body.months} months need about {need / 1e9:.2g} GB of "
             f"memory, {MEMORY / 1e9:g} GB at most: fewer worlds or years"
         )
-    ran, _, reasons = _run(setup, [0] * body.runs, history=False)
+    ran, _, reasons = _run(setup, [0] * body.runs, history=False, tick=tick)
     if reasons:
         raise PlanError(next(iter(reasons.values())))
     history = None if setup.model is not None else len(setup.panel)
@@ -428,6 +459,7 @@ def _simulate(
             term_months=setup.total,
         ),
         started=started,
+        tick=tick,
     )
 
 
@@ -524,20 +556,32 @@ def _finish(
     started: float,
     before: str | None = None,
     after: str | None = None,
+    tick: Tick = no_tick,
 ) -> WithdrawManyResponse:
     """The withdrawals on every realization, and the report."""
     body, plan = setup.body, ran.plan
     retired = handed(
         ran.terms, plan, body.months, ran.switched, entered=(setup.first, setup.switch)
     )
+    _, searched, searches = _shares(setup)
+    tick(searched)
     grid = retired.parts[0][0].grid
     prices: FloatArray = grid.cpi / grid.cpi[:, :1]
     share = body.sustain_pct / 100
 
     def amount(a: int) -> float | None:
-        if body.rule.kind is not Rule.FIXED or (a > 0 and not body.vehicles_sustainable):
+        if not _searched(body, a):
             return None
-        return largest(plan, lambda tried: run_parts(tried, retired.parts[a]), share)
+        calls = 0
+
+        def run(tried: Plan) -> Many:
+            nonlocal calls
+            # Each alternative's share of the search, by its usual number of tries.
+            tick(searched + (1 - searched) * (a + min(calls / SEARCH_TRIES, 1)) / searches)
+            calls += 1
+            return run_parts(tried, retired.parts[a])
+
+        return largest(plan, run, share)
 
     amounts = [amount(a) for a in range(len(retired.runs))]
     seconds = time.perf_counter() - started
@@ -607,6 +651,20 @@ def _finish(
     return report
 
 
+def _checked(
+    run: Callable[[RetireRequest, BarService, Macro, Universe, Tick], WithdrawManyResponse],
+    body: RetireRequest,
+    service: BarService,
+    macro: MacroService,
+    universe: Universe,
+    tick: Tick = no_tick,
+) -> WithdrawManyResponse:
+    try:
+        return run(body, service, MacroMemo(macro), universe, tick)
+    except PlanError as exc:
+        raise InvalidPlanError(str(exc)) from exc
+
+
 @router.post("/planner/withdraw/retire/study", response_model=WithdrawManyResponse)
 def retire_study(
     body: RetireRequest,
@@ -615,10 +673,7 @@ def retire_study(
     universe: Annotated[Universe, Depends(get_universe)],
 ) -> WithdrawManyResponse:
     """Both phases of a plan started on every month history allows."""
-    try:
-        return _study(body, service, MacroMemo(macro), universe)
-    except PlanError as exc:
-        raise InvalidPlanError(str(exc)) from exc
+    return _checked(_study, body, service, macro, universe)
 
 
 @router.post("/planner/withdraw/retire/simulate", response_model=WithdrawManyResponse)
@@ -629,7 +684,26 @@ def retire_simulate(
     universe: Annotated[Universe, Depends(get_universe)],
 ) -> WithdrawManyResponse:
     """Both phases of a plan on simulated worlds."""
-    try:
-        return _simulate(body, service, MacroMemo(macro), universe)
-    except PlanError as exc:
-        raise InvalidPlanError(str(exc)) from exc
+    return _checked(_simulate, body, service, macro, universe)
+
+
+@router.post("/planner/withdraw/retire/{kind}/job", response_model=JobOut)
+def retire_job(
+    kind: Literal["study", "simulate"],
+    body: RetireRequest,
+    service: Annotated[BarService, Depends(get_bar_service)],
+    macro: Annotated[MacroService, Depends(get_macro_service)],
+    universe: Annotated[Universe, Depends(get_universe)],
+    jobs: Annotated[Jobs, Depends(get_planner_jobs)],
+) -> JobOut:
+    """Run history or Simulate with both phases in the background (``/planner/jobs``)."""
+    run = _study if kind == "study" else _simulate
+    return job_out(jobs.start(lambda tick: _checked(run, body, service, macro, universe, tick)))
+
+
+@router.get("/planner/withdraw/jobs/{job_id}", response_model=WithdrawManyResponse)
+def retire_job_result(
+    job_id: str, jobs: Annotated[Jobs, Depends(get_planner_jobs)]
+) -> WithdrawManyResponse:
+    """A background run's result, or its error as the endpoint that ran it would give it."""
+    return jobs.result(job_id, WithdrawManyResponse)
