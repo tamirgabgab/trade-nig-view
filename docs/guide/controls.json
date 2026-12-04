@@ -728,6 +728,10 @@
     "Agents › Reviews › Profile › Long-term": "guide-agents#reviews",
     "Agents › Reviews › Profile › Swing": "guide-agents#reviews",
     "Agents › Reviews › Profile › Day": "guide-agents#reviews",
+    "Agents › Reviews › Model": "guide-agents#reviews",
+    "Agents › Reviews › Effort": "guide-agents#reviews",
+    "Agents › Reviews › Review now": "guide-agents#reviews",
+    "Agents › Recommendations › Why › Explain": "guide-agents#why",
     "Agents › Recommendations › Profile › Position": "guide-agents#recommendations",
     "Agents › Recommendations › Profile › Long-term": "guide-agents#recommendations",
     "Agents › Recommendations › Profile › Swing": "guide-agents#recommendations",
@@ -898,8 +902,6 @@
     "Agents › Accounts › Portfolios › (a running portfolio)": "guide-agents#accounts",
     "Agents › Accounts › Portfolio (n) running": "guide-agents#accounts",
     "Agents › Paper agents › (a forward agent) › Agent › Evaluation": "guide-agents#evaluation",
-    "Agents › Accounts › (an account that has run) › Evaluation › Compare with": "guide-agents#evaluation",
-    "Agents › Recommendations › Explain (Claude on)": "guide-agents#why",
-    "Agents › Reviews › Model / Effort / Review now (Claude on)": "guide-agents#reviews"
+    "Agents › Accounts › (an account that has run) › Evaluation › Compare with": "guide-agents#evaluation"
   }
 }
