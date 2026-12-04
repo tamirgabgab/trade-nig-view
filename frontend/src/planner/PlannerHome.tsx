@@ -1,7 +1,6 @@
 import { useState } from 'react';
 
 import { runHome, type HomeResult } from '../api/planner.ts';
-import panel from '../components/IndicatorSettingsPanel.module.css';
 import { toHomeRequest, usePlannerHomeStore } from '../store/plannerHomeStore.ts';
 import { usePlannerStore } from '../store/plannerStore.ts';
 import styles from './Planner.module.css';
@@ -14,6 +13,7 @@ import { PlannerInflation } from './PlannerInflation.tsx';
 import { PlannerGuide } from './PlannerGuide.tsx';
 import { PlannerSlot } from './PlannerSlot.tsx';
 import { useHomeTaxes } from './useHomeTaxes.ts';
+import { Button } from '../components/Button.tsx';
 
 /**
  * The planner's apartment side: a purchase with a mortgage, held and sold on one day. The inputs
@@ -65,12 +65,10 @@ export function PlannerHome({ hidden }: { hidden: boolean }) {
         <PlannerHomeTaxes />
         <PlannerInflation />
         <div className={styles.actions}>
-          <button type="submit" className={panel.primary} disabled={running || !ready}>
+          <Button variant="primary" type="submit" disabled={running || !ready}>
             {running ? 'Running…' : 'Run'}
-          </button>
-          <button type="button" className={panel.secondary} onClick={reset}>
-            Reset inputs
-          </button>
+          </Button>
+          <Button onClick={reset}>Reset inputs</Button>
         </div>
       </form>
       <div className={styles.results} aria-live="polite" aria-busy={running}>
@@ -89,14 +87,9 @@ export function PlannerHome({ hidden }: { hidden: boolean }) {
             ]}
             note="The numbers are a model: compare a track with your bank’s offer before relying on it."
           >
-            <button
-              type="submit"
-              form="planner-home"
-              className={panel.primary}
-              disabled={running || !ready}
-            >
+            <Button type="submit" form="planner-home" disabled={running || !ready}>
               Run with these inputs
-            </button>
+            </Button>
           </PlannerGuide>
         )}
         {result !== null && <PlannerHomeResults result={result} />}

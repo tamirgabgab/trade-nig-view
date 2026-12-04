@@ -14,6 +14,7 @@ import { Fragment } from 'react';
 import { PROBLEM_FIELDS, fieldError, useFieldProblem } from './plannerProblem.tsx';
 import { maskClock, parseClock } from '../components/dateText.ts';
 import { PatternField } from '../components/PatternField.tsx';
+import { Button } from '../components/Button.tsx';
 
 const NEW_DEPOSIT: PlannerDeposit = { date: '', amount: 10_000, time: '' };
 const NEW_RECURRING: PlannerRecurring = {
@@ -136,16 +137,14 @@ export function PlannerDeposits() {
           ))}
         </tbody>
       </table>
-      <button
-        type="button"
-        className={panel.secondary}
+      <Button
         onClick={() => {
           update({ deposits: [...deposits, NEW_DEPOSIT] });
         }}
       >
         <Plus size={14} aria-hidden="true" />
         Add deposit
-      </button>
+      </Button>
       <table className={`${styles.rows} ${styles.recurring}`}>
         <thead>
           <tr>
@@ -235,16 +234,14 @@ export function PlannerDeposits() {
           ))}
         </tbody>
       </table>
-      <button
-        type="button"
-        className={panel.secondary}
+      <Button
         onClick={() => {
           update({ recurring: [...recurring, NEW_RECURRING] });
         }}
       >
         <Plus size={14} aria-hidden="true" />
         Add recurring deposit
-      </button>
+      </Button>
       <label className={styles.inline}>
         Sell everything on
         <DateField

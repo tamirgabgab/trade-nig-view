@@ -10,11 +10,11 @@ import { EmptyState } from './EmptyState.tsx';
 import panel from './ForecastPanel.module.css';
 import { formatBarTime } from './formatClock.ts';
 import { plural } from './formatNumber.ts';
-import settings from './IndicatorSettingsPanel.module.css';
 import tree from './ObjectTree.module.css';
 import { Skeleton } from './Skeleton.tsx';
 import styles from './AlertsPanel.module.css';
 import { useDisplayTimeZone } from './useDisplayTimeZone.ts';
+import { Button } from './Button.tsx';
 
 const ICON = 15;
 
@@ -53,9 +53,9 @@ export function AlertsPanel() {
   return (
     <div className={panel.panel}>
       <div className={styles.head}>
-        <button type="button" className={settings.primary} onClick={create}>
+        <Button variant="primary" onClick={create}>
           Create alert
-        </button>
+        </Button>
         {permission === 'default' && (
           <button
             type="button"

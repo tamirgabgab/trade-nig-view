@@ -1,4 +1,4 @@
-import panel from '../components/IndicatorSettingsPanel.module.css';
+import { Button } from '../components/Button.tsx';
 import { toCsv, type CsvCell } from './csv.ts';
 
 interface CsvButtonProps {
@@ -28,13 +28,8 @@ export function CsvButton({ name, headers, rows }: CsvButtonProps) {
     }, 1000);
   };
   return (
-    <button
-      type="button"
-      className={panel.secondary}
-      aria-label={`Download CSV: ${name}`}
-      onClick={download}
-    >
+    <Button aria-label={`Download CSV: ${name}`} onClick={download}>
       Download CSV
-    </button>
+    </Button>
   );
 }

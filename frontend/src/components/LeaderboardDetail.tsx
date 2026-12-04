@@ -4,6 +4,7 @@ import { formatFraction } from './formatNumber.ts';
 import t from './Leaderboard.module.css';
 import { ratio } from './leaderboardText.ts';
 import { datesIn } from './calendar.ts';
+import { Button } from './Button.tsx';
 
 /** A leaderboard row in full: its numbers, out-of-sample summary, holdout and symbols; Save. */
 export function LeaderboardDetail({
@@ -65,15 +66,14 @@ export function LeaderboardDetail({
           ))}
         </tbody>
       </table>
-      <button
-        type="button"
-        className={f.button}
+      <Button
+        size="sm"
         disabled={disabled}
         title="Run it on the holdout (if not yet) and save it as a strategy"
         onClick={onSave}
       >
         Save as v{version}
-      </button>
+      </Button>
     </div>
   );
 }

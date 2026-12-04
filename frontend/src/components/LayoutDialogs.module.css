@@ -87,31 +87,8 @@
   cursor: not-allowed;
 }
 
-.danger,
-.cancel {
-  height: 28px;
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-sm);
-  font: inherit;
-  cursor: pointer;
-}
-
-.danger {
-  border: 0;
-  background: var(--color-danger);
-  color: var(--color-on-danger);
-}
-
-.cancel {
-  border: 1px solid var(--color-border-strong);
-  background: transparent;
-  color: var(--color-text);
-}
-
 .open:focus-visible,
-.icon:focus-visible,
-.danger:focus-visible,
-.cancel:focus-visible {
+.icon:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: -2px;
 }

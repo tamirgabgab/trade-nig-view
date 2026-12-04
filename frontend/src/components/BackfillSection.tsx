@@ -21,6 +21,7 @@ import { ConfirmDialog } from './ConfirmDialog.tsx';
 import styles from './DataQualityPanel.module.css';
 import { formatBytes } from './formatBytes.ts';
 import { datesIn } from './calendar.ts';
+import { Button } from './Button.tsx';
 
 const STATE_LABEL: Record<BackfillRow['state'], string> = {
   running: 'downloading',
@@ -123,15 +124,14 @@ export function BackfillSection() {
           </p>
           {status.available && (
             <div className={styles.compare}>
-              <button
-                type="button"
-                className={styles.button}
+              <Button
+                size="sm"
                 onClick={() => {
                   apply(status.running ? pauseBackfill() : startBackfill());
                 }}
               >
                 {status.running ? 'Pause backfill' : 'Start backfill'}
-              </button>
+              </Button>
               <span className={styles.source}>{formatBytes(status.freeBytes)} free</span>
             </div>
           )}

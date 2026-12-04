@@ -1,9 +1,9 @@
 import { Plus, X } from 'lucide-react';
 
 import type { TaxBracket } from '../api/planner.ts';
-import panel from '../components/IndicatorSettingsPanel.module.css';
 import styles from './Planner.module.css';
 import { PlannerNumber } from './PlannerNumber.tsx';
+import { Button } from '../components/Button.tsx';
 
 interface PlannerBracketsProps {
   /** Names the table in its fields' labels, e.g. "Purchase tax". */
@@ -90,16 +90,10 @@ export function PlannerBrackets({ label, rows, onChange }: PlannerBracketsProps)
           </tbody>
         </table>
       )}
-      <button
-        type="button"
-        className={panel.secondary}
-        disabled={rows.length >= 12}
-        onClick={add}
-        aria-label={`Add ${label} bracket`}
-      >
+      <Button disabled={rows.length >= 12} onClick={add} aria-label={`Add ${label} bracket`}>
         <Plus size={14} aria-hidden="true" />
         Add bracket
-      </button>
+      </Button>
     </>
   );
 }

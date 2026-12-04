@@ -14,6 +14,7 @@ import styles from './IndicatorSettingsPanel.module.css';
 import { NumberInput } from './NumberInput.tsx';
 import { restoreFocus, usePresence } from './usePresence.ts';
 import { datesIn } from './calendar.ts';
+import { Button } from './Button.tsx';
 
 const WIDTHS = [1, 2, 3, 4] as const;
 const LINE_STYLES: { id: LineStyle; label: string }[] = [
@@ -359,9 +360,7 @@ export function DrawingSettingsPanel() {
         </section>
       </div>
       <div className={styles.footer}>
-        <button
-          type="button"
-          className={styles.secondary}
+        <Button
           onClick={() => {
             close();
             const removed = remove(shown.id);
@@ -373,10 +372,10 @@ export function DrawingSettingsPanel() {
           }}
         >
           <Trash2 size={14} aria-hidden="true" /> Delete
-        </button>
-        <button type="button" className={styles.primary} onClick={close}>
+        </Button>
+        <Button variant="primary" onClick={close}>
           Close
-        </button>
+        </Button>
       </div>
     </aside>
   );

@@ -13,6 +13,7 @@ import {
 import { THEME_NAMES, THEMES, useThemeStore } from '../store/themeStore.ts';
 import panel from './IndicatorSettingsPanel.module.css';
 import styles from './SettingsDialog.module.css';
+import { Button } from './Button.tsx';
 
 const BACKDROP_NAMES: Record<Backdrop, string> = {
   solid: 'Solid',
@@ -153,15 +154,13 @@ export function AppearanceSettings() {
               />
             </label>
             {image !== null && (
-              <button
-                type="button"
-                className={panel.secondary}
+              <Button
                 onClick={() => {
                   setImage(null);
                 }}
               >
                 Remove image
-              </button>
+              </Button>
             )}
           </div>
           {imageError !== null && (

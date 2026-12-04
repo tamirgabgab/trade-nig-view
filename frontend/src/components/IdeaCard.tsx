@@ -15,6 +15,7 @@ import { MetricsTable } from './MetricsTable.tsx';
 import styles from './StrategyPanel.module.css';
 import { StrategyRules } from './StrategyRules.tsx';
 import { datesIn } from './calendar.ts';
+import { Button } from './Button.tsx';
 
 /** Into the tab: the strategy, its name, the run (symbol, bars, dates) and what to tell the user. */
 export type UseIdea = (strategy: Strategy, name: string, run: DraftRun, note: string) => void;
@@ -188,22 +189,20 @@ export function IdeaCard({ item, onUse }: { item: IdeaOut; onUse: UseIdea }) {
       <div className={styles.actions}>
         {strategy !== null && first !== null && last !== null && (
           <>
-            <button type="button" className={f.button} onClick={results}>
+            <Button size="sm" onClick={results}>
               Results
-            </button>
-            <button
-              type="button"
-              className={f.button}
+            </Button>
+            <Button
+              size="sm"
               onClick={() => {
                 take(last, `Idea “${idea.name}” in the tab: run the backtest.`);
               }}
             >
               Show on chart
-            </button>
+            </Button>
             {s !== null && (
-              <button
-                type="button"
-                className={f.button}
+              <Button
+                size="sm"
                 onClick={() => {
                   take(
                     s.in_sample_until,
@@ -212,22 +211,22 @@ export function IdeaCard({ item, onUse }: { item: IdeaOut; onUse: UseIdea }) {
                 }}
               >
                 Research deeper (in sample)
-              </button>
+              </Button>
             )}
-            <button type="button" className={f.button} onClick={walkForward}>
+            <Button size="sm" onClick={walkForward}>
               Walk-forward
-            </button>
+            </Button>
           </>
         )}
-        <button
-          type="button"
-          className={f.button}
+        <Button
+          variant="danger"
+          size="sm"
           onClick={() => {
             setDeleting(true);
           }}
         >
           Delete idea
-        </button>
+        </Button>
       </div>
       {message !== null && (
         <p className={f.note} role="status">

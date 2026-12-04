@@ -17,6 +17,7 @@ import styles from './DataQualityPanel.module.css';
 import { formatBarTime } from './formatClock.ts';
 import { SpreadProfileSection } from './SpreadProfileSection.tsx';
 import { useDisplayTimeZone } from './useDisplayTimeZone.ts';
+import { Button } from './Button.tsx';
 
 const SERIES_LABEL: Record<string, string> = {
   '1D': 'Daily',
@@ -103,16 +104,15 @@ export function DataQualityPanel() {
                 </option>
               ))}
             </select>
-            <button
-              type="button"
-              className={styles.button}
+            <Button
+              size="sm"
               onClick={() => {
                 if (asked === key) void score.refetch();
                 else setAsked(key);
               }}
             >
               Compare with Yahoo
-            </button>
+            </Button>
           </div>
           {score.isFetching && <p className={styles.note}>Downloading Yahoo&apos;s bars…</p>}
           {score.isError && <p className={styles.note}>{errorText(score.error)}</p>}

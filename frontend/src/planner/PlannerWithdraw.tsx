@@ -41,6 +41,7 @@ import {
   type PlannerProblem,
 } from './plannerProblem.tsx';
 import { datesIn } from '../components/calendar.ts';
+import { Button } from '../components/Button.tsx';
 
 const RETURNS = [
   ['mix', 'The Market tab’s mix'],
@@ -412,29 +413,25 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
           setRetire={setRetire}
         />
         <div className={styles.actions}>
-          <button type="submit" className={panel.primary} disabled={running || !ready}>
+          <Button variant="primary" type="submit" disabled={running || !ready}>
             {status === 'running' ? 'Running…' : 'Run'}
-          </button>
-          <button
-            type="button"
-            className={panel.secondary}
+          </Button>
+          <Button
             disabled={running || !ready}
             onClick={() => {
               study();
             }}
           >
             {status === 'studying' ? 'Running history…' : 'Run history'}
-          </button>
-          <button
-            type="button"
-            className={panel.secondary}
+          </Button>
+          <Button
             disabled={running || !ready}
             onClick={() => {
               simulate();
             }}
           >
             {status === 'simulating' ? 'Simulating…' : 'Simulate'}
-          </button>
+          </Button>
         </div>
       </form>
       <div className={styles.results} aria-live="polite" aria-busy={running}>
@@ -453,14 +450,9 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
               'Run the plan as entered, Run history for every start the data allows, or Simulate many possible worlds.',
             ]}
           >
-            <button
-              type="submit"
-              form="planner-withdraw"
-              className={panel.primary}
-              disabled={running || !ready}
-            >
+            <Button type="submit" form="planner-withdraw" disabled={running || !ready}>
               Run with these inputs
-            </button>
+            </Button>
           </PlannerGuide>
         )}
         {/* The study a button ran leads; the plan it was run with follows. */}

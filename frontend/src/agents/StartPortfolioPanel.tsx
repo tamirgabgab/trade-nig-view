@@ -15,6 +15,7 @@ import research from '../research/Research.module.css';
 import styles from './Agents.module.css';
 import { LimitsFields } from './LimitsFields.tsx';
 import { WeightingFields, type Weighting } from './WeightingFields.tsx';
+import { Button } from '../components/Button.tsx';
 
 /**
  * "Start a portfolio" (AG4, ADR 0094): a name, saved models of any profiles (each beating
@@ -174,12 +175,10 @@ export function StartPortfolioPanel({
           </p>
         )}
         <div className={styles.formActions}>
-          <button type="button" className={styles.primary} disabled={busy} onClick={start}>
+          <Button variant="primary" disabled={busy} onClick={start}>
             Start the portfolio
-          </button>
-          <button type="button" className={styles.button} onClick={onClose}>
-            Cancel
-          </button>
+          </Button>
+          <Button onClick={onClose}>Cancel</Button>
         </div>
         <p className={styles.muted}>Paper only: no order leaves ChartLab.</p>
       </div>

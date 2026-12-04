@@ -12,6 +12,7 @@ import styles from './Planner.module.css';
 import { PlannerField } from './PlannerField.tsx';
 import { PlannerSelect } from './PlannerSelect.tsx';
 import { PlannerLearn } from './PlannerLearn.tsx';
+import { Button } from '../components/Button.tsx';
 
 const TYPES = [
   ['fixed', 'Fixed rate, unlinked'],
@@ -161,9 +162,7 @@ export function PlannerHomeTracks() {
           </fieldset>
         );
       })}
-      <button
-        type="button"
-        className={panel.secondary}
+      <Button
         disabled={tracks.length >= 3}
         onClick={() => {
           update({ tracks: [...tracks, newTrack('fixed', 33)] });
@@ -171,7 +170,7 @@ export function PlannerHomeTracks() {
       >
         <Plus size={14} aria-hidden="true" />
         Add track
-      </button>
+      </Button>
       <div className={styles.grid}>
         {fromScenario ? (
           <PlannerSelect

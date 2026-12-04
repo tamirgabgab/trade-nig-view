@@ -14,6 +14,7 @@ import f from './ForecastPanel.module.css';
 import { ResearchView } from './ResearchView.tsx';
 import styles from './StrategyPanel.module.css';
 import { StrategyRules } from './StrategyRules.tsx';
+import { Button } from './Button.tsx';
 
 /** Saved researches (C2): reopened as they were run, without running again. */
 export function SavedResearch() {
@@ -83,15 +84,15 @@ export function SavedResearch() {
           ))}
         </select>
         {open !== null && (
-          <button
-            type="button"
-            className={f.button}
+          <Button
+            variant="danger"
+            size="sm"
             onClick={() => {
               setDeleting(true);
             }}
           >
             Delete research
-          </button>
+          </Button>
         )}
       </div>
       {message !== null && (

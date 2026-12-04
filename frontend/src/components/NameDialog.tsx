@@ -1,11 +1,11 @@
 import { useRef, useState } from 'react';
 
 import confirm from './ConfirmDialog.module.css';
-import panel from './IndicatorSettingsPanel.module.css';
 import shell from './ModalShell.module.css';
 import { ModalShell } from './ModalShell.tsx';
 import type { OverlayAttrs } from './usePresence.ts';
 import styles from './NameDialog.module.css';
+import { Button } from './Button.tsx';
 
 interface NameDialogProps {
   title: string;
@@ -90,12 +90,10 @@ export function NameDialog({
           </p>
         )}
         <div className={confirm.actions}>
-          <button type="button" className={confirm.cancel} onClick={onClose}>
-            Cancel
-          </button>
-          <button type="submit" className={panel.primary} disabled={busy}>
+          <Button onClick={onClose}>Cancel</Button>
+          <Button variant="primary" type="submit" disabled={busy}>
             {submitLabel}
-          </button>
+          </Button>
         </div>
       </form>
     </ModalShell>

@@ -20,6 +20,7 @@ import { useChartForecast, usePastOrigin } from './useChartForecast.ts';
 import { useDisplayTimeZone } from './useDisplayTimeZone.ts';
 import { VerdictCard } from './VerdictCard.tsx';
 import { forecastVerdict } from './verdicts.ts';
+import { Button } from './Button.tsx';
 
 const KS = Array.from({ length: 20 }, (_, i) => i + 1);
 const RIDGES = [1, 10, 100, 1000];
@@ -197,28 +198,22 @@ export function ForecastPanel() {
           <span className={styles.summary}>
             Frozen at {from === null ? '—' : formatBarTime(from, zone)}
           </span>
-          <button
-            type="button"
-            className={styles.button}
-            disabled={cursor === null || cursor === from}
-            onClick={fromHere}
-          >
+          <Button size="sm" disabled={cursor === null || cursor === from} onClick={fromHere}>
             Forecast from here
-          </button>
+          </Button>
         </div>
       )}
       {pastOrigin !== null && (
         <div className={styles.settings}>
           <span className={styles.summary}>From a past bar: {formatBarTime(pastOrigin, zone)}</span>
-          <button
-            type="button"
-            className={styles.button}
+          <Button
+            size="sm"
             onClick={() => {
               setOrigin(null);
             }}
           >
             Back to the last bar
-          </button>
+          </Button>
         </div>
       )}
       {forecast.isError ? (

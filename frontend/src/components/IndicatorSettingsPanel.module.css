@@ -140,8 +140,7 @@
   border-top: 1px solid var(--color-border);
 }
 
-.secondary,
-.primary {
+.secondary {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
@@ -162,20 +161,9 @@
   background: var(--color-hover);
 }
 
-.primary {
-  border: 1px solid var(--color-accent);
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-}
-
-.primary:hover {
-  background: var(--color-accent-hover);
-}
-
 .iconButton:focus-visible,
 .color:focus-visible,
-.secondary:focus-visible,
-.primary:focus-visible {
+.secondary:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 1px;
 }

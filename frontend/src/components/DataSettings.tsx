@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useBackUpNow, useBackups, type Backups } from '../api/backups.ts';
 import panel from './IndicatorSettingsPanel.module.css';
 import styles from './SettingsDialog.module.css';
+import { Button } from './Button.tsx';
 
 const when = (time: number) =>
   new Date(time * 1000).toLocaleString('en-GB', {
@@ -66,9 +67,7 @@ export function DataSettings() {
           {data.warning ?? failed}
         </p>
       )}
-      <button
-        type="button"
-        className={panel.secondary}
+      <Button
         disabled={busy}
         onClick={() => {
           setBusy(true);
@@ -83,7 +82,7 @@ export function DataSettings() {
         }}
       >
         {busy ? 'Backing up…' : 'Back up now'}
-      </button>
+      </Button>
       <p className={styles.hint}>
         The app backs up <code>app.db</code> once a day and <code>bars.db</code> once a week. To
         restore one, close ChartLab and run <code>.\scripts\restore.ps1</code>.

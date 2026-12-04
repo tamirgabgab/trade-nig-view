@@ -1,7 +1,6 @@
 import { useState } from 'react';
 
 import { assetDepths, runMarket, type AssetDepth, type MarketResult } from '../api/planner.ts';
-import panel from '../components/IndicatorSettingsPanel.module.css';
 import { toMarketRequest, toRequest, usePlannerStore } from '../store/plannerStore.ts';
 import styles from './Planner.module.css';
 import { PlannerAssets } from './PlannerAssets.tsx';
@@ -22,6 +21,7 @@ import { vehicleRows } from './vehicleRows.ts';
 import { PlannerError } from './PlannerError.tsx';
 import { PlannerGuide } from './PlannerGuide.tsx';
 import { ProblemContext, problemOf, type PlannerProblem } from './plannerProblem.tsx';
+import { Button } from '../components/Button.tsx';
 
 type Status = 'idle' | 'running' | 'checking';
 
@@ -118,20 +118,13 @@ export function PlannerMarket({ hidden }: { hidden: boolean }) {
           <PlannerVehicles />
           <PlannerInflation />
           <div className={styles.actions}>
-            <button type="submit" className={panel.primary} disabled={status !== 'idle'}>
+            <Button variant="primary" type="submit" disabled={status !== 'idle'}>
               {status === 'running' ? 'Running…' : 'Run'}
-            </button>
-            <button
-              type="button"
-              className={panel.secondary}
-              disabled={status !== 'idle'}
-              onClick={check}
-            >
+            </Button>
+            <Button disabled={status !== 'idle'} onClick={check}>
               {status === 'checking' ? 'Checking…' : 'Check data history'}
-            </button>
-            <button type="button" className={panel.secondary} onClick={reset}>
-              Reset inputs
-            </button>
+            </Button>
+            <Button onClick={reset}>Reset inputs</Button>
           </div>
         </form>
       </ProblemContext>
@@ -146,14 +139,9 @@ export function PlannerMarket({ hidden }: { hidden: boolean }) {
               'Run: the net value, its yearly return, and what each deposit became.',
             ]}
           >
-            <button
-              type="submit"
-              form="planner-market"
-              className={panel.primary}
-              disabled={status !== 'idle'}
-            >
+            <Button type="submit" form="planner-market" disabled={status !== 'idle'}>
               Run with these inputs
-            </button>
+            </Button>
           </PlannerGuide>
         )}
         {result !== null && depths === null && (

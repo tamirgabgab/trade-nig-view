@@ -4,6 +4,7 @@ import panel from '../components/IndicatorSettingsPanel.module.css';
 import { usePlannerStore, type PlannerAsset } from '../store/plannerStore.ts';
 import styles from './Planner.module.css';
 import { PlannerNumber } from './PlannerNumber.tsx';
+import { Button } from '../components/Button.tsx';
 
 const NEW_ASSET: PlannerAsset = { symbol: '', weight: 10, currency: 'USD', dividendYield: 0 };
 
@@ -116,16 +117,14 @@ export function PlannerAssets() {
           ))}
         </tbody>
       </table>
-      <button
-        type="button"
-        className={panel.secondary}
+      <Button
         onClick={() => {
           update({ assets: [...assets, NEW_ASSET] });
         }}
       >
         <Plus size={14} aria-hidden="true" />
         Add asset
-      </button>
+      </Button>
       <label className={panel.check}>
         <input
           type="checkbox"

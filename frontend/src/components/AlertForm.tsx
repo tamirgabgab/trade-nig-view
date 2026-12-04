@@ -14,6 +14,7 @@ import { NumberInput } from './NumberInput.tsx';
 import styles from './SyntheticSymbolDialog.module.css';
 import { valueOutputs, type IndicatorView } from './useChartIndicators.ts';
 import type { OverlayAttrs } from './usePresence.ts';
+import { Button } from './Button.tsx';
 
 type Direction = Extract<AlertBody['rule'], { kind: 'price' }>['direction'];
 type Op = 'crosses_above' | 'crosses_below' | 'gt' | 'lt';
@@ -321,12 +322,10 @@ export function AlertForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
           </p>
         )}
         <div className={confirm.actions}>
-          <button type="button" className={confirm.cancel} onClick={onClose}>
-            Cancel
-          </button>
-          <button type="submit" className={panel.primary} disabled={busy}>
+          <Button onClick={onClose}>Cancel</Button>
+          <Button variant="primary" type="submit" disabled={busy}>
             Create alert
-          </button>
+          </Button>
         </div>
       </form>
     </ModalShell>

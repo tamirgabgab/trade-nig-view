@@ -18,6 +18,7 @@ import { parseParamInput } from './paramInput.ts';
 import { restoreFocus, usePresence, type OverlayAttrs } from './usePresence.ts';
 import { valueOutputs, type IndicatorView } from './useChartIndicators.ts';
 import { NumberInput } from './NumberInput.tsx';
+import { Button } from './Button.tsx';
 
 /** Changes to number fields reach the chart this long after the last keystroke. */
 const APPLY_DELAY_MS = 250;
@@ -289,19 +290,18 @@ function SettingsForm({
         </section>
       </div>
       <div className={styles.footer}>
-        <button type="button" className={styles.secondary} onClick={reset}>
+        <Button onClick={reset}>
           <RotateCcw size={14} aria-hidden="true" />
           Reset to defaults
-        </button>
-        <button
-          type="button"
-          className={styles.primary}
+        </Button>
+        <Button
+          variant="primary"
           onClick={() => {
             close(null);
           }}
         >
           Close
-        </button>
+        </Button>
       </div>
     </aside>
   );

@@ -11,6 +11,7 @@ import styles from './LayoutDialogs.module.css';
 import { ModalShell } from './ModalShell.tsx';
 import { NameDialog } from './NameDialog.tsx';
 import { usePresence } from './usePresence.ts';
+import { Button } from './Button.tsx';
 
 /** The layout dialogs of the layout menu: rename, make a copy, open (with delete). */
 export function LayoutDialogs() {
@@ -85,9 +86,10 @@ function OpenLayoutDialog({
               {confirming === layout.name ? (
                 <>
                   <span className={styles.ask}>Delete “{layout.name}”?</span>
-                  <button
-                    type="button"
-                    className={styles.danger}
+                  <Button
+                    variant="danger"
+                    size="sm"
+                    filled
                     onClick={() => {
                       void deleteLayout(layout.name, layout.revision).then(() => {
                         setConfirming(null);
@@ -96,16 +98,15 @@ function OpenLayoutDialog({
                     }}
                   >
                     Delete layout
-                  </button>
-                  <button
-                    type="button"
-                    className={styles.cancel}
+                  </Button>
+                  <Button
+                    size="sm"
                     onClick={() => {
                       setConfirming(null);
                     }}
                   >
                     Keep
-                  </button>
+                  </Button>
                 </>
               ) : (
                 <>

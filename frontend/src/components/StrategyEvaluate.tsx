@@ -23,6 +23,7 @@ import f from './ForecastPanel.module.css';
 import { NumberField } from './NumberField.tsx';
 import styles from './StrategyPanel.module.css';
 import { useChartSignals } from './useChartSignals.ts';
+import { Button } from './Button.tsx';
 
 /** A number moved by `step` (a fraction of it), as the backend moves it. */
 function moved(n: NumberOut, step: number): number {
@@ -173,9 +174,8 @@ export function StrategyEvaluate({ strategy }: { strategy: Strategy }) {
         </label>
       </div>
       <div className={styles.actions}>
-        <button
-          type="button"
-          className={f.button}
+        <Button
+          size="sm"
           disabled={axes.length === 0 || points > SWEEP_POINTS}
           onClick={() => {
             const sweep = { ...base(), ...ready };
@@ -184,10 +184,9 @@ export function StrategyEvaluate({ strategy }: { strategy: Strategy }) {
           }}
         >
           Sweep
-        </button>
-        <button
-          type="button"
-          className={f.button}
+        </Button>
+        <Button
+          size="sm"
           disabled={points > WALK_POINTS || numbers.data === undefined}
           onClick={() => {
             const walk = {
@@ -202,10 +201,9 @@ export function StrategyEvaluate({ strategy }: { strategy: Strategy }) {
           }}
         >
           Walk-forward
-        </button>
-        <button
-          type="button"
-          className={f.button}
+        </Button>
+        <Button
+          size="sm"
           onClick={() => {
             const luck = base();
             retryFailed(client, luckKey(luck));
@@ -213,7 +211,7 @@ export function StrategyEvaluate({ strategy }: { strategy: Strategy }) {
           }}
         >
           Luck &amp; skill
-        </button>
+        </Button>
       </div>
       <p className={f.note}>
         {`${String(points)} ${points === 1 ? 'point' : 'points'}. A sweep runs each on the same bars (${String(SWEEP_POINTS)} at most); a walk-forward picks one per window on the years before and trades the next (${String(WALK_POINTS)} at most). Every point counts as a trial of these rules on ${symbol}; the chosen one is saved as an idea. `}

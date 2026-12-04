@@ -2,6 +2,7 @@ import { useRef } from 'react';
 
 import styles from './ConfirmDialog.module.css';
 import { ModalShell } from './ModalShell.tsx';
+import { Button } from './Button.tsx';
 
 interface ConfirmDialogProps {
   title: string;
@@ -32,12 +33,12 @@ export function ConfirmDialog({
     >
       <p className={styles.message}>{message}</p>
       <div className={styles.actions}>
-        <button ref={cancelRef} type="button" className={styles.cancel} onClick={onCancel}>
+        <Button ref={cancelRef} onClick={onCancel}>
           Cancel
-        </button>
-        <button type="button" className={styles.danger} onClick={onConfirm}>
+        </Button>
+        <Button variant="danger" filled onClick={onConfirm}>
           {confirmLabel}
-        </button>
+        </Button>
       </div>
     </ModalShell>
   );

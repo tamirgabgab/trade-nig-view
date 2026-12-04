@@ -25,6 +25,7 @@ import styles from './StrategyPanel.module.css';
 import { StrategyResearch } from './StrategyResearch.tsx';
 import { barsText, costsText, sizingText, spreadText } from './strategyText.ts';
 import { useChartSignals } from './useChartSignals.ts';
+import { Button } from './Button.tsx';
 
 const pct = formatFraction;
 
@@ -171,9 +172,8 @@ export function StrategyBacktest({ strategy }: { strategy: Strategy }) {
             />
           </label>
         ))}
-        <button
-          type="button"
-          className={f.button}
+        <Button
+          size="sm"
           onClick={() => {
             const next = {
               symbol,
@@ -187,7 +187,7 @@ export function StrategyBacktest({ strategy }: { strategy: Strategy }) {
           }}
         >
           Run backtest
-        </button>
+        </Button>
       </div>
       <details className={styles.more}>
         <summary>More costs</summary>
@@ -308,26 +308,24 @@ export function StrategyBacktest({ strategy }: { strategy: Strategy }) {
           )}
           <div className={styles.actions}>
             {!resultsOpen && (
-              <button
-                type="button"
-                className={f.button}
+              <Button
+                size="sm"
                 onClick={() => {
                   setResultsOpen(true);
                 }}
               >
                 Open the results
-              </button>
+              </Button>
             )}
-            <button
-              type="button"
-              className={f.button}
+            <Button
+              size="sm"
               aria-pressed={showTrades}
               onClick={() => {
                 setShowTrades(!showTrades);
               }}
             >
               {showTrades ? 'Hide trades on the chart' : 'Show trades on the chart'}
-            </button>
+            </Button>
           </div>
           {/* A new backtest starts a new research (keyed: none of the last one's state stays). */}
           {query !== null && <StrategyResearch key={JSON.stringify(query)} query={query} />}

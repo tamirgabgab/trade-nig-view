@@ -10,6 +10,7 @@ import panel from './IndicatorSettingsPanel.module.css';
 import { ModalShell } from './ModalShell.tsx';
 import styles from './SettingsDialog.module.css';
 import { usePresence } from './usePresence.ts';
+import { Button } from './Button.tsx';
 
 const zoneLabel = (zone: TimeZoneSetting) =>
   zone === 'exchange' ? 'Exchange (the symbol’s own)' : zone.replace('_', ' ');
@@ -126,16 +127,14 @@ export function SettingsDialog() {
                 />
                 Down
               </label>
-              <button
-                type="button"
-                className={panel.secondary}
+              <Button
                 disabled={settings.upColor === null && settings.downColor === null}
                 onClick={() => {
                   settings.set({ upColor: null, downColor: null });
                 }}
               >
                 Reset colors
-              </button>
+              </Button>
             </div>
             <label className={panel.check}>
               <input

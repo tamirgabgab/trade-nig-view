@@ -22,6 +22,7 @@ import { nextVersion, ratio, same } from './leaderboardText.ts';
 import { LearnLink } from './LearnLink.tsx';
 import { NumberField } from './NumberField.tsx';
 import styles from './StrategyPanel.module.css';
+import { Button } from './Button.tsx';
 
 /** The most symbols a leaderboard takes (the backend's limit). */
 const MAX_SYMBOLS = 20;
@@ -236,37 +237,34 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
         </label>
       </div>
       <div className={styles.actions}>
-        <button
-          type="button"
-          className={f.button}
+        <Button
+          size="sm"
           disabled={running}
           onClick={() => {
             act(startLeaderboard(profile, config));
           }}
         >
           {resume ? 'Resume' : 'Run'}
-        </button>
+        </Button>
         {running && (
-          <button
-            type="button"
-            className={f.button}
+          <Button
+            size="sm"
             onClick={() => {
               act(stopLeaderboard(profile));
             }}
           >
             Stop
-          </button>
+          </Button>
         )}
-        <button
-          type="button"
-          className={f.button}
+        <Button
+          size="sm"
           disabled={running || same(config, data.defaults)}
           onClick={() => {
             setDraft(data.defaults);
           }}
         >
           Defaults
-        </button>
+        </Button>
       </div>
       <p className={f.note}>
         Each family walks forward on these symbols together: each window&apos;s numbers with the
@@ -291,15 +289,14 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
       {savedName !== null && (
         <p className={f.note} role="status">
           Saved as “{savedName}”.{' '}
-          <button
-            type="button"
-            className={f.button}
+          <Button
+            size="sm"
             onClick={() => {
               open(savedName);
             }}
           >
             Open in the tab
-          </button>
+          </Button>
         </p>
       )}
       {rows.length > 0 && onBoard.length > 1 && (

@@ -11,6 +11,7 @@ import { useIndicatorStore } from '../store/indicatorStore.ts';
 import styles from './FilterView.module.css';
 import { ResponsePlot, type PlotSeries } from './ResponsePlot.tsx';
 import { NumberInput } from './NumberInput.tsx';
+import { Button } from './Button.tsx';
 
 interface FilterViewProps {
   spec: IndicatorInfo;
@@ -207,15 +208,13 @@ export function FilterView({ spec, params, output }: FilterViewProps) {
           </label>
         )}
         {compareSpec !== undefined && otherParams !== null && (
-          <button
-            type="button"
-            className={styles.button}
+          <Button
             onClick={() => {
               add(compareSpec.id, { ...defaultParams(compareSpec), ...otherParams });
             }}
           >
             Add {compareSpec.shortName} to chart
-          </button>
+          </Button>
         )}
       </div>
       {lengthError && lengthParam !== undefined && (

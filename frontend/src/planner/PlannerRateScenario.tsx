@@ -13,6 +13,7 @@ import styles from './Planner.module.css';
 import { PlannerNumber } from './PlannerNumber.tsx';
 import { formatMonth, maskMonth, parseMonth } from '../components/dateText.ts';
 import { PatternField } from '../components/PatternField.tsx';
+import { Button } from '../components/Button.tsx';
 
 /** The steps a scenario can have (the API takes 24). */
 const MOST_STEPS = 24;
@@ -188,9 +189,7 @@ export function PlannerRateScenario() {
                   ))}
                 </tbody>
               </table>
-              <button
-                type="button"
-                className={panel.secondary}
+              <Button
                 disabled={steps.length >= MOST_STEPS}
                 onClick={() => {
                   const last = steps.at(-1);
@@ -200,7 +199,7 @@ export function PlannerRateScenario() {
               >
                 <Plus size={14} aria-hidden="true" />
                 Add a step
-              </button>
+              </Button>
             </>
           )}
           <p className={styles.note}>

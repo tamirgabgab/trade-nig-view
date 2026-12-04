@@ -12,6 +12,7 @@ import { PlannerWithdrawHistogram } from './PlannerWithdrawHistogram.tsx';
 import { quantile } from './sampleStats.ts';
 import { leftValues, yearsBetween } from './withdraw.ts';
 import { datesIn } from '../components/calendar.ts';
+import { Button } from '../components/Button.tsx';
 
 const rounded = (value: number) => String(Number(value.toFixed(1)));
 
@@ -242,9 +243,7 @@ export function PlannerWithdrawMany({
             that day would leave after tax and costs.
           </p>
           {fixed && findSustainable !== undefined && vehicles[1]?.sustainable == null && (
-            <button type="button" className={panel.secondary} onClick={findSustainable}>
-              Find each vehicle’s sustainable amount
-            </button>
+            <Button onClick={findSustainable}>Find each vehicle’s sustainable amount</Button>
           )}
         </>
       )}

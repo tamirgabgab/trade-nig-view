@@ -33,6 +33,7 @@ import { useHomeTaxes } from './useHomeTaxes.ts';
 import { PlannerGuide } from './PlannerGuide.tsx';
 import { PlannerLearn } from './PlannerLearn.tsx';
 import { DateField } from '../components/DateField.tsx';
+import { Button } from '../components/Button.tsx';
 
 type Status = 'idle' | 'comparing' | 'studying' | 'simulating';
 /** The names of the two options and the rents of their apartments, as a comparison ran. */
@@ -334,25 +335,15 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
         />
         <PlannerScenarios onLoaded={loaded} />
         <div className={styles.actions}>
-          <button type="submit" className={panel.primary} disabled={status !== 'idle' || !ready}>
+          <Button variant="primary" type="submit" disabled={status !== 'idle' || !ready}>
             {status === 'comparing' ? 'Comparing…' : 'Compare'}
-          </button>
-          <button
-            type="button"
-            className={panel.secondary}
-            disabled={status !== 'idle' || !ready}
-            onClick={runStudy}
-          >
+          </Button>
+          <Button disabled={status !== 'idle' || !ready} onClick={runStudy}>
             {status === 'studying' ? 'Running history…' : 'Run history'}
-          </button>
-          <button
-            type="button"
-            className={panel.secondary}
-            disabled={status !== 'idle' || !ready}
-            onClick={simulate}
-          >
+          </Button>
+          <Button disabled={status !== 'idle' || !ready} onClick={simulate}>
             {status === 'simulating' ? 'Simulating…' : 'Simulate'}
-          </button>
+          </Button>
         </div>
       </form>
       <div className={styles.results} aria-live="polite" aria-busy={status !== 'idle'}>
@@ -371,14 +362,9 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
             ]}
             note="The numbers are a model, not advice."
           >
-            <button
-              type="submit"
-              form="planner-compare"
-              className={panel.primary}
-              disabled={status !== 'idle' || !ready}
-            >
+            <Button type="submit" form="planner-compare" disabled={status !== 'idle' || !ready}>
               Compare these options
-            </button>
+            </Button>
           </PlannerGuide>
         )}
         {scenario !== null && (

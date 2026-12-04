@@ -70,7 +70,7 @@ export function NumberField({
       <NumberInput
         ref={input}
         kind={kind}
-        aria-label={text === label ? undefined : label}
+        aria-label={label}
         unit={unit}
         min={min ?? above}
         max={max}

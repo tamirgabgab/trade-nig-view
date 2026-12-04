@@ -6,6 +6,7 @@ import research from '../research/Research.module.css';
 import { AgentDetail } from './AgentDetail.tsx';
 import styles from './Agents.module.css';
 import { NewAgentPanel } from './NewAgentPanel.tsx';
+import { Button } from '../components/Button.tsx';
 
 /** The Paper agents tab (AG1b; mock 3A): the agents on the left, the chosen one on the right. */
 export function PaperAgents() {
@@ -23,17 +24,15 @@ export function PaperAgents() {
   return (
     <div className={styles.agents}>
       <nav className={styles.agentList} aria-label="Agent list">
-        <button
+        <Button
           ref={opener}
-          type="button"
-          className={styles.primary}
           aria-expanded={creating}
           onClick={() => {
             setCreating(true);
           }}
         >
           New paper agent
-        </button>
+        </Button>
         {agents.isError && (
           <p className={research.error} role="alert">
             {errorText(agents.error)}

@@ -5,6 +5,7 @@ import panel from '../components/IndicatorSettingsPanel.module.css';
 import { NO_TAX, savedKey, savedName } from '../store/plannerHomeStore.ts';
 import styles from './Planner.module.css';
 import { datesIn } from '../components/calendar.ts';
+import { Button } from '../components/Button.tsx';
 
 interface PlannerPresetProps {
   /** Names the table, e.g. "Purchase tax". */
@@ -91,9 +92,7 @@ export function PlannerPreset({
             setName(event.target.value);
           }}
         />
-        <button
-          type="button"
-          className={panel.secondary}
+        <Button
           disabled={name.trim() === '' && own === null}
           onClick={() => {
             // Without a new name, a saved table is saved over itself.
@@ -102,17 +101,16 @@ export function PlannerPreset({
           }}
         >
           Save {label.toLowerCase()} table
-        </button>
+        </Button>
         {own !== null && (
-          <button
-            type="button"
-            className={panel.secondary}
+          <Button
+            variant="danger"
             onClick={() => {
               setAsking(true);
             }}
           >
             Delete it
-          </button>
+          </Button>
         )}
         {asking && own !== null && (
           <ConfirmDialog

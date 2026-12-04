@@ -1,9 +1,9 @@
 import { useEffect, useId, useRef } from 'react';
 
-import panel from '../components/IndicatorSettingsPanel.module.css';
 import { homesOf, usePlannerHomeStore } from '../store/plannerHomeStore.ts';
 import { formsOf, SLOTS, usePlannerStore, withdrawsOf, type Slot } from '../store/plannerStore.ts';
 import styles from './Planner.module.css';
+import { Button } from '../components/Button.tsx';
 
 /** Whether option B's forms differ from option A's: making the two the same would lose them. */
 function differ(): boolean {
@@ -91,19 +91,15 @@ export function PlannerSlot() {
           role="alertdialog"
           aria-label="Option B’s forms differ from option A’s. Replace option B with option A?"
         >
-          <button type="button" className={panel.secondary} onClick={join}>
-            Replace option B with option A
-          </button>
-          <button
-            type="button"
-            className={panel.secondary}
+          <Button onClick={join}>Replace option B with option A</Button>
+          <Button
             ref={keep}
             onClick={() => {
               setConfirming(false);
             }}
           >
             Keep both options
-          </button>
+          </Button>
         </div>
       )}
       <p className={styles.note}>

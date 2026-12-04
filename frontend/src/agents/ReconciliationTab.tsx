@@ -14,6 +14,7 @@ import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
 import research from '../research/Research.module.css';
 import styles from './Agents.module.css';
 import { price, unitsText } from './ticketText.ts';
+import { Button } from '../components/Button.tsx';
 
 const WHAT: Record<Difference['what'], string> = {
   changed: 'Changed',
@@ -104,15 +105,13 @@ export function ReconciliationTab({
   return (
     <div className={styles.reconciliation}>
       <div className={styles.actions}>
-        <button
-          type="button"
-          className={styles.button}
+        <Button
           disabled={busy}
           title={`Compare the journal with a run on the final data now${account ? ' (it also runs once a day, 16 minutes after the close)' : ''}`}
           onClick={now}
         >
           {busy ? 'Reconciling…' : 'Reconcile now'}
-        </button>
+        </Button>
         {r != null && (
           <span className={styles.muted}>
             To {when(r.cursor)}, made {formatBarTime(Date.parse(r.made_at) / 1000, zone)}: {r.same}{' '}

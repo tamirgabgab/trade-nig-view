@@ -11,6 +11,7 @@ import { LearnLink } from './LearnLink.tsx';
 import f from './ForecastPanel.module.css';
 import { ResearchView } from './ResearchView.tsx';
 import styles from './StrategyPanel.module.css';
+import { Button } from './Button.tsx';
 
 /**
  * "Research" under a backtest (C2, ADR 0041): the same run, then the strategy at other costs,
@@ -83,9 +84,9 @@ export function StrategyResearch({ query }: { query: BacktestQuery }) {
     <div className={f.section}>
       <h3 className={f.heading}>Research</h3>
       <div className={styles.actions}>
-        <button type="button" className={f.button} disabled={pending} onClick={run}>
+        <Button size="sm" disabled={pending} onClick={run}>
           Research
-        </button>
+        </Button>
         <span className={f.note}>
           Costs, variations, {watchlist?.name ?? 'the watchlist'} ({symbols.length} symbols, cached
           bars), regimes and luck: seconds.{' '}
@@ -125,9 +126,9 @@ export function StrategyResearch({ query }: { query: BacktestQuery }) {
                 }}
               />
             </label>
-            <button type="button" className={f.button} onClick={save}>
+            <Button size="sm" onClick={save}>
               Save research
-            </button>
+            </Button>
           </div>
           {message !== null && (
             <p className={f.note} role="status">

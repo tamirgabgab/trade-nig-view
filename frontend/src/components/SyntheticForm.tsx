@@ -45,6 +45,7 @@ import {
 import styles from './SyntheticSymbolDialog.module.css';
 import { datesIn } from './calendar.ts';
 import { NumberInput } from './NumberInput.tsx';
+import { Button } from './Button.tsx';
 
 const DEFAULT_BARS = 2500;
 
@@ -335,23 +336,21 @@ export function SyntheticForm({ stored, deleteFirst, onClose }: FormProps) {
           </p>
         )}
         <div className={confirm.actions}>
-          <button
-            type="button"
-            className={confirm.cancel}
+          <Button
             onClick={() => {
               setDeleting(false);
             }}
           >
             Keep it
-          </button>
-          <button
-            type="button"
-            className={confirm.danger}
+          </Button>
+          <Button
+            variant="danger"
+            filled
             disabled={busy || refs === null}
             onClick={() => void remove()}
           >
             Delete {stored.symbol}
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -368,15 +367,13 @@ export function SyntheticForm({ stored, deleteFirst, onClose }: FormProps) {
     <>
       {learning !== null && (
         <div className={styles.learn}>
-          <button
-            type="button"
-            className={confirm.cancel}
+          <Button
             onClick={() => {
               setLearning(null);
             }}
           >
             Back to the form
-          </button>
+          </Button>
           {/* A link to another page shows it here too (the drawer is under the dialog). */}
           <LearnNavigation value={setLearning}>
             <LearnPage
@@ -675,18 +672,15 @@ export function SyntheticForm({ stored, deleteFirst, onClose }: FormProps) {
           <div className={styles.actions}>
             {editing && (
               <>
-                <button
-                  type="button"
-                  className={confirm.cancel}
+                <Button
+                  variant="danger"
                   onClick={() => {
                     setDeleting(true);
                   }}
                 >
                   Delete…
-                </button>
-                <button
-                  type="button"
-                  className={confirm.cancel}
+                </Button>
+                <Button
                   onClick={() => {
                     setCopying(true);
                     setCommon({ name: '' });
@@ -694,16 +688,14 @@ export function SyntheticForm({ stored, deleteFirst, onClose }: FormProps) {
                   }}
                 >
                   Save as copy…
-                </button>
+                </Button>
               </>
             )}
             <span className={styles.spacer} />
-            <button type="button" className={confirm.cancel} onClick={onClose}>
-              Cancel
-            </button>
-            <button type="submit" className={panel.primary} disabled={busy}>
+            <Button onClick={onClose}>Cancel</Button>
+            <Button variant="primary" type="submit" disabled={busy}>
               {editing ? 'Save' : copying ? 'Save copy' : 'Create symbol'}
-            </button>
+            </Button>
           </div>
         </div>
       </form>

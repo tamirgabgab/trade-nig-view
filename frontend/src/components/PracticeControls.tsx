@@ -11,6 +11,7 @@ import { formatFraction } from './formatNumber.ts';
 import styles from './ReplayBar.module.css';
 import { usePracticeQuery } from './usePracticeQuery.ts';
 import { NumberInput } from './NumberInput.tsx';
+import { Button } from './Button.tsx';
 
 /**
  * Practice mode in the replay bar (B6): trade by hand from the bar shown. Buy goes long (out of a
@@ -42,9 +43,8 @@ export function PracticeControls() {
 
   if (session === null) {
     return (
-      <button
-        type="button"
-        className={styles.action}
+      <Button
+        size="sm"
         disabled={strategy === undefined}
         title={
           strategy === undefined
@@ -57,7 +57,7 @@ export function PracticeControls() {
         }}
       >
         Practice
-      </button>
+      </Button>
     );
   }
 
@@ -89,10 +89,9 @@ export function PracticeControls() {
   return (
     <>
       {(['buy', 'sell', 'close'] as const).map((action) => (
-        <button
+        <Button
+          size="sm"
           key={action}
-          type="button"
-          className={styles.action}
           disabled={
             (action === 'buy' && holding === 'long') || (action === 'sell' && holding === 'short')
           }
@@ -101,7 +100,7 @@ export function PracticeControls() {
           }}
         >
           {{ buy: 'Buy', sell: 'Sell', close: 'Close' }[action]}
-        </button>
+        </Button>
       ))}
       <label className={styles.stop}>
         Stop
@@ -123,9 +122,8 @@ export function PracticeControls() {
           ? ''
           : `You ${formatFraction(total)}${result?.open_at_end === true && last !== undefined ? `, ${last.side}` : ', flat'}`}
       </span>
-      <button
-        type="button"
-        className={styles.action}
+      <Button
+        size="sm"
         disabled={query === null || ending}
         title={
           query === null
@@ -135,7 +133,7 @@ export function PracticeControls() {
         onClick={end}
       >
         End practice
-      </button>
+      </Button>
       {error !== null && (
         <span className={styles.error} role="alert">
           {error}

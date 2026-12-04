@@ -14,6 +14,7 @@ import styles from './StrategyPanel.module.css';
 import { usageText } from './claudeUsage.ts';
 import { StrategyRules } from './StrategyRules.tsx';
 import { datesIn } from './calendar.ts';
+import { Button } from './Button.tsx';
 
 function runText(run: DraftRun): string {
   const symbol = run.symbol ?? "the chart's symbol";
@@ -85,15 +86,14 @@ export function AssistantAnswer({
         <>
           <StrategyRules strategy={strategy} />
           <p className={f.note}>Run on {runText(t.run)}.</p>
-          <button
-            type="button"
-            className={f.button}
+          <Button
+            size="sm"
             onClick={() => {
               onUse(strategy, t.name, t.run);
             }}
           >
             Use this strategy
-          </button>
+          </Button>
         </>
       )}
       {python !== null && (
@@ -128,16 +128,15 @@ export function AssistantAnswer({
               />
               I have read this code
             </label>
-            <button
-              type="button"
-              className={f.button}
+            <Button
+              size="sm"
               disabled={!read || module === ''}
               onClick={() => {
                 save(python);
               }}
             >
               Save to strategies/
-            </button>
+            </Button>
           </div>
         </>
       )}

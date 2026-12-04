@@ -13,6 +13,7 @@ import research from '../research/Research.module.css';
 import styles from './Agents.module.css';
 import { LimitsFields } from './LimitsFields.tsx';
 import { WeightingFields, type Weighting } from './WeightingFields.tsx';
+import { Button } from '../components/Button.tsx';
 
 type Mode = 'replay' | 'forward';
 /** A chosen model: its profile, and its symbols once read (null: reading). */
@@ -274,12 +275,10 @@ export function NewAgentPanel({
           </p>
         )}
         <div className={styles.formActions}>
-          <button type="button" className={styles.primary} disabled={busy} onClick={submit}>
+          <Button variant="primary" disabled={busy} onClick={submit}>
             Create the agent
-          </button>
-          <button type="button" className={styles.button} onClick={onClose}>
-            Cancel
-          </button>
+          </Button>
+          <Button onClick={onClose}>Cancel</Button>
         </div>
         <p className={styles.muted}>Paper only: no order leaves ChartLab.</p>
       </div>

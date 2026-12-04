@@ -11,6 +11,7 @@ import f from './ForecastPanel.module.css';
 import { NumberField } from './NumberField.tsx';
 import styles from './StrategyPanel.module.css';
 import { useChartSignals } from './useChartSignals.ts';
+import { Button } from './Button.tsx';
 
 /**
  * The Watchlist section (P4 B5, ADR 0048): the strategy in the tab on every symbol of the watchlist
@@ -56,9 +57,8 @@ export function StrategyWatchlist({ strategy }: { strategy: Strategy }) {
           step={1}
           onCommit={setTarget}
         />
-        <button
-          type="button"
-          className={f.button}
+        <Button
+          size="sm"
           disabled={symbols.length === 0}
           onClick={() => {
             const query = {
@@ -74,7 +74,7 @@ export function StrategyWatchlist({ strategy }: { strategy: Strategy }) {
           }}
         >
           Run on watchlist
-        </button>
+        </Button>
       </div>
       <div className={styles.actions}>
         <label className={f.check}>
@@ -87,9 +87,8 @@ export function StrategyWatchlist({ strategy }: { strategy: Strategy }) {
           />
           With the forecast&apos;s P(up) (seconds a symbol)
         </label>
-        <button
-          type="button"
-          className={f.button}
+        <Button
+          size="sm"
           disabled={symbols.length === 0}
           onClick={() => {
             const query = { symbols, strategy, interval: decided, forecast };
@@ -98,7 +97,7 @@ export function StrategyWatchlist({ strategy }: { strategy: Strategy }) {
           }}
         >
           Screen
-        </button>
+        </Button>
       </div>
     </section>
   );

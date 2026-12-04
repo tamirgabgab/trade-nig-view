@@ -6,6 +6,7 @@ import panel from '../components/IndicatorSettingsPanel.module.css';
 import styles from './Planner.module.css';
 import { applyScenario, captureScenario, parseScenarioState } from './scenarioState.ts';
 import { useHomeTaxes } from './useHomeTaxes.ts';
+import { Button } from '../components/Button.tsx';
 
 const KEY = ['planner', 'scenarios'];
 
@@ -99,14 +100,9 @@ export function PlannerScenarios({ onLoaded }: { onLoaded?: () => void } = {}) {
             }}
           />
         </label>
-        <button
-          type="button"
-          className={`${panel.secondary ?? ''} ${styles.beside ?? ''}`}
-          disabled={!canSave}
-          onClick={save}
-        >
+        <Button className={styles.beside} disabled={!canSave} onClick={save}>
           {existing ? `Replace “${typed}”` : 'Save scenario'}
-        </button>
+        </Button>
         {saved.length > 0 && (
           <>
             <label className={styles.wide}>
@@ -130,39 +126,29 @@ export function PlannerScenarios({ onLoaded }: { onLoaded?: () => void } = {}) {
             <div className={`${styles.buttons ?? ''} ${styles.wide ?? ''}`}>
               {confirming && picked ? (
                 <>
-                  <button type="button" className={panel.secondary} onClick={remove}>
-                    Delete “{picked.name}”
-                  </button>
-                  <button
-                    type="button"
-                    className={panel.secondary}
+                  <Button onClick={remove}>Delete “{picked.name}”</Button>
+                  <Button
                     onClick={() => {
                       setConfirming(false);
                     }}
                   >
                     Keep it
-                  </button>
+                  </Button>
                 </>
               ) : (
                 <>
-                  <button
-                    type="button"
-                    className={panel.secondary}
-                    disabled={busy || picked === undefined}
-                    onClick={load}
-                  >
+                  <Button disabled={busy || picked === undefined} onClick={load}>
                     Load scenario
-                  </button>
-                  <button
-                    type="button"
-                    className={panel.secondary}
+                  </Button>
+                  <Button
+                    variant="danger"
                     disabled={busy || picked === undefined}
                     onClick={() => {
                       setConfirming(true);
                     }}
                   >
                     Delete scenario
-                  </button>
+                  </Button>
                 </>
               )}
             </div>
