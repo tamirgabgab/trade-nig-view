@@ -178,7 +178,11 @@ def hold(
     sold at the last close, each fill at the engine's costs; its equity and metrics (one trade).
     With the auction fills, a session's official open and close where the bars carry them."""
     spread = frame.high - frame.low
-    spreads = (float(spread[start - 1]) if start > 0 else 0.0, float(spread[-2]))
+    # The bar before the last; the last itself when there is one bar.
+    spreads = (
+        float(spread[start - 1]) if start > 0 else 0.0,
+        float(spread[max(len(spread) - 2, 0)]),
+    )
     measured = None if settings.spread is None else settings.spread.halves(info, frame.time)
     # The measured spread at the first open and at the last close.
     halves = (0.0, 0.0) if measured is None else (float(measured[0][start]), float(measured[1][-1]))
