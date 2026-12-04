@@ -13,11 +13,19 @@ export function Toast() {
   const dismiss = useUiStore((s) => s.dismissToast);
   const { shown, attrs } = usePresence(toast);
 
+  // In a hidden tab the toast waits: it counts as shown, and its time runs, once the tab is seen.
   useEffect(() => {
     if (toast === null) return;
-    toast.shown?.();
-    const timer = window.setTimeout(dismiss, TOAST_MS);
+    let timer: number | undefined;
+    const start = () => {
+      if (document.hidden || timer !== undefined) return;
+      toast.shown?.();
+      timer = window.setTimeout(dismiss, TOAST_MS);
+    };
+    start();
+    document.addEventListener('visibilitychange', start);
     return () => {
+      document.removeEventListener('visibilitychange', start);
       window.clearTimeout(timer);
     };
   }, [toast, dismiss]);

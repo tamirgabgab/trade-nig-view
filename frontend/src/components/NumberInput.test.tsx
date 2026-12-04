@@ -80,7 +80,7 @@ describe('NumberInput', () => {
   });
 
   it('keeps the grouped number when it does not fit, with the whole value as its title (UX1)', () => {
-    const wide = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(200);
+    const wide = vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(200);
     vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(50);
     const { container, rerender } = render(
       <NumberInput aria-label="Amount" unit="₪" value={1000000} onChange={() => undefined} />,
@@ -89,6 +89,7 @@ describe('NumberInput', () => {
     expect(container).toHaveTextContent('1,000,000');
     expect(input).toHaveAttribute('data-grouped');
     expect(input).toHaveAttribute('title', '1,000,000 ₪');
+    expect(container.querySelector('[data-cut]')).toHaveTextContent('1,000,000');
     // A new value that fits has no title.
     wide.mockReturnValue(40);
     rerender(

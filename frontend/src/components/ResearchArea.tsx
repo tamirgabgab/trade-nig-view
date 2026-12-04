@@ -85,7 +85,7 @@ export function ResearchArea({ onUse }: { onUse: UseIdea }) {
           <label className={styles.stack}>
             Your goal
             <textarea
-              className={`${f.input} ${styles.describe}`}
+              className={styles.describe}
               value={goal}
               maxLength={2000}
               rows={2}

@@ -31,7 +31,7 @@ export function DrawingSettingsPanel() {
   const open = useUiStore((s) => s.openDrawingSettings);
   const showToast = useUiStore((s) => s.showToast);
   const drawing = useDrawingStore((s) => s.drawings.find((d) => d.id === id));
-  const decimals = useChartDataStore((s) => s.data?.decimals ?? 2);
+  const decimals = useChartDataStore((s) => s.data?.decimals);
   const update = useDrawingStore((s) => s.update);
   const remove = useDrawingStore((s) => s.remove);
   const restore = useDrawingStore((s) => s.restore);
@@ -309,7 +309,10 @@ export function DrawingSettingsPanel() {
                 step="any"
                 // The typed text while editing; otherwise the live price (it follows drags),
                 // rounded to the symbol's tick (F-3): the stored price changes only when typed.
-                value={drafts[index] ?? point.price.toFixed(decimals)}
+                value={
+                  drafts[index] ??
+                  (decimals === undefined ? point.price : point.price.toFixed(decimals))
+                }
                 onChange={(event) => {
                   const text = event.target.value;
                   setDrafts((d) => ({ ...d, [index]: text }));

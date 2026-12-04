@@ -101,12 +101,18 @@
   text-decoration: underline;
 }
 
-/* Narrow chart (small window, wide sidebar): keep the controls, drop the clock and badge text, and
-   the credit (Settings › About keeps it). */
+/* The credit needs about 200 px more than the controls: it goes first (Settings › About keeps
+   it). */
+@container (max-width: 960px) {
+  .credit {
+    display: none;
+  }
+}
+
+/* Narrow chart (small window, wide sidebar): keep the controls, drop the clock and badge text. */
 @container (max-width: 720px) {
   .clock,
-  .badgeText,
-  .credit {
+  .badgeText {
     display: none;
   }
 }

@@ -35,6 +35,16 @@ async function checkMoneyFields(scope: Locator, where: string): Promise<number> 
       fit.client,
     );
     await expect(input, `${where} › ${name}`).not.toHaveAttribute('title');
+    // Nor does the field cover the next column of a table.
+    const cell = await field.evaluate((el) => {
+      const td = el.closest('td');
+      return td === null
+        ? null
+        : { field: el.getBoundingClientRect().right, cell: td.getBoundingClientRect().right };
+    });
+    if (cell !== null) {
+      expect(cell.field, `${where} › ${name} inside its cell`).toBeLessThanOrEqual(cell.cell + 0.5);
+    }
   }
   return count;
 }

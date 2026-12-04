@@ -27,6 +27,17 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* A value wider than its field: its leading digits and an ellipsis, never a shorter number. */
+.grouped > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.grouped[data-cut] {
+  justify-content: flex-start;
+}
+
 /* The layer and the unit are drawn over the input: they dim with it. */
 .box:has(input:disabled) :is(.grouped, .unit) {
   opacity: 0.5;
@@ -39,8 +50,8 @@
 }
 
 /* Every number right-aligned, without spin buttons (which would cover it; the arrow keys still
-   step the value), at least as wide as its kind needs (UX1). The width is the kind's unless the
-   caller sets one (e.g. a table cell's 100%): `:where` keeps this rule the weaker. */
+   step the value), never narrower than its kind needs (UX1). A caller may make it wider (e.g. a
+   table cell's 100%): `:where` keeps the width rule the weaker, while the min-width holds. */
 .box > input {
   min-width: var(--number-width);
   text-align: right;

@@ -42,6 +42,7 @@ describe('IconButton', () => {
 
     expect(onClick).not.toHaveBeenCalled();
     expect(button).toHaveAttribute('aria-disabled', 'true');
+    expect(button).toHaveAccessibleDescription('Coming in R7');
     expect(within(button).getByTestId('tooltip')).toHaveTextContent('Replaycoming in R7');
   });
 

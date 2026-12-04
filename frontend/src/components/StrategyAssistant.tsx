@@ -80,7 +80,7 @@ export function StrategyAssistant({
       <label className={styles.stack}>
         {history.length === 0 ? 'In your own words' : 'A correction'}
         <textarea
-          className={`${f.input} ${styles.describe}`}
+          className={styles.describe}
           value={text}
           maxLength={4000}
           rows={3}

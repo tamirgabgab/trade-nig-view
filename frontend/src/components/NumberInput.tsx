@@ -26,7 +26,8 @@ interface NumberInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, '
  * is right-aligned, without spin buttons (the arrow keys still step it), in a field at least as
  * wide as its kind needs. The grouped text is an aria-hidden layer over the input, whose own text
  * turns transparent; focus removes the layer, so the raw number is what is edited. A value wider
- * than the field still shows grouped, with the whole value as the field's title.
+ * than the field shows its leading digits, grouped, cut with an ellipsis, and the whole value as
+ * the field's title.
  */
 export function NumberInput({
   value,
@@ -47,18 +48,31 @@ export function NumberInput({
   const grouped =
     !editing && text.trim() !== '' && Math.abs(Number(value)) >= 1000 ? groupThousands(text) : null;
 
-  // The layer sits where the input draws its text: inside its border and padding.
+  // The layer sits where the input draws its text: inside its border and padding. Measured again
+  // when the field resizes (a narrower panel, a larger font).
   useLayoutEffect(() => {
-    if (grouped === null || !input.current || !layer.current) {
+    const field = input.current;
+    const shownIn = layer.current;
+    if (grouped === null || !field || !shownIn) {
       setCut(false);
       return;
     }
-    const style = getComputedStyle(input.current);
-    const px = (a: string, b: string) => `${String((parseFloat(a) || 0) + (parseFloat(b) || 0))}px`;
-    layer.current.style.left = px(style.paddingLeft, style.borderLeftWidth);
-    layer.current.style.right = px(style.paddingRight, style.borderRightWidth);
-    const shown = layer.current.firstElementChild;
-    setCut(shown instanceof HTMLElement && shown.offsetWidth > layer.current.clientWidth);
+    const measure = () => {
+      const style = getComputedStyle(field);
+      const px = (a: string, b: string) =>
+        `${String((parseFloat(a) || 0) + (parseFloat(b) || 0))}px`;
+      shownIn.style.left = px(style.paddingLeft, style.borderLeftWidth);
+      shownIn.style.right = px(style.paddingRight, style.borderRightWidth);
+      const shown = shownIn.firstElementChild;
+      setCut(shown instanceof HTMLElement && shown.scrollWidth > shownIn.clientWidth);
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(field);
+    return () => {
+      observer.disconnect();
+    };
   }, [grouped]);
 
   return (
@@ -87,7 +101,12 @@ export function NumberInput({
         }}
       />
       {grouped !== null && (
-        <span ref={layer} className={styles.grouped} aria-hidden="true">
+        <span
+          ref={layer}
+          className={styles.grouped}
+          data-cut={cut ? '' : undefined}
+          aria-hidden="true"
+        >
           <span>{grouped}</span>
         </span>
       )}

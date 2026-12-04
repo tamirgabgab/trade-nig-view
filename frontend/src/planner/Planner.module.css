@@ -176,6 +176,13 @@
   padding-right: var(--space-1);
 }
 
+/* A number in a row takes its column's width, not its kind's least one (UX1), so it never covers
+   the next column; a value too wide for it is cut, with the whole value as its title. */
+.rows [data-kind],
+.rows [data-kind] > input {
+  min-width: 0;
+}
+
 .rows th {
   padding: 0 var(--space-1) var(--space-1) 0;
   color: var(--color-text-muted);

@@ -118,7 +118,6 @@ export function StrategyResearch({ query }: { query: BacktestQuery }) {
             <label className={f.field}>
               Research name
               <input
-                className={f.input}
                 style={{ width: 200 }}
                 value={name}
                 maxLength={60}

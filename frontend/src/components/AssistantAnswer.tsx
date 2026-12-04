@@ -112,7 +112,6 @@ export function AssistantAnswer({
             <label className={f.field}>
               File name
               <input
-                className={f.input}
                 value={module}
                 onChange={(event) => {
                   setModule(event.target.value);
