@@ -11,7 +11,6 @@ started (none: before it only).
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
 from datetime import UTC, date, datetime, time
 from typing import Annotated
 
@@ -60,16 +59,7 @@ from app.storage.documents import DocumentStore
 router = APIRouter(tags=["evaluation"])
 
 
-@dataclass(frozen=True, slots=True, eq=False)
-class Forward:
-    """A started forward agent at its last run."""
-
-    name: str
-    definition: AgentDefinition
-    ran: AgentRun
-
-
-def forward_of(desk: Desk, agent_id: str) -> Forward:
+def forward_of(desk: Desk, agent_id: str) -> tuple[AgentDefinition, AgentRun]:
     """``agent_id`` run to its last run's cursor on the bars as they are now (``agent_view``'s)."""
     _, document = _get(desk.store, agent_id)
     started = started_of(document)
@@ -93,15 +83,15 @@ def forward_of(desk: Desk, agent_id: str) -> Forward:
         desk.profiles,
         *_controls(definition, rows),
     )
-    return Forward(str(document["name"]), definition, ran)
+    return definition, ran
 
 
-def _rates(f: Forward, macro: MacroService) -> FloatArray | None:
+def _rates(definition: AgentDefinition, ran: AgentRun, macro: MacroService) -> FloatArray | None:
     """The shekels a dollar at each point of an account's curve; None: an agent's dollars."""
-    shekels = f.definition.account
+    shekels = definition.account
     if shekels is None:
         return None
-    times = f.ran.account.times.astype(np.int64)
+    times = ran.account.times.astype(np.int64)
     try:
         series = macro.get("usd_ils_boi").data
     except ChartLabError:  # no rate yet: its start's
@@ -142,7 +132,10 @@ def _records(desk: Desk) -> Callable[[str], RecordState]:
 @router.get(
     "/agents/{agent_id}/evaluation",
     response_model=EvaluationOut,
-    responses={409: {"description": "Not started yet, or a replay (problem+json)"}},
+    responses={
+        409: {"description": "Not started yet (problem+json)"},
+        422: {"description": "A replay, or no such record to compare with (problem+json)"},
+    },
 )
 def agent_evaluation(
     agent_id: DocumentName,
@@ -156,20 +149,20 @@ def agent_evaluation(
 ) -> EvaluationOut:
     """A live account's or a forward paper agent's record against its models' (module
     docstring)."""
-    f = forward_of(desk, agent_id)
+    definition, ran = forward_of(desk, agent_id)
     candidates = _candidates(desk, agent_id)
     other = None
     if compare is not None:
         who = next((c for c in candidates if c.id == compare), None)
         if who is None:
             raise InvalidAgentError(f"{compare!r} is not another forward record")
-        other = (who, forward_of(desk, compare).ran)
+        other = (who, forward_of(desk, compare)[1])
     return evaluate(
-        f.definition,
-        f.ran,
+        definition,
+        ran,
         now,
         _records(desk),
-        _rates(f, macro),
+        _rates(definition, ran, macro),
         _practice(practice),
         candidates,
         other,
@@ -178,8 +171,7 @@ def agent_evaluation(
 
 def band_state(desk: Desk, agent_id: str, now: datetime) -> BandOut:
     """Only ``agent_id``'s band (the service's daily check: its state is the same in dollars)."""
-    f = forward_of(desk, agent_id)
-    return band_of(f.definition, f.ran, now, _records(desk), None)[0]
+    return band_of(*forward_of(desk, agent_id), now, _records(desk), None)[0]
 
 
 class BoardCalibration(BaseModel):

@@ -17,7 +17,6 @@ const NONE: Calibration = {
 const EVALUATION: Evaluation = {
   currency: 'ILS',
   sessions: 10,
-  time: [1, 2, 3],
   band: {
     status: 'ready',
     exact: true,
@@ -31,7 +30,6 @@ const EVALUATION: Evaluation = {
   forward: { enough: { have: 10, need: 60, ok: false }, annual: null, psr: null },
   excess: { enough: { have: 10, need: 60, ok: false }, annual: null, psr: null },
   track: { out_of_sample: 1.2, needed: 420, months_left: 19.5, own: null },
-  rolling_time: [],
   rolling: [],
   trades: {
     enough: { have: 3, need: 20, ok: false },

@@ -4667,22 +4667,15 @@ export interface components {
              * @description T: its final sessions' returns
              */
             sessions: number;
-            /**
-             * Time
-             * @description The curve's points (as the account's view)
-             */
-            time: number[];
             band: components["schemas"]["BandOut"];
             forward: components["schemas"]["SharpeOut"];
             /** @description On its returns less buy-and-hold's */
             excess: components["schemas"]["SharpeOut"];
             track: components["schemas"]["app__agent__evaluate__TrackOut"];
             /**
-             * Rolling Time
-             * @description Session closes from the 63rd
+             * Rolling
+             * @description At each session close from the 63rd
              */
-            rolling_time: number[];
-            /** Rolling */
             rolling: number[];
             trades: components["schemas"]["TradesOut"];
             calibration: components["schemas"]["CalibrationOut"];
@@ -17727,21 +17720,19 @@ export interface operations {
                     "application/json": components["schemas"]["EvaluationOut"];
                 };
             };
-            /** @description Not started yet, or a replay (problem+json) */
+            /** @description Not started yet (problem+json) */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Validation Error */
+            /** @description A replay, or no such record to compare with (problem+json) */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
+                content?: never;
             };
         };
     };

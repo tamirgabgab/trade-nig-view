@@ -83,7 +83,8 @@ def test_an_account_s_evaluation_says_what_it_needs(
     assert band["status"] == "ready"
     assert band["exact"]
     assert band["returns"] == 300
-    assert len(band["p50"]) == len(band["lower"]) == len(e["time"])
+    curve = api.get(f"/api/accounts/{account}").json()["curve"]
+    assert len(band["p50"]) == len(band["lower"]) == len(curve)
     assert band["state"] in ("inside", "above", "below")
     # Ten sessions: none of the statistics yet, each with what it needs
     assert e["forward"]["enough"] == {"have": len(closes), "need": 60, "ok": False}

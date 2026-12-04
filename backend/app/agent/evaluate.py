@@ -165,13 +165,11 @@ class SymbolForward(BaseModel):
 class EvaluationOut(BaseModel):
     currency: Literal["ILS", "USD"]
     sessions: int = Field(description="T: its final sessions' returns")
-    time: list[int] = Field(description="The curve's points (as the account's view)")
     band: BandOut
     forward: SharpeOut
     excess: SharpeOut = Field(description="On its returns less buy-and-hold's")
     track: TrackOut
-    rolling_time: list[int] = Field(description="Session closes from the 63rd")
-    rolling: list[float]
+    rolling: list[float] = Field(description="At each session close from the 63rd")
     trades: TradesOut
     calibration: CalibrationOut
     history: CalibrationOut = Field(description="The same before its start")
@@ -437,12 +435,10 @@ def evaluate(
     return EvaluationOut(
         currency="USD" if rates is None else "ILS",
         sessions=t,
-        time=times.tolist(),
         band=band,
         forward=sharpe_out(r),
         excess=sharpe_out(r - r_bh),
         track=track,
-        rolling_time=closes[ROLLING - 1 :].tolist() if len(roll) else [],
         rolling=roll.tolist(),
         trades=trades_out([ret for _, ret, _ in closed]),
         calibration=calibration_out(forward_parts),

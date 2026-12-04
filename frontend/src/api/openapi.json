@@ -6018,17 +6018,10 @@
             }
           },
           "409": {
-            "description": "Not started yet, or a replay (problem+json)"
+            "description": "Not started yet (problem+json)"
           },
           "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
+            "description": "A replay, or no such record to compare with (problem+json)"
           }
         }
       }
@@ -12069,14 +12062,6 @@
             "title": "Sessions",
             "description": "T: its final sessions' returns"
           },
-          "time": {
-            "items": {
-              "type": "integer"
-            },
-            "type": "array",
-            "title": "Time",
-            "description": "The curve's points (as the account's view)"
-          },
           "band": {
             "$ref": "#/components/schemas/BandOut"
           },
@@ -12090,20 +12075,13 @@
           "track": {
             "$ref": "#/components/schemas/app__agent__evaluate__TrackOut"
           },
-          "rolling_time": {
-            "items": {
-              "type": "integer"
-            },
-            "type": "array",
-            "title": "Rolling Time",
-            "description": "Session closes from the 63rd"
-          },
           "rolling": {
             "items": {
               "type": "number"
             },
             "type": "array",
-            "title": "Rolling"
+            "title": "Rolling",
+            "description": "At each session close from the 63rd"
           },
           "trades": {
             "$ref": "#/components/schemas/TradesOut"
@@ -12148,12 +12126,10 @@
         "required": [
           "currency",
           "sessions",
-          "time",
           "band",
           "forward",
           "excess",
           "track",
-          "rolling_time",
           "rolling",
           "trades",
           "calibration",
