@@ -824,3 +824,16 @@ new runs only and are recorded in each run.
 - [ ] DEF7 — Agents and Claude: account and kill-switch defaults, model and effort per task, a monthly budget
 - [ ] DEF8 — Planner, alerts and news defaults
 - [ ] DEF9 — Keys, privacy, diagnostics and the close
+
+### Phase ES — Employee equity: ESPP and RSU (planned 2026-12-04, later)
+Asked for by the user on 2026-12-04 ([ES_PLAN.md](ES_PLAN.md)): one employer stock for ESPP and one for RSU, their
+plans' parameters, and the Israeli tax under section 102 (the work-income part at the marginal rate, the rest a 25 %
+capital gain, everything work income on a sale before the trustee period).
+- [ ] ES0 — The rules from the primary sources (section 102, the Tax Authority's rulings, National Insurance, 2026
+  brackets), each with `verified` and its source
+- [ ] ES1 — An income-tax engine: brackets, credit points, surtax, National Insurance and health, the marginal tax
+- [ ] ES2 — The employer's stock and the Planner's Equity tab
+- [ ] ES3 — ESPP: offerings, the lookback price, contributions, lots, the 102 and 3(i) tax, the sale rules
+- [ ] ES4 — RSU: grants, vesting, refreshers, lots, the 102 split, sell at vest against hold
+- [ ] ES5 — Worlds, the concentration risk, and the proceeds into the Market plan and Withdraw
+- [ ] ES6 — Learn pages, the guide and a review of the phase

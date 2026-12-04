@@ -1,0 +1,199 @@
+# Phase ES — Employee equity: ESPP and RSU (plan)
+
+- Status: **planned** (2026-12-04), to be built later. Asked for by the user on 2026-12-04:
+  - Model employees' equity benefits, mainly a high-tech worker's ESPP and RSU.
+  - A symbol can be marked as the employer's ESPP stock or RSU stock. There is one such stock for each, because an
+    employee works for one company.
+  - **ESPP parameters:** the discount (15 %), the lookback (6 months) and the most taken from the gross salary (15 %),
+    each one changeable.
+  - **ESPP tax:** the discount is taxed at the marginal rate, and the rest of the gain is a capital gain. Section 102
+    applies, and a sale before its period, such as a quick sale, pays more tax.
+  - **RSU parameters:** the shares granted each year and for how many years.
+  - **RSU tax:** the value received is taxed at the marginal rate, and the rest is a capital gain, under section 102
+    with its two-year rule.
+- Sources (searched 2026-12-04):
+  - **Israel:** secondary sources only. They are tax advisers' and lawyers' guides, calculators and the press, listed
+    at the end. The pages themselves could not be opened from this session, because the network blocks those hosts.
+    ES0 reads the primary sources: the Ordinance, the Tax Authority's circulars and rulings, and the National
+    Insurance rulings.
+  - **US:** the section 423 rules come from the US Code (26 U.S.C. §423).
+- Rules for every round:
+  - **The tax rules:**
+    - Every rule carries `verified=True/False` and its source, as `vehicles.FACTS` and `capital_gains.RULES` do.
+    - What is unverified is said on screen and on the learn page.
+    - Where the sources disagree, the choice is a form field, and its default is the user's decision.
+  - **Calculations:** the full DUT harness on every calculation. That is hand vectors, a scalar golden model, and
+    hypothesis properties including no lookahead.
+  - **The guide:** `docs/guide` and `controls.json` for every control.
+  - **The pipeline:** the cleanup pipeline (CLAUDE.md §9).
+  - **The scope:** planning only, not advice. No broker, trustee or employer system is called.
+
+## What the research found
+
+### ESPP: the mechanics
+These are plan terms. Section 423 bounds them for US plans.
+- **The offering period:** commonly 6 months, sometimes 12–24 months with purchase dates every 6 months. Section 423
+  allows up to 27 months.
+- **The purchase price:**
+  $P = (1-d)\cdot\min(S_\text{start}, S_\text{purchase})$
+  with the lookback. Without it the price is $(1-d)\cdot S_\text{purchase}$. Section 423 sets $d \le 15\%$.
+- **The contribution:** a % of the salary, set by the plan (often up to 15 %). It is deducted from the net pay over the
+  period.
+- **The limit:** section 423 caps purchases at \$25,000 a calendar year, valued at the offering start. This applies
+  to US plans.
+- **Leftover money:** the cash short of a whole share is carried to the next period or refunded. Some brokers buy
+  fractions.
+
+### RSU: the mechanics
+- **A grant:** a number of shares, or a dollar value turned into shares at a reference price.
+- **Vesting:** commonly 4 years, with a 1-year cliff and then quarterly or monthly, or annually.
+- **Refresh grants:** often yearly, overlapping the earlier ones.
+- **The price:** the employee pays nothing.
+
+### Israeli tax: section 102, the capital-gains track with a trustee
+This is the common track in high-tech. All of it is from secondary sources and unverified.
+- **The split at sale** (102(b)(3), a listed company):
+  - **The work-income part:** the average price of the 30 trading days before the grant, less what was paid. It is
+    taxed at the marginal rate, and it is capped by the actual gain.
+  - **The capital part:** the rest of the gain, taxed at 25 % (30 % for a ≥10 % holder).
+  - **The surtax:** 3 % above 721,560 ₪ a year (2026, frozen in 2025–2027), plus 2 % more on capital income.
+  - **For an RSU:** nothing is paid, so the work-income part is about the grant-time value.
+- **The holding period:** 24 months from the grant/deposit with the trustee.
+  - **A sale or withdrawal before it:** the whole gain is work income.
+  - **The conflict:** the sources disagree on the start date. They give the grant, the deposit, the end of the grant's
+    tax year, and for an ESPP "2 years from the offering start" or "from plan end".
+- **The ESPP discount:** "always work income, even in the 102 trustee track".
+  - **The conflict:** the sources disagree on what it is measured against: the 30-day average before the offering
+    start, or the price at purchase.
+- **When the tax is paid:**
+  - The tax event is the earlier of the sale and the transfer from the trustee.
+  - The trustee or employer withholds at sale, so there is no tax at vest in this track.
+  - Capital losses offset only the capital part.
+- **National Insurance and health:**
+  - The capital part is generally exempt. This rests on rulings about the old section 102 (Mizrahi-Tefahot v. NII,
+    "Haggai Katz").
+  - On a work-income part, and on an early sale, the sources disagree.
+- **Not under 102:** some ESPPs are under section 3(i) or payroll. There the discount is taxed as salary at purchase,
+  and the gain from there is a capital gain.
+- **A foreign share:**
+  - The gain may be computed in dollars or in nominal or real shekels (sources disagree).
+  - Phase M (M4) already models the foreign-currency rule and the "weak-currency loss = 0" choice, so ES reuses it.
+
+### Income tax, 2026
+- **Brackets** (secondary sources): monthly 10 % to 7,010 ₪, 14 % to 10,060, 20 % to 19,000, 31 % to 25,100, 35 % to
+  46,690, 47 % to 60,130, then the 3 % surtax (50 %). The 20 % and 31 % brackets were widened for 2026.
+- **The credit point:** 242 ₪ a month (frozen).
+- **What the app has today:** no income-tax engine. It has purchase-tax brackets and the capital-gains rules, but no
+  marginal tax, no credit points, and no surtax (`capital_gains.py:35` says so). ES needs one: the tax on a
+  work-income part depends on the year's salary.
+
+## Design
+
+### The employer's stock
+- **Where it is set:** in a new Planner tab, **Equity**. It holds one ESPP stock and one RSU stock, and they may be the
+  same symbol.
+- **Which symbols:** any symbol the app has, US or TA. Its prices come from the bars cache, and the dollar from the
+  Bank of Israel's `usd_ils_boi` series.
+- **Where it shows:** the chart and the watchlist mark the symbol with an "ESPP" or "RSU" badge.
+- **Where it is saved:** in the Planner's saved state. It moves to `app.db` with Phase DEF.
+
+### ESPP inputs
+- **Salary:**
+  - The gross monthly salary and its yearly growth.
+  - The contribution % (0–15 %, the plan's maximum changeable).
+- **The plan:**
+  - The discount % (15).
+  - The lookback, with its length in months (6). The offering length and the purchase dates follow from it.
+  - The \$25,000 limit, on or off.
+  - Fractional shares, or whole shares with the cash carried.
+- **The tax track:** 102 capital with a trustee (the default), or 3(i)/payroll.
+- **The sale rule:**
+  - A quick sale at purchase.
+  - At the end of the 102 period.
+  - Hold N years.
+  - Keep, valued at the end.
+- **The period start:** offering start / purchase. The default is the user's decision.
+
+### RSU inputs
+- **The grants:**
+  - Shares a year, or a dollar value a year turned at the grant's 30-day average.
+  - For how many years they are granted.
+- **Vesting:**
+  - The years (4).
+  - The cliff (12 months).
+  - The frequency: monthly, quarterly or yearly.
+  - A refresh each year, on or off.
+- **The sale rule:**
+  - Sell at vest.
+  - Sell each lot when its 24 months end.
+  - Hold N years.
+  - Keep.
+
+### The calculation
+For each lot (an ESPP purchase, an RSU vest):
+- Its cost, its 102 reference value, its 102 date, and its sale date and price.
+- **The tax:**
+  - The work-income part, at the marginal rate of that year's salary plus the part, with National Insurance and
+    health as the user chooses.
+  - The capital part at 25 % plus the surtax.
+  - Everything, under the early-sale rule.
+- **The net:** the net ₪ and $, and the yearly cash flows.
+
+**Comparisons:**
+- The same salary money put into the Market plan's mix (ESPP against the index).
+- "Sell at vest and diversify" against "hold".
+- The concentration risk: the share of the employer's stock in the total.
+
+Worlds: history (every start), or simulated worlds of the stock and the dollar. They reuse M3's paths and the
+background jobs of M8. The proceeds can flow into the Market plan as deposits, and on to Withdraw.
+
+## Rounds
+
+| Round | Content | Size | Model |
+|---|---|---|---|
+| ES0 | **The rules, from the primary sources**, read from the user's machine or with the hosts allowed:<ul><li>Section 102 of the Ordinance.</li><li>The Tax Authority's circulars and model rulings for ESPP and RSU.</li><li>The 30-day average.</li><li>The start of the 24 months for an ESPP.</li><li>National Insurance and health on each part.</li><li>The dollar against shekels.</li><li>2026 brackets, credit points, surtax.</li></ul>It writes `equity_rules.py` facts (`verified`, source), the learn pages' skeletons and an ADR. It asks the user each open choice. | M | Opus 5.5, high |
+| ES1 | **An income-tax engine:**<ul><li>Brackets by year (2024–2026, frozen 2025–2027).</li><li>Credit points.</li><li>The surtax on work and on capital.</li><li>National Insurance and health with their ceilings.</li><li>The marginal tax of an added amount.</li></ul>Pure functions, the full harness, and the Tax Authority's worked examples as hand vectors. | M | Opus 5.5, high |
+| ES2 | **The employer's stock and the Equity tab's frame:**<ul><li>Picking the ESPP and RSU symbols.</li><li>The badges on the chart and watchlist.</li><li>The salary inputs.</li><li>The guide entries.</li></ul> | S–M | Sonnet 5.5, high |
+| ES3 | **ESPP:**<ul><li>Offerings over history, the lookback price, contributions, the \$25,000 limit, the leftover cash.</li><li>The lots.</li><li>The 102 and 3(i) tax.</li><li>The sale rules (quick sale, at 24 months, hold).</li><li>A table per lot and a summary: net ₪, the tax, the effective rate, against the index.</li></ul>Golden scalar model and properties. | L | Opus 5.5, high |
+| ES4 | **RSU:**<ul><li>Grants, vesting with cliff and frequency, refreshers.</li><li>The lots.</li><li>The 102 split and the early-sale rule.</li><li>Sell at vest against each lot's 24 months against hold.</li></ul>The same harness. | L | Opus 5.5, high |
+| ES5 | **Worlds and the plan:**<ul><li>History and simulated worlds of the stock and the dollar.</li><li>The concentration risk.</li><li>"Diversify" against "hold" with bands.</li><li>The proceeds into the Market plan and Withdraw.</li><li>Background jobs with progress.</li></ul> | L | Opus 5.5, high |
+| ES6 | **The close:**<ul><li>The learn pages ("ESPP", "RSU", "Section 102").</li><li>The guide and screenshots.</li><li>A review of the phase against the rules.</li><li>The combined demo.</li></ul> | M | Sonnet 5.5, medium |
+
+Order: ES0 first; every number of ES1, ES3 and ES4 rests on its rules. ES1 comes before ES3 and ES4. ES2 can run
+alongside ES1.
+
+## Questions for the user before the rounds
+1. Where: a new Planner tab **Equity** (recommended), or a view of its own?
+2. The track: the 102 capital track with a trustee as the default, with 3(i)/payroll as an option (recommended)?
+3. The ESPP's 24 months: counted from the offering start, or from the purchase (until ES0 settles it)?
+4. The marginal rate: from the salary through the full tax engine (ES1, recommended), or one rate typed by hand?
+5. National Insurance and health on the work-income part: charged, not charged, or a choice?
+6. RSU grants: in shares a year, or in dollars a year turned into shares?
+7. The \$25,000 limit: modelled (US plans), or left out?
+8. ES0's reading: from your machine (the hosts are blocked here), or should the environment allow the Tax Authority's
+   and the advisers' hosts?
+
+## Secondary sources read (2026-12-04)
+- Bizportal: [options and RSU, early sale](https://www.bizportal.co.il/guides/news/article/20038375),
+  [the 102 calculator](https://www.bizportal.co.il/additives/324/options-rsu-tax-2026.html)
+- [hozer.co.il: section 102](https://hozer.co.il/section-102)
+- [israeltax.org: options under 102](https://israeltax.org/he/mas-khavarot/startapim/optsiout-102.php)
+- [vtaxlaw: options and RSU](https://www.vtaxlaw.co.il/practice-areas/income-tax-international/options-taxation-executive-compensation),
+  [2026 brackets](https://www.vtaxlaw.co.il/insights/tax-regulation-news/income-tax-brackets)
+- [over-vashav: RSU, the period from grant](https://over-vashav.co.il/blog/rsu-optzyot-hightech-mas)
+- [xnes: 102 tax rulings](https://www.xnes.co.il/esop/taxdecisions/)
+- capitax:
+  - [trustee deposit](https://www.capitax.co.il/content/2/827)
+  - [National Insurance, "next to 102"](https://www.capitax.co.il/content/2/2622)
+- [Rapoport: 102 and National Insurance, Mizrahi-Tefahot](http://www.rapoport.co.il/%D7%94%D7%9B%D7%A0%D7%A1%D7%94-%D7%9E%D7%9E%D7%99%D7%9E%D7%95%D7%A9-%D7%90%D7%95%D7%A4%D7%A6%D7%99%D7%95%D7%AA-%D7%9C%D7%A2%D7%95%D7%91%D7%93%D7%99%D7%9D-%D7%9E%D7%9B%D7%97-%D7%A1%D7%A2%D7%99%D7%A3-102-%D7%94%D7%99%D7%A9%D7%9F-%D7%90%D7%99%D7%A0%D7%94-%D7%97%D7%99%D7%99%D7%91%D7%AA-%D7%91%D7%93%D7%9E%D7%99-%D7%91%D7%99%D7%98%D7%95%D7%97-%D7%9C%D7%90%D7%95%D7%9E%D7%99--%D7%91%D7%A0%D7%A7-%D7%9E%D7%96%D7%A8%D7%97%D7%99-%D7%91%D7%A0%D7%A7-%D7%98%D7%A4%D7%97%D7%95%D7%AA-%D7%A0-%D7%94%D7%9E%D7%95%D7%A1%D7%93-%D7%9C%D7%91%D7%99%D7%98%D7%95%D7%97-%D7%9C%D7%90%D7%95%D7%9E%D7%99.htm)
+- [KPMG: taxing equity rewards](https://kpmg.co.il/media/jokh1imp/מיסוי-תגמולים-הוניים_מעוצב.pdf)
+- English guides:
+  - [NASPP: section 102 pitfalls](https://www.naspp.com/blog/israel-section-102--equity-plan-pitfalls-to-avoid)
+  - [NASPP: hiring in Israel](https://www.naspp.com/blog/hiring-in-israel--how-section-102-shapes-equity-compensation)
+  - [Mysachar: 2026 guide](https://mysachar.co.il/articles/en/stock-options.html)
+  - [IsraelLaw.info](https://israellaw.info/articles/stock-options-rsu-tax-israel)
+  - [rsu-calculator.com](https://www.rsu-calculator.com/guide)
+- Brackets and surtax: [cheshbonai: surtax](https://cheshbonai.co.il/glossary/surtax),
+  [dailymagazine: 2026 brackets](https://dailymagazine.co.il/income-tax-brackets-2026/)
+- US: [26 U.S.C. §423](https://uscode.house.gov/us/usc/t26/s423/),
+  [Findlaw: designing a 423 ESPP](https://corporate.findlaw.com/corporate-governance/designing-and-implementing-a-section-423-espp.html)
