@@ -355,4 +355,5 @@ Each entry is:
    this month's estimated cost.
 8. Sounds: yes, off by default: an alert, a fill, a long run's end, with a volume.
 
-Order against Phase ES (user's decision, 2026-12-04): DEF0 and DEF1 first, then Phase ES, then DEF2 to DEF9.
+Order against Phase ES (user's decision, 2026-12-04, changed the same day): all of Phase ES first (ES0 to ES6), then
+all of Phase DEF (DEF0 to DEF9). DEF1's move to the one formatter therefore covers the Equity tab's screens too.

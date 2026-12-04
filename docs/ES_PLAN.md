@@ -216,5 +216,6 @@ Choices where the sources disagree are defaults until ES0 checks them, and each 
 10. **The dollar** (a conflict in the sources): the capital gain is computed as M4 does for a foreign share,
     including "weak-currency loss = 0".
 
-Order (user's decision, 2026-12-04): DEF0 and DEF1 first, then Phase ES. ES0's reading on the user's machine may
-start meanwhile.
+Order (user's decision, 2026-12-04, changed the same day): all of Phase ES first (ES0 to ES6), then all of Phase DEF.
+ES formats its numbers with today's helpers (`formatNumber.ts`, `plannerFormat.ts`); DEF1 moves them to the one
+formatter later.
