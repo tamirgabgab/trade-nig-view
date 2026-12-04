@@ -166,6 +166,7 @@
 ## בעיות ידועות
 - הרשימה כפי שהייתה עד 2026-11-30 נמצאת ב-[`docs/history/handoff-log.md`](docs/history/handoff-log.md).
 - הממצאים של Review 3, עם החומרה והמצב של כל אחד, נמצאים ב-[`docs/REVIEW3.md`](docs/REVIEW3.md).
+- **‏`backtest/runs.hold` עם נר אחד (נמצא ב-2026-12-04, לא תוקן):** ‏`spread[-2]` נכשל כשאחרי ה-start יש נר אחד בלבד. ‏hypothesis מוצא את זה ב-`tests/api/test_agents.py::test_an_agent_at_a_cursor_is_the_agent_to_the_end_cut_there` (‏cursor 1_794_358_800). בתחום של סבבי AG: צריך להחליט מה ה-spread של הסגירה כשיש נר אחד, ולהוסיף בדיקה.
 
 ## הערות סביבה
 - **E2E אצל המשתמש (לא חובה):** `cd frontend; npx playwright install chromium; npm run e2e -- --trace off`. רץ גם ב-CI.
@@ -202,7 +203,8 @@
   5. ההודעה של מגבלת ה-handover דיברה על "deposits", אבל במס שנתי יש גם קנייה של כל שנה. עכשיו "lots an asset".
 - **‏simplify:** לא רץ. אחרי ה-ponytail והתיקונים לא נשארה כפילות ששווה להסיר.
 - **מהירות:** תוכנית עם מס שנתי רצה בערך פי 2 לאט יותר ב-Compare simulate (‏200 עולמות: 4.8 שניות מול 2.4).
-- **בדיקות:** TESTS_PLACEHOLDER
+- **בדיקות:** כל ה-backend על הקוד הסופי לפני המיזוג (6841 עברו; `schema.ts` השתנה), ‏ruff, ‏format ו-pyright; אחרי מיזוג AG5: ‏`tests/api`, ‏`tests/unit/planner` ודפי הלימוד והמדריך. כל vitest (1478), ‏lint, ‏typecheck ו-format. ‏E2E: ‏`planner.spec.ts` ו-`guide-coverage.spec.ts` (14 עברו). התמונות של המדריך לא צולמו מחדש: אף תמונה לא מראה את החלקים שהשתנו (הטופס של Inflation, ‏Compare והאפקט של התרחיש).
+- **מחוץ לסבב (לא תוקן, נרשם בבעיות ידועות):** ‏hypothesis מצא ב-`test_an_agent_at_a_cursor_is_the_agent_to_the_end_cut_there` ‏cursor (‏2026-11-11 01:00 UTC) שבו ל-sleeve יש נר אחד מה-start, ו-`backtest/runs.hold` קורא `spread[-2]` (‏IndexError, ‏500). הבאג קיים גם בקוד מלפני AG5 (נבדק ב-worktree על `062179e`). ב-CI ה-hypothesis אקראי, ולכן זה יכול להופיע לפעמים.
 - **הבא:** ‏M6, ואז M7 (`docs/PHASE_M_PLAN.md`), או AG6 ו-AG7.
 ### 2026-12-04 — ‏AG5: הערכה כנה, רשומה קדימה מול הרצועה של המודלים (‏ADR 0095)
 - **המסגרת:** נייר בלבד. ‏AG5 רק קורא ומודד: שום מספר של ה-engine, אינדיקטור, ‏golden model, מודל או hash של סוכן לא זז, והיומן append-only. התשובות 77 עד 88 של המשתמש נרשמו ב-PHASE5_PLAN לפני המימוש (בכולן ההמלצה, חוץ מ-Sharpe מתגלגל של 63 יום).
