@@ -276,3 +276,33 @@ jobs:
           name: playwright-report-${{ matrix.os }}
           path: frontend/playwright-report
           retention-days: 7
+
+  # A failed nightly opens an issue, or comments on the open one; a green nightly closes it (M8).
+  nightly-issue:
+    name: Nightly E2E issue
+    needs: e2e
+    if: always() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Open, comment on or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RESULT: ${{ needs.e2e.result }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          # A run cancelled or skipped says nothing about the specs.
+          if [ "$RESULT" = "cancelled" ] || [ "$RESULT" = "skipped" ]; then exit 0; fi
+          label=nightly-e2e
+          gh label create "$label" --color B60205 --description "The nightly Windows E2E failed" --force
+          open=$(gh issue list --label "$label" --state open --json number --jq '.[0].number // empty')
+          if [ "$RESULT" = "success" ]; then
+            if [ -n "$open" ]; then gh issue close "$open" --comment "Green again: $RUN"; fi
+          elif [ -n "$open" ]; then
+            gh issue comment "$open" --body "Failed again ($RESULT): $RUN"
+          else
+            gh issue create --label "$label" --title "Nightly Windows E2E failed" \
+              --body "The nightly run of every E2E spec on Windows ended $RESULT: $RUN"
+          fi
