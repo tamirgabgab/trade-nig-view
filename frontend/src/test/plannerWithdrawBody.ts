@@ -122,6 +122,8 @@ const realization = (start: string | null, left: number, depleted: number | null
   lowest_net_real: depleted === null ? 5_800 : 0,
   drawdown: 0.3,
   home_sold_month: null as number | null,
+  drawn_share: 0,
+  source: 'history' as 'history' | 'drawn',
 });
 
 const bound = (cost_share: number, lasts: number) => ({
@@ -148,13 +150,38 @@ export const WITHDRAW_MANY_RESULT = {
   ],
   bounds: [bound(0, 1 / 3), bound(0.5, 2 / 3), bound(1, 1)],
   survival: [
-    { month: 0, share: 1, floor: 1, ceiling: 1 },
-    { month: 60, share: 1, floor: 2 / 3, ceiling: 1 },
-    { month: 120, share: 2 / 3, floor: 1 / 3, ceiling: 1 },
+    { month: 0, share: 1, floor: 1, ceiling: 1, drawn_share: 0, source: 'history' as const },
+    { month: 60, share: 1, floor: 2 / 3, ceiling: 1, drawn_share: 0, source: 'history' as const },
+    {
+      month: 120,
+      share: 2 / 3,
+      floor: 1 / 3,
+      ceiling: 1,
+      drawn_share: 0,
+      source: 'history' as const,
+    },
   ],
   income: [
-    { year: 1, p5: 5_000, p25: 5_500, p50: 6_000, p75: 6_500, p95: 7_000 },
-    { year: 2, p5: 4_000, p25: 5_000, p50: 6_000, p75: 7_000, p95: 8_000 },
+    {
+      year: 1,
+      p5: 5_000,
+      p25: 5_500,
+      p50: 6_000,
+      p75: 6_500,
+      p95: 7_000,
+      drawn_share: 0,
+      source: 'history' as const,
+    },
+    {
+      year: 2,
+      p5: 4_000,
+      p25: 5_000,
+      p50: 6_000,
+      p75: 7_000,
+      p95: 8_000,
+      drawn_share: 0,
+      source: 'history' as const,
+    },
   ],
   sustainable: { amount: 5_250, target_pct: 95 } as { amount: number; target_pct: number } | null,
   evidence: { independent: 1.02 as number | null, history_months: null as number | null },
@@ -162,6 +189,63 @@ export const WITHDRAW_MANY_RESULT = {
   before: 'AAPL has no data before 2001-12-24: start the plan later' as string | null,
   after: null as string | null,
   warnings: ['The CPI is assumed: every window has the same inflation'],
+};
+
+const vehicle = (kind: string, lasts: number, sustainable: number | null) => ({
+  kind,
+  lasts,
+  left_real: 450_000,
+  taken_real: 480_000,
+  switch_value: 400_000,
+  switch_net: 360_000,
+  sustainable,
+});
+
+/**
+ * A POST /api/planner/withdraw/retire/simulate body (M6): three worlds from the Market tab's
+ * plan, each from its own lots (no tax bounds), drawn from 11/2026 on, and the two vehicles.
+ */
+export const WITHDRAW_RETIRE_RESULT = {
+  ...WITHDRAW_MANY_RESULT,
+  method: 'bootstrap' as const,
+  start_worth: 400_000,
+  realizations: WITHDRAW_MANY_RESULT.realizations.map((r, index) => ({
+    ...r,
+    start: null,
+    switch_value: 300_000 + 100_000 * index,
+    first_drawn: '2026-11-01',
+    drawn_share: 0.8,
+    source: 'drawn' as const,
+  })),
+  bounds: [],
+  survival: WITHDRAW_MANY_RESULT.survival.map((p) => ({
+    ...p,
+    drawn_share: p.month === 0 ? 0 : 1,
+    source: p.month === 0 ? ('history' as const) : ('drawn' as const),
+  })),
+  evidence: { independent: 1.6, history_months: 298, term_months: 240 },
+  switch: '2020-01-15',
+  vehicles: [
+    vehicle('account', 2 / 3, 5_250),
+    vehicle('study_fund', 1, null),
+    vehicle('provident_fund', 1, null),
+  ],
+  drawn: {
+    splice: '2026-11-01',
+    first: '2026-11-01',
+    months_history: 142,
+    months_drawn: 98,
+    method: 'bootstrap',
+    history_from: '2002-01-01',
+    history_to: '2026-10-01',
+    effective: 1.24,
+    starts_past: 3,
+    history_lasts: null,
+    history_count: 0,
+    note: 'From 11/2026 on, the market is drawn from 01/2002–10/2026 by block bootstrap, not history: these months are assumptions only.',
+  },
+  seconds: 12,
+  warnings: ['This run took 12 s: 3 worlds x 3 alternatives x both phases'],
 };
 
 /** The plan from a Market plan's lots: no tax bounds, and what the plan handed over. */

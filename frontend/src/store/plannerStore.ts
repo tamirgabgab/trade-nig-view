@@ -337,6 +337,35 @@ const DEFAULT_WITHDRAW_MANY: WithdrawMany = {
   sustain: 95,
 };
 
+/**
+ * Both phases on every realization (M6): the Market tab's deposit years, then the withdrawals,
+ * over every start of history and every world (percentages in %, money in shekels).
+ */
+export interface WithdrawRetire {
+  on: boolean;
+  /** The plan's ages: a provident fund is untaxed from 60. */
+  birth: string;
+  /** Money on the plan's first day, in the plain account, and the share of it that is cost. */
+  capital: number;
+  costShare: number;
+  /** A study fund's tax on all it gives before its lock. */
+  early: number;
+  /** The worlds of a simulation (the plan alone keeps its own number). */
+  runs: number;
+  /** Each world shifts the mix's mean by its uncertainty. */
+  uncertain: boolean;
+}
+
+const DEFAULT_WITHDRAW_RETIRE: WithdrawRetire = {
+  on: false,
+  birth: '1980-01-01',
+  capital: 0,
+  costShare: 100,
+  early: 47,
+  runs: 500,
+  uncertain: false,
+};
+
 /** The Withdraw tab's inputs (percentages in %, money in shekels). */
 export interface WithdrawSettings {
   /** A capital that is typed, or what the Market tab's plan accumulated (its lots known). */
@@ -358,6 +387,7 @@ export interface WithdrawSettings {
   percent: number;
   home: WithdrawHome;
   many: WithdrawMany;
+  retire: WithdrawRetire;
 }
 
 export const DEFAULT_WITHDRAW: WithdrawSettings = {
@@ -374,6 +404,7 @@ export const DEFAULT_WITHDRAW: WithdrawSettings = {
   percent: 4,
   home: DEFAULT_WITHDRAW_HOME,
   many: DEFAULT_WITHDRAW_MANY,
+  retire: DEFAULT_WITHDRAW_RETIRE,
 };
 
 const DEFAULT_CONTENTS: Record<Slot, OptionContents> = {
@@ -532,7 +563,7 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 /** Stored Withdraw settings; a field the tab could not show or send falls back to its default. */
 export function readWithdraw(stored: unknown): WithdrawSettings {
   const read = sameKinds(DEFAULT_WITHDRAW, stored);
-  const { home, many } = read;
+  const { home, many, retire } = read;
   const ok: { [K in keyof WithdrawSettings]?: boolean } = {
     // Stored text, whatever its type says: only the tab's own choices pass.
     source: ['capital', 'plan'].includes(read.source),
@@ -567,6 +598,13 @@ export function readWithdraw(stored: unknown): WithdrawSettings {
       mean: many.mean >= -50 && many.mean <= 100,
       sd: many.sd >= 0 && many.sd <= 200,
       sustain: many.sustain >= 50 && many.sustain <= 100,
+    }),
+    retire: keepValid(DEFAULT_WITHDRAW_RETIRE, retire, {
+      birth: DATE.test(retire.birth),
+      capital: retire.capital >= 0,
+      costShare: retire.costShare >= 0 && retire.costShare <= 100,
+      early: retire.early >= 0 && retire.early <= 100,
+      runs: retire.runs >= 10 && retire.runs <= 5000,
     }),
   };
 }

@@ -2,6 +2,8 @@ import { useState } from 'react';
 
 import {
   runWithdraw,
+  runWithdrawRetireSimulate,
+  runWithdrawRetireStudy,
   runWithdrawSimulate,
   runWithdrawStudy,
   type WithdrawManyResult,
@@ -19,10 +21,12 @@ import { PlannerWithdrawHome } from './PlannerWithdrawHome.tsx';
 import { PlannerWithdrawMany } from './PlannerWithdrawMany.tsx';
 import { PlannerWithdrawManyForm } from './PlannerWithdrawManyForm.tsx';
 import { PlannerWithdrawResults } from './PlannerWithdrawResults.tsx';
+import { PlannerWithdrawRetire } from './PlannerWithdrawRetire.tsx';
 import {
   mixLabel,
   ruleLabel,
   toWithdraw,
+  toWithdrawRetire,
   toWithdrawSimulate,
   toWithdrawStudy,
 } from './withdraw.ts';
@@ -79,6 +83,8 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
     beside: BesidePlan[] | null;
     /** The option on screen when it ran: its results stay while the other one is shown. */
     slot: Slot;
+    /** Both phases (M6): the run it was, to run again with each vehicle's sustainable amount. */
+    retired: 'studying' | 'simulating' | null;
   } | null>(null);
   // The error, with the inputs it was for (the Market tab's too, for a plan run from it): an
   // edit or the other option clears it.
@@ -98,7 +104,12 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
   const fromPlan = settings.source === 'plan';
   const assumed = !fromPlan && settings.returns === 'assumed';
   const fixed = settings.rule === 'fixed';
+  // Both phases on every realization: from the Market tab's plan only.
+  const retire = fromPlan && settings.retire.on;
   const ready = (fromPlan ? form.end : settings.start) !== '';
+  const setRetire = (changes: Partial<typeof settings.retire>) => {
+    set({ retire: { ...settings.retire, ...changes } });
+  };
   const start = (next: typeof status, many: Promise<WithdrawManyResult | null>) => {
     if (!ready) return;
     setStatus(next);
@@ -136,6 +147,7 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
                   label: `${index === 0 ? 'A' : 'B'}: ${plan.label}`,
                 })),
           slot,
+          retired: retire && (next === 'studying' || next === 'simulating') ? next : null,
         });
       })
       .catch((cause: unknown) => {
@@ -149,6 +161,23 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
   };
   const run = () => {
     start('running', Promise.resolve(null));
+  };
+  // Every start of history, or simulated worlds; with both phases when the box is ticked.
+  const study = (vehicles = false) => {
+    start(
+      'studying',
+      retire
+        ? runWithdrawRetireStudy(toWithdrawRetire(settings, form, vehicles))
+        : runWithdrawStudy(toWithdrawStudy(settings, form)),
+    );
+  };
+  const simulate = (vehicles = false) => {
+    start(
+      'simulating',
+      retire
+        ? runWithdrawRetireSimulate(toWithdrawRetire(settings, form, vehicles))
+        : runWithdrawSimulate(toWithdrawSimulate(settings, form)),
+    );
   };
   // While the two options are apart, results name the option they were run for.
   const option = shown === null || same ? undefined : `Option ${shown.slot.toUpperCase()}`;
@@ -183,14 +212,26 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
               }}
             />
           </div>
-          {fromPlan ? (
+          {fromPlan && (
             <p className={styles.note}>
               The withdrawals start on {datesIn(form.end)}, the day the Market tab’s plan ends. Its
               deposits are the account’s lots ({mixLabel(form)}, with its fees and taxes), so the
               capital and its cost are not typed, and a sale takes the oldest lot first within each
               asset: the tax is each lot’s own, with no bounds.
             </p>
-          ) : (
+          )}
+          {fromPlan && (
+            <PlannerWithdrawRetire
+              retire={settings.retire}
+              set={setRetire}
+              end={form.end}
+              years={settings.years}
+              setYears={(years) => {
+                set({ years });
+              }}
+            />
+          )}
+          {!fromPlan && (
             <>
               <div className={styles.grid}>
                 <PlannerField
@@ -343,6 +384,8 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
           }}
           fixed={fixed}
           assumed={assumed}
+          retire={retire ? settings.retire : undefined}
+          setRetire={setRetire}
         />
         <div className={styles.actions}>
           <button type="submit" className={panel.primary} disabled={running || !ready}>
@@ -353,7 +396,7 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
             className={panel.secondary}
             disabled={running || !ready}
             onClick={() => {
-              start('studying', runWithdrawStudy(toWithdrawStudy(settings, form)));
+              study();
             }}
           >
             {status === 'studying' ? 'Running history…' : 'Run history'}
@@ -363,7 +406,7 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
             className={panel.secondary}
             disabled={running || !ready}
             onClick={() => {
-              start('simulating', runWithdrawSimulate(toWithdrawSimulate(settings, form)));
+              simulate();
             }}
           >
             {status === 'simulating' ? 'Simulating…' : 'Simulate'}
@@ -403,6 +446,13 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
             fixed={shown.fixed}
             home={shown.home}
             option={option}
+            findSustainable={
+              shown.retired === null || running
+                ? undefined
+                : () => {
+                    (shown.retired === 'studying' ? study : simulate)(true);
+                  }
+            }
           />
         )}
         {shown?.beside != null && <PlannerWithdrawBeside plans={shown.beside} />}

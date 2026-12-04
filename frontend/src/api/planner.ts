@@ -231,6 +231,9 @@ export type WithdrawSimulateRequest = Schemas['WithdrawSimulateRequest'];
 export type WithdrawManyResult = Schemas['WithdrawManyResponse'];
 export type WithdrawRealization = Schemas['RealizationOut'];
 export type WithdrawBound = Schemas['BoundOut'];
+export type WithdrawRetireRequest = Schemas['RetireRequest'];
+export type WithdrawVehicle = Schemas['VehicleManyOut'];
+export type WithdrawDrawn = Schemas['DrawnOut'];
 
 /** Checks the shape the report relies on: its lists, and the three bounds. */
 function parseWithdrawMany(body: unknown): WithdrawManyResult {
@@ -238,7 +241,9 @@ function parseWithdrawMany(body: unknown): WithdrawManyResult {
   if (!isRecord(body) || lists.some((key) => !Array.isArray(body[key]))) {
     throw new Error('Unexpected /api/planner/withdraw study response');
   }
-  if ((body['bounds'] as unknown[]).length !== 3 || typeof body['start_worth'] !== 'number') {
+  // Three bounds, or none when the tax is known lot by lot (both phases, M6).
+  const bounds = (body['bounds'] as unknown[]).length;
+  if ((bounds !== 3 && bounds !== 0) || typeof body['start_worth'] !== 'number') {
     throw new Error('Unexpected /api/planner/withdraw study response');
   }
   return body as unknown as WithdrawManyResult;
@@ -249,3 +254,11 @@ export const runWithdrawStudy = (request: WithdrawManyRequest) =>
 
 export const runWithdrawSimulate = (request: WithdrawSimulateRequest) =>
   apiPost('/planner/withdraw/simulate', request, parseWithdrawMany);
+
+/** Both phases of a plan, the Market tab's deposits then the withdrawals, on every start. */
+export const runWithdrawRetireStudy = (request: WithdrawRetireRequest) =>
+  apiPost('/planner/withdraw/retire/study', request, parseWithdrawMany);
+
+/** Both phases of a plan on simulated worlds. */
+export const runWithdrawRetireSimulate = (request: WithdrawRetireRequest) =>
+  apiPost('/planner/withdraw/retire/simulate', request, parseWithdrawMany);

@@ -7,6 +7,7 @@ import {
   WITHDRAW_LOTS_RESULT,
   WITHDRAW_MANY_RESULT,
   WITHDRAW_RESULT,
+  WITHDRAW_RETIRE_RESULT,
   WITHDRAW_SOLD_RESULT,
 } from '../test/plannerWithdrawBody.ts';
 import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
@@ -386,6 +387,86 @@ describe('PlannerWithdraw', () => {
     // The tax is known lot by lot: no bounds to show.
     expect(screen.queryByRole('table', { name: 'Tax bounds' })).toBeNull();
     expect(screen.getByText(/oldest lot first/)).toBeVisible();
+  });
+
+  it('runs both phases on every world, each vehicle alone, and says what is drawn', async () => {
+    const user = userEvent.setup();
+    const sent: unknown[] = [];
+    stubApi({
+      '/api/planner/withdraw': () => jsonResponse(WITHDRAW_LOTS_RESULT),
+      '/api/planner/withdraw/retire/simulate': (_url, init) => {
+        sent.push(body(init));
+        return jsonResponse(WITHDRAW_RETIRE_RESULT);
+      },
+    });
+    renderWithQuery(<PlannerWithdraw hidden={false} />);
+    // Only from the Market tab's plan.
+    expect(screen.queryByRole('checkbox', { name: /deposit years in every/ })).toBeNull();
+    await user.selectOptions(screen.getByRole('combobox', { name: 'The account is' }), ['plan']);
+    await user.click(
+      screen.getByRole('checkbox', { name: 'Run the deposit years in every realization' }),
+    );
+    // Born 1980-01-01, the switch on 2025-01-02 at 45: ten years end at 55.
+    const age = screen.getByRole('spinbutton', { name: 'Until age' });
+    expect(age).toHaveValue(55);
+    await user.clear(age);
+    await user.type(age, '65');
+    await user.tab();
+    expect(usePlannerStore.getState().withdraw.years).toBe(20);
+    await user.click(fold('History and simulated worlds'));
+    expect(screen.getByRole('spinbutton', { name: 'Worlds' })).toHaveValue(500);
+    await user.click(
+      screen.getByRole('checkbox', { name: 'Shift each world’s mean by its uncertainty' }),
+    );
+    await user.click(screen.getByRole('button', { name: 'Simulate' }));
+
+    expect(
+      await screen.findByRole('heading', {
+        name: 'Simulation: 3 worlds, cut from history, both phases',
+      }),
+    ).toBeVisible();
+    expect(sent[0]).toMatchObject({
+      start: '2025-01-02',
+      months: 240,
+      runs: 500,
+      capital: 0,
+      cost_share_pct: 100,
+      retire: { birth: '1980-01-01', early_pct: 47 },
+      uncertain_mean: true,
+      vehicles_sustainable: false,
+      plan: { end: '2025-01-02' },
+    });
+    // Each from its own lots: no bounds, and the shekels of the switch day.
+    expect(screen.queryByRole('table', { name: /^Tax bounds/ })).toBeNull();
+    expect(card('Lasts in')).toHaveTextContent('67% of the 3 worlds');
+    expect(card('Median taken, real')).toHaveAttribute(
+      'title',
+      'Net, in shekels of the switch day',
+    );
+    expect(
+      screen.getByText(/^From 11\/2026 on, the market is drawn from 01\/2002–10\/2026/),
+    ).toBeVisible();
+    expect(
+      screen.getByText('This run took 12 s: 3 worlds x 3 alternatives x both phases'),
+    ).toBeVisible();
+    // The drawn months begin inside the withdrawal years: marked, and the line lighter after.
+    const chart = screen.getByRole('img', { name: /^The share of the worlds still paying/ });
+    expect(within(chart).getByText('Drawn from here: assumptions only')).toBeVisible();
+    expect(
+      screen.getByText('Lighter: the share of the worlds drawn there, not history'),
+    ).toBeVisible();
+    const table = screen.getByRole('table', { name: 'Each vehicle over the worlds' });
+    expect(
+      within(table)
+        .getAllByRole('row')
+        .slice(1)
+        .map((r) => within(r).getAllByRole('cell')[0]?.textContent),
+    ).toEqual(['The plain account', 'A study fund', 'An investment provident fund']);
+    await user.click(
+      screen.getByRole('button', { name: 'Find each vehicle’s sustainable amount' }),
+    );
+    await screen.findByRole('heading', { name: /both phases$/ });
+    expect(sent[1]).toMatchObject({ vehicles_sustainable: true });
   });
 
   it('runs the two options side by side when each has settings of its own', async () => {
