@@ -7,9 +7,9 @@ account's, not the model's) at the close of each NYSE session from its start, fi
 minutes after the close, ``FINAL_S``), and its daily returns :math:`r_1 \dots r_T` from the
 dollars it started with; buy-and-hold's the same on its curve. An agent started on bars its
 strategies were made on (a forward agent may start in the past) is out of sample only after the
-latest day of their data (``forward_from``, the journal's ``in_sample``): its record starts at the
-first session after it, from the equity at the close before, and so do its trades, its forecasts
-and the band (drawn on the curve itself before it).
+latest day of their data (``forward_from``): its record starts at the first session after it, from
+the equity at the close before, and so does the band (drawn on the curve itself before it); each
+sleeve's trades and forecasts count after its own strategy's day (the journal's ``in_sample``).
 
 **The expectation band** is ``evaluation.band`` on its models' records (``record``) at the
 account's weights (equal: each model by its symbols' share; fixed: its weight; risk parity: as
@@ -494,12 +494,12 @@ def evaluate(
 def _calibrations(
     ran: AgentRun,
 ) -> tuple[list[tuple[FloatArray, FloatArray, int]], list[tuple[FloatArray, FloatArray, int]]]:
-    """Each sleeve's forecast at its own profile's horizon, from the record's start and before
-    it."""
+    """Each sleeve's forecast at its own profile's horizon, after its strategy's data and
+    before."""
     forward: list[tuple[FloatArray, FloatArray, int]] = []
     history: list[tuple[FloatArray, FloatArray, int]] = []
-    after = forward_from(ran)
     for sleeve in ran.sleeves:
+        after = cursor_of(sleeve.frozen.data_until)
         params = FORECAST[sleeve.frozen.strategy.profile]
         h = int(params["horizon"])
         try:
@@ -515,10 +515,10 @@ def _calibrations(
 
 def _trades(ran: AgentRun) -> list[tuple[str, str, float, bool]]:
     """(strategy, symbol, net return, still open) of each sleeve's trade the account took, entered
-    after the record's start."""
+    after its strategy's data."""
     out: list[tuple[str, str, float, bool]] = []
-    after = forward_from(ran)
     for i, sleeve in enumerate(ran.sleeves):
+        after = cursor_of(sleeve.frozen.data_until)
         result = sleeve.traded.result
         scale, start = ran.account.scale[i], sleeve.start
         for k, trade in enumerate(result.trades):

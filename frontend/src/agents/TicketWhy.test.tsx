@@ -87,8 +87,11 @@ describe('TicketWhy', () => {
     stubApi({ '/api/recommendations/position/why': { body: WHY } });
     renderWithQuery(<TicketWhy ticket={TICKET} board={BOARD} />);
     expect(await screen.findByText(/^Up 57 %/)).toBeInTheDocument();
+    // Explain shows until Claude's state is read: gone, the state is known (off).
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'Explain' })).toBeNull();
+    });
     expect(screen.queryByText(/Claude is off/)).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Explain' })).toBeNull();
   });
 
   it('says why an explanation failed', async () => {

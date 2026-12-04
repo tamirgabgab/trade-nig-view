@@ -53,6 +53,7 @@ from app.agent.definition import (
     AgentStrategy,
     Frozen,
     Shekels,
+    Spreads,
     Weighting,
 )
 from app.agent.journal import JournalRow
@@ -202,18 +203,20 @@ def _usd_ils(macro: MacroService) -> MacroSeries:
     return macro.get("usd_ils_boi").data
 
 
-Account = tuple[str, AgentDefinition, Shekels, list[JournalRow], list[Frozen]]
+Account = tuple[str, AgentDefinition, Shekels, list[JournalRow], list[Frozen], Spreads]
 
 
 def _account(desk: Desk, agent_id: str) -> Account:
-    """Its name, definition, shekels, journal and frozen strategies (frozen at its start)."""
+    """Its name, definition, shekels, journal, frozen strategies and spread curves (frozen at its
+    start)."""
     found = desk.store.get(agent_id)
     definition = None if found is None else AgentDefinition.model_validate(found[1]["definition"])
     started = None if found is None else started_of(found[1])
     if found is None or definition is None or definition.account is None or started is None:
         raise AgentNotFoundError(f"No account {agent_id!r}")
     rows = desk.journal.rows(agent_id)
-    return str(found[1]["name"]), definition, definition.account, rows, started.strategies
+    name = str(found[1]["name"])
+    return name, definition, definition.account, rows, started.strategies, started.spreads
 
 
 def _summary(
@@ -221,7 +224,7 @@ def _summary(
 ) -> PaperAccountOut:
     """The account at its last run; its rate is the one at ``now`` (a retired one's: at its
     retirement), never a rate the clock has not reached."""
-    name, definition, shekels, rows, frozen = _account(desk, agent_id)
+    name, definition, shekels, rows, frozen, _ = _account(desk, agent_id)
     strategy = frozen[0].strategy
     runs = [r for r in rows if r.kind == "run"]
     e0 = definition.settings.capital
@@ -304,7 +307,7 @@ def start_account(
 def _start(body: PaperAccountIn, desk: Desk, macro: MacroService, now: datetime) -> str:
     label = PROFILES[body.profile].label
     for agent_id in _accounts(desk):
-        _, definition, shekels, rows, _ = _account(desk, agent_id)
+        _, definition, shekels, rows, _, _ = _account(desk, agent_id)
         live = status_of(rows) != "retired"
         if live and definition.profile == body.profile and not shekels.portfolio:
             raise AccountExistsError(f"The {label} profile has an account: retire it first")
@@ -377,7 +380,7 @@ def start_portfolio(
     """A new portfolio account (module docstring), flat until the next session."""
     with service.lock:
         for agent_id in _accounts(desk):
-            name, _, shekels, rows, _ = _account(desk, agent_id)
+            name, _, shekels, rows, _, _ = _account(desk, agent_id)
             if shekels.portfolio and name == body.name and status_of(rows) != "retired":
                 raise AccountExistsError(f"A portfolio named {body.name!r} runs: name it anew")
         names = [m.model for m in body.models]
@@ -452,7 +455,7 @@ def get_account(
     """The account at its last run, in shekels, with the session's provisional layer."""
     series = _series(macro)
     summary = _summary(desk, agent_id, series, now)
-    _, definition, shekels, rows, frozen = _account(desk, agent_id)
+    _, definition, shekels, rows, frozen, spreads = _account(desk, agent_id)
     seqs = [r.seq for r in rows if r.kind in ("order", "fill") and late(r, _wall(r))]
     empty = PaperAccountView(
         **summary.model_dump(),
@@ -482,6 +485,7 @@ def get_account(
         desk.profiles,
         pauses(rows),
         killed_at(rows),
+        spreads,
     )
     out = run_response(ran, [], diverged=False)
     retired = summary.status == "retired"
@@ -575,7 +579,7 @@ def _positions(
 def _control(
     desk: Desk, agent_id: str, kind: Literal["pause", "resume", "retire"], now: datetime
 ) -> None:
-    _, definition, _, rows, _ = _account(desk, agent_id)
+    _, definition, _, rows, _, _ = _account(desk, agent_id)
     status = status_of(rows)
     allowed = {"pause": "live", "resume": "paused"}.get(kind)
     if status == "retired" or (allowed is not None and status != allowed):

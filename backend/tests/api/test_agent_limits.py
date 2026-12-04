@@ -96,8 +96,8 @@ def test_a_definition_from_before_hashes_as_it_did() -> None:
     )
     limited = plain.model_copy(update={"limits": Limits(max_positions=1)})
     assert digest(limited, frozen) != digest(plain, frozen)
-    # A Python strategy's copy (its file's hash), the spread on: computed before AG8's frozen
-    # spread curves (897e505); an agent started before them has none.
+    # A Python strategy's copy (its file's hash), the spread on: computed at 897e505, before
+    # 3727f9c froze the spread curves; an agent started before them has none.
     python = [
         Frozen(
             name="breakout",

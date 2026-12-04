@@ -534,3 +534,43 @@ def test_the_spread_table_rolling_on_leaves_the_past_fills_as_they_were(
     fresh = _run(saved, _agent(saved, definition, "now"))
     fresh_fills = [r for r in fresh["appended"] if r["kind"] == "fill"]
     assert [r["price"] for r in fresh_fills] != [r["price"] for r in fills]
+
+
+def test_a_symbol_with_no_spread_table_at_the_start_pays_it_once_there_is_one(
+    saved: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """AG8: a symbol whose table is not sampled at the first run is not frozen at no spread: a
+    later run reads the table, so its fills then pay it (as before AG8)."""
+    table: dict[str, SpreadCurve | None] = {"curve": None}
+
+    def curve(_: SpreadProfiles, info: SymbolInfo, column: Column) -> SpreadCurve | None:
+        return table["curve"]
+
+    def request(_: SpreadProfiles, info: SymbolInfo) -> None:
+        """Nothing sampled."""
+
+    monkeypatch.setattr(SpreadProfiles, "request", request)
+    monkeypatch.setattr(SpreadProfiles, "curve", curve)
+    definition = {
+        "profile": "swing",
+        "strategies": [{"strategy": "swing", "symbols": ["AAPL"]}],
+        "start": "2026-10-01",
+        "mode": "replay",
+        "end": "2026-11-20",
+        "settings": {"spread": "quoted"},
+    }
+    agent = _agent(saved, definition)
+    _run(saved, agent, "2026-10-02")
+    flat = np.array([50.0, 50.0])
+    table["curve"] = SpreadCurve(
+        "quoted", np.array([0.0, 30_000.0]), flat, np.array([2026]), np.ones(1), 20, 20_000
+    )
+    _run(saved, agent)
+    off = _agent(saved, {**definition, "settings": {"spread": "off"}}, "off")
+    _run(saved, off)
+
+    def prices(a: str) -> list[float]:
+        return [r["price"] for r in _journal(saved, a) if r["kind"] == "fill"]
+
+    assert prices(agent)
+    assert prices(agent) != prices(off)

@@ -281,7 +281,8 @@ def _spreads(
     definition: AgentDefinition, frozen: list[Frozen], desk: Desk
 ) -> dict[str, FrozenSpread | None] | None:
     """With the spread on, each intraday symbol's curve now (``definition``: frozen with the
-    agent); None: the spread is off."""
+    agent); None: the spread is off. A symbol with no table yet is left out: it reads the table
+    on each run (as before AG8) rather than paying no spread for good."""
     column = definition.settings.spread
     if column == "off":
         return None
@@ -292,7 +293,8 @@ def _spreads(
             for symbol in s.symbols:
                 info = desk.service.resolve(symbol)
                 curve = table.curve(info)
-                out[info.symbol] = None if curve is None else FrozenSpread.of(curve)
+                if curve is not None:
+                    out[info.symbol] = FrozenSpread.of(curve)
     return out
 
 
@@ -384,12 +386,9 @@ def delete_agent(
     the view never deletes an account (a retired one stays in the history); the API may, once
     it is retired."""
     found = store.get(agent_id)
-    definition = None if found is None else AgentDefinition.model_validate(found[1]["definition"])
-    if (
-        definition is not None
-        and definition.account is not None
-        and status_of(journal.rows(agent_id)) != "retired"
-    ):
+    stored = None if found is None else cast("dict[str, object]", found[1]["definition"])
+    account = None if stored is None else stored.get("account")
+    if account is not None and status_of(journal.rows(agent_id)) != "retired":
         raise AccountKeptError("A live account is retired before it is deleted")
     store.delete(agent_id, revision)
 
