@@ -4286,3 +4286,25 @@
   7. ‏Windows ממחזר PID, וקובץ PID ישן יכול להצביע על תהליך זר: המשימה הייתה חושבת שהחלון פתוח, או מריצה `taskkill /T /F` על תהליך אחר. עכשיו הקובץ שומר גם את זמן ההתחלה של התהליך.
 - **‏simplify:** לא רץ. אחרי ה-ponytail והתיקונים לא נשארה כפילות ששווה להסיר.
 - **בדיקות:** ‏`tests/api` ו-`tests/unit/data` (קוד משותף: ‏`BarService`, ‏1693 עברו), ‏`test_leaderboard`, ‏`test_agent_journal` ו-`test_alpaca_safety`; ‏ruff, ‏format ו-pyright; כל ה-vitest (‏`schema.ts` השתנה, ‏1444 עברו); ‏lint, ‏typecheck ו-format; ה-E2E של agents, ‏smoke ו-multichart (ה-top bar בלי גלישה מ-960px) ו-guide-coverage. ‏guide-coverage ו-multichart נכשלו פעם אחת כשרצו במקביל ל-vitest (timeout בטעינה), ועברו בהרצה לבד. ‏`.ps1` נבדקים ב-CI תחת PowerShell 5.1.
+### 2026-12-03 — ‏Phase PU: ‏UG6 (הסוכן על נייר) ו-UG7 (סגירה)
+- **המסגרת:** המשתמש ביקש את UG6 ואת UG7 ב-session אחד, עם שאלות אמריקאיות לפני המימוש. התשובות: שני פרקים ל-UG7 (`troubleshooting.md` עם ה-FAQ, ‏`reference.md` עם המילון והקיצורים); ‏walk מלא של Agents; ארבעה צילומים; פסקה במדריך שסותרת את הקוד מתוקנת לפי הקוד, וטקסט ב-UI רק נרשם; טבלת קיצורים מהקוד עם בדיקה; FAQ מההחלטות ב-HANDOFF וב-ADRs. כל עובדה על הסוכן נבדקה מול `app/agent` וה-API.
+- **מה נבנה:**
+  - פרק `docs/guide/agents.md`: פתיחת המסך, מה "paper only" אומר, המלצות וקריאת כרטיס (פקודה, מחירים, ‏stop ויעדים, תוקף, ‏evidence, עם קישור ל-how-orders-fill), חשבונות (פתיחה, רווח והפסד בשקלים מפורק למסחר ולדולר, ‏Pause, ‏Retire ו-Reset, היומן וההתראות, מתי מחליטים, ה-backend המוסתר), סוכני נייר, ומה הסוכן לא אומר.
+  - כפתור `?` ב-Agents שהולך לפי הטאב.
+  - ‏`e2e/agentModel.ts`: המודל המשותף ל-agents.spec, ל-walk ולצילומים, ו-`removeModel` שמוחק את כל הסוכנים והחשבונות, את המודל ואת הסימולים, ונכשל כשמחיקה נכשלת.
+  - ה-walk מריץ עכשיו לוח המלצות ויום עבר, ‏replay של סוכן נייר, וחשבון מהפתיחה ועד הפרישה (‏Update now, ‏Pause ו-Resume, השאלות של Reset ו-Retire, ‏Earlier accounts). הניקוי ב-`finally`. לבדיקת הכיסוי 15 דקות (רצה בכ-4).
+  - ‏`controls.json`: כל 19 ה-"todo" וכל ה-manual של Agents מופו; הכרטיסים, סוכני הנייר וכרטיסי הפרופיל כ-patterns. ‏`test_guide.py` דוחה "todo" ובודק גם קישורי `(#anchor)` בתוך פרק.
+  - ארבעה צילומים: לוח עם כרטיס (‏As of 2005), חשבון עם עקומה (חשבון שנוצר ב-`POST /api/agents` עם התחלה ב-2005, כי חשבון רגיל שטוח עד הסשן הבא, אחרי נתוני ה-E2E), סוכן נייר, ופאנל Start an account.
+  - פרקי UG7: ‏`troubleshooting.md` (‏Alpaca, ‏Smart App Control, פורט תפוס, גרף ריק, סדרה ישנה, ‏OFFLINE, עדכון שנכשל, חשבונות שלא זזים, התראות) ו-FAQ של 12 שאלות; ‏`reference.md` (מילון של כ-80 מונחים, כולל כל מונח עם כמה משמעויות, וטבלת הקיצורים). ‏`components/shortcuts.ts` הוא ה-registry, ו-`shortcuts.test.ts` משווה אליו את הטבלה שורה-שורה. הטבלה ב-`chart.md` הוחלפה בקישור.
+  - קריאה של כל המדריך (‏subagent): עובדות שהתיישנו אחרי AG1a עד AG2, סתירות ומונחים כפולים תוקנו, ואין קישורים שבורים. הפירוט ב-`docs/GUIDE_PLAN.md`.
+- **‏ponytail (‏full):** רק `Shortcut` יצא מהייצוא. העזרים והמבנה כבר מינימליים.
+- **‏code-review (‏high, ‏`d7d624c..HEAD`), חמישה ממצאים:**
+  1. ‏agents.spec ניקה רק בהצלחה; כישלון היה משאיר את הסימולים ומפיל את ה-walk ואת הצילומים. עכשיו `afterEach`. תוקן.
+  2. ‏Reference נקרא כאילו `Ctrl+Shift+Z` רק ב-Mac. תוקן.
+  3. שגיאה של הניקוי ב-`finally` מסתירה את השגיאה המקורית. לא שונה: מחיקה שנכשלת צריכה להכשיל את הבדיקה.
+  4. בדיקת הקיצורים הייתה תלויה בתיקיית ההרצה (ו-`src` בלי טיפוסי Node). עכשיו `?raw`. תוקן.
+  5. בכיתוב של תמונת החשבון לא היה ברור למה Today גדול. תוקן.
+- **‏simplify:** לא רץ. אין כפילות ששווה להסיר.
+- **טקסט ב-UI שסותר את הקוד (נרשם ב-GUIDE_PLAN, לא תוקן):** הדיאלוג לא מזכיר `Ctrl+Shift+Z` ו-`Cmd` ב-Mac; "No size" בכרטיס מזכיר רק VaR; השדה Amount ₪ בפאנל צר מדי ו-100,000 נחתך.
+- **בדיקות:** ‏`test_guide`, ‏`test_learn_pages` ו-`test_learn` (306); ‏ruff, ‏format ו-pyright; ה-vitest של `src/components` ו-`src/agents`; ‏lint, ‏typecheck ו-format; ה-E2E של agents, ‏a11y, ‏shell ו-guide-coverage.
+- **הבא:** ‏AG3 עד AG7, בכל סדר, ואחריהם AG8. אחרי הסבב האחרון: כל רשימות הדמו יחד.

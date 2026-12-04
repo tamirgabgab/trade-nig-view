@@ -22,6 +22,8 @@ them) fix the choices below. Without a new choice no existing number changes; th
 - **"By the law"** (a new `TaxBase.LAW`): a shekel asset's cost is indexed by the CPI and a dollar asset's by
   USD/ILS (the Moses ruling, Circular 10/2025), with the caps above. The index comes only from `cpi_path` (ADR 0093).
 - **Foreign tax**: a per-asset `withheld_abroad_pct` (default 0) is credited against Israel's dividend tax, up to it.
+- **A deposit's row**, taxed every year, is its shares of the account, bought at the account's value when it joins
+  (a tax sale or a rebalance mixes the lots), so the rows sum to the account.
 - **Rebalance** to the weights every year: optional, and only with the tax by year (422 otherwise).
 - **Tax shield** (the user's request): a checkbox for the simple version, tax = rate × gain even when negative. Said
   on screen not to be the law.

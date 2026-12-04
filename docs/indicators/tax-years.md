@@ -137,3 +137,6 @@ form paraphrase and apply it. The code keeps each rule with its source and date 
 - **A loss in a falling currency** ($G < 0$, $A < 0$, $|G| < |A|$) is in none of the circular's examples: the
   planner counts it as 0.
 - **The tax shield** is a simplification for comparisons, not a rule of the law.
+- **A deposit's row**, when the account is taxed every year, is its shares of the account, bought at the account's
+  value on the day the deposit joins it: a tax sale or a rebalance mixes the lots, so a deposit's own value is not
+  kept apart. The rows sum to the account.
