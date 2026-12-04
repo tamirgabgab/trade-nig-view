@@ -151,15 +151,16 @@ background jobs of M8. The proceeds can flow into the Market plan as deposits, a
 
 | Round | Content | Size | Model |
 |---|---|---|---|
-| ES0 | **The rules, from the primary sources**, read from the user's machine or with the hosts allowed:<ul><li>Section 102 of the Ordinance.</li><li>The Tax Authority's circulars and model rulings for ESPP and RSU.</li><li>The 30-day average.</li><li>The start of the 24 months for an ESPP.</li><li>National Insurance and health on each part.</li><li>The dollar against shekels.</li><li>2026 brackets, credit points, surtax.</li></ul>It writes `equity_rules.py` facts (`verified`, source), the learn pages' skeletons and an ADR. It asks the user each open choice. | M | Opus 5.5, high |
+| ES0 | **The rules, from the secondary sources already gathered** and the user's answers. These are the conflicts' defaults:<ul><li>The 102 split.</li><li>The 24 months.</li><li>The early-sale rule.</li><li>National Insurance and health.</li><li>The dollar as in M4.</li><li>2026 brackets, credit points, surtax.</li></ul>It writes `equity_rules.py` facts, every one `verified=False` with its source, plus the learn pages' skeletons and an ADR. Reading the primary sources moved to ES7 (user's decision, 2026-12-04). | M | Opus 5.5, high |
 | ES1 | **An income-tax engine:**<ul><li>Brackets by year (2024–2026, frozen 2025–2027).</li><li>Credit points.</li><li>The surtax on work and on capital.</li><li>National Insurance and health with their ceilings.</li><li>The marginal tax of an added amount.</li></ul>Pure functions, the full harness, and the Tax Authority's worked examples as hand vectors. | M | Opus 5.5, high |
 | ES2 | **The employer's stock and the Equity tab's frame:**<ul><li>Picking the ESPP and RSU symbols.</li><li>The badges on the chart and watchlist.</li><li>The salary inputs.</li><li>The guide entries.</li></ul> | S–M | Sonnet 5.5, high |
 | ES3 | **ESPP:**<ul><li>Offerings over history, the lookback price, contributions, the \$25,000 limit, the leftover cash.</li><li>The lots.</li><li>The 102 and 3(i) tax.</li><li>The sale rules (quick sale, at 24 months, hold).</li><li>A table per lot and a summary: net ₪, the tax, the effective rate, against the index.</li></ul>Golden scalar model and properties. | L | Opus 5.5, high |
 | ES4 | **RSU:**<ul><li>Grants, vesting with cliff and frequency, refreshers.</li><li>The lots.</li><li>The 102 split and the early-sale rule.</li><li>Sell at vest against each lot's 24 months against hold.</li></ul>The same harness. | L | Opus 5.5, high |
 | ES5 | **Worlds and the plan:**<ul><li>History and simulated worlds of the stock and the dollar.</li><li>The concentration risk.</li><li>"Diversify" against "hold" with bands.</li><li>The proceeds into the Market plan and Withdraw.</li><li>Background jobs with progress.</li></ul> | L | Opus 5.5, high |
 | ES6 | **The close:**<ul><li>The learn pages ("ESPP", "RSU", "Section 102").</li><li>The guide and screenshots.</li><li>A review of the phase against the rules.</li><li>The combined demo.</li></ul> | M | Sonnet 5.5, medium |
+| ES7 | **The primary sources (later):**<ul><li>A script for the user's machine saves the pages of section 102, the Tax Authority's circulars and rulings, the National Insurance rulings and the official 2026 tables.</li><li>Each rule is checked against them and set to `verified=True`, or changed with an ADR and the user's decision.</li><li>The screens' and learn pages' "not verified" notes are updated.</li></ul> | M | Opus 5.5, high |
 
-Order: ES0 first; every number of ES1, ES3 and ES4 rests on its rules. ES1 comes before ES3 and ES4. ES2 can run
+Order: ES0 first; every number of ES1, ES3 and ES4 rests on its rules. ES7, the check against the primary sources, comes after ES6 and may run any time later. ES1 comes before ES3 and ES4. ES2 can run
 alongside ES1.
 
 ## Questions for the user before the rounds
@@ -208,8 +209,8 @@ Choices where the sources disagree are defaults until ES0 checks them, and each 
    part is never charged.
 6. **RSU grants:** in shares a year by default, or in dollars a year turned into shares.
 7. **The \$25,000 limit:** modelled, on by default.
-8. **ES0's reading:** from the user's machine. ES0 gives a script that saves the pages to files, and they are brought
-   here.
+8. **The primary sources:** read later, in ES7, from the user's machine. ES0 to ES6 use the secondary sources with
+   every rule `verified=False` (user's decision, 2026-12-04, changed the same day from reading them in ES0).
 9. **The ESPP's work-income part** (a conflict in the sources): measured against the price on the purchase day, less
    the price paid. That is the whole discount, the lookback's gain included. The 30-day average before the offering
    start stays an option on the form.
