@@ -146,7 +146,7 @@ A field on a form, then the setting, then the code's default. For example, a bac
 the setting only fills it when it opens.
 
 ### Numbers
-One `format(value, kind)` (built on UX4's formatter module). Each `kind` has a precision:
+One `format(value, kind)` in one formatter module, built by DEF1 itself (UX4 is not a dependency, user's decision 2026-12-04). Each `kind` has a precision:
 
 | Kind | Default digits | Range |
 |---|---|---|
@@ -315,7 +315,7 @@ Each entry is:
 | Round | Content | Sections | Size | Model |
 |---|---|---|---|---|
 | DEF0 | **The frame.** Built on today's dialog:<ul><li>`AppSettings` (pydantic, versioned) in `app.db`, with `GET`/`PUT /api/settings`.</li><li>One frontend store, with the old localStorage keys moved in.</li><li>The new dialog: sections, search, reset section and all, export and import JSON.</li><li>The four current tabs moved in as General, Appearance, Chart and Storage, with About.</li><li>The guide chapter `settings.md`.</li><li>An ADR.</li></ul> | 1 (part), 5 (moved), 6 (moved), 16 | L | Opus 5.5, high |
-| DEF1 | **Numbers.** Needs UX4's formatter, or does it here if UX4 has not run:<ul><li>`format(value, kind)` with the digits and rounding mode.</li><li>The ~195 `toFixed` and the ~20 local helpers moved to it, screen by screen.</li><li>The live preview.</li><li>A property test: every mode and digit count against a scalar model, with `Intl` as the golden.</li></ul> | 2 | L | Opus 5.5, high |
+| DEF1 | **Numbers.** Builds the one formatter module itself, independent of UX4:<ul><li>`format(value, kind)` with the digits and rounding mode.</li><li>The ~195 `toFixed` and the ~20 local helpers moved to it, screen by screen.</li><li>The live preview.</li><li>A property test: every mode and digit count against a scalar model, with `Intl` as the golden.</li></ul> | 2 | L | Opus 5.5, high |
 | DEF2 | **Dates, time and currency:**<ul><li>The date format, the 12/24 h clock, the first day of the week (DatePicker, calendars).</li><li>Seconds and relative times.</li><li>The currency sign and its place, and the home currency.</li></ul> | 3, 4 | M | Sonnet 5.5, high |
 | DEF3 | **The interface:**<ul><li>The start-up view and symbol.</li><li>Restore the session.</li><li>Toast duration.</li><li>Sounds.</li><li>Notifications by kind.</li><li>Reversible confirmations.</li><li>Density tokens.</li><li>App-level reduced motion.</li><li>The P&L colour pairs.</li><li>The focus ring.</li></ul> | 1, 5 | M | Sonnet 5.5, high |
 | DEF4 | **Chart defaults:** type, scale, grid, crosshair, margins, the bars at opening, legend values, session breaks, countdown, ETH and adjusted. A new chart only. | 6 | M | Sonnet 5.5, high |
@@ -327,8 +327,7 @@ Each entry is:
 
 ### Order
 - DEF0 comes first, because every round adds to its frame.
-- DEF1 comes after UX4 (one formatter, built once). If UX4 has not run, DEF1 takes UX4's formatter part, and UX4
-  keeps only its colours.
+- DEF1 does not depend on Phase UX: it builds the formatter itself. The user implements UX4 elsewhere (2026-12-04).
 - DEF6 and DEF7 need DEF0's backend document.
 - DEF2 to DEF5 and DEF8 may run in any order.
 
@@ -348,6 +347,6 @@ Each entry is:
 1. Settings live in `app.db`.
 3. The default rounding mode is half away from zero (`halfExpand`).
 4. A changed calculation default applies to new runs only, and each run records it.
-6. The order: DEF0 now, and DEF1 together with UX4.
+6. The order: DEF0 now. DEF1 does not wait for UX4 and is not tied to it (changed by the user later on 2026-12-04: UX4 is implemented elsewhere).
 
 Questions 2, 5, 7 and 8 are still open.
