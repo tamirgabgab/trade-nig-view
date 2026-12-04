@@ -49,8 +49,31 @@ every purchase, oldest first) they replace the one lot of the start, and a sale 
 first out** within each asset: selling :math:`\\varphi` of asset :math:`a` takes its oldest units
 first, and realises their own cost. Money invested later is a new lot, sold last. What a sale
 leaves still rises with :math:`\\varphi` (a unit never costs more tax than it brings), but it has
-a kink at every lot, so the fraction for a net amount is found by bisection instead of the
-closed form. One pooled lot is the account above, unchanged.
+a kink at every lot, so the fraction for a net amount is searched for instead of the closed form.
+One pooled lot is the account above, unchanged.
+
+*Running totals* (M6). A lot's units shrink only by sales from the front, and a month's
+dividends add the same cost :math:`\\rho_{k,a}` to every unit of an asset. So asset :math:`a`
+is read from the running totals of its lots in order, :math:`U_j = \\sum_{i<j} q_i` units and
+:math:`B_j = \\sum_{i<j} (b_i - q_i R_{m_i})` of cost (:math:`m_i` the month lot :math:`i` was
+bought, :math:`R_m = \\sum_{j \\le m} \\rho_{j,a}`), built once, and its position :math:`x`, the
+units already sold. With :math:`B(y)` the running cost at position :math:`y` (linear inside a
+lot), selling :math:`\\Delta` units costs :math:`(B(x + \\Delta) - B(x) + \\Delta R_k)\\,
+\\ell_{k,a}`, and what is held cost :math:`(B(U_M) - B(x) + (U_M - x) R_k)\\,\\ell_{k,a}`. A sale
+then reads two lots, not all of them. The fraction is found by Newton steps on the exact slope
+of the lot the sale ends in, kept inside a bracket that every step narrows (a halving when a step
+would leave it): what a sale leaves is linear between kinks, so a step that stays in its lot
+lands on the answer.
+
+**Parts** (M6, ``app.planner.retire``). A vehicle can be several parts (``Part``): a study fund
+within its ceiling and above it, a provident fund and the account its excess went to. Each part
+has its own grid (a fund pays no dividend tax, and its dividends are not cost), lots, fees and a
+tax schedule by month: :math:`\\tau_k` on the gain and :math:`\\alpha_k` on everything a sale
+brings (a study fund before its lock). The same fraction :math:`\\varphi` of every part is sold
+(pro rata to their values), what that leaves is the sum of the parts',
+:math:`\\sum_p \\varphi P_p (1 - \\alpha_{p,k}) - \\tau_{p,k} \\max(G_p(\\varphi) - L_p, 0)`, and
+the fraction is searched for as above. A fund's fee comes out of its units untaxed (it lowers the
+gain), and a fund carries no loss; an account's part pays its fee from the sale, as above.
 
 **Many realizations** (J2) run through the same loop: every array gets a leading axis, one row a
 realization, and each step of the month is taken by all of them together (``run_many``). One
@@ -112,8 +135,12 @@ from app.planner.market import (
 PAID = 0.005
 #: The most a percent rule can sell: everything, every month.
 MAX_PERCENT = 12.0
-#: Halvings of the fraction sold from known lots: down to the last bit of a double.
-BISECTIONS = 60
+#: Steps of the search for the fraction sold from known lots or parts (Newton's, or halvings).
+STEPS = 100
+#: The search stops when a sale leaves the amount to this share of it (of a shekel below one),
+#: or when its bracket is this narrow.
+TOLERANCE = 1e-13
+WIDTH = 2.0**-55
 #: The most deposits a market plan can hand over lot by lot (every month walks all of them).
 MAX_LOTS = 2000
 
@@ -197,6 +224,25 @@ class Lots:
 
 
 @dataclass(frozen=True, slots=True)
+class Part:
+    """One part of what a plan withdraws from (see **Parts** in the module docstring): its grid
+    and lots (``(N, ...)``), and its terms. The CPI of the first part's grid is the plan's."""
+
+    grid: Grid
+    lots: Lots
+    #: The month's rate on the taxed gain, and on all that a sale brings, ``(T + 1,)``.
+    gains_tax: FloatArray
+    whole_tax: FloatArray
+    management: float = 0.0
+    monthly_fee: float = 0.0
+    sell: float = 0.0
+    #: The loss carried in, ``(N,)`` (a fund carries none).
+    carried: FloatArray | None = None
+    #: A fund: its fee comes out of its units untaxed, and it carries no loss.
+    fund: bool = False
+
+
+@dataclass(frozen=True, slots=True)
 class Result:
     """One value per month date (index 0 is the start: nothing is sold on it)."""
 
@@ -252,6 +298,9 @@ class Many:
     cause: npt.NDArray[np.str_]
     short: IntArray
     first_short: IntArray
+    #: The first part's lots after the last month, and the loss it carries on.
+    held: Lots
+    carried: FloatArray
 
 
 def assumed_grid(months: int, rate: float, cpi: FloatArray, *, real: bool = False) -> Grid:
@@ -339,13 +388,6 @@ def _fraction(
     return np.where(nothing, 0.0, np.where(below, np.minimum(untaxed, 1.0), taxed))
 
 
-def _leaves(
-    fraction: float, proceeds: FloatArray, gain: FloatArray, carried: FloatArray, tax: float
-) -> FloatArray:
-    """What selling ``fraction`` of each account leaves after its tax."""
-    return fraction * proceeds - tax * np.maximum(fraction * gain - carried, 0.0)
-
-
 def handover(bought: Sequence[Lot], grid: Grid, sell: float) -> Lots:
     """The lots of a market account (``run_market``'s, a block per asset: its deposits, and when
     taxed every year its years' purchases too) on the day it becomes the withdrawal plan's:
@@ -395,36 +437,231 @@ def _weights(
     return weights / weights.sum()
 
 
-def run_many(  # noqa: PLR0912, PLR0915
-    plan: Plan, grid: Grid, home: Home | None = None, lots: Lots | None = None
-) -> Many:
+class _Pooled:
+    """One lot an asset, sold pro rata: the plan's capital at its cost share (``(N, 1, A)``)."""
+
+    def __init__(self, units: FloatArray, basis: FloatArray) -> None:
+        self.units, self.basis = units, basis
+
+    def dividends(self, reinvested: FloatArray) -> None:
+        self.basis += self.units * reinvested[:, None]
+
+    def value(self, unit: FloatArray) -> FloatArray:
+        return np.einsum("nla,na->n", self.units, unit)
+
+    def cost(self, level: FloatArray) -> FloatArray:
+        return np.einsum("nla,na->n", self.basis, level)
+
+    def realised(
+        self, fraction: FloatArray, gain: FloatArray, proceeds: FloatArray, level: FloatArray
+    ) -> tuple[FloatArray, FloatArray]:
+        """The gain of selling ``fraction``, and its slope."""
+        del proceeds, level  # pro rata: a share of the gain
+        return fraction * gain, gain
+
+    def sell(self, fraction: FloatArray) -> None:
+        share = fraction[:, None, None]
+        self.units *= 1.0 - share
+        self.basis *= 1.0 - share
+
+    def shrink(self, keep: FloatArray) -> None:
+        self.units *= keep[:, None, None]
+
+    def invest(self, units: FloatArray, basis: FloatArray, slot: int) -> None:
+        del slot  # new money joins the one lot
+        self.units[:, 0] += units
+        self.basis[:, 0] += basis
+
+    def held(self) -> Lots:
+        return Lots(self.units.copy(), self.basis.copy())
+
+
+class _Running:
+    """Known lots read from their running totals (see *Running totals* in the module docstring):
+    ``(N, M, A)`` slots oldest first, the position sold to in each asset, and the dividends' cost
+    a unit since the first day."""
+
+    def __init__(self, units: FloatArray, basis: FloatArray) -> None:
+        n, _, assets = units.shape
+        self.units = np.array(units, dtype=np.float64)
+        self.paid = np.where(units > 0, basis, 0.0)
+        self.per_unit = np.divide(
+            self.paid, self.units, out=np.zeros_like(self.units), where=units > 0
+        )
+        self.sum_units = np.concatenate(
+            [np.zeros((n, 1, assets)), np.cumsum(self.units, axis=1)], axis=1
+        )
+        self.sum_cost = np.concatenate(
+            [np.zeros((n, 1, assets)), np.cumsum(self.paid, axis=1)], axis=1
+        )
+        self.at = np.zeros((n, assets))
+        self.lot = np.zeros((n, assets), dtype=np.int64)
+        self.before = np.zeros((n, assets))
+        self.reinvested = np.zeros((n, assets))
+        self.scale = np.ones(n)
+        self.rows: IntArray = np.arange(n)[:, None]
+        self.columns: IntArray = np.arange(assets)
+
+    def _take(self, values: FloatArray, lot: IntArray) -> FloatArray:
+        """``values[n, lot[n, a], a]`` (a flat read: the arrays are contiguous)."""
+        flat = (self.rows * values.shape[1] + lot) * values.shape[2] + self.columns
+        return values.reshape(-1)[flat]
+
+    def _running(self, at: FloatArray) -> tuple[FloatArray, FloatArray, IntArray]:
+        """The running cost at ``at``, the cost a unit of the lot it is in, and that lot: the last
+        slot whose running units are at most ``at``. A sale crosses few lots, so the search
+        gallops from the lot the position is in (1, 2, 4... slots on), then halves the step."""
+        low = self.lot.copy()
+        high = np.full_like(low, self.units.shape[1] - 1)
+        step = 1
+        while True:
+            probe = np.minimum(low + step, high)
+            fits = self._take(self.sum_units, probe) <= at
+            low, high = np.where(fits, probe, low), np.where(fits, high, probe - 1)
+            if not (fits & (low < high)).any():
+                break
+            step *= 2
+        while (low < high).any():
+            middle = (low + high + 1) // 2
+            fits = self._take(self.sum_units, middle) <= at
+            low, high = np.where(fits, middle, low), np.where(fits, high, middle - 1)
+        per_unit = self._take(self.per_unit, low)
+        start = self._take(self.sum_cost, low) + (at - self._take(self.sum_units, low)) * per_unit
+        return start, per_unit, low
+
+    def _to(self, fraction: FloatArray) -> FloatArray:
+        """The position selling ``fraction`` of every asset moves to."""
+        end = self.sum_units[:, -1]
+        return np.where(
+            fraction[:, None] >= 1.0, end, self.at + fraction[:, None] * (end - self.at)
+        )
+
+    def dividends(self, reinvested: FloatArray) -> None:
+        self.reinvested += reinvested
+
+    def value(self, unit: FloatArray) -> FloatArray:
+        return self.scale * ((self.sum_units[:, -1] - self.at) * unit).sum(axis=1)
+
+    def cost(self, level: FloatArray) -> FloatArray:
+        left = self.sum_units[:, -1] - self.at
+        held = self.sum_cost[:, -1] - self.before + left * self.reinvested
+        return (held * level).sum(axis=1)
+
+    def realised(
+        self, fraction: FloatArray, gain: FloatArray, proceeds: FloatArray, level: FloatArray
+    ) -> tuple[FloatArray, FloatArray]:
+        """The gain of selling ``fraction`` first in, first out, and its slope there."""
+        del gain
+        to = self._to(fraction)
+        after, per_unit, _ = self._running(to)
+        sold = (after - self.before + (to - self.at) * self.reinvested) * level
+        left = self.sum_units[:, -1] - self.at
+        slope = proceeds - (left * (per_unit + self.reinvested) * level).sum(axis=1)
+        return fraction * proceeds - sold.sum(axis=1), slope
+
+    def sell(self, fraction: FloatArray) -> None:
+        self.at = self._to(fraction)
+        self.before, _, self.lot = self._running(self.at)
+
+    def shrink(self, keep: FloatArray) -> None:
+        self.scale *= keep
+
+    def invest(self, units: FloatArray, basis: FloatArray, slot: int) -> None:
+        paid = basis - units * self.reinvested
+        self.units[:, slot] += units
+        self.paid[:, slot] += paid
+        self.per_unit[:, slot] = np.divide(
+            self.paid[:, slot],
+            self.units[:, slot],
+            out=np.zeros_like(paid),
+            where=self.units[:, slot] > 0,
+        )
+        self.sum_units[:, slot + 1 :] += units[:, None]
+        self.sum_cost[:, slot + 1 :] += paid[:, None]
+        # A position past the old end is now at the new lot's start.
+        self.lot = np.minimum(self.lot, slot)
+
+    def held(self) -> Lots:
+        start, end = self.sum_units[:, :-1], self.sum_units[:, 1:]
+        left = np.clip(end - np.maximum(self.at[:, None], start), 0.0, None)
+        return Lots(
+            self.scale[:, None, None] * left, left * (self.per_unit + self.reinvested[:, None])
+        )
+
+
+def run_many(plan: Plan, grid: Grid, home: Home | None = None, lots: Lots | None = None) -> Many:
     """Run the plan on many realizations at once (see the module docstring): the grid's arrays
     are ``(N, T + 1, assets)`` and ``(N, T + 1)``, the apartment's ``(N, T + 1)``, known lots
     ``(N, lots, assets)``. Every step of the loop over the months is taken by all the
     realizations together."""
     n, months, assets = grid.unit.shape[0], grid.unit.shape[1] - 1, grid.unit.shape[2]
     weights = _weights(plan, assets, home, (n, months + 1), lots is not None)
+    book: _Pooled | _Running
     if lots is None:
         # One pooled lot: its cost is a share of its value, and new money joins it.
-        units = (plan.capital * weights / grid.unit[:, 0])[:, None]
-        basis = (plan.cost_share * plan.capital * weights / grid.level[:, 0])[:, None]
-        newest = None
+        book = _Pooled(
+            (plan.capital * weights / grid.unit[:, 0])[:, None],
+            (plan.cost_share * plan.capital * weights / grid.level[:, 0])[:, None],
+        )
     else:
         if lots.units.shape != lots.basis.shape or lots.units.shape[::2] != (n, assets):
             raise PlanError("The lots do not match the realizations and the assets")
         # A lot a month at most can join them: a rent surplus, an apartment's sale.
         room = np.zeros((n, months, assets))
-        units = np.concatenate([lots.units, room], axis=1)
-        basis = np.concatenate([lots.basis, room], axis=1)
-        newest = lots.units.shape[1] - 1
-    carried = np.full(n, plan.carried)
-    keep = 1.0 - plan.sell
-    monthly_rate = 1.0 - (1.0 - plan.management) ** (1.0 / 12.0)
+        book = _Running(
+            np.concatenate([lots.units, room], axis=1), np.concatenate([lots.basis, room], axis=1)
+        )
+    terms = Part(
+        grid,
+        Lots(np.empty(0), np.empty(0)),
+        np.full(months + 1, plan.gains_tax),
+        np.zeros(months + 1),
+        plan.management,
+        plan.monthly_fee,
+        plan.sell,
+        np.full(n, plan.carried),
+    )
+    newest = None if lots is None else lots.units.shape[1] - 1
+    return _run(plan, weights, [(book, terms)], home, newest)
+
+
+def run_parts(plan: Plan, parts: Sequence[Part]) -> Many:
+    """Run the plan's rule on the sum of its parts (see **Parts** in the module docstring); the
+    plan's capital, cost share, fees and tax are the parts'."""
+    grid = parts[0].grid
+    n, months = grid.unit.shape[0], grid.unit.shape[1] - 1
+    _weights(replace(plan, capital=0.0), grid.unit.shape[2], None, (n, months + 1), True)
+    books: list[tuple[_Pooled | _Running, Part]] = []
+    for part in parts:
+        if part.grid.unit.shape[:2] != (n, months + 1) or part.lots.units.shape[0] != n:
+            raise PlanError("The parts do not match the realizations and the months")
+        if np.any(part.gains_tax + part.whole_tax >= 1.0):
+            raise PlanError("A part's tax must leave something of a sale")
+        carried = np.zeros(n) if part.carried is None or part.fund else part.carried
+        books.append((_Running(part.lots.units, part.lots.basis), replace(part, carried=carried)))
+    return _run(plan, None, books, None, None)
+
+
+def _run(  # noqa: PLR0912, PLR0915 - one loop over the months, as the docstring reads
+    plan: Plan,
+    weights: FloatArray | None,
+    books: list[tuple[_Pooled | _Running, Part]],
+    home: Home | None,
+    newest: int | None,
+) -> Many:
+    """The months of a plan (``weights``: the first part's, which new money buys; None: none
+    comes)."""
+    grid = books[0][1].grid
+    n, months = grid.unit.shape[0], grid.unit.shape[1] - 1
+    keeps = [1.0 - part.sell for _, part in books]
+    rates = [1.0 - (1.0 - part.management) ** (1.0 / 12.0) for _, part in books]
+    carried = [np.zeros(n) if part.carried is None else part.carried for _, part in books]
+    pooled = len(books) == 1 and isinstance(books[0][0], _Pooled)
     fixed = plan.rule is Rule.FIXED
     shape = (n, months + 1)
     balance, sold, commission, tax, fee, net, due = (np.zeros(shape) for _ in range(7))
     worth, home_cash, invested = (np.zeros(shape) for _ in range(3))
-    balance[:, 0] = np.einsum("nla,na->n", units, grid.unit[:, 0])
+    balance[:, 0] = _sum([book.value(part.grid.unit[:, 0]) for book, part in books])
     missed = np.zeros(shape, dtype=np.bool_)
     #: The realizations that still hold the apartment.
     held = np.full(n, home is not None)
@@ -437,65 +674,98 @@ def run_many(  # noqa: PLR0912, PLR0915
 
     def invest(money: FloatArray, k: int) -> None:
         # The pooled lot, or the month's own new lot.
+        assert weights is not None  # noqa: S101 - only a plan with new money invests
         slot = 0 if newest is None else newest + k
-        units[:, slot] += money[:, None] * weights / ((1.0 + plan.buy) * grid.unit[:, k])
-        basis[:, slot] += money[:, None] * weights / grid.level[:, k]
+        books[0][0].invest(
+            money[:, None] * weights / ((1.0 + plan.buy) * grid.unit[:, k]),
+            money[:, None] * weights / grid.level[:, k],
+            slot,
+        )
         invested[:, k] += money
         commission[:, k] += money * plan.buy / (1.0 + plan.buy)
 
-    def account(k: int) -> tuple[FloatArray, FloatArray, FloatArray, FloatArray]:
-        """The value, the proceeds of selling all of it, their gain, and the month's fee."""
-        value = np.einsum("nla,na->n", units, grid.unit[:, k])
-        proceeds = value * keep
-        gain = proceeds - np.einsum("nla,na->n", basis, grid.level[:, k])
-        return value, proceeds, gain, np.minimum(value, value * monthly_rate + plan.monthly_fee)
+    def account(k: int) -> list[tuple[FloatArray, FloatArray, FloatArray, FloatArray]]:
+        """Each part's value, the proceeds of selling all of it, their gain, and its fee."""
+        out: list[tuple[FloatArray, FloatArray, FloatArray, FloatArray]] = []
+        for (book, part), keep, rate in zip(books, keeps, rates, strict=True):
+            value = book.value(part.grid.unit[:, k])
+            proceeds = value * keep
+            gain = proceeds - book.cost(part.grid.level[:, k])
+            out.append((value, proceeds, gain, np.minimum(value, value * rate + part.monthly_fee)))
+        return out
 
-    def taken(fraction: FloatArray) -> FloatArray:
-        """The share of every lot that selling ``fraction`` of each asset takes, oldest first."""
-        before = np.cumsum(units, axis=1) - units
-        wanted = fraction[:, None, None] * units.sum(axis=1)[:, None]
-        sold = np.clip(wanted - before, 0.0, units)
-        share = np.divide(sold, units, out=np.zeros_like(units), where=units > 0)
-        # Selling everything is exact: two sums of the same units differ in their last bit.
-        return np.where(fraction[:, None, None] >= 1.0, 1.0, share)
-
-    def realised(fraction: FloatArray, proceeds: FloatArray, k: int) -> FloatArray:
-        """The gain of selling ``fraction`` first in, first out."""
-        cost = np.einsum("nla,na->n", basis * taken(fraction), grid.level[:, k])
-        return fraction * proceeds - cost
+    def leaves(
+        fraction: FloatArray,
+        now: list[tuple[FloatArray, FloatArray, FloatArray, FloatArray]],
+        k: int,
+    ) -> tuple[FloatArray, FloatArray]:
+        """What selling ``fraction`` of every part leaves after its tax, and its slope there."""
+        got, slope = np.zeros(n), np.zeros(n)
+        for (book, part), (_, proceeds, gain, _), loss in zip(books, now, carried, strict=True):
+            gained, rising = book.realised(fraction, gain, proceeds, part.grid.level[:, k])
+            kept = proceeds * (1.0 - part.whole_tax[k])
+            got += fraction * kept - part.gains_tax[k] * np.maximum(gained - loss, 0.0)
+            slope += kept - part.gains_tax[k] * (gained > loss) * rising
+        return got, slope
 
     def fraction_for(
-        need: FloatArray, proceeds: FloatArray, gain: FloatArray, carried: FloatArray, k: int
+        need: FloatArray, now: list[tuple[FloatArray, FloatArray, FloatArray, FloatArray]], k: int
     ) -> FloatArray:
         """The fraction whose sale leaves ``need`` after its tax (at most 1)."""
-        if newest is None:
-            return _fraction(need, proceeds, gain, carried, plan.gains_tax)
-
-        def leaves(fraction: FloatArray) -> FloatArray:
-            gained = realised(fraction, proceeds, k)
-            return fraction * proceeds - plan.gains_tax * np.maximum(gained - carried, 0.0)
-
+        proceeds = _sum([p for _, p, _, _ in now])
+        if pooled:
+            _, _, gain, _ = now[0]
+            return _fraction(need, proceeds, gain, carried[0], float(books[0][1].gains_tax[k]))
         nothing = (proceeds <= 0.0) | (need <= 0.0)
-        everything = leaves(np.ones(n)) <= need
+        everything = leaves(np.ones(n), now, k)[0] <= need
         if (nothing | everything).all():  # no fraction to look for this month
             return np.where(nothing, 0.0, 1.0)
+        # Newton's steps from the untaxed fraction, inside a bracket each step narrows.
+        untaxed = _sum(
+            [
+                p * (1.0 - part.whole_tax[k])
+                for (_, part), (_, p, _, _) in zip(books, now, strict=True)
+            ]
+        )
+        fraction = np.clip(need / np.where(untaxed > 0.0, untaxed, 1.0), 0.0, 1.0)
         low, high = np.zeros(n), np.ones(n)
-        for _ in range(BISECTIONS):
-            middle = (low + high) / 2.0
-            short = leaves(middle) < need
-            low, high = np.where(short, middle, low), np.where(short, high, middle)
-        return np.where(nothing, 0.0, np.where(everything, 1.0, high))
+        searching = ~(nothing | everything)
+        for _ in range(STEPS):
+            got, slope = leaves(fraction, now, k)
+            miss = got - need
+            low = np.where(searching & (miss < 0.0), fraction, low)
+            high = np.where(searching & (miss >= 0.0), fraction, high)
+            searching &= (np.abs(miss) > TOLERANCE * np.maximum(need, 1.0)) & (high - low > WIDTH)
+            if not searching.any():
+                break
+            step = fraction - miss / np.where(slope > 0.0, slope, 1.0)
+            inside = (step > low) & (step < high)
+            fraction = np.where(searching, np.where(inside, step, (low + high) / 2.0), fraction)
+        return np.where(nothing, 0.0, np.where(everything, 1.0, fraction))
 
     for k in range(1, months + 1):
-        basis += units * grid.reinvested[:, k][:, None]
-        value, proceeds, gain, fee_due = account(k)
+        for book, part in books:
+            book.dividends(part.grid.reinvested[:, k])
+        now = account(k)
+        # A fund's fee comes out of its units, before the month's sale.
+        for (book, part), (value, _, _, fee_due) in zip(books, now, strict=True):
+            if part.fund:
+                book.shrink(1.0 - np.divide(fee_due, value, out=np.zeros(n), where=value > 0))
+                fee[:, k] += fee_due
+        if any(part.fund for _, part in books):
+            now = [
+                (v, p, g, np.zeros(n) if part.fund else f)
+                for (v, p, g, f), (_, part) in zip(account(k), books, strict=True)
+            ]
+        value = _sum([v for v, _, _, _ in now])
+        fee_due = _sum([f for _, _, _, f in now])
         if fixed:
             due[:, k] = plan.amount * (grid.cpi[:, k] / grid.cpi[:, 0] if plan.indexed else 1.0)
         cash = np.where(held, home.cash[:, k], 0.0) if home is not None else np.zeros(n)
         owed = debt
         if home is not None and held.any():
             duty = fee_due - cash
-            everything = _leaves(1.0, proceeds, gain, carried, plan.gains_tax)
+            everything = leaves(np.ones(n), now, k)[0]
             planned = held & (home.role is Sale.ON_DATE and k == home.sell_on)
             forced = held & ~planned & (duty > 0.0) & (everything < duty - PAID)
             empty = held & ~planned & ~forced & (everything < due[:, k] + duty - PAID)
@@ -512,30 +782,40 @@ def run_many(  # noqa: PLR0912, PLR0915
                 money = np.where(selling, home.worth[:, k], 0.0)
                 invest(np.maximum(money, 0.0), k)
                 owed = owed + np.maximum(-money, 0.0)
-                value, proceeds, gain, fee_due = account(k)
+                now = account(k)
+                value = _sum([v for v, _, _, _ in now])
+                fee_due = _sum([f for _, _, _, f in now])
         duty = fee_due - cash + owed
         if fixed:
-            fraction = fraction_for(due[:, k] + duty, proceeds, gain, carried, k)
+            fraction = fraction_for(due[:, k] + duty, now, k)
         else:
-            least = fraction_for(duty, proceeds, gain, carried, k)
+            least = fraction_for(duty, now, k)
             fraction = np.where(value > 0, np.maximum(min(plan.percent / 12.0, 1.0), least), 0.0)
         fraction = np.where(
             (1.0 - fraction) * value < PAID, np.where(value > 0, 1.0, 0.0), fraction
         )
-        if newest is None:
-            share, gained = fraction[:, None, None], fraction * gain
-        else:
-            share, gained = taken(fraction), realised(fraction, proceeds, k)
-        tax[:, k] = plan.gains_tax * np.maximum(gained - carried, 0.0)
-        carried = np.maximum(carried - gained, 0.0)
-        available = fraction * proceeds - tax[:, k] + cash - owed
+        brought: list[FloatArray] = []
+        taxed: list[FloatArray] = []
+        for j, ((book, part), (worth_j, proceeds, gain, _)) in enumerate(
+            zip(books, now, strict=True)
+        ):
+            gained, _ = book.realised(fraction, gain, proceeds, part.grid.level[:, k])
+            brought.append(fraction * proceeds)
+            taxed.append(
+                part.gains_tax[k] * np.maximum(gained - carried[j], 0.0)
+                + part.whole_tax[k] * brought[-1]
+            )
+            if not part.fund:
+                carried[j] = np.maximum(carried[j] - gained, 0.0)
+            commission[:, k] += fraction * worth_j * part.sell
+            book.sell(fraction)
+        tax[:, k] = _sum(taxed)
+        available = _sum(brought) - tax[:, k] + cash - owed
         debt = np.where(available < -PAID, -available, 0.0)
-        fee[:, k] = np.minimum(fee_due, np.maximum(available, 0.0))
-        rest = available - fee[:, k]
+        paid = np.minimum(fee_due, np.maximum(available, 0.0))
+        fee[:, k] += paid
+        rest = available - paid
         sold[:, k] = fraction * value
-        commission[:, k] += sold[:, k] * plan.sell
-        units *= 1.0 - share
-        basis *= 1.0 - share
         if fixed:
             net[:, k] = np.minimum(np.maximum(rest, 0.0), due[:, k])
             surplus = rest - due[:, k]
@@ -543,14 +823,22 @@ def run_many(  # noqa: PLR0912, PLR0915
                 invest(np.where(surplus > PAID, surplus, 0.0), k)
         else:
             net[:, k] = np.maximum(rest, 0.0)
-        balance[:, k] = np.einsum("nla,na->n", units, grid.unit[:, k])
+        balance[:, k] = _sum([book.value(part.grid.unit[:, k]) for book, part in books])
         home_cash[:, k] = cash
         worth[:, k] = np.where(held, home.worth[:, k], -debt) if home is not None else -debt
         # A fixed amount not paid in full, or nothing left to sell and no apartment.
         missed[:, k] = (due[:, k] - net[:, k] > PAID) | ((value <= 0.0) & ~held)
-    proceeds = balance[:, -1] * keep
-    gain = proceeds - np.einsum("nla,na->n", basis, grid.level[:, -1])
-    liquidation = proceeds - plan.gains_tax * np.maximum(gain - carried, 0.0) + worth[:, -1]
+    liquidation = worth[:, -1]
+    for (_, part), (value, proceeds, gain, _), loss in zip(
+        books, account(months), carried, strict=True
+    ):
+        del value
+        liquidation = (
+            proceeds
+            - part.gains_tax[-1] * np.maximum(gain - loss, 0.0)
+            - part.whole_tax[-1] * proceeds
+            + liquidation
+        )
     # The last month kept (0: none), and the first short one (0: none).
     kept = ~missed[:, 1:]
     last_kept = np.where(kept.any(axis=1), months - np.argmax(kept[:, ::-1], axis=1), 0)
@@ -572,7 +860,17 @@ def run_many(  # noqa: PLR0912, PLR0915
         cause,
         short,
         np.where(short > 0, np.argmax(missed, axis=1), 0),
+        books[0][0].held(),
+        carried[0],
     )
+
+
+def _sum(values: Sequence[FloatArray]) -> FloatArray:
+    """The parts' values added, the first part's alone exactly as it is."""
+    total = values[0]
+    for value in values[1:]:
+        total = total + value
+    return total
 
 
 def run(plan: Plan, grid: Grid, home: Home | None = None, lots: Lots | None = None) -> Result:
