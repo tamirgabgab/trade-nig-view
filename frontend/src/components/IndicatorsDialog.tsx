@@ -12,6 +12,7 @@ import { categories, searchIndicators, type Section } from './indicatorSearch.ts
 import { SearchDialog } from './SearchDialog.tsx';
 import { useMediaQuery } from './useMediaQuery.ts';
 import { usePresence } from './usePresence.ts';
+import { Badge } from './Badge.tsx';
 
 const NARROW_PREVIEW = '(max-width: 760px)';
 
@@ -94,7 +95,7 @@ export function IndicatorsDialog() {
             </span>
             <span className={styles.line}>{spec.description}</span>
           </span>
-          {spec.intradayOnly && <span className={styles.tag}>Intraday only</span>}
+          {spec.intradayOnly && <Badge className={styles.tag}>Intraday only</Badge>}
         </>
       )}
       onPick={(spec) => {

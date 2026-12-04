@@ -17,6 +17,9 @@ import { EvaluationTab } from './EvaluationTab.tsx';
 import { ReconciliationTab } from './ReconciliationTab.tsx';
 import { RiskCard } from './RiskCard.tsx';
 import { barDay, ORDER_KINDS, price, shekels, signedPercent, unitsText } from './ticketText.ts';
+import { Button } from '../components/Button.tsx';
+import { Badge } from '../components/Badge.tsx';
+import { Kpi } from '../components/Kpi.tsx';
 
 const TABS = [
   ['positions', 'Positions'],
@@ -30,15 +33,6 @@ type Tab = (typeof TABS)[number][0];
 
 const STATUS = { live: 'Live', paused: 'Paused', stopped: 'Stopped', retired: 'Retired' } as const;
 const WEIGHTS = { equal: 'equal weights', fixed: 'fixed weights', risk_parity: 'risk parity' };
-
-function Kpi({ term, value, title }: { term: string; value: string; title?: string }) {
-  return (
-    <div className={styles.kpi} title={title}>
-      <dt>{term}</dt>
-      <dd>{value}</dd>
-    </div>
-  );
-}
 
 /**
  * A live account (AG2, ADR 0090): its shekels, the profit in two parts (the trading and the
@@ -97,7 +91,7 @@ export function AccountDetail({
         <h2 id="account-title" className={styles.ticketTitle}>
           {account.name}
         </h2>
-        <span className={styles.badge}>{STATUS[account.status]}</span>
+        <Badge>{STATUS[account.status]}</Badge>
         <span className={styles.muted}>
           {account.models.join(' + ')}
           {account.portfolio && ` (${WEIGHTS[account.weighting]})`} · from {account.start} ·{' '}
@@ -108,9 +102,7 @@ export function AccountDetail({
       {account.status !== 'retired' && (
         <div className={styles.actions}>
           {account.status === 'stopped' ? null : account.status === 'live' ? (
-            <button
-              type="button"
-              className={styles.button}
+            <Button
               disabled={busy}
               title="No new entry from now; the exits go on"
               onClick={() => {
@@ -118,11 +110,9 @@ export function AccountDetail({
               }}
             >
               Pause
-            </button>
+            </Button>
           ) : (
-            <button
-              type="button"
-              className={styles.button}
+            <Button
               disabled={busy}
               title="Entries again from the next close"
               onClick={() => {
@@ -130,28 +120,26 @@ export function AccountDetail({
               }}
             >
               Resume
-            </button>
+            </Button>
           )}
-          <button
-            type="button"
-            className={styles.danger}
+          <Button
+            variant="danger"
+            className={styles.end}
             disabled={busy}
             onClick={() => {
               setConfirming('retire');
             }}
           >
             Retire
-          </button>
-          <button
-            type="button"
-            className={styles.button}
+          </Button>
+          <Button
             disabled={busy}
             onClick={() => {
               setConfirming('reset');
             }}
           >
             Reset
-          </button>
+          </Button>
         </div>
       )}
       {error !== null && (
@@ -178,28 +166,32 @@ export function AccountDetail({
         </p>
       )}
       <dl className={styles.kpis}>
-        <Kpi term="Equity" value={shekels(equity)} />
+        <Kpi boxed label="Equity" value={shekels(equity)} />
         <Kpi
-          term="Since start"
+          boxed
+          label="Since start"
           value={
             account.profit != null
               ? `${shekels(account.profit, true)} (${percent(account.profit)})`
               : '—'
           }
         />
-        <Kpi term="Today" value={v?.today != null ? shekels(v.today, true) : '—'} />
+        <Kpi boxed label="Today" value={v?.today != null ? shekels(v.today, true) : '—'} />
         <Kpi
-          term="Trading"
+          boxed
+          label="Trading"
           value={account.trading != null ? shekels(account.trading, true) : '—'}
           title="What the trading made, at today’s rate: (E_t − E_0)·X_t"
         />
         <Kpi
-          term="The dollar"
+          boxed
+          label="The dollar"
           value={account.dollar != null ? shekels(account.dollar, true) : '—'}
           title="What the dollar’s move made on the amount converted at the start: E_0·(X_t − X_0)"
         />
         <Kpi
-          term="₪ per $"
+          boxed
+          label="₪ per $"
           value={account.rate != null ? account.rate.toFixed(3) : '—'}
           title={
             account.rate_day != null
@@ -376,12 +368,12 @@ export function AccountDetail({
                     {late.has(row.seq) && (
                       <>
                         {' '}
-                        <span
-                          className={styles.warn}
+                        <Badge
+                          tone="warning"
                           title="Written after the open it was for: ChartLab was closed"
                         >
                           late
-                        </span>
+                        </Badge>
                       </>
                     )}
                   </td>

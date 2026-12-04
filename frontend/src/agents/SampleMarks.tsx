@@ -1,5 +1,5 @@
 import type { Agent, AgentRun } from '../api/agents.ts';
-import styles from './Agents.module.css';
+import { Badge } from '../components/Badge.tsx';
 
 const LABELS = {
   in_sample: 'In-sample',
@@ -23,9 +23,9 @@ export function SampleMarks({
     const python = frozen?.find((f) => f.name === s.strategy)?.strategy.kind === 'python';
     const seen = `${s.data_until}, the last day seen when ${python ? 'it was saved' : 'its model was made'}`;
     return (
-      <span
+      <Badge
         key={s.strategy}
-        className={s.sample === 'out_of_sample' ? styles.badge : styles.warn}
+        tone={s.sample === 'out_of_sample' ? 'neutral' : 'warning'}
         title={
           s.sample === 'out_of_sample'
             ? `Every bar traded is after ${seen}`
@@ -34,7 +34,7 @@ export function SampleMarks({
       >
         {samples.length > 1 ? `${s.strategy}: ` : ''}
         {LABELS[s.sample]}
-      </span>
+      </Badge>
     );
   });
 }

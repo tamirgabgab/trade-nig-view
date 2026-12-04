@@ -53,6 +53,10 @@ export function unitsText(units: number): string {
     : `${units.toFixed(4)} units`;
 }
 
+/** A ticket's action as a badge's tone (UX3): buy up, sell short and close down. */
+export const actionTone = (action: Ticket['action']): 'up' | 'down' | 'neutral' =>
+  action === 'buy' ? 'up' : action === 'sell_short' || action === 'close' ? 'down' : 'neutral';
+
 /** The list's word for the ticket: an order still resting since an earlier close is waiting. */
 export function actionWord(t: Ticket): string {
   return t.order?.waiting === true && t.action !== 'close' ? 'Waiting' : ACTIONS[t.action];

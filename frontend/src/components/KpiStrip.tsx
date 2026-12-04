@@ -1,6 +1,7 @@
 import type { Ref } from 'react';
 
 import type { Metrics } from '../api/backtest.ts';
+import { Kpi } from './Kpi.tsx';
 import styles from './KpiStrip.module.css';
 import { METRICS } from './metricRows.ts';
 
@@ -10,7 +11,7 @@ const ROWS = KPIS.map((label) => METRICS.find((row) => row.label === label)).fil
 );
 
 /**
- * The run's five headline numbers over every run tab (G3, ADR 0075), net profit first and larger,
+ * The run's five headline numbers over every run tab (G3, ADR 0075; UX3: each a Kpi), net profit first and larger,
  * each with buy-and-hold's under it; formatted as the Performance table formats them.
  */
 export function KpiStrip({
@@ -25,11 +26,13 @@ export function KpiStrip({
   return (
     <dl ref={ref} className={styles.strip} aria-label="Key numbers">
       {ROWS.map((row, i) => (
-        <div key={row.label} className={i === 0 ? styles.lead : styles.kpi}>
-          <dt className={styles.label}>{row.label}</dt>
-          <dd className={styles.value}>{row.value(strategy)}</dd>
-          <dd className={styles.held}>Buy &amp; hold {row.value(held)}</dd>
-        </div>
+        <Kpi
+          key={row.label}
+          label={row.label}
+          value={row.value(strategy)}
+          sub={`Buy & hold ${row.value(held)}`}
+          lead={i === 0}
+        />
       ))}
     </dl>
   );

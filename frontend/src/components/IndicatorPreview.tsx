@@ -4,6 +4,8 @@ import { defaultParams, optionLabel, type IndicatorInfo } from '../api/indicator
 import { useIndicatorPicks } from '../store/indicatorPicksStore.ts';
 import styles from './IndicatorsDialog.module.css';
 import { IndicatorPreviewChart } from './IndicatorPreviewChart.tsx';
+import { Button } from './Button.tsx';
+import { Badge } from './Badge.tsx';
 
 /**
  * The indicators dialog's right column (ADR 0076): the highlighted indicator's name, description
@@ -30,7 +32,7 @@ export function IndicatorPreview({
       <h3 className={styles.previewTitle}>
         {spec.name} <span className={styles.short}>{spec.shortName}</span>
       </h3>
-      {spec.intradayOnly && <span className={styles.tag}>Intraday only</span>}
+      {spec.intradayOnly && <Badge className={styles.tag}>Intraday only</Badge>}
       <p className={styles.description}>{spec.description}</p>
       <IndicatorPreviewChart spec={spec} />
       {spec.params.length > 0 && (
@@ -56,12 +58,8 @@ export function IndicatorPreview({
         <button type="button" className={styles.add} disabled={full} onClick={onAdd}>
           Add to chart
         </button>
-        <button type="button" className={styles.secondary} onClick={onLearn}>
-          Learn
-        </button>
-        <button
-          type="button"
-          className={styles.secondary}
+        <Button onClick={onLearn}>Learn</Button>
+        <Button
           aria-pressed={favourite}
           title="Favourite (F in the list)"
           onClick={() => {
@@ -70,7 +68,7 @@ export function IndicatorPreview({
         >
           <Star size={14} aria-hidden="true" className={favourite ? styles.starOn : undefined} />
           Favourite
-        </button>
+        </Button>
       </div>
     </section>
   );

@@ -1,5 +1,6 @@
 import { useHalts } from '../api/halts.ts';
-import styles from './HaltBadge.module.css';
+import { Badge } from './Badge.tsx';
+import styles from './SyntheticBadge.module.css';
 import { haltText } from './haltText.ts';
 import { useDisplayTimeZone } from './useDisplayTimeZone.ts';
 
@@ -15,12 +16,9 @@ export function HaltBadge({ symbol, full = false }: { symbol: string; full?: boo
   if (halts === undefined || halt === undefined) return null;
   const [label, line] = haltText(halt, halts.delayS, zone);
   return (
-    <span
-      className={[styles.badge, halt.end !== null ? styles.resumed : ''].join(' ')}
-      title={line}
-    >
+    <Badge className={styles.beside} tone={halt.end === null ? 'down' : 'neutral'} title={line}>
       {full ? line : label}
       {!full && <span className="visually-hidden">: {line}</span>}
-    </span>
+    </Badge>
   );
 }

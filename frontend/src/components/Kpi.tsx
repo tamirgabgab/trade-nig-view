@@ -12,16 +12,24 @@ export function Kpi({
   value,
   sub,
   lead = false,
+  boxed = false,
   title,
 }: {
   label: ReactNode;
   value: ReactNode;
   sub?: ReactNode;
   lead?: boolean;
+  /** In a grid of cards (the Agents' accounts and agents) rather than a strip. */
+  boxed?: boolean;
   title?: string | undefined;
 }) {
   return (
-    <div className={styles.kpi} data-lead={lead ? '' : undefined} title={title}>
+    <div
+      className={styles.kpi}
+      data-lead={lead ? '' : undefined}
+      data-boxed={boxed ? '' : undefined}
+      title={title}
+    >
       <dt className={styles.label}>{label}</dt>
       <dd className={styles.value}>{value}</dd>
       {sub !== undefined && <dd className={styles.sub}>{sub}</dd>}

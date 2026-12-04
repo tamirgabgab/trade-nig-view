@@ -6,33 +6,3 @@
   align-items: flex-end;
   margin: 0 0 var(--space-2);
 }
-
-.lead,
-.kpi {
-  min-width: 0;
-}
-
-.label {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-}
-
-.value {
-  margin: 0;
-  color: var(--color-text-strong);
-  font-size: var(--font-size-xl);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.2;
-}
-
-.lead .value {
-  font-size: var(--font-size-2xl);
-}
-
-.held {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-  font-variant-numeric: tabular-nums;
-}

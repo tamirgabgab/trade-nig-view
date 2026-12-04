@@ -8,6 +8,7 @@ import { formatPrice } from '../components/formatNumber.ts';
 import styles from './Agents.module.css';
 import { TicketWhy } from './TicketWhy.tsx';
 import {
+  actionTone,
   badgeText,
   barDay,
   keyLine,
@@ -20,6 +21,8 @@ import {
   unitsText,
   validText,
 } from './ticketText.ts';
+import { Button } from '../components/Button.tsx';
+import { Badge } from '../components/Badge.tsx';
 
 type SymbolEvidence = Schemas['SymbolEvidence'];
 
@@ -109,15 +112,13 @@ export function TicketView({
         <h2 id="ticket-title" className={styles.ticketTitle}>
           {t.symbol} <span className={styles.muted}>{t.name}</span>
         </h2>
-        <span className={styles.badge} data-action={t.action}>
-          {badgeText(t)}
-        </span>
+        <Badge tone={actionTone(t.action)}>{badgeText(t)}</Badge>
         {t.in_sample && (
-          <span className={styles.warn} title="This bar is within the data the model was chosen on">
+          <Badge tone="warning" title="This bar is within the data the model was chosen on">
             In-sample
-          </span>
+          </Badge>
         )}
-        {t.provisional && <span className={styles.warn}>Bar not final yet</span>}
+        {t.provisional && <Badge tone="warning">Bar not final yet</Badge>}
       </header>
       <p className={styles.key}>{keyLine(t)}</p>
       <p className={styles.muted}>{summaryLine(t)}</p>
@@ -262,12 +263,8 @@ export function TicketView({
       </div>
       <TicketWhy key={`${t.symbol} ${t.time} ${t.action}`} ticket={t} board={board} />
       <footer className={styles.ticketFoot}>
-        <button type="button" className={styles.button} onClick={onChart}>
-          Open the chart
-        </button>
-        <button type="button" className={styles.button} onClick={onModel}>
-          Open the model in Strategy
-        </button>
+        <Button onClick={onChart}>Open the chart</Button>
+        <Button onClick={onModel}>Open the model in Strategy</Button>
         <span className={styles.muted}>
           {board.model} · data to {board.data_until ?? '—'}
         </span>

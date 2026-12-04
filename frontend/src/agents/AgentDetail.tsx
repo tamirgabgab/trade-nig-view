@@ -29,6 +29,8 @@ import { ReconciliationTab } from './ReconciliationTab.tsx';
 import { RiskCard } from './RiskCard.tsx';
 import { SampleMarks } from './SampleMarks.tsx';
 import { barDay, money, ORDER_KINDS, price, signedPercent, unitsText } from './ticketText.ts';
+import { Button } from '../components/Button.tsx';
+import { Kpi } from '../components/Kpi.tsx';
 
 const TABS = [
   ['positions', 'Positions'],
@@ -38,15 +40,6 @@ const TABS = [
   ['evaluation', 'Evaluation'],
 ] as const;
 type Tab = (typeof TABS)[number][0];
-
-function Kpi({ term, value }: { term: string; value: string }) {
-  return (
-    <div className={styles.kpi}>
-      <dt>{term}</dt>
-      <dd>{value}</dd>
-    </div>
-  );
-}
 
 /**
  * One agent: its KPIs, equity, its limits now (AG4), positions, orders and journal (a forward
@@ -137,9 +130,9 @@ export function AgentDetail({ agent, onDeleted }: { agent: Agent; onDeleted: () 
         <SampleMarks samples={r?.samples ?? []} frozen={agent.frozen} />
       </header>
       <div className={styles.actions}>
-        <button type="button" className={styles.primary} disabled={busy} onClick={run}>
+        <Button variant="primary" disabled={busy} onClick={run}>
           {busy ? 'Running…' : 'Run to the last closed bar'}
-        </button>
+        </Button>
         <label className={research.field}>
           Symbol
           <select
@@ -155,23 +148,18 @@ export function AgentDetail({ agent, onDeleted }: { agent: Agent; onDeleted: () 
             ))}
           </select>
         </label>
-        <button
-          type="button"
-          className={styles.button}
-          disabled={trades.length === 0}
-          onClick={showTrades}
-        >
+        <Button disabled={trades.length === 0} onClick={showTrades}>
           Show trades on the chart
-        </button>
-        <button
-          type="button"
-          className={styles.danger}
+        </Button>
+        <Button
+          variant="danger"
+          className={styles.end}
           onClick={() => {
             setConfirming(true);
           }}
         >
           Delete
-        </button>
+        </Button>
       </div>
       {error !== null && (
         <p className={research.error} role="alert">
@@ -191,15 +179,16 @@ export function AgentDetail({ agent, onDeleted }: { agent: Agent; onDeleted: () 
       {r !== undefined && last !== undefined && (
         <>
           <dl className={styles.kpis}>
-            <Kpi term="Equity" value={money(last)} />
-            <Kpi term="Since start" value={signedPercent(100 * (last / capital - 1))} />
+            <Kpi boxed label="Equity" value={money(last)} />
+            <Kpi boxed label="Since start" value={signedPercent(100 * (last / capital - 1))} />
             <Kpi
-              term="Buy-and-hold"
+              boxed
+              label="Buy-and-hold"
               value={held !== undefined ? signedPercent(100 * (held / capital - 1)) : '—'}
             />
-            <Kpi term="Open positions" value={String(r.positions.length)} />
-            <Kpi term="Orders waiting" value={String(r.pending.length)} />
-            <Kpi term="Expired unfilled" value={String(expired)} />
+            <Kpi boxed label="Open positions" value={String(r.positions.length)} />
+            <Kpi boxed label="Orders waiting" value={String(r.pending.length)} />
+            <Kpi boxed label="Expired unfilled" value={String(expired)} />
           </dl>
           <p className={styles.muted}>
             As of {when(r.time.at(-1) ?? r.cursor)}: equity sold at the last closes.

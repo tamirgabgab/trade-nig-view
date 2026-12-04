@@ -71,30 +71,14 @@
   font-variant-numeric: tabular-nums;
 }
 
-.badge,
+/* A reconciliation cell to look at. */
 .warn {
   padding: 0 var(--space-1);
-  border: 1px solid var(--color-border-strong);
+  border: 1px solid var(--color-warning);
   border-radius: var(--radius-sm);
-  color: var(--color-text-muted);
+  color: var(--color-text);
   font-size: var(--font-size-sm);
   white-space: nowrap;
-}
-
-.badge[data-action='buy'] {
-  border-color: var(--color-up);
-  color: var(--color-up-text);
-}
-
-.badge[data-action='sell_short'],
-.badge[data-action='close'] {
-  border-color: var(--color-down);
-  color: var(--color-down-text);
-}
-
-.warn {
-  border-color: var(--color-warning);
-  color: var(--color-text);
 }
 
 .ticket,
@@ -185,51 +169,11 @@
   margin-top: var(--space-2);
 }
 
-.button,
-.primary,
-.danger {
-  height: 32px;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--color-bg);
-  color: var(--color-text);
-  font: inherit;
-  cursor: pointer;
-}
-
-.button:hover {
-  background: var(--color-hover);
-}
-
-.primary {
-  border-color: var(--color-accent);
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-}
-
-.primary:hover {
-  background: var(--color-accent-hover);
-}
-
-.danger {
+/* A destructive button at the end of its row of actions. */
+.end {
   margin-left: auto;
-  color: var(--color-down-text);
 }
 
-.danger:hover {
-  background: var(--color-hover);
-}
-
-.button:disabled,
-.primary:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-.button:focus-visible,
-.primary:focus-visible,
-.danger:focus-visible,
 .item:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 1px;
@@ -279,24 +223,6 @@
   grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
   gap: var(--space-2);
   margin: 0;
-}
-
-.kpi {
-  padding: var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  font-variant-numeric: tabular-nums;
-}
-
-.kpi dt {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-}
-
-.kpi dd {
-  margin: 0;
-  color: var(--color-text-strong);
-  font-size: var(--font-size-lg);
 }
 
 .tabPanel {

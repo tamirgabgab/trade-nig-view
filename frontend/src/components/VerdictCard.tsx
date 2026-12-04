@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 
 import type { Verdict } from './verdicts.ts';
 import styles from './VerdictCard.module.css';
+import { Badge } from './Badge.tsx';
 
 /**
  * The headline an analysis panel opens on (G2): a status badge naming the verdict, the one key
@@ -21,9 +22,7 @@ export function VerdictCard({
     <section className={styles.card} aria-label="Headline">
       <div className={styles.head}>
         <h3 className={styles.title}>{title}</h3>
-        <span className={styles.badge} data-alert={verdict.alert || undefined}>
-          {verdict.badge}
-        </span>
+        <Badge tone={verdict.alert ? 'down' : 'neutral'}>{verdict.badge}</Badge>
       </div>
       <p className={styles.key}>
         <span className={styles.value}>{verdict.key}</span>
