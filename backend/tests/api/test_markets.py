@@ -284,7 +284,7 @@ def test_the_macro_history_from_the_offline_snapshots(snapshots: TestClient) -> 
     assert all(s["error"] is None and s["points"][0]["date"] >= "1994-01-01" for s in body)
     # The rate's snapshot starts on 1994-01-27.
     assert series["boi_rate"]["points"][0]["date"] == "1994-01-27"
-    # The last real rate: the last rate less October 2026's 12-month change, known from
+    # The last real rate: the last rate deflated by October 2026's 12-month change, known from
     # 2026-11-16 (the rate snapshot runs to 2026-11-26).
     cpi = read_macro_fixture(SNAPSHOTS / "macro" / "cpi.csv")
     by_month = {
@@ -293,7 +293,7 @@ def test_the_macro_history_from_the_offline_snapshots(snapshots: TestClient) -> 
     october = 100 * (by_month["2026-10-01"] / by_month["2025-10-01"] - 1)
     last = series["real_rate"]["points"][-1]
     assert last["date"] == "2026-11-16"
-    assert last["value"] == pytest.approx(3.25 - october, abs=1e-6)
+    assert last["value"] == pytest.approx(100 * (1.0325 / (1 + october / 100) - 1), abs=1e-6)
     assert series["inflation"]["points"][-1] == {"date": "2026-10-01", "value": round(october, 6)}
 
 

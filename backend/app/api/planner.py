@@ -35,7 +35,7 @@ from app.planner.data import (
 from app.planner.deposits import Deposit, Recurring, day_number, expand
 from app.planner.fills import FillMode, Granularity
 from app.planner.home_data import MONTH_DAYS
-from app.planner.inflation import HISTORICAL_FROM, CpiPath
+from app.planner.inflation import HISTORICAL_FROM, CpiPath, reaching_back
 from app.planner.market import (
     Fees,
     FillSpec,
@@ -463,13 +463,12 @@ def tax_notes(body: MarketOptionIn) -> list[str]:
 
 
 VEHICLE_NOTES = (
-    "Savings vehicles: a year's ceiling is 2026's moved by the plan's CPI (the law froze the "
-    "study fund's for 2025-2027). A fund is taxed once, on its payout less its deposits, without "
-    "the tax shield. The annuity is the provident fund untaxed (only a pension from 60 is); the "
-    "pension itself is not modelled",
-    "Not confirmed by an official source: the provident fund's 2026 ceiling of 83,641 (a 2026 "
-    "official document says 81,711) and the study fund's tax on the nominal gain above its "
-    "ceiling",
+    "Savings vehicles: a ceiling moves on every 1 January by the plan's CPI, from 2026's; the "
+    "study fund's stays frozen in 2025-2027, as the law says. A fund is taxed once, on its "
+    "payout less its deposits, without the tax shield. The annuity is the provident fund "
+    "untaxed (only a pension from 60 is); the pension itself is not modelled",
+    "Chosen by the user (2026-12-04), not confirmed officially: the study fund's tax on the "
+    "nominal gain above its ceiling",
 )
 
 
@@ -477,20 +476,18 @@ def vehicles_of(body: MarketRequest, ran: Accumulated, macro: Macro) -> list[Veh
     """The two funds on the plan's own deposits and buy prices (M5)."""
     assert body.vehicles is not None  # noqa: S101 - asked only when they are
     ceiling_day = day_number(CEILING_DAY)
-    # The ceilings move from 2026-01-01: the plan's index, drawn to that day when it does not
-    # reach it (a scenario holds before its start; a random draw is one of its own).
-    ceiling_cpi = (
+    january = day_number(dt.date(_to_date(ran.first).year, 1, 1))
+    # The ceilings move on every 1 January from 2026's: the plan's own index, drawn on to 2026
+    # and back to its first 1 January when it does not reach them (a scenario holds before its
+    # start; a random path keeps its own draws).
+    spec = inflation_spec(body.inflation)
+    own = (
         ran.cpi
-        if ran.first <= ceiling_day <= ran.last
-        else cpi_path(
-            inflation_spec(body.inflation),
-            min(ran.first, ceiling_day),
-            max(ran.last, ceiling_day),
-            macro,
-            anchor=ran.first,
-            cover=ran.last,
-        )
+        if ran.last >= ceiling_day
+        else cpi_path(spec, ran.first, ceiling_day, macro, anchor=ran.first, cover=ran.last)
     )
+    before = cpi_path(spec, min(january, ceiling_day), ran.first, macro, anchor=ran.first)
+    ceiling_cpi = reaching_back(own, before)
     terms = {
         Kind.STUDY_FUND: body.vehicles.study_fund,
         Kind.PROVIDENT_FUND: body.vehicles.provident_fund,

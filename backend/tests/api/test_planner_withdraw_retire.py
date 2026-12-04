@@ -300,8 +300,11 @@ def test_each_vehicle_alone_beside_the_account(client: TestClient) -> None:
     assert body["sustainable"] is None
     notes = " ".join(body["warnings"])
     assert "A study fund pays 47 % on all it gives in its first 6 years" in notes
+    assert "A provident fund is taken as a lump sum" in notes
+    annuity = {**LATE, "plan": plan, "retire": {**LATE["retire"], "provident": "annuity"}}
+    notes = " ".join(simulate(client, annuity)["warnings"])
     assert "until the month of age 60 and nothing after" in notes
-    assert "its 2026 ceiling of 83,641" in notes
+    assert "whether the annuity must be a recognized one" in notes
 
 
 def test_the_vehicles_sustainable_amounts_are_asked_for(client: TestClient) -> None:

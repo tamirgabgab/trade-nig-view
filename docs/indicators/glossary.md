@@ -414,8 +414,8 @@ See [Simple Moving Average](learn:sma#why-it-works).
 
 ### Real rate
 
-The Bank of Israel rate less the inflation over the last 12 months whose CPI was already published that day. Above
-zero, cash at the policy rate keeps its buying power.
+The Bank of Israel rate deflated by the inflation over the last 12 months whose CPI was already published that day,
+$(1 + i)/(1 + \pi) - 1$. Above zero, cash at the policy rate keeps its buying power.
 
 See [The real rate, and what was known when](learn:real-rate).
 

@@ -68,7 +68,9 @@ test('planner: the same deposits in a study fund and a provident fund, beside th
   // The account, the study fund, and the provident fund as a lump sum and as an annuity.
   await expect(table.getByRole('row')).toHaveCount(5);
   await expect(table.getByRole('row').nth(2)).toContainText('Study fund');
-  await expect(planner.getByText(/^Not confirmed by an official source/)).toBeVisible();
+  await expect(
+    planner.getByText(/^Chosen by the user \(2026-12-04\), not confirmed officially/),
+  ).toBeVisible();
 });
 
 test('planner: an apartment with one fixed track, a saved purchase-tax table and a plan that cannot run', async ({
@@ -710,6 +712,16 @@ test('planner: both phases on every world, each vehicle alone, and the months dr
   await expect(
     withdraw.getByRole('button', { name: 'Download CSV: withdrawal vehicles over the worlds' }),
   ).toBeVisible();
+
+  // A long run shows its progress; Cancel stops it and keeps the results on screen (M8).
+  await withdraw.getByLabel('Worlds', { exact: true }).fill('5000');
+  await withdraw.getByRole('button', { name: 'Simulate' }).click();
+  await expect(withdraw.getByRole('progressbar', { name: 'Simulate progress' })).toBeVisible();
+  await expect(withdraw.getByRole('status')).toContainText(/ s left/, { timeout: 30_000 });
+  await withdraw.getByRole('button', { name: 'Cancel' }).click();
+  await expect(withdraw.getByRole('progressbar')).toHaveCount(0);
+  await expect(withdraw.getByRole('button', { name: 'Simulate' })).toBeEnabled();
+  await expect(vehicles.getByRole('row')).toHaveCount(4);
 });
 
 test('planner: the charts draw their text at its own size in the narrow column at 960 px', async ({

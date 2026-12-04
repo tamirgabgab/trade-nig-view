@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import datetime as dt
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 from typing import Annotated, Literal
 
@@ -27,6 +28,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
 from app.api.deps import MEMORY, get_bar_service, get_macro_service, get_universe
+from app.api.jobs import JobOut, Jobs, Tick, get_planner_jobs, job_out, no_tick
 from app.api.planner import (
     InvalidPlanError,
     fees_of,
@@ -55,20 +57,22 @@ from app.macro.service import MacroService
 from app.models.bars import FloatArray, IntArray
 from app.planner.data import Macro, MacroMemo, cpi_path
 from app.planner.deposits import EPOCH, Deposit, Recurring, add_months, day_number, expand
-from app.planner.inflation import HISTORICAL_FROM, CpiPath, historical_cpi
+from app.planner.inflation import HISTORICAL_FROM, CpiPath, historical_cpi, reaching_back
 from app.planner.market import AssetData, PlanError, TaxBase
 from app.planner.paths import Panel, WorldSpec, make_world
 from app.planner.retire import Realization, Switched, Terms, handed, phase_one
 from app.planner.scenario_data import asset_key, asset_series, panel_of
 from app.planner.study import effective_samples
-from app.planner.vehicles import CEILING_DAY, Kind, Vehicle
-from app.planner.withdraw import Plan, Rule, run_parts
+from app.planner.vehicles import CEILING_DAY, Kind, Vehicle, ceilings
+from app.planner.withdraw import Many, Plan, Rule, run_parts
 from app.planner.withdraw_study import largest
 
 router = APIRouter(tags=["planner"])
 
 #: A run longer than this many seconds says how long it took, and why.
 SLOW = 10.0
+#: How many amounts the sustainable search usually tries.
+SEARCH_TRIES = 16
 
 type BoolArray = npt.NDArray[np.bool_]
 #: How a realization reads its months: all history, history then drawn, or all drawn.
@@ -77,9 +81,17 @@ type Name = Literal["account", "study_fund", "provident_fund"]
 
 
 class RetireIn(BaseModel):
-    birth: dt.date = Field(description="The plan's ages; a provident fund is untaxed from 60")
+    birth: dt.date = Field(description="The plan's ages")
     early_pct: float = Field(
         default=47.0, ge=0, lt=100, description="A study fund's tax on all it gives before its lock"
+    )
+    provident: Literal["lump_sum", "annuity"] = Field(
+        default="lump_sum",
+        description="A provident fund as a lump sum (25 % of its real gain at any age) or as an "
+        "annuity (untaxed from 60)",
+    )
+    retirement_age: int = Field(
+        default=67, ge=60, le=75, description="A study fund is free 3 years in from this age"
     )
 
 
@@ -197,6 +209,8 @@ def _setup(body: RetireRequest, service: BarService, macro: Macro, universe: Uni
             body.cost_share_pct / 100,
             retire.birth,
             retire.early_pct / 100,
+            retire.provident == "annuity",
+            retire.retirement_age,
         ),
         plan=plan_of(body, account, weights, 1.0),
         one_off=one_off,
@@ -213,30 +227,30 @@ def _setup(body: RetireRequest, service: BarService, macro: Macro, universe: Uni
 
 
 def _vehicles(body: RetireRequest, first: dt.date, macro: Macro) -> list[Vehicle]:
-    """The Market plan's vehicles with their ceilings moved to its first day by its own index,
-    as M5 reads it; every realization then moves them by its own CPI from its first day."""
+    """The Market plan's vehicles with their ceilings of its first year, by its own index as M5
+    reads it; every realization then moves them by its own CPI from its first year."""
     market = body.plan
     assert market is not None  # noqa: S101 - checked by the caller
     if market.vehicles is None:
         return []
     spec = inflation_spec(market.inflation)
     start, given, last = day_number(first), day_number(CEILING_DAY), day_number(market.end)
-    known = (
-        cpi_path(spec, start, last, macro)
-        if start <= given <= last
-        else cpi_path(spec, min(start, given), max(last, given), macro, anchor=start, cover=last)
-    )
-    moved = float(known.at(start) / known.at(given))
+    january = day_number(dt.date(first.year, 1, 1))
+    # The plan's own index (a random path keeps its draws), back to its first 1 January.
+    own = cpi_path(spec, start, max(last, given), macro, anchor=start, cover=last)
+    known = reaching_back(own, cpi_path(spec, min(january, given), start, macro, anchor=start))
     terms = {
         Kind.STUDY_FUND: market.vehicles.study_fund,
         Kind.PROVIDENT_FUND: market.vehicles.provident_fund,
     }
-    return [
-        Vehicle(
-            kind, t.ceiling * moved, t.management_pct / 100, t.deposit_pct / 100, t.gains_pct / 100
+    out: list[Vehicle] = []
+    for kind, t in terms.items():
+        given_vehicle = Vehicle(
+            kind, t.ceiling, t.management_pct / 100, t.deposit_pct / 100, t.gains_pct / 100
         )
-        for kind, t in terms.items()
-    ]
+        ceiling = ceilings(given_vehicle, known, [first.year])[first.year]
+        out.append(replace(given_vehicle, ceiling=ceiling))
+    return out
 
 
 def _notes(body: RetireRequest, vehicles: list[Vehicle]) -> list[str]:
@@ -254,19 +268,37 @@ def _notes(body: RetireRequest, vehicles: list[Vehicle]) -> list[str]:
             [
                 "Each vehicle runs alone beside the plain account, which keeps the capital and a "
                 "provident fund's money above its ceiling. The ceilings follow each start's or "
-                "world's CPI (the law froze the study fund's for 2025-2027)",
+                "world's CPI on every 1 January (the study fund's frozen in 2025-2027, moved "
+                "with a window of history)",
                 f"A study fund pays {body.retire.early_pct:g} % on all it gives in its first 6 "
-                "years (3 at retirement age is not modelled), then the tax on the nominal gain of "
-                "its part above the ceiling. A provident fund pays the tax on its real gain until "
-                "the month of age 60 and nothing after, as an annuity without its actuarial "
-                "factor (the pension is not modelled). A fund's loss is not carried forward",
-                "Not confirmed by an official source: the study fund's rate on both its parts and "
-                "its nominal (not real) gain; the provident fund's gain taken pro rata, whether "
-                "its annuity must be a recognized one, and its 2026 ceiling of 83,641 (an "
-                "official 2026 document says 81,711)",
+                f"years (3 from age {body.retire.retirement_age}), then the tax on the nominal "
+                "gain of its part above the ceiling. A fund's loss is not carried forward",
+                "A provident fund is taken as a lump sum: the tax on its real gain at any age"
+                if body.retire.provident == "lump_sum"
+                else "A provident fund is taken as an annuity: the tax on its real gain until the "
+                "month of age 60 and nothing after, without its actuarial factor (the pension is "
+                "not modelled). Not confirmed: whether the annuity must be a recognized one",
+                "Chosen by the user, not confirmed officially: the study fund's rate on all both "
+                "its parts give and its nominal (not real) gain; the provident fund's gain taken "
+                "pro rata",
             ]
         )
     return notes
+
+
+def _searched(body: RetireRequest, alternative: int) -> bool:
+    """The sustainable amount is looked for: a fixed rule, and the vehicles' only when asked."""
+    return body.rule.kind is Rule.FIXED and (alternative == 0 or body.vehicles_sustainable)
+
+
+def _shares(setup: _Setup) -> tuple[float, float, int]:
+    """The progress at the end of the first phase and of the withdrawals, and how many
+    alternatives the search runs on. Measured at 500 worlds (M8): the withdrawals take about
+    0.2 of the first phase, and each search about 1.2 of it over the alternatives."""
+    alternatives = 1 + len(setup.terms.vehicles)
+    searches = sum(_searched(setup.body, a) for a in range(alternatives))
+    total = 1.2 + 1.2 * searches / alternatives
+    return 1 / total, 1.2 / total, searches
 
 
 def _reading(setup: _Setup, shift: int, *, history: bool) -> Reading:
@@ -320,15 +352,20 @@ def _realization(setup: _Setup, shift: int, number: int, reading: Reading) -> Re
     one_off = [replace(d, day=add_months(d.day, shift)) for d in setup.one_off]
     recurring = [replace(r, start=add_months(r.start, shift)) for r in setup.recurring]
     deposits = [d for d in expand(one_off, recurring, cpi) if d.day < switch]
-    # Every realization moves the first year's ceilings from its own first day.
-    return Realization(assets, deposits, first, switch, cpi, cpi, first)
+    # Every realization holds the plan's first-year ceilings in its own first year.
+    moved = first.year - setup.first.year
+    # Each path's own index (a world keeps its draws), back to 1 January of its first year.
+    january = day_number(dt.date(first.year, 1, 1))
+    ceiling_cpi = reaching_back(cpi, cpi_path(spec, january, start, macro, anchor=start))
+    return Realization(assets, deposits, first, switch, cpi, ceiling_cpi, first, moved)
 
 
 def _run(
-    setup: _Setup, shifts: list[int], *, history: bool
+    setup: _Setup, shifts: list[int], *, history: bool, tick: Tick = no_tick
 ) -> tuple[_Ran, list[int], dict[int, str]]:
     """The first phase on the plan moved by each shift (world ``k`` for the ``k``-th). Returns
     what ran, the shifts that ran, and why the others could not."""
+    upto = _shares(setup)[0]
     readings: list[Reading] = [_reading(setup, shift, history=history) for shift in shifts]
     terms, plan = setup.terms, setup.plan
     # A world drawn whole from a modelled market holds one asset, not the mix.
@@ -338,6 +375,8 @@ def _run(
     shifted: list[int] = []
     reasons: dict[int, str] = {}
     for number, (shift, reading) in enumerate(zip(shifts, readings, strict=True)):
+        # A start that cannot run fails at once: it leaves the count.
+        tick(upto * len(shifted) / max(len(shifts) - len(reasons), 1))
         try:
             got = phase_one(terms, _realization(setup, shift, number, reading), setup.body.months)
         except PlanError as exc:
@@ -350,13 +389,17 @@ def _run(
 
 
 def _study(
-    body: RetireRequest, service: BarService, macro: Macro, universe: Universe
+    body: RetireRequest,
+    service: BarService,
+    macro: Macro,
+    universe: Universe,
+    tick: Tick = no_tick,
 ) -> WithdrawManyResponse:
     started = time.perf_counter()
     setup = _setup(body, service, macro, universe)
     # A start a month, from the earliest the mix could have to the last before the data ends.
     shifts = month_shifts(setup.first, EARLIEST_START, _date(setup.splice - 1), 1)
-    ran, shifted, reasons = _run(setup, shifts, history=True)
+    ran, shifted, reasons = _run(setup, shifts, history=True, tick=tick)
     if not shifted:
         nearest = min(reasons, key=abs, default=None)
         why = "the range holds no month" if nearest is None else reasons[nearest]
@@ -380,11 +423,16 @@ def _study(
         after=reasons.get(shifted[-1] + 1)
         or f"A plan that starts after {_date(setup.splice - 1):%m/%Y} has no month of history: "
         "Simulate draws it",
+        tick=tick,
     )
 
 
 def _simulate(
-    body: RetireRequest, service: BarService, macro: Macro, universe: Universe
+    body: RetireRequest,
+    service: BarService,
+    macro: Macro,
+    universe: Universe,
+    tick: Tick = no_tick,
 ) -> WithdrawManyResponse:
     started = time.perf_counter()
     setup = _setup(body, service, macro, universe)
@@ -396,7 +444,7 @@ def _simulate(
             f"{body.runs:,} worlds of {body.months} months need about {need / 1e9:.2g} GB of "
             f"memory, {MEMORY / 1e9:g} GB at most: fewer worlds or years"
         )
-    ran, _, reasons = _run(setup, [0] * body.runs, history=False)
+    ran, _, reasons = _run(setup, [0] * body.runs, history=False, tick=tick)
     if reasons:
         raise PlanError(next(iter(reasons.values())))
     history = None if setup.model is not None else len(setup.panel)
@@ -411,6 +459,7 @@ def _simulate(
             term_months=setup.total,
         ),
         started=started,
+        tick=tick,
     )
 
 
@@ -507,20 +556,32 @@ def _finish(
     started: float,
     before: str | None = None,
     after: str | None = None,
+    tick: Tick = no_tick,
 ) -> WithdrawManyResponse:
     """The withdrawals on every realization, and the report."""
     body, plan = setup.body, ran.plan
     retired = handed(
         ran.terms, plan, body.months, ran.switched, entered=(setup.first, setup.switch)
     )
+    _, searched, searches = _shares(setup)
+    tick(searched)
     grid = retired.parts[0][0].grid
     prices: FloatArray = grid.cpi / grid.cpi[:, :1]
     share = body.sustain_pct / 100
 
     def amount(a: int) -> float | None:
-        if body.rule.kind is not Rule.FIXED or (a > 0 and not body.vehicles_sustainable):
+        if not _searched(body, a):
             return None
-        return largest(plan, lambda tried: run_parts(tried, retired.parts[a]), share)
+        calls = 0
+
+        def run(tried: Plan) -> Many:
+            nonlocal calls
+            # Each alternative's share of the search, by its usual number of tries.
+            tick(searched + (1 - searched) * (a + min(calls / SEARCH_TRIES, 1)) / searches)
+            calls += 1
+            return run_parts(tried, retired.parts[a])
+
+        return largest(plan, run, share)
 
     amounts = [amount(a) for a in range(len(retired.runs))]
     seconds = time.perf_counter() - started
@@ -590,6 +651,20 @@ def _finish(
     return report
 
 
+def _checked(
+    run: Callable[[RetireRequest, BarService, Macro, Universe, Tick], WithdrawManyResponse],
+    body: RetireRequest,
+    service: BarService,
+    macro: MacroService,
+    universe: Universe,
+    tick: Tick = no_tick,
+) -> WithdrawManyResponse:
+    try:
+        return run(body, service, MacroMemo(macro), universe, tick)
+    except PlanError as exc:
+        raise InvalidPlanError(str(exc)) from exc
+
+
 @router.post("/planner/withdraw/retire/study", response_model=WithdrawManyResponse)
 def retire_study(
     body: RetireRequest,
@@ -598,10 +673,7 @@ def retire_study(
     universe: Annotated[Universe, Depends(get_universe)],
 ) -> WithdrawManyResponse:
     """Both phases of a plan started on every month history allows."""
-    try:
-        return _study(body, service, MacroMemo(macro), universe)
-    except PlanError as exc:
-        raise InvalidPlanError(str(exc)) from exc
+    return _checked(_study, body, service, macro, universe)
 
 
 @router.post("/planner/withdraw/retire/simulate", response_model=WithdrawManyResponse)
@@ -612,7 +684,28 @@ def retire_simulate(
     universe: Annotated[Universe, Depends(get_universe)],
 ) -> WithdrawManyResponse:
     """Both phases of a plan on simulated worlds."""
-    try:
-        return _simulate(body, service, MacroMemo(macro), universe)
-    except PlanError as exc:
-        raise InvalidPlanError(str(exc)) from exc
+    return _checked(_simulate, body, service, macro, universe)
+
+
+@router.post("/planner/withdraw/retire/{kind}/job", response_model=JobOut)
+def retire_job(
+    kind: Literal["study", "simulate"],
+    body: RetireRequest,
+    service: Annotated[BarService, Depends(get_bar_service)],
+    macro: Annotated[MacroService, Depends(get_macro_service)],
+    universe: Annotated[Universe, Depends(get_universe)],
+    jobs: Annotated[Jobs, Depends(get_planner_jobs)],
+) -> JobOut:
+    """Run history or Simulate with both phases in the background (``/planner/jobs``)."""
+    run = _study if kind == "study" else _simulate
+    return job_out(
+        jobs.start("withdraw", lambda tick: _checked(run, body, service, macro, universe, tick))
+    )
+
+
+@router.get("/planner/withdraw/jobs/{job_id}", response_model=WithdrawManyResponse)
+def retire_job_result(
+    job_id: str, jobs: Annotated[Jobs, Depends(get_planner_jobs)]
+) -> WithdrawManyResponse:
+    """A background run's result, or its error as the endpoint that ran it would give it."""
+    return jobs.result(job_id, WithdrawManyResponse)

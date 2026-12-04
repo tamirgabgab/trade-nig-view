@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import date
 
 import numpy as np
+import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
@@ -61,16 +62,21 @@ def real_on(day_text: str) -> float:
     return float(series.values[np.searchsorted(series.days, day(day_text), side="right") - 1])
 
 
+def fisher(rate: float, month: str) -> float:
+    """The real rate of ``rate`` on the inflation of ``month``, by the Fisher ratio."""
+    return 100.0 * ((1 + rate / 100) / (1 + inflation_of(month) / 100) - 1)
+
+
 def test_the_real_rate_takes_the_known_month_and_no_other() -> None:
     # On 2025-03-15 the last CPI known is January's; on the 16th, February's.
-    assert real_on("2025-03-15") == 4.5 - inflation_of("2025-01-01")
-    assert real_on("2025-03-16") == 4.5 - inflation_of("2025-02-01")
+    assert real_on("2025-03-15") == pytest.approx(fisher(4.5, "2025-01-01"), rel=1e-15)
+    assert real_on("2025-03-16") == pytest.approx(fisher(4.5, "2025-02-01"), rel=1e-15)
     # A wrong month would give another number: every month's change differs.
-    assert real_on("2025-03-16") != 4.5 - inflation_of("2025-03-01")
-    assert real_on("2025-03-15") != 4.5 - inflation_of("2025-02-01")
+    assert real_on("2025-03-16") != pytest.approx(fisher(4.5, "2025-03-01"), rel=1e-15)
+    assert real_on("2025-03-15") != pytest.approx(fisher(4.5, "2025-02-01"), rel=1e-15)
     # A decision moves it on its own day, with the inflation still the known one.
-    assert real_on("2025-01-06") == 4.5 - inflation_of("2024-11-01")
-    assert real_on("2025-01-05") == 3.25 - inflation_of("2024-11-01")
+    assert real_on("2025-01-06") == pytest.approx(fisher(4.5, "2024-11-01"), rel=1e-15)
+    assert real_on("2025-01-05") == pytest.approx(fisher(3.25, "2024-11-01"), rel=1e-15)
 
 
 def test_the_real_rate_starts_when_both_are_known() -> None:

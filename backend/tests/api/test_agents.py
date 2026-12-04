@@ -13,7 +13,7 @@ import numpy as np
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from hypothesis import HealthCheck, given, settings
+from hypothesis import HealthCheck, example, given, settings
 from hypothesis import strategies as st
 
 from app.agent import runner
@@ -183,6 +183,7 @@ def test_each_sleeve_of_two_profiles_trades_as_its_strategy_alone(saved: TestCli
     max_examples=12, deadline=None, suppress_health_check=[HealthCheck.function_scoped_fixture]
 )
 @given(cursor=st.integers(cursor_of(date(2026, 10, 2)), cursor_of(date(2026, 11, 19))))
+@example(cursor=1_794_358_800)  # a sleeve with one bar to the cursor (its buy-and-hold failed)
 def test_an_agent_at_a_cursor_is_the_agent_to_the_end_cut_there(
     saved: TestClient, cursor: int
 ) -> None:

@@ -7483,6 +7483,77 @@
         }
       }
     },
+    "/api/planner/jobs/{job_id}": {
+      "get": {
+        "summary": "Job Status",
+        "description": "Where the run is.",
+        "operationId": "job_status_api_planner_jobs__job_id__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Stop Job",
+        "description": "Stop the run: it ends at its next step.",
+        "operationId": "stop_job_api_planner_jobs__job_id__delete",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/planner/simulate": {
       "post": {
         "tags": [
@@ -7501,6 +7572,91 @@
           },
           "required": true
         },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulateResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/planner/simulate/job": {
+      "post": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Simulate Job",
+        "description": "Simulate in the background (``/planner/jobs``).",
+        "operationId": "simulate_job_api_planner_simulate_job_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimulateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/planner/simulate/jobs/{job_id}": {
+      "get": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Simulate Job Result",
+        "description": "A background run's result, or its error as ``/planner/simulate`` would give it.",
+        "operationId": "simulate_job_result_api_planner_simulate_jobs__job_id__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -7711,6 +7867,106 @@
           },
           "required": true
         },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WithdrawManyResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/planner/withdraw/retire/{kind}/job": {
+      "post": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Retire Job",
+        "description": "Run history or Simulate with both phases in the background (``/planner/jobs``).",
+        "operationId": "retire_job_api_planner_withdraw_retire__kind__job_post",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "study",
+                "simulate"
+              ],
+              "type": "string",
+              "title": "Kind"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetireRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/planner/withdraw/jobs/{job_id}": {
+      "get": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Retire Job Result",
+        "description": "A background run's result, or its error as the endpoint that ran it would give it.",
+        "operationId": "retire_job_result_api_planner_withdraw_jobs__job_id__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -15974,6 +16230,50 @@
         ],
         "title": "Interval",
         "description": "Bar intervals served by the API.\n\nFive are downloaded (the *base* intervals): ``1s``, ``1m``, ``5m``, ``1h`` and ``1D``. ``5s``,\n``10s``, ``15s`` and ``30s`` are resampled from ``1s`` (built from SIP trades, Alpaca only,\n``app.data.seconds``); ``2m`` from ``1m``; ``10m``, ``15m``, ``30m`` and ``90m`` from ``5m``\n(Yahoo has no 10m); ``4h`` from ``1h``; ``1W`` and ``1M`` from ``1D``."
+      },
+      "JobOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "running",
+              "done",
+              "failed",
+              "cancelled"
+            ],
+            "title": "State"
+          },
+          "done_pct": {
+            "type": "number",
+            "title": "Done Pct",
+            "description": "The share done, 0 to 100"
+          },
+          "left_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Left Seconds",
+            "description": "An estimate, from 3 % done; None before"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "state",
+          "done_pct",
+          "left_seconds"
+        ],
+        "title": "JobOut",
+        "description": "Where a background run is."
       },
       "JournalRow": {
         "properties": {
@@ -24253,7 +24553,7 @@
             "type": "string",
             "format": "date",
             "title": "Birth",
-            "description": "The plan's ages; a provident fund is untaxed from 60"
+            "description": "The plan's ages"
           },
           "early_pct": {
             "type": "number",
@@ -24262,6 +24562,24 @@
             "title": "Early Pct",
             "description": "A study fund's tax on all it gives before its lock",
             "default": 47.0
+          },
+          "provident": {
+            "type": "string",
+            "enum": [
+              "lump_sum",
+              "annuity"
+            ],
+            "title": "Provident",
+            "description": "A provident fund as a lump sum (25 % of its real gain at any age) or as an annuity (untaxed from 60)",
+            "default": "lump_sum"
+          },
+          "retirement_age": {
+            "type": "integer",
+            "maximum": 75.0,
+            "minimum": 60.0,
+            "title": "Retirement Age",
+            "description": "A study fund is free 3 years in from this age",
+            "default": 67
           }
         },
         "type": "object",
@@ -32570,7 +32888,7 @@
           "provident_fund": {
             "$ref": "#/components/schemas/VehicleIn",
             "default": {
-              "ceiling": 83641.0,
+              "ceiling": 81711.0,
               "management_pct": 0.64,
               "deposit_pct": 0.0,
               "gains_pct": 25.0

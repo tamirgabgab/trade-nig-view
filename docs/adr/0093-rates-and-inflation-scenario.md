@@ -20,8 +20,8 @@ history); the user wants a path other than history, and a proof that every reade
   every month, **the 16th** of m + 1 (`app/macro/derived.py`, `KNOWN_DAY`). A value on day t uses only the prints
   known on t.
 - **The real rate** on day t is the BoI rate in effect on t minus the inflation over 12 months of the last CPI known
-  on t, a plain difference in percentage points (not the Fisher ratio). A step series on the days either changes. A
-  property test proves no value moves when a later print is changed.
+  on t, a plain difference in percentage points (not the Fisher ratio; superseded by ADR 0102: the Fisher ratio). A
+  step series on the days either changes. A property test proves no value moves when a later print is changed.
 - Only the existing BoI series; no new series code.
 
 ### M3 — The scenario

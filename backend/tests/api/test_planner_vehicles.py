@@ -8,6 +8,8 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from app.api import planner as planner_api
+
 
 @pytest.fixture
 def client(e2e_client: TestClient) -> TestClient:
@@ -40,7 +42,7 @@ def test_the_presets_are_2026s(client: TestClient) -> None:
     assert got["study_fund"] == pytest.approx(
         {"ceiling": 18_854.0, "management_pct": 0.55, "deposit_pct": 0.0, "gains_pct": 25.0}
     )
-    assert got["provident_fund"]["ceiling"] == 83_641.0
+    assert got["provident_fund"]["ceiling"] == 81_711.0
     assert got["provident_fund"]["management_pct"] == pytest.approx(0.64)
 
 
@@ -67,8 +69,8 @@ def test_without_tax_and_fees_the_three_are_the_same_money(client: TestClient) -
 
 
 def test_a_plan_before_2026_moves_its_ceilings_by_its_own_cpi(client: TestClient) -> None:
-    # One deposit in 2016 at 2 % a year: 2016's ceiling is 2026's less 118 months of the CPI
-    # (the index is flat before the plan's first day, 2016-03-01).
+    # One deposit in 2016 at 2 % a year: 2026's ceiling held since 2024 (the freeze), and moved
+    # back from there by every 1 January's CPI, the plan's index reaching 1 January 2016.
     body = market(
         client,
         deposits=[{"date": "2016-03-01", "amount": 100_000}],
@@ -76,7 +78,7 @@ def test_a_plan_before_2026_moves_its_ceilings_by_its_own_cpi(client: TestClient
         vehicles={},
     )
     study = body["vehicles"][0]
-    assert study["above"] == pytest.approx(100_000 - 18_854 * 1.02 ** (-118 / 12), rel=1e-9)
+    assert study["above"] == pytest.approx(100_000 - 18_854 / 1.02**8, rel=1e-9)
     # Less than 6 years: the study fund is locked.
     assert study["locked_until"] == "2022-03-01"
 
@@ -102,6 +104,31 @@ def test_the_vehicles_are_asked_for_and_say_what_is_not_confirmed(client: TestCl
     assert [v["kind"] for v in body["vehicles"]] == ["study_fund", "provident_fund"]
     warnings = " ".join(body["warnings"])
     assert "Savings vehicles" in warnings
-    assert "Not confirmed by an official source" in warnings
+    assert "Chosen by the user (2026-12-04), not confirmed officially" in warnings
     # The market account's own numbers do not move.
     assert body["summary"] == plain["summary"]
+
+
+def test_a_random_inflation_path_moves_the_ceilings_by_its_own_draws(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A seeded path from mid-2016: the ceilings' index is the plan's own from its first day,
+    # not a second path drawn from 1 January.
+    seen: dict[str, Any] = {}
+    real = planner_api.run_vehicles
+
+    def spy(*args: Any, **kwargs: Any) -> Any:
+        seen.update(kwargs)
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(planner_api, "run_vehicles", spy)
+    market(
+        client,
+        deposits=[{"date": "2016-06-01", "amount": 100_000}],
+        inflation={"mean_pct": 2, "sd_pct": 3, "seed": 7},
+        vehicles={},
+    )
+    cpi, ceiling = seen["cpi"], seen["ceiling_cpi"]
+    ratio = ceiling.at(cpi.days) / cpi.at(cpi.days)
+    assert ratio == pytest.approx(ratio[0], rel=1e-12)
+    assert ceiling.days[0] < cpi.days[0]

@@ -46,7 +46,7 @@ $$
 ### The real rate
 
 $$
-r_t = i_t - \pi^{12}_{k(t)}
+r_t = 100 \left( \frac{1 + i_t / 100}{1 + \pi^{12}_{k(t)} / 100} - 1 \right)
 $$
 
 | Symbol | Meaning | Units / typical range |
@@ -54,8 +54,9 @@ $$
 | $i_t$ | the Bank of Israel rate in effect on $t$ (from its decision day to the next) | % a year (0.1 to 4.75 since 2010) |
 | $r_t$ | the real rate on $t$ | percentage points |
 
-It is a plain difference, not the Fisher ratio $(1 + i)/(1 + \pi) - 1$: since 2010 the two differ by less than 0.2
-point. The series moves only on a decision day or a publication day, so it is a step on those days.
+It is the Fisher ratio, not the plain difference $i - \pi$: what a deposit at $i$ buys after prices rose by $\pi$
+(the user's choice, 2026-12-04, ADR 0102). Since 2010 the two differ by less than 0.2 point. The series moves only on
+a decision day or a publication day, so it is a step on those days.
 
 ## Worked example
 
@@ -64,12 +65,12 @@ January 2024's 103.8.
 
 | Day | Last CPI known | $\pi^{12}$ | Real rate |
 |---|---|---|---|
-| 2024-01-16 to 2024-02-15 | December 2023 | 3.00 % | 1.50 |
-| from 2024-02-16 | January 2024 | 3.28 % | 1.22 |
+| 2024-01-16 to 2024-02-15 | December 2023 | 3.00 % | 1.46 |
+| from 2024-02-16 | January 2024 | 3.28 % | 1.18 |
 
 January's inflation is $100\,(103.8 / 100.5 - 1) = 3.28$ %. On 2024-02-15 it is not out yet, so the real rate there
-still reads December's 3.00 %: $4.50 - 3.00 = 1.50$. A series that dated January's print at January would show 1.22
-from 2024-01-01: six weeks before anyone could know it.
+still reads December's 3.00 %: $100\,(1.045 / 1.03 - 1) = 1.46$ (the plain difference would say 1.50). A series
+that dated January's print at January would show 1.18 from 2024-01-01: six weeks before anyone could know it.
 
 ## How to read it
 

@@ -30,11 +30,11 @@ is read on the bar the account is.
 **The tax by month** of the withdrawals, counted from :math:`E` on the entered plan (a window of
 history moves the plan, its lock and the birth date alike):
 
-* a study fund before its lock (``LOCK_YEARS`` after its first deposit): the early rate on all
-  that its two parts give; after it, nothing within the ceiling and :math:`\\tau` of the nominal
-  gain above it;
-* a provident fund: :math:`\\tau` of the real gain until the month of age 60, nothing from it (an
-  annuity without its actuarial factor).
+* a study fund before its lock (``LOCK_YEARS`` after its first deposit, or ``RETIRED_YEARS`` once
+  the member is of retirement age): the early rate on all that its two parts give; after it,
+  nothing within the ceiling and :math:`\\tau` of the nominal gain above it;
+* a provident fund: :math:`\\tau` of the real gain, as a lump sum at any age (the default); as an
+  annuity, nothing from the month of age 60 (without its actuarial factor).
 """
 
 from __future__ import annotations
@@ -75,8 +75,11 @@ from app.planner.withdraw import (
 )
 from app.planner.withdraw_study import stack
 
-#: The age from which a provident fund's withdrawals are not taxed.
+#: The age from which a provident fund's annuity is not taxed.
 ANNUITY_AGE = 60
+#: A study fund is free this many years after its first deposit once its member is of retirement
+#: age (the 2025 annual-return guide, section 9(16a)).
+RETIRED_YEARS = 3
 #: What a fund's growth is sampled with: nothing is taxed inside it.
 INSIDE = Taxes(gains=0.0, dividend=0.0)
 
@@ -97,6 +100,10 @@ class Terms:
     birth: date | None = None
     #: A study fund's rate on all it gives before its lock.
     early: float = 0.47
+    #: A provident fund taken as an annuity (untaxed from 60); False: a lump sum, always taxed.
+    annuity: bool = False
+    #: The age from which a study fund is free 3 years after its first deposit.
+    retirement_age: int = 67
 
 
 @dataclass(frozen=True, slots=True)
@@ -112,6 +119,8 @@ class Realization:
     #: The CPI reaching ``ceiling_day``, the day the vehicles' ceilings are given on.
     ceiling_cpi: CpiPath
     ceiling_day: date
+    #: Years the path is moved from the plan (a window of history): the frozen ceilings move too.
+    moved: int = 0
 
 
 #: One part of one realization: its grid, its lots and the loss it carries.
@@ -172,6 +181,7 @@ def phase_one(terms: Terms, path: Realization, months: int) -> Switched:
                 cpi=path.cpi,
                 ceiling_cpi=path.ceiling_cpi,
                 ceiling_day=path.ceiling_day,
+                moved=path.moved,
             )
         )
     account = sample(path.assets, path.switch, months, terms.taxes, path.cpi, handed=True)
@@ -268,7 +278,14 @@ def schedules(
     still taxed (the entered plan's dates, see the module docstring)."""
     dates = [add_months(switch, k) for k in range(months + 1)]
     lock = add_months(first, 12 * LOCK_YEARS)
-    sixty = None if terms.birth is None else add_months(terms.birth, 12 * ANNUITY_AGE)
+    if terms.birth is not None:
+        retired = add_months(terms.birth, 12 * terms.retirement_age)
+        lock = min(lock, max(add_months(first, 12 * RETIRED_YEARS), retired))
+    sixty = (
+        add_months(terms.birth, 12 * ANNUITY_AGE)
+        if terms.annuity and terms.birth is not None
+        else None
+    )
     locked = np.array([d < lock for d in dates])
     taxed = np.array([sixty is None or d < sixty for d in dates])
     return locked, taxed

@@ -6,7 +6,7 @@ import { DEFAULT_HOME, sanitizeHome, usePlannerHomeStore } from '../store/planne
 import { DEFAULT_FORM, sanitizePersisted, usePlannerStore } from '../store/plannerStore.ts';
 import { SCENARIO_RESULT, SIMULATION_RESULT, STUDY_RESULT } from '../test/plannerCompareBody.ts';
 import { TAX_PRESETS } from '../test/plannerHomeBody.ts';
-import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
+import { jobRoutes, jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import { PlannerCompare } from './PlannerCompare.tsx';
 import { captureScenario } from './scenarioState.ts';
 
@@ -166,10 +166,12 @@ describe('PlannerCompare', () => {
     stubApi({
       '/api/planner/tax-presets': { body: TAX_PRESETS },
       '/api/planner/run': { body: SCENARIO_RESULT },
-      '/api/planner/simulate': (_url, init) => {
-        sent.push(body(init));
-        return jsonResponse(SIMULATION_RESULT);
-      },
+      ...jobRoutes(
+        '/api/planner/simulate/job',
+        '/api/planner/simulate/jobs',
+        SIMULATION_RESULT,
+        (init) => sent.push(body(init)),
+      ),
     });
     renderWithQuery(<PlannerCompare hidden={false} />);
     const simulate = screen.getByRole('button', { name: 'Simulate' });
@@ -208,9 +210,10 @@ describe('PlannerCompare', () => {
     stubApi({
       '/api/planner/tax-presets': { body: TAX_PRESETS },
       '/api/planner/run': { body: SCENARIO_RESULT },
-      '/api/planner/simulate': {
-        body: { ...SIMULATION_RESULT, market: { mean: 0.0912, sd: 0.1834, estimated: true } },
-      },
+      ...jobRoutes('/api/planner/simulate/job', '/api/planner/simulate/jobs', {
+        ...SIMULATION_RESULT,
+        market: { mean: 0.0912, sd: 0.1834, estimated: true },
+      }),
     });
     await user.click(simulate);
     await vi.waitFor(() => {

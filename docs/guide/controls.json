@@ -728,6 +728,8 @@
     "Planner › Withdraw › The account › Capital on the first day ₪": "guide-planner#withdraw",
     "Planner › Withdraw › The account › Its cost share %": "guide-planner#withdraw",
     "Planner › Withdraw › The account › Study fund before its lock, tax %": "guide-planner#withdraw",
+    "Planner › Withdraw › The account › Retirement age": "guide-planner#withdraw",
+    "Planner › Withdraw › The account › Provident fund taken as": "guide-planner#withdraw",
     "Planner › Withdraw › The withdrawals › Shift each world’s mean by its uncertainty": "guide-planner#withdraw",
     "Planner › Compare › Simulation › Estimate the market from the mix’s history": "guide-planner#compare",
     "Planner › Compare › Simulation › Market mean % a year": "guide-planner#compare",
@@ -826,6 +828,8 @@
     "Agents › Paper agents › New paper agent › Use limits": "guide-agents#paper-agents"
   },
   "manual": {
+    "Planner › Compare › Cancel (while Simulate runs)": "guide-planner#compare",
+    "Planner › Withdraw › Cancel (while both phases run)": "guide-planner#withdraw",
     "Agents › Paper agents › (a forward agent) › Agent › Reconciliation": "guide-agents#reconciliation",
     "Agents › Paper agents › (a forward agent) › Reconciliation › Reconcile now": "guide-agents#reconciliation",
     "Chart › Bar replay › Pause (while playing)": "guide-chart#bar-replay",

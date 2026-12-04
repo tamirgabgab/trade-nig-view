@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
 from app.api.deps import get_bar_service, get_macro_service, get_universe
+from app.api.jobs import JobOut, Jobs, Tick, get_planner_jobs, job_out, no_tick
 from app.api.planner import InvalidPlanError, Percent
 from app.api.scenario import ScenarioRequest, scenario_spec
 from app.data.bar_service import BarService
@@ -255,7 +256,11 @@ def _warnings(body: SimulateRequest, spec: ScenarioSpec) -> list[str]:
 
 
 def _simulate(
-    body: SimulateRequest, service: BarService, macro: Macro, universe: Universe
+    body: SimulateRequest,
+    service: BarService,
+    macro: Macro,
+    universe: Universe,
+    tick: Tick = no_tick,
 ) -> SimulateResponse:
     spec, warnings, _ = scenario_spec(body, service, macro, universe)
     term = term_months(spec)
@@ -280,6 +285,7 @@ def _simulate(
     notes: dict[str, None] = dict.fromkeys([*warnings, *_warnings(body, spec)])
     outcomes: list[study.Outcome] = []
     for index in range(body.runs):
+        tick(index / body.runs)
         change = Change(world=make_world(worlds, index), follow_rates=body.follow_rates)
         x, y, end, cpi, found = build(spec, macro, change)
         notes.update(dict.fromkeys(found))
@@ -334,7 +340,39 @@ def simulate_scenario(
 ) -> SimulateResponse:
     """The scenario in many simulated worlds: the distribution of each option's end value and
     return, and how risky each is."""
+    return _checked(body, service, macro, universe)
+
+
+def _checked(
+    body: SimulateRequest,
+    service: BarService,
+    macro: MacroService,
+    universe: Universe,
+    tick: Tick = no_tick,
+) -> SimulateResponse:
     try:
-        return _simulate(body, service, MacroMemo(macro), universe)
+        return _simulate(body, service, MacroMemo(macro), universe, tick)
     except PlanError as exc:
         raise InvalidPlanError(str(exc)) from exc
+
+
+@router.post("/planner/simulate/job", response_model=JobOut)
+def simulate_job(
+    body: SimulateRequest,
+    service: Annotated[BarService, Depends(get_bar_service)],
+    macro: Annotated[MacroService, Depends(get_macro_service)],
+    universe: Annotated[Universe, Depends(get_universe)],
+    jobs: Annotated[Jobs, Depends(get_planner_jobs)],
+) -> JobOut:
+    """Simulate in the background (``/planner/jobs``)."""
+    return job_out(
+        jobs.start("compare", lambda tick: _checked(body, service, macro, universe, tick))
+    )
+
+
+@router.get("/planner/simulate/jobs/{job_id}", response_model=SimulateResponse)
+def simulate_job_result(
+    job_id: str, jobs: Annotated[Jobs, Depends(get_planner_jobs)]
+) -> SimulateResponse:
+    """A background run's result, or its error as ``/planner/simulate`` would give it."""
+    return jobs.result(job_id, SimulateResponse)

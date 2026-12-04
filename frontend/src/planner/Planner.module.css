@@ -937,3 +937,20 @@
   color: var(--color-text-strong);
   font-variant-numeric: tabular-nums;
 }
+
+/* A long run's progress, under the buttons that started it (M8). */
+.progress {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  width: 100%;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.progress progress {
+  flex: 1 1 8rem;
+}

@@ -405,8 +405,9 @@ HISTORY_SERIES: dict[str, tuple[str, str, Literal["steps", "monthly", "daily"], 
         "Real rate",
         "%",
         "steps",
-        "The Bank of Israel rate less the inflation over 12 months of the last CPI published "
-        "by that day (a month's CPI is known from the 16th of the next one)",
+        "The Bank of Israel rate deflated by the inflation over 12 months of the last CPI "
+        "published by that day, (1 + i) / (1 + inflation) - 1 (a month's CPI is known from the "
+        "16th of the next one)",
     ),
     "inflation": (
         "Inflation over 12 months",

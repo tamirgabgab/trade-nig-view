@@ -7,10 +7,12 @@ Every number and rule below is from an official Israeli document read on 2026-12
 are said on screen. No statute or regulation text was read: the documents restate the law.
 
 **The ceiling.** A calendar year's deposits fill its ceiling first come, first in, and a deposit
-that crosses it is split on its own day. Year :math:`y`'s ceiling is the 2026 preset moved by the
-plan's CPI, :math:`c_y = c_{2026} \\, I(\\text{1 Jan } y) / I(\\text{1 Jan 2026})` (the law
-froze the study fund's for 2025-2027; the model moves it all the same, and says so). The index is
-flat beyond its ends: the first year's ceiling moves from the plan's first day, not 1 January.
+that crosses it is split on its own day. A ceiling moves on 1 January by the CPI of the year
+before, :math:`c_y = c_{y-1} \\, I(\\text{1 Jan } y) / I(\\text{1 Jan } y-1)`, from the 2026
+preset both ways, except on a frozen 1 January: the law froze the study fund's for 2025-2027
+(``FROZEN``), and the model assumes indexation resumes in 2028 from the frozen amount, without
+catching up. The index is flat beyond its ends, so a path that starts after 1 January of its first
+year (a drawn world has no index before its first day) moves that year from its first day.
 
 **Inside a fund** nothing is taxed on the way: dividends are reinvested whole (less a tax withheld
 abroad, which a fund pays too), a rebalance is not a sale, and the management fee :math:`\\mu` a
@@ -64,6 +66,10 @@ LOCK_YEARS = 6
 class Kind(StrEnum):
     STUDY_FUND = "study_fund"
     PROVIDENT_FUND = "provident_fund"
+
+
+#: The 1 January updates the law skipped (the 2026 withholding booklet: "frozen for 2025 to 2027").
+FROZEN: dict[Kind, tuple[int, ...]] = {Kind.STUDY_FUND: (2025, 2026, 2027)}
 
 
 @dataclass(frozen=True, slots=True)
@@ -143,14 +149,15 @@ FACTS: tuple[Fact, ...] = (
     ),
     Fact(
         "study_frozen",
-        "The indexed amounts are frozen for 2025 to 2027; the model moves the ceiling by the CPI",
+        "The indexed amounts are frozen for 2025 to 2027: no update on those 1 Januaries",
         "Israel Tax Authority, the 2026 withholding booklet",
         _BOOKLET,
     ),
     Fact(
         "study_above",
         "Gains on deposits above the ceiling are a separate part taxed at no more than 25 %; "
-        "whether on the nominal or the real gain is not settled: the model takes the nominal",
+        "whether on the nominal or the real gain is not settled: the model takes the nominal, "
+        "chosen by the user (2026-12-04), not confirmed officially",
         "Israel Tax Authority, the 2025 annual-return guide, section 15",
         _GUIDE,
         verified=False,
@@ -163,12 +170,11 @@ FACTS: tuple[Fact, ...] = (
     ),
     Fact(
         "provident_ceiling",
-        "83,641 a year in 2026 (70,000 in 2016, indexed; about 81,700 in 2025); a 2026 official "
-        "document says 81,711",
-        "Secondary sources (2026); the Ministry of Finance, February 2025 (2025); the Civil "
-        "Service Commission, January 2026 (81,711)",
+        "81,711 a year in 2026 (about 81,700 in 2025; secondary sources say 83,641, 2016's "
+        "70,000 indexed)",
+        "The Civil Service Commission, January 2026 (81,711); the Ministry of Finance, February "
+        "2025 (2025)",
         _CSC_2026,
-        verified=False,
     ),
     Fact(
         "provident_lump",
@@ -201,7 +207,8 @@ FACTS: tuple[Fact, ...] = (
         "study_early",
         "Before its lock a study fund withholds 47 % of a withdrawal, and its gains are income not "
         "from personal exertion (31 % to 47 % in 2026); which parts are taxed is not confirmed: "
-        "the model takes the rate entered on all that both parts give",
+        "the model takes the rate entered on all that both parts give, chosen by the user "
+        "(2026-12-04), not confirmed officially",
         "Israel Tax Authority, the 2026 withholding booklet, chapter 7 (47 %); the 2025 "
         "annual-return guide, section 11",
         _BOOKLET,
@@ -227,7 +234,8 @@ FACTS: tuple[Fact, ...] = (
     Fact(
         "provident_partial",
         "A partial lump sum pays 25 % of its real gain; how a partial withdrawal's gain is "
-        "computed is not confirmed: the model takes it pro rata, the fund's own share of gain",
+        "computed is not confirmed: the model takes it pro rata, the fund's own share of gain, "
+        "chosen by the user (2026-12-04), not confirmed officially",
         "The Civil Service Commission, the retirement guide, 11th edition, January 2026",
         _CSC_GUIDE,
         WITHDRAWALS_READ,
@@ -243,8 +251,8 @@ FACTS: tuple[Fact, ...] = (
     Fact(
         "provident_recognized",
         "Whether the annuity must be a recognized one, paid by a pension fund or an insurer, is "
-        "not confirmed: the model takes every withdrawal from 60 as untaxed, without an "
-        "actuarial factor",
+        "not confirmed: as an annuity (the user's choice on the form; a lump sum by default) the "
+        "model takes every withdrawal from 60 as untaxed, without an actuarial factor",
         "Israel Tax Authority, circular 2/2013 (a recognized annuity, before the investment "
         "provident fund existed)",
         _CIRCULAR_2013,
@@ -255,7 +263,7 @@ FACTS: tuple[Fact, ...] = (
 
 PRESETS: dict[Kind, Vehicle] = {
     Kind.STUDY_FUND: Vehicle(Kind.STUDY_FUND, ceiling=18_854.0, management=0.0055),
-    Kind.PROVIDENT_FUND: Vehicle(Kind.PROVIDENT_FUND, ceiling=83_641.0, management=0.0064),
+    Kind.PROVIDENT_FUND: Vehicle(Kind.PROVIDENT_FUND, ceiling=81_711.0, management=0.0064),
 }
 
 
@@ -280,16 +288,24 @@ class VehicleResult:
 
 
 def ceilings(
-    vehicle: Vehicle, cpi: CpiPath, years: Sequence[int], day: date = CEILING_DAY
+    vehicle: Vehicle,
+    cpi: CpiPath,
+    years: Sequence[int],
+    day: date = CEILING_DAY,
+    moved: int = 0,
 ) -> dict[int, float]:
-    """Each year's ceiling: the 2026 preset moved by the CPI (the module docstring); ``day`` is
-    the day the preset is given on (2026-01-01, moved with a window of history)."""
-    base = float(cpi.at(np.array([day_number(day)]))[0])
-    starts = np.array([day_number(date(y, 1, 1)) for y in years], dtype=np.int64)
-    levels = cpi.at(starts)
-    return {
-        y: vehicle.ceiling * float(level) / base for y, level in zip(years, levels, strict=True)
-    }
+    """Each year's ceiling (the module docstring): ``vehicle.ceiling`` holds in ``day``'s year,
+    and ``moved`` years shift the frozen ones with a plan moved back or forth in history."""
+    frozen = {y + moved for y in FROZEN.get(vehicle.kind, ())}
+    span = range(min(*years, day.year), max(*years, day.year) + 1)
+    level = cpi.at(np.array([day_number(date(y, 1, 1)) for y in span], dtype=np.int64))
+    # Each 1 January's step, 1 on a frozen one; the ceiling is their running product.
+    step = [
+        1.0,
+        *(1.0 if y in frozen else level[i] / level[i - 1] for i, y in enumerate(span) if i),
+    ]
+    running = dict(zip(span, np.cumprod(step).tolist(), strict=True))
+    return {y: vehicle.ceiling * running[y] / running[day.year] for y in years}
 
 
 def split(
@@ -337,10 +353,12 @@ def vehicle_parts(
     cpi: CpiPath,
     ceiling_cpi: CpiPath,
     ceiling_day: date = CEILING_DAY,
+    moved: int = 0,
 ) -> list[VehicleParts]:
     """Each vehicle's parts on ``deposits`` (the rows ``account`` was run on, with the market
     account's ``fees`` and ``taxes``), until ``end``. ``cpi`` is the plan's index;
-    ``ceiling_cpi`` the same index reaching ``ceiling_day``, the day the ceilings are given on."""
+    ``ceiling_cpi`` the same index reaching ``ceiling_day``, the day the ceilings are given on,
+    and 1 January of the first year; ``moved``: ``ceilings``'."""
     n, k = len(deposits), len(assets)
     # The account's own fills, row by row: every part buys at its prices on its days.
     price = np.array([lot.price for lot in account.lots]).reshape(k, n).T
@@ -375,7 +393,7 @@ def vehicle_parts(
     years = sorted({d.day.year for d in deposits})
     out: list[VehicleParts] = []
     for vehicle in vehicles:
-        within, above = split(deposits, ceilings(vehicle, ceiling_cpi, years, ceiling_day))
+        within, above = split(deposits, ceilings(vehicle, ceiling_cpi, years, ceiling_day, moved))
         fund = Fees(deposit=vehicle.deposit_fee, management=vehicle.management)
         # A provident fund's money above its ceiling waits in the market account.
         extra = (fund, inside) if vehicle.kind is Kind.STUDY_FUND else (fees, taxes)
@@ -420,7 +438,8 @@ def run_vehicles(
 ) -> list[VehicleResult]:
     """Each vehicle on ``deposits`` (the rows ``account`` was run on, with the market account's
     ``fees`` and ``taxes``), withdrawn as one sum on ``end``. ``cpi`` is the plan's index;
-    ``ceiling_cpi`` the same index reaching 2026-01-01, which moves the ceilings."""
+    ``ceiling_cpi`` the same index reaching 2026-01-01 and 1 January of the first year, which
+    moves the ceilings."""
     end_day = day_number(end)
     flow_days: FloatArray = np.array([day_number(d.day) for d in deposits] + [end_day], float)
     total = np.array([d.amount for d in deposits])

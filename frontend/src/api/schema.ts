@@ -2602,6 +2602,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/planner/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Job Status
+         * @description Where the run is.
+         */
+        get: operations["job_status_api_planner_jobs__job_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Stop Job
+         * @description Stop the run: it ends at its next step.
+         */
+        delete: operations["stop_job_api_planner_jobs__job_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/planner/simulate": {
         parameters: {
             query?: never;
@@ -2617,6 +2641,46 @@ export interface paths {
          *     return, and how risky each is.
          */
         post: operations["simulate_scenario_api_planner_simulate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planner/simulate/job": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Simulate Job
+         * @description Simulate in the background (``/planner/jobs``).
+         */
+        post: operations["simulate_job_api_planner_simulate_job_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planner/simulate/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Simulate Job Result
+         * @description A background run's result, or its error as ``/planner/simulate`` would give it.
+         */
+        get: operations["simulate_job_result_api_planner_simulate_jobs__job_id__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2717,6 +2781,46 @@ export interface paths {
          * @description Both phases of a plan on simulated worlds.
          */
         post: operations["retire_simulate_api_planner_withdraw_retire_simulate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planner/withdraw/retire/{kind}/job": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retire Job
+         * @description Run history or Simulate with both phases in the background (``/planner/jobs``).
+         */
+        post: operations["retire_job_api_planner_withdraw_retire__kind__job_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planner/withdraw/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Retire Job Result
+         * @description A background run's result, or its error as the endpoint that ran it would give it.
+         */
+        get: operations["retire_job_result_api_planner_withdraw_jobs__job_id__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -6456,6 +6560,29 @@ export interface components {
          * @enum {string}
          */
         Interval: "1s" | "5s" | "10s" | "15s" | "30s" | "1m" | "2m" | "5m" | "10m" | "15m" | "30m" | "90m" | "1h" | "4h" | "1D" | "1W" | "1M";
+        /**
+         * JobOut
+         * @description Where a background run is.
+         */
+        JobOut: {
+            /** Id */
+            id: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "running" | "done" | "failed" | "cancelled";
+            /**
+             * Done Pct
+             * @description The share done, 0 to 100
+             */
+            done_pct: number;
+            /**
+             * Left Seconds
+             * @description An estimate, from 3 % done; None before
+             */
+            left_seconds: number | null;
+        };
         /** JournalRow */
         JournalRow: {
             /**
@@ -10035,7 +10162,7 @@ export interface components {
             /**
              * Birth
              * Format: date
-             * @description The plan's ages; a provident fund is untaxed from 60
+             * @description The plan's ages
              */
             birth: string;
             /**
@@ -10044,6 +10171,19 @@ export interface components {
              * @default 47
              */
             early_pct: number;
+            /**
+             * Provident
+             * @description A provident fund as a lump sum (25 % of its real gain at any age) or as an annuity (untaxed from 60)
+             * @default lump_sum
+             * @enum {string}
+             */
+            provident: "lump_sum" | "annuity";
+            /**
+             * Retirement Age
+             * @description A study fund is free 3 years in from this age
+             * @default 67
+             */
+            retirement_age: number;
         };
         /**
          * RetireRequest
@@ -13708,7 +13848,7 @@ export interface components {
             study_fund: components["schemas"]["VehicleIn"];
             /**
              * @default {
-             *       "ceiling": 83641,
+             *       "ceiling": 81711,
              *       "management_pct": 0.64,
              *       "deposit_pct": 0,
              *       "gains_pct": 25
@@ -19705,6 +19845,66 @@ export interface operations {
             };
         };
     };
+    job_status_api_planner_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stop_job_api_planner_jobs__job_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     simulate_scenario_api_planner_simulate_post: {
         parameters: {
             query?: never;
@@ -19717,6 +19917,70 @@ export interface operations {
                 "application/json": components["schemas"]["SimulateRequest"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimulateResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    simulate_job_api_planner_simulate_job_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimulateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    simulate_job_result_api_planner_simulate_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {
@@ -19882,6 +20146,72 @@ export interface operations {
                 "application/json": components["schemas"]["RetireRequest"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WithdrawManyResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retire_job_api_planner_withdraw_retire__kind__job_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: "study" | "simulate";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RetireRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retire_job_result_api_planner_withdraw_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {
