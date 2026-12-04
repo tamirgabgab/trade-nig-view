@@ -155,6 +155,8 @@ def test_a_past_days_board_reads_only_the_bars_closed_then(client: TestClient) -
     assert t["in_sample"] is True  # within the model's data
     assert t["held"]["entry_time"] == now["tickets"][0]["held"]["entry_time"]
     assert t["close"] != now["tickets"][0]["close"]
+    # The filter's line is the board of now's: its refit learnt from trades closed after then.
+    assert (t["filter"], now["tickets"][0]["filter"]["status"]) == (None, "computing")
 
 
 def test_a_model_that_does_not_beat_buy_and_hold_shows_no_edge(client: TestClient) -> None:

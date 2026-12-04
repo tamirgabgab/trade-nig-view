@@ -207,7 +207,9 @@ def get_recommendations(
             runs[ticket.symbol] = run
     tickets = ranked(tickets)
     five = tickets[:TOP]
-    if filters is not None:  # the API's (an agent's stored board has no filter line)
+    # The API's board of now: an agent's stored board has no filter line, and a past day's would
+    # read a refit fitted on trades closed after it.
+    if filters is not None and as_of is None:
         five = [
             t.model_copy(update={"filter": _line(filters, name, runs[t.symbol], t)}) for t in five
         ]
