@@ -38,7 +38,7 @@ EPOCH = date(1970, 1, 1)
 def published(months: IntArray) -> IntArray:
     """The day each month's CPI is known: the 16th of the month after (``months`` are the day
     numbers of their 1st)."""
-    month = months.astype("datetime64[D]").astype("datetime64[M]") + 1
+    month = months.astype("datetime64[D]").astype("datetime64[M]") + np.timedelta64(1, "M")
     return month.astype("datetime64[D]").astype(np.int64) + (KNOWN_DAY - 1)
 
 

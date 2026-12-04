@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import { errorText } from '../api/client.ts';
 import { useMacroHistory } from '../api/markets.ts';
+import { LearnLink } from '../components/LearnLink.tsx';
 import research from '../research/Research.module.css';
 import { MacroChart } from './MacroChart.tsx';
 import styles from './Markets.module.css';
@@ -78,6 +79,10 @@ export function MacroHistoryCard() {
           )}
         </div>
       )}
+      <p className={styles.meta}>
+        Each value uses only what was published that day:{' '}
+        <LearnLink target="real-rate">The real rate, and what was known when</LearnLink>.
+      </p>
     </section>
   );
 }

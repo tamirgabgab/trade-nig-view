@@ -89,6 +89,7 @@ PLANNER_PAGES: set[str] = {
     "tax-years",
     "savings-vehicles",
     "retirement",
+    "real-rate",
     # Phase K (ADR 0032): the same sections and symbol tables.
     "synthetic-symbols",
     # Phase E (ADR 0067), sector research: the same sections and symbol tables.

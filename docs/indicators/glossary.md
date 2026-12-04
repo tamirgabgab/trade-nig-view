@@ -412,6 +412,13 @@ drift. The random walk scenario is the null hypothesis: any edge measured there 
 
 See [Simple Moving Average](learn:sma#why-it-works).
 
+### Real rate
+
+The Bank of Israel rate less the inflation over the last 12 months whose CPI was already published that day. Above
+zero, cash at the policy rate keeps its buying power.
+
+See [The real rate, and what was known when](learn:real-rate).
+
 ### Reconciliation
 
 Comparing what a live paper account recorded as it happened with a fresh run of the same model on the final data,

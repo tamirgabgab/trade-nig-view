@@ -16,6 +16,8 @@ import numpy as np
 import pytest
 
 from app.config import REPO_ROOT
+from app.macro.derived import real_rate
+from app.macro.series import MacroSeries
 from app.models.bars import FloatArray
 from app.planner.deposits import Deposit, add_months, day_number
 from app.planner.explain import forced_sale, lead, shapley, yearly_correlation
@@ -724,3 +726,27 @@ def test_retirement_example() -> None:
         assert ran.balance[0, 1] == pytest.approx(20_000 - sold)
         shown.append(f"| {money(sold)} | {money(sold - 1_000)} | {money(20_000 - sold)} |")
     shows("retirement", *shown, "0.55", "1 - 0.25 \\times 0.45", "1 - 0.47")
+
+
+# ---------------------------------------------------------------- real-rate.md
+
+
+def test_real_rate_example() -> None:
+    """At 4.50 %, December's 3.00 % inflation is read until January's 3.28 % is known on the
+    16th of February: 1.50, then 1.22."""
+    day = day_number
+    rate = MacroSeries.from_pairs({day(date(2022, 12, 1)): 4.5, day(date(2024, 3, 1)): 4.5})
+    cpi = MacroSeries.from_pairs(
+        {
+            day(date(2022, 12, 1)): 100.0,
+            day(date(2023, 1, 1)): 100.5,
+            day(date(2023, 12, 1)): 103.0,
+            day(date(2024, 1, 1)): 103.8,
+        }
+    )
+    real = real_rate(rate, cpi)
+    january = 100 * (103.8 / 100.5 - 1)
+    assert list(real.days) == [day(date(2024, 1, 16)), day(date(2024, 2, 16))]
+    assert list(real.values) == pytest.approx([4.5 - 3.0, 4.5 - january])
+    shows("real-rate", f"| {january:.2f} % | {4.5 - january:.2f} |", "3.00 % | 1.50 |")
+    shows("real-rate", "2024-01-16 to 2024-02-15", "from 2024-02-16", f"{january:.2f}$ %")

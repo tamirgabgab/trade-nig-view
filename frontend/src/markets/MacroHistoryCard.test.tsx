@@ -39,6 +39,9 @@ describe("Israel's macro history", () => {
       screen.getByRole('img', { name: 'Inflation over 12 months: 2.50% on 10/2026' }),
     ).toBeInTheDocument();
     expect(screen.getByText('Not available: No data')).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'The real rate, and what was known when' }),
+    ).toHaveAttribute('href', '#real-rate');
     const urls = () => vi.mocked(globalThis.fetch).mock.calls.map((call) => call[0] as string);
     expect(urls()[0]).toMatch(/\/api\/markets\/macro\/history\?years=10$/);
     fireEvent.change(screen.getByRole('combobox', { name: 'Range' }), {
