@@ -79,10 +79,13 @@ export function MacroHistoryCard() {
           )}
         </div>
       )}
-      <p className={styles.meta}>
-        Each value uses only what was published that day:{' '}
-        <LearnLink target="real-rate">The real rate, and what was known when</LearnLink>.
-      </p>
+      {query.data !== undefined && (
+        <p className={styles.meta}>
+          The real rate uses only the CPI published by each day; the CPI charts are dated by the
+          month they describe:{' '}
+          <LearnLink target="real-rate">The real rate, and what was known when</LearnLink>.
+        </p>
+      )}
     </section>
   );
 }

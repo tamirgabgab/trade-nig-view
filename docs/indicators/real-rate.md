@@ -2,8 +2,8 @@
 
 Markets → **Israel over time** charts the Bank of Israel rate less inflation: the **real rate**. A month's CPI is
 published only in the middle of the next month, so a series dated by the month it describes knows the future on the
-days before the print. This page is the rule the app follows, a worked example, and what the number leaves out. The
-Planner's CPI and rates follow history the same way (its rate and inflation scenario replaces them).
+days before the print. This page is the rule the real rate follows, a worked example, and what the number leaves out.
+The inflation and CPI charts beside it, and the Planner's CPI, are dated by the month the CPI describes.
 
 ## What it answers
 
@@ -41,7 +41,7 @@ $$
 |---|---|---|
 | $I_m$ | the CPI of month $m$ | index points |
 | $I_{m-12}$ | the CPI of the same month a year before (matched by date, not by position) | index points |
-| $\pi^{12}_m$ | the inflation over the 12 months to $m$ | % (Israel since 1994: about −1 to 15) |
+| $\pi^{12}_m$ | the inflation over the 12 months to $m$ | % (Israel since 1994: about −3 to 15) |
 
 ### The real rate
 
@@ -54,7 +54,7 @@ $$
 | $i_t$ | the Bank of Israel rate in effect on $t$ (from its decision day to the next) | % a year (0.1 to 4.75 since 2010) |
 | $r_t$ | the real rate on $t$ | percentage points |
 
-It is a plain difference, not the Fisher ratio $(1 + i)/(1 + \pi) - 1$: since 2010 the two differ by less than 0.1
+It is a plain difference, not the Fisher ratio $(1 + i)/(1 + \pi) - 1$: since 2010 the two differ by less than 0.2
 point. The series moves only on a decision day or a publication day, so it is a step on those days.
 
 ## Worked example

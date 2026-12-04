@@ -97,7 +97,7 @@ $0.25 \cdot (5{,}000 - 2{,}000) =$ ₪750.
   answer.
 - **Rebalance to the weights every year (with the tax by year)** sells what grew above its weight and buys what fell below it on each year's last month
   end, and is a choice of the tax by year only.
-- **By the law** indexes a shekel asset by the CPI and a dollar asset by the exchange rate, with the caps above. The
+- **By the law (CPI for ₪ assets, USD/ILS for dollar ones, capped)** indexes a shekel asset by the CPI and a dollar asset by the exchange rate, with the caps above. The
   other bases index every lot without the caps.
 - **Withheld %** on an asset is the tax a foreign country keeps from its dividends: Israel credits it up to its own,
   so the dividend loses the larger of the two rates.
