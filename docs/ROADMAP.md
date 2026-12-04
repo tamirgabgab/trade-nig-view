@@ -807,3 +807,20 @@ no number moves.
 - [ ] UX11 — Small screens and the chart grid (optional)
 - [ ] UX12 — A Strategies view (optional)
 - [ ] UX13 — The close: the guide against the new UI, every screenshot retaken, the demo
+
+### Phase DEF — One Settings place for the whole app (planned 2026-12-04)
+Asked for by the user on 2026-12-04 ([DEF_PLAN.md](DEF_PLAN.md)): one Settings page behind the gear for every
+general setting: digits and rounding, dates and currency, the look, chart defaults, data and memory, calculation
+defaults, agents, Claude's models, the Planner. Display settings never move a number; calculation defaults apply to
+new runs only and are recorded in each run.
+- [ ] DEF0 — The frame: `AppSettings` in `app.db` with `/api/settings`, one store, sections, search, reset, export and
+  import; today's four tabs moved in
+- [ ] DEF1 — Numbers: digits per kind and the rounding mode (`Intl` `roundingMode`), one `format(value, kind)`
+- [ ] DEF2 — Dates, time and currency: date format, 12/24 h, week start, currency sign and home currency
+- [ ] DEF3 — The interface: start-up view, toasts, sounds, notifications, confirmations, density, motion, P&L colours
+- [ ] DEF4 — Chart defaults for a new chart
+- [ ] DEF5 — Data, storage and memory: providers, refresh times, backfill, cache size, backups, limits
+- [ ] DEF6 — Calculations and backtest defaults: annualisation, risk-free rate, VaR, σ, resampling, capital and costs
+- [ ] DEF7 — Agents and Claude: account and kill-switch defaults, model and effort per task, a monthly budget
+- [ ] DEF8 — Planner, alerts and news defaults
+- [ ] DEF9 — Keys, privacy, diagnostics and the close
