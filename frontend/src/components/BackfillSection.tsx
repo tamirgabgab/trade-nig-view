@@ -263,13 +263,11 @@ export function BackfillSection() {
                 </tbody>
               </table>
               <p className={styles.note}>
-                A year: the series is complete from its first bar. A year and …: reached so far.
-                Hover a cell for its source and dates. Auctions: the official open and close of each
-                session, downloaded with the daily bars for the auction fills and the Auction Volume
-                indicator. +1m marks a symbol's 1m bars for 2016 too (a coin's from 2021, where
-                Alpaca's crypto history starts). Order flow marks its trades and quotes for the
-                Order Flow indicator: the sessions stored whole are counted, and a session is
-                downloaded after it closes.
+                A year: complete from its first bar. A year and …: reached so far. Hover a cell for
+                its source and dates. Auctions download with the daily bars, for auction fills and
+                the Auction Volume indicator. 1m to 2016: for a coin, from 2021, where Alpaca's
+                crypto history starts. Order flow feeds the Order Flow indicator: each session
+                downloads after it closes, and sessions stored whole are counted.
               </p>
             </>
           )}
@@ -292,7 +290,7 @@ export function BackfillSection() {
       {marking !== null && status !== undefined && marking.what === 'flow' && (
         <ConfirmDialog
           title={`Download the order flow of ${marking.row.display}?`}
-          message={`Its ${String(status.flowSessions)} most recent sessions, and each new one after it closes. About ${formatBytes(marking.row.flowBytes ?? 0)} on disk (${formatBytes(status.freeBytes)} free): only sums a minute are stored, never the trades. The download is the heavy part: every trade and quote of a session, roughly 2 to 10 minutes of Alpaca calls a session (an estimate, not measured), in the background after the bars, while the backfill runs. Unmarking later keeps what is stored.`}
+          message={`Its ${String(status.flowSessions)} most recent sessions, and each new one after it closes. About ${formatBytes(marking.row.flowBytes ?? 0)} on disk (${formatBytes(status.freeBytes)} free): only sums a minute are stored, never the trades. Downloading every trade and quote is the heavy part: roughly 2 to 10 minutes of Alpaca calls a session (an estimate, not measured), in the background after the bars while the backfill runs. Unmarking later keeps what is stored.`}
           confirmLabel="Mark for order flow"
           onConfirm={() => {
             mark(marking.row, 'flow', true);

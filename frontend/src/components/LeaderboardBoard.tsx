@@ -263,12 +263,12 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
         </button>
       </div>
       <p className={f.note}>
-        Each family is walked forward on these symbols together: in each window, the numbers with
-        the best median in-sample Sharpe trade every symbol through the next. Ranked by the median
-        Deflated Sharpe, deflated by every configuration of every family tried on each symbol; 30
-        out-of-sample trades needed (a close at a window&apos;s end does not count). The last 30% of
-        the span is the holdout, run only for the top row and for a row you save. Paper research
-        only, not investment advice.{' '}
+        Each family walks forward on these symbols together: each window&apos;s numbers with the
+        best median in-sample Sharpe trade them all through the next. Ranked by median Deflated
+        Sharpe, deflated by every configuration of every family tried on each symbol; 30
+        out-of-sample trades needed (a close at a window&apos;s end does not count). Holdout: the
+        last 30% of the span, run only for the top row and rows you save. Paper research only, not
+        investment advice.{' '}
         <LearnLink target="backtesting-honestly#overfitting">Why so strict</LearnLink>
       </p>
       {run !== null && <LeaderboardStatus run={run} />}
@@ -316,10 +316,9 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
       )}
       {sector !== null && !board.isPlaceholderData && (
         <p className={f.note}>
-          Read on the run&apos;s symbols in {sector} only: the medians, the counts and the order are
-          theirs. Nothing ran again: each model&apos;s numbers were chosen on all {symbolCount}{' '}
-          symbols, a row not ranked on all of them stays unranked, and Save stores the model as it
-          ran on all of them.
+          Read on the run&apos;s symbols in {sector} only: the medians, counts and order are theirs.
+          Nothing ran again: each model&apos;s numbers were chosen on all {symbolCount} symbols, a
+          row not ranked on all of them stays unranked, and Save stores the model as it ran on all.
         </p>
       )}
       {rows.length > 0 && (

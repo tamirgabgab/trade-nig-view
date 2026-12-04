@@ -155,7 +155,7 @@ export function StrategyBacktest({ strategy }: { strategy: Strategy }) {
           ))}
           <label
             className={f.field}
-            title="On intraday bars, once the symbol's spread table is sampled (the Data quality tab): each fill pays half the spread of its time of day. Quoted: the bid-ask gap, what a market order crosses. Paid: what trades paid against the mid, lower."
+            title="On intraday bars, once the symbol's spread table is sampled (Data quality tab), each fill pays half its time of day's spread. Quoted: the bid-ask gap a market order crosses. Paid: what trades paid against the mid (lower)."
           >
             Measured spread
             <select
@@ -171,7 +171,7 @@ export function StrategyBacktest({ strategy }: { strategy: Strategy }) {
           </label>
           <label
             className={f.check}
-            title="A fill at a session's open takes the listing exchange's official opening auction price, and one at its close the official closing price, with no half spread: what a market-on-open or market-on-close order gets. US stocks and ETFs, from 2016, once the backfill has the days; elsewhere the bar's own price."
+            title="A fill at a session's open or close takes the listing exchange's official auction price, with no half spread, as a market-on-open or -close order would. US stocks and ETFs from 2016, once the backfill has the days; elsewhere the bar's own price."
           >
             <input
               type="checkbox"
@@ -220,12 +220,12 @@ export function StrategyBacktest({ strategy }: { strategy: Strategy }) {
             {barsText(data.time, data.source, crypto ? 'crypto' : undefined)},{' '}
             {query === null ? '' : costsText(query.settings)}, each trade with{' '}
             {sizingText(query?.strategy.sizing)}
-            {data.openAtEnd ? '; the trade still open is closed at the last close' : ''}
+            {data.openAtEnd ? '; the open trade closed at the last close' : ''}
             {d.unsized > 0
-              ? `; ${String(d.unsized)} entries had no size (no stop level, forecast or VaR history yet, or less than one share)`
+              ? `; ${String(d.unsized)} entries unsized (no stop level, forecast or VaR history yet, or under one share)`
               : ''}
             {d.expired + d.cancelled > 0
-              ? `; ${String(d.expired)} entry orders expired unfilled and ${String(d.cancelled)} were cancelled`
+              ? `; ${String(d.expired)} entry orders expired unfilled, ${String(d.cancelled)} cancelled`
               : ''}
             .{' '}
             {query !== null &&

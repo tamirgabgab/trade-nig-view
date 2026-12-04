@@ -27,8 +27,8 @@ export function LeaderboardDetail({
           ? `The last window chose ${row.axes.map((a, i) => `${a} ${String(last[i] ?? '')}`).join(', ')}.`
           : 'No window chose a point.'}{' '}
         Out of sample: median Sharpe {ratio(row.median_sharpe)}, return a year{' '}
-        {formatFraction(row.median_return)} against {formatFraction(row.median_hold_return)} for
-        buy-and-hold, worst drawdown {formatFraction(row.worst_drawdown)}.
+        {formatFraction(row.median_return)} (buy-and-hold {formatFraction(row.median_hold_return)}),
+        worst drawdown {formatFraction(row.worst_drawdown)}.
       </p>
       {h !== null && h !== undefined && (
         <p className={f.note} aria-label={`Holdout of ${row.name}`}>

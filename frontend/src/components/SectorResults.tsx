@@ -47,10 +47,10 @@ export function SectorResults({
   return (
     <>
       <p className={f.note}>
-        The watchlist&apos;s one portfolio made {formatFraction(whole.strategy.total_return)}: each
-        sector&apos;s share is what its allocations added, over the capital (its ETF&apos;s own
-        allocations included), and the shares add up to that total. Then each sector&apos;s stocks
-        alone on the full capital, against buy-and-hold of its ETF.
+        The watchlist&apos;s one portfolio made {formatFraction(whole.strategy.total_return)}: a
+        sector&apos;s share is what its allocations added over the capital (its ETF&apos;s
+        included), and the shares sum to that total. Then each sector&apos;s stocks alone on the
+        full capital, against buy-and-hold of its ETF.
       </p>
       <table className={`${f.table} ${styles.wide}`} aria-label="Sectors">
         <thead>
@@ -149,7 +149,7 @@ export function SectorResults({
             {portfolio.strategy.trades} allocations, {portfolio.skipped} entries not taken. Against{' '}
             {shown.benchmark === null
               ? 'buy-and-hold of the same symbols in equal weight (its ETF did not run).'
-              : `buy-and-hold of ${shown.benchmark} from the portfolio's first bar (cash until ${shown.benchmark}'s first bar, if it starts later).`}
+              : `buy-and-hold of ${shown.benchmark} from the portfolio's first bar (cash until ${shown.benchmark}'s first bar if later).`}
           </p>
           <MetricsTable
             label={`${shown.sector} portfolio`}
