@@ -143,7 +143,6 @@ export function AgentDetail({ agent, onDeleted }: { agent: Agent; onDeleted: () 
         <label className={research.field}>
           Symbol
           <select
-            className={research.choice}
             value={symbol}
             onChange={(e) => {
               setSymbol(e.target.value);

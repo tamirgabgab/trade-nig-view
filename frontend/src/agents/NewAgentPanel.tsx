@@ -139,7 +139,6 @@ export function NewAgentPanel({
           Name
           <input
             ref={first}
-            className={research.choice}
             value={name}
             maxLength={80}
             onChange={(e) => {
@@ -150,7 +149,6 @@ export function NewAgentPanel({
         <label className={styles.formField}>
           Model
           <select
-            className={research.choice}
             value=""
             onChange={(e) => {
               add(e.target.value);
@@ -188,8 +186,10 @@ export function NewAgentPanel({
                 {how === 'fixed' && (
                   <NumberField
                     label={`Weight of ${m.name} %`}
+                    text={`Weight of ${m.name}`}
+                    unit="%"
                     value={weight(m.name)}
-                    min={0}
+                    above={0}
                     max={100}
                     step={5}
                     onCommit={(v) => {
@@ -213,8 +213,9 @@ export function NewAgentPanel({
         <NumberField
           label="Capital"
           kind="money"
+          unit="$"
           value={capital}
-          min={0}
+          above={0}
           max={1e12}
           step={1000}
           onCommit={setCapital}

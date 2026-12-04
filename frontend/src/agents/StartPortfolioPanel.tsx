@@ -98,7 +98,6 @@ export function StartPortfolioPanel({
           Name
           <input
             ref={first}
-            className={research.choice}
             value={name}
             maxLength={80}
             onChange={(e) => {
@@ -130,8 +129,10 @@ export function StartPortfolioPanel({
               {weighting === 'fixed' && picked.includes(m.name) && (
                 <NumberField
                   label={`Weight of ${m.name} %`}
+                  text={`Weight of ${m.name}`}
+                  unit="%"
                   value={weight(m.name)}
-                  min={0}
+                  above={0}
                   max={100}
                   step={5}
                   onCommit={(v) => {
@@ -154,9 +155,11 @@ export function StartPortfolioPanel({
         )}
         <NumberField
           label="Amount ₪"
+          text="Amount"
+          unit="₪"
           kind="money"
           value={capital}
-          min={1}
+          above={1}
           max={1e12}
           step={1000}
           onCommit={setCapital}

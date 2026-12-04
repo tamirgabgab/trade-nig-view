@@ -10,7 +10,6 @@ import { DateField } from '../components/DateField.tsx';
 import { formatBarTime } from '../components/formatClock.ts';
 import { NumberField } from '../components/NumberField.tsx';
 import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
-import f from '../components/ForecastPanel.module.css';
 import research from '../research/Research.module.css';
 import { useChartStore } from '../store/chartStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
@@ -153,7 +152,6 @@ export function Recommendations() {
         <label className={research.field}>
           Model
           <select
-            className={research.choice}
             value={board?.model ?? ''}
             disabled={!board || board.models.length === 0}
             onChange={(e) => {
@@ -170,10 +168,12 @@ export function Recommendations() {
           </select>
         </label>
         <NumberField
+          inline
           label="Capital"
           kind="money"
+          unit="$"
           value={stored?.board.capital ?? capital}
-          min={0}
+          above={0}
           max={1e12}
           step={1000}
           onCommit={(value) => {
@@ -181,7 +181,7 @@ export function Recommendations() {
             setAsked(true);
           }}
         />
-        <label className={f.field}>
+        <label className={research.field}>
           As of
           <DateField label="As of" value={asOf} onChange={setAsOf} optional />
         </label>

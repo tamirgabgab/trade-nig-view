@@ -48,8 +48,10 @@ export function WeightingFields({
       {weighting === 'risk_parity' && (
         <NumberField
           label="Target volatility %"
+          text="Target volatility"
+          unit="%"
           value={target}
-          min={0}
+          above={0}
           max={100}
           step={1}
           onCommit={onTarget}

@@ -66,8 +66,10 @@ export function LimitsFields({
             {v != null ? (
               <NumberField
                 label={unit === '' ? name : `${name} ${unit}`}
+                text={name}
+                unit={unit === '' ? undefined : unit}
                 value={v}
-                min={0}
+                above={0}
                 max={max}
                 step={1}
                 onCommit={(n) => {

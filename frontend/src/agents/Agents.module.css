@@ -357,6 +357,7 @@
   flex-direction: column;
   gap: var(--space-3);
   padding: var(--space-3);
+  font-size: var(--font-size-sm); /* every field's label alike: above it, at one size (UX2) */
 }
 
 .formField {

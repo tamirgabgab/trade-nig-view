@@ -104,7 +104,6 @@ export function StartAccountPanel({
         <label className={styles.formField}>
           Model
           <select
-            className={research.choice}
             value={model?.name ?? ''}
             disabled={mine.length === 0}
             onChange={(e) => {
@@ -121,9 +120,11 @@ export function StartAccountPanel({
         </label>
         <NumberField
           label="Amount ₪"
+          text="Amount"
+          unit="₪"
           kind="money"
           value={capital}
-          min={1}
+          above={1}
           max={1e12}
           step={1000}
           onCommit={setCapital}
