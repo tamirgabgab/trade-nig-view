@@ -2,14 +2,17 @@
 
 Claude reads the ticket's facts only (``app.assistant.why``: no symbol, date, holdout or filter
 line) and writes every number as a placeholder the Agents view fills from the card. An
-explanation is kept by its ticket (the board's model, the symbol, the bar and the action), so the
-same ticket read again costs nothing. Nothing here changes a board, an account or a model.
+explanation of a final bar is kept by its ticket (the board's model, the symbol, the bar and the
+action), so the same ticket read again costs nothing; a provisional bar's is not kept, and a kept
+one whose facts have changed since is made again. Nothing here changes a board, an account or a
+model.
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
+from contextlib import suppress
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Annotated, cast
 
@@ -22,7 +25,8 @@ from app.api.evaluation import BoardCalibration
 from app.assistant.claude import ERRORS, ClaudeChoice, Turn, Usage, checked
 from app.assistant.why import DraftText, Fact, check_placeholders, facts, system, text_schema
 from app.backtest.profiles import ProfileId
-from app.storage.documents import SCHEMA_VERSION, DocumentStore
+from app.errors import RevisionConflictError
+from app.storage.documents import SCHEMA_VERSION, Document, DocumentStore
 
 if TYPE_CHECKING:
     import anthropic
@@ -77,10 +81,11 @@ def explain_ticket(
     """Claude's explanation of ``body.ticket`` (kept: the same ticket again is read back)."""
     t = body.ticket
     key = _key(profile, body.board_model, t.symbol, str(t.time), t.action)
-    found = store.get(key)
-    if found is not None:
-        return WhyOut.model_validate(found[1]["why"])
     known = facts(t, body.calibration)
+    found = store.get(key)
+    kept = None if found is None else WhyOut.model_validate(found[1]["why"])
+    if kept is not None and kept.facts == known:
+        return kept
     blocks: list[BetaTextBlockParam] = [
         {"type": "text", "text": system(), "cache_control": {"type": "ephemeral"}}
     ]
@@ -95,5 +100,8 @@ def explain_ticket(
         claude, body, blocks, turns, text_schema(), accept, secrets, holdout=True
     )
     out = WhyOut(text=text, facts=known, made_at=datetime.now(UTC).isoformat(), usage=usage)
-    store.put(key, 0, {"schema_version": SCHEMA_VERSION, "why": out.model_dump(mode="json")})
+    if not t.provisional:  # that bar may still change: its card with it
+        document: Document = {"schema_version": SCHEMA_VERSION, "why": out.model_dump(mode="json")}
+        with suppress(RevisionConflictError):  # explained twice at once: the first is kept
+            store.put(key, 0 if found is None else found[0], document)
     return out

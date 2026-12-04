@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Annotated, Any, Literal, cast
 
 from pydantic import BaseModel, Field
 
+from app.config import REPO_ROOT
 from app.errors import ChartLabError
 
 if TYPE_CHECKING:  # the SDK itself is imported where it is used: it adds ~1 s to the app's start
@@ -114,19 +115,21 @@ class Usage(BaseModel):
 
 #: An Anthropic key, whichever one it is.
 _ANTHROPIC_KEY = re.compile(r"sk-ant-[A-Za-z0-9_-]{8,}")
-#: A path to a ``.env`` file, where the keys live.
+#: A path to a ``.env`` file, where the keys live (the app's own anywhere; any in AG7's facts).
 _ENV_FILE = re.compile(r"(?<![\w.])\.env\b")
+_ENV_PATH = str(REPO_ROOT / ".env")
 #: A JSON key that names the holdout (ADR 0043: Claude never sees it).
 _HOLDOUT_KEY = re.compile(r'"[^"]*holdout[^"]*"\s*:', re.IGNORECASE)
 
 
 def guard(text: str, secrets: Collection[str], *, holdout: bool = False) -> None:
     """Hold back a request whose ``text`` (all it sends) carries a key (``secrets``, or any
-    Anthropic key), a ``.env`` path, or with ``holdout`` a field of the holdout's: a
-    ``ClaudeGuardError``, which names what was found but never the value."""
+    Anthropic key) or the app's ``.env`` path; with ``holdout`` (AG7's calls, facts the app
+    built, no user text) also any ``.env`` path or a field of the holdout's. A
+    ``ClaudeGuardError`` names what was found but never the value."""
     for what, hit in (
         ("a key", any(s and s in text for s in secrets) or _ANTHROPIC_KEY.search(text)),
-        ("a .env path", _ENV_FILE.search(text)),
+        ("a .env path", _ENV_PATH in text or (holdout and _ENV_FILE.search(text))),
         ("a holdout field", holdout and _HOLDOUT_KEY.search(text)),
     ):
         if hit:

@@ -561,6 +561,9 @@ class Jobs:
             with self._lock:
                 if profile not in self._queued:
                     self._queued.append(profile)
+                ended = not any(j.alive for j in self._jobs.values())
+            if ended:  # the run ended between the check and the queueing: its _next saw no queue
+                self._drain()
             return False
         return True
 
@@ -570,13 +573,26 @@ class Jobs:
 
     def _next(self, ended: threading.Thread) -> None:
         ended.join()
-        with self._lock:
-            if self._closed or not self._queued:
-                return
-            profile = self._queued.pop(0)
-        self.walk(profile)
+        self._drain()
+
+    def _drain(self) -> None:
+        """Start the first queued run; one that fails is logged and dropped."""
+        while True:
+            with self._lock:
+                if self._closed or not self._queued:
+                    return
+                profile = self._queued.pop(0)
+            try:
+                self.walk(profile)
+            except Exception:
+                logger.exception("The queued %s leaderboard run did not start", profile.value)
+                continue
+            return
 
     def stop(self, profile: ProfileId) -> None:
+        """Stop ``profile``'s run; the runs queued behind it are dropped too (Run walks them)."""
+        with self._lock:
+            self._queued.clear()
         job = self._jobs.get(profile)
         if job is not None:
             job.stop.set()

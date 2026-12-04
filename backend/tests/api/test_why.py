@@ -14,6 +14,7 @@ from fastapi.testclient import TestClient
 
 from app.assistant.claude import ClaudeGuardError, guard
 from app.assistant.why import check_placeholders
+from app.config import REPO_ROOT
 from tests.api.test_assistant import KEY, Claude, message
 
 URL = "/api/recommendations/position/why"
@@ -182,6 +183,28 @@ def test_the_guard_unit() -> None:
     guard('{"holdout_return": 0.1}', [])  # C1 to C3 may name a holdout: they see no result
     with pytest.raises(ClaudeGuardError, match="a key"):
         guard("my secret here", ["secret"])
+    guard("# config read from .env", [])  # a strategy's words (C1 to C3) may name the file
+    with pytest.raises(ClaudeGuardError, match=r"\.env"):
+        guard(f"see {REPO_ROOT / '.env'}", [])  # ...but never its path
+
+
+def test_a_provisional_bar_or_changed_facts_are_explained_again(
+    api: TestClient, claude: Claude
+) -> None:
+    claude.answer(why(GOOD))
+    claude.answer(why(GOOD))
+    assert explain(api, provisional=True).status_code == 200
+    assert explain(api, provisional=True).status_code == 200  # not kept: made again
+    params = {"board_model": "Position — v1", "symbol": "AAPL", "time": "2026-11-13"}
+    assert api.get(URL, params=params | {"action": "buy"}).json() is None
+    claude.answer(why(GOOD))
+    claude.answer(why(GOOD))
+    first = explain(api).json()
+    later = explain(api, close=228.0).json()  # the same ticket, the card's numbers changed
+    assert later["facts"]["close"] == 228.0
+    assert later["made_at"] >= first["made_at"]
+    assert len(claude.requests) == 4
+    assert api.get(URL, params=params | {"action": "buy"}).json() == later
 
 
 def test_placeholders() -> None:

@@ -260,7 +260,7 @@ export function TicketView({
           </section>
         </div>
       </div>
-      <TicketWhy ticket={t} board={board} />
+      <TicketWhy key={`${t.symbol} ${t.time} ${t.action}`} ticket={t} board={board} />
       <footer className={styles.ticketFoot}>
         <button type="button" className={styles.button} onClick={onChart}>
           Open the chart

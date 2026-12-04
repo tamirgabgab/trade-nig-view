@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING, Annotated, Any, Literal, cast
 
 import numpy as np
 from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
 from app.agent.accounts import status_of
 from app.agent.definition import AgentDefinition
@@ -163,8 +163,11 @@ def _record_facts(
         net = cast("float", out.get(f"{k}_net_pct") or 0.0)
         out[f"{k}_net_pct"] = 100 * ((1 + net / 100) * (1 + s.net / 100) - 1)
     held = desk.journal.report(agent_id)
-    if held is not None:
-        report = Report.model_validate_json(held)
+    try:
+        report = None if held is None else Report.model_validate_json(held)
+    except ValidationError:  # a report of an older shape: the review goes on without it
+        report = None
+    if report is not None:
         out |= {"same": report.same, "unexplained": report.unexplained}
         for d in report.differences:
             out[f"diff_{d.reason}"] = cast("int", out.get(f"diff_{d.reason}") or 0) + 1
@@ -249,10 +252,10 @@ def _status(
     rows = [] if document is None else [r for r in rows_of(document).values() if r.family == family]
     if rows:
         return "walked", max(rows, key=lambda r: -1.0 if r.median_dsr is None else r.median_dsr)
+    if jobs.queued(profile):  # queued while its own run went on: that run does not walk it
+        return "waiting", None
     if jobs.running() == profile:
         return "walking", None
-    if jobs.queued(profile):
-        return "waiting", None
     return ("needs_run" if document is None else "stopped"), None
 
 

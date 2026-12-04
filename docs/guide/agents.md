@@ -147,9 +147,11 @@ What the leaderboard knew of the model on this symbol when it was saved:
 Under the ticket, Claude can explain it in words: what the order and the exits are, what the forecast, the context
 and the evidence say, and what speaks against it.
 
-- **Explain:** asks Claude once (Claude Opus 5.5 at medium effort). The explanation is kept with the ticket (its
-  model, symbol, bar and action), so the same ticket shows it again without asking; a new bar or action is a new
-  ticket. The line under it says the model and what the call cost.
+- **Explain:** asks Claude once (Claude Opus 5.5 at medium effort). The explanation of a closed bar is kept with the
+  ticket (its model, symbol, bar and action), so the same ticket shows it again without asking; a new bar or action
+  is a new ticket, and if the card's numbers have changed since, Explain asks again. A provisional bar's
+  explanation is not kept (the bar may still change). The line under it says the day it was made, the model and
+  what the call cost.
 - **Only the card's numbers.** Claude is sent the ticket's facts as the card shows them, by name, and the forecast's
   calibration line under the board; never the symbol, its name, a date, the holdout's return or the meta-label
   filter's line (its refit learnt from the holdout's trades too). Claude writes each number as the name of its fact,
@@ -158,8 +160,8 @@ and the evidence say, and what speaks against it.
 - **It changes nothing.** The ticket, the board, the account and the model are the same with or without it.
 - **Claude off** (no `ANTHROPIC_API_KEY` in `.env`): "Claude is off: …" in place of the button; everything else
   works. A refusal, an answer cut off, or one refused twice says so, and nothing is kept.
-- Before any call, ChartLab checks what it is about to send: a key, a path to `.env`, or (here and in Reviews) a
-  holdout field stops the call, and nothing is sent. The same check guards every call to Claude.
+- Before any call, ChartLab checks what it is about to send: a key or the path of ChartLab's `.env` stops the call,
+  and nothing is sent (every call to Claude); here and in Reviews, any `.env` path or a holdout field stops it too.
 
 ### The recommended portfolio
 
@@ -526,7 +528,8 @@ it changes no account, agent, board or model.
   number in the text is one of the facts, filled in by ChartLab.
 - **Hypotheses:** each is a strategy family in rules, on the profile. It is saved as an Idea (Strategy tab,
   Research) and added to the profile's [leaderboard](learn:guide-strategies#the-leaderboard), where it is walked
-  forward like any family: at once, or once the leaderboard running now ends. Every configuration it tries is
+  forward like any family: at once, or once the leaderboard running now ends (**Stop** on a leaderboard drops what
+  was waiting: Run walks it later). Every configuration it tries is
   counted among the profile's trials, so every row's Deflated Sharpe on the leaderboard is deflated by it too: a
   hypothesis is not free. Under each: "Walked forward: median Deflated Sharpe …, beat buy-and-hold on … of …
   symbols (out of sample)", "Walking forward …", "Waiting …", "Not walked yet: Run on the … leaderboard walks it",

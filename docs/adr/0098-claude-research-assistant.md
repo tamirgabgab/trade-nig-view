@@ -13,8 +13,9 @@ choices below.
 ## Decision
 - **A guard in every call** (`claude.guard`, from `claude.call`, so C1 to C3 and B7b too, answer 114): what a call
   sends (the system prompt and every turn) is read first; a key (every `SecretStr` of `Settings`, the client's own
-  key, any `sk-ant-…`), a path to a `.env` file, or, in AG7's calls, a JSON key naming the holdout stops it with
-  `ClaudeGuardError` (500 `claude_guard`), which names what it found but never the value; nothing is sent.
+  key, any `sk-ant-…`) or the path of the app's `.env`, and in AG7's calls (facts the app built, no user text) also
+  any `.env` path or a JSON key naming the holdout, stops it with `ClaudeGuardError` (500 `claude_guard`), which
+  names what it found but never the value; nothing is sent. (A user's strategy may say "read from .env".)
 - **Placeholders** (`app.assistant.why.check_placeholders`, answers 100 and 111): Claude writes every number as the
   name of a fact in braces (`{p_up}`), never a digit, not even in a word. An unknown name or a stray digit sends the
   answer back once (`claude.checked`), then refuses it (422). So a text holds no number its facts do not. The app
@@ -24,8 +25,9 @@ choices below.
   facts as the card shows them (action, order, exits, size, held position, forecast, expected value, regime,
   volatility percentile, news, the out-of-sample evidence) and the calibration line's forward and earlier Brier
   scores when shown; never the symbol, its name, a date or time, the holdout's return or the meta-label filter's line
-  (its last refit learnt from the holdout's trades). Kept by its ticket (the board's model, the symbol, the bar and
-  the action; `DocumentStore("explanations")`): read again for free (`GET …/why`).
+  (its last refit learnt from the holdout's trades). A closed bar's is kept by its ticket (the board's model, the
+  symbol, the bar and the action; `DocumentStore("explanations")`): read again for free (`GET …/why`, shown with
+  the day it was made); Explain again with other facts makes it again. A provisional bar's is not kept.
 - **A profile's review** (`POST /api/reviews/{profile}`, `GET /api/reviews?profile=`; answers 104 to 107, 110,
   112, 113, 115 to 117): on demand ("Last review N days ago"), since the previous review (the first: since each record started), Claude Opus
   5.5 at medium effort by default. Sent (`app.api.reviews.review_facts`), each record and each symbol a letter
@@ -42,8 +44,9 @@ choices below.
 - **A hypothesis** (answers 108 to 110): checked as a leaderboard family (`leaderboard.family_of`: the profile, a HAR
   forecast, a number to tune, a new name, every point valid), saved as an Idea (`source="review"`, goal "Review:
   <Profile>") and added to the profile's families (`add_families`); then the profile's last run is resumed at once
-  (`Jobs.walk`), or queued and resumed when the run going on ends (one at a time, in order; nothing queued starts
-  after shutdown). Its configurations are recorded under `leaderboard:<profile>` like any family's, so every row of
+  (`Jobs.walk`), or queued and resumed when the run going on ends (one at a time, in order; one that fails to start
+  is logged and skipped; Stop on a leaderboard drops the queue, Run walks it later; nothing queued starts after
+  shutdown). Its configurations are recorded under `leaderboard:<profile>` like any family's, so every row of
   the profile is deflated by them. Its status is read from the last run: walked (its best side's median Deflated
   Sharpe, beat and scored, out of sample only), walking, waiting, stopped (Run walks it) or needs a run.
 - **The UI**: a **Why** section on each ticket (**Explain**, or the kept text; "Claude is off: …" without a key), and

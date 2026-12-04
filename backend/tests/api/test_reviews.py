@@ -14,6 +14,7 @@ import httpx2
 import pytest
 from fastapi.testclient import TestClient
 
+from app.agent.journal import Journal
 from app.api import leaderboard as lb_api
 from app.api import trials as tr
 from app.backtest.profiles import ProfileId
@@ -37,6 +38,10 @@ def review(*hypotheses: dict[str, Any], summary: str = SUMMARY) -> dict[str, Any
     return message(
         {"summary": summary, "observations": ["The sample is short."], "hypotheses": [*hypotheses]}
     )
+
+
+def _older(*_: object) -> str:
+    return '{"older": true}'
 
 
 def mocked(client: TestClient) -> Claude:
@@ -95,7 +100,8 @@ def test_a_review_reads_the_account_by_letters_and_its_hypothesis_is_an_idea_and
     assert [f["name"] for f in board["families"] if f["claude"]] == ["Above the EMA"]
 
     # The next review: since the first, with its hypothesis (name and rules); the same name again
-    # is sent back once.
+    # is sent back once. A stored report of an older shape is left out, not a 500.
+    monkeypatch.setattr(Journal, "report", _older)
     claude.answer(
         review(hypothesis("Above the EMA", "position"), summary="Nothing new."),
         review(hypothesis("Below the EMA", "position", 20), summary="Nothing new."),
@@ -190,3 +196,28 @@ def test_a_walk_waits_for_the_run_going_on() -> None:
     assert walked == [ProfileId.SWING]
     assert not jobs.queued(ProfileId.SWING)
     jobs.stop_all()
+
+
+def test_a_queued_walk_starts_once_the_run_ends_in_the_gap_and_stop_drops_the_queue() -> None:
+    jobs = lb_api.Jobs()
+    calls: list[ProfileId] = []
+
+    def resume(profile: ProfileId) -> None:  # busy at first, the run ending meanwhile
+        calls.append(profile)
+        if len(calls) == 1:
+            raise lb_api.LeaderboardBusyError("busy")
+        if profile == ProfileId.DAY:
+            raise ValueError("broken")
+
+    jobs.resume = resume
+    assert jobs.walk(ProfileId.SWING) is False
+    assert calls == [ProfileId.SWING, ProfileId.SWING]  # no run alive: started at once
+    assert not jobs.queued(ProfileId.SWING)
+
+    jobs._queued[:] = [ProfileId.DAY, ProfileId.POSITION]  # pyright: ignore[reportPrivateUsage]
+    jobs._drain()  # pyright: ignore[reportPrivateUsage]  # a failed one is dropped
+    assert calls[2:] == [ProfileId.DAY, ProfileId.POSITION]
+
+    jobs._queued[:] = [ProfileId.DAY]  # pyright: ignore[reportPrivateUsage]
+    jobs.stop(ProfileId.SWING)
+    assert not jobs.queued(ProfileId.DAY)

@@ -20,7 +20,7 @@ export function TicketWhy({ ticket, board }: { ticket: Ticket; board: Board }) {
   const model = board.model ?? '';
   const info = useAssistantInfo();
   const saved = useSavedWhy(board.profile, model, ticket);
-  const calibration = useBoardCalibration(board.profile, board.model ?? null).data;
+  const calibration = useBoardCalibration(board.profile, board.model ?? null);
   const client = useQueryClient();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -29,7 +29,7 @@ export function TicketWhy({ ticket, board }: { ticket: Ticket; board: Board }) {
   const explain = () => {
     setPending(true);
     setError(null);
-    explainTicket(board.profile, model, ticket, calibration ?? null)
+    explainTicket(board.profile, model, ticket, calibration.data ?? null)
       .then(
         (out) => {
           client.setQueryData(
@@ -53,7 +53,7 @@ export function TicketWhy({ ticket, board }: { ticket: Ticket; board: Board }) {
         <>
           <p>{filledText(why.text, why.facts)}</p>
           <p className={styles.muted}>
-            Claude, from this card only ·{' '}
+            Claude, from this card as of {why.made_at.slice(0, 10)} ·{' '}
             {usageText(
               why.usage,
               info.data?.models.find((m) => m.id === why.usage.model)?.label ?? why.usage.model,
@@ -70,7 +70,13 @@ export function TicketWhy({ ticket, board }: { ticket: Ticket; board: Board }) {
           <button
             type="button"
             className={styles.button}
-            disabled={pending || model === '' || saved.isPending || info.data === undefined}
+            disabled={
+              pending ||
+              model === '' ||
+              saved.isPending ||
+              calibration.isPending ||
+              info.data === undefined
+            }
             onClick={explain}
           >
             Explain
