@@ -45,7 +45,7 @@ test('the Research view shows returns by sector and a relative strength line', a
   await expect(tech.getByRole('cell').nth(2)).toContainText(
     percent(last.adjClose / quarterAgo.adjClose - 1),
   );
-  await research.getByRole('button', { name: 'Price return' }).click();
+  await research.getByRole('radio', { name: 'Price return' }).click();
   await expect(tech.getByRole('cell').nth(2)).toContainText(
     percent(last.close / quarterAgo.close - 1),
   );
@@ -164,7 +164,7 @@ test('correlation, rotation and breadth of the sectors', async ({ page }) => {
   await expect(research.getByText(/^4 members on 20\/11\/2026:/)).toBeVisible();
   await expect(research.getByRole('img', { name: /^Percent of members above/ })).toBeVisible();
   await expect(research.getByRole('img', { name: /^Advance\/decline line from/ })).toBeVisible();
-  await research.getByRole('button', { name: '3Y' }).click();
+  await research.getByRole('radio', { name: '3Y' }).click();
   await expect(
     research.getByRole('img', { name: /^Advance\/decline line from \d{2}\/11\/2023/ }),
   ).toBeVisible();

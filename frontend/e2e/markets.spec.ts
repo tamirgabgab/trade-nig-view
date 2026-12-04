@@ -71,16 +71,16 @@ test('the market overview: index tiles, the map and the movers by the day or a p
   const movers = markets.getByRole('region', { name: 'Movers' });
   const days = US.map((s): [string, number] => [s, dayChange(`${s}.csv`)]);
   await expect(symbols(movers)).toHaveText(ranked(days, 1));
-  await movers.getByRole('button', { name: 'Down' }).click();
+  await movers.getByRole('radio', { name: 'Down' }).click();
   await expect(symbols(movers)).toHaveText(ranked(days, -1));
-  await movers.getByRole('button', { name: 'Volume' }).click();
+  await movers.getByRole('radio', { name: 'Volume' }).click();
   const volumes = US.map((s): [string, number] => [s, volumeRatio(`${s}.csv`)]);
   await expect(symbols(movers)).toHaveText(ranked(volumes, 1));
   // Tel Aviv is ranked on its own.
-  await movers.getByRole('button', { name: 'Tel Aviv' }).click();
-  await movers.getByRole('button', { name: 'Up' }).click();
+  await movers.getByRole('radio', { name: 'Tel Aviv' }).click();
+  await movers.getByRole('radio', { name: 'Up' }).click();
   await expect(symbols(movers)).toHaveText(['TEVA.TA']);
-  await movers.getByRole('button', { name: 'Down' }).click();
+  await movers.getByRole('radio', { name: 'Down' }).click();
   await expect(movers).toContainText('No stock fell on 20/11/2026.');
 
   // A week: the map and the movers follow the period.

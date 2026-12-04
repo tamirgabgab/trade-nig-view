@@ -99,8 +99,10 @@ it and **Done editing** to close the editor.
 
 ### In plain words, through Claude
 
-With an `ANTHROPIC_API_KEY` in `.env`, **Describe a strategy** turns a description into a rules strategy; without
-one it says how to turn it on.
+With an `ANTHROPIC_API_KEY` in `.env`, **Describe a strategy** turns a description into a rules strategy. Without
+one, a single line there says Claude is off (no description, research area or Claude's families), with a
+**How to turn it on** link to [Keys](learn:guide-getting-started#keys); the research area and the leaderboard then
+show only what is saved.
 
 - **In your own words** (up to 4,000 characters): the description. The request also sends today's date, the
   chart's symbol and interval and the tab's profile.
@@ -433,7 +435,8 @@ The **Research area** asks Claude for strategies toward a goal and tests each on
 The **Leaderboard** walks a profile's families of rules forward on several symbols at once and ranks them by how
 they did out of sample, after correcting for every try.
 
-- **Profile:** the board to show (the tab's profile at first).
+- **Profile:** the board to show: Day, Swing, Position or Long-term, the profile the Agents tabs show too (a pick
+  of the tab's **trader profile** sets it as well).
 - **Families:** built in per profile (Position: moving-average trend, channel breakout, pullback in a trend,
   forecast, and the pullback by a limit and the breakout by a stop; Long-term, Swing and Day have their own), each
   walked **long only** and **long and short**, and **short only** too when **Short only too** is on (a family

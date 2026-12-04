@@ -165,7 +165,7 @@ test('leaderboard', async ({ page }) => {
   await page.getByTestId('chart-canvas').waitFor();
   await page.getByRole('button', { name: 'Show strategy' }).click();
   const board = page.getByRole('region', { name: 'Leaderboard' });
-  await board.getByLabel('Profile').selectOption('long_term');
+  await board.getByRole('radio', { name: 'Long-term' }).click();
   await board.getByLabel('Symbols').fill('AAPL, NVDA');
   await board.getByLabel('In sample, years').fill('5');
   await board.getByLabel('Out of sample, years').fill('2');
@@ -317,8 +317,8 @@ test('agents', async ({ page }) => {
       .click();
     const view = page.getByRole('region', { name: 'Agents', exact: true });
     await view
-      .getByRole('group', { name: 'Profile' })
-      .getByRole('button', { name: 'Long-term' })
+      .getByRole('radiogroup', { name: 'Profile' })
+      .getByRole('radio', { name: 'Long-term' })
       .click();
     await view.getByRole('article').waitFor({ timeout: 60_000 });
     // The meta-label filter under the board of now (AG6): walked once, then its card.

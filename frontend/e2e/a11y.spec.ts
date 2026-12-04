@@ -138,7 +138,7 @@ test('the markets page', async ({ page }) => {
   await expectAccessible(page, 'markets');
   await markets
     .getByRole('region', { name: 'Movers' })
-    .getByRole('button', { name: 'Volume' })
+    .getByRole('radio', { name: 'Volume' })
     .click();
   await markets.getByRole('combobox', { name: 'Period' }).selectOption('1Y');
   await expectAccessible(page, 'markets: a year, by volume');

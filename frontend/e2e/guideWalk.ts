@@ -318,8 +318,8 @@ async function walkAgents(page: Page, collect: Collect): Promise<void> {
 
     // A board with its tickets, then a past day's.
     await view
-      .getByRole('group', { name: 'Profile' })
-      .getByRole('button', { name: 'Long-term' })
+      .getByRole('radiogroup', { name: 'Profile' })
+      .getByRole('radio', { name: 'Long-term' })
       .click();
     await expect(view.getByLabel('Model')).toHaveValue(name, { timeout: 60_000 });
     await view.getByRole('article').waitFor({ timeout: 60_000 });
@@ -490,7 +490,7 @@ async function walkStrategy(page: Page, collect: Collect): Promise<void> {
 
     // A small leaderboard run, on a profile no spec runs (B7a's is Long-term).
     const board = tab.getByRole('region', { name: 'Leaderboard' });
-    await board.getByLabel('Profile').selectOption('position');
+    await board.getByRole('radio', { name: 'Position' }).click();
     // Exact: a retry finds the first attempt's results, whose tables are named "Symbols of …".
     await board.getByLabel('Symbols', { exact: true }).fill('AAPL');
     await board.getByLabel('In sample, years').fill('5');

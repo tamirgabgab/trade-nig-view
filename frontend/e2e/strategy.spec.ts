@@ -12,10 +12,11 @@ test('Strategy tab: a profile, an example and a Python file, their signals, save
 }) => {
   await page.getByRole('button', { name: 'Show strategy' }).click();
   const tab = page.getByRole('region', { name: 'Strategy' });
-  await expect(tab.getByRole('button', { name: 'Position' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  await expect(
+    tab
+      .getByRole('radiogroup', { name: 'Trader profile' })
+      .getByRole('radio', { name: 'Position' }),
+  ).toBeChecked();
   await expect(tab).toContainText('10 a month by default (a parameter)');
   await expect(tab).toContainText('Claude is off'); // no ANTHROPIC_API_KEY in the e2e backend
 
@@ -56,7 +57,8 @@ test('Strategy tab: a profile, an example and a Python file, their signals, save
   // A Swing profile decides on hourly bars: the chart follows.
   await page
     .getByRole('region', { name: 'Strategy' })
-    .getByRole('button', { name: 'Swing' })
+    .getByRole('radiogroup', { name: 'Trader profile' })
+    .getByRole('radio', { name: 'Swing' })
     .click();
   await expect(page.getByLabel('Price legend')).toContainText('· 1h ·');
 });
@@ -461,7 +463,7 @@ test('B5: the strategy over the watchlist, its portfolio and the screener', asyn
 
   await panel.getByRole('tab', { name: 'Portfolio' }).click();
   await expect(panel.getByRole('img')).toHaveAccessibleName(/strategy ended at/);
-  await panel.getByRole('button', { name: 'Risk parity' }).click();
+  await panel.getByRole('radio', { name: 'Risk parity' }).click();
   await expect(panel).toContainText('volatility a year (by its HAR forecast');
   await page.screenshot({ path: 'test-results/strategy-portfolio.png' });
 
@@ -561,7 +563,7 @@ test('B7a: a leaderboard run in the background, ranked, its top saved and opened
   await page.getByRole('button', { name: 'Show strategy' }).click();
   const tab = page.getByRole('region', { name: 'Strategy' });
   const board = tab.getByRole('region', { name: 'Leaderboard' });
-  await board.getByLabel('Profile').selectOption('long_term');
+  await board.getByRole('radio', { name: 'Long-term' }).click();
   await expect(board).toContainText('Weekly trend (11 points)');
   const symbols = board.getByRole('textbox', { name: 'Symbols' });
   await symbols.fill('AAPL, NVDA');

@@ -21,7 +21,7 @@ anywhere: see [Paper only](#paper-only).
 - Recommendations, Accounts and Paper agents read a **saved model**: a strategy saved from a profile's
   [leaderboard](learn:guide-strategies#the-leaderboard) with **Save as vN**. A strategy you saved yourself has no
   symbols it was validated on and no evidence, so it is not a model here. A profile with no saved model shows "No
-  saved model for the … profile".
+  saved model for the … profile" and **Open the leaderboard**, which opens the Strategy tab where it is run.
 
 ## Paper only
 
@@ -43,8 +43,9 @@ closed decision bar. Each symbol is a separate run of the model, from the symbol
 of the board's capital (the board shows five tickets, so its capital is shared by five). Whatever that run leaves
 after its last close is the ticket: an order waiting, or a position held.
 
-- **Profile:** Position, Long-term, Swing or Day (the Strategy tab's profile at first). Each decides on its own bars
-  (see [Trader profiles](learn:guide-strategies#trader-profiles)).
+- **Profile:** Day, Swing, Position or Long-term. The Leaderboard, Recommendations, Reviews and Accounts show one
+  profile together: a pick in any of them (or in the Strategy tab) shows that profile in the others, and ChartLab
+  remembers it. Each decides on its own bars (see [Trader profiles](learn:guide-strategies#trader-profiles)).
 - **Model:** the profile's saved models, the newest first. A board read on request reads the newest unless you choose
   another (the scheduled board, below, reads the account's).
 - **Capital** (dollars, 100,000 at first): each ticket is sized on a fifth of it.
@@ -171,7 +172,8 @@ and the evidence say, and what speaks against it.
   and ChartLab fills in the value as the card shows it: an answer with any other number, or a fact the card does not
   have, is sent back once and then refused. So the explanation holds no number the card did not show.
 - **It changes nothing.** The ticket, the board, the account and the model are the same with or without it.
-- **Claude off** (no `ANTHROPIC_API_KEY` in `.env`): "Claude is off: …" in place of the button; everything else
+- **Claude off** (no `ANTHROPIC_API_KEY` in `.env`): one line, "Claude is off, so it cannot explain a ticket", with
+  a **How to turn it on** link to [Keys](learn:guide-getting-started#keys), in place of the button; everything else
   works. A refusal, an answer cut off, or one refused twice says so, and nothing is kept.
 - Before any call, ChartLab checks what it is about to send: a key or the path of ChartLab's `.env` stops the call,
   and nothing is sent (every call to Claude); here and in Reviews, any `.env` path or a holdout field stops it too.
@@ -248,12 +250,14 @@ time what it made or lost. There is at most one live account a profile, and any 
   the status line beside it says how many ran ("Nothing new has closed" when none). While a backend runs (ChartLab
   open, or the hidden one of [Running the live accounts](#running-the-live-accounts)), it does this by itself every
   30 seconds.
-- **The four profile cards** (**Position**, **Long-term**, **Swing**, **Day**): "No account", or the live account's
+- **The four profile cards** (**Day**, **Swing**, **Position**, **Long-term**): "No account", or the live account's
   shekels and its profit since the start (or "Flat until its first session"; "Paused" or "Stopped" when so). Click
   one to show that profile below.
 - **The Portfolio card:** "No portfolio", or how many portfolios run. Click it to show them below: with more than one,
   **Portfolios** lists them to choose one; **Start a portfolio** opens [Starting a portfolio](#starting-a-portfolio).
-- **Start an account:** opens [Starting an account](#starting-an-account), when the profile has none.
+- **Start an account:** "No … account yet" and this button, when the profile has none: it opens
+  [Starting an account](#starting-an-account). With no portfolio yet, the Portfolio card says so the same way, with
+  **Start a portfolio**.
 - **The account:** its name, its status (Live, Paused, Stopped, Retired), its model (a portfolio's models and how
   they are weighted: equal weights, fixed weights or risk parity), its first session, its shekels at the rate of the
   start, and its symbols; then the figures of [Profit and loss in shekels](#profit-and-loss-in-shekels), its curve
@@ -615,9 +619,11 @@ the clock: it runs when you ask. It is how to see what an account (or a portfoli
 On demand, Claude reviews one profile's paper records and proposes what to test next. It explains and proposes;
 it changes no account, agent, board or model.
 
-- **Profile:** Position, Long-term, Swing or Day.
+- **Profile:** Day, Swing, Position or Long-term (the one profile the Agents tabs share).
 - **Model** and **Effort:** the Claude model and its effort (Claude Opus 5.5 at medium at first). **Review now** asks
-  Claude. "Last review N days ago" (or "No review of the … profile yet") says when it last ran.
+  Claude. "Last review N days ago" says when it last ran; with none yet, "No review of the … profile yet" and a
+  **Review the … profile** button that asks Claude. Without a key, one line says Claude is off, with the
+  **How to turn it on** link.
 - **What Claude reads:** since the previous review (the first: since each record started), and in all, the
   profile's live account, the portfolios that hold its models and its forward paper agents: their return against
   buy-and-hold, what each measured forward ([Evaluation](#evaluation): the band's state, the forward Deflated

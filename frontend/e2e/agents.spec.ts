@@ -28,8 +28,8 @@ test('AG1b-AG4: a board of order tickets, a paper agent, a live account and a po
   await page.getByRole('button', { name: 'Agents', exact: true }).click();
   const view = page.getByRole('region', { name: 'Agents' });
   await view
-    .getByRole('group', { name: 'Profile' })
-    .getByRole('button', { name: 'Long-term' })
+    .getByRole('radiogroup', { name: 'Profile' })
+    .getByRole('radio', { name: 'Long-term' })
     .click();
   await expect(view.getByLabel('Model')).toHaveValue(name, { timeout: 60_000 });
   await expect(view).toContainText('A model’s output, not financial advice');
@@ -44,7 +44,7 @@ test('AG1b-AG4: a board of order tickets, a paper agent, a live account and a po
     await expect(ticket).toContainText('Forward record');
     // Its Why (AG7): Claude is off on the E2E data, and the ticket says how to turn it on.
     await expect(ticket.getByRole('heading', { name: 'Why' })).toBeVisible();
-    await expect(ticket).toContainText('Claude is off: put ANTHROPIC_API_KEY');
+    await expect(ticket).toContainText('Claude is off, so it cannot explain a ticket');
     // The meta-label filter (AG6): its card under the board, then its line on the ticket.
     const filter = view.getByRole('region', { name: 'Meta-label filter' });
     await expect(filter.getByRole('table', { name: 'Refits' })).toBeVisible({ timeout: 120_000 });
@@ -77,7 +77,7 @@ test('AG1b-AG4: a board of order tickets, a paper agent, a live account and a po
   // The Reviews tab (AG7): without Claude, no review yet and a note in place of Review now.
   await view.getByRole('tab', { name: 'Reviews' }).click();
   await expect(view).toContainText('No review of the Position profile yet');
-  await expect(view).toContainText('Claude is off: put ANTHROPIC_API_KEY');
+  await expect(view).toContainText('Claude is off, so it cannot review');
   await expect(view.getByRole('button', { name: 'Review now' })).toHaveCount(0);
   await expectAccessible(page, 'Reviews');
 
