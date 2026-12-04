@@ -1,0 +1,369 @@
+"""Savings vehicles beside the market account (M5, ADR 0095): an employee's study fund (keren
+hishtalmut) and an investment provident fund (kupat gemel lehashkaa), on the account's own
+deposits, mix and buy prices. Defaults to start from, not advice.
+
+Every number and rule below is from an official Israeli document read on 2026-12-03
+(``FACTS``, each with its source); those no official source confirmed are ``verified=False`` and
+are said on screen. No statute or regulation text was read: the documents restate the law.
+
+**The ceiling.** A calendar year's deposits fill its ceiling first come, first in, and a deposit
+that crosses it is split on its own day. Year :math:`y`'s ceiling is the 2026 preset moved by the
+plan's CPI, :math:`c_y = c_{2026} \\, I(\\text{1 Jan } y) / I(\\text{1 Jan 2026})` (the law
+froze the study fund's for 2025-2027; the model moves it all the same, and says so).
+
+**Inside a fund** nothing is taxed on the way: dividends are reinvested whole (less a tax withheld
+abroad, which a fund pays too), a rebalance is not a sale, and the management fee :math:`\\mu` a
+year is taken monthly as in the account. Every part holds the account's mix, bought at the
+account's own prices on the same days, and is rebalanced when the account is. At the end, with
+:math:`V` a part's value and :math:`D_j` its deposits on days :math:`t_j`:
+
+- study fund, within the ceiling: exempt (6 years after its first deposit; before that its money
+  is locked, said on screen);
+- study fund, above it, a separate part: :math:`\\tau \\max(V - \\sum_j D_j, 0)` (the nominal gain:
+  whether nominal or real is not settled officially);
+- provident fund, a lump sum: :math:`\\tau \\max(V - \\sum_j D_j I_{\\text{end}} / I_{t_j}, 0)` (the
+  real gain); as an annuity (from 60): no tax;
+- provident fund, above its ceiling: the market account's, with its own fees and taxes.
+
+The tax is on what the member takes out less what was put in, so the fees a fund took lower it;
+the market account's end tax, which counts the units its fees sold as sales, is not used here.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass, replace
+from datetime import date
+from enum import StrEnum
+
+import numpy as np
+
+from app.models.bars import FloatArray, IntArray
+from app.planner.deposits import Deposit, add_months, day_number
+from app.planner.fills import FillMode
+from app.planner.inflation import CpiPath
+from app.planner.market import (
+    AssetData,
+    Fees,
+    FillSpec,
+    MarketResult,
+    Taxes,
+    TaxTiming,
+    run_market,
+)
+from app.planner.xirr import xirr
+
+AS_OF = "2026-12-03"
+#: The presets are 2026's: a ceiling moves with the CPI from this day.
+CEILING_DAY = date(2026, 1, 1)
+#: A study fund's benefited money is exempt this many years after its first deposit.
+LOCK_YEARS = 6
+
+
+class Kind(StrEnum):
+    STUDY_FUND = "study_fund"
+    PROVIDENT_FUND = "provident_fund"
+
+
+@dataclass(frozen=True, slots=True)
+class Vehicle:
+    kind: Kind
+    #: A calendar year's ceiling, in 2026 shekels.
+    ceiling: float
+    #: A year, from the balance.
+    management: float
+    #: From each deposit.
+    deposit_fee: float = 0.0
+    #: On the taxed gain of a withdrawal.
+    gains_tax: float = 0.25
+
+
+@dataclass(frozen=True, slots=True)
+class Fact:
+    id: str
+    fact: str
+    source: str
+    url: str
+    read: str = AS_OF
+    #: False: no official source confirmed it (a secondary one, or a choice of the model).
+    verified: bool = True
+
+
+_BOOKLET = (
+    "https://www.gov.il/BlobFolder/generalpage/income-tax-monthly-deductions-booklet/he/"
+    "generalInformation_income-tax-monthly-deductions-booklet_monthly-deductions-booklet-2026.pdf"
+)
+_GUIDE = (
+    "https://www.gov.il/BlobFolder/generalpage/income-tax-guide-knowyourright/he/"
+    "Guides_IncomeTax_da-2025.pdf"
+)
+_MOF_STUDY = (
+    "https://www.gov.il/BlobFolder/dynamiccollectorresultitem/review-15102025/he/"
+    "reviews-and-publishes_review-15102025.pdf"
+)
+_MOF_SAVINGS = "https://www.gov.il/BlobFolder/news/press_13022025/he/press_13022025_file.pdf"
+_CMA_2016 = (
+    "https://www.gov.il/BlobFolder/reports/head-of-the-authority-reports/he/"
+    "Home_memone-reports_2016_report2016_chapter1.pdf"
+)
+_CSC_2026 = (
+    "https://www.gov.il/BlobFolder/reports/pension-insurance-2026-csc/he/"
+    "pension-insurance-csc-2026.pdf"
+)
+
+FACTS: tuple[Fact, ...] = (
+    Fact(
+        "study_exempt",
+        "An employee's study-fund withdrawal, with the gains of the benefited deposit, is exempt "
+        "6 years after the first payment (3 at retirement age or for studies)",
+        "Israel Tax Authority, the 2025 annual-return guide, the exemptions table, section 9(16a)",
+        _GUIDE,
+    ),
+    Fact(
+        "study_ceiling",
+        "18,854 a year: 7.5 % (employer) and 2.5 % (employee) of the 188,544 salary ceiling",
+        "Israel Tax Authority, the 2026 withholding booklet (188,544); the Ministry of Finance's "
+        "chief economist, October 2025 (18,854)",
+        _MOF_STUDY,
+    ),
+    Fact(
+        "study_frozen",
+        "The indexed amounts are frozen for 2025 to 2027; the model moves the ceiling by the CPI",
+        "Israel Tax Authority, the 2026 withholding booklet",
+        _BOOKLET,
+    ),
+    Fact(
+        "study_above",
+        "Gains on deposits above the ceiling are a separate part taxed at no more than 25 %; "
+        "whether on the nominal or the real gain is not settled: the model takes the nominal",
+        "Israel Tax Authority, the 2025 annual-return guide, section 15",
+        _GUIDE,
+        verified=False,
+    ),
+    Fact(
+        "study_fee",
+        "Study funds' average fee: 0.55 % of the balance a year (2024)",
+        "The Ministry of Finance's chief economist, October 2025, from Gemel-Net",
+        _MOF_STUDY,
+    ),
+    Fact(
+        "provident_ceiling",
+        "83,641 a year in 2026 (70,000 in 2016, indexed; about 81,700 in 2025); a 2026 official "
+        "document says 81,711",
+        "Secondary sources (2026); the Ministry of Finance, February 2025 (2025); the Civil "
+        "Service Commission, January 2026 (81,711)",
+        _CSC_2026,
+        verified=False,
+    ),
+    Fact(
+        "provident_lump",
+        "A provident fund can be withdrawn at any time, with 25 % tax on the real gain",
+        "Capital Market Authority, the 2016 report, chapter 1",
+        _CMA_2016,
+    ),
+    Fact(
+        "provident_annuity",
+        "Taken as an annuity after 60 its gains are exempt (the 2016 report says at retirement "
+        "age)",
+        "The Ministry of Finance, February 2025",
+        _MOF_SAVINGS,
+    ),
+    Fact(
+        "provident_fee",
+        "Investment provident funds' average fee: 0.64 % of the balance (the cap: 1.05 %, and 4 % "
+        "of deposits)",
+        "The Ministry of Finance, February 2025",
+        _MOF_SAVINGS,
+    ),
+    Fact(
+        "switching",
+        "Switching tracks or funds is not a tax event",
+        "The Ministry of Finance, February 2025",
+        _MOF_SAVINGS,
+    ),
+)
+
+PRESETS: dict[Kind, Vehicle] = {
+    Kind.STUDY_FUND: Vehicle(Kind.STUDY_FUND, ceiling=18_854.0, management=0.0055),
+    Kind.PROVIDENT_FUND: Vehicle(Kind.PROVIDENT_FUND, ceiling=83_641.0, management=0.0064),
+}
+
+
+@dataclass(frozen=True, slots=True)
+class VehicleResult:
+    kind: Kind
+    #: Into the fund (a study fund's part above the ceiling included).
+    deposited: float
+    #: Deposited above the ceiling: a study fund's taxed part, a provident fund's market account.
+    above: float
+    value: float
+    tax: float
+    #: Deposit and management fees (and the market account's, for the money above the ceiling).
+    fees: float
+    #: Withdrawn at the end, as one sum.
+    net_value: float
+    xirr_net: float | None
+    #: A provident fund taken as an annuity: no tax on the fund (None for a study fund).
+    annuity_value: float | None = None
+    #: A study fund's exempt money is locked until then (None: free on the end day).
+    locked_until: date | None = None
+
+
+def ceilings(vehicle: Vehicle, cpi: CpiPath, years: Sequence[int]) -> dict[int, float]:
+    """Each year's ceiling: the 2026 preset moved by the CPI (the module docstring)."""
+    base = float(cpi.at(np.array([day_number(CEILING_DAY)]))[0])
+    starts = np.array([day_number(date(y, 1, 1)) for y in years], dtype=np.int64)
+    levels = cpi.at(starts)
+    return {
+        y: vehicle.ceiling * float(level) / base for y, level in zip(years, levels, strict=True)
+    }
+
+
+def split(
+    deposits: Sequence[Deposit], ceiling: dict[int, float]
+) -> tuple[list[tuple[int, Deposit]], list[tuple[int, Deposit]]]:
+    """The deposits within each year's ceiling and above it, each with its row in ``deposits``;
+    a deposit that crosses the ceiling is in both, split on its own day."""
+    within: list[tuple[int, Deposit]] = []
+    above: list[tuple[int, Deposit]] = []
+    room = dict(ceiling)
+    for j in sorted(range(len(deposits)), key=lambda j: deposits[j].day):
+        deposit = deposits[j]
+        year = deposit.day.year
+        fits = min(deposit.amount, max(room[year], 0.0))
+        room[year] -= fits
+        if fits > 0:
+            within.append((j, replace(deposit, amount=fits)))
+        if deposit.amount - fits > 0:
+            above.append((j, replace(deposit, amount=deposit.amount - fits)))
+    return within, above
+
+
+@dataclass(frozen=True, slots=True)
+class _Part:
+    value: float
+    fees: float
+    deposits: list[tuple[int, Deposit]]
+
+
+def run_vehicles(
+    assets: Sequence[AssetData],
+    deposits: Sequence[Deposit],
+    end: date,
+    account: MarketResult,
+    *,
+    vehicles: Sequence[Vehicle],
+    fees: Fees,
+    taxes: Taxes,
+    cpi: CpiPath,
+    ceiling_cpi: CpiPath,
+) -> list[VehicleResult]:
+    """Each vehicle on ``deposits`` (the rows ``account`` was run on, with the market account's
+    ``fees`` and ``taxes``). ``cpi`` is the plan's index; ``ceiling_cpi`` the same index reaching
+    2026-01-01, which moves the ceilings."""
+    n, k = len(deposits), len(assets)
+    # The account's own fills, row by row: every part buys at its prices on its days.
+    price = np.array([lot.price for lot in account.lots]).reshape(k, n).T
+    bought: IntArray = np.array([lot.day for lot in account.lots], dtype=np.int64).reshape(k, n).T
+    # A fund rebalances when the account does; nothing is taxed inside it.
+    inside = Taxes(
+        gains=0.0,
+        dividend=0.0,
+        timing=TaxTiming.YEARLY if taxes.rebalance else TaxTiming.END,
+        rebalance=taxes.rebalance,
+    )
+    fill = FillSpec(FillMode.CLOSE)
+    end_day = day_number(end)
+
+    def run(
+        rows: list[tuple[int, Deposit]], part_fees: Fees, part_taxes: Taxes
+    ) -> MarketResult | None:
+        if not rows:
+            return None
+        index = [j for j, _ in rows]
+        return run_market(
+            assets,
+            [d for _, d in rows],
+            end,
+            fees=part_fees,
+            taxes=part_taxes,
+            fill=fill,
+            cpi=cpi,
+            fill_override=price[index],
+            buy_days=bought[index],
+        )
+
+    def fund(rows: list[tuple[int, Deposit]], vehicle: Vehicle) -> _Part:
+        ran = run(rows, Fees(deposit=vehicle.deposit_fee, management=vehicle.management), inside)
+        if ran is None:
+            return _Part(0.0, 0.0, rows)
+        return _Part(ran.value, ran.deposit_fees + ran.account_fees + ran.commissions, rows)
+
+    def put_in(rows: list[tuple[int, Deposit]]) -> float:
+        return sum(d.amount for _, d in rows)
+
+    def real_cost(rows: list[tuple[int, Deposit]]) -> float:
+        if not rows:
+            return 0.0
+        days = np.array([day_number(d.day) for _, d in rows], dtype=np.int64)
+        amounts = np.array([d.amount for _, d in rows])
+        return float((amounts * cpi.at(np.array([end_day])) / cpi.at(days)).sum())
+
+    years = sorted({d.day.year for d in deposits})
+    flow_days: FloatArray = np.array([day_number(d.day) for d in deposits] + [end_day], float)
+    total = np.array([d.amount for d in deposits])
+
+    def net_xirr(net: float) -> float | None:
+        return xirr(flow_days, np.append(-total, net))
+
+    results: list[VehicleResult] = []
+    for vehicle in vehicles:
+        within, above = split(deposits, ceilings(vehicle, ceiling_cpi, years))
+        exempt = fund(within, vehicle)
+        rate = vehicle.gains_tax
+        if vehicle.kind is Kind.STUDY_FUND:
+            extra = fund(above, vehicle)
+            tax = rate * max(extra.value - put_in(above), 0.0)
+            value = exempt.value + extra.value
+            first = min(d.day for d in deposits)
+            unlocked = add_months(first, 12 * LOCK_YEARS)
+            results.append(
+                VehicleResult(
+                    kind=vehicle.kind,
+                    deposited=put_in(within) + put_in(above),
+                    above=put_in(above),
+                    value=value,
+                    tax=tax,
+                    fees=exempt.fees + extra.fees,
+                    net_value=value - tax,
+                    xirr_net=net_xirr(value - tax),
+                    locked_until=unlocked if unlocked > end else None,
+                )
+            )
+            continue
+        # A provident fund: the money above its ceiling waits in the market account.
+        spilled = run(above, fees, taxes)
+        spill_net = 0.0 if spilled is None else spilled.net_value
+        spill_value = 0.0 if spilled is None else spilled.value
+        spill_tax = 0.0 if spilled is None else spilled.tax + spilled.dividend_tax
+        spill_fees = (
+            0.0
+            if spilled is None
+            else spilled.deposit_fees + spilled.commissions + spilled.account_fees
+        )
+        tax = rate * max(exempt.value - real_cost(within), 0.0)
+        net = exempt.value - tax + spill_net
+        results.append(
+            VehicleResult(
+                kind=vehicle.kind,
+                deposited=put_in(within),
+                above=put_in(above),
+                value=exempt.value + spill_value,
+                tax=tax + spill_tax,
+                fees=exempt.fees + spill_fees,
+                net_value=net,
+                xirr_net=net_xirr(net),
+                annuity_value=exempt.value + spill_net,
+            )
+        )
+    return results
