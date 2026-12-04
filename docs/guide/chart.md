@@ -233,7 +233,8 @@ bottom bar's right end (ADR 0101). Its `?` opens this section.
   a confirmation and with Undo.
 - While drawing, `Shift` keeps a line at 45° and `Esc` cancels. `Del` deletes the selected drawing.
 - **A selected drawing** shows a small toolbar: its colour, line width and style (not for text), its settings
-  (also a double-click on the drawing), Lock and Delete.
+  (also a double-click on the drawing), Lock and Delete. The settings show each point's price rounded to the
+  symbol's tick; a dragged point keeps its exact price until one is typed.
 - Drawings are saved per symbol and shown on every interval of it, since their points are times and prices.
 
 ## The chart area

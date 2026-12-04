@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import styles from './ForecastPanel.module.css';
-import { splitUnit } from './formatNumber.ts';
+import { splitUnit, type NumberKind } from './formatNumber.ts';
 import { NumberInput } from './NumberInput.tsx';
 
 /**
@@ -15,10 +15,13 @@ export function NumberField({
   min,
   max,
   step,
+  kind,
   onCommit,
 }: {
   label: string;
   value: number;
+  /** What it holds (its width, UX1): a % field is a percent and the rest counts, unless given. */
+  kind?: NumberKind | undefined;
   /** Exclusive lower bound. */
   min: number;
   max: number;
@@ -39,7 +42,7 @@ export function NumberField({
     <label className={styles.field}>
       {text}
       <NumberInput
-        className={styles.input}
+        kind={kind ?? (unit === '%' ? 'percent' : 'count')}
         aria-label={unit === undefined ? undefined : label}
         unit={unit}
         min={min}

@@ -86,6 +86,7 @@ export function SizingEditor({
       </label>
       <NumberField
         label={kind.value}
+        kind={kind.kind === 'money' ? 'money' : undefined}
         value={sizing.value}
         min={1e-9}
         max={kind.max}

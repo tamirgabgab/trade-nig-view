@@ -122,6 +122,7 @@ export function TradePlanPanel() {
       <div className={styles.settings}>
         <NumberField
           label="Account"
+          kind="money"
           value={account}
           min={0}
           max={MAX_ACCOUNT}

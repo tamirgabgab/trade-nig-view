@@ -43,6 +43,7 @@ export function PlannerHomeCosts() {
           />
           <PlannerField
             label="Rent ₪ a month"
+            kind="money"
             value={rent.monthly}
             step={100}
             disabled={rent.mode === 'none'}
@@ -115,6 +116,7 @@ export function PlannerHomeCosts() {
           />
           <PlannerField
             label="Renovation ₪"
+            kind="money"
             value={costs.renovation}
             step={1000}
             onChange={(renovation) => {
@@ -132,6 +134,7 @@ export function PlannerHomeCosts() {
           />
           <PlannerField
             label="Insurance ₪ a year"
+            kind="money"
             value={costs.insurance}
             step={100}
             onChange={(insurance) => {

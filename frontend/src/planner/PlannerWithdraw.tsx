@@ -245,6 +245,7 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
               <div className={styles.grid}>
                 <PlannerField
                   label="Starting capital ₪"
+                  kind="money"
                   value={settings.capital}
                   // Zero is a plan only with an apartment; the arrows step from a round minimum.
                   min={0}
@@ -349,6 +350,7 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
               <>
                 <PlannerField
                   label="Amount ₪ a month, net"
+                  kind="money"
                   value={settings.amount}
                   min={500}
                   step={500}

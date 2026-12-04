@@ -51,6 +51,7 @@ export function RiskPanel() {
       <div className={styles.settings}>
         <NumberField
           label="Position"
+          kind="money"
           value={position}
           min={0}
           max={1e12}

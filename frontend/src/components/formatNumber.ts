@@ -6,6 +6,12 @@ export function formatPrice(value: number, decimals: number): string {
   });
 }
 
+/** A price as a field shows it: rounded to the symbol's tick (its decimals), without grouping,
+ *  e.g. (22.422522013, 2) -> "22.42". Only what is shown: the stored price keeps its value. */
+export function priceField(value: number, decimals: number): string {
+  return value.toFixed(decimals);
+}
+
 /** Percent with two decimals and a % sign, e.g. -1.9 -> "-1.90%". */
 /** A fraction as a percent with two decimals (0.0841 -> "8.41%"); none -> "—". */
 export function formatFraction(value: number | null | undefined): string {
@@ -63,4 +69,23 @@ export function groupThousands(text: string): string {
 export function splitUnit(label: string): [text: string, unit: string | undefined] {
   const match = /^(.*\S)\s+(₪|%|\$)$/.exec(label);
   return match ? [match[1] ?? label, match[2]] : [label, undefined];
+}
+
+/** What a number field holds (UX1): it is at least wide enough for its kind's widest value. */
+export type NumberKind = 'money' | 'price' | 'percent' | 'count';
+
+/** The widest value each kind shows whole, grouped as the field shows it. */
+export const KIND_WIDEST: Record<NumberKind, string> = {
+  money: '1,000,000,000',
+  price: '123,456.78',
+  percent: '-100.25',
+  count: '1,000,000',
+};
+
+/** A field's least width: its kind's widest value in digit widths (`ch`: a comma or a point is
+ *  narrower, so it is an upper bound), the left padding (8 px), the right one (22 px with a unit,
+ *  kept for money and percent, which carry one; else 8 px) and the border (2 px). */
+export function kindWidth(kind: NumberKind, unit: boolean): string {
+  const right = unit || kind === 'money' || kind === 'percent' ? 22 : 8;
+  return `calc(${String(KIND_WIDEST[kind].length)}ch + ${String(8 + right + 2)}px)`;
 }

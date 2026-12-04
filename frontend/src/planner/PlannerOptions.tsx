@@ -86,6 +86,7 @@ export function PlannerOptions() {
             Account fee ₪ a month
             <PlannerNumber
               label="Account fee ₪ a month"
+              kind="money"
               value={fees.monthly}
               onChange={(monthly) => {
                 update({ fees: { ...fees, monthly } });

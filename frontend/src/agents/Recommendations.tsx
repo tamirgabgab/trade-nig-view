@@ -10,6 +10,7 @@ import { DateField } from '../components/DateField.tsx';
 import { formatBarTime } from '../components/formatClock.ts';
 import { NumberField } from '../components/NumberField.tsx';
 import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
+import f from '../components/ForecastPanel.module.css';
 import research from '../research/Research.module.css';
 import { useChartStore } from '../store/chartStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
@@ -170,6 +171,7 @@ export function Recommendations() {
         </label>
         <NumberField
           label="Capital"
+          kind="money"
           value={stored?.board.capital ?? capital}
           min={0}
           max={1e12}
@@ -179,7 +181,10 @@ export function Recommendations() {
             setAsked(true);
           }}
         />
-        <DateField label="As of" value={asOf} onChange={setAsOf} optional />
+        <label className={f.field}>
+          As of
+          <DateField label="As of" value={asOf} onChange={setAsOf} optional />
+        </label>
         {asOf !== '' && (
           <button
             type="button"

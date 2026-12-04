@@ -12,6 +12,7 @@ import { ForecastVsActual } from './ForecastVsActual.tsx';
 import { LearnLink } from './LearnLink.tsx';
 import { forecastOutcomes } from './forecastOutcome.ts';
 import styles from './ForecastPanel.module.css';
+import { NumberInput } from './NumberInput.tsx';
 import { ForecastValidation } from './ForecastValidation.tsx';
 import { formatBarTime } from './formatClock.ts';
 import { Skeleton } from './Skeleton.tsx';
@@ -142,9 +143,7 @@ export function ForecastPanel() {
           <>
             <label className={styles.field}>
               Window
-              <input
-                className={styles.input}
-                type="number"
+              <NumberInput
                 min={0}
                 step={50}
                 value={windowDraft ?? settings.window}

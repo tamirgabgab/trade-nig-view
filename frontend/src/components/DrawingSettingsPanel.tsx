@@ -8,8 +8,11 @@ import { ICON_NAMES } from '../drawings/iconPaths.ts';
 import type { Drawing, LineStyle, ReturnUnit } from '../drawings/types.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
+import { useChartDataStore } from '../store/chartDataStore.ts';
 import { FibLevelsTable } from './FibLevelsTable.tsx';
+import { priceField } from './formatNumber.ts';
 import styles from './IndicatorSettingsPanel.module.css';
+import { NumberInput } from './NumberInput.tsx';
 import { restoreFocus, usePresence } from './usePresence.ts';
 import { datesIn } from './calendar.ts';
 
@@ -29,6 +32,7 @@ export function DrawingSettingsPanel() {
   const open = useUiStore((s) => s.openDrawingSettings);
   const showToast = useUiStore((s) => s.showToast);
   const drawing = useDrawingStore((s) => s.drawings.find((d) => d.id === id));
+  const decimals = useChartDataStore((s) => s.data?.decimals ?? 2);
   const update = useDrawingStore((s) => s.update);
   const remove = useDrawingStore((s) => s.remove);
   const restore = useDrawingStore((s) => s.restore);
@@ -298,13 +302,15 @@ export function DrawingSettingsPanel() {
               <label htmlFor={`${titleId}-p${String(index)}`} className={styles.label}>
                 {shown.points.length > 1 ? `Price ${String(index + 1)}` : 'Price'}
               </label>
-              <input
+              <NumberInput
                 id={`${titleId}-p${String(index)}`}
                 className={styles.control}
-                type="number"
+                boxClassName={styles.control}
+                kind="price"
                 step="any"
-                // The typed text while editing; otherwise the live price (it follows drags).
-                value={drafts[index] ?? String(point.price)}
+                // The typed text while editing; otherwise the live price (it follows drags),
+                // rounded to the symbol's tick (F-3): the stored price changes only when typed.
+                value={drafts[index] ?? priceField(point.price, decimals)}
                 onChange={(event) => {
                   const text = event.target.value;
                   setDrafts((d) => ({ ...d, [index]: text }));

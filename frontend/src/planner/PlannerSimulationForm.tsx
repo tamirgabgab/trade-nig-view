@@ -101,6 +101,7 @@ export function PlannerSimulationForm({ settings, onChange }: PlannerSimulationF
         />
         <PlannerField
           label="Monthly net income ₪"
+          kind="money"
           value={settings.income}
           step={500}
           onChange={(income) => {

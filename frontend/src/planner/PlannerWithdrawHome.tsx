@@ -62,6 +62,7 @@ export function PlannerWithdrawHome({ home, set }: PlannerWithdrawHomeProps) {
           <div className={styles.grid}>
             <PlannerField
               label="Value today ₪"
+              kind="money"
               value={home.value}
               min={100_000}
               step={50_000}
@@ -101,6 +102,7 @@ export function PlannerWithdrawHome({ home, set }: PlannerWithdrawHomeProps) {
               <>
                 <PlannerField
                   label="Rent ₪ a month"
+                  kind="money"
                   value={home.rent}
                   step={100}
                   onChange={(rent) => {
@@ -138,6 +140,7 @@ export function PlannerWithdrawHome({ home, set }: PlannerWithdrawHomeProps) {
             />
             <PlannerField
               label="Insurance ₪ a year"
+              kind="money"
               value={home.insurance}
               step={100}
               onChange={(insurance) => {
@@ -148,6 +151,7 @@ export function PlannerWithdrawHome({ home, set }: PlannerWithdrawHomeProps) {
           <div className={styles.grid}>
             <PlannerField
               label="Mortgage left ₪"
+              kind="money"
               value={home.loan}
               step={10_000}
               onChange={(loan) => {
@@ -241,6 +245,7 @@ export function PlannerWithdrawHome({ home, set }: PlannerWithdrawHomeProps) {
             />
             <PlannerField
               label="Cost ₪ (optional)"
+              kind="money"
               value={home.cost}
               step={10_000}
               onChange={(cost) => {

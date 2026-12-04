@@ -87,6 +87,9 @@ leave it; the other views start afresh each time they open.
 | Planner | Home against the market, withdrawals and synthetic symbols, in shekels | [Planner](learn:guide-planner) |
 | Agents | A profile's recommendations written as orders, live paper accounts in shekels, and paper agents that replay a saved model; paper only | [The paper agent](learn:guide-agents) |
 
+Number fields show their value with thousands separators once you leave them (typing is plain digits), right
+aligned, and wide enough for the whole value: money up to 1,000,000,000.
+
 ## Help inside the app
 
 - **Learn pages** (the book icon in the sidebar's icons, above Calendar, or `Ctrl+K` and "Open a learn page…"): a

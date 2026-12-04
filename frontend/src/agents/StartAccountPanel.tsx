@@ -119,16 +119,15 @@ export function StartAccountPanel({
             ))}
           </select>
         </label>
-        <div className={styles.amount}>
-          <NumberField
-            label="Amount ₪"
-            value={capital}
-            min={1}
-            max={1e12}
-            step={1000}
-            onCommit={setCapital}
-          />
-        </div>
+        <NumberField
+          label="Amount ₪"
+          kind="money"
+          value={capital}
+          min={1}
+          max={1e12}
+          step={1000}
+          onCommit={setCapital}
+        />
         {limits !== null && (
           <LimitsFields value={limits} defaults={defaults} onChange={setLimits} />
         )}
