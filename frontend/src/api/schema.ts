@@ -4308,13 +4308,13 @@ export interface components {
         CurvePoint: {
             /**
              * Drawn Share
-             * @description Of the realizations
+             * @description The share that is drawn
              * @default 0
              */
             drawn_share: number;
             /**
              * Source
-             * @description Drawn when any realization is
+             * @description Drawn when any of it is
              * @default history
              * @enum {string}
              */
@@ -4964,6 +4964,11 @@ export interface components {
              * @description The history a bootstrap was cut from
              */
             history_months: number | null;
+            /**
+             * Term Months
+             * @description The term counted (null: the withdrawal months)
+             */
+            term_months?: number | null;
         };
         /** Exits */
         Exits: {
@@ -5041,13 +5046,13 @@ export interface components {
         FanYear: {
             /**
              * Drawn Share
-             * @description Of the realizations
+             * @description The share that is drawn
              * @default 0
              */
             drawn_share: number;
             /**
              * Source
-             * @description Drawn when any realization is
+             * @description Drawn when any of it is
              * @default history
              * @enum {string}
              */
@@ -9549,6 +9554,19 @@ export interface components {
         };
         /** RealizationOut */
         RealizationOut: {
+            /**
+             * Drawn Share
+             * @description The share that is drawn
+             * @default 0
+             */
+            drawn_share: number;
+            /**
+             * Source
+             * @description Drawn when any of it is
+             * @default history
+             * @enum {string}
+             */
+            source: "history" | "drawn";
             /**
              * Start
              * @description A window's first day (null for a world)

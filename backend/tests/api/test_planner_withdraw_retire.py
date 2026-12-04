@@ -18,6 +18,8 @@ from tests.api.test_planner_withdraw_plan import MARKET, PLAN
 
 #: The last month start AAPL's bars cover: history until it, drawn after it.
 SPLICE = dt.date(2026, 11, 1)
+#: The history the drawn months come from (en dash).
+SPAN = "01/2002\u201310/2026"
 RETIRE: dict[str, Any] = {**PLAN, "retire": {"birth": "1970-05-01"}}
 #: 2,000 a month from 2015 to the switch on 2025-01-15, then five years of withdrawals: the
 #: deposit years are history, the withdrawals run past the data.
@@ -108,6 +110,12 @@ def test_the_entered_start_is_the_withdrawal_plan_from_the_market_tab(client: Te
     assert "no data before" in body["before"]
     assert body["after"].startswith("A plan that starts after 10/2026 has no month of history")
     assert body["bounds"] == []
+    # The drawn months add no history: the terms are what the 298 months of it hold.
+    assert body["evidence"] == {
+        "independent": pytest.approx(298 / 179),
+        "history_months": None,
+        "term_months": 179,
+    }
     assert body["start_worth"] == pytest.approx(median(r["switch_value"] for r in runs))
 
 
@@ -120,6 +128,10 @@ def test_starts_past_the_data_draw_their_later_months(client: TestClient) -> Non
     assert [r["first_drawn"] for r in runs] == [
         None if end <= SPLICE else SPLICE.isoformat() for end in ends
     ]
+    assert [r["drawn_share"] for r in runs] == pytest.approx(
+        [sum(day > SPLICE for day in months_of(start, 120)) / 121 for start in starts]
+    )
+    assert [r["source"] for r in runs] == ["history" if end <= SPLICE else "drawn" for end in ends]
     survival, income = shares(body, starts)
     assert [p["drawn_share"] for p in body["survival"]] == pytest.approx(survival)
     assert [y["drawn_share"] for y in body["income"]] == pytest.approx(income)
@@ -145,22 +157,37 @@ def test_starts_past_the_data_draw_their_later_months(client: TestClient) -> Non
         "history_lasts": pytest.approx(lasts),
         "history_count": len(alone),
         "note": f"{past} of {len(runs)} starts run past 10/2026; their later months are drawn "
-        "from 01/2002-10/2026 by block bootstrap. Over the "
+        f"from {SPAN} by block bootstrap. Over the "
         f"{len(alone)} starts of history alone, the money lasts in {100 * lasts:.0f} %.",
     }
 
 
-def test_the_runs_without_the_two_phases_draw_nothing_and_report_nothing(
-    client: TestClient,
-) -> None:
-    for path in ("study", "simulate"):
-        response = client.post(f"/api/planner/withdraw/{path}", json={**PLAN, "runs": 20})
-        body = response.json()
-        assert response.status_code == 200, response.text
-        assert (body["drawn"], body["vehicles"], body["switch"]) == (None, [], None)
-        assert {p["source"] for p in body["survival"]} == {"history"}
-        assert {y["source"] for y in body["income"]} == {"history"}
-        assert {r["first_drawn"] for r in body["realizations"]} == {None}
+def test_the_starts_of_history_alone_draw_nothing(client: TestClient) -> None:
+    one, two = study(client), study(client, seed=2)
+    history = [(a, b) for a, b in zip(one["realizations"], two["realizations"], strict=True)]
+    alone = [(a, b) for a, b in history if a["first_drawn"] is None]
+    assert alone
+    assert all(a == b for a, b in alone)
+    assert all(a["drawn_share"] == 0 for a, _ in alone)
+    # Another seed draws other months past the data.
+    past = [(a, b) for a, b in history if a["first_drawn"] is not None]
+    assert sum(a["left"] != b["left"] for a, b in past) > len(past) / 2
+
+
+def test_the_capital_is_the_oldest_lot_from_the_first_day(client: TestClient) -> None:
+    # No fees: a capital at its full cost is a deposit of it on the plan's first day.
+    capital = study(client, capital=100_000, cost_share_pct=100)
+    deposit = {"date": "2005-03-01", "amount": 100_000}
+    plan = {**MARKET, "deposits": [deposit, *MARKET["deposits"]]}
+    deposited = study(client, plan=plan)
+    for key in ("start", "depleted_month"):
+        assert [r[key] for r in capital["realizations"]] == [
+            r[key] for r in deposited["realizations"]
+        ]
+    for key in ("switch_value", "left", "tax", "taken_real"):
+        assert [r[key] for r in capital["realizations"]] == pytest.approx(
+            [r[key] for r in deposited["realizations"]], rel=1e-9
+        )
 
 
 # ---------------------------------------------------------------- worlds
@@ -187,12 +214,12 @@ def test_a_plan_past_the_data_is_history_until_the_splice(client: TestClient) ->
     )
     assert (drawn["starts_past"], drawn["history_count"], drawn["history_lasts"]) == (20, 0, None)
     assert drawn["note"] == (
-        "From 11/2026 on, the market is drawn from 01/2002-10/2026 by block bootstrap, not "
-        "history: these months are assumptions only."
+        f"From 11/2026 on, the market is drawn from {SPAN} by block bootstrap, not history: "
+        "these months are assumptions only."
     )
     estimated = simulate(client, LATE, method="monte_carlo")["drawn"]
     assert estimated["method"] == "estimated"
-    assert "drawn by a model estimated from 01/2002-10/2026, not history" in estimated["note"]
+    assert f"drawn by a model estimated from {SPAN}, not history" in estimated["note"]
     assert estimated["effective"] is None
     typed = simulate(client, LATE, method="monte_carlo", market_mean_pct=5, market_sd_pct=15)
     assert typed["drawn"]["note"].startswith(
@@ -215,14 +242,18 @@ def test_a_plan_without_a_month_past_its_start_in_history_is_drawn_whole(
     )
     assert drawn["note"] == (
         "Every month of this plan is drawn: the draws reuse 25 years of history "
-        "(01/2002-10/2026) for a 15-year plan."
+        f"({SPAN}) for a 15-year plan."
     )
-    assert body["evidence"] == {"independent": pytest.approx(298 / 179), "history_months": 298}
+    assert body["evidence"] == {
+        "independent": pytest.approx(298 / 179),
+        "history_months": 298,
+        "term_months": 179,
+    }
     typed = simulate(client, method="monte_carlo", market_mean_pct=5, market_sd_pct=15)
     assert typed["drawn"]["note"] == (
         "Every month of this plan is drawn by a model with the typed mean and volatility."
     )
-    assert typed["evidence"] == {"independent": None, "history_months": None}
+    assert typed["evidence"] == {"independent": None, "history_months": None, "term_months": 179}
 
 
 def test_the_uncertainty_of_the_mean_is_a_choice_off_by_default(client: TestClient) -> None:
@@ -246,7 +277,7 @@ def test_the_historical_cpi_ends_the_history_with_it(client: TestClient) -> None
     body = simulate(client, {**LATE, "inflation": historical})
     assert body["drawn"]["splice"] == "2026-08-01"
     assert body["drawn"]["note"].startswith(
-        "From 08/2026 on, the market is drawn from 01/2002-07/2026 by block bootstrap"
+        "From 08/2026 on, the market is drawn from 01/2002\u201307/2026 by block bootstrap"
     )
 
 
@@ -280,6 +311,56 @@ def test_the_vehicles_sustainable_amounts_are_asked_for(client: TestClient) -> N
     asked = simulate(client, body, vehicles_sustainable=True)
     assert all(row["sustainable"] > 0 for row in asked["vehicles"])
     assert asked["vehicles"][0] == plain["vehicles"][0]
+
+
+@pytest.mark.parametrize(
+    "inflation", [{"mean_pct": 2.5}, {"mode": "historical"}], ids=["assumed", "historical"]
+)
+def test_the_vehicles_switch_is_m5s_on_a_moving_index(
+    client: TestClient, inflation: dict[str, Any]
+) -> None:
+    # The ceilings move by the index from 2026 to the plan's first day and on (M5's reading).
+    plan = {**LATE_MARKET, **FUNDS, "inflation": inflation}
+    body = simulate(client, {**LATE, "plan": plan, "inflation": inflation})
+    got = {v["kind"]: v for v in market(client, plan)["vehicles"]}
+    for row in body["vehicles"][1:]:
+        assert row["switch_value"] == pytest.approx(got[row["kind"]]["value"], rel=1e-12)
+        assert row["switch_net"] == pytest.approx(got[row["kind"]]["net_value"], rel=1e-12)
+
+
+#: AAPL and MSFT (from 2019-03-25): deposits from 2019 to 2024, withdrawals to 2029.
+PAIR: dict[str, Any] = {
+    **MARKET,
+    **FUNDS,
+    "assets": [{"symbol": "AAPL", "weight": 60}, {"symbol": "MSFT", "weight": 40}],
+    "deposits": [],
+    "recurring": [{"start": "2019-06-03", "amount": 3_000, "every_months": 1, "count": 55}],
+    "end": "2024-01-15",
+}
+
+
+@pytest.mark.parametrize("method", ["bootstrap", "monte_carlo"])
+def test_a_mix_of_two_assets_runs_on_the_splice(client: TestClient, method: str) -> None:
+    body = simulate(client, {**LATE, "start": "2024-01-15", "plan": PAIR}, method=method)
+    got = market(client, PAIR)
+    held = {"account": got["summary"]["value"]} | {v["kind"]: v["value"] for v in got["vehicles"]}
+    # The deposit years are history: every world hands over the same lots.
+    for row in body["vehicles"]:
+        assert row["switch_value"] == pytest.approx(held[row["kind"]], rel=1e-12)
+    assert body["drawn"]["history_from"] == "2019-04-01"
+
+
+def test_a_mix_drawn_whole_from_a_model_is_one_asset(client: TestClient) -> None:
+    later = {
+        **PAIR,
+        "recurring": [{"start": "2027-01-04", "amount": 3_000, "every_months": 1, "count": 24}],
+        "end": "2029-01-15",
+    }
+    body = simulate(client, {**LATE, "start": "2029-01-15", "plan": later}, method="monte_carlo")
+    assert [row["kind"] for row in body["vehicles"]] == ["account", "study_fund", "provident_fund"]
+    assert body["drawn"]["first"] == "2027-01-04"
+    assert body["drawn"]["method"] == "estimated"
+    assert len({round(r["switch_value"]) for r in body["realizations"]}) > 1
 
 
 # ---------------------------------------------------------------- refusals and the time

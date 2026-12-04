@@ -369,13 +369,19 @@ def _study(
         method="windows",
         shifts=shifted,
         evidence=EvidenceOut(
-            independent=effective_samples(shifted[-1] - shifted[0], setup.total),
+            # The drawn months add no history: the terms are at most what the history holds.
+            independent=min(
+                effective_samples(shifted[-1] - shifted[0], setup.total),
+                len(setup.panel) / setup.total,
+            ),
             history_months=None,
+            term_months=setup.total,
         ),
         started=started,
         before=reasons.get(shifted[0] - 1),
-        after=f"A plan that starts after {_date(setup.splice - 1):%m/%Y} has no month of "
-        "history: Simulate draws it",
+        after=reasons.get(shifted[-1] + 1)
+        or f"A plan that starts after {_date(setup.splice - 1):%m/%Y} has no month of history: "
+        "Simulate draws it",
     )
 
 
@@ -404,6 +410,7 @@ def _simulate(
         evidence=EvidenceOut(
             independent=None if history is None else history / setup.total,
             history_months=history,
+            term_months=setup.total,
         ),
         started=started,
     )
@@ -435,7 +442,7 @@ def _drawn(
         "bootstrap" if model is None else "estimated" if model.estimated else "typed"
     )
     since, until = _date(int(setup.panel.months[0])), add_months(_date(splice), -1)
-    span = f"{since:%m/%Y}-{until:%m/%Y}"
+    span = f"{since:%m/%Y}–{until:%m/%Y}"  # noqa: RUF001 - the dash of a range
     how = {
         "bootstrap": f"from {span} by block bootstrap",
         "estimated": f"by a model estimated from {span}",
@@ -547,6 +554,8 @@ def _finish(
     drawn, report.drawn = _drawn(setup, ran, shifts, entered.depleted == 0)
     for i, (row, reading) in enumerate(zip(report.realizations, ran.readings, strict=True)):
         row.switch_value = float(retired.value[0, i])
+        row.drawn_share = float(np.count_nonzero(drawn[i]) / drawn.shape[1])
+        row.source = "drawn" if row.drawn_share > 0 else "history"
         moved = 0 if shifts is None else shifts[i]
         row.first_drawn = (
             None

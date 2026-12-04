@@ -11416,7 +11416,7 @@
           "drawn_share": {
             "type": "number",
             "title": "Drawn Share",
-            "description": "Of the realizations",
+            "description": "The share that is drawn",
             "default": 0.0
           },
           "source": {
@@ -11426,7 +11426,7 @@
               "drawn"
             ],
             "title": "Source",
-            "description": "Drawn when any realization is",
+            "description": "Drawn when any of it is",
             "default": "history"
           },
           "month": {
@@ -12808,6 +12808,18 @@
             ],
             "title": "History Months",
             "description": "The history a bootstrap was cut from"
+          },
+          "term_months": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Term Months",
+            "description": "The term counted (null: the withdrawal months)"
           }
         },
         "type": "object",
@@ -13032,7 +13044,7 @@
           "drawn_share": {
             "type": "number",
             "title": "Drawn Share",
-            "description": "Of the realizations",
+            "description": "The share that is drawn",
             "default": 0.0
           },
           "source": {
@@ -13042,7 +13054,7 @@
               "drawn"
             ],
             "title": "Source",
-            "description": "Drawn when any realization is",
+            "description": "Drawn when any of it is",
             "default": "history"
           },
           "year": {
@@ -23059,6 +23071,22 @@
       },
       "RealizationOut": {
         "properties": {
+          "drawn_share": {
+            "type": "number",
+            "title": "Drawn Share",
+            "description": "The share that is drawn",
+            "default": 0.0
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "history",
+              "drawn"
+            ],
+            "title": "Source",
+            "description": "Drawn when any of it is",
+            "default": "history"
+          },
           "start": {
             "anyOf": [
               {

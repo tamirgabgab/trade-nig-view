@@ -89,7 +89,17 @@ class WithdrawSimulateRequest(ManyRequest):
     market_sd_pct: float | None = Field(default=None, ge=0, le=200)
 
 
-class RealizationOut(BaseModel):
+class Drawn(BaseModel):
+    """Drawn months, not history (M6): of the realizations at a point or a year, or of a
+    realization's withdrawal months."""
+
+    drawn_share: float = Field(default=0.0, description="The share that is drawn")
+    source: Literal["history", "drawn"] = Field(
+        default="history", description="Drawn when any of it is"
+    )
+
+
+class RealizationOut(Drawn):
     start: dt.date | None = Field(description="A window's first day (null for a world)")
     left: float = Field(description="The balance at the end; with an apartment, the liquidation")
     left_real: float = Field(description="In shekels of the first day")
@@ -115,15 +125,6 @@ class BoundOut(BaseModel):
     left_real: float
     taken_real: float
     lowest_net_real: float
-
-
-class Drawn(BaseModel):
-    """Which realizations read a drawn month there, not history (M6)."""
-
-    drawn_share: float = Field(default=0.0, description="Of the realizations")
-    source: Literal["history", "drawn"] = Field(
-        default="history", description="Drawn when any realization is"
-    )
 
 
 class CurvePoint(Drawn):
@@ -152,6 +153,9 @@ class EvidenceOut(BaseModel):
         description="About how many separate terms the windows, or the resampled history, hold"
     )
     history_months: int | None = Field(description="The history a bootstrap was cut from")
+    term_months: int | None = Field(
+        default=None, description="The term counted (null: the withdrawal months)"
+    )
 
 
 class MarketOut(BaseModel):
