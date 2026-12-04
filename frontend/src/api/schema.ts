@@ -2115,6 +2115,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/agents/{agent_id}/evaluation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Agent Evaluation
+         * @description A live account's or a forward paper agent's record against its models' (module
+         *     docstring).
+         */
+        get: operations["agent_evaluation_api_agents__agent_id__evaluation_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recommendations/{profile}/calibration": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Board Calibration
+         * @description The forecast's P(up) on the model's symbols against whether the close a horizon on was
+         *     higher, from the profile's live account's start and before it (module docstring).
+         */
+        get: operations["board_calibration_api_recommendations__profile__calibration_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/backups": {
         parameters: {
             query?: never;
@@ -3451,6 +3493,49 @@ export interface components {
             /** Warning */
             warning: string | null;
         };
+        /** BandOut */
+        BandOut: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ready" | "computing" | "failed" | "none";
+            /**
+             * Note
+             * @description Why there is none, or why not exact
+             */
+            note?: string | null;
+            /**
+             * Exact
+             * @default false
+             */
+            exact: boolean;
+            /**
+             * Returns
+             * @description The daily returns it is drawn from
+             * @default 0
+             */
+            returns: number;
+            /**
+             * P5
+             * @description At each point of the curve, in its money
+             */
+            p5?: number[];
+            /** P50 */
+            p50?: number[];
+            /** P95 */
+            p95?: number[];
+            /**
+             * Lower
+             * @description The simultaneous lower band: 95 % never cross it
+             */
+            lower?: number[];
+            /**
+             * State
+             * @description Its last final session against the band; null: none yet
+             */
+            state?: ("inside" | "below" | "above") | null;
+        };
         /** Bar */
         Bar: {
             /**
@@ -3563,6 +3648,31 @@ export interface components {
             /** Note */
             note: string;
             spec: components["schemas"]["BettermentIn"];
+        };
+        /** BoardCalibration */
+        BoardCalibration: {
+            /** Model */
+            model: string | null;
+            /** Symbols */
+            symbols: string[];
+            /**
+             * Horizon
+             * @description Decision bars a forecast looks ahead
+             */
+            horizon: number;
+            /**
+             * Since
+             * @description The profile's live account's start; null: none
+             */
+            since: string | null;
+            /** @description From ``since`` */
+            forward: components["schemas"]["CalibrationOut"];
+            /** @description Before it */
+            history: components["schemas"]["CalibrationOut"];
+            /** Skipped */
+            skipped: {
+                [key: string]: string;
+            };
         };
         /** BoardOut */
         BoardOut: {
@@ -3765,6 +3875,30 @@ export interface components {
              */
             brier_base: number;
         };
+        /** CalibrationOut */
+        CalibrationOut: {
+            /** @description Independent outcomes: horizons that do not overlap */
+            enough: components["schemas"]["Enough"];
+            /** N */
+            n: number;
+            /** Forecast */
+            forecast: (number | null)[];
+            /** Observed */
+            observed: (number | null)[];
+            /** Count */
+            count: number[];
+            /** Brier */
+            brier: number | null;
+            /** Brier Base */
+            brier_base: number | null;
+        };
+        /** Candidate */
+        Candidate: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+        };
         /**
          * Cause
          * @description Why it was sold.
@@ -3789,6 +3923,31 @@ export interface components {
             feature: string;
             /** Value */
             value: number;
+        };
+        /** CompareOut */
+        CompareOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** @description The sessions both have */
+            enough: components["schemas"]["Enough"];
+            /**
+             * Mine
+             * @description Total return over them, %
+             */
+            mine: number | null;
+            /** Theirs */
+            theirs: number | null;
+            /** Mine Sharpe */
+            mine_sharpe: number | null;
+            /** Theirs Sharpe */
+            theirs_sharpe: number | null;
+            /**
+             * Psr
+             * @description PSR(0) of my returns less theirs
+             */
+            psr: number | null;
         };
         /** ComputeRequest */
         ComputeRequest: {
@@ -4454,6 +4613,18 @@ export interface components {
             lag_months: number;
         };
         /**
+         * Enough
+         * @description What a statistic has and needs; ``ok``: it is shown.
+         */
+        Enough: {
+            /** Have */
+            have: number;
+            /** Need */
+            need: number;
+            /** Ok */
+            ok: boolean;
+        };
+        /**
          * EntryOrder
          * @description The order an entry signal places (the module docstring).
          */
@@ -4483,6 +4654,49 @@ export interface components {
              * @description With `bars`: how many
              */
             bars?: number | null;
+        };
+        /** EvaluationOut */
+        EvaluationOut: {
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "ILS" | "USD";
+            /**
+             * Sessions
+             * @description T: its final sessions' returns
+             */
+            sessions: number;
+            /**
+             * Time
+             * @description The curve's points (as the account's view)
+             */
+            time: number[];
+            band: components["schemas"]["BandOut"];
+            forward: components["schemas"]["SharpeOut"];
+            /** @description On its returns less buy-and-hold's */
+            excess: components["schemas"]["SharpeOut"];
+            track: components["schemas"]["app__agent__evaluate__TrackOut"];
+            /**
+             * Rolling Time
+             * @description Session closes from the 63rd
+             */
+            rolling_time: number[];
+            /** Rolling */
+            rolling: number[];
+            trades: components["schemas"]["TradesOut"];
+            calibration: components["schemas"]["CalibrationOut"];
+            /** @description The same before its start */
+            history: components["schemas"]["CalibrationOut"];
+            practice: components["schemas"]["PracticeOut"];
+            /**
+             * Candidates
+             * @description Records it can be compared with
+             */
+            candidates: components["schemas"]["Candidate"][];
+            compare: components["schemas"]["CompareOut"] | null;
+            /** By Symbol */
+            by_symbol: components["schemas"]["SymbolForward"][];
         };
         /**
          * Evidence
@@ -5409,7 +5623,7 @@ export interface components {
         HomeResponse: {
             summary: components["schemas"]["HomeSummary"];
             /** Tracks */
-            tracks: components["schemas"]["TrackOut"][];
+            tracks: components["schemas"]["app__api__home__TrackOut"][];
             /**
              * Schedule
              * @description All tracks, the whole term
@@ -8279,6 +8493,29 @@ export interface components {
              */
             price: number;
         };
+        /** PracticeOut */
+        PracticeOut: {
+            enough: components["schemas"]["Enough"];
+            /** Beat Hold */
+            beat_hold: number;
+            /** Beat Strategy */
+            beat_strategy: number;
+            /**
+             * Median Excess
+             * @description Your annual return less buy-and-hold's, %
+             */
+            median_excess: number | null;
+            /**
+             * P Value
+             * @description Sign test of beating buy-and-hold
+             */
+            p_value: number | null;
+            /**
+             * Forward Excess
+             * @description The record's annual return less buy-and-hold's, % (from 60 returns)
+             */
+            forward_excess: number | null;
+        };
         /** PracticeRequest */
         PracticeRequest: {
             /** Symbol */
@@ -9888,6 +10125,8 @@ export interface components {
             holdout_from?: string | null;
             /** @description Its leaderboard row's results (null: saved before AG1b) */
             evidence?: components["schemas"]["Evidence"] | null;
+            /** @description How its family was walked (null: saved before AG5) */
+            walk?: components["schemas"]["WalkOf"] | null;
         };
         /** SavedResearch */
         SavedResearch: {
@@ -10322,6 +10561,20 @@ export interface components {
             /** Revision */
             revision: number;
             session: components["schemas"]["Session"];
+        };
+        /** SharpeOut */
+        SharpeOut: {
+            enough: components["schemas"]["Enough"];
+            /**
+             * Annual
+             * @description sqrt(252) x the mean / the deviation of the returns
+             */
+            annual: number | null;
+            /**
+             * Psr
+             * @description PSR(0) with one trial: the forward Deflated Sharpe
+             */
+            psr: number | null;
         };
         /**
          * Shekels
@@ -11473,6 +11726,20 @@ export interface components {
              */
             holdout_hold_return: number | null;
         };
+        /** SymbolForward */
+        SymbolForward: {
+            /** Symbol */
+            symbol: string;
+            /** Trades */
+            trades: number;
+            /** Hits */
+            hits: number;
+            /**
+             * Net
+             * @description % compounded over its closed trades
+             */
+            net: number;
+        };
         /**
          * SymbolInfo
          * @description One tradable or reference instrument.
@@ -12110,29 +12377,6 @@ export interface components {
              */
             grace_full: boolean;
         };
-        /** TrackOut */
-        TrackOut: {
-            /** Amount */
-            amount: number;
-            /** Months */
-            months: number;
-            /**
-             * First Rate
-             * @description Yearly, as a fraction
-             */
-            first_rate: number;
-            /** First Payment */
-            first_payment: number;
-            /** Highest Payment */
-            highest_payment: number;
-            /**
-             * Total Interest
-             * @description Over the whole term
-             */
-            total_interest: number;
-            /** Total Linkage */
-            total_linkage: number;
-        };
         /** TradeOut */
         TradeOut: {
             /**
@@ -12289,6 +12533,19 @@ export interface components {
              * @description H: decision bars after an opposite entry over which reversing, closing and holding are scored (the profile's long horizon)
              */
             reversal_window: number;
+        };
+        /** TradesOut */
+        TradesOut: {
+            enough: components["schemas"]["Enough"];
+            /** Hit Rate */
+            hit_rate: number | null;
+            /**
+             * Average Win
+             * @description % a trade
+             */
+            average_win: number | null;
+            /** Average Loss */
+            average_loss: number | null;
         };
         /** TrailPoint */
         TrailPoint: {
@@ -12759,6 +13016,34 @@ export interface components {
              * @enum {string}
              */
             tercile: "low" | "mid" | "high" | "unknown";
+        };
+        /**
+         * WalkOf
+         * @description How a model's family was walked (AG5): what its record's walk again needs.
+         */
+        WalkOf: {
+            /**
+             * Family
+             * @description The family's id
+             */
+            family: string;
+            /**
+             * Symbols
+             * @description The run's symbols, as they loaded
+             */
+            symbols: string[];
+            /**
+             * Config
+             * @description The leaderboard run's config
+             */
+            config: {
+                [key: string]: unknown;
+            };
+            /**
+             * Holdout
+             * @description The holdout's first moment (UTC epoch s)
+             */
+            holdout: number;
         };
         /** WalkRequest */
         WalkRequest: {
@@ -13384,6 +13669,29 @@ export interface components {
              */
             trades: number;
         };
+        /** TrackOut */
+        app__agent__evaluate__TrackOut: {
+            /**
+             * Out Of Sample
+             * @description The models' annual Sharpe, OOS and holdout
+             */
+            out_of_sample: number | null;
+            /**
+             * Needed
+             * @description Sessions its out-of-sample Sharpe needs (MinTRL at 95 %); null: none is long enough
+             */
+            needed: number | null;
+            /**
+             * Months Left
+             * @description (needed - T) / 21, at least 0
+             */
+            months_left: number | null;
+            /**
+             * Own
+             * @description The record's own MinTRL (from 60 returns)
+             */
+            own: number | null;
+        };
         /** AxisOut */
         app__api__evaluate__AxisOut: {
             /** What */
@@ -13396,6 +13704,29 @@ export interface components {
             integer: boolean;
             /** Values */
             values: number[];
+        };
+        /** TrackOut */
+        app__api__home__TrackOut: {
+            /** Amount */
+            amount: number;
+            /** Months */
+            months: number;
+            /**
+             * First Rate
+             * @description Yearly, as a fraction
+             */
+            first_rate: number;
+            /** First Payment */
+            first_payment: number;
+            /** Highest Payment */
+            highest_payment: number;
+            /**
+             * Total Interest
+             * @description Over the whole term
+             */
+            total_interest: number;
+            /** Total Linkage */
+            total_linkage: number;
         };
         /** AxisOut */
         app__api__leaderboard__AxisOut: {
@@ -17360,6 +17691,81 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaperAccountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    agent_evaluation_api_agents__agent_id__evaluation_get: {
+        parameters: {
+            query?: {
+                /** @description Another forward record's id, compared over common sessions */
+                compare?: string | null;
+            };
+            header?: never;
+            path: {
+                agent_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvaluationOut"];
+                };
+            };
+            /** @description Not started yet, or a replay (problem+json) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    board_calibration_api_recommendations__profile__calibration_get: {
+        parameters: {
+            query?: {
+                /** @description A saved model; null: the newest */
+                model?: string | null;
+            };
+            header?: never;
+            path: {
+                profile: components["schemas"]["ProfileId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardCalibration"];
                 };
             };
             /** @description Validation Error */
