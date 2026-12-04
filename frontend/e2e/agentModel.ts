@@ -86,14 +86,17 @@ export async function saveEdgeModel(request: APIRequestContext): Promise<string>
   throw new Error('No long-term row beats buy-and-hold on the synthetic symbols');
 }
 
-/** Every agent and account, the model and its symbols, deleted; fails when a delete does. */
+/** Every agent and account (an account retired first), the model and its symbols, deleted; fails
+ * when a delete does. */
 export async function removeModel(request: APIRequestContext, name: string | null) {
-  const agents = (await (await request.get('/api/agents')).json()) as {
-    id: string;
-    revision: number;
-  }[];
-  for (const a of agents) {
-    const gone = await request.delete(`/api/agents/${a.id}?revision=${String(a.revision)}`);
+  const agents = (await (await request.get('/api/agents')).json()) as { id: string }[];
+  for (const { id } of agents) {
+    // A live account is deleted only once retired; retiring a retired one is refused, harmlessly.
+    await request.post(`/api/accounts/${id}/retire`);
+    const { revision } = (await (await request.get(`/api/agents/${id}`)).json()) as {
+      revision: number;
+    };
+    const gone = await request.delete(`/api/agents/${id}?revision=${String(revision)}`);
     expect(gone.ok(), await gone.text()).toBe(true);
   }
   if (name !== null) await deleteStrategy(request, name);

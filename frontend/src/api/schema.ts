@@ -1815,7 +1815,9 @@ export interface paths {
         post?: never;
         /**
          * Delete Agent
-         * @description The agent and its journal, in one statement.
+         * @description The agent and its journal, in one statement. A live account not retired is refused (409):
+         *     the view never deletes an account (a retired one stays in the history); the API may, once
+         *     it is retired.
          */
         delete: operations["delete_agent_api_agents__agent_id__delete"];
         options?: never;

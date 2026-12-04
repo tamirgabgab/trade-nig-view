@@ -378,12 +378,19 @@ def delete_agent(
     agent_id: DocumentName,
     revision: Annotated[int, Query(ge=0, description="Revision the client last read")],
     store: Annotated[DocumentStore, Depends(get_agents)],
+    journal: Annotated[Journal, Depends(get_agent_journal)],
 ) -> None:
-    """The agent and its journal, in one statement; a live account is refused (409)."""
+    """The agent and its journal, in one statement. A live account not retired is refused (409):
+    the view never deletes an account (a retired one stays in the history); the API may, once
+    it is retired."""
     found = store.get(agent_id)
     definition = None if found is None else AgentDefinition.model_validate(found[1]["definition"])
-    if definition is not None and definition.account is not None:
-        raise AccountKeptError("A live account is retired, not deleted: its record stays")
+    if (
+        definition is not None
+        and definition.account is not None
+        and status_of(journal.rows(agent_id)) != "retired"
+    ):
+        raise AccountKeptError("A live account is retired before it is deleted")
     store.delete(agent_id, revision)
 
 
