@@ -112,16 +112,17 @@
   width: 31%;
 }
 
+/* The amount fits 10,000,000 ₪ whole (UX1); every and times hold a few digits. */
 .recurring th:nth-child(2) {
-  width: 21%;
+  width: 28%;
 }
 
 .recurring th:nth-child(3) {
-  width: 14%;
+  width: 11%;
 }
 
 .recurring th:nth-child(4) {
-  width: 17%;
+  width: 13%;
 }
 
 .recurring th:nth-child(5) {
