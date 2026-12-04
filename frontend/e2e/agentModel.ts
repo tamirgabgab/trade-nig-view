@@ -94,7 +94,10 @@ export async function removeModel(request: APIRequestContext, name: string | nul
   }[];
   for (const a of agents) {
     const gone = await request.delete(`/api/agents/${a.id}?revision=${String(a.revision)}`);
-    expect(gone.ok(), await gone.text()).toBe(true);
+    const text = await gone.text();
+    // A live account is retired, never deleted (AG8): its record stays.
+    if (gone.status() === 409 && text.includes('account_kept')) continue;
+    expect(gone.ok(), text).toBe(true);
   }
   if (name !== null) await deleteStrategy(request, name);
   for (const symbol of SYMBOLS) {
