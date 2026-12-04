@@ -109,7 +109,7 @@ export function AssistantAnswer({
             {python.code}
           </pre>
           <div className={styles.actions}>
-            <label className={f.field}>
+            <label className={`${f.field} ${f.textField}`}>
               File name
               <input
                 value={module}

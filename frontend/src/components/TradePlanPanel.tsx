@@ -22,6 +22,7 @@ import { TradePlanHeat } from './TradePlanHeat.tsx';
 import { UnitVolatilitySelect } from './UnitVolatilitySelect.tsx';
 import { VerdictCard } from './VerdictCard.tsx';
 import { tradePlanVerdict } from './verdicts.ts';
+import { useChartCurrency } from './useChartCurrency.ts';
 
 const MAX_HORIZON = 250;
 /** The backend's bound on a drawing's account (a larger one could not be saved). */
@@ -47,6 +48,7 @@ export function TradePlanPanel() {
   const update = useDrawingStore((s) => s.update);
   const symbol = useChartStore((s) => s.symbol);
   const interval = useChartStore((s) => s.interval);
+  const currency = useChartCurrency();
   const adjusted = useChartStore((s) => s.adjusted);
   const bars = useChartDataStore((s) => s.data?.bars);
   const decimals = useChartDataStore((s) => s.data?.decimals ?? 2);
@@ -123,8 +125,9 @@ export function TradePlanPanel() {
         <NumberField
           label="Account"
           kind="money"
+          unit={currency}
           value={account}
-          min={0}
+          above={0}
           max={MAX_ACCOUNT}
           step={1000}
           onCommit={(v) => {
@@ -133,8 +136,10 @@ export function TradePlanPanel() {
         />
         <NumberField
           label="Risk %"
+          text="Risk"
+          unit="%"
           value={riskPct}
-          min={0}
+          above={0}
           max={100}
           step={0.25}
           onCommit={(v) => {

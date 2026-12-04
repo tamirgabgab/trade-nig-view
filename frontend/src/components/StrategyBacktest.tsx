@@ -19,6 +19,7 @@ import { DateField } from './DateField.tsx';
 import f from './ForecastPanel.module.css';
 import { formatFraction, formatPrice } from './formatNumber.ts';
 import { MetricsTable } from './MetricsTable.tsx';
+import { useChartCurrency } from './useChartCurrency.ts';
 import { NumberField } from './NumberField.tsx';
 import styles from './StrategyPanel.module.css';
 import { StrategyResearch } from './StrategyResearch.tsx';
@@ -30,16 +31,62 @@ const pct = formatFraction;
 /** Each fill's costs (B3), the first two shown, the rest under "More costs". */
 const COSTS: {
   key: Exclude<keyof CostSettings, 'capital' | 'spread' | 'auction_fills'>;
+  /** The accessible name; `text` the visible label, the unit inside the field (UX2). */
   label: string;
+  text: string;
+  /** A sign, or null for the symbol's currency. */
+  unit: string | null;
   max: number;
   step: number;
 }[] = [
-  { key: 'cost_pct', label: 'Commission % a fill', max: 5, step: 0.01 },
-  { key: 'slippage_bps', label: 'Slippage, bps', max: 1000, step: 1 },
-  { key: 'per_unit', label: 'Commission a unit', max: 1000, step: 0.005 },
-  { key: 'per_fill', label: 'Commission a fill', max: 1e6, step: 1 },
-  { key: 'slippage_range_pct', label: "Slippage, % of the bar before's range", max: 100, step: 1 },
-  { key: 'borrow_pct', label: 'Short borrow % a year', max: 100, step: 0.5 },
+  {
+    key: 'cost_pct',
+    label: 'Commission % a fill',
+    text: 'Commission, a fill',
+    unit: '%',
+    max: 5,
+    step: 0.01,
+  },
+  {
+    key: 'slippage_bps',
+    label: 'Slippage, bps',
+    text: 'Slippage',
+    unit: 'bps',
+    max: 1000,
+    step: 1,
+  },
+  {
+    key: 'per_unit',
+    label: 'Commission a unit',
+    text: 'Commission a unit',
+    unit: null,
+    max: 1000,
+    step: 0.005,
+  },
+  {
+    key: 'per_fill',
+    label: 'Commission a fill',
+    text: 'Commission a fill',
+    unit: null,
+    max: 1e6,
+    step: 1,
+  },
+  {
+    key: 'slippage_range_pct',
+    label: "Slippage, % of the bar before's range",
+    text: "Slippage, of the bar before's range",
+    unit: '%',
+    max: 100,
+    step: 1,
+  },
+  {
+    key: 'borrow_pct',
+    label: 'Short borrow % a year',
+    text: 'Short borrow, a year',
+    unit: '%',
+    max: 100,
+    step: 0.5,
+  },
 ];
 
 /**
@@ -65,6 +112,7 @@ export function StrategyBacktest({ strategy }: { strategy: Strategy }) {
   // One commission field: until a number is typed, it is the default of the chart's symbol
   // (crypto pays more a fill than a stock), so a stock after a crypto symbol goes back to its own.
   const crypto = useSymbols().data?.find((s) => s.symbol === symbol)?.type === 'crypto';
+  const currency = useChartCurrency();
   useEffect(() => {
     const s = useStrategyStore.getState();
     const cost = crypto ? CRYPTO_COST_PCT : DEFAULT_COSTS.cost_pct;
@@ -84,8 +132,9 @@ export function StrategyBacktest({ strategy }: { strategy: Strategy }) {
         <NumberField
           label="Capital"
           kind="money"
+          unit={currency}
           value={settings.capital}
-          min={0}
+          above={0}
           max={1e12}
           step={1000}
           onCommit={(capital) => {
@@ -96,8 +145,10 @@ export function StrategyBacktest({ strategy }: { strategy: Strategy }) {
           <NumberField
             key={c.key}
             label={c.label}
+            text={c.text}
+            unit={c.unit ?? currency}
             value={settings[c.key]}
-            min={-1e-9}
+            min={0}
             max={c.max}
             step={c.step}
             onCommit={(v) => {
@@ -145,8 +196,10 @@ export function StrategyBacktest({ strategy }: { strategy: Strategy }) {
             <NumberField
               key={c.key}
               label={c.label}
+              text={c.text}
+              unit={c.unit ?? currency}
               value={settings[c.key]}
-              min={-1e-9}
+              min={0}
               max={c.max}
               step={c.step}
               onCommit={(v) => {

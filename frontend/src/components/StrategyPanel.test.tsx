@@ -259,7 +259,10 @@ describe('StrategyPanel', () => {
     await screen.findByText('Saved as “My cross”.');
     expect(screen.getByRole('spinbutton', { name: 'Bars' })).toHaveValue(21);
     await user.selectOptions(select, 'python:broken');
-    expect(screen.getByRole('alert')).toHaveTextContent('broken.py line 1: SyntaxError');
+    // The refused cap keeps its own error (UX2) beside the file's.
+    expect(screen.getAllByRole('alert').map((a) => a.textContent)).toContainEqual(
+      expect.stringContaining('broken.py line 1: SyntaxError'),
+    );
   });
 
   it('a profile switches the chart to its decision interval', async () => {

@@ -11,6 +11,7 @@ import { formatBarTime } from './formatClock.ts';
 import { formatFraction } from './formatNumber.ts';
 import { NumberField } from './NumberField.tsx';
 import { datesIn } from './calendar.ts';
+import fieldStyles from './Field.module.css';
 
 const REGIMES = ['any', 'trend', 'random', 'reversion'] as const;
 
@@ -76,7 +77,7 @@ export function ScreenerResults({ query, zone }: { query: ScreenQuery; zone: str
   return (
     <>
       <div className={styles.columns}>
-        <label className={f.field}>
+        <label className={`${fieldStyles.field} ${fieldStyles.inline}`}>
           Regime
           <select
             value={regime}
@@ -92,19 +93,21 @@ export function ScreenerResults({ query, zone }: { query: ScreenQuery; zone: str
           </select>
         </label>
         <NumberField
+          inline
           label="Volatility pct. from"
           value={low}
-          min={-1e-9}
+          min={0}
           max={100}
           step={5}
           onCommit={setLow}
         />
-        <NumberField label="to" value={high} min={-1e-9} max={100} step={5} onCommit={setHigh} />
+        <NumberField inline label="to" value={high} min={0} max={100} step={5} onCommit={setHigh} />
         {query.forecast && (
           <NumberField
+            inline
             label="P(up) at least"
             value={pUp}
-            min={-1e-9}
+            min={0}
             max={1}
             step={0.05}
             onCommit={setPUp}

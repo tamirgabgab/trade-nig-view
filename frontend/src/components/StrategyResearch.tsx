@@ -115,10 +115,9 @@ export function StrategyResearch({ query }: { query: BacktestQuery }) {
             }}
           />
           <div className={styles.actions}>
-            <label className={f.field}>
+            <label className={`${f.field} ${f.textField}`}>
               Research name
               <input
-                style={{ width: 200 }}
                 value={name}
                 maxLength={60}
                 onChange={(event) => {

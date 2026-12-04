@@ -18,6 +18,7 @@ import { UnitVolatilitySelect } from './UnitVolatilitySelect.tsx';
 import { useDisplayTimeZone } from './useDisplayTimeZone.ts';
 import { VerdictCard } from './VerdictCard.tsx';
 import { riskVerdict } from './verdicts.ts';
+import { useChartCurrency } from './useChartCurrency.ts';
 
 /**
  * The Risk tab (P3 R2): VaR and ES of the chart's symbol for the next bar, week and month by four
@@ -43,6 +44,7 @@ export function RiskPanel() {
   };
   const result = useRisk(query);
   const risk = result.data;
+  const currency = useChartCurrency();
   const view = risk === undefined ? picked : resolveRiskView(risk, picked);
   const verdict = risk === undefined ? null : riskVerdict(risk, view, position);
 
@@ -52,8 +54,9 @@ export function RiskPanel() {
         <NumberField
           label="Position"
           kind="money"
+          unit={currency}
           value={position}
-          min={0}
+          above={0}
           max={1e12}
           step={1000}
           onCommit={setPosition}

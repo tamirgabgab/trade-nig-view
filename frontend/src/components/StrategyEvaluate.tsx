@@ -117,7 +117,8 @@ export function StrategyEvaluate({ strategy }: { strategy: Strategy }) {
                   key={key}
                   label={{ min: 'Min', max: 'Max', step: 'Step' }[key]}
                   value={axis[key]}
-                  min={key === 'step' ? 0 : -1e12}
+                  min={key === 'step' ? undefined : -1e12}
+                  above={key === 'step' ? 0 : undefined}
                   max={1e12}
                   step={n?.integer === true ? 1 : 0.01}
                   onCommit={(v) => {
@@ -147,7 +148,7 @@ export function StrategyEvaluate({ strategy }: { strategy: Strategy }) {
         <NumberField
           label="In sample, years"
           value={inside}
-          min={0.25 - 1e-9} /* exclusive: 0.25 years at least, as the backend */
+          min={0.25} /* 0.25 years at least, as the backend */
           max={50}
           step={0.5}
           onCommit={setInside}
@@ -155,7 +156,7 @@ export function StrategyEvaluate({ strategy }: { strategy: Strategy }) {
         <NumberField
           label="Out of sample, years"
           value={outside}
-          min={0.1 - 1e-9}
+          min={0.1}
           max={20}
           step={0.5}
           onCommit={setOutside}

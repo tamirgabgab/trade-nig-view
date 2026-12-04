@@ -33,6 +33,7 @@ import { SizingEditor } from './SizingEditor.tsx';
 import { StrategyAssistant } from './StrategyAssistant.tsx';
 import { StrategyEditor } from './StrategyEditor.tsx';
 import { StrategyRules } from './StrategyRules.tsx';
+import { useChartCurrency } from './useChartCurrency.ts';
 import { useChartSignals } from './useChartSignals.ts';
 import { datesIn } from './calendar.ts';
 
@@ -80,6 +81,7 @@ export function StrategyPanel() {
   const setSymbol = useChartStore((s) => s.setSymbol);
   const { result, profile, onDecision } = useChartSignals();
   const client = useQueryClient();
+  const currency = useChartCurrency();
   const [name, setName] = useState('');
   const [message, setMessage] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -355,7 +357,7 @@ export function StrategyPanel() {
                       key={p.name}
                       label={p.label}
                       value={Number(strategy.params?.[p.name] ?? p.default)}
-                      min={(p.min ?? -1e12) - (p.type === 'int' ? 0.5 : 1e-9)}
+                      min={p.min ?? -1e12}
                       max={p.max ?? 1e12}
                       step={p.type === 'int' ? 1 : 0.1}
                       onCommit={(v) => {
@@ -372,7 +374,7 @@ export function StrategyPanel() {
                 <NumberField
                   label={`Trades a ${profile.capPeriod} at most`}
                   value={maxTrades}
-                  min={0.5}
+                  min={1}
                   max={10_000}
                   step={1}
                   onCommit={(v) => {
@@ -381,7 +383,7 @@ export function StrategyPanel() {
                 />
               </div>
             )}
-            <SizingEditor strategy={strategy} onChange={edit} />
+            <SizingEditor strategy={strategy} currency={currency} onChange={edit} />
           </>
         )}
       </div>
@@ -458,10 +460,9 @@ export function StrategyPanel() {
       {strategy !== undefined && (
         <div className={f.section}>
           <div className={styles.actions}>
-            <label className={f.field}>
+            <label className={`${f.field} ${f.textField}`}>
               Name
               <input
-                style={{ width: 160 }}
                 value={name}
                 maxLength={60}
                 onChange={(event) => {

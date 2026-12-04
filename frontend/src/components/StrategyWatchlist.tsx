@@ -48,8 +48,10 @@ export function StrategyWatchlist({ strategy }: { strategy: Strategy }) {
       <div className={styles.actions}>
         <NumberField
           label="Risk parity: volatility % a year"
+          text="Risk parity: volatility, a year"
+          unit="%"
           value={target}
-          min={0}
+          above={0}
           max={100}
           step={1}
           onCommit={setTarget}

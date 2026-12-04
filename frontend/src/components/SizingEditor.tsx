@@ -6,20 +6,42 @@ import { NumberField } from './NumberField.tsx';
 type Sizing = NonNullable<Strategy['sizing']>;
 type Kind = Sizing['kind'];
 
-const KINDS: { kind: Kind; label: string; value: string; initial: number; max: number }[] = [
+/** `value` names the amount field; `text` is its visible label, `unit` its sign (null: the
+ *  symbol's currency; UX2). */
+const KINDS: {
+  kind: Kind;
+  label: string;
+  value: string;
+  text: string;
+  unit?: string | null;
+  initial: number;
+  max: number;
+}[] = [
   {
     kind: 'equity',
     label: 'A share of the equity',
     value: '% of the equity',
+    text: 'Share of the equity',
+    unit: '%',
     initial: 100,
     max: 100,
   },
-  { kind: 'units', label: 'Fixed units', value: 'Units', initial: 100, max: 1e9 },
-  { kind: 'money', label: 'Fixed money', value: 'Money', initial: 10_000, max: 1e12 },
+  { kind: 'units', label: 'Fixed units', value: 'Units', text: 'Units', initial: 100, max: 1e9 },
+  {
+    kind: 'money',
+    label: 'Fixed money',
+    value: 'Money',
+    text: 'Money',
+    unit: null,
+    initial: 10_000,
+    max: 1e12,
+  },
   {
     kind: 'risk',
     label: 'Fixed risk at the stop',
     value: '% of the equity at risk',
+    text: 'Equity at risk',
+    unit: '%',
     initial: 1,
     max: 100,
   },
@@ -27,6 +49,8 @@ const KINDS: { kind: Kind; label: string; value: string; initial: number; max: n
     kind: 'volatility',
     label: 'Volatility target',
     value: 'Target volatility % a year',
+    text: 'Target volatility, a year',
+    unit: '%',
     initial: 15,
     max: 1000,
   },
@@ -41,9 +65,12 @@ const KINDS: { kind: Kind; label: string; value: string; initial: number; max: n
  */
 export function SizingEditor({
   strategy,
+  currency,
   onChange,
 }: {
   strategy: Strategy;
+  /** The symbol's currency sign, shown in a money field (UX2). */
+  currency?: string | undefined;
   onChange: (strategy: Strategy) => void;
 }) {
   const sizing: Sizing = strategy.sizing ?? {
@@ -86,9 +113,11 @@ export function SizingEditor({
       </label>
       <NumberField
         label={kind.value}
+        text={kind.text}
+        unit={kind.unit === null ? currency : kind.unit}
         kind={kind.kind === 'money' ? 'money' : undefined}
         value={sizing.value}
-        min={1e-9}
+        above={0}
         max={kind.max}
         step={kind.kind === 'money' ? 1000 : 1}
         onCommit={(value) => {
@@ -127,8 +156,10 @@ export function SizingEditor({
       {sizing.var_cap != null && (
         <NumberField
           label="VaR at most, % of the equity"
+          text="VaR at most, of the equity"
+          unit="%"
           value={sizing.var_cap}
-          min={1e-9}
+          above={0}
           max={100}
           step={0.5}
           onCommit={(var_cap) => {

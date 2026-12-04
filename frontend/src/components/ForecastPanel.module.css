@@ -4,15 +4,34 @@
 }
 
 .settings {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
   gap: var(--space-2) var(--space-3);
   padding: 0 var(--space-3) var(--space-2);
   border-bottom: 1px solid var(--color-border);
 }
 
-.field,
+/* A sidebar field: its label above the control (UX2, the user's answer to question 4). */
+.field {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  min-width: 0;
+  color: var(--color-text);
+}
+
+.field > select {
+  max-width: 100%;
+}
+
+/* A text field (a name): the whole row of its grid, its input as wide as the panel (F-10). */
+.textField {
+  grid-column: 1 / -1;
+  align-items: stretch;
+}
+
 .check {
   display: flex;
   align-items: center;

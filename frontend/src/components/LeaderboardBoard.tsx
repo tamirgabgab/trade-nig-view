@@ -167,8 +167,10 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
       <div className={styles.actions}>
         <NumberField
           label="Commission %"
+          text="Commission"
+          unit="%"
           value={config.settings.cost_pct}
-          min={-1e-9}
+          min={0}
           max={5}
           step={0.01}
           onCommit={(v) => {
@@ -177,8 +179,10 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
         />
         <NumberField
           label="Slippage, bps"
+          text="Slippage"
+          unit="bps"
           value={config.settings.slippage_bps}
-          min={-1e-9}
+          min={0}
           max={1000}
           step={0.5}
           onCommit={(v) => {
@@ -187,8 +191,10 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
         />
         <NumberField
           label="Borrow %, a year"
+          text="Borrow, a year"
+          unit="%"
           value={config.settings.borrow_pct}
-          min={-1e-9}
+          min={0}
           max={100}
           step={0.5}
           onCommit={(v) => {
@@ -198,7 +204,7 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
         <NumberField
           label="In sample, years"
           value={config.in_sample_years}
-          min={0.25 - 1e-9}
+          min={0.25}
           max={50}
           step={0.25}
           onCommit={(v) => {
@@ -208,7 +214,7 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
         <NumberField
           label="Out of sample, years"
           value={config.out_of_sample_years}
-          min={0.05 - 1e-9}
+          min={0.05}
           max={20}
           step={0.25}
           onCommit={(v) => {

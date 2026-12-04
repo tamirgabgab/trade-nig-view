@@ -1,12 +1,12 @@
 import { useMemo, useState, type PointerEvent } from 'react';
 
 import { useChartWidth } from '../planner/useChartWidth.ts';
-import f from './ForecastPanel.module.css';
 import { autoLog, decimate, drawdown, highest, lowest } from './equityCurve.ts';
 import styles from './EquityChart.module.css';
 import { formatBarTime, localDate } from './formatClock.ts';
 import { formatFraction, formatPrice } from './formatNumber.ts';
 import { extent, logTicks, niceTicks, scale } from './plotScale.ts';
+import fieldStyles from './Field.module.css';
 
 const LEFT = 70;
 const RIGHT = 12;
@@ -153,7 +153,7 @@ export function EquityChart({
               {why}
             </span>
           )}
-          <label className={f.field}>
+          <label className={`${fieldStyles.field} ${fieldStyles.inline}`}>
             Scale
             <select
               value={axis}

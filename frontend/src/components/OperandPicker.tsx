@@ -81,9 +81,10 @@ export function OperandPicker({
       </select>
       {(value.kind === 'price' || value.kind === 'indicator') && (
         <NumberField
+          inline
           label="bars ago"
           value={value.ago ?? 0}
-          min={-0.5}
+          min={0}
           max={500}
           step={1}
           onCommit={(v) => {
@@ -93,6 +94,7 @@ export function OperandPicker({
       )}
       {value.kind === 'value' && (
         <NumberField
+          inline
           label=""
           value={value.value}
           min={-1e12}
@@ -109,10 +111,11 @@ export function OperandPicker({
           .map((p) =>
             p.type === 'int' || p.type === 'float' ? (
               <NumberField
+                inline
                 key={p.name}
                 label={p.label}
                 value={Number(value.params[p.name] ?? p.default)}
-                min={(p.min ?? -1e12) - (p.type === 'int' ? 0.5 : 1e-9)}
+                min={p.min ?? -1e12}
                 max={p.max ?? 1e12}
                 step={p.step ?? 1}
                 onCommit={(v) => {
