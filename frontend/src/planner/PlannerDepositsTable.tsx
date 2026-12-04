@@ -3,8 +3,15 @@ import styles from './Planner.module.css';
 import { price, shekels } from './plannerFormat.ts';
 import { datesIn } from '../components/calendar.ts';
 
-/** One row per deposit: what it bought and at what price, and what it is worth at the end. */
-export function PlannerDepositsTable({ deposits }: { deposits: DepositRow[] }) {
+/** One row per deposit: what it bought and at what price, and what it is worth at the end.
+ * `yearly`: taxed every year, a deposit has no tax of its own (the years have it). */
+export function PlannerDepositsTable({
+  deposits,
+  yearly = false,
+}: {
+  deposits: DepositRow[];
+  yearly?: boolean;
+}) {
   return (
     <table className={styles.table} aria-label="Deposits">
       <thead>
@@ -14,8 +21,8 @@ export function PlannerDepositsTable({ deposits }: { deposits: DepositRow[] }) {
           <th>Bought (price × USD/ILS)</th>
           <th>Value at the end</th>
           <th>Gross gain</th>
-          <th>Tax</th>
-          <th>Net gain</th>
+          {!yearly && <th>Tax</th>}
+          {!yearly && <th>Net gain</th>}
         </tr>
       </thead>
       <tbody>
@@ -35,8 +42,10 @@ export function PlannerDepositsTable({ deposits }: { deposits: DepositRow[] }) {
             <td className={row.gross_gain < 0 ? styles.bad : undefined}>
               {shekels(row.gross_gain)}
             </td>
-            <td>{shekels(row.tax)}</td>
-            <td className={row.net_gain < 0 ? styles.bad : undefined}>{shekels(row.net_gain)}</td>
+            {!yearly && <td>{shekels(row.tax)}</td>}
+            {!yearly && (
+              <td className={row.net_gain < 0 ? styles.bad : undefined}>{shekels(row.net_gain)}</td>
+            )}
           </tr>
         ))}
       </tbody>

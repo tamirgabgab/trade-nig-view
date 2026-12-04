@@ -6225,7 +6225,7 @@
           "recommendations"
         ],
         "summary": "Board Filter",
-        "description": "The meta-label filter of the board's model (AG6, ADR 0096): shown only, computed once in\nthe background the first time it is asked.",
+        "description": "The meta-label filter of the board's model (AG6, ADR 0097): shown only, computed once in\nthe background the first time it is asked.",
         "operationId": "board_filter_api_recommendations__profile__filter_get",
         "parameters": [
           {
@@ -7441,7 +7441,10 @@
             "default": {
               "gains_pct": 25.0,
               "dividend_pct": 25.0,
-              "base": "nominal"
+              "base": "nominal",
+              "timing": "end",
+              "rebalance": false,
+              "shield": false
             }
           }
         },
@@ -8601,6 +8604,14 @@
             "minimum": 0.0,
             "title": "Dividend Yield Pct",
             "description": "Assumed yearly dividend yield, for price-only series",
+            "default": 0.0
+          },
+          "withheld_abroad_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Withheld Abroad Pct",
+            "description": "Tax withheld abroad on its dividends, credited against Israel's",
             "default": 0.0
           }
         },
@@ -15572,6 +15583,14 @@
         ],
         "title": "JournalRow"
       },
+      "Kind": {
+        "type": "string",
+        "enum": [
+          "study_fund",
+          "provident_fund"
+        ],
+        "title": "Kind"
+      },
       "LabForecastRequest": {
         "properties": {
           "source": {
@@ -17722,7 +17741,10 @@
             "default": {
               "gains_pct": 25.0,
               "dividend_pct": 25.0,
-              "base": "nominal"
+              "base": "nominal",
+              "timing": "end",
+              "rebalance": false,
+              "shield": false
             }
           },
           "fill": {
@@ -17888,7 +17910,10 @@
             "default": {
               "gains_pct": 25.0,
               "dividend_pct": 25.0,
-              "base": "nominal"
+              "base": "nominal",
+              "timing": "end",
+              "rebalance": false,
+              "shield": false
             }
           },
           "fill": {
@@ -17911,6 +17936,17 @@
               "sd_pct": 0.0,
               "persistence": 0.0
             }
+          },
+          "vehicles": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VehiclesIn"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Also put the deposits in a study fund and a provident fund"
           },
           "timezone": {
             "type": "string",
@@ -17963,6 +17999,24 @@
             },
             "type": "array",
             "title": "Deposits"
+          },
+          "years": {
+            "items": {
+              "$ref": "#/components/schemas/TaxYearOut"
+            },
+            "type": "array",
+            "title": "Years",
+            "description": "Taxed every year: a row a year",
+            "default": []
+          },
+          "vehicles": {
+            "items": {
+              "$ref": "#/components/schemas/VehicleOut"
+            },
+            "type": "array",
+            "title": "Vehicles",
+            "description": "Asked for: the two funds",
+            "default": []
           },
           "path": {
             "items": {
@@ -18066,7 +18120,7 @@
           "rule": {
             "type": "string",
             "title": "Rule",
-            "description": "The fixed rule's hash (ADR 0096)"
+            "description": "The fixed rule's hash (ADR 0097)"
           },
           "exact": {
             "type": "boolean",
@@ -28115,6 +28169,12 @@
             "type": "number",
             "title": "Dividend Tax"
           },
+          "foreign_tax": {
+            "type": "number",
+            "title": "Foreign Tax",
+            "description": "Withheld abroad on the dividends",
+            "default": 0.0
+          },
           "xirr_gross": {
             "anyOf": [
               {
@@ -29525,7 +29585,8 @@
         "enum": [
           "nominal",
           "real",
-          "currency"
+          "currency",
+          "law"
         ],
         "title": "TaxBase"
       },
@@ -29563,6 +29624,97 @@
         ],
         "title": "TaxPresets"
       },
+      "TaxTiming": {
+        "type": "string",
+        "enum": [
+          "end",
+          "yearly"
+        ],
+        "title": "TaxTiming"
+      },
+      "TaxYearOut": {
+        "properties": {
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "gains": {
+            "type": "number",
+            "title": "Gains",
+            "description": "The taxable gains of its sales"
+          },
+          "losses": {
+            "type": "number",
+            "title": "Losses",
+            "description": "The allowed losses of its sales (negative)"
+          },
+          "dividends": {
+            "type": "number",
+            "title": "Dividends"
+          },
+          "dividend_tax": {
+            "type": "number",
+            "title": "Dividend Tax",
+            "description": "Israel's, after the credit for tax withheld abroad"
+          },
+          "foreign_tax": {
+            "type": "number",
+            "title": "Foreign Tax",
+            "description": "Withheld abroad on its dividends"
+          },
+          "set_off": {
+            "type": "number",
+            "title": "Set Off",
+            "description": "The carried loss used against its gains"
+          },
+          "against_dividends": {
+            "type": "number",
+            "title": "Against Dividends",
+            "description": "Its loss set against its dividends"
+          },
+          "refund": {
+            "type": "number",
+            "title": "Refund",
+            "description": "The dividend tax that set-off returned"
+          },
+          "taxable": {
+            "type": "number",
+            "title": "Taxable"
+          },
+          "tax": {
+            "type": "number",
+            "title": "Tax"
+          },
+          "carried": {
+            "type": "number",
+            "title": "Carried",
+            "description": "The loss carried to the next year"
+          },
+          "unpaid": {
+            "type": "number",
+            "title": "Unpaid",
+            "description": "Tax the account could not pay that year"
+          }
+        },
+        "type": "object",
+        "required": [
+          "year",
+          "gains",
+          "losses",
+          "dividends",
+          "dividend_tax",
+          "foreign_tax",
+          "set_off",
+          "against_dividends",
+          "refund",
+          "taxable",
+          "tax",
+          "carried",
+          "unpaid"
+        ],
+        "title": "TaxYearOut",
+        "description": "One tax year of a plan taxed as it goes (M4, ADR 0096)."
+      },
       "TaxesIn": {
         "properties": {
           "gains_pct": {
@@ -29582,6 +29734,23 @@
           "base": {
             "$ref": "#/components/schemas/TaxBase",
             "default": "nominal"
+          },
+          "timing": {
+            "$ref": "#/components/schemas/TaxTiming",
+            "description": "Taxed once at the sale, or every year (M4)",
+            "default": "end"
+          },
+          "rebalance": {
+            "type": "boolean",
+            "title": "Rebalance",
+            "description": "Back to the weights at every year's end (needs yearly)",
+            "default": false
+          },
+          "shield": {
+            "type": "boolean",
+            "title": "Shield",
+            "description": "A loss left at the end counts as worth its tax (simplified)",
+            "default": false
           }
         },
         "type": "object",
@@ -29988,7 +30157,7 @@
           "status"
         ],
         "title": "TicketFilter",
-        "description": "The meta-label filter's line (AG6, ADR 0096): shown only, the ticket does not change."
+        "description": "The meta-label filter's line (AG6, ADR 0097): shown only, the ticket does not change."
       },
       "TicketForecast": {
         "properties": {
@@ -31296,6 +31465,155 @@
           "trades"
         ],
         "title": "VariantRow"
+      },
+      "VehicleIn": {
+        "properties": {
+          "ceiling": {
+            "type": "number",
+            "maximum": 10000000.0,
+            "minimum": 0.0,
+            "title": "Ceiling",
+            "description": "Shekels a year, in 2026 shekels"
+          },
+          "management_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Management Pct",
+            "description": "Of the balance, a year"
+          },
+          "deposit_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Deposit Pct",
+            "description": "Of each deposit",
+            "default": 0.0
+          },
+          "gains_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Gains Pct",
+            "description": "The tax on a withdrawal's taxed gain",
+            "default": 25.0
+          }
+        },
+        "type": "object",
+        "required": [
+          "ceiling",
+          "management_pct"
+        ],
+        "title": "VehicleIn",
+        "description": "A savings vehicle's terms (M5, ADR 0096)."
+      },
+      "VehicleOut": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/Kind"
+          },
+          "deposited": {
+            "type": "number",
+            "title": "Deposited"
+          },
+          "above": {
+            "type": "number",
+            "title": "Above",
+            "description": "Deposited above the ceilings"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "tax": {
+            "type": "number",
+            "title": "Tax"
+          },
+          "fees": {
+            "type": "number",
+            "title": "Fees"
+          },
+          "net_value": {
+            "type": "number",
+            "title": "Net Value"
+          },
+          "xirr_net": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Xirr Net"
+          },
+          "annuity_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Annuity Value",
+            "description": "A provident fund taken as an annuity"
+          },
+          "locked_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locked Until",
+            "description": "A study fund not yet 6 years old"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "deposited",
+          "above",
+          "value",
+          "tax",
+          "fees",
+          "net_value",
+          "xirr_net",
+          "annuity_value",
+          "locked_until"
+        ],
+        "title": "VehicleOut",
+        "description": "A vehicle on the market account's deposits, mix and prices."
+      },
+      "VehiclesIn": {
+        "properties": {
+          "study_fund": {
+            "$ref": "#/components/schemas/VehicleIn",
+            "default": {
+              "ceiling": 18854.0,
+              "management_pct": 0.55,
+              "deposit_pct": 0.0,
+              "gains_pct": 25.0
+            }
+          },
+          "provident_fund": {
+            "$ref": "#/components/schemas/VehicleIn",
+            "default": {
+              "ceiling": 83641.0,
+              "management_pct": 0.64,
+              "deposit_pct": 0.0,
+              "gains_pct": 25.0
+            }
+          }
+        },
+        "type": "object",
+        "title": "VehiclesIn",
+        "description": "The study fund and the provident fund, beside the market account. The defaults are the\n2026 presets (``app.planner.vehicles``), which the frontend's form starts from."
       },
       "VisibleRange": {
         "properties": {

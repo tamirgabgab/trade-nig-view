@@ -100,7 +100,7 @@ index chosen and the apartments' rates; a period keeps its rate levels as they w
 N; windows and worlds take it as one fixed path; the entered quotes follow it in every run; a period too short for
 the plan is refused with a message.
 
-### M4 — Tax across the years
+### M4 — Tax across the years (done, 2026-12-04, ADR 0096)
 
 - A market account (Planner → Market) taxed **as it goes**, not once at the end: each sale (a fee's sale, a
   rebalance, a withdrawal) realizes its gain; each tax year sets losses against gains of the same year, carries the
@@ -113,7 +113,7 @@ the plan is refused with a message.
 - Tests: hand cases from the sources' own examples where they have them; a property that taxing as you go never pays
   less than zero in total and equals the once-at-the-end tax when nothing is sold before the end and no loss arises.
 
-### M5 — The savings vehicles compared
+### M5 — The savings vehicles compared (done, 2026-12-04, ADR 0096)
 
 - Three vehicles on the same deposits and the same market path:
   - a plain account (M4's tax);
@@ -126,6 +126,16 @@ the plan is refused with a message.
   (tax, fees, ceiling).
 - Out of scope: pension funds (an annuity's actuarial factors), employer deposits' income tax, a specific fund's
   track record.
+
+**The user's answers before M4 and M5 (2026-12-03).** M4: the tax timing a choice, at the end by default; a year's
+tax paid once, on its last month end; a yearly rebalance optional; a "By the law" cost index added; section
+92(a)(4) (a loss against the same year's dividends) modelled; the foreign tax now, 0 % by default; the capital-gains
+rate editable; reach: Market, Compare and the Withdraw handover; a checkbox "Count a loss as a tax shield" (the
+simple version, said on screen not to be the law). M5: the three vehicles only; a section in the Market tab; an
+employee's study fund; today's ceilings moved by the CPI; a provident fund as a lump sum with an annuity line; the
+published average fees (0.55 % and 0.64 %); above a study fund's ceiling the nominal gain (unverified); the
+provident fund's ceiling 83,641 (unverified, an official 2026 document says 81,711); the statute cited from the
+official PDFs. Without a new choice no number changes.
 
 ### M6 — Retirement in two phases
 
@@ -152,8 +162,8 @@ the plan is refused with a message.
 | 2 | ~~E2E on Windows on every push, or a subset and the whole suite nightly?~~ A subset, nightly whole (2026-12-03) | M1 |
 | 3 | ~~The macro series as chart symbols too, or only Markets' small charts?~~ Small charts only (2026-12-03) | M2 |
 | 4 | ~~The scenario as steps, as a historical period moved, or both?~~ Both (2026-12-03) | M3 |
-| 5 | Foreign withholding tax and its credit: in M4, or later? | M4 |
-| 6 | Vehicles: the three above only, or also a pension fund's savings part (no annuity)? | M5 |
+| 5 | ~~Foreign withholding tax and its credit: in M4, or later?~~ In M4, 0 % by default (2026-12-03) | M4 |
+| 6 | ~~Vehicles: the three above only, or also a pension fund's savings part (no annuity)?~~ The three (2026-12-03) | M5 |
 | 7 | The retirement plan by age (birth date) or by years from today? | M6 |
 
 ## Risks

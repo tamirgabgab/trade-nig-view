@@ -111,7 +111,7 @@ class TicketNews(BaseModel):
 
 
 class TicketFilter(BaseModel):
-    """The meta-label filter's line (AG6, ADR 0096): shown only, the ticket does not change."""
+    """The meta-label filter's line (AG6, ADR 0097): shown only, the ticket does not change."""
 
     status: Literal["ready", "computing", "failed"]
     note: str | None = Field(default=None, description="No filter: why")

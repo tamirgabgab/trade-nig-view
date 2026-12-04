@@ -7,6 +7,7 @@ export type MarketResult = Schemas['MarketResponse'];
 export type AssetDepth = Schemas['AssetDepth'];
 export type DepositRow = Schemas['DepositOut'];
 export type MarketSummary = Schemas['Summary'];
+export type TaxYearRow = Schemas['TaxYearOut'];
 
 const SUMMARY_NUMBERS = [
   'deposited',

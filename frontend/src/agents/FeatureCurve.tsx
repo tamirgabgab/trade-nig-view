@@ -11,7 +11,7 @@ const TOP = 4;
 const tick = (v: number) => v.toFixed(Math.abs(v) >= 10 ? 0 : 2);
 
 /**
- * One feature's term in the filter's log-odds over its training values (AG6, ADR 0096): the
+ * One feature's term in the filter's log-odds over its training values (AG6, ADR 0097): the
  * line, ± 2 posterior deviations shaded, and zero (no effect) dashed. Above zero, the feature's
  * values raise P(earn).
  */

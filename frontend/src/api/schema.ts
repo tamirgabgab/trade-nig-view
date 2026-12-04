@@ -2210,7 +2210,7 @@ export interface paths {
         };
         /**
          * Board Filter
-         * @description The meta-label filter of the board's model (AG6, ADR 0096): shown only, computed once in
+         * @description The meta-label filter of the board's model (AG6, ADR 0097): shown only, computed once in
          *     the background the first time it is asked.
          */
         get: operations["board_filter_api_recommendations__profile__filter_get"];
@@ -2649,7 +2649,10 @@ export interface components {
              * @default {
              *       "gains_pct": 25,
              *       "dividend_pct": 25,
-             *       "base": "nominal"
+             *       "base": "nominal",
+             *       "timing": "end",
+             *       "rebalance": false,
+             *       "shield": false
              *     }
              */
             taxes: components["schemas"]["TaxesIn"];
@@ -3161,6 +3164,12 @@ export interface components {
              * @default 0
              */
             dividend_yield_pct: number;
+            /**
+             * Withheld Abroad Pct
+             * @description Tax withheld abroad on its dividends, credited against Israel's
+             * @default 0
+             */
+            withheld_abroad_pct: number;
         };
         /** AssetsRequest */
         AssetsRequest: {
@@ -6285,6 +6294,11 @@ export interface components {
                 [key: string]: unknown;
             } | null;
         };
+        /**
+         * Kind
+         * @enum {string}
+         */
+        Kind: "study_fund" | "provident_fund";
         /** LabForecastRequest */
         LabForecastRequest: {
             /** Source */
@@ -7213,7 +7227,10 @@ export interface components {
              * @default {
              *       "gains_pct": 25,
              *       "dividend_pct": 25,
-             *       "base": "nominal"
+             *       "base": "nominal",
+             *       "timing": "end",
+             *       "rebalance": false,
+             *       "shield": false
              *     }
              */
             taxes: components["schemas"]["TaxesIn"];
@@ -7294,7 +7311,10 @@ export interface components {
              * @default {
              *       "gains_pct": 25,
              *       "dividend_pct": 25,
-             *       "base": "nominal"
+             *       "base": "nominal",
+             *       "timing": "end",
+             *       "rebalance": false,
+             *       "shield": false
              *     }
              */
             taxes: components["schemas"]["TaxesIn"];
@@ -7319,6 +7339,8 @@ export interface components {
              *     }
              */
             inflation: components["schemas"]["InflationIn"];
+            /** @description Also put the deposits in a study fund and a provident fund */
+            vehicles?: components["schemas"]["VehiclesIn"] | null;
             /**
              * Timezone
              * @description Of the deposit times
@@ -7344,6 +7366,18 @@ export interface components {
             summary: components["schemas"]["Summary"];
             /** Deposits */
             deposits: components["schemas"]["DepositOut"][];
+            /**
+             * Years
+             * @description Taxed every year: a row a year
+             * @default []
+             */
+            years: components["schemas"]["TaxYearOut"][];
+            /**
+             * Vehicles
+             * @description Asked for: the two funds
+             * @default []
+             */
+            vehicles: components["schemas"]["VehicleOut"][];
             /** Path */
             path: components["schemas"]["PathPoint"][];
             /** Warnings */
@@ -7375,7 +7409,7 @@ export interface components {
         MetaFilter: {
             /**
              * Rule
-             * @description The fixed rule's hash (ADR 0096)
+             * @description The fixed rule's hash (ADR 0097)
              */
             rule: string;
             /**
@@ -11765,6 +11799,12 @@ export interface components {
             account_fees: number;
             /** Dividend Tax */
             dividend_tax: number;
+            /**
+             * Foreign Tax
+             * @description Withheld abroad on the dividends
+             * @default 0
+             */
+            foreign_tax: number;
             /** Xirr Gross */
             xirr_gross: number | null;
             /** Xirr Net */
@@ -12332,7 +12372,7 @@ export interface components {
          * TaxBase
          * @enum {string}
          */
-        TaxBase: "nominal" | "real" | "currency";
+        TaxBase: "nominal" | "real" | "currency" | "law";
         /** TaxPresets */
         TaxPresets: {
             /** As Of */
@@ -12343,6 +12383,70 @@ export interface components {
             purchase: components["schemas"]["PurchasePresetOut"][];
             /** Betterment */
             betterment: components["schemas"]["BettermentPresetOut"][];
+        };
+        /**
+         * TaxTiming
+         * @enum {string}
+         */
+        TaxTiming: "end" | "yearly";
+        /**
+         * TaxYearOut
+         * @description One tax year of a plan taxed as it goes (M4, ADR 0096).
+         */
+        TaxYearOut: {
+            /** Year */
+            year: number;
+            /**
+             * Gains
+             * @description The taxable gains of its sales
+             */
+            gains: number;
+            /**
+             * Losses
+             * @description The allowed losses of its sales (negative)
+             */
+            losses: number;
+            /** Dividends */
+            dividends: number;
+            /**
+             * Dividend Tax
+             * @description Israel's, after the credit for tax withheld abroad
+             */
+            dividend_tax: number;
+            /**
+             * Foreign Tax
+             * @description Withheld abroad on its dividends
+             */
+            foreign_tax: number;
+            /**
+             * Set Off
+             * @description The carried loss used against its gains
+             */
+            set_off: number;
+            /**
+             * Against Dividends
+             * @description Its loss set against its dividends
+             */
+            against_dividends: number;
+            /**
+             * Refund
+             * @description The dividend tax that set-off returned
+             */
+            refund: number;
+            /** Taxable */
+            taxable: number;
+            /** Tax */
+            tax: number;
+            /**
+             * Carried
+             * @description The loss carried to the next year
+             */
+            carried: number;
+            /**
+             * Unpaid
+             * @description Tax the account could not pay that year
+             */
+            unpaid: number;
         };
         /** TaxesIn */
         TaxesIn: {
@@ -12358,6 +12462,23 @@ export interface components {
             dividend_pct: number;
             /** @default nominal */
             base: components["schemas"]["TaxBase"];
+            /**
+             * @description Taxed once at the sale, or every year (M4)
+             * @default end
+             */
+            timing: components["schemas"]["TaxTiming"];
+            /**
+             * Rebalance
+             * @description Back to the weights at every year's end (needs yearly)
+             * @default false
+             */
+            rebalance: boolean;
+            /**
+             * Shield
+             * @description A loss left at the end counts as worth its tax (simplified)
+             * @default false
+             */
+            shield: boolean;
         };
         /** Ticket */
         Ticket: {
@@ -12465,7 +12586,7 @@ export interface components {
         };
         /**
          * TicketFilter
-         * @description The meta-label filter's line (AG6, ADR 0096): shown only, the ticket does not change.
+         * @description The meta-label filter's line (AG6, ADR 0097): shown only, the ticket does not change.
          */
         TicketFilter: {
             /**
@@ -13053,6 +13174,93 @@ export interface components {
             cagr: number | null;
             /** Trades */
             trades: number;
+        };
+        /**
+         * VehicleIn
+         * @description A savings vehicle's terms (M5, ADR 0096).
+         */
+        VehicleIn: {
+            /**
+             * Ceiling
+             * @description Shekels a year, in 2026 shekels
+             */
+            ceiling: number;
+            /**
+             * Management Pct
+             * @description Of the balance, a year
+             */
+            management_pct: number;
+            /**
+             * Deposit Pct
+             * @description Of each deposit
+             * @default 0
+             */
+            deposit_pct: number;
+            /**
+             * Gains Pct
+             * @description The tax on a withdrawal's taxed gain
+             * @default 25
+             */
+            gains_pct: number;
+        };
+        /**
+         * VehicleOut
+         * @description A vehicle on the market account's deposits, mix and prices.
+         */
+        VehicleOut: {
+            kind: components["schemas"]["Kind"];
+            /** Deposited */
+            deposited: number;
+            /**
+             * Above
+             * @description Deposited above the ceilings
+             */
+            above: number;
+            /** Value */
+            value: number;
+            /** Tax */
+            tax: number;
+            /** Fees */
+            fees: number;
+            /** Net Value */
+            net_value: number;
+            /** Xirr Net */
+            xirr_net: number | null;
+            /**
+             * Annuity Value
+             * @description A provident fund taken as an annuity
+             */
+            annuity_value: number | null;
+            /**
+             * Locked Until
+             * @description A study fund not yet 6 years old
+             */
+            locked_until: string | null;
+        };
+        /**
+         * VehiclesIn
+         * @description The study fund and the provident fund, beside the market account. The defaults are the
+         *     2026 presets (``app.planner.vehicles``), which the frontend's form starts from.
+         */
+        VehiclesIn: {
+            /**
+             * @default {
+             *       "ceiling": 18854,
+             *       "management_pct": 0.55,
+             *       "deposit_pct": 0,
+             *       "gains_pct": 25
+             *     }
+             */
+            study_fund: components["schemas"]["VehicleIn"];
+            /**
+             * @default {
+             *       "ceiling": 83641,
+             *       "management_pct": 0.64,
+             *       "deposit_pct": 0,
+             *       "gains_pct": 25
+             *     }
+             */
+            provident_fund: components["schemas"]["VehicleIn"];
         };
         /**
          * VisibleRange

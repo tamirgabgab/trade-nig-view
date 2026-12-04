@@ -1,4 +1,4 @@
-"""AG6 (ADR 0096): the meta-label filter's walk. Weights, the spread and a trade passed on by hand;
+"""AG6 (ADR 0097): the meta-label filter's walk. Weights, the spread and a trade passed on by hand;
 no label from after a refit's window (purge and embargo) reaches it; the window's own trades do
 not move its choice nor its lambdas; a planted edge beats the null and noise does not; the
 features see no later bar, and a feature built from the future is caught."""

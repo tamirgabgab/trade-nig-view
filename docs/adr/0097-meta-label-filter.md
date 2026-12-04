@@ -1,4 +1,4 @@
-# ADR 0096 — The meta-label filter: a second model on a saved model's trades, shown only
+# ADR 0097 — The meta-label filter: a second model on a saved model's trades, shown only
 
 - Status: Accepted (2026-12-04)
 

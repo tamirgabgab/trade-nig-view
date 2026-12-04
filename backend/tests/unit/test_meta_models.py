@@ -1,4 +1,4 @@
-"""AG6 (ADR 0096): the meta-label filter's models as a DUT. Scalar golden models of the IRLS (both
+"""AG6 (ADR 0097): the meta-label filter's models as a DUT. Scalar golden models of the IRLS (both
 designs), of V(lambda) and of one Fellner-Schall step, the B-splines and the penalties; a planted
 line found by model 1, a planted U found by the GAM and missed by model 1; the rule and its
 hysteresis; properties (ranks: any increasing map of a feature changes nothing)."""

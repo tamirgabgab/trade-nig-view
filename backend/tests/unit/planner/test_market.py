@@ -367,7 +367,8 @@ def golden(  # noqa: PLR0912, PLR0915 - a deliberately plain day-by-day loop
     }
 
 
-@pytest.mark.parametrize("base", list(TaxBase))
+# By the law (M4) has caps this model does not write: ``test_tax_years`` holds its own.
+@pytest.mark.parametrize("base", [TaxBase.NOMINAL, TaxBase.REAL, TaxBase.CURRENCY])
 @pytest.mark.parametrize("seed", [1, 2, 3])
 def test_the_engine_equals_the_golden_model(base: TaxBase, seed: int) -> None:
     rng = np.random.default_rng(seed)

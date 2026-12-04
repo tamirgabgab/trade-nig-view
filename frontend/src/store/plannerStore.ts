@@ -14,6 +14,8 @@ export interface PlannerAsset {
   currency: 'USD' | 'ILS';
   /** Assumed yearly dividend yield in %, for price-only series. */
   dividendYield: number;
+  /** Tax withheld abroad on its dividends in %; absent in forms saved before M4. */
+  withheld?: number;
 }
 
 export interface PlannerDeposit {
@@ -57,6 +59,14 @@ export const DEFAULT_RATE_SCENARIO: RateScenarioForm = {
   period: '2008-01',
 };
 
+/** A savings vehicle's terms (M5): its yearly ceiling in 2026 shekels, and its rates in %. */
+export interface VehicleTerms {
+  ceiling: number;
+  management: number;
+  deposit: number;
+  gains: number;
+}
+
 /** The market side's inputs (percentages in %, money in shekels). */
 export interface PlannerForm {
   assets: PlannerAsset[];
@@ -65,7 +75,14 @@ export interface PlannerForm {
   recurring: PlannerRecurring[];
   end: string;
   fees: { deposit: number; buy: number; sell: number; management: number; monthly: number };
-  taxes: { gains: number; dividend: number; base: NonNullable<Taxes['base']> };
+  taxes: {
+    gains: number;
+    dividend: number;
+    base: NonNullable<Taxes['base']>;
+    timing: NonNullable<Taxes['timing']>;
+    rebalance: boolean;
+    shield: boolean;
+  };
   fill: {
     mode: NonNullable<Fill['mode']>;
     granularity: NonNullable<Fill['granularity']>;
@@ -79,6 +96,8 @@ export interface PlannerForm {
     random: boolean;
     scenario: RateScenarioForm;
   };
+  /** The same deposits in a study fund and a provident fund too (M5). */
+  vehicles: { on: boolean; study: VehicleTerms; provident: VehicleTerms };
 }
 
 export const DEFAULT_FORM: PlannerForm = {
@@ -88,7 +107,14 @@ export const DEFAULT_FORM: PlannerForm = {
   recurring: [{ start: '2015-02-01', amount: 1500, everyMonths: 1, count: 119, indexed: false }],
   end: '2025-01-02',
   fees: { deposit: 0, buy: 0, sell: 0, management: 0, monthly: 0 },
-  taxes: { gains: 25, dividend: 25, base: 'nominal' },
+  taxes: {
+    gains: 25,
+    dividend: 25,
+    base: 'nominal',
+    timing: 'end',
+    rebalance: false,
+    shield: false,
+  },
   fill: { mode: 'close', granularity: 'medium', random: false },
   inflation: {
     mode: 'assumed',
@@ -97,6 +123,12 @@ export const DEFAULT_FORM: PlannerForm = {
     persistence: 0,
     random: false,
     scenario: DEFAULT_RATE_SCENARIO,
+  },
+  // The backend's 2026 presets (a test checks them against its OpenAPI document).
+  vehicles: {
+    on: false,
+    study: { ceiling: 18_854, management: 0.55, deposit: 0, gains: 25 },
+    provident: { ceiling: 83_641, management: 0.64, deposit: 0, gains: 25 },
   },
 };
 
@@ -115,6 +147,7 @@ export function toRequest(form: PlannerForm): MarketRequest {
         weight: a.weight,
         currency: a.currency,
         dividend_yield_pct: a.dividendYield,
+        withheld_abroad_pct: a.withheld ?? 0,
       })),
     use_fx: form.useFx,
     timezone: DEPOSIT_TIME_ZONE,
@@ -142,6 +175,10 @@ export function toRequest(form: PlannerForm): MarketRequest {
       gains_pct: form.taxes.gains,
       dividend_pct: form.taxes.dividend,
       base: form.taxes.base,
+      timing: form.taxes.timing,
+      // Rebalancing is a choice of the tax by year only.
+      rebalance: form.taxes.timing === 'yearly' && form.taxes.rebalance,
+      shield: form.taxes.shield,
     },
     fill: {
       mode: form.fill.mode,
@@ -149,6 +186,21 @@ export function toRequest(form: PlannerForm): MarketRequest {
       seed: form.fill.random ? SEED : null,
     },
     inflation: inflationRequest(form.inflation),
+  };
+}
+
+/** The Market tab's request: the plan, and the savings vehicles beside it when they are on. */
+export function toMarketRequest(form: PlannerForm): MarketRequest {
+  const terms = (t: VehicleTerms) => ({
+    ceiling: t.ceiling,
+    management_pct: t.management,
+    deposit_pct: t.deposit,
+    gains_pct: t.gains,
+  });
+  const { on, study, provident } = form.vehicles;
+  return {
+    ...toRequest(form),
+    vehicles: on ? { study_fund: terms(study), provident_fund: terms(provident) } : null,
   };
 }
 
@@ -413,14 +465,25 @@ export function readForm(form: unknown): PlannerForm | null {
     Array.isArray(form['assets']) &&
     Array.isArray(form['deposits']) &&
     Array.isArray(form['recurring']) &&
-    (Object.keys(DEFAULT_FORM) as (keyof PlannerForm)[]).every((key) => key in form);
+    (Object.keys(DEFAULT_FORM) as (keyof PlannerForm)[]).every(
+      // A form saved before the savings vehicles (M5) has none: it loads with them off.
+      (key) => key in form || key === 'vehicles',
+    );
   if (!ok) return null;
   const read = form as unknown as PlannerForm;
   // A form saved before the rate scenario (M3) has none: it loads with the scenario off.
   const inflation = isRecord(form['inflation']) ? form['inflation'] : {};
+  // One saved before the tax by year (M4) is taxed at the sale.
+  const taxes = sameKinds(DEFAULT_FORM.taxes, form['taxes']);
   return {
     ...read,
+    taxes: {
+      ...taxes,
+      base: ['nominal', 'real', 'currency', 'law'].includes(taxes.base) ? taxes.base : 'nominal',
+      timing: taxes.timing === 'yearly' ? 'yearly' : 'end',
+    },
     inflation: { ...read.inflation, scenario: readRateScenario(inflation['scenario']) },
+    vehicles: sameKinds(DEFAULT_FORM.vehicles, form['vehicles']),
   };
 }
 

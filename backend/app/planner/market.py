@@ -34,6 +34,14 @@ everything it bought, the costs optionally indexed:
 with :math:`I \\equiv 1` (nominal), the CPI (real) or :math:`x` (linked to the currency). The tax
 is :math:`\\tau \\max(\\sum_j \\text{gain}_j, 0)`: a loss in one lot offsets a gain in another. All
 of it is charged at the end (a simplification: the gains of the fee sales are taxed then too).
+
+**By the law** (M4, ADR 0096): the index is the CPI for a shekel asset and :math:`x` for a foreign
+one (section 88's "index"), and a lot's result follows ``app.planner.capital_gains.taxable``: a
+nominal gain is taxed on its real part only, a loss is the nominal one. **A tax shield** (the
+user's simplification): the tax is :math:`\\tau \\sum_j \\text{gain}_j` even when negative, so a
+loss is worth its tax. **Tax withheld abroad** :math:`w_a` on a foreign asset's dividends is
+credited against Israel's (section 204 caps the credit at Israel's tax), so the dividend loses
+:math:`\\max(\\tau_d, w_a)`. **Taxed as it goes**, each year, is ``app.planner.tax_years``.
 """
 
 from __future__ import annotations
@@ -47,6 +55,7 @@ from enum import StrEnum
 import numpy as np
 
 from app.models.bars import FloatArray, IntArray
+from app.planner.capital_gains import taxable as law_taxable
 from app.planner.deposits import Deposit, day_number
 from app.planner.fills import FillMode, Granularity, fill_prices
 from app.planner.inflation import CpiPath
@@ -63,6 +72,15 @@ class TaxBase(StrEnum):
     NOMINAL = "nominal"
     REAL = "real"
     CURRENCY = "currency"
+    #: The CPI for a shekel asset, the exchange rate for a foreign one, with the law's caps.
+    LAW = "law"
+
+
+class TaxTiming(StrEnum):
+    #: Everything at the end (the simplification the account always made).
+    END = "end"
+    #: As it goes: each year's realized gains and losses (``app.planner.tax_years``).
+    YEARLY = "yearly"
 
 
 @dataclass(frozen=True, slots=True)
@@ -80,6 +98,10 @@ class AssetData:
     factor: FloatArray
     fx: FloatArray
     dividend_yield: float = 0.0
+    #: The tax withheld abroad on its dividends (a fraction), credited against Israel's.
+    withheld: float = 0.0
+    #: Priced in a foreign currency: by the law its index is the exchange rate (``fx``).
+    foreign: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -96,6 +118,11 @@ class Taxes:
     gains: float = 0.25
     dividend: float = 0.25
     base: TaxBase = TaxBase.NOMINAL
+    timing: TaxTiming = TaxTiming.END
+    #: Back to the weights at every year's end (taxed as it goes only).
+    rebalance: bool = False
+    #: A loss is worth its tax: the tax may be negative (the user's simplification).
+    shield: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -132,6 +159,42 @@ class DepositRow:
 
 
 @dataclass(frozen=True, slots=True)
+class TaxYear:
+    """One tax year of an account taxed as it goes (``app.planner.tax_years``)."""
+
+    year: int
+    #: The sold pieces with a taxable gain, and those with an allowed loss (negative).
+    gains: float
+    losses: float
+    #: Gross dividends paid, Israel's tax on them after the credit, and the tax withheld abroad.
+    dividends: float
+    dividend_tax: float
+    foreign_tax: float
+    #: The loss carried from earlier years that this year's gain used.
+    set_off: float
+    #: The year's loss set against its dividends (section 92(a)(4)), and the tax it returned.
+    against_dividends: float
+    refund: float
+    taxable: float
+    tax: float
+    #: The loss carried to the next year.
+    carried: float
+    #: Tax the account could not pay (it was sold out).
+    unpaid: float = 0.0
+
+
+@dataclass(frozen=True, slots=True)
+class Handover:
+    """An account taxed as it goes, its year closed on the end day without selling it: its lots
+    (``Lot``'s contract: ``(1 - sell) * value - gain`` is a lot's cost on the end day's index),
+    its value, and the loss it carries."""
+
+    lots: list[Lot]
+    value: float
+    carried: float
+
+
+@dataclass(frozen=True, slots=True)
 class MarketResult:
     deposits: list[DepositRow]
     lots: list[Lot]
@@ -153,6 +216,12 @@ class MarketResult:
     path_days: list[int] = field(default_factory=list[int])
     path_value: list[float] = field(default_factory=list[float])
     path_deposited: list[float] = field(default_factory=list[float])
+    #: The part of ``dividend_tax`` withheld abroad.
+    foreign_tax: float = 0.0
+    #: Taxed as it goes: one row a tax year (empty at the end).
+    years: list[TaxYear] = field(default_factory=list["TaxYear"])
+    #: Taxed as it goes: the account handed on unsold (to Withdraw) on the end day.
+    handover: Handover | None = None
 
 
 class PlanError(ValueError):
@@ -181,6 +250,12 @@ def month_ends(first: int, last: int) -> IntArray:
         day = month_end + timedelta(days=1)
 
 
+def dividend_rate(asset: AssetData, dividend_tax: float) -> float:
+    """What a dividend of the asset loses: Israel's rate, or the tax withheld abroad when it is
+    more (the credit is capped at Israel's tax)."""
+    return max(dividend_tax, asset.withheld)
+
+
 def growth(asset: AssetData, dividend_tax: float) -> tuple[FloatArray, FloatArray]:
     """:math:`(G_s, r_s)`: units per unit bought at bar 0 from net dividends reinvested, and the
     gross growth of each bar."""
@@ -188,28 +263,58 @@ def growth(asset: AssetData, dividend_tax: float) -> tuple[FloatArray, FloatArra
     gross[1:] = asset.factor[1:] / asset.factor[:-1]
     if asset.dividend_yield:
         gross[1:] *= (1.0 + asset.dividend_yield) ** (np.diff(asset.days) / DAYS_PER_YEAR)
-    return np.cumprod(1.0 + (1.0 - dividend_tax) * (gross - 1.0)), gross
+    rate = dividend_rate(asset, dividend_tax)
+    return np.cumprod(1.0 + (1.0 - rate) * (gross - 1.0)), gross
 
 
-def run_market(  # noqa: PLR0912, PLR0915 - one account, one pass; the docstring is the map
+def index_level(asset: AssetData, base: TaxBase, cpi: CpiPath) -> FloatArray:
+    """The index a lot's cost is linked to, on each of the asset's bars."""
+    if base is TaxBase.REAL or (base is TaxBase.LAW and not asset.foreign):
+        return cpi.at(asset.days)
+    if base in (TaxBase.CURRENCY, TaxBase.LAW):
+        return asset.fx
+    return np.ones(len(asset.days))
+
+
+@dataclass(frozen=True, slots=True)
+class Prepared:
+    """The account's purchases and the bars it is valued on: ``run_market``'s first pass, shared
+    by the tax at the end and the tax across the years (``app.planner.tax_years``). Lists hold
+    one entry an asset; ``per_g`` is a lot's size in "bar 0 units" (units over :math:`G_i`)."""
+
+    used: list[AssetData]
+    dep_days: IntArray
+    amounts: FloatArray
+    end_day: int
+    fee_days: IntArray
+    monthly_rate: float
+    buy_index: list[IntArray]
+    first_event: list[IntArray]
+    per_g: list[FloatArray]
+    units0: list[FloatArray]
+    cost: list[FloatArray]
+    prices: list[FloatArray]
+    g_all: list[FloatArray]
+    gross_all: list[FloatArray]
+    shekel: list[FloatArray]
+    event_index: list[IntArray]
+    last_index: list[int]
+    invested_day: IntArray
+
+
+def prepare(  # noqa: PLR0915 - the checks and the purchases of every asset
     assets: Sequence[AssetData],
     deposits: Sequence[Deposit],
     end: date,
     *,
-    fees: Fees = Fees(),
-    taxes: Taxes = Taxes(),
-    fill: FillSpec = FillSpec(),
-    cpi: CpiPath,
-    session_t: FloatArray | None = None,
-    fill_override: FloatArray | None = None,
-    buy_days: IntArray | None = None,
-) -> MarketResult:
-    """Run the account (see the module docstring).
-
-    ``session_t[j, a]`` is the known time of deposit ``j`` inside asset ``a``'s daily bar (NaN:
-    unknown); ``fill_override[j, a]`` a fill price already taken from a finer bar (NaN: none);
-    ``buy_days[j, a]`` the exchange's date of a timed deposit (default: the deposit's day).
-    """
+    fees: Fees,
+    taxes: Taxes,
+    fill: FillSpec,
+    session_t: FloatArray | None,
+    fill_override: FloatArray | None,
+    buy_days: IntArray | None,
+) -> Prepared:
+    """Check the plan and buy its lots (see ``run_market``)."""
     if not assets or not deposits:
         raise PlanError("A plan needs at least one asset and one deposit")
     total_weight = sum(a.weight for a in assets)
@@ -222,11 +327,9 @@ def run_market(  # noqa: PLR0912, PLR0915 - one account, one pass; the docstring
     end_day = day_number(end)
     if end_day <= dep_days.max():
         raise PlanError("The end date must be after the last deposit", "sell")
-    n = len(deposits)
     # A timed deposit may reach its exchange on the day before its own (Tokyo's morning).
     start = int(dep_days.min() if buy_days is None else min(dep_days.min(), buy_days.min()))
     fee_days = month_ends(int(dep_days.min()), end_day)
-    events = len(fee_days)
     monthly_rate = 1.0 - (1.0 - fees.management) ** (1.0 / 12.0)
 
     # Per asset: purchases, and the bar index and shekel price at every fee event and at the end.
@@ -316,6 +419,72 @@ def run_market(  # noqa: PLR0912, PLR0915 - one account, one pass; the docstring
         # A lot pays the fee of every month end on or after its purchase bar.
         first_event.append(np.searchsorted(fee_days, asset.days[i], side="left"))
 
+    return Prepared(
+        used=used,
+        dep_days=dep_days,
+        amounts=amounts,
+        end_day=end_day,
+        fee_days=fee_days,
+        monthly_rate=monthly_rate,
+        buy_index=buy_index,
+        first_event=first_event,
+        per_g=per_g,
+        units0=units0,
+        cost=cost,
+        prices=prices,
+        g_all=g_all,
+        gross_all=gross_all,
+        shekel=shekel,
+        event_index=event_index,
+        last_index=last_index,
+        invested_day=invested_day,
+    )
+
+
+def run_market(  # noqa: PLR0915 - one account, one pass; the docstring is the map
+    assets: Sequence[AssetData],
+    deposits: Sequence[Deposit],
+    end: date,
+    *,
+    fees: Fees = Fees(),
+    taxes: Taxes = Taxes(),
+    fill: FillSpec = FillSpec(),
+    cpi: CpiPath,
+    session_t: FloatArray | None = None,
+    fill_override: FloatArray | None = None,
+    buy_days: IntArray | None = None,
+) -> MarketResult:
+    """Run the account (see the module docstring).
+
+    ``session_t[j, a]`` is the known time of deposit ``j`` inside asset ``a``'s daily bar (NaN:
+    unknown); ``fill_override[j, a]`` a fill price already taken from a finer bar (NaN: none);
+    ``buy_days[j, a]`` the exchange's date of a timed deposit (default: the deposit's day).
+    """
+    p = prepare(
+        assets,
+        deposits,
+        end,
+        fees=fees,
+        taxes=taxes,
+        fill=fill,
+        session_t=session_t,
+        fill_override=fill_override,
+        buy_days=buy_days,
+    )
+    used, dep_days, amounts, end_day = p.used, p.dep_days, p.amounts, p.end_day
+    fee_days, monthly_rate, invested_day = p.fee_days, p.monthly_rate, p.invested_day
+    buy_index, first_event, per_g, units0 = p.buy_index, p.first_event, p.per_g, p.units0
+    cost, prices, g_all, gross_all = p.cost, p.prices, p.g_all, p.gross_all
+    shekel, event_index, last_index = p.shekel, p.event_index, p.last_index
+    n, events = len(deposits), len(fee_days)
+    if taxes.timing is TaxTiming.YEARLY:
+        # Imported here: the yearly engine builds on this module's types.
+        from app.planner.tax_years import run_yearly  # noqa: PLC0415
+
+        return run_yearly(p, deposits, fees=fees, taxes=taxes, cpi=cpi)
+    if taxes.rebalance:
+        raise PlanError("Rebalancing every year needs the tax by year")
+
     # The fee fraction of each month end, in time order (it depends on the whole account).
     phi = np.zeros(events)
     paid = np.zeros(events)
@@ -338,22 +507,18 @@ def run_market(  # noqa: PLR0912, PLR0915 - one account, one pass; the docstring
     lots: list[Lot] = []
     value_by_deposit = np.zeros(n)
     gain_by_deposit = np.zeros(n)
-    dividend_tax = 0.0
+    dividend_tax = foreign_tax = 0.0
     for a, asset in enumerate(used):
         g, e, t_last, i, k = g_all[a], event_index[a], last_index[a], buy_index[a], first_event[a]
-        if taxes.base is TaxBase.REAL:
-            level = cpi.at(asset.days)
-        elif taxes.base is TaxBase.CURRENCY:
-            level = asset.fx
-        else:
-            level = np.ones(len(asset.days))
+        level = index_level(asset, taxes.base, cpi)
         # Net dividends reinvested up to each bar, per "bar 0 unit" (plain and cost-indexed).
         step = np.zeros(len(g))
         step[1:] = g[:-1] * (g[1:] / g[:-1] - 1.0) * shekel[a][1:]
         reinvest = np.cumsum(step)
         reinvest_indexed = np.cumsum(step / level)
         taxed = np.zeros(len(g))  # the dividend tax taken on each bar, per "bar 0 unit"
-        taxed[1:] = taxes.dividend * g[:-1] * (gross_all[a][1:] - 1.0) * shekel[a][1:]
+        lost = dividend_rate(asset, taxes.dividend)
+        taxed[1:] = lost * g[:-1] * (gross_all[a][1:] - 1.0) * shekel[a][1:]
         taxed = np.cumsum(taxed)
         # rel[j, m]: the lot's units factor before fee event m (0 before the lot exists).
         active = np.arange(events)[None, :] >= k[:, None]
@@ -377,8 +542,14 @@ def run_market(  # noqa: PLR0912, PLR0915 - one account, one pass; the docstring
         final_units = per_g[a] * g[t_last] * final_factor
         value = final_units * shekel[a][t_last]
         indexed_cost = (cost[a] / level[i] + indexed) * level[t_last]
-        gain = (1.0 - fees.sell) * value + fees_paid - indexed_cost
+        sold = (1.0 - fees.sell) * value + fees_paid
+        if taxes.base is TaxBase.LAW:
+            gain = law_taxable(sold, cost[a] + plain, indexed_cost)
+        else:
+            gain = sold - indexed_cost
         dividend_tax += float(withheld.sum())
+        if lost > 0:
+            foreign_tax += float(withheld.sum()) * asset.withheld / lost
         value_by_deposit += value
         gain_by_deposit += gain
         lots.extend(
@@ -403,7 +574,7 @@ def run_market(  # noqa: PLR0912, PLR0915 - one account, one pass; the docstring
     proceeds_by_deposit = (1.0 - fees.sell) * value_by_deposit
     proceeds = float(proceeds_by_deposit.sum())
     taxable = float(gain_by_deposit.sum())
-    rate = taxes.gains if taxable > 0 else 0.0
+    rate = taxes.gains if taxable > 0 or taxes.shield else 0.0
     tax_by_deposit = rate * gain_by_deposit
     tax = float(tax_by_deposit.sum())
     rows = [
@@ -444,4 +615,5 @@ def run_market(  # noqa: PLR0912, PLR0915 - one account, one pass; the docstring
         path_days=path_days,
         path_value=[*path_value.tolist(), value_total],
         path_deposited=[float(amounts[invested_day <= d].sum()) for d in path_days],
+        foreign_tax=foreign_tax,
     )

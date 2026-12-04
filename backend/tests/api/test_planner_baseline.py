@@ -126,7 +126,8 @@ def _answers(client: TestClient) -> dict[str, Any]:
 
 def differences(answer: Any, recorded: Any, where: str = "") -> list[str]:
     """Where ``answer`` differs from ``recorded``: numbers within ``REL`` / ``ABS``, booleans,
-    strings, None and the shape of lists and objects exactly."""
+    strings, None and the shape of lists exactly. An object must keep every recorded key; a key
+    the answer adds is a new output (a later round's), not a number that moved."""
     numbers = (int, float)
     if (
         isinstance(answer, numbers)
@@ -138,9 +139,9 @@ def differences(answer: Any, recorded: Any, where: str = "") -> list[str]:
         return [] if close else [f"{where}: {answer!r} != {recorded!r}"]
     if isinstance(answer, dict) and isinstance(recorded, dict):
         a, r = cast(dict[str, Any], answer), cast(dict[str, Any], recorded)
-        if a.keys() != r.keys():
-            return [f"{where}: keys {sorted(a.keys() ^ r.keys())}"]
-        return [d for k in a for d in differences(a[k], r[k], f"{where}.{k}")]
+        if missing := r.keys() - a.keys():
+            return [f"{where}: no {sorted(missing)}"]
+        return [d for k in r for d in differences(a[k], r[k], f"{where}.{k}")]
     if isinstance(answer, list) and isinstance(recorded, list):
         a_list, r_list = cast(list[Any], answer), cast(list[Any], recorded)
         if len(a_list) != len(r_list):
@@ -160,6 +161,8 @@ def test_differences_holds_numbers_to_an_ulp_not_to_a_cent() -> None:
     assert differences({"v": True}, {"v": 1}) != []
     assert differences({"v": None}, {"v": 0.0}) != []
     assert differences([1.0], [1.0, 2.0]) != []
+    assert differences({"v": 1.0, "new": 2.0}, {"v": 1.0}) == []
+    assert differences({"new": 2.0}, {"v": 1.0}) != []
 
 
 def test_no_scenario_moves_no_number(

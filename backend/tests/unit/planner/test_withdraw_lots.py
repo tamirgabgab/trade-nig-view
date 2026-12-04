@@ -117,7 +117,7 @@ def test_selling_everything_leaves_nothing() -> None:
 def test_too_many_deposits_are_not_handed_over() -> None:
     path = growing(2, 0.0)
     lot = Lot(0, "A", 0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0)
-    with pytest.raises(PlanError, match="more than 2000 deposits"):
+    with pytest.raises(PlanError, match="more than 2000 lots an asset"):
         handover([lot] * 2001, path, 0.0)
 
 

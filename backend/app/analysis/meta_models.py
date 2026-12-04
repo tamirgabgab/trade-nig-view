@@ -1,4 +1,4 @@
-r"""The meta-label filter's two models (AG6, ADR 0096): numpy only.
+r"""The meta-label filter's two models (AG6, ADR 0097): numpy only.
 
 Both are one **penalised logistic regression** with prior weights :math:`w_i` (the trades'
 uniqueness), a design :math:`X` (an unpenalised intercept first) and a penalty

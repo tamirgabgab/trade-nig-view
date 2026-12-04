@@ -67,11 +67,14 @@ The scenario is kept with the forms and with a saved scenario; one saved before 
 
 ## Market
 
-An account that buys a mix of assets with your deposits, pays its fees and is sold, and taxed, on one day.
+An account that buys a mix of assets with your deposits, pays its fees and is sold on one day, taxed then or
+every year.
 
 - **Assets:** **Ticker 1** (any Yahoo ticker; a `.TA` ticker is a Tel Aviv share in shekels), **Weight 1** (its
   share of each deposit), **Currency 1** (USD or ILS), **Dividend yield 1** (a yearly yield added to a price index
-  that pays none, taxed as a dividend), **Remove asset 1** and **Add asset**.
+  that pays none, taxed as a dividend), **Withheld abroad 1** (the **Withheld %** column: the tax a foreign country
+  keeps from its dividends, credited against Israel's up to it, so a dividend loses the larger of the two rates),
+  **Remove asset 1** and **Add asset**.
 - **Convert dollar assets by the USD/ILS rate:** on by default; off reads a dollar price as shekels. The rate is
   Yahoo's, or the Bank of Israel's official rate where Yahoo has none (the run warns).
 - **Deposits (₪):**
@@ -84,10 +87,31 @@ An account that buys a mix of assets with your deposits, pays its fees and is so
 - **Fees:** **Deposit fee %** (from each deposit), **Buy commission %**, **Sell commission %** (on the final sale and
   on the sales that pay fees), **Management fee % a year** (charged monthly as $1 - (1 - \mu)^{1/12}$ of the value)
   and **Account fee ₪ a month**. Fees are paid at each month's end by selling the same share of every lot.
-- **Taxes:** **Capital gains %** and **Dividends %** (25 and 25 by default: plain defaults, not taken from a
-  source). **Taxed on**: the nominal gain, the real gain (the cost indexed by the CPI) or the gain in the asset's
-  currency (the cost indexed by USD/ILS). Dividends are taxed when paid and reinvested; the gains of all lots are
-  netted and taxed once, at the end.
+- **Taxes:** **Capital gains %** and **Dividends %** (25 and 25 by default: an individual's rates, the Israel Tax
+  Authority's 2025 guide). **Taxed on**: the nominal gain, the real gain (the cost indexed by the CPI), the gain in
+  the asset's currency (the cost indexed by USD/ILS), or **By the law** (a shekel asset's cost indexed by the CPI and
+  a dollar asset's by USD/ILS, lot by lot, an index rise above the gain only cancelling it and a fall of the index
+  not a loss). Dividends are taxed when paid and reinvested.
+  - **Tax timing:** **Once, when everything is sold** (the default: the gains of all lots netted and taxed at the
+    end) or **Every year, as the law does**: each year's sales (the fees', a rebalance's, the tax's own) are taxed
+    on its last month end, a loss is set against the same year's gains, then its dividends, then carried on, and a
+    **Tax by year** table shows each year, with its own CSV. The deposits table then has no tax column.
+  - **Rebalance to the weights every year (with the tax by year):** sells what grew above its weight and buys what
+    fell below it on each year's last month end. Off and disabled while the tax is paid once.
+  - **Count a loss as a tax shield:** the simple version, tax = rate × gain even when the gain is negative, so a loss
+    left at the end counts as money. Not the law (a loss saves tax only against later gains); the run says so.
+  - The rules, their sources and what is left out (the surtax among them): [Tax by year](learn:tax-years). A plan
+    taxed every year reaches Compare as it is, and Withdraw takes it after its last year's tax, with the loss it
+    carries.
+- **Savings vehicles:** **Compare with a study fund and a provident fund** puts the same deposits, on the same mix and
+  at the same prices, in an employee's study fund and an investment provident fund too. Each has a **Ceiling ₪ a
+  year (2026)** (18,854 and 83,641 by default, moved to each year by the plan's inflation), a **Management fee % a
+  year** (the published averages, 0.55 and 0.64), a **Deposit fee %** and a **Tax on the gain %**. A study fund's
+  money above the ceiling is a separate part taxed on its gain; a provident fund's waits in the market account. The
+  **Savings vehicles** table puts the account and the funds side by side: deposited, above the ceiling, value, tax,
+  fees, net value, yearly return and the difference from the account, a provident fund both as a lump sum (taxed on
+  its real gain) and as an annuity (no tax on the fund), and a study fund younger than 6 years with the day it
+  unlocks. With its own CSV. The rules and their sources: [Savings vehicles](learn:savings-vehicles).
 - **Buy price inside the day:** **Model** (the close, the open, the middle of the range, a straight or a broken
   line through the bar, a random point on it, or **Estimated**, the expected price of a random walk through the bar,
   from a precomputed table), **Table detail** (Estimated only) and **Draw the time at random**. A deposit with a

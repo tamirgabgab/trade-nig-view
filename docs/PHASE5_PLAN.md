@@ -1,7 +1,7 @@
 # Phase 5 — The paper agent: recommendations and live paper accounts (plan)
 
 - Status: **in progress** (2026-12-04): AG0 (ADR 0086), AG1a (ADR 0088), AG1b (ADR 0089), AG2 (ADR 0090), AG3
-  (ADR 0092), AG4 (ADR 0094), AG5 (ADR 0095) and AG6 (ADR 0096) done; AG7 next. Asked for by the user on 2026-12-02. Rounds AG0 to AG8; sizes and models in the
+  (ADR 0092), AG4 (ADR 0094), AG5 (ADR 0095) and AG6 (ADR 0097) done; AG7 next. Asked for by the user on 2026-12-02. Rounds AG0 to AG8; sizes and models in the
   table under [Rounds](#rounds). One round per session unless the user decides otherwise.
 - **The user's two bottom lines (2026-12-02):**
   1. **Recommendations:** the agent recommends future investments for each trader profile (Day, Swing, Position,
@@ -356,7 +356,7 @@ fills.
 
 ### AG6 — ML: meta-labeling
 
-Done 2026-12-04 (ADR 0096). As built, beyond the plan below: shown only (answer 92), on the record AG5 walks (its
+Done 2026-12-04 (ADR 0097). As built, beyond the plan below: shown only (answer 92), on the record AG5 walks (its
 runs now keep their trades); the penalties at the Fellner–Schall fixed point (PQL's REML); the filter's trials pooled
 with the leaderboard's for the Deflated Sharpe; no filter line on a past day's board (its model learnt from later
 trades) nor on the boards the agent service stores; each stored record and filter keeps the saved model's
@@ -582,7 +582,7 @@ are AG2's).
 | 98 | The penalties | A lambda for each feature of the GAM by the Laplace marginal likelihood (REML, the Fellner-Schall update), and model 1's prior strength by the same evidence; read from the training window only, so no trial is spent | AG6 |
 | 99 | The GAM's inputs | Ranks too: each feature as its percentile in the training window, the knots spread over the data; model 1 is then the GAM's limit at a large lambda; a curve is drawn over the feature's own values | AG6 |
 
-Closed without asking (in ADR 0096): the trades are the model's record's (its family walked forward again, the
+Closed without asking (in ADR 0097): the trades are the model's record's (its family walked forward again, the
 windows stitched, then the saved model on the holdout, as AG5), one row a trade, its features at the close before
 its entry's bar (bars at or before the decision only); the regime enters as the variance ratio's z, the statistic
 its label is cut from, so a curve can see what the three labels hide; the label is the engine's net return, so the

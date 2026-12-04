@@ -152,6 +152,11 @@ user's machine.
   depends on; every engine with its own learn page.
 - A rate and inflation scenario (steps, or a period of history moved to the plan's start) that every reader of the
   CPI and the Bank of Israel rate takes, in every tab, and Compare with and without it.
+- Tax as the law takes it, by choice: each year's sales taxed on its last month end, a loss set against the year's
+  dividends and carried on, the cost indexed "By the law" (the CPI, or USD/ILS for a dollar asset), the tax
+  withheld abroad credited, a yearly rebalance, and a Tax by year table; Compare and Withdraw take the plan as it is.
+- The same deposits in a study fund and an investment provident fund beside the market account, at the same
+  prices: 2026's ceilings moved by the CPI, the funds' fees and taxes editable, every number with its source.
 - Every Planner tab says what it answers before a run; a date the data cannot reach is marked under its field
   with a button that moves it to the first date that works; the results lead with the net value on the sale day,
   three numbers beside it and three groups.

@@ -1,4 +1,4 @@
-r"""The meta-label filter (AG6, ADR 0096): a second model that reads a saved model's trades and
+r"""The meta-label filter (AG6, ADR 0097): a second model that reads a saved model's trades and
 says which of them to take. Shown only (answer 92): no trade of any account or agent moves.
 
 **The trades** are the model's record's (``app.agent.record``: its family walked forward again,
@@ -163,7 +163,7 @@ class FilterCurve(BaseModel):
 
 
 class MetaFilter(BaseModel):
-    rule: str = Field(description="The fixed rule's hash (ADR 0096)")
+    rule: str = Field(description="The fixed rule's hash (ADR 0097)")
     exact: bool = Field(description="The record was walked as its leaderboard run was")
     holdout_from: date
     days: list[int] = Field(description="Each return's day (days since 1970-01-01)")

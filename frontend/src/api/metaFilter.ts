@@ -4,7 +4,7 @@ import { apiGet, isRecord, type Schemas } from './client.ts';
 import type { ProfileId } from './strategies.ts';
 
 /**
- * The meta-label filter (AG6, ADR 0096): a saved model's trades with and without a second model
+ * The meta-label filter (AG6, ADR 0097): a saved model's trades with and without a second model
  * that passes on the ones it expects not to earn after costs (`/api/recommendations/{profile}/
  * filter`). Shown only: no ticket, board or agent changes with it.
  */

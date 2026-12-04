@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import datetime as dt
 import zoneinfo
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from http import HTTPStatus
 from typing import Annotated, Literal, Self
 
@@ -43,9 +43,11 @@ from app.planner.market import (
     PlanError,
     TaxBase,
     Taxes,
+    TaxTiming,
     run_market,
 )
 from app.planner.rates_path import RateScenario, Step
+from app.planner.vehicles import CEILING_DAY, PRESETS, Kind, Vehicle, run_vehicles
 
 router = APIRouter(tags=["planner"])
 
@@ -88,6 +90,9 @@ class AssetIn(BaseModel):
     dividend_yield_pct: Percent = Field(
         default=0.0, description="Assumed yearly dividend yield, for price-only series"
     )
+    withheld_abroad_pct: Percent = Field(
+        default=0.0, description="Tax withheld abroad on its dividends, credited against Israel's"
+    )
 
 
 class DepositIn(BaseModel):
@@ -117,6 +122,15 @@ class TaxesIn(BaseModel):
     gains_pct: Percent = 25.0
     dividend_pct: Percent = 25.0
     base: TaxBase = TaxBase.NOMINAL
+    timing: TaxTiming = Field(
+        default=TaxTiming.END, description="Taxed once at the sale, or every year (M4)"
+    )
+    rebalance: bool = Field(
+        default=False, description="Back to the weights at every year's end (needs yearly)"
+    )
+    shield: bool = Field(
+        default=False, description="A loss left at the end counts as worth its tax (simplified)"
+    )
 
 
 class FillIn(BaseModel):
@@ -178,9 +192,39 @@ class MarketOptionIn(AssetsRequest):
     fill: FillIn = FillIn()
 
 
+class VehicleIn(BaseModel):
+    """A savings vehicle's terms (M5, ADR 0096)."""
+
+    ceiling: float = Field(ge=0, le=10_000_000, description="Shekels a year, in 2026 shekels")
+    management_pct: Percent = Field(description="Of the balance, a year")
+    deposit_pct: Percent = Field(default=0.0, description="Of each deposit")
+    gains_pct: Percent = Field(default=25.0, description="The tax on a withdrawal's taxed gain")
+
+
+def _preset(kind: Kind) -> VehicleIn:
+    v = PRESETS[kind]
+    return VehicleIn(
+        ceiling=v.ceiling,
+        management_pct=round(v.management * 100, 10),
+        deposit_pct=round(v.deposit_fee * 100, 10),
+        gains_pct=round(v.gains_tax * 100, 10),
+    )
+
+
+class VehiclesIn(BaseModel):
+    """The study fund and the provident fund, beside the market account. The defaults are the
+    2026 presets (``app.planner.vehicles``), which the frontend's form starts from."""
+
+    study_fund: VehicleIn = _preset(Kind.STUDY_FUND)
+    provident_fund: VehicleIn = _preset(Kind.PROVIDENT_FUND)
+
+
 class MarketRequest(MarketOptionIn):
     end: dt.date
     inflation: InflationIn = InflationIn()
+    vehicles: VehiclesIn | None = Field(
+        default=None, description="Also put the deposits in a study fund and a provident fund"
+    )
     timezone: str = Field(default="Asia/Jerusalem", description="Of the deposit times")
 
     @field_validator("timezone")
@@ -216,6 +260,24 @@ class LotOut(BaseModel):
     value: float
 
 
+class TaxYearOut(BaseModel):
+    """One tax year of a plan taxed as it goes (M4, ADR 0096)."""
+
+    year: int
+    gains: float = Field(description="The taxable gains of its sales")
+    losses: float = Field(description="The allowed losses of its sales (negative)")
+    dividends: float
+    dividend_tax: float = Field(description="Israel's, after the credit for tax withheld abroad")
+    foreign_tax: float = Field(description="Withheld abroad on its dividends")
+    set_off: float = Field(description="The carried loss used against its gains")
+    against_dividends: float = Field(description="Its loss set against its dividends")
+    refund: float = Field(description="The dividend tax that set-off returned")
+    taxable: float
+    tax: float
+    carried: float = Field(description="The loss carried to the next year")
+    unpaid: float = Field(description="Tax the account could not pay that year")
+
+
 class DepositOut(BaseModel):
     date: dt.date
     amount: float
@@ -246,11 +308,27 @@ class Summary(BaseModel):
     commissions: float
     account_fees: float
     dividend_tax: float
+    foreign_tax: float = Field(default=0.0, description="Withheld abroad on the dividends")
     xirr_gross: float | None
     xirr_net: float | None
     net_value_real: float = Field(description="In shekels of the first deposit's day")
     xirr_net_real: float | None
     inflation_yearly: float = Field(description="The CPI's average yearly rate over the plan")
+
+
+class VehicleOut(BaseModel):
+    """A vehicle on the market account's deposits, mix and prices."""
+
+    kind: Kind
+    deposited: float
+    above: float = Field(description="Deposited above the ceilings")
+    value: float
+    tax: float
+    fees: float
+    net_value: float
+    xirr_net: float | None
+    annuity_value: float | None = Field(description="A provident fund taken as an annuity")
+    locked_until: dt.date | None = Field(description="A study fund not yet 6 years old")
 
 
 class MarketResponse(BaseModel):
@@ -262,6 +340,8 @@ class MarketResponse(BaseModel):
     )
     summary: Summary
     deposits: list[DepositOut]
+    years: list[TaxYearOut] = Field(default=[], description="Taxed every year: a row a year")
+    vehicles: list[VehicleOut] = Field(default=[], description="Asked for: the two funds")
     path: list[PathPoint]
     warnings: list[str]
 
@@ -288,7 +368,13 @@ def _depth(asset: LoadedAsset, end: int | None = None) -> AssetDepth:
 
 
 def _request(asset: AssetIn) -> AssetRequest:
-    return AssetRequest(asset.symbol, asset.weight, asset.currency, asset.dividend_yield_pct / 100)
+    return AssetRequest(
+        asset.symbol,
+        asset.weight,
+        asset.currency,
+        asset.dividend_yield_pct / 100,
+        asset.withheld_abroad_pct / 100,
+    )
 
 
 @router.post("/planner/assets", response_model=list[AssetDepth])
@@ -348,7 +434,82 @@ def fees_of(body: MarketOptionIn) -> Fees:
 
 
 def taxes_of(body: MarketOptionIn) -> Taxes:
-    return Taxes(body.taxes.gains_pct / 100, body.taxes.dividend_pct / 100, body.taxes.base)
+    t = body.taxes
+    return Taxes(t.gains_pct / 100, t.dividend_pct / 100, t.base, t.timing, t.rebalance, t.shield)
+
+
+def tax_notes(body: MarketOptionIn) -> list[str]:
+    """What a plan's tax choices simplify, said on screen (M4, ADR 0096)."""
+    t, notes = body.taxes, list[str]()
+    if t.timing is TaxTiming.YEARLY:
+        notes.append(
+            "Taxed every year: a year's tax is sold from the account on its last month end; its "
+            "loss is set against its gains, then its dividends, then carried on. Not modelled: "
+            "the surtax, foreign losses first, the annual return a carried loss needs"
+        )
+    if t.base is TaxBase.LAW:
+        notes.append(
+            "By the law: a shekel asset's cost follows the CPI and a dollar asset's the exchange "
+            "rate; an index rise above the gain only cancels it, and a fall is not a loss"
+        )
+    if t.shield:
+        notes.append(
+            "A loss left at the end counts as worth its tax: a simplification, not the law "
+            "(a loss saves tax only against later gains)"
+        )
+    if any(a.withheld_abroad_pct > 0 for a in body.assets):
+        notes.append("Tax withheld abroad on dividends is credited against Israel's, up to it")
+    return notes
+
+
+VEHICLE_NOTES = (
+    "Savings vehicles: each year's ceiling is 2026's moved by the plan's CPI (the law froze the "
+    "study fund's for 2025-2027); a fund is taxed once, on what it gives back less what was put "
+    "in, without the tax shield. The annuity is the provident fund untaxed, which only a pension "
+    "from 60 gets; the pension itself is not modelled",
+    "Not confirmed by an official source: the provident fund's 2026 ceiling of 83,641 (a 2026 "
+    "official document says 81,711) and the study fund's tax on the nominal gain above its "
+    "ceiling",
+)
+
+
+def vehicles_of(body: MarketRequest, ran: Accumulated, macro: Macro) -> list[VehicleOut]:
+    """The two funds on the plan's own deposits and buy prices (M5)."""
+    assert body.vehicles is not None  # noqa: S101 - asked only when they are
+    ceiling_day = day_number(CEILING_DAY)
+    # The ceilings move from 2026-01-01: the plan's index, drawn to that day when it does not
+    # reach it (a scenario holds before its start; a random draw is one of its own).
+    ceiling_cpi = (
+        ran.cpi
+        if ran.first <= ceiling_day <= ran.last
+        else cpi_path(
+            inflation_spec(body.inflation),
+            min(ran.first, ceiling_day),
+            max(ran.last, ceiling_day),
+            macro,
+            anchor=ran.first,
+            cover=ran.last,
+        )
+    )
+    terms = {
+        Kind.STUDY_FUND: body.vehicles.study_fund,
+        Kind.PROVIDENT_FUND: body.vehicles.provident_fund,
+    }
+    got = run_vehicles(
+        [a.data for a in ran.assets],
+        [Deposit(row.day, row.amount) for row in ran.result.deposits],
+        body.end,
+        ran.result,
+        vehicles=[
+            Vehicle(kind, t.ceiling, t.management_pct / 100, t.deposit_pct / 100, t.gains_pct / 100)
+            for kind, t in terms.items()
+        ],
+        fees=fees_of(body),
+        taxes=taxes_of(body),
+        cpi=ran.cpi,
+        ceiling_cpi=ceiling_cpi,
+    )
+    return [VehicleOut(**asdict(v)) for v in got]
 
 
 def official_rate_note(fx: FxSeries | None, first: int) -> list[str]:
@@ -430,6 +591,7 @@ def accumulate(
     deposits = [d for d in every if d.day < body.end]
 
     assets, fx, warnings = load_mix(body, service, macro, universe, first)
+    warnings.extend(tax_notes(body))
     if len(deposits) < len(every):
         warnings.append("Deposits on or after the end date are left out")
     rng = None if body.fill.seed is None else np.random.default_rng(body.fill.seed)
@@ -455,6 +617,9 @@ def _run(
 ) -> MarketResponse:
     ran = accumulate(body, service, macro, universe)
     result, assets, fx, warnings, cpi = ran.result, ran.assets, ran.fx, ran.warnings, ran.cpi
+    vehicles = [] if body.vehicles is None else vehicles_of(body, ran, macro)
+    if vehicles:
+        warnings.extend(VEHICLE_NOTES)
     first, last = ran.first, ran.last
     lots: dict[int, list[LotOut]] = {}
     for lot in result.lots:
@@ -488,6 +653,7 @@ def _run(
             commissions=result.commissions,
             account_fees=result.account_fees,
             dividend_tax=result.dividend_tax,
+            foreign_tax=result.foreign_tax,
             xirr_gross=result.xirr_gross,
             xirr_net=result.xirr_net,
             net_value_real=result.net_value_real,
@@ -507,6 +673,8 @@ def _run(
             )
             for j, row in enumerate(result.deposits)
         ],
+        years=[TaxYearOut(**asdict(y)) for y in result.years],
+        vehicles=vehicles,
         path=[
             PathPoint(date=_to_date(d), value=v, deposited=p)
             for d, v, p in zip(

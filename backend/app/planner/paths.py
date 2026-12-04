@@ -196,7 +196,7 @@ def make_world(spec: WorldSpec, index: int) -> World:
             fx = daily(grid, resampled(f"{key}/fx", float(source.fx[-1])), days)
             assets[key] = AssetData(
                 source.symbol, source.weight, days, close, close, close, close, factor, fx,
-                source.dividend_yield,
+                source.dividend_yield, source.withheld, source.foreign,
             )  # fmt: skip
     if spec.path is not None:
         cpi = spec.path

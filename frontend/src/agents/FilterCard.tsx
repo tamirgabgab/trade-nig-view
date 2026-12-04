@@ -59,7 +59,7 @@ function modelText(r: FilterRefit): string {
 }
 
 /**
- * The meta-label filter under a board (AG6, ADR 0096): the model's record with and without a
+ * The meta-label filter under a board (AG6, ADR 0097): the model's record with and without a
  * second model that passes on the trades it expects not to earn after costs, refitted at each
  * window of the walk on the trades closed before it. Its verdict against random filters, the
  * refits (the rule's every decision), the current model's curves, its calibration and the

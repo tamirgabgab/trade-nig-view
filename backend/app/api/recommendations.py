@@ -249,7 +249,7 @@ def board_filter(
     filters: Annotated[Filters, Depends(get_filters)],
     model: Annotated[str | None, Query(description="A saved model; null: the newest")] = None,
 ) -> FilterState:
-    """The meta-label filter of the board's model (AG6, ADR 0096): shown only, computed once in
+    """The meta-label filter of the board's model (AG6, ADR 0097): shown only, computed once in
     the background the first time it is asked."""
     models = models_of(strategies, profile)
     name = model or next(iter(models), None)

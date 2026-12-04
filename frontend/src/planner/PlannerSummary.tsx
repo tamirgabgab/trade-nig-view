@@ -52,7 +52,9 @@ export function PlannerSummary({
             [
               'Dividend tax',
               shekels(summary.dividend_tax),
-              'Taken from dividends before reinvesting',
+              summary.foreign_tax > 0
+                ? `Of it ${shekels(summary.foreign_tax)} withheld abroad`
+                : 'Taken from dividends before reinvesting',
             ],
           ],
         ],

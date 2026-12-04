@@ -23,6 +23,7 @@ from app.api.planner import (
     load_mix,
     official_rate_note,
     schedule,
+    tax_notes,
     taxes_of,
 )
 from app.data.bar_service import BarService
@@ -324,7 +325,7 @@ def scenario_spec(
             options.append(OptionSpec(home=home))
             continue
         assets, fx, notes = load_mix(market, service, macro, universe, day_number(min(starts)))
-        warnings.extend(notes)
+        warnings.extend([*notes, *tax_notes(market)])
         rates.append(fx)
         one_off, recurring = schedule(market)
         if any(d.at is not None for d in one_off) or any(r.at is not None for r in recurring):
