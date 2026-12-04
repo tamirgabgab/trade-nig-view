@@ -358,12 +358,47 @@ fills.
 
 - **A secondary model** that predicts whether a recommendation's trade will earn after costs, from features that
   exist: the regime, the volatility percentile, the forecast's P(up), the news count, the order-flow imbalance, the
-  spread.
-- **Trained walk-forward** with purging and an embargo. Each configuration counts among the trials.
-- **Shown as:** the same trades with and without the filter.
-- **The model:** a logistic regression in numpy, no new dependency (the user, 2026-12-02); a stronger model only if
-  the simple one shows there is something to find, and then with the user's approval of the dependency.
-- **Tests:** a planted relation on synthetic data is found; no leakage across the embargo.
+  spread. The primary model (the saved strategy) keeps its side and its rules; the filter only takes a trade or
+  passes on it, and no number of the primary model moves.
+- **The label:** 1 when the trade's net return (the profile's commission and slippage, as the engine closes it: at a
+  target, the stop or in time) is above 0, else 0. One row per trade the primary model made, on all its symbols and
+  walk-forward windows.
+- **Trained walk-forward** with purging (a trade whose label window, entry to exit, overlaps the test window leaves
+  the training set) and an embargo (bars after the test window not trained on). Each configuration counts among the
+  trials.
+- **Two models, numpy only, no new dependency (answers 89 and 90):**
+  1. **A Bayesian linear logistic regression:** each feature as its rank (percentile) in the training window, an L2
+     (Gaussian) prior, fitted by IRLS (Newton); the prediction from the Laplace posterior (shrunk towards the base
+     rate when the evidence is thin).
+  2. **A penalised logistic GAM (P-splines):** each feature a smooth curve, logit P = b0 + sum_j f_j(x_j), each f_j
+     cubic B-splines with a second-difference penalty (Eilers and Marx), fitted by penalised IRLS,
+     b = (X'WX + lambda D'D)^-1 X'Wz; lambda chosen by the marginal likelihood (Laplace, REML) on the training window
+     only, so it spends no out-of-sample trial. A large lambda makes every curve a line: model 1 is its limit.
+  - In both: trades that overlap in time weighted by their average uniqueness (mean over their bars of 1/c_t, c_t
+    the trades open at t); a missing feature (order flow before it was collected) is 0 after standardising plus a
+    "missing" flag, so the whole history trains.
+- **The rule that picks the model (answer 91)**, fixed in the ADR and in the agent's hash, read at each refit from
+  the training window only, never from a test window's result:
+  - fewer than 50 events of the smaller class (min(wins, losses)): **no filter** (every trade passes), shown as
+    "Not enough yet", as in AG5;
+  - events per parameter (EPV: the smaller class's events over the GAM's effective degrees of freedom, tr H) under
+    10: **model 1**; 10 or more: **model 2**; hysteresis so a refit does not flip back and forth (to the GAM from
+    EPV 12, back to the linear model under 8);
+  - a feature in under 30 % of the training trades is left out of that refit.
+  - Every decision of the filter is written to the journal with the model chosen, its EPV and P(earn).
+- **The threshold:** a trade is taken when its expected net return is above 0,
+  p * mean win - (1 - p) * |mean loss| - costs > 0, the means from the training window; not p > 0.5.
+- **The null:** the filter against 1,000 random filters that take the same share of the trades; its p-value is its
+  rank among them. Without beating them the filter is "no edge found".
+- **Shown as:** the same trades with and without the filter (curve, Sharpe, Deflated Sharpe, hit rate, trades
+  taken and passed on), the random-filter null, the model each refit chose, and each feature's curve (model 2) or
+  coefficient (model 1), so a blocked trade says why. Calibration with AG5's reliability and Brier.
+- **A stronger model** (shallow gradient boosting, scikit-learn) only if these two show there is something to find,
+  and then with the user's approval of the dependency (and a check that Smart App Control allows it).
+- **Tests:** golden scalar models of the IRLS fits (`rtol=1e-9, atol=1e-12`); a planted linear relation found by
+  model 1 and a planted U-shaped one by model 2 (missed by model 1); the rule picks no filter, model 1 and model 2
+  on synthetic samples of growing size, with the hysteresis; nothing of a test window changes the choice; no
+  leakage across the purge and the embargo; a planted relation beats the random-filter null, pure noise does not.
 
 ### AG7 — Claude as a research assistant
 
@@ -401,7 +436,7 @@ outside notification services (email, phone).
 | 3 | When ChartLab is closed in market hours | A scheduled task runs the backend in the background | AG2 |
 | 4 | Which symbols are recommended | Only the symbols each profile's model was validated on; the rest later | AG1b |
 | 5 | How many recommendations per profile | The top 5, plus "no edge" when there is none | AG1b |
-| 6 | The ML dependency | A logistic regression in numpy, no new dependency | AG6 |
+| 6 | The ML dependency | A logistic regression in numpy, no new dependency (made precise by answers 89 to 91) | AG6 |
 | 7 | Claude's role | Explains and reviews only; no "Claude as the trader" experiment | AG7 |
 | 8 | Where the agent lives in the UI | A fifth view, "Agents" | AG1b |
 | 9 | Who decides on the live account | The agent alone (autonomous on paper) | AG2 |
@@ -519,3 +554,11 @@ are AG2's).
 | 86 | v1 against v2 on paper | "Compare with" in the Evaluation tab: another forward record (a retired account, a forward paper agent on the other version) over the sessions they share: each one's return and Sharpe, and the PSR of the difference; running both at once is a forward paper agent on the other version (one account a profile stays) | AG5 |
 | 87 | The practice sessions (B6) | A card, "You and the model": the sessions kept on the account's symbols at the profile's interval: how often you beat buy-and-hold and the strategy, the median excess, a sign test; beside it the account's forward excess over buy-and-hold; from 5 sessions; marked as replays of the past, not the same period | AG5 |
 | 88 | Decay over time | A rolling Sharpe of 63 sessions (annualised) against the out-of-sample Sharpe, as a line | AG5 |
+
+## The user's answers on AG6's model (2026-12-04)
+
+| # | Question | Answer | Round |
+|---|---|---|---|
+| 89 | One model, or several | Two models, each with the estimation that suits it, and a rule that picks one; no neural network (too little tabular data, high variance, a heavy dependency) | AG6 |
+| 90 | Which two | A Bayesian linear logistic regression (rank features, L2 prior, Laplace) and a penalised logistic GAM (P-splines, lambda by the marginal likelihood on the training window); numpy only | AG6 |
+| 91 | How the model is chosen | A rule fixed in advance, read from the training window only at each refit: under 50 events of the smaller class no filter; EPV under 10 the linear model, 10 or more the GAM, with hysteresis (12 up, 8 down); a feature in under 30 % of the trades left out; the choice journaled | AG6 |
