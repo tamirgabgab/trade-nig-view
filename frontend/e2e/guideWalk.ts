@@ -370,7 +370,8 @@ async function walkAgents(page: Page, collect: Collect): Promise<void> {
     await collect('Agents: start an account');
     await button(start, 'Start the account').click();
     const account = view.getByRole('region', { name: 'Long-term account' });
-    await account.waitFor();
+    // Starting runs the model to now: slow on the Windows runner.
+    await account.waitFor({ timeout: 60_000 });
     await button(accounts, 'Update now').click();
     await expect(accounts.getByRole('status')).toContainText(/Ran|Nothing new/, {
       timeout: 60_000,
@@ -490,7 +491,8 @@ async function walkStrategy(page: Page, collect: Collect): Promise<void> {
     // A small leaderboard run, on a profile no spec runs (B7a's is Long-term).
     const board = tab.getByRole('region', { name: 'Leaderboard' });
     await board.getByLabel('Profile').selectOption('position');
-    await board.getByLabel('Symbols').fill('AAPL');
+    // Exact: a retry finds the first attempt's results, whose tables are named "Symbols of …".
+    await board.getByLabel('Symbols', { exact: true }).fill('AAPL');
     await board.getByLabel('In sample, years').fill('5');
     await board.getByLabel('Out of sample, years').fill('2');
     await board.getByLabel('Out of sample, years').blur();
