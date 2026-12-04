@@ -29,19 +29,22 @@ describe('DateField', () => {
     expect(input()).toHaveValue('05/01/2024');
   });
 
-  it('says why a date is refused, on Enter, and clears it while typing', () => {
+  it('says why a date is refused, on Enter, and keeps it until the text is a date it takes', () => {
     render(<Field min="2024-01-01" max="2024-12-31" />);
     type('31/02/2024');
     fireEvent.keyDown(input(), { key: 'Enter' });
     expect(screen.getByRole('alert')).toHaveTextContent('Not a date: type it as DD/MM/YYYY.');
     expect(input()).toHaveAttribute('aria-invalid', 'true');
-    type('01/01/2025');
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    type('01/01/2025'); // a date, but out of range: the error stays (UX2)
+    expect(screen.getByRole('alert')).toBeInTheDocument();
     fireEvent.blur(input());
     expect(screen.getByRole('alert')).toHaveTextContent(
       'Choose a date from 01/01/2024 to 31/12/2024.',
     );
+    expect(input()).toHaveValue('01/01/2025'); // what was typed stays to be fixed
     expect(screen.getByRole('status')).toHaveTextContent('2024-01-03');
+    type('05/01/2024');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('undoes the typing on Escape', () => {

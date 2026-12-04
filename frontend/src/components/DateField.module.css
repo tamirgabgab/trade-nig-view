@@ -32,8 +32,6 @@
   border-color: var(--color-down);
 }
 
-.error {
-  flex-basis: 100%;
-  color: var(--color-down-text);
-  font-size: var(--font-size-sm);
+.field > :last-child:not(.box) {
+  flex-basis: 100%; /* its error, on a line of its own */
 }

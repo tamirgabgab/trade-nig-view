@@ -12,6 +12,8 @@ import { DateField } from '../components/DateField.tsx';
 import { Fragment } from 'react';
 
 import { PROBLEM_FIELDS, fieldError, useFieldProblem } from './plannerProblem.tsx';
+import { maskClock, parseClock } from '../components/dateText.ts';
+import { PatternField } from '../components/PatternField.tsx';
 
 const NEW_DEPOSIT: PlannerDeposit = { date: '', amount: 10_000, time: '' };
 const NEW_RECURRING: PlannerRecurring = {
@@ -23,6 +25,14 @@ const NEW_RECURRING: PlannerRecurring = {
 };
 
 /** One-off deposits, recurring deposits and the day everything is sold. */
+/** A deposit's time of day, as typed (24 hours). */
+function readClock(text: string): { value: string } | { problem: string } {
+  const time = parseClock(text);
+  return time === null
+    ? { problem: 'Not a time: type it as HH:MM, 00:00 to 23:59.' }
+    : { value: time };
+}
+
 export function PlannerDeposits() {
   const { deposits, recurring, end } = usePlannerStore((s) => s.form);
   const update = usePlannerStore((s) => s.update);
@@ -95,13 +105,16 @@ export function PlannerDeposits() {
                   />
                 </td>
                 <td>
-                  <input
+                  <PatternField
                     className={panel.control}
-                    type="time"
-                    aria-label={`Deposit time ${String(index + 1)}`}
+                    label={`Deposit time ${String(index + 1)}`}
+                    optional
+                    placeholder="HH:MM"
+                    parse={readClock}
+                    mask={maskClock}
                     value={deposit.time}
-                    onChange={(event) => {
-                      changeDeposit(index, { time: event.target.value });
+                    onChange={(time) => {
+                      changeDeposit(index, { time });
                     }}
                   />
                 </td>

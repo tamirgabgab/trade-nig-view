@@ -11,6 +11,8 @@ import {
 } from '../store/plannerStore.ts';
 import styles from './Planner.module.css';
 import { PlannerNumber } from './PlannerNumber.tsx';
+import { formatMonth, maskMonth, parseMonth } from '../components/dateText.ts';
+import { PatternField } from '../components/PatternField.tsx';
 
 /** The steps a scenario can have (the API takes 24). */
 const MOST_STEPS = 24;
@@ -28,6 +30,17 @@ async function today(): Promise<Pick<RateStep, 'rate' | 'inflation'> | null> {
  * The rate and inflation scenario of the Inflation section (M3, ADR 0093): a box that turns it
  * on, then its steps or the period of history it moves to the plan's first day.
  */
+/** The first month of the history a period scenario replays: the CPI series starts in 02/1994. */
+const FIRST_PERIOD = '1994-02';
+
+function readPeriod(text: string): { value: string } | { problem: string } {
+  const month = parseMonth(text);
+  if (month === null) return { problem: 'Not a month: type it as MM/YYYY.' };
+  if (month < FIRST_PERIOD)
+    return { problem: `Choose a month from ${formatMonth(FIRST_PERIOD)} on.` };
+  return { value: month };
+}
+
 export function PlannerRateScenario() {
   const inflation = usePlannerStore((s) => s.form.inflation);
   const update = usePlannerStore((s) => s.update);
@@ -87,16 +100,16 @@ export function PlannerRateScenario() {
             {scenario.kind === 'period' && (
               <label>
                 Period from
-                <input
-                  type="month"
+                <PatternField
                   className={panel.control}
-                  aria-label="Period from"
-                  min="1994-02"
+                  label="Period from"
+                  placeholder="MM/YYYY"
+                  parse={readPeriod}
+                  format={formatMonth}
+                  mask={maskMonth}
                   value={scenario.period}
-                  onChange={(event) => {
-                    if (/^\d{4}-\d{2}$/.test(event.target.value)) {
-                      set({ period: event.target.value });
-                    }
+                  onChange={(period) => {
+                    set({ period });
                   }}
                 />
               </label>
@@ -108,8 +121,8 @@ export function PlannerRateScenario() {
                 <thead>
                   <tr>
                     <th>From month</th>
-                    <th>Rate %</th>
-                    <th>Inflation % a year</th>
+                    <th>Rate</th>
+                    <th>Inflation, a year</th>
                     <th />
                   </tr>
                 </thead>
@@ -134,6 +147,7 @@ export function PlannerRateScenario() {
                       <td>
                         <PlannerNumber
                           label={`Step ${String(index + 1)} rate %`}
+                          unit="%"
                           value={step.rate}
                           min={-5}
                           max={50}
@@ -146,6 +160,7 @@ export function PlannerRateScenario() {
                       <td>
                         <PlannerNumber
                           label={`Step ${String(index + 1)} inflation %`}
+                          unit="%"
                           value={step.inflation}
                           min={-20}
                           max={100}

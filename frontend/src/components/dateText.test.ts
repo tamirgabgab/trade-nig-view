@@ -1,4 +1,13 @@
-import { daysBetween, maskDay, parseDay } from './dateText.ts';
+import {
+  daysBetween,
+  formatMonth,
+  maskClock,
+  maskDay,
+  maskMonth,
+  parseClock,
+  parseDay,
+  parseMonth,
+} from './dateText.ts';
 
 describe('parseDay', () => {
   it('reads DD/MM/YYYY, its short forms, other separators, eight digits and ISO', () => {
@@ -56,5 +65,35 @@ describe('daysBetween', () => {
     // Fri 01/03/2024 to Mon 04/03/2024.
     expect(daysBetween('2024-03-01', '2024-03-04', true)).toEqual(['2024-03-01', '2024-03-04']);
     expect(daysBetween('2024-03-02', '2024-03-01')).toEqual([]);
+  });
+});
+
+describe('times and months as typed (UX2)', () => {
+  it.each([
+    ['9:05', '09:05'],
+    ['0930', '09:30'],
+    ['23.59', '23:59'],
+    ['24:00', null],
+    ['12:60', null],
+    ['noon', null],
+  ])('parseClock(%s) -> %s', (text, time) => {
+    expect(parseClock(text)).toBe(time);
+  });
+
+  it.each([
+    ['1/2008', '2008-01'],
+    ['12/2020', '2020-12'],
+    ['2008-01', '2008-01'],
+    ['13/2020', null],
+    ['2020', null],
+  ])('parseMonth(%s) -> %s', (text, month) => {
+    expect(parseMonth(text)).toBe(month);
+  });
+
+  it('shows a month as MM/YYYY and adds the separators while typing', () => {
+    expect(formatMonth('2008-01')).toBe('01/2008');
+    expect(maskMonth('01', '0')).toBe('01/');
+    expect(maskClock('09', '0')).toBe('09:');
+    expect(maskClock('0', '09:')).toBe('0'); // a deletion is left as it is
   });
 });

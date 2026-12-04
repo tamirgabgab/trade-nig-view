@@ -50,3 +50,40 @@ export function daysBetween(first: string, last: string, weekdaysOnly = false): 
   }
   return out;
 }
+
+/** 'HH:MM' (24 hours) from what was typed: H:MM, HH:MM, HHMM or H.MM; null when it is not a time
+ *  of day (UX2: a time field reads the same on every machine, never "--:-- --"). */
+export function parseClock(text: string): string | null {
+  const m = /^(\d{1,2})[:.]?(\d{2})$/.exec(text.trim());
+  if (m === null) return null;
+  const [hours, minutes] = [Number(m[1]), Number(m[2])];
+  if (hours > 23 || minutes > 59) return null;
+  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+}
+
+/** The text after a key: a `:` added once the hours have their two digits. */
+export function maskClock(next: string, previous: string): string {
+  if (next.length <= previous.length) return next;
+  return /^\d{2}$/.test(next) ? `${next}:` : next;
+}
+
+/** 'YYYY-MM' from what was typed: M/YYYY or MM/YYYY (`.` or `-` too), or an ISO month. */
+export function parseMonth(text: string): string | null {
+  const t = text.trim();
+  const my = /^(\d{1,2})[/.-](\d{4})$/.exec(t);
+  const ym = /^(\d{4})-(\d{2})$/.exec(t);
+  const [month, year] = my ? [Number(my[1]), my[2]] : ym ? [Number(ym[2]), ym[1]] : [0, ''];
+  return month >= 1 && month <= 12 ? `${year}-${String(month).padStart(2, '0')}` : null;
+}
+
+/** 'YYYY-MM' as it is read: MM/YYYY (as DD/MM/YYYY, ADR 0079). */
+export function formatMonth(month: string): string {
+  const [year = '', mm = ''] = month.split('-');
+  return `${mm}/${year}`;
+}
+
+/** The text after a key: a `/` added once the month has its two digits. */
+export function maskMonth(next: string, previous: string): string {
+  if (next.length <= previous.length) return next;
+  return /^\d{2}$/.test(next) ? `${next}/` : next;
+}

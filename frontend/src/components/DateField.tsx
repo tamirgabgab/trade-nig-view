@@ -1,10 +1,12 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 
 import { formatDay } from './calendar.ts';
 import styles from './DateField.module.css';
+import fieldStyles from './Field.module.css';
 import { DatePicker } from './DatePicker.tsx';
 import { daysBetween, maskDay, parseDay } from './dateText.ts';
+import { useHeldSubmit } from './useHeldSubmit.ts';
 
 /** The calendar's range when a field gives none (the Planner's dates). */
 const FIRST = '1950-01-01';
@@ -69,21 +71,7 @@ export function DateField({
   const rejected = useRef(false);
 
   // A form is not sent while a date it shows was rejected: it would go with the previous date.
-  useEffect(() => {
-    const field = inputRef.current;
-    const form = field?.form;
-    if (field === null || form === null || form === undefined) return;
-    const block = (event: SubmitEvent) => {
-      if (!rejected.current) return;
-      event.preventDefault();
-      event.stopPropagation(); // before React's onSubmit, which listens at the root
-      field.focus();
-    };
-    form.addEventListener('submit', block);
-    return () => {
-      form.removeEventListener('submit', block);
-    };
-  }, []);
+  useHeldSubmit(inputRef, rejected);
 
   const take = (day: string) => {
     rejected.current = false;
@@ -91,29 +79,31 @@ export function DateField({
     setProblem(null);
     if (day !== value) onChange(day);
   };
-  const reject = (why: string) => {
-    rejected.current = true;
-    setProblem(why);
-    return false;
+  /** The day a text names, or why it is refused. */
+  const read = (typed: string): { day: string } | { why: string } => {
+    if (typed.trim() === '' && optional) return { day: '' };
+    const day = parseDay(typed);
+    if (day === null) return { why: 'Not a date: type it as DD/MM/YYYY.' };
+    if ((min !== undefined && day < min) || (max !== undefined && day > max)) {
+      return { why: `Choose a date from ${formatDay(min ?? FIRST)} to ${formatDay(max ?? LAST)}.` };
+    }
+    if (days !== undefined && !offered.has(day)) {
+      return {
+        why: `${formatDay(day)} is not offered (a weekend or a day with no bars): pick a day on the calendar.`,
+      };
+    }
+    return { day };
   };
   /** Takes what is typed, if it is a date the field offers; false when it is refused. */
   const commit = (): boolean => {
     if (draft === null) return true;
-    if (draft.trim() === '' && optional) {
-      take('');
-      return true;
+    const got = read(draft);
+    if ('why' in got) {
+      rejected.current = true;
+      setProblem(got.why);
+      return false;
     }
-    const day = parseDay(draft);
-    if (day === null) return reject('Not a date: type it as DD/MM/YYYY.');
-    if ((min !== undefined && day < min) || (max !== undefined && day > max)) {
-      return reject(`Choose a date from ${formatDay(min ?? FIRST)} to ${formatDay(max ?? LAST)}.`);
-    }
-    if (days !== undefined && !offered.has(day)) {
-      return reject(
-        `${formatDay(day)} is not offered (a weekend or a day with no bars): pick a day on the calendar.`,
-      );
-    }
-    take(day);
+    take(got.day);
     return true;
   };
 
@@ -133,8 +123,13 @@ export function DateField({
           placeholder="DD/MM/YYYY"
           value={text}
           onChange={(event) => {
-            setDraft(maskDay(event.target.value, text));
-            setProblem(null);
+            const next = maskDay(event.target.value, text);
+            setDraft(next);
+            // A refused date's error stays until the typed text is a date the field takes (UX2).
+            if (problem !== null && 'day' in read(next)) {
+              rejected.current = false;
+              setProblem(null);
+            }
           }}
           onBlur={() => {
             commit();
@@ -161,7 +156,7 @@ export function DateField({
         />
       </span>
       {invalid && (
-        <span id={errorId} className={styles.error} role="alert">
+        <span id={errorId} className={fieldStyles.error} role="alert">
           {problem}
         </span>
       )}

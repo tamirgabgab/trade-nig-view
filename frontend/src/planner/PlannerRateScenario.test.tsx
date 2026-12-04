@@ -37,7 +37,7 @@ describe('PlannerRateScenario', () => {
     await user.click(screen.getByRole('button', { name: 'Remove step 2' }));
     expect(scenario().steps).toHaveLength(1);
     await user.selectOptions(screen.getByRole('combobox', { name: 'Scenario' }), 'period');
-    expect(screen.getByLabelText('Period from')).toHaveValue('2008-01');
+    expect(screen.getByLabelText('Period from')).toHaveValue('01/2008'); // MM/YYYY (UX2)
     expect(scenario().kind).toBe('period');
   });
 
