@@ -624,3 +624,20 @@ shown; computed once a saved model in a background thread and stored for good (a
 | 115 | Language | English | AG7 |
 | 116 | What of AG5 a review reads | Only what was measured forward: the band's state, the forward Deflated Sharpe, the rolling Sharpe, the record's own MinTRL, the trades and the calibration; not the band's percentiles, the model's Sharpe or the months left | AG7 |
 | 117 | What of earlier hypotheses | Their names and rules only, not their results | AG7 |
+
+## The user's answers before AG8 (2026-12-04)
+
+| # | Question | Answer | Round |
+|---|---|---|---|
+| 118 | The learn pages' shape | Five concept pages in `docs/indicators/` (paper trading and forward testing, backtest vs live, risk limits and the kill switch, meta-labeling, reading a recommendation), each with the planner pages' sections and a symbol table for every formula | AG8 |
+| 119 | Links from the screens | None: the pages are reached from the Learn pages index, `Ctrl+K` and the guide | AG8 |
+| 120 | A MinTRL lab | No: the formula and text only | AG8 |
+| 121 | Reading a recommendation against the guide's "Reading a ticket" | The learn page says what each number says and does not (the statistics); the guide stays where to click and what appears; each links to the other | AG8 |
+| 122 | Where running the live accounts is explained | A section of `docs/guide/agents.md` ("Running the live accounts", step by step), and questions in the FAQ | AG8 |
+| 123 | The phase review's findings | `docs/PHASE5_REVIEW.md`; small ones fixed in AG8 with a test each, a design change written down for the user's decision | AG8 |
+| 124 | Phase 5's terms | In both glossaries: the learn pages' (`glossary.md`) and the guide's (`reference.md`, a line and a link) | AG8 |
+| 125 | Backtest vs live | AG3's reasons by the names the app gives them, each with a small numeric example from the code, and what can and cannot be done about it | AG8 |
+| 126 | How deep the phase review goes | Against the phase's principles and the safety rules: for each, the test that enforces it and where it could break | AG8 |
+| 127 | The pending demos | One list in the order of the screens (AG0 to AG8 and M2 to M5), each step marked with its round, no step twice; in the chat and in `HANDOFF.md` | AG8 |
+| 128 | Phase 5 in the roadmap | Done, pending the user's demo | AG8 |
+| 129 | The guide's read-through | `docs/guide/agents.md` whole against the code, the FAQ in `troubleshooting.md`, the glossary in `reference.md`, and every link into `agents.md` from the other chapters | AG8 |
