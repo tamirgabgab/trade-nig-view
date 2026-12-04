@@ -10441,6 +10441,18 @@
             "type": "string",
             "title": "Name"
           },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note",
+            "description": "Why it could not be compared"
+          },
           "enough": {
             "$ref": "#/components/schemas/Enough",
             "description": "The sessions both have"
@@ -28077,6 +28089,10 @@
       },
       "SymbolForward": {
         "properties": {
+          "strategy": {
+            "type": "string",
+            "title": "Strategy"
+          },
           "symbol": {
             "type": "string",
             "title": "Symbol"
@@ -28097,6 +28113,7 @@
         },
         "type": "object",
         "required": [
+          "strategy",
           "symbol",
           "trades",
           "hits",

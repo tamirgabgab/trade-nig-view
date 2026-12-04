@@ -1,10 +1,10 @@
 import { useState } from 'react';
 
 import { errorText } from '../api/client.ts';
-import { notYet, useEvaluation, type Band, type Calibration } from '../api/evaluation.ts';
-import { ReliabilityChart } from '../components/ReliabilityChart.tsx';
+import { notYet, useEvaluation, type Band } from '../api/evaluation.ts';
 import research from '../research/Research.module.css';
 import styles from './Agents.module.css';
+import { CalibrationCard } from './CalibrationCard.tsx';
 import { RollingSharpe } from './RollingSharpe.tsx';
 import { signedPercent } from './ticketText.ts';
 
@@ -29,35 +29,6 @@ function bandText(band: Band, sessions: number): string {
 
 const fixed = (v: number | null | undefined, d = 2) => (v == null ? '—' : v.toFixed(d));
 const share = (v: number | null | undefined) => (v == null ? '—' : `${(100 * v).toFixed(0)} %`);
-
-function CalibrationCard({ title, c }: { title: string; c: Calibration }) {
-  const missing = notYet(c.enough, 'independent outcomes');
-  return (
-    <div className={styles.costs}>
-      <h3>{title}</h3>
-      {missing !== null || c.brier == null || c.brier_base == null ? (
-        <p>{missing ?? 'Not enough yet'}</p>
-      ) : (
-        <>
-          <p>
-            Brier {c.brier.toFixed(3)} against {c.brier_base.toFixed(3)} for always the base rate (
-            {String(c.n)} forecasts; a bin under 10 is not drawn)
-          </p>
-          <ReliabilityChart
-            calibration={{
-              n: c.n,
-              forecast: c.forecast,
-              observed: c.observed,
-              count: c.count,
-              brier: c.brier,
-              brierBase: c.brier_base,
-            }}
-          />
-        </>
-      )}
-    </div>
-  );
-}
 
 /**
  * The Evaluation tab (AG5, ADR 0095): a forward record (a live account's or a forward paper
@@ -190,7 +161,9 @@ export function EvaluationTab({ id }: { id: string }) {
         </h3>
         {e.candidates.length === 0 && <p>No other forward record yet.</p>}
         {c != null &&
-          (c.enough.ok ? (
+          (c.note != null ? (
+            <p>{`Not compared: ${c.note}`}</p>
+          ) : c.enough.ok ? (
             <p>
               Over {String(c.enough.have)} common sessions: {signedPercent(c.mine)} against{' '}
               {signedPercent(c.theirs)}; Sharpe {fixed(c.mine_sharpe)} against{' '}

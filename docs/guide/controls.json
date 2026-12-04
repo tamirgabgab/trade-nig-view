@@ -58,8 +58,7 @@
     "^Agents › Accounts › Earlier accounts › [^›]+$": "guide-agents#accounts",
     "^Agents › Paper agents › New paper agent › Remove [^›]+$": "guide-agents#paper-agents",
     "^Agents › Accounts › Start a portfolio › Models › [^›]+$": "guide-agents#starting-a-portfolio",
-    "^Agents › Accounts › Long-term account › Account › Evaluation(?: \\(below the band\\))?$": "guide-agents#evaluation",
-    "^Agents › Accounts › Long-term account › Evaluation(?: \\(below the band\\))? › Compare with$": "guide-agents#evaluation"
+    "^Agents › Accounts › Long-term account › Account › Evaluation(?: \\(below the band\\))?$": "guide-agents#evaluation"
   },
   "controls": {
     "App toolbar › Alert": "guide-chart#alerts",
@@ -885,6 +884,7 @@
     "Agents › Accounts › Start a portfolio › Limits › (each limit)": "guide-agents#limits-and-the-kill-switch",
     "Agents › Accounts › Portfolios › (a running portfolio)": "guide-agents#accounts",
     "Agents › Accounts › Portfolio (n) running": "guide-agents#accounts",
-    "Agents › Paper agents › (a forward agent) › Agent › Evaluation": "guide-agents#evaluation"
+    "Agents › Paper agents › (a forward agent) › Agent › Evaluation": "guide-agents#evaluation",
+    "Agents › Accounts › (an account that has run) › Evaluation › Compare with": "guide-agents#evaluation"
   }
 }

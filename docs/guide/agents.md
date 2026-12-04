@@ -377,7 +377,8 @@ that it shows "Not enough yet (12 of 60 daily returns)", never a number.
 - **Compare with:** another account or forward paper agent, over the sessions both have: each one's return and
   Sharpe, and the chance this one is the better (the Deflated Sharpe of the difference), from 60 common sessions.
 - **The note:** once a day, after the final bars, the backend checks the band: a note when the record goes below it
-  ("Position account: below its band") and one when it comes back ("…: back in its band"), once each.
+  ("Position account: below its band") and one when it leaves it ("…: back in its band", or "…: above its band"),
+  once each.
 
 ### When the accounts decide
 

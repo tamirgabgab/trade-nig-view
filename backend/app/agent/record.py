@@ -16,8 +16,8 @@ record says it is then not exact (answer 80). A walk again reads the bars as the
 dividend since adjusts them, so it is close to the leaderboard's, not equal.
 
 **When.** Once a model, the first time a band asks for it, in one background thread
-(``Records``); stored (``DocumentStore("model_records")``) for good. The model's own numbers never
-move.
+(``Records``); stored (``DocumentStore("model_records")``) for good (a failure is tried again an
+hour later). The model's own numbers never move.
 """
 
 from __future__ import annotations
@@ -25,6 +25,7 @@ from __future__ import annotations
 import logging
 import queue
 import threading
+import time
 from datetime import UTC, date, datetime
 from typing import Literal, cast
 
@@ -46,6 +47,8 @@ from app.models.bars import FloatArray, IntArray, Interval
 from app.storage.documents import SCHEMA_VERSION, Document, DocumentStore
 
 logger = logging.getLogger(__name__)
+
+RETRY_S = 3600.0  # a failure is tried again after this: bars that could not load may load later
 
 
 class ModelRecord(BaseModel):
@@ -138,7 +141,9 @@ def compute(
     model = SavedModel.model_validate(found[1]["model"])
     family_id, symbols, config, holdout, exact = _walk_of(name, model, strategy, leaderboard)
     profile = ProfileId(strategy.profile)
-    family = next(f for f in families(leaderboard, profile) if f.id == family_id)
+    family = next((f for f in families(leaderboard, profile) if f.id == family_id), None)
+    if family is None:
+        raise ChartLabError(f"{name}'s family ({family_id}) is no longer known")
     listings, _ = listings_of(profile, symbols, model.data_until, service)
     if not listings:
         raise ChartLabError(f"No bars of {', '.join(symbols)} could be loaded")
@@ -201,7 +206,7 @@ class Records:
         self._store, self._strategies, self._leaderboard = store, strategies, leaderboard
         self._service, self._profiles = service, profiles
         self._lock = threading.Lock()
-        self._failed: dict[str, str] = {}
+        self._failed: dict[str, tuple[str, float]] = {}  # why, when
         self._waiting: set[str] = set()
         self._queue: queue.Queue[str] | None = None
         if thread:
@@ -216,8 +221,10 @@ class Records:
                 status="ready", record=ModelRecord.model_validate(found[1]["record"])
             )
         with self._lock:
-            if name in self._failed:
-                return RecordState(status="failed", note=self._failed[name])
+            failed = self._failed.get(name)
+            if failed is not None and time.monotonic() - failed[1] < RETRY_S:
+                return RecordState(status="failed", note=failed[0])
+            self._failed.pop(name, None)
             if name in self._waiting:
                 return RecordState(status="computing")
             self._waiting.add(name)
@@ -245,11 +252,11 @@ class Records:
             self._store.put(name, 0 if held is None else held[0], document)
         except (ChartLabError, ValueError) as e:
             with self._lock:
-                self._failed[name] = str(e)
+                self._failed[name] = (str(e), time.monotonic())
         except Exception as e:
             logger.exception("The record of %s failed", name)
             with self._lock:
-                self._failed[name] = f"It could not be computed: {e}"
+                self._failed[name] = (f"It could not be computed: {e}", time.monotonic())
         finally:
             with self._lock:
                 self._waiting.discard(name)

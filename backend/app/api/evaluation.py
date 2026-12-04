@@ -156,7 +156,10 @@ def agent_evaluation(
         who = next((c for c in candidates if c.id == compare), None)
         if who is None:
             raise InvalidAgentError(f"{compare!r} is not another forward record")
-        other = (who, forward_of(desk, compare)[1])
+        try:
+            other = (who, forward_of(desk, compare)[1])
+        except ChartLabError as e:  # not run yet, or changed since it started
+            other = (who, str(e))
     return evaluate(
         definition,
         ran,

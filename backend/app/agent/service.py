@@ -304,8 +304,11 @@ class AgentService:
             )
             return _note("account", f"{name}: below its band", body, profile, agent_id)
         if before == "below":
-            body = "Its record is back inside the band its models' records expected."
-            return _note("account", f"{name}: back in its band", body, profile, agent_id)
+            inside = state == "inside"
+            where = "back inside" if inside else "now above"
+            body = f"Its record is {where} the band its models' records expected."
+            title = f"{name}: {'back in' if inside else 'above'} its band"
+            return _note("account", title, body, profile, agent_id)
         return None
 
     def _boards_due(self, now: datetime, notes: list[Note]) -> int:

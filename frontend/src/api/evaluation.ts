@@ -22,7 +22,7 @@ function need(body: unknown, key: string, what: string): object {
   return body;
 }
 
-const POLL_MS = 30_000; // the service's own step
+const STALE_MS = 5 * 60_000;
 const COMPUTING_MS = 5_000; // a model's record walked again in the background
 
 export const useEvaluation = (id: string, compare: string | null = null, enabled = true) =>
@@ -35,7 +35,9 @@ export const useEvaluation = (id: string, compare: string | null = null, enabled
         (b) => need(b, 'band', 'evaluation') as Evaluation,
       );
     },
-    refetchInterval: (q) => (q.state.data?.band.status === 'computing' ? COMPUTING_MS : POLL_MS),
+    // A full run on the backend: again only while a record is computing, else when stale.
+    refetchInterval: (q) => (q.state.data?.band.status === 'computing' ? COMPUTING_MS : false),
+    staleTime: STALE_MS,
     enabled,
   });
 

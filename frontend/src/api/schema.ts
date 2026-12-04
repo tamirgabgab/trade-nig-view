@@ -3930,6 +3930,11 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+            /**
+             * Note
+             * @description Why it could not be compared
+             */
+            note?: string | null;
             /** @description The sessions both have */
             enough: components["schemas"]["Enough"];
             /**
@@ -11721,6 +11726,8 @@ export interface components {
         };
         /** SymbolForward */
         SymbolForward: {
+            /** Strategy */
+            strategy: string;
             /** Symbol */
             symbol: string;
             /** Trades */

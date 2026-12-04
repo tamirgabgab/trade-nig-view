@@ -142,6 +142,7 @@ class PracticeOut(BaseModel):
 class CompareOut(BaseModel):
     id: str
     name: str
+    note: str | None = Field(default=None, description="Why it could not be compared")
     enough: Enough = Field(description="The sessions both have")
     mine: float | None = Field(description="Total return over them, %")
     theirs: float | None
@@ -156,6 +157,7 @@ class Candidate(BaseModel):
 
 
 class SymbolForward(BaseModel):
+    strategy: str
     symbol: str
     trades: int
     hits: int
@@ -329,6 +331,7 @@ def practice_out(
     """``kept``: each session's (you, the strategy, buy-and-hold)."""
     e = enough(len(kept), MIN_SESSIONS)
     beat_hold = sum(annual_return(y) > annual_return(h) for y, _, h in kept)
+    lost_hold = sum(annual_return(y) < annual_return(h) for y, _, h in kept)  # ties: neither
     beat_strategy = sum(annual_return(y) > annual_return(s) for y, s, _ in kept)
     excess = [annual_return(y) - annual_return(h) for y, _, h in kept]
     finite = [x for x in excess if math.isfinite(x)]
@@ -337,7 +340,7 @@ def practice_out(
         beat_hold=beat_hold,
         beat_strategy=beat_strategy,
         median_excess=100 * statistics.median(finite) if e.ok and finite else None,
-        p_value=stats.sign_test(beat_hold, len(kept)) if e.ok else None,
+        p_value=stats.sign_test(beat_hold, beat_hold + lost_hold) if e.ok else None,
         forward_excess=forward_excess,
     )
 
@@ -384,11 +387,12 @@ def evaluate(
     rates: FloatArray | None,
     practice: Sequence[tuple[str, str, Metrics, Metrics, Metrics]],
     candidates: list[Candidate],
-    compare: tuple[Candidate, AgentRun] | None,
+    compare: tuple[Candidate, AgentRun | str] | None,
 ) -> EvaluationOut:
     """``ran``'s evaluation (module docstring); ``rates``: the shekels a dollar at each point of
     its curve (a live account's), None: dollars; ``practice``: each kept session's (symbol,
-    interval, you, the strategy, buy-and-hold)."""
+    interval, you, the strategy, buy-and-hold); ``compare``: another record's run, or why it
+    has none."""
     times = ran.account.times.astype(np.int64)
     upto = int(now.timestamp()) - FINAL_S
     closes, equity = sessions(times, ran.account.equity, upto)
@@ -417,10 +421,10 @@ def evaluate(
 
     forward_parts, history_parts = _calibrations(ran)
 
-    closed = [tr for tr in _trades(ran) if not tr[2]]
-    by: dict[str, list[float]] = {}
-    for symbol, ret, _ in closed:
-        by.setdefault(symbol, []).append(ret)
+    closed = [tr for tr in _trades(ran) if not tr[3]]
+    by: dict[tuple[str, str], list[float]] = {}
+    for strategy, symbol, ret, _ in closed:
+        by.setdefault((strategy, symbol), []).append(ret)
 
     profile = PROFILES[definition.profile]
     interval = profile.decision_intervals[0]
@@ -440,7 +444,7 @@ def evaluate(
         excess=sharpe_out(r - r_bh),
         track=track,
         rolling=roll.tolist(),
-        trades=trades_out([ret for _, ret, _ in closed]),
+        trades=trades_out([ret for _, _, ret, _ in closed]),
         calibration=calibration_out(forward_parts),
         history=calibration_out(history_parts),
         practice=practice_out(kept, forward_excess),
@@ -448,7 +452,8 @@ def evaluate(
         compare=None if compare is None else compare_out(closes, r, compare, upto),
         by_symbol=[
             SymbolForward(
-                symbol=s,
+                strategy=s[0],
+                symbol=s[1],
                 trades=len(x),
                 hits=sum(v > 0 for v in x),
                 net=100 * (float(np.prod(1 + np.asarray(x))) - 1),
@@ -477,9 +482,9 @@ def _calibrations(
     return forward, history
 
 
-def _trades(ran: AgentRun) -> list[tuple[str, float, bool]]:
-    """(symbol, net return, still open) of each sleeve's trade, in the account's scale."""
-    out: list[tuple[str, float, bool]] = []
+def _trades(ran: AgentRun) -> list[tuple[str, str, float, bool]]:
+    """(strategy, symbol, net return, still open) of each sleeve's trade the account took."""
+    out: list[tuple[str, str, float, bool]] = []
     for i, sleeve in enumerate(ran.sleeves):
         result = sleeve.traded.result
         scale, start = ran.account.scale[i], sleeve.start
@@ -488,14 +493,19 @@ def _trades(ran: AgentRun) -> list[tuple[str, float, bool]]:
             if not scale[max(a, 0) : max(b, a + 1)].max(initial=0) > 0:
                 continue  # an episode the account could not take
             still = result.open_at_end and k == len(result.trades) - 1
-            out.append((sleeve.info.symbol, trade.ret, still))
+            out.append((sleeve.frozen.name, sleeve.info.symbol, trade.ret, still))
     return out
 
 
 def compare_out(
-    closes: IntArray, r: FloatArray, other: tuple[Candidate, AgentRun], upto: int
+    closes: IntArray, r: FloatArray, other: tuple[Candidate, AgentRun | str], upto: int
 ) -> CompareOut:
     who, ran = other
+    if isinstance(ran, str):
+        nothing = dict.fromkeys(("mine", "theirs", "mine_sharpe", "theirs_sharpe", "psr"))
+        return CompareOut(
+            id=who.id, name=who.name, note=ran, enough=enough(0, MIN_RETURNS), **nothing
+        )
     their_closes, their_equity = sessions(
         ran.account.times.astype(np.int64), ran.account.equity, upto
     )

@@ -132,7 +132,7 @@ def test_a_note_when_the_record_goes_below_its_band_and_one_when_it_is_back(
     assert len(notes) == 1  # below still: once only
     state[0] = _ready(-0.05)  # now far above what is expected
     notes = _run_to(service, clock, closes[5:7])
-    assert [n.title for n in notes][1:] == [f"{account['name']}: back in its band"]
+    assert [n.title for n in notes][1:] == [f"{account['name']}: above its band"]
     # A restart reads the state kept: nothing twice
     notes = _run_to(_service(api, clock, records), clock, closes[7:])
     assert len(notes) == 2

@@ -19,7 +19,7 @@ of the engine, an indicator, a golden model, a model or an agent's hash moves. P
   A model saved from AG5 on keeps how it was walked (`SavedModel.walk`); one saved before uses its profile's
   leaderboard run when it is the one it came from (same last day and holdout), else the profile's defaults, marked
   not exact. Computed once per model in a background thread (`Records`) and stored for good
-  (`DocumentStore("model_records")`). A walk again reads the bars as they are now: close to the leaderboard's, not
+  (`DocumentStore("model_records")`); a failure is tried again an hour later (bars that could not load may load). A walk again reads the bars as they are now: close to the leaderboard's, not
   equal, after a dividend.
 - **The band** (`evaluation.band`, answers 78 and 79): the records at the account's weights (equal by symbols,
   fixed by weight, risk parity as equal), a stationary block bootstrap (Politis–Romano, mean block 21 sessions, B4's
@@ -46,7 +46,7 @@ of the engine, an indicator, a golden model, a model or an agent's hash moves. P
 - **API**: `GET /api/agents/{id}/evaluation[?compare=]` for an account (shekels) or a forward agent (dollars); a
   replay is refused (its band is its backtest). `GET /api/recommendations/{profile}/calibration` for the board.
 - **The note** (answer 84): `AgentService`, after each account's reconciliation is due (the day's bars final),
-  checks its band; a note when it goes below, one when it comes back; the last state of each account is kept
+  checks its band; a note when it goes below, one when it leaves it (back inside, or above); the last state of each account is kept
   (`agent_notes` "bands"), so a restart notes nothing twice. Above the band is shown, not noted.
 - **The UI** (answer 81): the band beneath an account's and a forward agent's curve; a sixth tab **Evaluation**
   ("Evaluation (below the band)" when below) in accounts and forward paper agents; a ticket's **Forward record**: its

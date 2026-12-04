@@ -16,9 +16,11 @@ from app.agent.definition import AgentDefinition
 from app.agent.evaluate import (
     MIN_RETURNS,
     BandOut,
+    Candidate,
     band_of,
     calibration_out,
     combined_record,
+    compare_out,
     practice_out,
     rolling,
     sessions,
@@ -201,6 +203,15 @@ def test_practice_needs_five_sessions() -> None:
     assert (p.beat_hold, p.beat_strategy, p.forward_excess) == (4, 4, 3.0)
     assert p.median_excess == pytest.approx(10.0)
     assert p.p_value == pytest.approx(2 * 6 / 32)
+    # A tie with buy-and-hold is neither a win nor a loss: 4 of 4
+    tied = [*four, (_m(0.1), _m(0.3), _m(0.1))]
+    assert practice_out(tied, None).p_value == pytest.approx(2 / 16)
+
+
+def test_a_record_that_cannot_run_is_compared_with_its_reason() -> None:
+    who = Candidate(id="b", name="B")
+    c = compare_out(_closes(3), np.zeros(3), (who, "This agent has not run yet"), 0)
+    assert (c.note, c.enough.ok, c.psr) == ("This agent has not run yet", False, None)
 
 
 def test_the_rolling_sharpe_by_hand() -> None:

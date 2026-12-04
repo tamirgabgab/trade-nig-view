@@ -274,8 +274,9 @@ export function Recommendations() {
                       : {
                           account: live.name,
                           symbol:
-                            liveEvaluation?.by_symbol.find((s) => s.symbol === ticket.symbol) ??
-                            null,
+                            liveEvaluation?.by_symbol.find(
+                              (s) => s.symbol === ticket.symbol && s.strategy === board.model,
+                            ) ?? null,
                         }
                   }
                   onChart={() => {
