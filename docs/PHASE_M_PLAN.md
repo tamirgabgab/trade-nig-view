@@ -37,7 +37,7 @@
 | M3 ✅ | **A rate and inflation scenario in the Planner**: paths other than history, applied to every place the Planner uses the CPI or the rate | M–L | M2 | Opus 5.5 (high) | Sonnet 5.5 (high) | A path applied in one place and not in another (mortgage vs tax indexation) |
 | M4 | **Tax across the years** for a market account: each year's realized gains and losses, losses set off and carried forward, dividends, the foreign tax withheld | L | — | Opus 5.5 (xhigh) | Opus 5.5 (high) | A wrong order of set-off; a real gain indexed from the wrong day; a rule stated without its source |
 | M5 | **The savings vehicles compared**: a plain account, a study fund (keren hishtalmut) and an investment provident fund (kupat gemel lehashkaa), same deposits, same market | L | M4 | Opus 5.5 (high) | Sonnet 5.5 (high) | Stale ceilings; a vehicle's rule simplified without saying so |
-| M6 | **Retirement in two phases**: deposits for N years, then withdrawals by a rule, in one run; the chance the money runs out, by vehicle | M–L | M4, M5 | Opus 5.5 (high) | Sonnet 5.5 (high) | Tax counted twice at the switch; the withdrawal maths re-derived instead of reused |
+| M6 | **Retirement in two phases**: deposits for N years, then withdrawals by a rule, in one run; the chance the money runs out, by vehicle; months beyond the data drawn and reported as assumptions | L | M4, M5 | Opus 5.5 (high; xhigh if lots are carried in every realization) | Sonnet 5.5 (high) | Tax counted twice at the switch; the withdrawal maths re-derived instead of reused; drawn months reported as if they were history |
 | M7 | **Learn pages, the guide and the close** | S–M | all | Sonnet 5.5 (medium) | Haiku 5.5 (high) | A stale number in the text |
 
 Order: M0 first (cheap, and it protects the live accounts' journals); M1 next (it guards every later round on the
@@ -145,11 +145,63 @@ official PDFs. Without a new choice no number changes.
   age, the income fan, the sustainable amount; for each vehicle from M5.
 - Reuses `app.planner.withdraw` and `withdraw_study` for the second phase; the switch hands over the lots with their
   cost, so no gain is taxed twice. A test checks a plan with zero years of deposits equals Withdraw's run.
+- **Both phases in every realization.** Today Withdraw's Study and Simulate, from a Market plan, take what the plan
+  accumulated as one capital at its cost share (`api/withdraw_study.py`): only the withdrawal years vary, and a crash
+  just before the switch is never drawn. M6 runs the deposit years and the withdrawal years on the same path in each
+  realization.
+- **Withdrawals from the vehicles** (M5 stops at the end of the deposits): a study fund's exempt part after its lock,
+  a provident fund's lump-sum withdrawals on the real gain, and its annuity route from 60. Each rule with its source
+  and date (`vehicles.FACTS`), the unconfirmed ones marked; what is simplified (an annuity's actuarial factor) said on
+  screen.
+
+#### When history is shorter than the plan (added 2026-12-04, the user's request)
+
+A 40-year plan (20 years of deposits, 20 of withdrawals) on an asset with 20 years of data has no historical window
+at all, and a block bootstrap of 20 years strings the same 240 months into every world (`effective` = 0.5). M6 keeps
+these plans usable and says, in data and on screen, which months are history and which are assumptions.
+
+- **Data depth today.** The historical CPI is used from 1994 on (`inflation.HISTORICAL_FROM`: the hyperinflation is
+  excluded), so a plan on the historical CPI resamples at most about 33 years. An assumed CPI leaves USD/ILS, which
+  reaches 1954 but holds the pegged years and the devaluations of the 1980s. A long index without them is `^GSPC`
+  (Yahoo, from 1927) with "Convert dollar assets by the USD/ILS rate" off and an assumed CPI. A bootstrap panel is
+  the months every series covers (`scenario_data.panel_of`): one short asset shortens the whole mix.
+- **x, the first drawn month, by run kind.** A plan that starts today: every month is drawn; what can be reported is
+  the history the draws come from and `effective`. A plan that started in the past: history up to the last bar,
+  drawn after it (a single run beyond its data is refused today: "has no data after …: end the plan by then"; the
+  splice is a new engine step). Study: each start has its own x; windows with different real shares are not pooled
+  into one probability without saying so.
+- **Estimating the drawn months (options).**
+  0. Already there: a synthetic symbol (Phase K, K2's five families, any length, μ and σ the user's) as a Planner
+     asset; its whole path is an assumption.
+  1. **History, then drawn** (recommended): an asset is history to its last bar, then continued by a block bootstrap
+     of its own history, or by a model with μ and σ estimated from it or set by the user. It lets Study run long
+     plans.
+  2. **The uncertainty of the mean** (recommended as a choice, off by default): each world shifts the mix's mean log
+     growth by a draw from $N(0, \Sigma/T)$, jointly for the mix (so the correlations hold), on its own random
+     stream (so with it off the worlds are exactly today's; `paths.py` promises a plan change does not change the
+     worlds). Whether the CPI and USD/ILS shift too is a choice.
+  3. **Sensitivity** (recommended): the same plan with the future 1 and 2 points a year worse than the past, as a
+     small table of the chance the money lasts.
+  4. **A longer proxy** (beta backfill to a long index): the asset's history extended back by its beta; α = 0 is an
+     assumption, not caution. It touches the data layer: a round of its own, not M6.
+- **Reporting.** In the API, not only in text: the first drawn month, the months from history and the months drawn,
+  the method, the history range drawn from, `effective`, and a `source` per row (`history` or `drawn`) that reaches
+  the CSV and the charts. On screen (English, verbatim as proposed):
+  - a plan that started in the past: "From 12/2026 on, the market is drawn from 01/2006–11/2026 by block bootstrap,
+    not history: these months are assumptions only.";
+  - a plan that starts today: "Every month of this plan is drawn: the draws reuse 20 years of history
+    (01/2006–11/2026) for a 40-year plan.";
+  - charts: a vertical line at x labelled "Drawn from here: assumptions only", the drawn part lighter;
+  - Study: "N of M starts run past 11/2026; their later months are drawn.", with the chance over the history-only
+    starts beside it when there are any.
+  No grade and no wording that reads as advice; a warning threshold, if any, is a number the user sets. The defaults
+  change no existing number: the report appears only when some month is drawn.
 
 ### M7 — Learn pages, the guide and the close
 
 - Learn pages: the real rate and lookahead in macro data; taxing as you go and loss carry-forward; the study fund and
-  the investment provident fund, with their sources; sequence risk and the chance of running out.
+  the investment provident fund, with their sources; sequence risk and the chance of running out; drawn months,
+  `effective` and why a short history is little information.
 - The user guide: Markets (Israel), Planner (the scenario, the tax, the vehicles, the two-phase plan), Troubleshooting
   (backup and restore), each control in `controls.json` (CLAUDE.md §9; most of it done in each round).
 - The phase's review, the docs, ROADMAP and README.
@@ -165,6 +217,15 @@ official PDFs. Without a new choice no number changes.
 | 5 | ~~Foreign withholding tax and its credit: in M4, or later?~~ In M4, 0 % by default (2026-12-03) | M4 |
 | 6 | ~~Vehicles: the three above only, or also a pension fund's savings part (no annuity)?~~ The three (2026-12-03) | M5 |
 | 7 | The retirement plan by age (birth date) or by years from today? | M6 |
+| 8 | How are the drawn months estimated: a bootstrap of the asset's own history, a model with μ and σ from it, the user's μ and σ, or K2's families too? | M6 |
+| 9 | Study: extend each start past the data by drawing, or keep it history only? | M6 |
+| 10 | The uncertainty of the mean: offer it as a choice (off by default)? Do the CPI and USD/ILS shift with it? | M6 |
+| 11 | The sensitivity table: which shifts (e.g. −1 and −2 points a year)? | M6 |
+| 12 | The switch: the exact lots in every realization (slower), or one capital at its cost share (today's Study)? | M6 |
+| 13 | Withdrawals from the vehicles: the annuity as withdrawals untaxed from 60 (no actuarial factor), said on screen? | M6 |
+| 14 | The vehicles side by side, each alone (as M5), or a mix with an order of withdrawal? | M6 |
+| 15 | Where: a new Retirement tab, or a choice in Withdraw? | M6 |
+| 16 | Withdrawal rules: fixed and percent only, or also guardrails? | M6 |
 
 ## Risks
 
@@ -174,3 +235,7 @@ official PDFs. Without a new choice no number changes.
   the day.
 - **Windows CI minutes.** The E2E suite is about 25 minutes on ubuntu and may double on Windows (question 2).
 - **Backups are only as good as a restore.** M0 tests a restore, not only a copy.
+- **Long plans on short histories.** A probability over drawn months is an assumption; M6 reports the first drawn
+  month, the share drawn and `effective` with every result, and never pools windows of different real shares silently.
+- **Speed.** The tax by year is about twice as slow; both phases in every realization, for each vehicle, multiply it.
+  M6 measures it and says so on screen when a run is slow.

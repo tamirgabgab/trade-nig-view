@@ -772,5 +772,6 @@ other. Every tax and pension number with its source and date; no advice wording.
   abroad credited, an optional yearly rebalance and tax shield, through Compare and the Withdraw handover (ADR 0096)
 - [x] M5 — The savings vehicles compared: the market account, a study fund and an investment provident fund on the
   same deposits and prices, 2026's ceilings moved by the CPI, every number with its source (ADR 0096)
-- [ ] M6 — Retirement in two phases: deposits, then withdrawals, and the chance the money runs out, by vehicle
+- [ ] M6 — Retirement in two phases: deposits, then withdrawals, and the chance the money runs out, by vehicle;
+  months beyond the data drawn and reported as assumptions
 - [ ] M7 — Learn pages, the guide and the close
