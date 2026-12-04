@@ -28,14 +28,15 @@ export interface IconButtonProps extends Omit<
   shortcut?: string;
   /** Toggle state; omit for plain buttons. */
   pressed?: boolean;
-  /** Round in which the feature lands; renders the button inert but focusable. */
+  /** Round in which the feature lands; renders the button inert and out of the Tab order (its
+   *  tooltip, and its accessible description, still say when it comes). */
   comingIn?: string | undefined;
   tooltipSide?: TooltipSide;
 }
 
 /**
  * Square toolbar button with a mandatory accessible label and a hover/focus tooltip that shows the
- * shortcut as a key cap. Buttons of later rounds stay focusable but are dimmed and carry a small dot.
+ * shortcut as a key cap. Buttons of later rounds are dimmed, inert and skipped by Tab.
  */
 export function IconButton({
   label,
@@ -62,6 +63,8 @@ export function IconButton({
       aria-label={label}
       aria-pressed={pressed}
       aria-disabled={comingIn ? true : rest['aria-disabled']}
+      tabIndex={comingIn ? -1 : rest.tabIndex}
+      aria-description={comingIn ? `Coming in ${comingIn}` : rest['aria-description']}
       aria-keyshortcuts={shortcut}
       onClick={comingIn ? undefined : onClick}
     >

@@ -39,12 +39,12 @@ describe('SymbolCard', () => {
 });
 
 describe('Watchlist sparkline', () => {
-  it('draws the last closes, green when they rose', async () => {
+  it('draws the last closes in a neutral colour (V-8)', async () => {
     const { container } = renderWithQuery(<Watchlist />);
     await screen.findByText('342.56');
     const row = container.querySelector('[data-symbol="AAPL"]');
     const line = row?.querySelector('polyline');
     expect(line?.getAttribute('points')?.split(' ')).toHaveLength(4);
-    expect(row?.querySelector('svg')?.getAttribute('class')).toMatch(/up/);
+    expect(row?.querySelector('svg')?.getAttribute('class')).not.toMatch(/up|down/);
   });
 });

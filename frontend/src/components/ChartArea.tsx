@@ -1198,30 +1198,33 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
           </p>
         )}
       </LegendOHLC>
-      {paneViews.map((view) => {
-        const top = paneLayout[view.instance.uid];
-        return top === undefined ? null : (
-          <div key={view.instance.uid} className={styles.paneLegend} style={{ top }}>
-            <IndicatorLegend
-              views={[view]}
-              hoverIndex={hoverIndex}
-              barCount={bars.length}
-              decimals={decimals}
-              label={`${view.label} pane`}
+      {/* Clipped to the chart: a legend never shows over another panel (V-1). */}
+      <div className={styles.paneLegends}>
+        {paneViews.map((view) => {
+          const top = paneLayout[view.instance.uid];
+          return top === undefined ? null : (
+            <div key={view.instance.uid} className={styles.paneLegend} style={{ top }}>
+              <IndicatorLegend
+                views={[view]}
+                hoverIndex={hoverIndex}
+                barCount={bars.length}
+                decimals={decimals}
+                label={`${view.label} pane`}
+              />
+            </div>
+          );
+        })}
+        {spreadOn && paneLayout['spread'] !== undefined && (
+          <div className={styles.paneLegend} style={{ top: paneLayout['spread'] }}>
+            <SpreadLegend
+              bar={spreadBars[hoverIndex ?? bars.length - 1]}
+              loaded={spread.loaded}
+              total={spread.total}
+              error={spread.error}
             />
           </div>
-        );
-      })}
-      {spreadOn && paneLayout['spread'] !== undefined && (
-        <div className={styles.paneLegend} style={{ top: paneLayout['spread'] }}>
-          <SpreadLegend
-            bar={spreadBars[hoverIndex ?? bars.length - 1]}
-            loaded={spread.loaded}
-            total={spread.total}
-            error={spread.error}
-          />
-        </div>
-      )}
+        )}
+      </div>
       <ChartView
         bars={bars}
         decimals={decimals}

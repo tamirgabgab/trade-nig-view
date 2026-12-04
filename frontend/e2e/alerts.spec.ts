@@ -17,9 +17,10 @@ test('G8: Alt+A creates a price alert at the last close; the Alerts tab pauses a
   await page.screenshot({ path: 'test-results/alert-dialog.png' });
   await dialog.getByRole('button', { name: 'Create alert' }).click();
   const title = `AAPL crossing ${level}`;
-  await expect(page.getByRole('main', { name: 'Chart' }).getByRole('status')).toContainText(
-    `Created alert: ${title}`,
-  );
+  // The toast is the app's, over every view (UX0).
+  await expect(
+    page.getByRole('status').filter({ hasText: `Created alert: ${title}` }),
+  ).toBeVisible();
 
   await page
     .getByRole('toolbar', { name: 'Sidebar widgets' })
@@ -31,9 +32,9 @@ test('G8: Alt+A creates a price alert at the last close; the Alerts tab pauses a
   await expect(list).toContainText('Paused · only once');
   await page.screenshot({ path: 'test-results/alerts.png' });
   await list.getByRole('button', { name: `Delete ${title}` }).click();
-  await expect(page.getByRole('main', { name: 'Chart' }).getByRole('status')).toContainText(
-    `Deleted alert: ${title}`,
-  );
+  await expect(
+    page.getByRole('status').filter({ hasText: `Deleted alert: ${title}` }),
+  ).toBeVisible();
   await expect(list.getByRole('button', { name: 'Create alert' })).toBeVisible();
 });
 
@@ -59,11 +60,10 @@ test('G8: a new firing shows a toast and joins the log', async ({ page }) => {
     .click();
   await expect(page.getByText('No alert has fired yet.')).toBeVisible();
   seq = 1; // fired between two polls
-  await expect(page.getByRole('main', { name: 'Chart' }).getByRole('status')).toContainText(
-    'Alert: AAPL crossing 150',
-    {
-      timeout: 10_000,
-    },
-  );
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Alert: AAPL crossing 150' }),
+  ).toBeVisible({
+    timeout: 10_000,
+  });
   await expect(page.getByRole('region', { name: 'Log' })).toContainText('AAPL crossing 150');
 });

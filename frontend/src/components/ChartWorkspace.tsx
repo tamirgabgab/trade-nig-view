@@ -8,7 +8,6 @@ import { ChartArea } from './ChartArea.tsx';
 import styles from './ChartWorkspace.module.css';
 import { altKey } from './keyTarget.ts';
 import { LazyBoundary } from './LazyBoundary.tsx';
-import { Toast } from './Toast.tsx';
 import type { IndicatorView } from './useChartIndicators.ts';
 import { useDrawingsSync } from './useDrawings.ts';
 import { useGlobalHotkey } from './useGlobalHotkey.ts';
@@ -52,7 +51,6 @@ export function ChartWorkspace({ className }: ChartWorkspaceProps) {
           <ChartArea key={slot} slot={slot} />
         ))}
       </div>
-      <Toast />
       {learn.shown !== null && (
         <LazyBoundary className={styles.drawerFailed}>
           <Suspense fallback={null}>

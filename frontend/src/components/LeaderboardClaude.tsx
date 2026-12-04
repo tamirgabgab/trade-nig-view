@@ -119,7 +119,6 @@ export function LeaderboardClaude({
           <label className={styles.stack}>
             Looking for (optional)
             <input
-              className={f.input}
               value={goal}
               maxLength={500}
               onChange={(event) => {

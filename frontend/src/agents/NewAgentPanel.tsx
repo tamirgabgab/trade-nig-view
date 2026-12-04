@@ -212,6 +212,7 @@ export function NewAgentPanel({
         )}
         <NumberField
           label="Capital"
+          kind="money"
           value={capital}
           min={0}
           max={1e12}
@@ -231,7 +232,10 @@ export function NewAgentPanel({
         {limited && limits !== null && (
           <LimitsFields value={limits} defaults={defaults} onChange={setLimits} />
         )}
-        <DateField label="Start" value={start} onChange={setStart} max={today()} />
+        <label className={styles.formField}>
+          Start
+          <DateField label="Start" value={start} onChange={setStart} max={today()} />
+        </label>
         <fieldset className={styles.formField}>
           <legend>Run</legend>
           <label>
@@ -258,7 +262,10 @@ export function NewAgentPanel({
           </label>
         </fieldset>
         {mode === 'replay' && (
-          <DateField label="End" value={end} onChange={setEnd} min={start || undefined} />
+          <label className={styles.formField}>
+            End
+            <DateField label="End" value={end} onChange={setEnd} min={start || undefined} />
+          </label>
         )}
         {error !== null && (
           <p className={research.error} role="alert">

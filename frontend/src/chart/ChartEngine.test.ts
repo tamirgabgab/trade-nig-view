@@ -286,11 +286,11 @@ describe('ChartEngine', () => {
     });
   });
 
-  it('keeps the attribution logo and auto-sizes to its container', () => {
+  it('draws no attribution logo (it is in About, ADR 0101) and auto-sizes to its container', () => {
     engine();
     expect(lwc.state.chartOptions).toMatchObject({
       autoSize: true,
-      layout: { attributionLogo: true },
+      layout: { attributionLogo: false },
     });
   });
 
@@ -822,6 +822,49 @@ describe('ChartEngine', () => {
     expect(hist?.pane.paneIndex()).toBe(1);
     expect(observed.has(rsiPane ?? null)).toBe(false);
     expect(observed.has(hist?.pane.getHTMLElement() ?? null)).toBe(true);
+  });
+
+  it('moves a pane legend when the chart shrinks, though its pane keeps its size (V-1)', () => {
+    let resized: (() => void) | undefined;
+    const observed = new Set<Element>();
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          resized = callback;
+        }
+        observe(element: Element) {
+          observed.add(element);
+        }
+        unobserve(element: Element) {
+          observed.delete(element);
+        }
+        disconnect() {
+          observed.clear();
+        }
+      },
+    );
+    const container = document.createElement('div');
+    const { engine: chart } = engine(container);
+    expect(observed.has(container)).toBe(true);
+    chart.setBars(BARS.slice(0, 3), { decimals: 2, hasVolume: true, resetView: true });
+    chart.setIndicatorLines([
+      { ...EMA_LINE, key: 'rsi-1:rsi', group: 'rsi-1', output: 'rsi', ownPane: true },
+    ]);
+    const element = lwc.state.panes[1]?.getHTMLElement();
+    if (element == null) throw new Error('no RSI pane');
+    let top = 600;
+    vi.spyOn(element, 'getBoundingClientRect').mockImplementation(
+      () => new DOMRect(0, top, 10, 90),
+    );
+    const tops: (number | undefined)[] = [];
+    chart.onPaneLayout((layout) => tops.push(layout['rsi-1']));
+    flushFrames();
+    // The chart shrinks: the pane moves up, same height; the container's resize reports it.
+    top = 420;
+    resized?.();
+    flushFrames();
+    expect(tops.at(-1)).toBe(420);
   });
 
   it('shades between two lines and draws volume-scale lines on the volume histogram', () => {

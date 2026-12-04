@@ -782,13 +782,13 @@ other. Every tax and pension number with its source and date; no advice wording.
 - [x] M7 — Learn pages, the guide and the close: the real rate's learn page, the docs checked against the code, the
   phase's review ([PHASE_M_REVIEW.md](PHASE_M_REVIEW.md))
 
-### Phase UX — Usability and look (planned)
+### Phase UX — Usability and look (in progress)
 Asked for by the user on 2026-12-04 ([UX_PLAN.md](UX_PLAN.md)): uniform data entry with every value seen whole, a
 more professional look, the TradingView logo moved to an About tab, and a broad usability scan. Presentation only:
 no number moves.
-- [ ] UX0 — Quick fixes and the logo: the stale pane legend, learn images, Reviews padding, the Planner under 900 px,
+- [x] UX0 — Quick fixes and the logo: the stale pane legend, learn images, Reviews padding, the Planner under 900 px,
   toasts above every view, neutral sparklines, the attribution in Settings › About
-- [ ] UX1 — Whole numbers visible: field widths by kind, right-aligned, no silent fallback; the drawing price; labels
+- [x] UX1 — Whole numbers visible: field widths by kind, right-aligned, no silent fallback; the drawing price; labels
   on the Agents dates
 - [ ] UX2 — Units, validation and labels: an explicit unit on every field, one validation pattern, labels above
 - [ ] UX3 — Shared primitives: Button, SegmentedControl, Badge, Kpi, Notice, EmptyState; one profile order

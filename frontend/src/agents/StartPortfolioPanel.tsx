@@ -152,16 +152,15 @@ export function StartPortfolioPanel({
         {limits !== null && (
           <LimitsFields value={limits} defaults={defaults} onChange={setLimits} />
         )}
-        <div className={styles.amount}>
-          <NumberField
-            label="Amount ₪"
-            value={capital}
-            min={1}
-            max={1e12}
-            step={1000}
-            onCommit={setCapital}
-          />
-        </div>
+        <NumberField
+          label="Amount ₪"
+          kind="money"
+          value={capital}
+          min={1}
+          max={1e12}
+          step={1000}
+          onCommit={setCapital}
+        />
         <p className={styles.muted}>
           It starts flat at the next session and trades every symbol of its models on one capital.
           The shekels become dollars once, at the Bank of Israel’s rate before the start.

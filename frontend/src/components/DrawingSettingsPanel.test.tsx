@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { newDrawing } from '../drawings/manager.ts';
+import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { DrawingSettingsPanel } from './DrawingSettingsPanel.tsx';
@@ -34,5 +35,21 @@ describe('DrawingSettingsPanel', () => {
       }));
     });
     expect(price).toHaveValue(20);
+  });
+
+  it("shows a dragged price rounded to the symbol's tick, keeping the stored one (F-3)", () => {
+    useChartDataStore.setState({
+      data: { bars: [], decimals: 2, hasVolume: false, views: [], gaps: [] },
+    });
+    act(() => {
+      useDrawingStore.getState().update('a', (d) => ({
+        ...d,
+        points: [{ time: 1, price: 22.422522013 }],
+      }));
+    });
+    render(<DrawingSettingsPanel />);
+    expect(screen.getByRole('spinbutton')).toHaveValue(22.42);
+    expect(useDrawingStore.getState().drawings[0]?.points[0]?.price).toBe(22.422522013);
+    useChartDataStore.setState(useChartDataStore.getInitialState());
   });
 });

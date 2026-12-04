@@ -24,6 +24,7 @@ export function PlannerHomeBasics() {
       <div className={styles.grid}>
         <PlannerField
           label="Price ₪"
+          kind="money"
           value={price}
           min={1}
           step={10_000}
@@ -33,6 +34,7 @@ export function PlannerHomeBasics() {
         />
         <PlannerField
           label="Equity ₪"
+          kind="money"
           value={equity}
           step={10_000}
           onChange={(next) => {

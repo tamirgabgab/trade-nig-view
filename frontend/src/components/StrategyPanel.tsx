@@ -461,7 +461,6 @@ export function StrategyPanel() {
             <label className={f.field}>
               Name
               <input
-                className={f.input}
                 style={{ width: 160 }}
                 value={name}
                 maxLength={60}

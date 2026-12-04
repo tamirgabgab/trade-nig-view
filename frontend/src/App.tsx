@@ -19,6 +19,7 @@ import { SettingsDialog } from './components/SettingsDialog.tsx';
 import { ShortcutsDialog } from './components/ShortcutsDialog.tsx';
 import { SymbolSearchDialog } from './components/SymbolSearchDialog.tsx';
 import { SyntheticSymbolDialog } from './components/SyntheticSymbolDialog.tsx';
+import { Toast } from './components/Toast.tsx';
 import { TopToolbar } from './components/TopToolbar.tsx';
 import { useAppHotkeys } from './components/useAppHotkeys.ts';
 import { NARROW_QUERY, useMediaQuery } from './components/useMediaQuery.ts';
@@ -168,6 +169,8 @@ export function App() {
           </Suspense>
         </LazyBoundary>
       )}
+      {/* Over every view: a note (an account's fill, a saved layout) shows wherever one is. */}
+      <Toast />
       <SymbolSearchDialog />
       <SyntheticSymbolDialog />
       <IndicatorsDialog />

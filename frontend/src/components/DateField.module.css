@@ -7,9 +7,11 @@
   min-width: 0;
 }
 
-/* The input and its calendar button stay on one line; the input gives way in a narrow cell. */
+/* The input and its calendar button stay on one line; the input gives way in a narrow cell, and
+   takes a stretched field's whole width (a column of fields ends on one edge, F-14). */
 .box {
   display: inline-flex;
+  flex: 1 1 auto;
   align-items: center;
   gap: 2px;
   max-width: 100%;

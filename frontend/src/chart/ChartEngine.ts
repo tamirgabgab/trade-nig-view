@@ -378,7 +378,8 @@ export class ChartEngine {
       layout: {
         ...colors.layout,
         fontSize: 12,
-        attributionLogo: true, // required by the lightweight-charts license; keep it on
+        // The licence's attribution and link are in Settings › About and the bottom bar (ADR 0101).
+        attributionLogo: false,
       },
       localization: { locale: 'en-US' },
       crosshair: { ...colors.crosshair, mode: CrosshairMode.Normal },
@@ -409,9 +410,12 @@ export class ChartEngine {
     this.chart.subscribeCrosshairMove(this.handleCrosshairMove);
     this.chart.subscribeClick(this.handleClick);
     this.chart.timeScale().subscribeVisibleLogicalRangeChange(this.handleRangeChange);
-    // Pane resizes (window, separator drags, panes added or removed) move the pane legends.
+    // Pane resizes (window, separator drags, panes added or removed) move the pane legends. The
+    // container too: a pane can move without changing its size (the panes are table rows, whose
+    // resizes the observer misses when the whole chart shrinks).
     this.paneObserver =
       typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(this.schedulePaneLayout);
+    this.paneObserver?.observe(container);
     // Dragging the price axis turns auto-fit off and a double-click on it turns it back on (both
     // inside the library); report it so the "auto" toggle follows.
     // pointerup on the window: the drag may end outside the chart.

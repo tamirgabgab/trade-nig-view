@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 
 import panel from '../components/IndicatorSettingsPanel.module.css';
+import type { NumberKind } from '../components/formatNumber.ts';
 import { NumberInput } from '../components/NumberInput.tsx';
 
 /** The largest number the backend takes in a body (ADR 0056): a field never goes past it. */
@@ -16,6 +17,8 @@ export interface PlannerNumberProps {
   disabled?: boolean;
   /** Shown inside the field (₪, %): see NumberInput. */
   unit?: string | undefined;
+  /** What it holds (its least width, UX1): see NumberInput; every money field says `money`. */
+  kind?: NumberKind | undefined;
   id?: string | undefined;
   /** The id of an error shown about the field: it is then marked invalid. */
   describedBy?: string | undefined;
@@ -35,6 +38,7 @@ export function PlannerNumber({
   step = 1,
   disabled = false,
   unit,
+  kind,
   id,
   describedBy,
   onChange,
@@ -47,6 +51,7 @@ export function PlannerNumber({
       className={panel.control}
       boxClassName={panel.control}
       unit={unit}
+      kind={kind}
       aria-label={label}
       id={id}
       aria-invalid={describedBy !== undefined || undefined}

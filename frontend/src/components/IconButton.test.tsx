@@ -31,17 +31,18 @@ describe('IconButton', () => {
     expect(onClick).toHaveBeenCalledOnce();
   });
 
-  it('stays focusable but inert when the feature is coming later', async () => {
+  it('is inert and skipped by Tab when the feature is coming later', async () => {
     const onClick = vi.fn();
     render(<IconButton label="Replay" comingIn="R7" onClick={onClick} />);
     const button = screen.getByRole('button', { name: 'Replay' });
 
     await userEvent.tab();
-    expect(button).toHaveFocus();
+    expect(button).not.toHaveFocus();
     await userEvent.click(button);
 
     expect(onClick).not.toHaveBeenCalled();
     expect(button).toHaveAttribute('aria-disabled', 'true');
+    expect(button).toHaveAccessibleDescription('Coming in R7');
     expect(within(button).getByTestId('tooltip')).toHaveTextContent('Replaycoming in R7');
   });
 

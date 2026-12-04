@@ -50,6 +50,7 @@ export function PlannerBrackets({ label, rows, onChange }: PlannerBracketsProps)
                   ) : (
                     <PlannerNumber
                       label={`${label} bracket ${String(index + 1)} up to`}
+                      kind="money"
                       value={row.up_to ?? 0}
                       min={1}
                       step={1000}

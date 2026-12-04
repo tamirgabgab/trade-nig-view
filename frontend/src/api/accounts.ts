@@ -147,7 +147,8 @@ function writeSeen(seq: number): void {
 
 /** Each new note (an account's orders and fills, a board's change, the summary of a long
  *  absence): a toast, and a browser notification while the page is hidden. The last one shown is
- *  remembered, so the notes made while the page was closed show when it opens. */
+ *  remembered once its toast or notification is on screen, so the notes made while the page was
+ *  closed, or not shown, show when it opens. */
 export function useAccountNotes(): void {
   const seen = useRef<number | null>(null);
   const notes = useQuery({
@@ -164,13 +165,21 @@ export function useAccountNotes(): void {
     if (data === undefined) return;
     const last = seen.current ?? readSeen();
     seen.current = data.seq;
-    writeSeen(data.seq);
-    if (last === null || data.seq <= last) return; // a first visit starts here
+    const shown = () => {
+      writeSeen(data.seq);
+    };
+    if (last === null || data.seq <= last) {
+      shown(); // a first visit starts here
+      return;
+    }
     const fresh = (data.log ?? []).filter((n) => n.seq > last);
     const newest = fresh.at(-1);
-    if (newest === undefined) return;
+    if (newest === undefined) {
+      shown();
+      return;
+    }
     const more = fresh.length > 1 ? ` (and ${String(fresh.length - 1)} more)` : '';
-    useUiStore.getState().showToast(`${newest.title}: ${newest.body}${more}`);
+    useUiStore.getState().showToast(`${newest.title}: ${newest.body}${more}`, undefined, shown);
     if (document.hidden && 'Notification' in window && Notification.permission === 'granted') {
       for (const n of fresh) {
         new Notification(`ChartLab: ${n.title}`, {
@@ -178,6 +187,7 @@ export function useAccountNotes(): void {
           tag: `chartlab-note-${String(n.seq)}`,
         });
       }
+      shown();
     }
   }, [data]);
 }

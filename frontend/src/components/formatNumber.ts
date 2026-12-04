@@ -64,3 +64,22 @@ export function splitUnit(label: string): [text: string, unit: string | undefine
   const match = /^(.*\S)\s+(₪|%|\$)$/.exec(label);
   return match ? [match[1] ?? label, match[2]] : [label, undefined];
 }
+
+/** What a number field holds (UX1): it is at least wide enough for its kind's widest value. */
+export type NumberKind = 'money' | 'price' | 'percent' | 'count';
+
+/** The widest value each kind shows whole, grouped as the field shows it. */
+export const KIND_WIDEST: Record<NumberKind, string> = {
+  money: '1,000,000,000',
+  price: '123,456.78',
+  percent: '-100.25',
+  count: '1,000,000',
+};
+
+/** A field's least width: its kind's widest value in digit widths (`ch`: a comma or a point is
+ *  narrower, so it is an upper bound), the left padding (8 px), the right one (22 px with a unit,
+ *  kept for money and percent, which carry one; else 8 px) and the border (2 px). */
+export function kindWidth(kind: NumberKind, unit: boolean): string {
+  const right = unit || kind === 'money' || kind === 'percent' ? 22 : 8;
+  return `calc(${String(KIND_WIDEST[kind].length)}ch + ${String(8 + right + 2)}px)`;
+}

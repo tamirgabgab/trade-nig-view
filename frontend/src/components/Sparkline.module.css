@@ -1,6 +1,7 @@
 .spark {
   display: block;
   overflow: visible;
+  color: var(--color-text-muted);
 }
 
 .spark polyline {
@@ -8,16 +9,4 @@
   stroke: currentColor;
   stroke-width: 1.25;
   stroke-linejoin: round;
-}
-
-.up {
-  color: var(--color-up);
-}
-
-.down {
-  color: var(--color-down);
-}
-
-.flat {
-  color: var(--color-text-muted);
 }

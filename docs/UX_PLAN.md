@@ -165,3 +165,13 @@ primitives); UX8 before UX12.
 4. The chart sidebar's fields: labels above (taller panels) or inline?
 5. Rename the top view "Research" to "Sectors"?
 6. UX11 (small screens) and UX12 (a Strategies view): in or out?
+
+### Answers (2026-12-04, before UX0 and UX1)
+| # | Question | Answer |
+|---|---|---|
+| 1 | The logo | **Move it**: Settings › About with the notice, the link and the licence; "Charts by TradingView" in the bottom bar; a root `NOTICE`; `attributionLogo: false`; a new ADR supersedes ADR 0002's line and CLAUDE.md §7 changes. |
+| 2 | The currency of the chart's and Agents' money fields | **The symbol's currency on the chart** (₪ for a TA stock, $ for a US one: Backtest Capital, Risk Position, Trade plan Account); **$ in Agents** (Recommendations' and New paper agent's Capital: US symbols only); the accounts' Amount ₪ stays ₪. UX1 sizes the fields for a unit; UX2 shows it. |
+| 3 | Commas while typing | **Only after leaving the field** (ADR 0073 as it is): the field stays a native number input. |
+| — | The rail's Calendar button (from the code: focusable, does nothing) | **Keep it, disabled and out of the Tab order**, with its "coming in a later phase" tooltip. |
+
+Questions 4 to 6 belong to later rounds and are asked before them.

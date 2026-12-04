@@ -3,8 +3,14 @@ import { usePlannerStore, type VehicleTerms } from '../store/plannerStore.ts';
 import styles from './Planner.module.css';
 import { PlannerNumber } from './PlannerNumber.tsx';
 
-const FIELDS: { key: keyof VehicleTerms; label: string; max: number; step: number }[] = [
-  { key: 'ceiling', label: 'Ceiling ₪ a year (2026)', max: 10_000_000, step: 1000 },
+const FIELDS: {
+  key: keyof VehicleTerms;
+  label: string;
+  max: number;
+  step: number;
+  kind?: 'money';
+}[] = [
+  { key: 'ceiling', label: 'Ceiling ₪ a year (2026)', max: 10_000_000, step: 1000, kind: 'money' },
   { key: 'management', label: 'Management fee % a year', max: 100, step: 0.05 },
   { key: 'deposit', label: 'Deposit fee %', max: 100, step: 0.05 },
   { key: 'gains', label: 'Tax on the gain %', max: 100, step: 1 },
@@ -40,6 +46,7 @@ export function PlannerVehicles() {
                 {`${name}: ${field.label}`}
                 <PlannerNumber
                   label={`${name} ${field.label}`}
+                  kind={field.kind}
                   value={vehicles[key][field.key]}
                   max={field.max}
                   step={field.step}

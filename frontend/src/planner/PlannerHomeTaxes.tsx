@@ -99,6 +99,7 @@ export function PlannerHomeTaxes() {
           />
           <PlannerField
             label="Exemption ceiling ₪"
+            kind="money"
             value={spec.ceiling}
             min={1}
             step={1000}

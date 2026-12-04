@@ -83,6 +83,7 @@ export function StrategyBacktest({ strategy }: { strategy: Strategy }) {
       <div className={styles.actions}>
         <NumberField
           label="Capital"
+          kind="money"
           value={settings.capital}
           min={0}
           max={1e12}

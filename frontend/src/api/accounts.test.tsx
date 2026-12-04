@@ -58,5 +58,9 @@ describe('useAccountNotes', () => {
         'Position account: 2 order: Buy AAPL at the next open (and 1 more)',
       );
     });
+    // Marked as seen only once the toast is on screen (U-1).
+    expect(localStorage.getItem(SEEN)).toBe('0');
+    useUiStore.getState().toast?.shown?.();
+    expect(localStorage.getItem(SEEN)).toBe('2');
   });
 });

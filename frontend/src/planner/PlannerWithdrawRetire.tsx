@@ -73,6 +73,7 @@ export function PlannerWithdrawRetire({
             />
             <PlannerField
               label="Capital on the first day ₪"
+              kind="money"
               value={retire.capital}
               min={0}
               step={10_000}

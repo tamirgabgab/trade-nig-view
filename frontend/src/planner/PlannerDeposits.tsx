@@ -85,6 +85,7 @@ export function PlannerDeposits() {
                   <PlannerNumber
                     label={`Deposit amount ${String(index + 1)}`}
                     unit="₪"
+                    kind="money"
                     value={deposit.amount}
                     min={1}
                     step={100}
@@ -162,6 +163,7 @@ export function PlannerDeposits() {
                   <PlannerNumber
                     label={`Recurring amount ${String(index + 1)}`}
                     unit="₪"
+                    kind="money"
                     value={plan.amount}
                     min={1}
                     step={100}

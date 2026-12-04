@@ -1,8 +1,9 @@
 .toast {
-  position: absolute;
-  bottom: var(--space-4);
+  /* Over every view and the learn drawer (60), under the dialogs (200); above the bottom bar. */
+  position: fixed;
+  bottom: calc(var(--size-bottombar) + var(--space-4));
   left: 50%;
-  z-index: 6;
+  z-index: 70;
   display: inline-flex;
   align-items: center;
   gap: var(--space-4);

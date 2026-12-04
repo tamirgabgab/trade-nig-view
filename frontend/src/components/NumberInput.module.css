@@ -1,6 +1,7 @@
 .box {
   position: relative;
   display: inline-grid;
+  min-width: var(--number-width); /* the layer and the unit are placed on the box (UX1) */
 }
 
 /* While the grouped layer shows, the input's own text is not drawn (it would show through). */
@@ -21,8 +22,20 @@
 }
 
 .grouped {
+  justify-content: flex-end;
   color: var(--color-text);
   font-variant-numeric: tabular-nums;
+}
+
+/* A value wider than its field: its leading digits and an ellipsis, never a shorter number. */
+.grouped > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.grouped[data-cut] {
+  justify-content: flex-start;
 }
 
 /* The layer and the unit are drawn over the input: they dim with it. */
@@ -36,16 +49,26 @@
   font-size: var(--font-size-sm);
 }
 
-/* With a unit: the number is right-aligned against it, and the spin buttons (which would cover it)
-   are hidden; the arrow keys still step the value. */
-.box[data-unit] input {
-  padding-right: 22px;
+/* Every number right-aligned, without spin buttons (which would cover it; the arrow keys still
+   step the value), never narrower than its kind needs (UX1). A caller may make it wider (e.g. a
+   table cell's 100%): `:where` keeps the width rule the weaker, while the min-width holds. */
+.box > input {
+  min-width: var(--number-width);
   text-align: right;
   appearance: textfield;
 }
 
-.box[data-unit] input::-webkit-inner-spin-button,
-.box[data-unit] input::-webkit-outer-spin-button {
+:where(.box) > input {
+  width: var(--number-width);
+}
+
+.box > input::-webkit-inner-spin-button,
+.box > input::-webkit-outer-spin-button {
   margin: 0;
   appearance: none;
+}
+
+/* With a unit: room for it on the right. */
+.box[data-unit] input {
+  padding-right: 22px;
 }
