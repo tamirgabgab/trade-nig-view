@@ -122,6 +122,8 @@ class AssetRequest:
     weight: float = 1.0
     currency: str = "USD"
     dividend_yield: float = 0.0
+    #: The tax withheld abroad on its dividends (a fraction).
+    withheld: float = 0.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -232,6 +234,9 @@ def load_asset(
         factor,
         rate,
         request.dividend_yield,
+        withheld=request.withheld,
+        # In dollars as they are (no rate), the rate's index leaves the dollar gain: the same.
+        foreign=info.currency == "USD",
     )
     return LoadedAsset(info, data, bool(np.ptp(factor) > DIVIDEND_TOLERANCE))
 

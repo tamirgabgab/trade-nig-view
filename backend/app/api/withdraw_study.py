@@ -25,6 +25,7 @@ from app.api.deps import MEMORY, get_bar_service, get_macro_service, get_univers
 from app.api.planner import InvalidPlanError, inflation_spec, official_rate_note
 from app.api.scenario import EARLIEST_START, month_shifts
 from app.api.withdraw import (
+    LAW_IN_WITHDRAW,
     MONTH_DAYS,
     NO_CURRENCY_BASE,
     Account,
@@ -255,6 +256,10 @@ def _report(
     )
 
 
+def law_note(account: Account) -> list[str]:
+    return [LAW_IN_WITHDRAW] if account.taxes.base is TaxBase.LAW else []
+
+
 def _pooled[R: ManyRequest](
     body: R, service: BarService, macro: Macro, universe: Universe
 ) -> tuple[R, list[str], int | None]:
@@ -264,7 +269,7 @@ def _pooled[R: ManyRequest](
     if body.plan is None:
         return body, [], None
     held = handed_over(body, body.plan, service, macro, universe)
-    value = held.ran.result.value
+    value = held.value
     plan = body.plan
     market = AccountIn(assets=plan.assets, use_fx=plan.use_fx, fees=plan.fees, taxes=plan.taxes)
     share = min(max(held.cost_share, 0.0), 1.0)
@@ -273,6 +278,11 @@ def _pooled[R: ManyRequest](
         f"Every start and world uses what the plan accumulated ({value:,.0f}) as one capital at "
         f"its overall cost share ({100 * share:.0f} %), not lot by lot"
     ]
+    if held.carried > 0:
+        notes.append(
+            f"The plan carries a loss of {held.carried:,.0f} from its years of tax: one pooled "
+            "capital does not carry it into the starts and the worlds"
+        )
     if share != held.cost_share:
         notes.append(
             f"The plan's cost is {100 * held.cost_share:.0f} % of its value: one pooled capital "
@@ -296,7 +306,7 @@ def _study(
     mix = account.mix or []
     spec = inflation_spec(body.inflation)
     cost, notes = (None, []) if body.home is None else home_cost(body.start, body.home, macro)
-    warnings = [*pooled, *account.warnings, *notes]
+    warnings = [*pooled, *account.warnings, *notes, *law_note(account)]
     # A start a month, from the earliest a series could have to today.
     shifts = month_shifts(body.start, EARLIEST_START, dt.datetime.now(dt.UTC).date(), 1)
 
@@ -416,7 +426,7 @@ def _simulate(
     spec = inflation_spec(body.inflation)
     indexed_home = body.home is not None and body.home.growth == "index"
     cost, notes = (None, []) if body.home is None else home_cost(body.start, body.home, macro)
-    warnings = [*pooled, *account.warnings, *notes]
+    warnings = [*pooled, *account.warnings, *notes, *law_note(account)]
     series: dict[str, tuple[IntArray, FloatArray]] = {}
     if model is None:
         for asset in mix:

@@ -48,7 +48,7 @@ from app.planner.deposits import EPOCH, add_months, day_number
 from app.planner.home import HomePlan, RentMode, run_home
 from app.planner.home_data import HomeSpec, home_series
 from app.planner.inflation import CpiPath
-from app.planner.market import AssetData, Fees, PlanError, TaxBase, Taxes
+from app.planner.market import AssetData, Fees, Lot, PlanError, TaxBase, Taxes
 from app.planner.mortgage import RateKind, Track
 from app.planner.tax_presets import BETTERMENT
 from app.planner.withdraw import (
@@ -73,6 +73,11 @@ MAX_MONTHS = 1200
 NO_CURRENCY_BASE = (
     'The assumed return is in shekels: the "currency" tax base has no rate to follow, and the '
     "nominal one is used"
+)
+#: The withdrawal's own sales by the law (circular 10/2025's caps need each lot's own index).
+LAW_IN_WITHDRAW = (
+    "By the law, a withdrawal taxes each sale on its gain over the indexed cost: the law's caps "
+    "(an index rise larger than the gain, a fall of the index) are not applied lot by lot"
 )
 #: A CPI published until less than this many days before the last month date covers the plan.
 MONTH_DAYS = 31
@@ -381,11 +386,16 @@ class Account:
 
 @dataclass(frozen=True, slots=True)
 class HandedOver:
-    """The Market plan behind a withdrawal plan: its account, and its cost over its value."""
+    """The Market plan behind a withdrawal plan: its account, its lots as they are handed on
+    (taxed as it goes: after the year's tax is paid), their value, their cost over it, and the
+    loss it carries."""
 
     ran: Accumulated
     account: Account
+    lots: list[Lot]
+    value: float
     cost_share: float
+    carried: float = 0.0
 
 
 def handed_over(
@@ -406,10 +416,13 @@ def handed_over(
     ran = accumulate(plan, service, macro, universe)
     fees, result = fees_of(plan), ran.result
     account = Account(taxes_of(plan), fees, [a.data for a in ran.assets], ran.warnings, ran.fx)
+    given = result.handover
+    lots, value = (result.lots, result.value) if given is None else (given.lots, given.value)
     # What the Market tab would tax, turned around: the cost of everything it holds.
     # Above 1 when the plan is under water: its loss is carried by the lots.
-    cost = (1.0 - fees.sell) * result.value - sum(lot.gain for lot in result.lots)
-    return HandedOver(ran, account, cost / result.value if result.value > 0 else 1.0)
+    cost = (1.0 - fees.sell) * value - sum(lot.gain for lot in lots)
+    share = cost / value if value > 0 else 1.0
+    return HandedOver(ran, account, lots, value, share, 0.0 if given is None else given.carried)
 
 
 def check(body: WithdrawRequest) -> None:
@@ -504,6 +517,8 @@ def _run(
     )
     taxes = account.taxes
     warnings = list(account.warnings)
+    if taxes.base is TaxBase.LAW:
+        warnings.append(LAW_IN_WITHDRAW)
     if last > int(cpi.days[-1]) + MONTH_DAYS:
         warnings.append("After the last published CPI it is held flat")
     if account.mix is None:
@@ -514,7 +529,7 @@ def _run(
             body.months,
             body.returns.yearly_pct / 100,
             cpi.at(days),
-            real=taxes.base is TaxBase.REAL,
+            real=taxes.base in (TaxBase.REAL, TaxBase.LAW),
         )
         weights: list[float] = [1.0]
     else:
@@ -530,12 +545,13 @@ def _run(
         warnings.extend(note for note in [*notes, *more] if note not in warnings)
 
     # A plan's lots as they stand on the first day; without one, one pooled lot at a cost share.
-    lots = None if held is None else handover(held.ran.result.lots, grid, account.fees.sell)
+    lots = None if held is None else handover(held.lots, grid, account.fees.sell)
 
     def at(share: float, path: Grid = grid) -> Result:
         # With known lots the cost share is an outcome, not an input: any valid one will do.
         pooled = min(max(share, 0.0), 1.0)
-        return run(plan_of(body, account, weights, pooled), path, home, lots)
+        plan = plan_of(body, account, weights, pooled)
+        return run(replace(plan, carried=0.0 if held is None else held.carried), path, home, lots)
 
     share = body.cost_share_pct / 100 if held is None else held.cost_share
     result = at(share)
@@ -558,7 +574,7 @@ def _run(
         if held is None
         else AccumulatedOut(
             deposited=held.ran.result.deposited,
-            value=held.ran.result.value,
+            value=held.value,
             cost_share=held.cost_share,
             first=EPOCH + dt.timedelta(days=held.ran.first),
             deposits=len(held.ran.result.deposits),

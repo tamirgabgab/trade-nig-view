@@ -7171,7 +7171,10 @@
             "default": {
               "gains_pct": 25.0,
               "dividend_pct": 25.0,
-              "base": "nominal"
+              "base": "nominal",
+              "timing": "end",
+              "rebalance": false,
+              "shield": false
             }
           }
         },
@@ -8212,6 +8215,14 @@
             "minimum": 0.0,
             "title": "Dividend Yield Pct",
             "description": "Assumed yearly dividend yield, for price-only series",
+            "default": 0.0
+          },
+          "withheld_abroad_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Withheld Abroad Pct",
+            "description": "Tax withheld abroad on its dividends, credited against Israel's",
             "default": 0.0
           }
         },
@@ -16347,7 +16358,10 @@
             "default": {
               "gains_pct": 25.0,
               "dividend_pct": 25.0,
-              "base": "nominal"
+              "base": "nominal",
+              "timing": "end",
+              "rebalance": false,
+              "shield": false
             }
           },
           "fill": {
@@ -16513,7 +16527,10 @@
             "default": {
               "gains_pct": 25.0,
               "dividend_pct": 25.0,
-              "base": "nominal"
+              "base": "nominal",
+              "timing": "end",
+              "rebalance": false,
+              "shield": false
             }
           },
           "fill": {
@@ -16588,6 +16605,15 @@
             },
             "type": "array",
             "title": "Deposits"
+          },
+          "years": {
+            "items": {
+              "$ref": "#/components/schemas/TaxYearOut"
+            },
+            "type": "array",
+            "title": "Years",
+            "description": "Taxed every year: a row a year",
+            "default": []
           },
           "path": {
             "items": {
@@ -26208,6 +26234,12 @@
             "type": "number",
             "title": "Dividend Tax"
           },
+          "foreign_tax": {
+            "type": "number",
+            "title": "Foreign Tax",
+            "description": "Withheld abroad on the dividends",
+            "default": 0.0
+          },
           "xirr_gross": {
             "anyOf": [
               {
@@ -27584,7 +27616,8 @@
         "enum": [
           "nominal",
           "real",
-          "currency"
+          "currency",
+          "law"
         ],
         "title": "TaxBase"
       },
@@ -27622,6 +27655,97 @@
         ],
         "title": "TaxPresets"
       },
+      "TaxTiming": {
+        "type": "string",
+        "enum": [
+          "end",
+          "yearly"
+        ],
+        "title": "TaxTiming"
+      },
+      "TaxYearOut": {
+        "properties": {
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "gains": {
+            "type": "number",
+            "title": "Gains",
+            "description": "The taxable gains of its sales"
+          },
+          "losses": {
+            "type": "number",
+            "title": "Losses",
+            "description": "The allowed losses of its sales (negative)"
+          },
+          "dividends": {
+            "type": "number",
+            "title": "Dividends"
+          },
+          "dividend_tax": {
+            "type": "number",
+            "title": "Dividend Tax",
+            "description": "Israel's, after the credit for tax withheld abroad"
+          },
+          "foreign_tax": {
+            "type": "number",
+            "title": "Foreign Tax",
+            "description": "Withheld abroad on its dividends"
+          },
+          "set_off": {
+            "type": "number",
+            "title": "Set Off",
+            "description": "The carried loss used against its gains"
+          },
+          "against_dividends": {
+            "type": "number",
+            "title": "Against Dividends",
+            "description": "Its loss set against its dividends"
+          },
+          "refund": {
+            "type": "number",
+            "title": "Refund",
+            "description": "The dividend tax that set-off returned"
+          },
+          "taxable": {
+            "type": "number",
+            "title": "Taxable"
+          },
+          "tax": {
+            "type": "number",
+            "title": "Tax"
+          },
+          "carried": {
+            "type": "number",
+            "title": "Carried",
+            "description": "The loss carried to the next year"
+          },
+          "unpaid": {
+            "type": "number",
+            "title": "Unpaid",
+            "description": "Tax the account could not pay that year"
+          }
+        },
+        "type": "object",
+        "required": [
+          "year",
+          "gains",
+          "losses",
+          "dividends",
+          "dividend_tax",
+          "foreign_tax",
+          "set_off",
+          "against_dividends",
+          "refund",
+          "taxable",
+          "tax",
+          "carried",
+          "unpaid"
+        ],
+        "title": "TaxYearOut",
+        "description": "One tax year of a plan taxed as it goes (M4, ADR 0094)."
+      },
       "TaxesIn": {
         "properties": {
           "gains_pct": {
@@ -27641,6 +27765,23 @@
           "base": {
             "$ref": "#/components/schemas/TaxBase",
             "default": "nominal"
+          },
+          "timing": {
+            "$ref": "#/components/schemas/TaxTiming",
+            "description": "Taxed once at the sale, or every year (M4)",
+            "default": "end"
+          },
+          "rebalance": {
+            "type": "boolean",
+            "title": "Rebalance",
+            "description": "Back to the weights at every year's end (needs yearly)",
+            "default": false
+          },
+          "shield": {
+            "type": "boolean",
+            "title": "Shield",
+            "description": "A loss left at the end counts as worth its tax (simplified)",
+            "default": false
           }
         },
         "type": "object",

@@ -100,7 +100,7 @@ class AssetData:
     dividend_yield: float = 0.0
     #: The tax withheld abroad on its dividends (a fraction), credited against Israel's.
     withheld: float = 0.0
-    #: Priced in a foreign currency and converted: by the law its index is the exchange rate.
+    #: Priced in a foreign currency: by the law its index is the exchange rate (``fx``).
     foreign: bool = False
 
 

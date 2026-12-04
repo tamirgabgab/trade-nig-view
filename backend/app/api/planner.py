@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import datetime as dt
 import zoneinfo
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from http import HTTPStatus
 from typing import Annotated, Literal, Self
 
@@ -43,6 +43,7 @@ from app.planner.market import (
     PlanError,
     TaxBase,
     Taxes,
+    TaxTiming,
     run_market,
 )
 from app.planner.rates_path import RateScenario, Step
@@ -88,6 +89,9 @@ class AssetIn(BaseModel):
     dividend_yield_pct: Percent = Field(
         default=0.0, description="Assumed yearly dividend yield, for price-only series"
     )
+    withheld_abroad_pct: Percent = Field(
+        default=0.0, description="Tax withheld abroad on its dividends, credited against Israel's"
+    )
 
 
 class DepositIn(BaseModel):
@@ -117,6 +121,15 @@ class TaxesIn(BaseModel):
     gains_pct: Percent = 25.0
     dividend_pct: Percent = 25.0
     base: TaxBase = TaxBase.NOMINAL
+    timing: TaxTiming = Field(
+        default=TaxTiming.END, description="Taxed once at the sale, or every year (M4)"
+    )
+    rebalance: bool = Field(
+        default=False, description="Back to the weights at every year's end (needs yearly)"
+    )
+    shield: bool = Field(
+        default=False, description="A loss left at the end counts as worth its tax (simplified)"
+    )
 
 
 class FillIn(BaseModel):
@@ -216,6 +229,24 @@ class LotOut(BaseModel):
     value: float
 
 
+class TaxYearOut(BaseModel):
+    """One tax year of a plan taxed as it goes (M4, ADR 0094)."""
+
+    year: int
+    gains: float = Field(description="The taxable gains of its sales")
+    losses: float = Field(description="The allowed losses of its sales (negative)")
+    dividends: float
+    dividend_tax: float = Field(description="Israel's, after the credit for tax withheld abroad")
+    foreign_tax: float = Field(description="Withheld abroad on its dividends")
+    set_off: float = Field(description="The carried loss used against its gains")
+    against_dividends: float = Field(description="Its loss set against its dividends")
+    refund: float = Field(description="The dividend tax that set-off returned")
+    taxable: float
+    tax: float
+    carried: float = Field(description="The loss carried to the next year")
+    unpaid: float = Field(description="Tax the account could not pay that year")
+
+
 class DepositOut(BaseModel):
     date: dt.date
     amount: float
@@ -246,6 +277,7 @@ class Summary(BaseModel):
     commissions: float
     account_fees: float
     dividend_tax: float
+    foreign_tax: float = Field(default=0.0, description="Withheld abroad on the dividends")
     xirr_gross: float | None
     xirr_net: float | None
     net_value_real: float = Field(description="In shekels of the first deposit's day")
@@ -262,6 +294,7 @@ class MarketResponse(BaseModel):
     )
     summary: Summary
     deposits: list[DepositOut]
+    years: list[TaxYearOut] = Field(default=[], description="Taxed every year: a row a year")
     path: list[PathPoint]
     warnings: list[str]
 
@@ -288,7 +321,13 @@ def _depth(asset: LoadedAsset, end: int | None = None) -> AssetDepth:
 
 
 def _request(asset: AssetIn) -> AssetRequest:
-    return AssetRequest(asset.symbol, asset.weight, asset.currency, asset.dividend_yield_pct / 100)
+    return AssetRequest(
+        asset.symbol,
+        asset.weight,
+        asset.currency,
+        asset.dividend_yield_pct / 100,
+        asset.withheld_abroad_pct / 100,
+    )
 
 
 @router.post("/planner/assets", response_model=list[AssetDepth])
@@ -348,7 +387,32 @@ def fees_of(body: MarketOptionIn) -> Fees:
 
 
 def taxes_of(body: MarketOptionIn) -> Taxes:
-    return Taxes(body.taxes.gains_pct / 100, body.taxes.dividend_pct / 100, body.taxes.base)
+    t = body.taxes
+    return Taxes(t.gains_pct / 100, t.dividend_pct / 100, t.base, t.timing, t.rebalance, t.shield)
+
+
+def tax_notes(body: MarketOptionIn) -> list[str]:
+    """What a plan's tax choices simplify, said on screen (M4, ADR 0094)."""
+    t, notes = body.taxes, list[str]()
+    if t.timing is TaxTiming.YEARLY:
+        notes.append(
+            "Taxed every year: a year's tax is sold from the account on its last month end; its "
+            "loss is set against its gains, then its dividends, then carried on. Not modelled: "
+            "the surtax, foreign losses first, the annual return a carried loss needs"
+        )
+    if t.base is TaxBase.LAW:
+        notes.append(
+            "By the law: a shekel asset's cost follows the CPI and a dollar asset's the exchange "
+            "rate; an index rise above the gain only cancels it, and a fall is not a loss"
+        )
+    if t.shield:
+        notes.append(
+            "A loss left at the end counts as worth its tax: a simplification, not the law "
+            "(a loss saves tax only against later gains)"
+        )
+    if any(a.withheld_abroad_pct > 0 for a in body.assets):
+        notes.append("Tax withheld abroad on dividends is credited against Israel's, up to it")
+    return notes
 
 
 def official_rate_note(fx: FxSeries | None, first: int) -> list[str]:
@@ -430,6 +494,7 @@ def accumulate(
     deposits = [d for d in every if d.day < body.end]
 
     assets, fx, warnings = load_mix(body, service, macro, universe, first)
+    warnings.extend(tax_notes(body))
     if len(deposits) < len(every):
         warnings.append("Deposits on or after the end date are left out")
     rng = None if body.fill.seed is None else np.random.default_rng(body.fill.seed)
@@ -488,6 +553,7 @@ def _run(
             commissions=result.commissions,
             account_fees=result.account_fees,
             dividend_tax=result.dividend_tax,
+            foreign_tax=result.foreign_tax,
             xirr_gross=result.xirr_gross,
             xirr_net=result.xirr_net,
             net_value_real=result.net_value_real,
@@ -507,6 +573,7 @@ def _run(
             )
             for j, row in enumerate(result.deposits)
         ],
+        years=[TaxYearOut(**asdict(y)) for y in result.years],
         path=[
             PathPoint(date=_to_date(d), value=v, deposited=p)
             for d, v, p in zip(

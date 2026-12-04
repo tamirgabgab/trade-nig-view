@@ -29,7 +29,9 @@ year's last month end** then:
    tax :math:`\\tau \\cdot \\text{taxable}` is paid by selling the fraction :math:`\\psi` of every
    asset, whose own pieces belong to the same year. What that sale leaves after the commission
    rises with :math:`\\psi` faster than the tax it adds (a unit never costs more tax than it
-   brings), so :math:`\\psi` is found by bisection; a year's tax larger than the account sells
+   brings): :math:`g(\\psi)`, what it leaves less the tax, is increasing and piecewise linear
+   (a lot at a time), so :math:`\\psi` is its root by regula falsi (the Illinois variant, exact
+   on a linear piece in a few steps); a year's tax larger than the account sells
    everything and the rest is unpaid. A refund of dividend tax buys the weights.
 
 **The end** sells everything (with the commission) and closes its year. The same account,
@@ -70,8 +72,11 @@ from app.planner.market import (
 )
 from app.planner.xirr import xirr
 
-#: Halvings of the fraction a year's tax sells: down to the last bit of a double.
-BISECTIONS = 60
+#: At most this many steps find the fraction a year's tax sells (a handful on a linear piece).
+ROOT_STEPS = 60
+#: The root is close enough when the sale overpays by this share of what it brings, or the
+#: fraction is pinned to the last bits of a double.
+ROOT_OVERPAY, ROOT_WIDTH = 1e-12, 1e-15
 EPOCH = date(1970, 1, 1)
 
 
@@ -292,19 +297,26 @@ def run_yearly(  # noqa: PLR0915 - the account's months, in order; the docstring
             settled = settle(net + extra, acc.carried, dividends, taxes.dividend)
             return taxes.gains * settled.taxable - settled.refund
 
-        fraction, unpaid = 0.0, 0.0
-        if not sold_out and due(0.0) > 0:
-            if value <= 0 or due(1.0) >= keep * value:
+        fraction, unpaid, brings = 0.0, 0.0, keep * value
+        owed = 0.0 if sold_out else due(0.0)
+        if owed > 0:
+            if value <= 0 or due(1.0) >= brings:
                 fraction = 1.0
-                unpaid = due(1.0) - keep * value
+                unpaid = due(1.0) - brings
             else:
-                low, high = 0.0, 1.0
-                for _ in range(BISECTIONS):
-                    mid = 0.5 * (low + high)
-                    if mid * keep * value < due(mid):
-                        low = mid
+                # g(low) < 0 <= g(high); the smallest fraction that pays the tax is wanted.
+                low, high, g_low, g_high, side = 0.0, 1.0, -owed, brings - due(1.0), 0
+                for _ in range(ROOT_STEPS):
+                    mid = min(max((low * g_high - high * g_low) / (g_high - g_low), low), high)
+                    g = mid * brings - due(mid)
+                    if g < 0:
+                        low, g_low = mid, g
+                        g_high, side = (g_high / 2, -1) if side == -1 else (g_high, -1)
                     else:
-                        high = mid
+                        high, g_high = mid, g
+                        g_low, side = (g_low / 2, 1) if side == 1 else (g_low, 1)
+                    if g_high <= ROOT_OVERPAY * brings or high - low <= ROOT_WIDTH:
+                        break
                 fraction = high
         if fraction > 0:
             acc.year.commissions += fraction * value * fees.sell
