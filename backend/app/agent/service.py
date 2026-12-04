@@ -2,18 +2,19 @@
 
 Every ``POLL_S`` seconds, and on **Update now**, one **step** (one at a time):
 
-* **Each account** not retired runs (``app.api.agents.advance``) when a decision bar of its model
-  has closed by its cursor (now minus its profile's wait, ``app.agent.accounts``) since its last
-  run: the new orders and fills go to its journal, nothing twice (a restart reads the journal). A
-  paused account runs too: its exits go on. An account whose first session has no closed bar yet
-  waits.
+* **Each account** not retired runs (``app.api.agents.advance``) when a decision bar of one of
+  its models (each by its own profile) has closed by its cursor (now minus its profile's wait,
+  ``app.agent.accounts``) since its last run: the new orders and fills go to its journal, nothing
+  twice (a restart reads the journal). A paused or stopped account runs too: its exits go on. An
+  account whose first session has no closed bar yet waits.
 * **Each profile's board** (the Recommendations tab's) is made again when a decision bar closed
   since the stored one, on the profile's account's model (none: its newest), sized on the
   account's dollars (none: 100,000); a change of its five (a symbol in or out, an action changed)
   is a note. A stored board whose model is no longer the one read is not served.
 * **Notes** (the toasts and browser notifications): an account's orders and fills, one note an
-  account a step; a board's change. Decisions written after the open they were for (the app was
-  closed) make one summary for all the accounts, not a note each. Problems are logged, not noted.
+  account a step; its kill switch and each daily loss stop (AG4), a note each; a board's change.
+  Decisions written after the open they were for (the app was closed) make one summary for all
+  the accounts, not a note each. Problems are logged, not noted.
 * **Each account's reconciliation** (AG3, ``app.api.agents.reconcile``), the thread's after its
   step (not Update now's), once a session has closed since its last and ``FINAL_S`` has passed
   (the day's bars are final): a retired account's too, once, to its end. No note: its tab
@@ -27,12 +28,12 @@ import sys
 import threading
 from collections.abc import Callable, Sequence
 from datetime import UTC, date, datetime
-from typing import Literal
+from typing import Literal, cast
 
 import numpy as np
 from pydantic import BaseModel, Field
 
-from app.api.agents import Desk, advance, reconcile
+from app.api.agents import Desk, advance, reconcile, started_of
 from app.api.recommendations import BoardOut, get_recommendations, models_of
 from app.backtest.market import close_times
 from app.backtest.profiles import PROFILES, ProfileId
@@ -187,28 +188,34 @@ class AgentService:
                 except Exception:
                     logger.exception("The accounts' %s failed", work.__name__)
 
-    def _live(self) -> list[tuple[str, str, AgentDefinition, list[JournalRow]]]:
-        """(id, name, definition, journal) of each account not retired, oldest first."""
-        out: list[tuple[str, str, AgentDefinition, list[JournalRow]]] = []
+    def _live(self) -> list[tuple[str, str, AgentDefinition, list[JournalRow], list[ProfileId]]]:
+        """(id, name, definition, journal, each strategy's profile) of each account not retired,
+        oldest first."""
+        out: list[tuple[str, str, AgentDefinition, list[JournalRow], list[ProfileId]]] = []
         for agent_id, _, _, document in sorted(self._desk.store.list(), key=lambda r: r[0]):
             definition = AgentDefinition.model_validate(document["definition"])
-            if definition.account is None:
+            started = started_of(document)
+            if definition.account is None or started is None:
                 continue
             rows = self._desk.journal.rows(agent_id)
             if status_of(rows) != "retired":
-                out.append((agent_id, str(document["name"]), definition, rows))
+                profiles = [f.strategy.profile for f in started.strategies]
+                out.append((agent_id, str(document["name"]), definition, rows, profiles))
         return out
 
     def _accounts(
         self, now: datetime, notes: list[Note]
     ) -> tuple[int, dict[str, list[JournalRow]]]:
         ran, behind = 0, dict[str, list[JournalRow]]()
-        for agent_id, name, definition, rows in self._live():
+        for agent_id, name, definition, rows, profiles in self._live():
             last = max((r.known_at or 0 for r in rows if r.kind == "run"), default=None)
             since = _midnight(definition.start) if last is None else last
-            model = definition.strategies[0]
             cursor = cursor_now(definition.profile, now)
-            if not self._closed(model.symbols, definition.profile, since, cursor):
+            due = [
+                self._closed(s.symbols, p, since, cursor)
+                for s, p in zip(definition.strategies, profiles, strict=True)
+            ]  # each refreshes its symbols' bars
+            if not any(due):
                 continue
             try:
                 done = advance(self._desk, agent_id, None, now)
@@ -225,6 +232,11 @@ class AgentService:
                 behind[name] = [r for r in events if late(r, now)]
             if fresh:
                 notes.append(_account_note(agent_id, name, definition.profile, fresh))
+            notes += [
+                _stop_note(agent_id, name, definition.profile, r)
+                for r in done.appended
+                if r.kind == "kill" or r.action == "stop"
+            ]
         return ran, behind
 
     def reconcile_due(self) -> int:
@@ -295,7 +307,14 @@ class AgentService:
     def _read(self, profile: ProfileId) -> tuple[str | None, list[str], float]:
         """The model a profile's board reads (its account's, else its newest saved), its symbols
         and the dollars a board is sized on (the account's)."""
-        account = next((d for _, _, d, _ in self._live() if d.profile == profile), None)
+        account = next(
+            (
+                d
+                for _, _, d, _, _ in self._live()
+                if d.profile == profile and d.account is not None and not d.account.portfolio
+            ),
+            None,
+        )
         models = models_of(self._desk.strategies, profile)
         name = account.strategies[0].strategy if account else next(iter(models), None)
         found = None if name is None else models.get(name)
@@ -379,6 +398,21 @@ def _account_note(agent_id: str, name: str, profile: ProfileId, rows: Sequence[J
     return _note(
         "account", f"{name}: {_counted(rows)}", body[:1].upper() + body[1:], profile, agent_id
     )
+
+
+def _stop_note(agent_id: str, name: str, profile: ProfileId, row: JournalRow) -> Note:
+    """The kill switch, or a daily loss stop (AG4)."""
+    detail = row.detail or {}
+    if row.kind == "kill":
+        down = float(cast(float, detail.get("drawdown_pct", 0.0)))
+        body = (
+            f"Down {-down:.1f}% from its peak: it sells everything at the next open and stops "
+            "for good. Reset starts a new account."
+        )
+        return _note("account", f"{name}: kill switch", body, profile, agent_id)
+    change = float(cast(float, detail.get("change_pct", 0.0)))
+    body = f"Down {-change:.1f}% since the last session's close: no new entry until the next."
+    return _note("account", f"{name}: daily loss stop", body, profile, agent_id)
 
 
 def _summary(behind: dict[str, list[JournalRow]]) -> Note:

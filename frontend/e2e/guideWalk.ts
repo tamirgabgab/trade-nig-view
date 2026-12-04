@@ -301,8 +301,9 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
 type Collect = (surface: string) => Promise<void>;
 
 /** The Agents view with a long-term model (agentModel.ts): its board and a past day's, a paper
- *  agent's replay, and an account started, updated, paused, resumed and retired. The model, its
- *  symbols, the agent and the account are deleted after, also when the walk fails. */
+ *  agent's replay, an account started, updated, paused, resumed and retired, and a portfolio's
+ *  start panel. The model, its symbols, the agent and the account are deleted after, also when
+ *  the walk fails. */
 async function walkAgents(page: Page, collect: Collect): Promise<void> {
   let name: string | null = null;
   try {
@@ -387,6 +388,14 @@ async function walkAgents(page: Page, collect: Collect): Promise<void> {
     await earlier.getByRole('button').first().click();
     await view.getByRole('region', { name: 'Long-term account' }).waitFor();
     await collect('an account, retired');
+
+    // A portfolio (AG4): its start panel, closed without starting.
+    await accounts.getByRole('button', { name: /^Portfolio / }).click();
+    await button(accounts, 'Start a portfolio').click();
+    const portfolio = view.getByRole('complementary', { name: 'Start a portfolio' });
+    await portfolio.getByRole('checkbox').first().waitFor();
+    await collect('Agents: start a portfolio');
+    await button(portfolio, 'Cancel').click();
   } finally {
     await removeModel(page.request, name);
   }

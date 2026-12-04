@@ -1,6 +1,7 @@
-import { X } from 'lucide-react';
+import { Trash2, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
+import { useDefaultLimits, type Limits } from '../api/accounts.ts';
 import { createAgent, fetchModel, type Agent } from '../api/agents.ts';
 import { DEFAULT_COSTS } from '../api/backtest.ts';
 import { errorText } from '../api/client.ts';
@@ -10,15 +11,22 @@ import { IconButton } from '../components/IconButton.tsx';
 import { NumberField } from '../components/NumberField.tsx';
 import research from '../research/Research.module.css';
 import styles from './Agents.module.css';
+import { LimitsFields } from './LimitsFields.tsx';
+import { WeightingFields, type Weighting } from './WeightingFields.tsx';
 
 type Mode = 'replay' | 'forward';
+/** A chosen model: its profile, and its symbols once read (null: reading). */
+type Chosen = { name: string; profile: ProfileId; symbols: string[] | null };
+/** The quickest first: an agent of several profiles runs on the quickest's cursor. */
+const QUICKEST: readonly ProfileId[] = ['day', 'swing', 'position', 'long_term'];
 
 /** Today as 'YYYY-MM-DD' (the user's day). */
 const today = () => new Date().toLocaleDateString('en-CA');
 
 /**
- * "New paper agent" (AG1b): a right-hand panel beside the agents. One saved model on the
- * symbols it was validated on, a capital, a start, and a replay to an end or forward to now.
+ * "New paper agent" (AG1b): a right-hand panel beside the agents. Saved models on the symbols
+ * each was validated on (several, AG4: how the capital splits over them, and limits if wanted), a
+ * capital, a start, and a replay to an end or forward to now.
  */
 export function NewAgentPanel({
   onCreated,
@@ -29,8 +37,12 @@ export function NewAgentPanel({
 }) {
   const saved = useStrategyCatalog().data?.saved ?? [];
   const [name, setName] = useState('');
-  const [model, setModel] = useState('');
-  const [symbols, setSymbols] = useState<string[] | null>(null);
+  const [models, setModels] = useState<Chosen[]>([]);
+  const [weights, setWeights] = useState<Record<string, number>>({});
+  const [weighting, setWeighting] = useState<Weighting>('equal');
+  const [target, setTarget] = useState(10);
+  const [limited, setLimited] = useState(false);
+  const [edited, setLimits] = useState<Limits | null>(null);
   const [capital, setCapital] = useState(DEFAULT_COSTS.capital);
   const [start, setStart] = useState('');
   const [mode, setMode] = useState<Mode>('replay');
@@ -38,35 +50,43 @@ export function NewAgentPanel({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const first = useRef<HTMLInputElement>(null);
-  const chosen = useRef('');
   useEffect(() => {
     first.current?.focus();
   }, []);
+  const profiles = [...new Set(models.map((m) => m.profile))];
+  const defaults = useDefaultLimits(limited ? profiles : []).data;
+  const limits = edited ?? defaults ?? null;
+  // Fixed weights: each model's, an equal share until one is typed.
+  const weight = (model: string) => weights[model] ?? Math.floor(100 / Math.max(models.length, 1));
+  // One model: its weights are not shown, so it is sized equally whatever was chosen with more.
+  const how = models.length > 1 ? weighting : 'equal';
 
-  const pick = (picked: string) => {
-    setModel(picked);
-    setSymbols(null);
-    if (picked === '') return;
-    chosen.current = picked;
-    // Only the chosen model's answer: a slower one for a model left since is dropped.
+  const add = (picked: string) => {
+    const profile = saved.find((s) => s.name === picked)?.profile as ProfileId | undefined;
+    if (picked === '' || profile === undefined || models.some((m) => m.name === picked)) return;
+    setModels([...models, { name: picked, profile, symbols: null }]);
+    setLimits(null); // the defaults are the models' profiles'
+    // Its answer lands on it if it is still chosen.
     fetchModel(picked).then(
       (m) => {
-        if (chosen.current === picked) setSymbols(m?.symbols ?? []);
+        setModels((now) =>
+          now.map((c) => (c.name === picked ? { ...c, symbols: m?.symbols ?? [] } : c)),
+        );
       },
       (e: unknown) => {
-        if (chosen.current === picked) setError(errorText(e));
+        setError(errorText(e));
       },
     );
   };
-  const profile = saved.find((s) => s.name === model)?.profile as ProfileId | undefined;
+  const profile = QUICKEST.find((p) => profiles.includes(p));
   const missing =
     name.trim() === ''
       ? 'Name the agent.'
-      : model === ''
+      : models.length === 0 || profile === undefined
         ? 'Choose a saved model.'
-        : symbols === null || profile === undefined
+        : models.some((m) => m.symbols === null)
           ? 'Reading the model’s symbols: try again in a moment.'
-          : symbols.length === 0
+          : models.some((m) => m.symbols?.length === 0)
             ? 'This strategy has no validated symbols: choose a model saved from a leaderboard.'
             : start === ''
               ? 'Choose its first day.'
@@ -75,7 +95,7 @@ export function NewAgentPanel({
                 : null;
 
   const submit = () => {
-    if (missing !== null || symbols === null || profile === undefined) {
+    if (missing !== null || profile === undefined) {
       setError(missing);
       return;
     }
@@ -83,12 +103,19 @@ export function NewAgentPanel({
     setError(null);
     createAgent(name.trim(), {
       profile,
-      strategies: [{ strategy: model, symbols }],
+      strategies: models.map((m) => ({
+        strategy: m.name,
+        symbols: m.symbols ?? [],
+        weight: how === 'fixed' ? weight(m.name) : null,
+      })),
       currency: 'USD',
       settings: { ...DEFAULT_COSTS, capital },
       start,
       mode,
       end: mode === 'replay' ? end : null,
+      weighting: how,
+      target_volatility_pct: target,
+      limits: limited ? limits : null,
     }).then(onCreated, (err: unknown) => {
       setError(errorText(err));
       setBusy(false);
@@ -124,23 +151,64 @@ export function NewAgentPanel({
           Model
           <select
             className={research.choice}
-            value={model}
+            value=""
             onChange={(e) => {
-              pick(e.target.value);
+              add(e.target.value);
             }}
           >
-            <option value="">Choose a saved model</option>
+            <option value="">{models.length === 0 ? 'Choose a saved model' : 'Add a model'}</option>
             {saved.map((s) => (
-              <option key={s.name} value={s.name}>
+              <option key={s.name} value={s.name} disabled={models.some((m) => m.name === s.name)}>
                 {s.name}
               </option>
             ))}
           </select>
         </label>
-        {symbols !== null && symbols.length > 0 && (
-          <p className={styles.muted}>
-            Its symbols ({symbols.length}): {symbols.join(', ')}
-          </p>
+        {models.length > 0 && (
+          <ul className={styles.models} aria-label="Models">
+            {models.map((m) => (
+              <li key={m.name}>
+                <div className={styles.limit}>
+                  <strong>{m.name}</strong>
+                  <IconButton
+                    label={`Remove ${m.name}`}
+                    tooltip="Remove this model"
+                    icon={<Trash2 size={14} />}
+                    onClick={() => {
+                      setModels(models.filter((c) => c.name !== m.name));
+                      setLimits(null);
+                    }}
+                  />
+                </div>
+                {m.symbols !== null && m.symbols.length > 0 && (
+                  <p className={styles.muted}>
+                    Its symbols ({m.symbols.length}): {m.symbols.join(', ')}
+                  </p>
+                )}
+                {how === 'fixed' && (
+                  <NumberField
+                    label={`Weight of ${m.name} %`}
+                    value={weight(m.name)}
+                    min={0}
+                    max={100}
+                    step={5}
+                    onCommit={(v) => {
+                      setWeights({ ...weights, [m.name]: v });
+                    }}
+                  />
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        {models.length > 1 && (
+          <WeightingFields
+            name="agent-weighting"
+            weighting={weighting}
+            target={target}
+            onWeighting={setWeighting}
+            onTarget={setTarget}
+          />
         )}
         <NumberField
           label="Capital"
@@ -150,6 +218,19 @@ export function NewAgentPanel({
           step={1000}
           onCommit={setCapital}
         />
+        <label className={styles.limit}>
+          <input
+            type="checkbox"
+            checked={limited}
+            onChange={(e) => {
+              setLimited(e.target.checked);
+            }}
+          />
+          Use limits
+        </label>
+        {limited && limits !== null && (
+          <LimitsFields value={limits} defaults={defaults} onChange={setLimits} />
+        )}
         <DateField label="Start" value={start} onChange={setStart} max={today()} />
         <fieldset className={styles.formField}>
           <legend>Run</legend>

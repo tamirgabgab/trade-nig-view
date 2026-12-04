@@ -14,6 +14,7 @@ import { useChartStore } from '../store/chartStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import styles from './Agents.module.css';
+import { BoardPortfolio } from './BoardPortfolio.tsx';
 import { actionWord, barDay, listLine, signedPercent } from './ticketText.ts';
 import { TicketView } from './TicketView.tsx';
 
@@ -58,7 +59,8 @@ function Empty({ board, label }: { board: Board; label: string }) {
 /**
  * The Recommendations tab (AG1b, ADR 0089; mock 1A): a profile's board of at most five order
  * tickets from its saved model, a list on the left and the chosen ticket on the right. It opens
- * on the board the scheduled run made (AG2): on the profile's account's model and dollars.
+ * on the board the scheduled run made (AG2): on the profile's account's model and dollars. Below,
+ * the capital over its tickets, equally or by risk parity (AG4).
  */
 export function Recommendations() {
   const zone = useDisplayTimeZone();
@@ -266,6 +268,7 @@ export function Recommendations() {
                 />
               </div>
             )}
+            <BoardPortfolio board={board} />
           </>
         )}
         <p className={styles.disclaimer}>

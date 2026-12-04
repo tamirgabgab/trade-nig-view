@@ -5,7 +5,8 @@ r"""A live paper account in shekels (AG2, ADR 0090): when it decides, its pauses
   ``FINAL_S`` (16 minutes) for the final bar: their next open is the next session. An account's
   cursor is now minus its profile's wait.
 * **Its state** is in its journal: a ``pause`` row stops new entries from its cursor, ``resume``
-  lets them in again, ``retire`` ends the account for good (its last run is to that moment).
+  lets them in again, ``retire`` ends the account for good (its last run is to that moment); a
+  ``kill`` row (AG4, the kill switch) stops it: flat, it enters nothing again (Reset only).
 * **A decision is late** when it is written after the open it was meant for (with ``GRACE_S``):
   the app was closed when its bar closed.
 * **The shekels** (a dollar sleeve translated): the capital :math:`C` in shekels is converted once,
@@ -20,12 +21,13 @@ r"""A live paper account in shekels (AG2, ADR 0090): when it decides, its pauses
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from datetime import date, datetime, timedelta
 from typing import Literal
 
 import numpy as np
 
+from app.backtest.portfolio import Limits
 from app.backtest.profiles import ProfileId
 from app.data.trading_calendar import nyse_hours
 from app.errors import DataUnavailableError
@@ -42,7 +44,44 @@ GRACE_S = 120
 #: No resume yet: the pause runs to the end of time.
 FOREVER = 2**62
 
-Status = Literal["live", "paused", "retired"]
+Status = Literal["live", "paused", "stopped", "retired"]
+
+#: A new account's limits (AG4, the user's answer 66): 100 % is no leverage; the daily loss is a
+#: Day or Swing account's only.
+LIMITS: dict[ProfileId, Limits] = {
+    ProfileId.DAY: Limits(
+        max_exposure_pct=100,
+        max_symbol_pct=25,
+        max_positions=8,
+        daily_loss_pct=2,
+        kill_drawdown_pct=10,
+    ),
+    ProfileId.SWING: Limits(
+        max_exposure_pct=100,
+        max_symbol_pct=25,
+        max_positions=10,
+        daily_loss_pct=3,
+        kill_drawdown_pct=15,
+    ),
+    ProfileId.POSITION: Limits(
+        max_exposure_pct=100, max_symbol_pct=25, max_positions=12, kill_drawdown_pct=20
+    ),
+    ProfileId.LONG_TERM: Limits(
+        max_exposure_pct=100, max_symbol_pct=30, max_positions=12, kill_drawdown_pct=25
+    ),
+}
+
+
+def strictest(profiles: Iterable[ProfileId]) -> Limits:
+    """Each limit at its strictest among ``profiles``' (a portfolio's, AG4): off only where it
+    is off for all of them."""
+    chosen = [LIMITS[p].model_dump() for p in profiles]
+    return Limits.model_validate(
+        {
+            k: min((v for c in chosen if (v := c[k]) is not None), default=None)
+            for k in Limits.model_fields
+        }
+    )
 
 
 def wait_of(profile: ProfileId) -> int:
@@ -56,14 +95,20 @@ def cursor_now(profile: ProfileId, now: datetime) -> int:
 
 
 def status_of(rows: Sequence[JournalRow]) -> Status:
-    """Retired for good, or paused since its last ``pause`` row not resumed yet."""
+    """Retired for good, stopped by its kill switch, or paused since its last ``pause`` row not
+    resumed yet."""
     state: Status = "live"
     for r in rows:
         if r.kind == "retire":
             return "retired"
         if r.kind in ("pause", "resume"):
             state = "paused" if r.kind == "pause" else "live"
-    return state
+    return "stopped" if killed_at(rows) is not None else state
+
+
+def killed_at(rows: Sequence[JournalRow]) -> int | None:
+    """Its kill switch's close (AG4), once journaled."""
+    return next((r.known_at for r in rows if r.kind == "kill"), None)
 
 
 def pauses(rows: Sequence[JournalRow]) -> list[Span]:

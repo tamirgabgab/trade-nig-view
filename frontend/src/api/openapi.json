@@ -5532,6 +5532,97 @@
         }
       }
     },
+    "/api/accounts/portfolio": {
+      "post": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Start Portfolio",
+        "description": "A new portfolio account (module docstring), flat until the next session.",
+        "operationId": "start_portfolio_api_accounts_portfolio_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortfolioIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperAccountOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/accounts/limits": {
+      "get": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Default Limits",
+        "description": "A new account's limits: a profile's, or the strictest of several (a portfolio's).",
+        "operationId": "default_limits_api_accounts_limits_get",
+        "parameters": [
+          {
+            "name": "profile",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/ProfileId"
+              },
+              "minItems": 1,
+              "description": "One or several",
+              "title": "Profile"
+            },
+            "description": "One or several"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Limits"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/accounts/update": {
       "post": {
         "tags": [
@@ -7545,6 +7636,36 @@
               }
             ],
             "description": "A live account in shekels (AG2); null: an agent of AG0"
+          },
+          "weighting": {
+            "type": "string",
+            "enum": [
+              "equal",
+              "fixed",
+              "risk_parity"
+            ],
+            "title": "Weighting",
+            "description": "Each sleeve's share of the equity at its entries (AG4)",
+            "default": "equal"
+          },
+          "target_volatility_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Target Volatility Pct",
+            "description": "Risk parity's volatility a year, shared by all",
+            "default": 10
+          },
+          "limits": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Limits"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The risk limits (AG4); null: none"
           }
         },
         "type": "object",
@@ -7709,6 +7830,17 @@
             "type": "boolean",
             "title": "Diverged",
             "description": "Before the last run's cursor, it computed an event the journal does not hold (appended, late) or no longer computes one it holds (gone)"
+          },
+          "risk": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RiskOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its limits now (AG4); null: none"
           }
         },
         "type": "object",
@@ -7758,6 +7890,20 @@
               }
             ],
             "description": "A decision interval of the strategy's profile; null = its first"
+          },
+          "weight": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight",
+            "description": "Fixed weights: its % of the equity, its symbols'"
           }
         },
         "type": "object",
@@ -8075,6 +8221,70 @@
         },
         "type": "object",
         "title": "Alerts"
+      },
+      "Allocation": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "asked_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asked Pct",
+            "description": "Its weight, % of the capital; null: no volatility forecast yet"
+          },
+          "amount": {
+            "type": "number",
+            "title": "Amount",
+            "description": "Dollars, after the limits"
+          },
+          "units": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Units",
+            "description": "The entry's units at that amount; null: no size"
+          },
+          "cut": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "daily_loss",
+                  "max_positions",
+                  "max_symbol",
+                  "max_exposure"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cut",
+            "description": "The limit that cut it"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "asked_pct",
+          "amount",
+          "units",
+          "cut"
+        ],
+        "title": "Allocation"
       },
       "AssetDepth": {
         "properties": {
@@ -9443,6 +9653,14 @@
             "type": "object",
             "title": "Skipped",
             "description": "Symbols that could not be read, and why"
+          },
+          "portfolios": {
+            "items": {
+              "$ref": "#/components/schemas/BoardPortfolio"
+            },
+            "type": "array",
+            "title": "Portfolios",
+            "description": "The capital over the five, equal and risk parity (AG4)"
           }
         },
         "type": "object",
@@ -9463,6 +9681,48 @@
           "skipped"
         ],
         "title": "BoardOut"
+      },
+      "BoardPortfolio": {
+        "properties": {
+          "weighting": {
+            "type": "string",
+            "enum": [
+              "equal",
+              "risk_parity"
+            ],
+            "title": "Weighting"
+          },
+          "target_volatility_pct": {
+            "type": "number",
+            "title": "Target Volatility Pct"
+          },
+          "limits": {
+            "$ref": "#/components/schemas/Limits",
+            "description": "The profile's defaults"
+          },
+          "allocations": {
+            "items": {
+              "$ref": "#/components/schemas/Allocation"
+            },
+            "type": "array",
+            "title": "Allocations",
+            "description": "The tickets that leave a position"
+          },
+          "cash": {
+            "type": "number",
+            "title": "Cash",
+            "description": "Dollars left"
+          }
+        },
+        "type": "object",
+        "required": [
+          "weighting",
+          "target_volatility_pct",
+          "limits",
+          "allocations",
+          "cash"
+        ],
+        "title": "BoardPortfolio"
       },
       "BoundOut": {
         "properties": {
@@ -14103,7 +14363,9 @@
               "run",
               "pause",
               "resume",
-              "retire"
+              "retire",
+              "block",
+              "kill"
             ],
             "title": "Kind"
           },
@@ -14204,7 +14466,7 @@
               }
             ],
             "title": "Action",
-            "description": "order: open, close, reverse, or a priced entry order's cancel or expire; fill: entry or exit"
+            "description": "order: open, close, reverse, or a priced entry order's cancel or expire; fill: entry or exit; block: blocked, trimmed or stop (AG4)"
           },
           "side": {
             "anyOf": [
@@ -14276,7 +14538,7 @@
               }
             ],
             "title": "Detail",
-            "description": "start: the hash; run: the equity, whether it diverged, the rows of the journal it no longer computes (`gone`, by seq); a priced order: its kind (`order`) and a stop-limit's `limit`"
+            "description": "start: the hash; run: the equity, whether it diverged, the rows of the journal it no longer computes (`gone`, by seq); a priced order: its kind (`order`) and a stop-limit's `limit`; a block: the dollars `asked` and `given` (a stop: the day's `change_pct`); a kill: its `drawdown_pct`"
           }
         },
         "type": "object",
@@ -15413,6 +15675,83 @@
           "value"
         ],
         "title": "Level"
+      },
+      "Limits": {
+        "properties": {
+          "max_exposure_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Exposure Pct",
+            "description": "The allocations at most this % of the equity"
+          },
+          "max_symbol_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Symbol Pct",
+            "description": "A symbol's allocations at most this % of the equity"
+          },
+          "max_positions": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 50.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Positions",
+            "description": "Symbols held at once"
+          },
+          "daily_loss_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Daily Loss Pct",
+            "description": "Down this % since the last session's close: no new entry for the session"
+          },
+          "kill_drawdown_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kill Drawdown Pct",
+            "description": "This % below its peak: flat at the next open, stopped for good"
+          }
+        },
+        "type": "object",
+        "title": "Limits",
+        "description": "An account's risk limits (AG4, ADR 0094), each null: off. They hold the money the account\ngives its sleeves (the allocations), not what a position's units are worth."
       },
       "LiquidityOut": {
         "properties": {
@@ -18408,6 +18747,17 @@
             "title": "Capital",
             "description": "Shekels",
             "default": 100000
+          },
+          "limits": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Limits"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null: the profile's (AG4)"
           }
         },
         "type": "object",
@@ -18428,11 +18778,25 @@
             "title": "Name"
           },
           "profile": {
-            "$ref": "#/components/schemas/ProfileId"
+            "$ref": "#/components/schemas/ProfileId",
+            "description": "A portfolio's: its quickest profile, whose cursor it has"
+          },
+          "portfolio": {
+            "type": "boolean",
+            "title": "Portfolio",
+            "description": "The Portfolio card's (AG4), not the profile's account"
           },
           "model": {
             "type": "string",
-            "title": "Model"
+            "title": "Model",
+            "description": "Its first model"
+          },
+          "models": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Models"
           },
           "side": {
             "type": "string",
@@ -18441,20 +18805,42 @@
               "both",
               "short"
             ],
-            "title": "Side"
+            "title": "Side",
+            "description": "Its first model's"
           },
           "symbols": {
             "items": {
               "type": "string"
             },
             "type": "array",
-            "title": "Symbols"
+            "title": "Symbols",
+            "description": "Every model's, each once"
+          },
+          "weighting": {
+            "type": "string",
+            "enum": [
+              "equal",
+              "fixed",
+              "risk_parity"
+            ],
+            "title": "Weighting"
+          },
+          "limits": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Limits"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "status": {
             "type": "string",
             "enum": [
               "live",
               "paused",
+              "stopped",
               "retired"
             ],
             "title": "Status"
@@ -18592,9 +18978,13 @@
           "id",
           "name",
           "profile",
+          "portfolio",
           "model",
+          "models",
           "side",
           "symbols",
+          "weighting",
+          "limits",
           "status",
           "start",
           "created",
@@ -18624,11 +19014,25 @@
             "title": "Name"
           },
           "profile": {
-            "$ref": "#/components/schemas/ProfileId"
+            "$ref": "#/components/schemas/ProfileId",
+            "description": "A portfolio's: its quickest profile, whose cursor it has"
+          },
+          "portfolio": {
+            "type": "boolean",
+            "title": "Portfolio",
+            "description": "The Portfolio card's (AG4), not the profile's account"
           },
           "model": {
             "type": "string",
-            "title": "Model"
+            "title": "Model",
+            "description": "Its first model"
+          },
+          "models": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Models"
           },
           "side": {
             "type": "string",
@@ -18637,20 +19041,42 @@
               "both",
               "short"
             ],
-            "title": "Side"
+            "title": "Side",
+            "description": "Its first model's"
           },
           "symbols": {
             "items": {
               "type": "string"
             },
             "type": "array",
-            "title": "Symbols"
+            "title": "Symbols",
+            "description": "Every model's, each once"
+          },
+          "weighting": {
+            "type": "string",
+            "enum": [
+              "equal",
+              "fixed",
+              "risk_parity"
+            ],
+            "title": "Weighting"
+          },
+          "limits": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Limits"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "status": {
             "type": "string",
             "enum": [
               "live",
               "paused",
+              "stopped",
               "retired"
             ],
             "title": "Status"
@@ -18870,6 +19296,17 @@
             "type": "array",
             "title": "Late",
             "description": "Journal rows (seq) written after the open they were for"
+          },
+          "risk": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RiskOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its limits now (AG4); null: none"
           }
         },
         "type": "object",
@@ -18877,9 +19314,13 @@
           "id",
           "name",
           "profile",
+          "portfolio",
           "model",
+          "models",
           "side",
           "symbols",
+          "weighting",
+          "limits",
           "status",
           "start",
           "created",
@@ -18905,7 +19346,8 @@
           "pending",
           "trades",
           "journal",
-          "late"
+          "late",
+          "risk"
         ],
         "title": "PaperAccountView"
       },
@@ -19401,6 +19843,103 @@
           "kelly"
         ],
         "title": "PlanSummary"
+      },
+      "PortfolioIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "models": {
+            "items": {
+              "$ref": "#/components/schemas/PortfolioModel"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Models"
+          },
+          "capital": {
+            "type": "number",
+            "maximum": 1000000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Capital",
+            "description": "Shekels",
+            "default": 100000
+          },
+          "weighting": {
+            "type": "string",
+            "enum": [
+              "equal",
+              "fixed",
+              "risk_parity"
+            ],
+            "title": "Weighting",
+            "default": "equal"
+          },
+          "target_volatility_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Target Volatility Pct",
+            "description": "Risk parity's",
+            "default": 10
+          },
+          "limits": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Limits"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null: the strictest of its models' profiles'"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "models"
+        ],
+        "title": "PortfolioIn",
+        "description": "A portfolio account (AG4): several models on one capital."
+      },
+      "PortfolioModel": {
+        "properties": {
+          "profile": {
+            "$ref": "#/components/schemas/ProfileId"
+          },
+          "model": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Model",
+            "description": "A saved model of the profile"
+          },
+          "weight": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight",
+            "description": "Fixed weights: its % of the equity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "profile",
+          "model"
+        ],
+        "title": "PortfolioModel"
       },
       "PortfolioOut": {
         "properties": {
@@ -22221,6 +22760,99 @@
         ],
         "title": "RiskEstimate"
       },
+      "RiskOut": {
+        "properties": {
+          "limits": {
+            "$ref": "#/components/schemas/Limits"
+          },
+          "exposure_pct": {
+            "type": "number",
+            "title": "Exposure Pct",
+            "description": "Its allocations, % of the equity"
+          },
+          "largest_symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Largest Symbol",
+            "description": "The symbol it allocates the most to"
+          },
+          "largest_pct": {
+            "type": "number",
+            "title": "Largest Pct",
+            "description": "That symbol's allocations, % of the equity"
+          },
+          "positions": {
+            "type": "integer",
+            "title": "Positions",
+            "description": "Symbols held"
+          },
+          "today_pct": {
+            "type": "number",
+            "title": "Today Pct",
+            "description": "% since the last session's close"
+          },
+          "drawdown_pct": {
+            "type": "number",
+            "title": "Drawdown Pct",
+            "description": "% below its peak (0 or below)"
+          },
+          "blocked": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Blocked",
+            "description": "Entries a limit blocked, by limit"
+          },
+          "trimmed": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Trimmed",
+            "description": "Entries a limit trimmed, by limit"
+          },
+          "stops": {
+            "type": "integer",
+            "title": "Stops",
+            "description": "Daily loss stops"
+          },
+          "killed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Killed",
+            "description": "The kill switch's close (UTC epoch s); null: none"
+          }
+        },
+        "type": "object",
+        "required": [
+          "limits",
+          "exposure_pct",
+          "largest_symbol",
+          "largest_pct",
+          "positions",
+          "today_pct",
+          "drawdown_pct",
+          "blocked",
+          "trimmed",
+          "stops",
+          "killed"
+        ],
+        "title": "RiskOut",
+        "description": "An account's limits at its last close (AG4, ADR 0094), each measure against its limit."
+      },
       "RiskResponse": {
         "properties": {
           "symbol": {
@@ -24202,6 +24834,12 @@
             "format": "date",
             "title": "Rate Day",
             "description": "The day of that rate"
+          },
+          "portfolio": {
+            "type": "boolean",
+            "title": "Portfolio",
+            "description": "The Portfolio card's (AG4), not a profile's account",
+            "default": false
           }
         },
         "type": "object",

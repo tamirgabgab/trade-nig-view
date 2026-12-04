@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 
-import { useAccountActions, useAccounts, type Account } from '../api/accounts.ts';
+import { ALL_PROFILES, useAccountActions, useAccounts, type Account } from '../api/accounts.ts';
 import { errorText } from '../api/client.ts';
 import { useProfiles, type ProfileId } from '../api/strategies.ts';
 import research from '../research/Research.module.css';
@@ -8,31 +8,41 @@ import { AccountDetail } from './AccountDetail.tsx';
 import styles from './Agents.module.css';
 import { shekels, signedPercent } from './ticketText.ts';
 import { StartAccountPanel } from './StartAccountPanel.tsx';
+import { StartPortfolioPanel } from './StartPortfolioPanel.tsx';
 
-const PROFILES: readonly ProfileId[] = ['position', 'long_term', 'swing', 'day'];
+/** A card: a profile's account, or the portfolios (AG4). */
+type Choice = ProfileId | 'portfolio';
 
 /**
  * The Accounts tab (AG2, ADR 0090): the four profiles as cards, each with its live account (or a
- * start), the chosen one below with its earlier accounts; Update now runs every account and board
+ * start), and the Portfolio card (AG4): several models on one capital, each portfolio named. The
+ * chosen card's account is below with its earlier ones; Update now runs every account and board
  * that is due, as the automatic run does.
  */
 export function Accounts() {
   const accounts = useAccounts();
   const actions = useAccountActions();
   const labels = useProfiles().data ?? [];
-  const [profile, setProfile] = useState<ProfileId>('position');
+  const [profile, setProfile] = useState<Choice>('position');
   const [picked, setPicked] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const [updating, setUpdating] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const list = accounts.data ?? [];
-  const label = (id: ProfileId) => labels.find((p) => p.id === id)?.label ?? id;
-  // A profile's account: its newest not retired.
-  const live = (id: ProfileId) => list.find((a) => a.profile === id && a.status !== 'retired');
-  const mine = list.filter((a) => a.profile === profile);
-  const account = mine.find((a) => a.id === picked) ?? live(profile) ?? null;
+  const portfolio = profile === 'portfolio';
+  const label = (id: Choice) =>
+    id === 'portfolio' ? 'Portfolio' : (labels.find((p) => p.id === id)?.label ?? id);
+  // A profile's account: its newest not retired (a portfolio is not a profile's).
+  const live = (id: ProfileId) =>
+    list.find((a) => !a.portfolio && a.profile === id && a.status !== 'retired');
+  const mine = list.filter((a) =>
+    portfolio ? a.portfolio : !a.portfolio && a.profile === profile,
+  );
+  const running = mine.filter((a) => a.status !== 'retired');
+  const account = mine.find((a) => a.id === picked) ?? running[0] ?? null;
   const earlier = mine.filter((a) => a.status === 'retired');
+  const portfolios = list.filter((a) => a.portfolio && a.status !== 'retired').length;
 
   const update = () => {
     setUpdating(true);
@@ -75,7 +85,7 @@ export function Accounts() {
           </p>
         )}
         <ul className={styles.cards} aria-label="Profiles">
-          {PROFILES.map((id) => {
+          {ALL_PROFILES.map((id) => {
             const a = live(id);
             return (
               <li key={id}>
@@ -98,10 +108,46 @@ export function Accounts() {
               </li>
             );
           })}
+          <li>
+            <button
+              type="button"
+              className={styles.item}
+              aria-current={portfolio ? 'true' : undefined}
+              onClick={() => {
+                setProfile('portfolio');
+                setPicked(null);
+              }}
+            >
+              <strong>Portfolio</strong>{' '}
+              <span className={styles.muted}>
+                {portfolios === 0 ? 'No portfolio' : `${String(portfolios)} running`}
+              </span>
+            </button>
+          </li>
         </ul>
-        {account === null ? (
+        {portfolio && (
           <div className={styles.actions}>
-            <p className={research.note}>No {label(profile)} account yet.</p>
+            {running.length > 1 && (
+              <nav aria-label="Portfolios">
+                <ul className={styles.cards}>
+                  {running.map((a) => (
+                    <li key={a.id}>
+                      <button
+                        type="button"
+                        className={styles.item}
+                        aria-current={a.id === account?.id ? 'true' : undefined}
+                        onClick={() => {
+                          setPicked(a.id);
+                        }}
+                      >
+                        <strong>{a.name}</strong> <Card account={a} />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            )}
+            {account === null && <p className={research.note}>No portfolio yet.</p>}
             <button
               ref={opener}
               type="button"
@@ -111,9 +157,27 @@ export function Accounts() {
                 setStarting(true);
               }}
             >
-              Start an account
+              Start a portfolio
             </button>
           </div>
+        )}
+        {account === null ? (
+          !portfolio && (
+            <div className={styles.actions}>
+              <p className={research.note}>No {label(profile)} account yet.</p>
+              <button
+                ref={opener}
+                type="button"
+                className={styles.primary}
+                aria-expanded={starting}
+                onClick={() => {
+                  setStarting(true);
+                }}
+              >
+                Start an account
+              </button>
+            </div>
+          )
         ) : (
           <AccountDetail
             key={account.id}
@@ -126,7 +190,9 @@ export function Accounts() {
         )}
         {earlier.length > 0 && (
           <nav aria-label="Earlier accounts">
-            <h3 className={styles.muted}>Earlier {label(profile)} accounts</h3>
+            <h3 className={styles.muted}>
+              {portfolio ? 'Earlier portfolios' : `Earlier ${label(profile)} accounts`}
+            </h3>
             <ul className={styles.tickets}>
               {earlier.map((a) => (
                 <li key={a.id}>
@@ -138,7 +204,7 @@ export function Accounts() {
                       setPicked(a.id);
                     }}
                   >
-                    {a.model} · from {a.start} ·{' '}
+                    {portfolio ? a.name : a.model} · from {a.start} ·{' '}
                     {a.profit != null ? shekels(a.profit, true) : 'no run'}
                   </button>
                 </li>
@@ -147,7 +213,16 @@ export function Accounts() {
           </nav>
         )}
       </div>
-      {starting && (
+      {starting && portfolio && (
+        <StartPortfolioPanel
+          onClose={close}
+          onStarted={(started: Account) => {
+            setPicked(started.id);
+            close();
+          }}
+        />
+      )}
+      {starting && profile !== 'portfolio' && (
         <StartAccountPanel
           profile={profile}
           label={label(profile)}
@@ -169,6 +244,7 @@ function Card({ account }: { account: Account }) {
       <span>{shekels(account.equity ?? account.capital)}</span>{' '}
       <span className={styles.muted}>
         {account.status === 'paused' ? 'Paused · ' : ''}
+        {account.status === 'stopped' ? 'Stopped · ' : ''}
         {account.profit != null
           ? `${shekels(account.profit, true)} (${signedPercent(pct)})`
           : 'Flat until its first session'}

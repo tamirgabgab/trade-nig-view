@@ -24,10 +24,11 @@ from datetime import UTC, date, datetime
 from http import HTTPStatus
 from typing import Annotated, Literal, cast
 
+import numpy as np
 from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, Field, TypeAdapter
 
-from app.agent.accounts import FINAL_S, cursor_now, pauses, status_of
+from app.agent.accounts import FINAL_S, cursor_now, killed_at, pauses, status_of
 from app.agent.definition import AgentDefinition, Frozen, digest
 from app.agent.journal import Journal, JournalRow, SeenBar
 from app.agent.reconcile import Report, Tape, bars_read, factor_of, report_of
@@ -44,12 +45,14 @@ from app.api.deps import (
 )
 from app.api.strategies import InvalidStrategyError, StrategyNotFoundError, bar_times, model_of
 from app.backtest.metrics import Metrics
+from app.backtest.portfolio import Limits, day_start, drawdown
 from app.backtest.profiles import PROFILES
 from app.backtest.python_loader import PythonStrategies
 from app.backtest.signals import bar_days
 from app.backtest.strategy import OrderKind, PythonStrategy, RulesStrategy, Strategy
 from app.data.bar_service import BarService
 from app.data.spread_profile import SpreadProfiles
+from app.data.trading_calendar import nyse_hours
 from app.errors import ChartLabError
 from app.models.bars import Interval
 from app.models.layouts import DocumentName
@@ -158,6 +161,22 @@ class SampleOut(BaseModel):
     )
 
 
+class RiskOut(BaseModel):
+    """An account's limits at its last close (AG4, ADR 0094), each measure against its limit."""
+
+    limits: Limits
+    exposure_pct: float = Field(description="Its allocations, % of the equity")
+    largest_symbol: str | None = Field(description="The symbol it allocates the most to")
+    largest_pct: float = Field(description="That symbol's allocations, % of the equity")
+    positions: int = Field(description="Symbols held")
+    today_pct: float = Field(description="% since the last session's close")
+    drawdown_pct: float = Field(description="% below its peak (0 or below)")
+    blocked: dict[str, int] = Field(description="Entries a limit blocked, by limit")
+    trimmed: dict[str, int] = Field(description="Entries a limit trimmed, by limit")
+    stops: int = Field(description="Daily loss stops")
+    killed: int | None = Field(description="The kill switch's close (UTC epoch s); null: none")
+
+
 class AgentRunResponse(BaseModel):
     cursor: int = Field(description="UTC epoch s")
     time: list[int] = Field(description="When each bar on the account's grid closed (UTC epoch s)")
@@ -174,6 +193,7 @@ class AgentRunResponse(BaseModel):
         description="Before the last run's cursor, it computed an event the journal does not "
         "hold (appended, late) or no longer computes one it holds (gone)"
     )
+    risk: RiskOut | None = Field(default=None, description="Its limits now (AG4); null: none")
 
 
 def started_of(document: Document) -> _Started | None:
@@ -414,7 +434,7 @@ def advance(desk: Desk, agent_id: str, at: date | int | None, now: datetime) -> 
     cursor = _cursor(definition, at, now)
     live = definition.mode == "forward"
     deps = desk.service, desk.files, desk.profiles
-    ran = run_agent(definition, frozen, cursor, live, *deps, _paused(definition, rows))
+    ran = run_agent(definition, frozen, cursor, live, *deps, *_controls(definition, rows))
     last = max((r.known_at or 0 for r in rows if r.kind == "run"), default=None)
     appended, gone = _new_rows(ran, rows, last)
     late = 0 if last is None else sum((e.known_at or 0) <= last for e in appended)
@@ -470,7 +490,7 @@ def reconcile(desk: Desk, agent_id: str, now: datetime) -> Report:
         for symbol in s.symbols:
             service.history(service.resolve(symbol), interval.base, fresh_after=cursor + FINAL_S)
     deps = service, desk.files, desk.profiles
-    ran = run_agent(definition, frozen, cursor, False, *deps, _paused(definition, rows))
+    ran = run_agent(definition, frozen, cursor, False, *deps, *_controls(definition, rows))
     held = desk.journal.report(agent_id)
     tape = desk.tape
     report = report_of(
@@ -558,7 +578,7 @@ def agent_view(
         service,
         files,
         profiles,
-        _paused(definition, rows),
+        *_controls(definition, rows),
     )
     return run_response(ran, [], diverged=False)
 
@@ -581,9 +601,11 @@ def _verify(
             )
 
 
-def _paused(definition: AgentDefinition, rows: list[JournalRow]) -> list[Span] | None:
-    """A live account's pauses (AG2); None: an agent of AG0."""
-    return None if definition.account is None else pauses(rows)
+def _controls(
+    definition: AgentDefinition, rows: list[JournalRow]
+) -> tuple[list[Span] | None, int | None]:
+    """A live account's pauses (AG2; None: an agent of AG0) and the kill switch journaled (AG4)."""
+    return (None if definition.account is None else pauses(rows)), killed_at(rows)
 
 
 def _cursor(definition: AgentDefinition, at: date | int | None, now: datetime) -> int:
@@ -599,6 +621,10 @@ def _cursor(definition: AgentDefinition, at: date | int | None, now: datetime) -
     if cursor > end:
         raise InvalidAgentError(f"The cursor is after the replay's end ({definition.end})")
     return cursor
+
+
+#: The rows a run computes (the rest are the controls a person writes, and the runs).
+DECIDED = ("order", "fill", "block", "kill")
 
 
 def _key(r: JournalRow) -> tuple[object, ...]:
@@ -636,7 +662,7 @@ def _new_rows(
     }
     held: dict[tuple[object, ...], list[int]] = {}
     for r in rows:
-        if r.kind in ("order", "fill") and (r.known_at or 0) <= upto and r.seq not in found:
+        if r.kind in DECIDED and (r.known_at or 0) <= upto and r.seq not in found:
             held.setdefault(_key(r), []).append(r.seq)
     new: list[JournalRow] = []
     for e in ran.events:  # each known by the cursor
@@ -714,6 +740,39 @@ def run_response(ran: AgentRun, appended: list[JournalRow], diverged: bool) -> A
         ],
         appended=appended,
         diverged=diverged,
+        risk=None if ran.limits is None else risk_of(ran, ran.limits),
+    )
+
+
+def risk_of(ran: AgentRun, limits: Limits) -> RiskOut:
+    """The account's measures at its last close (``RiskOut``)."""
+    account = ran.account
+    times, equity = account.times, account.equity
+    now = float(equity[-1])
+    by_symbol: dict[str, float] = {}
+    for r, value in zip(ran.sleeves, account.values, strict=True):
+        if value > 0:
+            by_symbol[r.info.symbol] = by_symbol.get(r.info.symbol, 0.0) + float(value)
+    largest = max(by_symbol, key=lambda k: by_symbol[k], default=None)
+    opens = nyse_hours()[1]
+    session = int(np.searchsorted(opens, int(times[-1]), side="left")) - 1
+    start = day_start(times, equity, ran.capital, int(opens[max(session, 0)]))
+    counts: dict[str, dict[str, int]] = {"blocked": {}, "trimmed": {}}
+    for g in account.gates:
+        kind = counts["trimmed" if g.given > 0 else "blocked"]
+        kind[g.reason] = kind.get(g.reason, 0) + 1
+    return RiskOut(
+        limits=limits,
+        exposure_pct=100 * sum(by_symbol.values()) / now,
+        largest_symbol=largest,
+        largest_pct=0.0 if largest is None else 100 * by_symbol[largest] / now,
+        positions=len(by_symbol),
+        today_pct=100 * (now / start - 1),
+        drawdown_pct=100 * float(drawdown(equity, ran.capital)[-1]),
+        blocked=counts["blocked"],
+        trimmed=counts["trimmed"],
+        stops=len(account.stops),
+        killed=ran.killed,
     )
 
 

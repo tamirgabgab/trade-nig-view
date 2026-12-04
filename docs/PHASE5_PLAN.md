@@ -1,7 +1,7 @@
 # Phase 5 — The paper agent: recommendations and live paper accounts (plan)
 
-- Status: **in progress** (2026-12-03): AG0 (ADR 0086), AG1a (ADR 0088), AG1b (ADR 0089), AG2 (ADR 0090) and AG3
-  (ADR 0092) done; AG4 to AG7 next, in any order. Asked for by the user on 2026-12-02. Rounds AG0 to AG8; sizes and models in the
+- Status: **in progress** (2026-12-03): AG0 (ADR 0086), AG1a (ADR 0088), AG1b (ADR 0089), AG2 (ADR 0090), AG3
+  (ADR 0092) and AG4 (ADR 0094) done; AG5 to AG7 next, in any order. Asked for by the user on 2026-12-02. Rounds AG0 to AG8; sizes and models in the
   table under [Rounds](#rounds). One round per session unless the user decides otherwise.
 - **The user's two bottom lines (2026-12-02):**
   1. **Recommendations:** the agent recommends future investments for each trader profile (Day, Swing, Position,
@@ -474,3 +474,23 @@ are AG2's).
 | 59 | The quote's moment | The fill's: a fill at a bar's open, the quote one second after the open (after the opening auction's print); a stop inside a bar, the second the tape reached the stop; a fill at the close, one second before it. The shortfall is s·(Q − P)/P in bps (positive: reality was worse than the engine assumed) | AG3 |
 | 60 | The tape check of the limit orders | Every limit order, filled, expired or cancelled, over the bars it waited: the SIP trades downloaded once from Alpaca in the background, only the verdict kept (through, with the volume traded beyond its price against its units; touched only; not reached; not checked); 20 pages a bar at most, beyond: not checked | AG3 |
 | 61 | The cost proposal | A Costs card at the tab's top, a row a kind of fill (market at the open, at the close, a stop or a level, a limit): "Slippage: assumed 1.0 bps, measured 3.4 bps (mean of 14 fills, median 2.9); at the auction −0.4 bps"; from 20 fills "Proposed: slippage 3.4 bps for Position". No button: the setting is changed by hand (a strategy's settings, or the profile's default on request) | AG3 |
+
+## The user's answers before AG4 (2026-12-03)
+
+| # | Question | Answer | Round |
+|---|---|---|---|
+| 62 | The accounts that exist | Unchanged: only accounts started from AG4 on have limits (an account's hash and numbers never move) | AG4 |
+| 63 | Several models on one account | A fifth card in Accounts, Portfolio, beside the four profiles' | AG4 |
+| 64 | The weights | Equal (1/N of the sleeves, as today), fixed (a model's % of the equity, shared by its symbols) or risk parity (B5: τ/(Nσ), σ the HAR forecast a year) | AG4 |
+| 65 | Where the limits are | The live accounts (a profile's and a portfolio) and the paper agents | AG4 |
+| 66 | The defaults | On, a profile's values: maximum exposure 100 % for all; maximum per symbol 25 % (Long-term 30 %); positions 8 (Day), 10 (Swing), 12 (Position, Long-term); a daily loss stop of 2 % (Day) and 3 % (Swing), off for Position and Long-term; a drawdown kill switch of 10 %, 15 %, 20 %, 25 %. 100 % is no leverage, as today | AG4 |
+| 67 | An entry over a limit | Trimmed to the limit (blocked only when nothing is left), journaled as trimmed or blocked | AG4 |
+| 68 | Several entries on one bar | The room under the exposure split pro rata; the number of positions in order (the models', then the symbols') | AG4 |
+| 69 | The daily loss stop | Day and Swing only (an account with a Day or Swing model): no new entry for the rest of the session once the account is down that much since the last session's close | AG4 |
+| 70 | The kill switch | On the trading, in dollars (the account's equity against its peak): flat at the next open and stopped for good; only Reset starts again | AG4 |
+| 71 | The board's portfolio | A selector, equal or risk parity, under the profile's default limits: each ticket's allocation, the cash left and what a limit cut | AG4 |
+| 72 | How the limits show | A Risk card in the account (each limit, the value now, the blocks and trims counted), journal rows and notifications (the kill switch, the daily loss stop) | AG4 |
+| 73 | A portfolio's defaults | The strictest of its models' profiles | AG4 |
+| 74 | How many portfolios | Several, each named | AG4 |
+| 75 | The paper agents | Like a portfolio: several models, the weights and the limits | AG4 |
+| 76 | The scope | All of it in one session | AG4 |

@@ -132,31 +132,50 @@ What the leaderboard knew of the model on this symbol when it was saved:
 - A model saved before its evidence was kept shows "Saved before its evidence was kept": save it again from its
   leaderboard.
 
+### The recommended portfolio
+
+Below the tickets, **Portfolio** splits the board's capital over the tickets that leave a position (an entry or a
+position held), through the profile's [limits](#limits-and-the-kill-switch):
+
+- **Weights:** **Equal** (a fifth each, as each ticket is sized) or **Risk parity**: each symbol gets
+  $\tau / (5\,\sigma)$ of the capital, with $\tau$ a target volatility of 10 % a year and $\sigma$ the symbol's
+  volatility forecast a year at the last close, so a calm symbol gets more than a wild one. "no forecast": the symbol
+  has too few bars for one.
+- **The table:** each symbol's weight asked (% of the capital), the dollars after the limits, the units at those
+  dollars (an entry's; "—" for a position held), and **Cut by**: the limit that cut it (the per-symbol limit, the
+  positions limit or the exposure limit).
+- **Cash left:** what no ticket takes.
+
 ## Accounts
 
-![A Long-term account on the test data, started in 2005 on three synthetic symbols that fall for years and end in 2018 (so its **Today** spans the years since): its shekels, the profit split between the trading and the dollar, and its curve against buy-and-hold](img/agents-account.png)
+![A Long-term account on the test data, started in 2005 on three synthetic symbols that fall for years and end in 2018 (so its **Today** spans the years since), under the Long-term limits: its shekels, the profit split between the trading and the dollar, its Risk card, and its curve against buy-and-hold](img/agents-account.png)
 
 A **live paper account** runs one profile's saved model on the real clock, from an amount of shekels, and shows over
-time what it made or lost. There is at most one live account a profile.
+time what it made or lost. There is at most one live account a profile, and any number of
+[portfolios](#starting-a-portfolio), each named.
 
 - **Update now:** runs at once every account and board that has a closed bar to decide, as the automatic run does;
   the status line beside it says how many ran ("Nothing new has closed" when none). While ChartLab runs, the backend
   does this by itself every 30 seconds.
 - **The four profile cards** (**Position**, **Long-term**, **Swing**, **Day**): "No account", or the live account's
-  shekels and its profit since the start (or "Flat until its first session"; "Paused" when paused). Click one to
-  show that profile below.
+  shekels and its profit since the start (or "Flat until its first session"; "Paused" or "Stopped" when so). Click
+  one to show that profile below.
+- **The Portfolio card:** "No portfolio", or how many portfolios run. Click it to show them below: with more than one,
+  **Portfolios** lists them to choose one; **Start a portfolio** opens [Starting a portfolio](#starting-a-portfolio).
 - **Start an account:** opens [Starting an account](#starting-an-account), when the profile has none.
-- **The account:** its name, its status (Live, Paused, Retired), its model, its first session, its shekels at the
-  rate of the start, and its symbols; then the figures of
+- **The account:** its name, its status (Live, Paused, Stopped, Retired), its model (a portfolio's models and their
+  weights), its first session, its shekels at the rate of the start, and its symbols; then the figures of
   [Profit and loss in shekels](#profit-and-loss-in-shekels), its curve against buy-and-hold (**Scale:** **Auto**,
-  **Linear** or **Log**), and five tabs:
+  **Linear** or **Log**), its **Risk** card ([Limits and the kill switch](#limits-and-the-kill-switch)), and five
+  tabs:
   - **Positions:** each symbol held, its side, units, entry and price now, and the profit in shekels;
   - **Orders waiting:** the orders decided at a close and not filled yet;
   - **Closed trades:** entry and exit, the return and the reason, newest first;
   - **Journal:** see [The journal and notifications](#the-journal-and-notifications);
   - **Reconciliation:** see [Reconciliation](#reconciliation).
-- **Earlier accounts:** the profile's retired accounts, each with its model, its first session and its profit.
-  Click one to show it (its positions are sold, its trades all closed).
+- **Earlier accounts:** the profile's retired accounts (the Portfolio card's: its retired portfolios), each with its
+  model (a portfolio's name), its first session and its profit. Click one to show it (its positions are sold, its
+  trades all closed).
 - During a session the account is marked at the newest minute's price: "a session is open, the positions marked at
   its newest price". These marks, and a market order shown filled at the session's first minute's open, are
   **provisional**: the account's own numbers come from the engine's next run, at the next close.
@@ -171,6 +190,7 @@ time what it made or lost. There is at most one live account a profile.
    - **Side:** **Long only**, **Short only** or **Long and short**: the side the model's rules trade (the
      newest model's side at first);
    - **Model:** the profile's saved models of that side, newest first;
+   - **Limits:** the profile's (see [Limits and the kill switch](#limits-and-the-kill-switch)), each on or off;
    - **Amount ₪** (100,000 at first).
 3. **Start the account** (or **Cancel**, or **Close**).
 
@@ -179,6 +199,56 @@ model, not a position the model already held. It trades every symbol of the mode
 profile's leaderboard costs (its slippage, a 1 % borrow a year, the default commission). The shekels become dollars
 once, at the Bank of Israel's representative rate of the last day before the start; the rate shows under the
 account's name, and its day in the **₪ per $** tooltip.
+
+### Starting a portfolio
+
+A **portfolio** runs several saved models, of any profiles, on one amount of shekels, beside the profiles' accounts.
+In **Accounts**, choose the **Portfolio** card and **Start a portfolio**. The panel:
+
+- **Name:** each running portfolio has its own (a second one of the same name is refused while the first runs).
+- **Models:** every profile's saved models; check the ones it runs, each once (one that does not beat buy-and-hold
+  cannot be checked). It trades every symbol of each, a symbol of two models twice (once a model).
+- **Weights:** how the capital splits:
+  - **Equal: a share each:** every symbol of every model the same share;
+  - **Fixed: a weight a model:** a **Weight of … %** for each model (an equal share at first), split equally over its
+    symbols; the weights add up to 100 % at most, the rest is cash;
+  - **Risk parity: by volatility:** each symbol $\tau / (n\,\sigma)$ of the equity at its entry, $n$ the number of
+    symbols, $\sigma$ its volatility forecast a year and $\tau$ the **Target volatility %** (10 at first).
+- **Limits:** the strictest of its models' profiles' (each limit's smallest), each on or off.
+- **Amount ₪**, then **Start the portfolio** (or **Cancel**, or **Close**).
+
+It starts flat at the next session and decides on the bars of each model's profile, at the quickest profile's
+cursor, with the costliest profile's costs.
+
+### Limits and the kill switch
+
+An account's limits act on the money each entry is given; with none, the account trades as it did before AG4. A
+limit off is no limit. Each new account starts on its profile's:
+
+| Profile | Exposure | Per symbol | Positions | Daily loss | Kill switch |
+|---|---|---|---|---|---|
+| Day | 100 % | 25 % | 8 | 2 % | 10 % |
+| Swing | 100 % | 25 % | 10 | 3 % | 15 % |
+| Position | 100 % | 25 % | 12 | off | 20 % |
+| Long-term | 100 % | 30 % | 12 | off | 25 % |
+
+- **Exposure %:** the most of the equity in the market at once. Entries of one bar that ask for more than the room
+  left share it in proportion. Off, the cash goes to the first to ask, as with no limits.
+- **Per symbol %:** the most of the equity in one symbol (its entries of two models together). An entry that would
+  go over is **trimmed** to the room left.
+- **Positions:** the most symbols held at once; a new symbol beyond it is **blocked** (the first to ask enter first).
+- **Daily loss %:** down this much since the last session's close: no new entry until the next session (the exits go
+  on). A **stop** row in the journal, and a note.
+- **Kill switch %:** down this much from its peak (in dollars, the trading alone): everything is sold at the next
+  open and the account stops for good, its status **Stopped**. A **kill** row in the journal, and a note. A stopped
+  account cannot be paused or resumed: **Reset** starts a new one.
+- **Risk** (the card above the tabs): the exposure now against its limit, the largest symbol's share, the positions,
+  today's change and the fall from the peak against the stop and the kill switch, and how many entries the limits
+  blocked or trimmed (by limit) and how many daily stops there were.
+
+In the start panels, each limit is a checkbox (**Exposure limit**, **Per symbol limit**, **Positions limit**,
+**Daily loss limit**, **Kill switch limit**) and, when on, its field; turned on, a limit the profile has off starts at
+a value of its own (3 % for a daily loss, for example).
 
 ### Profit and loss in shekels
 
@@ -209,8 +279,9 @@ rate moves the whole account in shekels, positions and cash alike.
 - **Resume:** entries again from the next close.
 - **Retire** (confirmed by name, **Retire the account**): the account is sold at this moment and stops for good. It
   moves to **Earlier accounts**, with its journal.
-- **Reset** (**Retire and start anew**): retires the account and opens **Start an account** for a new one. There is
-  no reset in place: the old account stays in the history.
+- **Reset** (**Retire and start anew**): retires the account and opens **Start an account** (a portfolio's:
+  **Start a portfolio**) for a new one. There is no reset in place: the old account stays in the history.
+- A **Stopped** account (its kill switch) has **Retire** and **Reset** only.
 
 Each of these is a row of the journal.
 
@@ -218,15 +289,17 @@ Each of these is a row of the journal.
 
 - **Journal:** every event in the order it was written, newest first: `start` (the hash of the model as it was
   frozen), `order` (a decision at a bar's close: open, close, reverse, cancel, expire), `fill`, `run` (a run's
-  cursor), `pause`, `resume` and `retire`. Each row names the bar it is about, the symbol, the action, the units, the
-  price and when it was **written**.
+  cursor), `pause`, `resume`, `retire`, `block` (an entry a limit cut, **blocked** or **trimmed**, beside its fill;
+  or a daily loss **stop**) and `kill` (the kill switch). Each row names the bar it is about, the symbol, the action,
+  the units, the price and when it was **written**.
 - **late:** a decision written after the open it was meant for (by more than two minutes): ChartLab was closed when
   its bar closed, so the account decided on it later, at the price it would have had. The journal keeps it as
   written.
 - Nothing in the journal is changed or deleted while the account exists. The model is frozen at the start: a model
   saved again later does not change a running account.
 - **Notifications:** each run that places orders or fills makes a note ("Position account: 2 orders"), and so does a
-  change of a board's five tickets (a symbol in or out, an action changed). The app shows the newest as a message,
+  change of a board's five tickets (a symbol in or out, an action changed), and so do a daily loss stop ("…: daily
+  loss stop") and the kill switch ("…: kill switch"). The app shows the newest as a message,
   and as a browser notification while the tab is hidden, once **Allow browser notifications** has been granted (in
   the [Alerts](learn:guide-chart#alerts) tab). Decisions taken late make one note for all the accounts, "While
   ChartLab was closed". Notes made while the page was closed show when it opens.
@@ -293,13 +366,18 @@ cd $HOME\chartlab
 
 ![A paper agent's replay: its figures and its equity against buy-and-hold](img/agents-paper.png)
 
-A **paper agent** runs one saved model over a window of the past, or forward from a day to now, in dollars, without
-the clock: it runs when you ask. It is how to see what an account would have done.
+A **paper agent** runs saved models over a window of the past, or forward from a day to now, in dollars, without
+the clock: it runs when you ask. It is how to see what an account (or a portfolio) would have done.
 
 - **Agent list:** the agents (an account is not listed here), each with its run (replay or forward) and whether it
   has started. **New paper agent** opens the panel:
   - **Name**, **Model** (the list holds every saved strategy, but only one saved from a leaderboard has symbols to
-    trade; the panel lists them), **Capital** (dollars) and **Start** (its first session);
+    trade; the panel lists them). Each model chosen is added to **Models** with its symbols; **Remove …** takes it
+    out, and **Add a model** adds another;
+  - with two models or more, **Weights** as a portfolio's ([Starting a portfolio](#starting-a-portfolio));
+  - **Use limits** (off at first): the strictest limits of its models' profiles, each on or off
+    ([Limits and the kill switch](#limits-and-the-kill-switch));
+  - **Capital** (dollars) and **Start** (its first session);
   - **Run:** **Replay a window of the past** to an **End** day, or **Forward, to the last closed bar**;
   - **Create the agent** (it says what is missing), **Cancel** or **Close**.
 - **The agent:** its run, its model and its capital, and:
@@ -310,7 +388,8 @@ the clock: it runs when you ask. It is how to see what an account would have don
   - **Delete** (confirmed by name): the agent and its journal.
   - **Equity**, **Since start**, **Buy-and-hold** (the model's symbols at equal shares), **Open positions**,
     **Orders waiting** and **Expired unfilled**; the equity curve against buy-and-hold, "sold at the last closes"
-    (**Scale:** **Auto**, **Linear** or **Log**); and the tabs **Positions**, **Orders waiting** and **Journal**,
+    (**Scale:** **Auto**, **Linear** or **Log**); with limits, its **Risk** card; and the tabs **Positions**,
+    **Orders waiting** and **Journal**,
     and for a forward agent **Reconciliation** ([Reconciliation](#reconciliation)).
 - A run checks that nothing changed since the agent froze (its definition, its copy of the model, a Python
   strategy's file); if anything did, the agent refuses to run: create a new one.

@@ -1,4 +1,4 @@
-"""An agent's definition, its snapshot when it starts, and the hash that keeps it (AG0, ADR 0086).
+r"""An agent's definition, its snapshot when it starts, and the hash that keeps it (AG0, ADR 0086).
 
 An agent trades saved strategies on their symbols, from one capital, on paper only. Until its first
 run it is a draft (edited freely); the first run **freezes** it: each strategy is copied whole
@@ -12,6 +12,13 @@ agent.
 A **live account** (AG2, ADR 0090) is a forward agent with an ``account`` block: its capital in
 shekels, converted to dollars once at the Bank of Israel's rate before its start (``rate``, the
 dollar sleeve's :math:`X_0`). A definition without one hashes as before AG2.
+
+**Weights and limits (AG4, ADR 0094).** The account weighs its sleeves equally (:math:`1/N`, as
+before AG4), by a fixed weight a strategy (its % of the equity, shared by its symbols), or by risk
+parity (:math:`\tau / (N \sigma)`, ``portfolio``); its ``limits`` gate the entries
+(``portfolio.admit``) and stop it at a drawdown (``runner``). Each AG4 field at its default is left
+out of the hash: a definition from before hashes as it did. A live account's ``portfolio`` is one of
+the Portfolio card's (several models, its own name) and not a profile's account.
 """
 
 from __future__ import annotations
@@ -21,15 +28,19 @@ import json
 from datetime import date
 from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.api.backtest import BacktestSettings
+from app.backtest.portfolio import Limits
 from app.backtest.profiles import ProfileId
 from app.backtest.strategy import Strategy, stable_json
 from app.models.bars import Interval
 from app.models.layouts import DocumentName
 
 Symbol = Annotated[str, Field(min_length=1, max_length=20)]
+
+#: How the account weighs its sleeves at their entries (AG4).
+Weighting = Literal["equal", "fixed", "risk_parity"]
 
 #: Sleeves (a strategy on a symbol) an agent may hold: each is a run of the engine at every step.
 MAX_SLEEVES = 50
@@ -41,6 +52,9 @@ class AgentStrategy(BaseModel):
     interval: Interval | None = Field(
         default=None, description="A decision interval of the strategy's profile; null = its first"
     )
+    weight: float | None = Field(
+        default=None, gt=0, le=100, description="Fixed weights: its % of the equity, its symbols'"
+    )
 
 
 class Shekels(BaseModel):
@@ -49,6 +63,9 @@ class Shekels(BaseModel):
     capital: float = Field(gt=0, le=1e12, description="ILS at the start")
     rate: float = Field(gt=0, description="X_0: shekels per dollar, the last BoI rate before")
     rate_day: date = Field(description="The day of that rate")
+    portfolio: bool = Field(
+        default=False, description="The Portfolio card's (AG4), not a profile's account"
+    )
 
 
 class AgentDefinition(BaseModel):
@@ -70,6 +87,19 @@ class AgentDefinition(BaseModel):
     account: Shekels | None = Field(
         default=None, description="A live account in shekels (AG2); null: an agent of AG0"
     )
+    weighting: Weighting = Field(
+        default="equal", description="Each sleeve's share of the equity at its entries (AG4)"
+    )
+    target_volatility_pct: float = Field(
+        default=10, gt=0, le=100, description="Risk parity's volatility a year, shared by all"
+    )
+    limits: Limits | None = Field(default=None, description="The risk limits (AG4); null: none")
+
+    @field_validator("limits")
+    @classmethod
+    def _off(cls, limits: Limits | None) -> Limits | None:
+        """Every limit off: none (the account trades as before AG4, and hashes so)."""
+        return None if limits is None or not limits.model_dump(exclude_none=True) else limits
 
     @model_validator(mode="after")
     def _window(self) -> Self:
@@ -81,6 +111,13 @@ class AgentDefinition(BaseModel):
             raise ValueError("a live account runs forward")
         if sum(len(s.symbols) for s in self.strategies) > MAX_SLEEVES:
             raise ValueError(f"at most {MAX_SLEEVES} sleeves (a strategy on a symbol)")
+        weights = [s.weight for s in self.strategies]
+        if self.weighting != "fixed" and any(w is not None for w in weights):
+            raise ValueError("a strategy's weight is for fixed weights only")
+        if self.weighting == "fixed" and sum(w or 0 for w in weights) > 100:  # noqa: PLR2004 - all of it
+            raise ValueError("the fixed weights add up to more than 100 % (no leverage)")
+        if self.weighting == "fixed" and None in weights:
+            raise ValueError("fixed weights need a weight for each strategy")
         return self
 
 
@@ -96,8 +133,11 @@ class Frozen(BaseModel):
 def digest(definition: AgentDefinition, frozen: list[Frozen]) -> str:
     """The SHA-256 of all that decides the agent's trades (its name does not)."""
     dumped = definition.model_dump(mode="json")
-    if dumped["account"] is None:  # an agent of AG0: its hash as it was
-        del dumped["account"]
+    _drop(dumped, account=None, weighting="equal", target_volatility_pct=10, limits=None)
+    for s in dumped["strategies"]:
+        _drop(s, weight=None)
+    if dumped.get("account") is not None:
+        _drop(dumped["account"], portfolio=False)
     canonical = json.dumps(
         {
             "agent": 1,
@@ -111,3 +151,11 @@ def digest(definition: AgentDefinition, frozen: list[Frozen]) -> str:
         ensure_ascii=False,
     )
     return hashlib.sha256(canonical.encode()).hexdigest()
+
+
+def _drop(dumped: dict[str, object], **defaults: object) -> None:
+    """A field added later, at its default, as if it were not there: the hash of a definition
+    made before it does not move."""
+    for key, default in defaults.items():
+        if dumped.get(key) == default:
+            del dumped[key]

@@ -24,6 +24,7 @@ import { useStrategyStore } from '../store/strategyStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import styles from './Agents.module.css';
 import { ReconciliationTab } from './ReconciliationTab.tsx';
+import { RiskCard } from './RiskCard.tsx';
 import { barDay, money, ORDER_KINDS, price, signedPercent, unitsText } from './ticketText.ts';
 
 const TABS = [
@@ -44,8 +45,8 @@ function Kpi({ term, value }: { term: string; value: string }) {
 }
 
 /**
- * One agent: its KPIs, equity, positions, orders and journal (a forward one's reconciliation too),
- * run, delete, trades on the chart.
+ * One agent: its KPIs, equity, its limits now (AG4), positions, orders and journal (a forward
+ * one's reconciliation too), run, delete, trades on the chart.
  */
 export function AgentDetail({ agent, onDeleted }: { agent: Agent; onDeleted: () => void }) {
   const zone = useDisplayTimeZone();
@@ -205,6 +206,7 @@ export function AgentDetail({ agent, onDeleted }: { agent: Agent; onDeleted: () 
             zone={zone}
             label={agent.name}
           />
+          {r.risk != null && <RiskCard risk={r.risk} when={when} />}
         </>
       )}
       {started && (

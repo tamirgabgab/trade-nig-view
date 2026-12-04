@@ -37,6 +37,14 @@ an exit within a longer bar may fund its entry).
 sleeve's fills, its units included, is the portfolio's at that scale (``Combined.scale``, at each of
 the sleeve's bars; 0 where it has no allocation).
 
+**Limits (AG4, ADR 0094).** An account with limits (``Gates``) admits a bar's entries through
+``admit``: the number of symbols held, a symbol's share of the equity (trimmed to it), and the
+exposure, whose room the bar's entries share pro rata (no exposure limit: the cash, first come
+first served); a cut is a ``Gate`` (``given`` 0: blocked; an entry the cash left at 0 is skipped).
+A **daily loss** stop: once the equity at a close is down :math:`L` since the last close before the
+session opened, no entry whose bar opens later in that session is taken. Without limits the entries
+are taken as above, first come first served, exactly as before AG4.
+
 **Attribution (E4, ADR 0069).** Each mark changes an allocation's value; the sum of a sleeve's
 changes is what it added to the capital, :math:`P_i`. Cash only moves between the account and the
 allocations, so at every close
@@ -50,10 +58,12 @@ up to the whole portfolio's result, whatever the grouping.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
+from typing import Literal
 
 import numpy as np
+from pydantic import BaseModel, Field
 
 from app.models.bars import FloatArray, IntArray
 
@@ -86,6 +96,114 @@ class Sleeve:
 #: The weight of sleeve ``i`` entering on its bar ``k`` (None: it cannot be sized).
 Weight = Callable[[int, int], float | None]
 
+#: The limit that cut an entry.
+Reason = Literal["daily_loss", "max_positions", "max_symbol", "max_exposure"]
+
+
+class Limits(BaseModel):
+    """An account's risk limits (AG4, ADR 0094), each null: off. They hold the money the account
+    gives its sleeves (the allocations), not what a position's units are worth."""
+
+    max_exposure_pct: float | None = Field(
+        default=None, gt=0, le=100, description="The allocations at most this % of the equity"
+    )
+    max_symbol_pct: float | None = Field(
+        default=None,
+        gt=0,
+        le=100,
+        description="A symbol's allocations at most this % of the equity",
+    )
+    max_positions: int | None = Field(default=None, ge=1, le=50, description="Symbols held at once")
+    daily_loss_pct: float | None = Field(
+        default=None,
+        gt=0,
+        le=100,
+        description="Down this % since the last session's close: no new entry for the session",
+    )
+    kill_drawdown_pct: float | None = Field(
+        default=None,
+        gt=0,
+        le=100,
+        description="This % below its peak: flat at the next open, stopped for good",
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class Gates:
+    limits: Limits
+    symbols: Sequence[str]  # each sleeve's
+    sessions: IntArray  # each session's open, ascending: the daily loss's sessions
+
+
+@dataclass(frozen=True, slots=True)
+class Gate:
+    """An entry a limit cut: sleeve ``sleeve``'s bar ``bar`` asked ``asked``, got ``given``."""
+
+    sleeve: int
+    bar: int
+    reason: Reason
+    asked: float
+    given: float
+
+
+def admit(
+    asked: Sequence[float],
+    symbols: Sequence[str],
+    held: Mapping[str, float],
+    equity: float,
+    cash: float,
+    limits: Limits,
+) -> list[tuple[float, Reason | None]]:
+    r"""What the limits leave each of a bar's entries (in order, ``asked`` on ``symbols``) and the
+    limit that cut it (None: as asked); ``held``: each symbol's allocations open, at their marks.
+
+    1. ``max_positions`` :math:`m`: a symbol not held, once :math:`m` are (with the entries
+       before it), is blocked.
+    2. ``max_symbol_pct`` :math:`p`: a symbol's allocations, the entries before it included, at
+       most :math:`p E`.
+    3. ``max_exposure_pct`` :math:`x`: the entries share the room :math:`\text{cash} - (1-x) E`
+       pro rata; off: the cash, first come first served, as without limits (no leverage).
+    """
+    out: list[tuple[float, Reason | None]] = [(a, None) for a in asked]
+    names = {s for s, v in held.items() if v > 0}
+    used = dict(held)
+    for j, s in enumerate(symbols):
+        amount = asked[j]
+        if limits.max_positions is not None and s not in names:
+            if len(names) >= limits.max_positions:
+                out[j] = 0.0, "max_positions"
+                continue
+            names.add(s)
+        if limits.max_symbol_pct is not None:
+            room = limits.max_symbol_pct / 100 * equity - used.get(s, 0.0)
+            if amount > room:
+                amount = max(room, 0.0)
+                out[j] = amount, "max_symbol"
+        used[s] = used.get(s, 0.0) + amount
+    if limits.max_exposure_pct is None:
+        left = cash
+        for j, (a, why) in enumerate(out):
+            out[j] = min(a, max(left, 0.0)), why
+            left -= out[j][0]
+        return out
+    room = cash - (1 - limits.max_exposure_pct / 100) * equity
+    total = sum(a for a, _ in out)
+    if total > max(room, 0.0):
+        f = max(room, 0.0) / total
+        out = [(a * f, why or ("max_exposure" if a > 0 else None)) for a, why in out]
+    return out
+
+
+def drawdown(equity: FloatArray, capital: float) -> FloatArray:
+    r""":math:`E_t / \max(C, E_0, \dots, E_t) - 1` at each close (0 or below)."""
+    return equity / np.maximum.accumulate(np.maximum(equity, capital)) - 1
+
+
+def day_start(times: IntArray, equity: FloatArray, capital: float, opened: int) -> float:
+    """The equity at the last close at or before ``opened`` (a session's open): the day's start."""
+    j = int(np.searchsorted(times, opened, side="right")) - 1
+    return float(equity[j]) if j >= 0 else capital
+
 
 @dataclass(frozen=True, slots=True)
 class Combined:
@@ -97,6 +215,9 @@ class Combined:
     taken: IntArray  # by sleeve: allocations made
     added: FloatArray  # by sleeve: what its allocations added; sums to equity[-1] - capital
     scale: list[FloatArray]  # by sleeve, at each of its bars: its allocation's A / S_{e-1}, or 0
+    gates: list[Gate]  # the entries a limit cut (AG4)
+    stops: list[tuple[int, float]]  # each daily loss stop: its grid index, the day's change
+    values: FloatArray  # by sleeve: its allocation at the last close, before the sale (0: none)
 
 
 @dataclass(slots=True)
@@ -108,8 +229,10 @@ class _Open:
     first: Trade
 
 
-def combine(sleeves: Sequence[Sleeve], capital: float, weight: Weight) -> Combined:  # noqa: PLR0915 - one pass, its state in one place
-    """The sleeves on one capital (module docstring)."""
+def combine(  # noqa: PLR0912, PLR0915 - one pass, its state in one place
+    sleeves: Sequence[Sleeve], capital: float, weight: Weight, gates: Gates | None = None
+) -> Combined:
+    """The sleeves on one capital (module docstring); ``gates``: an account's limits (AG4)."""
     grid = np.unique(np.concatenate([s.times for s in sleeves]))
     where = [np.searchsorted(grid, s.times) for s in sleeves]  # each bar's grid index
     states = [s.positions() for s in sleeves]
@@ -166,20 +289,86 @@ def combine(sleeves: Sequence[Sleeve], capital: float, weight: Weight) -> Combin
         before = min(int(np.searchsorted(grid, int(opens[k]), side="right")) - 1, g - 1)
         return float(equity[before]) if before >= 0 else capital
 
-    for g, here in enumerate(on_grid):
-        for i, k in here:  # entries first, sized on the last close's equity
+    def session(moment: int, side: Literal["left", "right"]) -> int:
+        assert gates is not None  # noqa: S101 - with limits only
+        return int(np.searchsorted(gates.sessions, moment, side=side)) - 1
+
+    def enter(g: int, here: list[tuple[int, int]], limits: Limits) -> None:
+        """A bar's entries through the limits (module docstring)."""
+        nonlocal cash
+        asks: list[tuple[int, int, float, float]] = []  # sleeve, bar, base, amount asked
+        for i, k in here:
             held, active = states[i]
             if alloc[i] is not None or not active[k] or (k > 0 and held[k - 1]):
                 continue
             base = float(sleeves[i].equity[k - 1]) if k > 0 else capital
             w = weight(i, k)
-            if w is None or not w > 0 or not cash > 0 or not base > 0:
+            if w is None or not w > 0 or not base > 0:
                 skipped[i] += 1
                 continue
-            amount = min(w * sized_on(i, k, g), cash)
+            asked = w * sized_on(i, k, g)
+            opens = sleeves[i].opens
+            opened = int(grid[g]) if opens is None else int(opens[k])
+            if (
+                stopped is not None
+                and opened >= stopped[1]
+                and session(opened, "right") == stopped[0]
+            ):
+                gated.append(Gate(i, k, "daily_loss", asked, 0.0))
+                continue
+            asks.append((i, k, base, asked))
+        held_by: dict[str, float] = {}
+        for i, a in enumerate(alloc):
+            if a is not None:
+                held_by[symbols[i]] = held_by.get(symbols[i], 0.0) + a.value
+        admitted = admit(
+            [a for *_, a in asks], [symbols[i] for i, *_ in asks], held_by, last, cash, limits
+        )
+        for (i, k, base, asked), (amount, why) in zip(asks, admitted, strict=True):
+            if why is not None:
+                gated.append(Gate(i, k, why, asked, amount))
+            if not amount > 0:
+                if why is None:  # no cash left: skipped, as without limits
+                    skipped[i] += 1
+                continue
             cash -= amount
             taken[i] += 1
             alloc[i] = _Open(amount, base, amount, g, by_entry[i].get(k) or sleeves[i].trades[0])
+
+    def stop_day(g: int, loss: float) -> None:
+        """A daily loss stop at close ``g``, once a session (module docstring)."""
+        nonlocal stopped
+        assert gates is not None  # noqa: S101 - with limits only
+        day = session(int(grid[g]), "left")
+        if day < 0 or (stopped is not None and stopped[0] == day):
+            return
+        change = last / day_start(grid[:g], equity[:g], capital, int(gates.sessions[day])) - 1
+        if change <= -loss / 100:
+            stopped = day, int(grid[g])
+            stops.append((g, change))
+
+    gated: list[Gate] = []
+    stops: list[tuple[int, float]] = []
+    stopped: tuple[int, int] | None = None  # a daily loss stop's session and moment
+    symbols = () if gates is None else gates.symbols
+    for g, here in enumerate(on_grid):
+        if gates is not None:
+            enter(g, here, gates.limits)
+        else:
+            for i, k in here:  # entries first, sized on the last close's equity
+                held, active = states[i]
+                if alloc[i] is not None or not active[k] or (k > 0 and held[k - 1]):
+                    continue
+                base = float(sleeves[i].equity[k - 1]) if k > 0 else capital
+                w = weight(i, k)
+                if w is None or not w > 0 or not cash > 0 or not base > 0:
+                    skipped[i] += 1
+                    continue
+                amount = min(w * sized_on(i, k, g), cash)
+                cash -= amount
+                taken[i] += 1
+                first = by_entry[i].get(k) or sleeves[i].trades[0]
+                alloc[i] = _Open(amount, base, amount, g, first)
         for i, k in here:  # then each close's mark; a flat sleeve hands its allocation back
             a = alloc[i]
             if a is None:
@@ -192,6 +381,9 @@ def combine(sleeves: Sequence[Sleeve], capital: float, weight: Weight) -> Combin
         last = cash + sum(a.value for a in open_)
         equity[g] = last
         in_market[g] = bool(open_)
+        if gates is not None and gates.limits.daily_loss_pct is not None:
+            stop_day(g, gates.limits.daily_loss_pct)
+    values = np.array([0.0 if a is None else a.value for a in alloc])
     for i, s in enumerate(sleeves):  # an agent's: what is still open is sold at the end
         a = alloc[i]
         if a is not None and s.sold is not None:
@@ -199,7 +391,9 @@ def combine(sleeves: Sequence[Sleeve], capital: float, weight: Weight) -> Combin
             hand_back(i, len(grid) - 1, s.trades[-1])
     open_ = [a for a in alloc if a is not None]
     equity[-1], in_market[-1] = cash + sum(a.value for a in open_), bool(open_)
-    return Combined(grid, equity, in_market, trades, skipped, taken, added, scale)
+    return Combined(
+        grid, equity, in_market, trades, skipped, taken, added, scale, gated, stops, values
+    )
 
 
 def held_equally(

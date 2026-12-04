@@ -1917,6 +1917,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/accounts/portfolio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Portfolio
+         * @description A new portfolio account (module docstring), flat until the next session.
+         */
+        post: operations["start_portfolio_api_accounts_portfolio_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Default Limits
+         * @description A new account's limits: a profile's, or the strictest of several (a portfolio's).
+         */
+        get: operations["default_limits_api_accounts_limits_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/accounts/update": {
         parameters: {
             query?: never;
@@ -2726,6 +2766,21 @@ export interface components {
             end?: string | null;
             /** @description A live account in shekels (AG2); null: an agent of AG0 */
             account?: components["schemas"]["Shekels"] | null;
+            /**
+             * Weighting
+             * @description Each sleeve's share of the equity at its entries (AG4)
+             * @default equal
+             * @enum {string}
+             */
+            weighting: "equal" | "fixed" | "risk_parity";
+            /**
+             * Target Volatility Pct
+             * @description Risk parity's volatility a year, shared by all
+             * @default 10
+             */
+            target_volatility_pct: number;
+            /** @description The risk limits (AG4); null: none */
+            limits?: components["schemas"]["Limits"] | null;
         };
         /** AgentIn */
         AgentIn: {
@@ -2802,6 +2857,8 @@ export interface components {
              * @description Before the last run's cursor, it computed an event the journal does not hold (appended, late) or no longer computes one it holds (gone)
              */
             diverged: boolean;
+            /** @description Its limits now (AG4); null: none */
+            risk?: components["schemas"]["RiskOut"] | null;
         };
         /** AgentStrategy */
         AgentStrategy: {
@@ -2814,6 +2871,11 @@ export interface components {
             symbols: string[];
             /** @description A decision interval of the strategy's profile; null = its first */
             interval?: components["schemas"]["Interval"] | null;
+            /**
+             * Weight
+             * @description Fixed weights: its % of the equity, its symbols'
+             */
+            weight?: number | null;
         };
         /**
          * AgentTradeOut
@@ -2948,6 +3010,31 @@ export interface components {
              * @default 0
              */
             seq: number;
+        };
+        /** Allocation */
+        Allocation: {
+            /** Symbol */
+            symbol: string;
+            /**
+             * Asked Pct
+             * @description Its weight, % of the capital; null: no volatility forecast yet
+             */
+            asked_pct: number | null;
+            /**
+             * Amount
+             * @description Dollars, after the limits
+             */
+            amount: number;
+            /**
+             * Units
+             * @description The entry's units at that amount; null: no size
+             */
+            units: number | null;
+            /**
+             * Cut
+             * @description The limit that cut it
+             */
+            cut: ("daily_loss" | "max_positions" | "max_symbol" | "max_exposure") | null;
         };
         /** AssetDepth */
         AssetDepth: {
@@ -3547,6 +3634,33 @@ export interface components {
             skipped: {
                 [key: string]: string;
             };
+            /**
+             * Portfolios
+             * @description The capital over the five, equal and risk parity (AG4)
+             */
+            portfolios?: components["schemas"]["BoardPortfolio"][];
+        };
+        /** BoardPortfolio */
+        BoardPortfolio: {
+            /**
+             * Weighting
+             * @enum {string}
+             */
+            weighting: "equal" | "risk_parity";
+            /** Target Volatility Pct */
+            target_volatility_pct: number;
+            /** @description The profile's defaults */
+            limits: components["schemas"]["Limits"];
+            /**
+             * Allocations
+             * @description The tickets that leave a position
+             */
+            allocations: components["schemas"]["Allocation"][];
+            /**
+             * Cash
+             * @description Dollars left
+             */
+            cash: number;
         };
         /**
          * BoundOut
@@ -5722,7 +5836,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "start" | "order" | "fill" | "run" | "pause" | "resume" | "retire";
+            kind: "start" | "order" | "fill" | "run" | "pause" | "resume" | "retire" | "block" | "kill";
             /**
              * Known At
              * @description When its bar closed (UTC epoch s); a run's: its cursor
@@ -5757,7 +5871,7 @@ export interface components {
             in_sample?: boolean | null;
             /**
              * Action
-             * @description order: open, close, reverse, or a priced entry order's cancel or expire; fill: entry or exit
+             * @description order: open, close, reverse, or a priced entry order's cancel or expire; fill: entry or exit; block: blocked, trimmed or stop (AG4)
              */
             action?: string | null;
             /**
@@ -5784,7 +5898,7 @@ export interface components {
             at?: string | null;
             /**
              * Detail
-             * @description start: the hash; run: the equity, whether it diverged, the rows of the journal it no longer computes (`gone`, by seq); a priced order: its kind (`order`) and a stop-limit's `limit`
+             * @description start: the hash; run: the equity, whether it diverged, the rows of the journal it no longer computes (`gone`, by seq); a priced order: its kind (`order`) and a stop-limit's `limit`; a block: the dollars `asked` and `given` (a stop: the day's `change_pct`); a kill: its `drawdown_pct`
              */
             detail?: {
                 [key: string]: unknown;
@@ -6263,6 +6377,38 @@ export interface components {
              * @description Percent of the entry price, or ATR multiples
              */
             value: number;
+        };
+        /**
+         * Limits
+         * @description An account's risk limits (AG4, ADR 0094), each null: off. They hold the money the account
+         *     gives its sleeves (the allocations), not what a position's units are worth.
+         */
+        Limits: {
+            /**
+             * Max Exposure Pct
+             * @description The allocations at most this % of the equity
+             */
+            max_exposure_pct?: number | null;
+            /**
+             * Max Symbol Pct
+             * @description A symbol's allocations at most this % of the equity
+             */
+            max_symbol_pct?: number | null;
+            /**
+             * Max Positions
+             * @description Symbols held at once
+             */
+            max_positions?: number | null;
+            /**
+             * Daily Loss Pct
+             * @description Down this % since the last session's close: no new entry for the session
+             */
+            daily_loss_pct?: number | null;
+            /**
+             * Kill Drawdown Pct
+             * @description This % below its peak: flat at the next open, stopped for good
+             */
+            kill_drawdown_pct?: number | null;
         };
         /** LiquidityOut */
         LiquidityOut: {
@@ -7519,6 +7665,8 @@ export interface components {
              * @default 100000
              */
             capital: number;
+            /** @description null: the profile's (AG4) */
+            limits?: components["schemas"]["Limits"] | null;
         };
         /** PaperAccountOut */
         PaperAccountOut: {
@@ -7526,21 +7674,42 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+            /** @description A portfolio's: its quickest profile, whose cursor it has */
             profile: components["schemas"]["ProfileId"];
-            /** Model */
+            /**
+             * Portfolio
+             * @description The Portfolio card's (AG4), not the profile's account
+             */
+            portfolio: boolean;
+            /**
+             * Model
+             * @description Its first model
+             */
             model: string;
+            /** Models */
+            models: string[];
             /**
              * Side
+             * @description Its first model's
              * @enum {string}
              */
             side: "long" | "both" | "short";
-            /** Symbols */
+            /**
+             * Symbols
+             * @description Every model's, each once
+             */
             symbols: string[];
+            /**
+             * Weighting
+             * @enum {string}
+             */
+            weighting: "equal" | "fixed" | "risk_parity";
+            limits: components["schemas"]["Limits"] | null;
             /**
              * Status
              * @enum {string}
              */
-            status: "live" | "paused" | "retired";
+            status: "live" | "paused" | "stopped" | "retired";
             /**
              * Start
              * Format: date
@@ -7616,21 +7785,42 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+            /** @description A portfolio's: its quickest profile, whose cursor it has */
             profile: components["schemas"]["ProfileId"];
-            /** Model */
+            /**
+             * Portfolio
+             * @description The Portfolio card's (AG4), not the profile's account
+             */
+            portfolio: boolean;
+            /**
+             * Model
+             * @description Its first model
+             */
             model: string;
+            /** Models */
+            models: string[];
             /**
              * Side
+             * @description Its first model's
              * @enum {string}
              */
             side: "long" | "both" | "short";
-            /** Symbols */
+            /**
+             * Symbols
+             * @description Every model's, each once
+             */
             symbols: string[];
+            /**
+             * Weighting
+             * @enum {string}
+             */
+            weighting: "equal" | "fixed" | "risk_parity";
+            limits: components["schemas"]["Limits"] | null;
             /**
              * Status
              * @enum {string}
              */
-            status: "live" | "paused" | "retired";
+            status: "live" | "paused" | "stopped" | "retired";
             /**
              * Start
              * Format: date
@@ -7742,6 +7932,8 @@ export interface components {
              * @description Journal rows (seq) written after the open they were for
              */
             late: number[];
+            /** @description Its limits now (AG4); null: none */
+            risk: components["schemas"]["RiskOut"] | null;
         };
         /** ParamInfo */
         ParamInfo: {
@@ -8011,6 +8203,50 @@ export interface components {
              * @description E[R] / E[R^2]: Kelly's fraction of capital at risk
              */
             kelly: number | null;
+        };
+        /**
+         * PortfolioIn
+         * @description A portfolio account (AG4): several models on one capital.
+         */
+        PortfolioIn: {
+            /** Name */
+            name: string;
+            /** Models */
+            models: components["schemas"]["PortfolioModel"][];
+            /**
+             * Capital
+             * @description Shekels
+             * @default 100000
+             */
+            capital: number;
+            /**
+             * Weighting
+             * @default equal
+             * @enum {string}
+             */
+            weighting: "equal" | "fixed" | "risk_parity";
+            /**
+             * Target Volatility Pct
+             * @description Risk parity's
+             * @default 10
+             */
+            target_volatility_pct: number;
+            /** @description null: the strictest of its models' profiles' */
+            limits?: components["schemas"]["Limits"] | null;
+        };
+        /** PortfolioModel */
+        PortfolioModel: {
+            profile: components["schemas"]["ProfileId"];
+            /**
+             * Model
+             * @description A saved model of the profile
+             */
+            model: string;
+            /**
+             * Weight
+             * @description Fixed weights: its % of the equity
+             */
+            weight?: number | null;
         };
         /** PortfolioOut */
         PortfolioOut: {
@@ -9198,6 +9434,67 @@ export interface components {
              */
             es: number;
         };
+        /**
+         * RiskOut
+         * @description An account's limits at its last close (AG4, ADR 0094), each measure against its limit.
+         */
+        RiskOut: {
+            limits: components["schemas"]["Limits"];
+            /**
+             * Exposure Pct
+             * @description Its allocations, % of the equity
+             */
+            exposure_pct: number;
+            /**
+             * Largest Symbol
+             * @description The symbol it allocates the most to
+             */
+            largest_symbol: string | null;
+            /**
+             * Largest Pct
+             * @description That symbol's allocations, % of the equity
+             */
+            largest_pct: number;
+            /**
+             * Positions
+             * @description Symbols held
+             */
+            positions: number;
+            /**
+             * Today Pct
+             * @description % since the last session's close
+             */
+            today_pct: number;
+            /**
+             * Drawdown Pct
+             * @description % below its peak (0 or below)
+             */
+            drawdown_pct: number;
+            /**
+             * Blocked
+             * @description Entries a limit blocked, by limit
+             */
+            blocked: {
+                [key: string]: number;
+            };
+            /**
+             * Trimmed
+             * @description Entries a limit trimmed, by limit
+             */
+            trimmed: {
+                [key: string]: number;
+            };
+            /**
+             * Stops
+             * @description Daily loss stops
+             */
+            stops: number;
+            /**
+             * Killed
+             * @description The kill switch's close (UTC epoch s); null: none
+             */
+            killed: number | null;
+        };
         /** RiskResponse */
         RiskResponse: {
             /** Symbol */
@@ -10068,6 +10365,12 @@ export interface components {
              * @description The day of that rate
              */
             rate_day: string;
+            /**
+             * Portfolio
+             * @description The Portfolio card's (AG4), not a profile's account
+             * @default false
+             */
+            portfolio: boolean;
         };
         /**
          * ShuffleDefinition
@@ -16862,6 +17165,71 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaperAccountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_portfolio_api_accounts_portfolio_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortfolioIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperAccountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    default_limits_api_accounts_limits_get: {
+        parameters: {
+            query: {
+                /** @description One or several */
+                profile: components["schemas"]["ProfileId"][];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Limits"];
                 };
             };
             /** @description Validation Error */

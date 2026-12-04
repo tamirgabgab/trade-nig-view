@@ -14,8 +14,9 @@ backtester and a future **paper-only** agent.
 > results, the indicators dialog, alerts and several charts at once; dates as DD/MM/YYYY with a calendar field);
 > Phase 5, the paper-only agent (recommendations for each trader profile and live paper accounts,
 > [PHASE5_PLAN.md](docs/PHASE5_PLAN.md)), has started: AG0 (the frame), AG1a (priced entry orders) and AG1b
-> (recommendations as order tickets and the Agents view), AG2 (live paper accounts in shekels) and AG3
-> (reconciliation against the final data, and execution realism) are done.
+> (recommendations as order tickets and the Agents view), AG2 (live paper accounts in shekels), AG3
+> (reconciliation against the final data, and execution realism) and AG4 (portfolios, limits and the kill switch)
+> are done.
 > Live status: [HANDOFF.md](HANDOFF.md) (Hebrew) · sequencing: [PLAN.md](PLAN.md) · rounds:
 > [docs/ROADMAP.md](docs/ROADMAP.md) · Phase 4: [docs/PHASE4_PLAN.md](docs/PHASE4_PLAN.md).
 
@@ -114,6 +115,12 @@ user's machine.
   unexplained; each fill against the SIP quote and the official auction as implementation shortfall in bps; each
   limit order checked against the tape (traded through, touched, not reached); the slippage measured against the
   profile's and, from 20 fills, a proposed setting that changes nothing by itself. The journal is never rewritten.
+- Portfolios and a risk manager: several saved models on one account (the Portfolio card, several, each named; a
+  paper agent too) at equal, fixed or risk parity weights; limits on the exposure, a symbol's share and the number
+  of positions (an entry over one is trimmed or blocked, journaled and counted), a daily loss stop for the rest of
+  the session, and a drawdown kill switch that leaves the account flat and stopped for good (Reset starts again);
+  each profile's default limits, a portfolio's the strictest of its models'; a Risk card in the account; and on
+  each board the capital split over its tickets, equally or by risk parity, under the profile's limits.
 - Realized volatility from the 5m bars (US stocks and ETFs, daily bars): each day's variance from its 78 bars and
   the night before, and a HAR-RV forecast, offered next to the OHLC estimators in the Volatility, Risk and Trade
   plan tabs and in a strategy's volatility-target size. Nothing changes until it is chosen, and where it cannot

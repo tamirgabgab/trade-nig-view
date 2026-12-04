@@ -17,7 +17,7 @@ test.afterEach(async ({ request }) => {
   await removeModel(request, name);
 });
 
-test('AG1b, AG2, AG3: a board of order tickets, a paper agent, and a live account', async ({
+test('AG1b-AG4: a board of order tickets, a paper agent, a live account and a portfolio', async ({
   page,
 }) => {
   test.setTimeout(300_000);
@@ -137,5 +137,23 @@ test('AG1b, AG2, AG3: a board of order tickets, a paper agent, and a live accoun
     await expect(accounts.getByRole('navigation', { name: 'Earlier accounts' })).toContainText(
       name,
     );
+
+    // AG4: a portfolio of the model, named, beside the profile's accounts, its limits the
+    // profile's (its Risk card comes with its first run, after the next session); retired.
+    await accounts.getByRole('button', { name: /^Portfolio / }).click();
+    await accounts.getByRole('button', { name: 'Start a portfolio' }).click();
+    const panel = view.getByRole('complementary', { name: 'Start a portfolio' });
+    await panel.getByLabel('Name').fill('E2E portfolio');
+    await panel.getByLabel(name).check();
+    await expect(panel.getByLabel('Kill switch %')).toHaveValue('25'); // the Long-term profile's
+    await expectAccessible(page, 'Start a portfolio');
+    await panel.getByRole('button', { name: 'Start the portfolio' }).click();
+    await expect(panel).toHaveCount(0);
+    const portfolio = view.getByRole('region', { name: 'E2E portfolio' });
+    await expect(portfolio).toContainText('equal weights');
+    await expect(accounts.getByRole('button', { name: /^Portfolio / })).toContainText('1 running');
+    await portfolio.getByRole('button', { name: 'Retire' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Retire the account' }).click();
+    await expect(accounts).toContainText('No portfolio yet');
   }
 });

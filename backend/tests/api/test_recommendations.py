@@ -6,6 +6,7 @@ from __future__ import annotations
 import math
 from typing import Any, cast
 
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -97,6 +98,21 @@ def test_a_planted_edge_ranks_first(client: TestClient) -> None:
     assert tickets[0]["forecast"]["expected"] > 0
     assert tickets[0]["regime"] in ("trend", "random", "reversion")
     assert 0 <= tickets[0]["volatility_percentile"] <= 100
+    # The capital over the four (AG4): a fifth each, or 10 % / (5 sigma) each, through the
+    # Position profile's limits.
+    equal, parity = board["portfolios"]
+    assert (equal["weighting"], parity["weighting"]) == ("equal", "risk_parity")
+    assert equal["limits"]["max_symbol_pct"] == 25
+    assert [a["symbol"] for a in equal["allocations"]] == [t["symbol"] for t in tickets]
+    for a in equal["allocations"]:
+        assert (a["asked_pct"], a["amount"]) == (pytest.approx(20), pytest.approx(20_000))
+        assert (a["units"], a["cut"]) == (None, None)  # held: no entry to size
+    assert equal["cash"] == pytest.approx(20_000)
+    # A volatility of 5 % a year asks about 40 % each: each trimmed to the symbol's 25 %.
+    for a in parity["allocations"]:
+        assert a["asked_pct"] > 25
+        assert (a["amount"], a["cut"]) == (pytest.approx(25_000), "max_symbol")
+    assert parity["cash"] == pytest.approx(0, abs=1e-6)
 
 
 def test_a_ticket_is_the_order_the_last_close_made_with_its_size_and_exits(
@@ -124,6 +140,8 @@ def test_a_ticket_is_the_order_the_last_close_made_with_its_size_and_exits(
     assert math.isclose(target - order["price"], 2 * (order["price"] - stop), rel_tol=1e-9)
     assert math.isclose(size["risk"], size["units"] * (order["price"] - stop), rel_tol=1e-9)
     assert t["held"] is None
+    (allocation,) = board["portfolios"][0]["allocations"]  # a fifth: the ticket's own size
+    assert allocation["units"] == pytest.approx(size["units"], rel=1e-12)
     # An entry pays its fill and its exit's.
     assert t["expected_value"] == t["forecast"]["expected"] + 200 * math.log(1 - COST)
 
