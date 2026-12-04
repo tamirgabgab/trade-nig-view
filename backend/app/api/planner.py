@@ -35,7 +35,7 @@ from app.planner.data import (
 from app.planner.deposits import Deposit, Recurring, day_number, expand
 from app.planner.fills import FillMode, Granularity
 from app.planner.home_data import MONTH_DAYS
-from app.planner.inflation import HISTORICAL_FROM, CpiPath
+from app.planner.inflation import HISTORICAL_FROM, CpiPath, reaching_back
 from app.planner.market import (
     Fees,
     FillSpec,
@@ -477,16 +477,17 @@ def vehicles_of(body: MarketRequest, ran: Accumulated, macro: Macro) -> list[Veh
     assert body.vehicles is not None  # noqa: S101 - asked only when they are
     ceiling_day = day_number(CEILING_DAY)
     january = day_number(dt.date(_to_date(ran.first).year, 1, 1))
-    # The ceilings move on every 1 January from 2026's: the plan's index, drawn to those days
-    # when it does not reach them (a scenario holds before its start; a random draw is its own).
-    ceiling_cpi = cpi_path(
-        inflation_spec(body.inflation),
-        min(january, ceiling_day),
-        max(ran.last, ceiling_day),
-        macro,
-        anchor=ran.first,
-        cover=ran.last,
+    # The ceilings move on every 1 January from 2026's: the plan's own index, drawn on to 2026
+    # and back to its first 1 January when it does not reach them (a scenario holds before its
+    # start; a random path keeps its own draws).
+    spec = inflation_spec(body.inflation)
+    own = (
+        ran.cpi
+        if ran.last >= ceiling_day
+        else cpi_path(spec, ran.first, ceiling_day, macro, anchor=ran.first, cover=ran.last)
     )
+    before = cpi_path(spec, min(january, ceiling_day), ran.first, macro, anchor=ran.first)
+    ceiling_cpi = reaching_back(own, before)
     terms = {
         Kind.STUDY_FUND: body.vehicles.study_fund,
         Kind.PROVIDENT_FUND: body.vehicles.provident_fund,

@@ -236,7 +236,9 @@ def _vehicles(body: RetireRequest, first: dt.date, macro: Macro) -> list[Vehicle
     spec = inflation_spec(market.inflation)
     start, given, last = day_number(first), day_number(CEILING_DAY), day_number(market.end)
     january = day_number(dt.date(first.year, 1, 1))
-    known = cpi_path(spec, min(january, given), max(last, given), macro, anchor=start, cover=last)
+    # The plan's own index (a random path keeps its draws), back to its first 1 January.
+    own = cpi_path(spec, start, max(last, given), macro, anchor=start, cover=last)
+    known = reaching_back(own, cpi_path(spec, min(january, given), start, macro, anchor=start))
     terms = {
         Kind.STUDY_FUND: market.vehicles.study_fund,
         Kind.PROVIDENT_FUND: market.vehicles.provident_fund,
@@ -317,11 +319,8 @@ def _realization(setup: _Setup, shift: int, number: int, reading: Reading) -> Re
     switch = add_months(setup.switch, shift)
     start, end = day_number(first), day_number(add_months(switch, body.months))
     spec = inflation_spec(body.inflation)
-    # A path of history also reaches 1 January of its first year, where its first ceiling moved.
-    january = day_number(dt.date(first.year, 1, 1))
     if reading == "history":
         assets, cpi = setup.mix, cpi_path(spec, start, end, macro, cover=end)
-        ceiling_cpi = cpi_path(spec, january, end, macro, anchor=start, cover=end)
     else:
         if setup.cpi_history is not None and start < HISTORICAL_FROM:
             raise PlanError("The historical CPI is used from 1994 on: start later or assume one")
@@ -345,8 +344,6 @@ def _realization(setup: _Setup, shift: int, number: int, reading: Reading) -> Re
             number,
         )
         cpi = world.cpi
-        # The plan's own index before the world's first day, back to its year's 1 January.
-        ceiling_cpi = reaching_back(cpi, cpi_path(spec, january, start, macro, anchor=start))
         assets = (
             [world.market]
             if world.market is not None
@@ -357,6 +354,9 @@ def _realization(setup: _Setup, shift: int, number: int, reading: Reading) -> Re
     deposits = [d for d in expand(one_off, recurring, cpi) if d.day < switch]
     # Every realization holds the plan's first-year ceilings in its own first year.
     moved = first.year - setup.first.year
+    # Each path's own index (a world keeps its draws), back to 1 January of its first year.
+    january = day_number(dt.date(first.year, 1, 1))
+    ceiling_cpi = reaching_back(cpi, cpi_path(spec, january, start, macro, anchor=start))
     return Realization(assets, deposits, first, switch, cpi, ceiling_cpi, first, moved)
 
 

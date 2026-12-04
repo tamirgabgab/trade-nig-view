@@ -8,6 +8,8 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from app.api import planner as planner_api
+
 
 @pytest.fixture
 def client(e2e_client: TestClient) -> TestClient:
@@ -105,3 +107,28 @@ def test_the_vehicles_are_asked_for_and_say_what_is_not_confirmed(client: TestCl
     assert "Chosen by the user (2026-12-04), not confirmed officially" in warnings
     # The market account's own numbers do not move.
     assert body["summary"] == plain["summary"]
+
+
+def test_a_random_inflation_path_moves_the_ceilings_by_its_own_draws(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A seeded path from mid-2016: the ceilings' index is the plan's own from its first day,
+    # not a second path drawn from 1 January.
+    seen: dict[str, Any] = {}
+    real = planner_api.run_vehicles
+
+    def spy(*args: Any, **kwargs: Any) -> Any:
+        seen.update(kwargs)
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(planner_api, "run_vehicles", spy)
+    market(
+        client,
+        deposits=[{"date": "2016-06-01", "amount": 100_000}],
+        inflation={"mean_pct": 2, "sd_pct": 3, "seed": 7},
+        vehicles={},
+    )
+    cpi, ceiling = seen["cpi"], seen["ceiling_cpi"]
+    ratio = ceiling.at(cpi.days) / cpi.at(cpi.days)
+    assert ratio == pytest.approx(ratio[0], rel=1e-12)
+    assert ceiling.days[0] < cpi.days[0]
