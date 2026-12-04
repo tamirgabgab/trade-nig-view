@@ -21,6 +21,7 @@ from app.agent.journal import Journal
 from app.agent.runner import cursor_of
 from app.api import leaderboard as lb_api
 from app.api import trials as tr
+from app.api.reviews import _reviews  # pyright: ignore[reportPrivateUsage]
 from app.backtest.profiles import ProfileId
 from app.storage.documents import DocumentStore
 from tests.api import test_evaluation as ag5
@@ -260,3 +261,19 @@ def test_a_forward_agent_started_on_its_model_s_data_is_reviewed_on_its_forward_
     closed = [t for t in ran["trades"] if not t["open"] and t["entry_time"] > "2026-06-01"]
     trades = sum(v for key, v in facts.items() if key.startswith("rec_a_sym_") and "_trades" in key)
     assert trades == len(closed) > 0
+
+
+def test_two_reviews_in_one_second_list_the_later_first() -> None:
+    """The store breaks a tie of seconds by the name, whose tail is random: `since` decides."""
+    at = "2026-12-04T20:00:00+00:00"
+    rows = [
+        ("position-a", 1, at, {"review": {"made_at": at, "since": None}}),
+        ("position-b", 1, at, {"review": {"made_at": at, "since": at}}),
+    ]
+
+    class Store:
+        def list(self) -> list[Any]:
+            return rows
+
+    got = _reviews(cast("Any", Store()), ProfileId.POSITION)
+    assert [name for name, _ in got] == ["position-b", "position-a"]

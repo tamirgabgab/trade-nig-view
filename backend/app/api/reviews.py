@@ -259,7 +259,10 @@ def _reviews(store: DocumentStore, profile: ProfileId) -> list[tuple[str, dict[s
         for name, _, _, document in store.list()
         if name.startswith(f"{profile.value}-")
     ]
-    return sorted(found, key=lambda r: str(r[1]["made_at"]), reverse=True)
+    # Two reviews in one second: the later one's `since` is the earlier one's made_at.
+    return sorted(
+        found, key=lambda r: (str(r[1]["made_at"]), str(r[1]["since"] or "")), reverse=True
+    )
 
 
 def _status(
