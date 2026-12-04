@@ -10,7 +10,7 @@ import {
   WITHDRAW_RETIRE_RESULT,
   WITHDRAW_SOLD_RESULT,
 } from '../test/plannerWithdrawBody.ts';
-import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
+import { jobRoutes, jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import { PAGE_PREFIX, useUiStore } from '../store/uiStore.ts';
 import { PlannerPage } from './PlannerPage.tsx';
 import { PlannerWithdraw } from './PlannerWithdraw.tsx';
@@ -394,10 +394,12 @@ describe('PlannerWithdraw', () => {
     const sent: unknown[] = [];
     stubApi({
       '/api/planner/withdraw': () => jsonResponse(WITHDRAW_LOTS_RESULT),
-      '/api/planner/withdraw/retire/simulate': (_url, init) => {
-        sent.push(body(init));
-        return jsonResponse(WITHDRAW_RETIRE_RESULT);
-      },
+      ...jobRoutes(
+        '/api/planner/withdraw/retire/simulate/job',
+        '/api/planner/withdraw/jobs',
+        WITHDRAW_RETIRE_RESULT,
+        (init) => sent.push(body(init)),
+      ),
     });
     const store = usePlannerStore.getState();
     store.setWithdraw({ home: { ...store.withdraw.home, include: true } });

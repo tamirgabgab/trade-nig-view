@@ -22,6 +22,9 @@ import { PlannerWithdrawMany } from './PlannerWithdrawMany.tsx';
 import { PlannerWithdrawManyForm } from './PlannerWithdrawManyForm.tsx';
 import { PlannerWithdrawResults } from './PlannerWithdrawResults.tsx';
 import { PlannerWithdrawRetire } from './PlannerWithdrawRetire.tsx';
+import { PlannerProgress } from './PlannerProgress.tsx';
+import { useJob } from './useJob.ts';
+import { isStopped } from '../api/jobs.ts';
 import {
   mixLabel,
   ruleLabel,
@@ -71,6 +74,8 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
   const set = usePlannerStore((s) => s.setWithdraw);
   const [status, setStatus] = useState<'idle' | 'running' | 'studying' | 'simulating'>('idle');
   const running = status !== 'idle';
+  // Both phases run for seconds: in the background, with their progress (M8).
+  const job = useJob();
   // What was run, with the rule it was run under: a later edit must not relabel it. One study
   // at a time beside the plan: the starts of history, or simulated worlds.
   const [shown, setShown] = useState<{
@@ -160,6 +165,8 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
         });
       })
       .catch((cause: unknown) => {
+        // Cancelled: the results on screen stay.
+        if (isStopped(cause)) return;
         setFailed({ problem: problemOf(cause), settings, form });
         // Never an error above the results of an earlier, different plan.
         setShown(null);
@@ -176,7 +183,7 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
     start(
       'studying',
       retire
-        ? runWithdrawRetireStudy(toWithdrawRetire(planned, form, vehicles))
+        ? runWithdrawRetireStudy(toWithdrawRetire(planned, form, vehicles), job.watch())
         : runWithdrawStudy(toWithdrawStudy(settings, form)),
     );
   };
@@ -184,7 +191,7 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
     start(
       'simulating',
       retire
-        ? runWithdrawRetireSimulate(toWithdrawRetire(planned, form, vehicles))
+        ? runWithdrawRetireSimulate(toWithdrawRetire(planned, form, vehicles), job.watch())
         : runWithdrawSimulate(toWithdrawSimulate(settings, form)),
     );
   };
@@ -425,6 +432,13 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
           >
             {status === 'simulating' ? 'Simulating…' : 'Simulate'}
           </button>
+          {retire && (status === 'studying' || status === 'simulating') && (
+            <PlannerProgress
+              label={status === 'studying' ? 'Run history' : 'Simulate'}
+              progress={job.progress}
+              onCancel={job.cancel}
+            />
+          )}
         </div>
       </form>
       <div className={styles.results} aria-live="polite" aria-busy={running}>

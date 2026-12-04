@@ -1,3 +1,4 @@
+import { type JobWatch, runJob } from './jobs.ts';
 import { apiGet, apiPost, isRecord, type Schemas } from './client.ts';
 
 /** POST /api/planner/market: the body (snake_case, as the backend declares it). */
@@ -197,8 +198,8 @@ export function parseSimulation(body: unknown): SimulationResult {
   return body as unknown as SimulationResult;
 }
 
-export const simulateScenario = (request: SimulateRequest) =>
-  apiPost('/planner/simulate', request, parseSimulation);
+export const simulateScenario = (request: SimulateRequest, watch?: JobWatch) =>
+  runJob('/planner/simulate/job', request, '/planner/simulate/jobs', parseSimulation, watch);
 
 /** POST /api/planner/withdraw: a starting capital, a withdrawal rule, and what is left. */
 export type WithdrawRequest = Schemas['WithdrawRequest'];
@@ -255,10 +256,25 @@ export const runWithdrawStudy = (request: WithdrawManyRequest) =>
 export const runWithdrawSimulate = (request: WithdrawSimulateRequest) =>
   apiPost('/planner/withdraw/simulate', request, parseWithdrawMany);
 
-/** Both phases of a plan, the Market tab's deposits then the withdrawals, on every start. */
-export const runWithdrawRetireStudy = (request: WithdrawRetireRequest) =>
-  apiPost('/planner/withdraw/retire/study', request, parseWithdrawMany);
+/**
+ * Both phases of a plan, the Market tab's deposits then the withdrawals, on every start: a
+ * background run with its progress (seconds long).
+ */
+export const runWithdrawRetireStudy = (request: WithdrawRetireRequest, watch?: JobWatch) =>
+  runJob(
+    '/planner/withdraw/retire/study/job',
+    request,
+    '/planner/withdraw/jobs',
+    parseWithdrawMany,
+    watch,
+  );
 
-/** Both phases of a plan on simulated worlds. */
-export const runWithdrawRetireSimulate = (request: WithdrawRetireRequest) =>
-  apiPost('/planner/withdraw/retire/simulate', request, parseWithdrawMany);
+/** Both phases of a plan on simulated worlds, in the background. */
+export const runWithdrawRetireSimulate = (request: WithdrawRetireRequest, watch?: JobWatch) =>
+  runJob(
+    '/planner/withdraw/retire/simulate/job',
+    request,
+    '/planner/withdraw/jobs',
+    parseWithdrawMany,
+    watch,
+  );

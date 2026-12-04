@@ -196,7 +196,8 @@ if it has none). See [Same money](learn:same-money).
 - **Simulation:** **Simulation method** (**Block bootstrap**: months of the past drawn in blocks of **Block length
   (months)**, every series of a month moving together; or **Monte Carlo**: a modelled market, its mean and
   volatility estimated from the mix's history or entered), **Worlds** (10 to 10,000), **Monthly net income ₪** and
-  **Payment stress above % of income** (0 income skips the stress check). **Simulate** runs the plan in every world.
+  **Payment stress above % of income** (0 income skips the stress check). **Simulate** runs the plan in every world;
+  under the buttons a bar shows its share done and the time left, and **Cancel** stops it.
 - After Simulate: **Measure** (the end value or the yearly return, real or nominal) and the range **Lower bound a**
   to **Upper bound b**, as sliders and as fields: each option's share of worlds in the range, with a 95 % interval
   of the simulation's error only.
@@ -242,13 +243,15 @@ A monthly withdrawal from an account, net of tax and fees, until the account or 
   each savings vehicle runs alone beside the account. Its fields: **Born on** and **Until age** (it sets **Years**),
   **Capital on the first day ₪** with **Its cost share %**, **Study fund before its lock, tax %**, **Retirement age**
   (67; from it a study fund unlocks 3 years after its first deposit, not 6), and **Provident fund taken as**: a
-  **Lump sum** (the default: 25 % of the real gain at any age) or an **Annuity** (untaxed from 60). Under History and simulated worlds, **Worlds** has its own default (500), and **Shift
-  each world's mean by its uncertainty** is off unless ticked. It holds no apartment: The apartment section is
+  **Lump sum** (the default: 25 % of the real gain at any age) or an **Annuity** (untaxed from 60). Under History
+  and simulated worlds, **Worlds** has its own default (500), and **Shift each world's mean by its uncertainty** is
+  off unless ticked. It holds no apartment: The apartment section is
   hidden while it is ticked.
 - With both phases, the results mark the months drawn past the data: a note, a dashed line where they start,
   lighter curves, and a `source` column in the files. With savings vehicles, **Each vehicle alone, from the same
   deposits** compares them, and **Find each vehicle's sustainable amount** searches each one's amount (until an
-  input changes). Run stays
+  input changes). These runs take seconds: under the buttons a bar shows the share done and, once it can tell, about
+  how many seconds are left; **Cancel** stops the run and keeps the results already on screen. Run stays
   the Market tab's plan alone, without the capital; a run over 10 s says how long it took. More in
   [Retirement in two phases](learn:retirement).
 

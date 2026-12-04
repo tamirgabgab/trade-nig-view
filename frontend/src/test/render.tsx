@@ -112,6 +112,31 @@ export function stubApi(routes: Record<string, Route>): void {
   );
 }
 
+/**
+ * A background run (M8) that ends at once: `start` answers that it is done, and its result,
+ * read under `results`, is `result`. `sent` receives the request it was started with.
+ */
+export function jobRoutes(
+  start: string,
+  results: string,
+  result: unknown,
+  sent?: (init: RequestInit | undefined) => void,
+): Record<string, Route> {
+  return {
+    [start]: (_url, init) => {
+      sent?.(init);
+      return jsonResponse({
+        id: 'job',
+        state: 'done',
+        done_pct: 100,
+        seconds: 0,
+        left_seconds: null,
+      });
+    },
+    [`${results}/job`]: { body: result },
+  };
+}
+
 /** JSON response helper for function routes. */
 export function jsonResponse(body: unknown, status = 200): Promise<Response> {
   return Promise.resolve(
