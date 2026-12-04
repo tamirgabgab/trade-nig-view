@@ -45,10 +45,25 @@ describe('toScenario', () => {
     expect(request.x.home).not.toHaveProperty('inflation');
     // Each option's mix is its own Market tab, so a surplus is invested there; no deposits.
     expect(request.x.market).toEqual({
-      assets: [{ symbol: 'SPY', weight: 100, currency: 'USD', dividend_yield_pct: 0 }],
+      assets: [
+        {
+          symbol: 'SPY',
+          weight: 100,
+          currency: 'USD',
+          dividend_yield_pct: 0,
+          withheld_abroad_pct: 0,
+        },
+      ],
       use_fx: true,
       fees: { deposit_pct: 0, buy_pct: 0, sell_pct: 0, management_pct: 0, monthly_fee: 0 },
-      taxes: { gains_pct: 25, dividend_pct: 25, base: 'nominal' },
+      taxes: {
+        gains_pct: 25,
+        dividend_pct: 25,
+        base: 'nominal',
+        timing: 'end',
+        rebalance: false,
+        shield: false,
+      },
       fill: { mode: 'close', granularity: 'medium', seed: null },
     });
     expect(request.y.home ?? null).toBeNull();

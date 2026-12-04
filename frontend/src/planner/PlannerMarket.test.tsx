@@ -18,6 +18,7 @@ const SUMMARY = {
   commissions: 0,
   account_fees: 0,
   dividend_tax: 0,
+  foreign_tax: 0,
   xirr_gross: 0.1514,
   xirr_net: 0.1244,
   net_value_real: 290_315.66,
@@ -30,6 +31,7 @@ const RESULT = {
   fx_market_from: null,
   summary: SUMMARY,
   deposits: [],
+  years: [],
   path: [{ date: '2025-01-02', value: 432_671.45, deposited: 188_500 }],
   warnings: [],
 };
@@ -62,6 +64,62 @@ describe('PlannerMarket', () => {
     for (const label of ['Deposited', 'Net gain', 'Yearly return, gross', 'Net value, real']) {
       expect(screen.getByText(label, { selector: 'dt' })).toBeInTheDocument();
     }
+  });
+
+  it('taxes every year on request: a row a year, and the deposits without a tax of their own', async () => {
+    const user = userEvent.setup();
+    let sent: unknown = null;
+    const year = {
+      year: 2024,
+      gains: 1_000,
+      losses: -400,
+      dividends: 0,
+      dividend_tax: 0,
+      foreign_tax: 0,
+      set_off: 0,
+      against_dividends: 0,
+      refund: 0,
+      taxable: 600,
+      tax: 150,
+      carried: 0,
+      unpaid: 0,
+    };
+    const deposit = {
+      date: '2024-01-02',
+      amount: 10_000,
+      value: 11_000,
+      proceeds: 11_000,
+      gross_gain: 1_000,
+      tax: 0,
+      net_gain: 1_000,
+      lots: [],
+    };
+    stubApi({
+      '/api/planner/market': (_url, init) => {
+        sent = JSON.parse(init?.body as string);
+        return jsonResponse({ ...RESULT, deposits: [deposit], years: [year] });
+      },
+    });
+    renderWithQuery(<PlannerMarket hidden={false} />);
+    const rebalance = screen.getByRole('checkbox', {
+      name: /^Rebalance to the weights every year/,
+    });
+    expect(rebalance).toBeDisabled();
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Tax timing' }), 'yearly');
+    await user.click(rebalance);
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Taxed on' }), 'law');
+    await user.type(screen.getByRole('spinbutton', { name: 'Withheld abroad 1' }), '25');
+    await user.click(screen.getByRole('button', { name: 'Run' }));
+
+    const table = await screen.findByRole('table', { name: 'Tax by year' });
+    expect(within(table).getByText('2024')).toBeInTheDocument();
+    expect(within(table).getByText('₪150')).toBeInTheDocument();
+    const deposits = screen.getByRole('table', { name: 'Deposits' });
+    expect(within(deposits).queryByRole('columnheader', { name: 'Tax' })).not.toBeInTheDocument();
+    expect(sent).toMatchObject({
+      taxes: { timing: 'yearly', rebalance: true, base: 'law', shield: false },
+      assets: [{ withheld_abroad_pct: 25 }],
+    });
   });
 
   it('shows a date error under its field, and the fix moves the dates without running', async () => {

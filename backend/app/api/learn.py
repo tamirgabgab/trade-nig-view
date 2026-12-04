@@ -67,6 +67,8 @@ CONCEPT_PAGES: dict[str, str] = {
     "withdrawals": "Withdrawals: what is left, and for how long",
     "cost-basis": "The cost of what is sold",
     "sustainable-withdrawals": "How much can be taken",
+    # The tax across the years (Phase M, M4, ADR 0094).
+    "tax-years": "Tax by year",
     # The synthetic symbols (Phase K, ADR 0032).
     "synthetic-symbols": "Synthetic symbols",
     # Backtesting (Phase 4, B6, ADR 0049).

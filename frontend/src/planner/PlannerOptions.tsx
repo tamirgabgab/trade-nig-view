@@ -17,6 +17,12 @@ const TAX_BASES: { value: PlannerForm['taxes']['base']; label: string }[] = [
   { value: 'nominal', label: 'Nominal gain (₪)' },
   { value: 'real', label: 'Real gain (cost indexed by the CPI)' },
   { value: 'currency', label: 'Gain in the asset’s currency (cost indexed by USD/ILS)' },
+  { value: 'law', label: 'By the law (CPI for ₪ assets, USD/ILS for dollar ones, capped)' },
+];
+
+const TAX_TIMINGS: { value: PlannerForm['taxes']['timing']; label: string }[] = [
+  { value: 'end', label: 'Once, when everything is sold' },
+  { value: 'yearly', label: 'Every year, as the law does (losses carried)' },
 ];
 
 /** Fees, taxes and the fill price inside a bar. */
@@ -130,7 +136,45 @@ export function PlannerOptions() {
               ))}
             </select>
           </label>
+          <label className={styles.wide}>
+            Tax timing
+            <select
+              className={panel.control}
+              value={taxes.timing}
+              onChange={(event) => {
+                const timing = TAX_TIMINGS.find((t) => t.value === event.target.value)?.value;
+                if (timing !== undefined) update({ taxes: { ...taxes, timing } });
+              }}
+            >
+              {TAX_TIMINGS.map((t) => (
+                <option key={t.value} value={t.value}>
+                  {t.label}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
+        <label className={panel.check}>
+          <input
+            type="checkbox"
+            checked={taxes.timing === 'yearly' && taxes.rebalance}
+            disabled={taxes.timing !== 'yearly'}
+            onChange={(event) => {
+              update({ taxes: { ...taxes, rebalance: event.target.checked } });
+            }}
+          />
+          Rebalance to the weights every year (with the tax by year)
+        </label>
+        <label className={panel.check}>
+          <input
+            type="checkbox"
+            checked={taxes.shield}
+            onChange={(event) => {
+              update({ taxes: { ...taxes, shield: event.target.checked } });
+            }}
+          />
+          Count a loss as a tax shield (simple: tax = rate × gain, negative on a loss)
+        </label>
       </fieldset>
       <fieldset className={styles.section}>
         <legend>Buy price inside the day</legend>

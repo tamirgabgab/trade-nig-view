@@ -15,6 +15,7 @@ import { PlannerLearn } from './PlannerLearn.tsx';
 import { PlannerOptions } from './PlannerOptions.tsx';
 import { PlannerSlot } from './PlannerSlot.tsx';
 import { PlannerSummary } from './PlannerSummary.tsx';
+import { PlannerTaxYearsTable } from './PlannerTaxYearsTable.tsx';
 import { PlannerError } from './PlannerError.tsx';
 import { PlannerGuide } from './PlannerGuide.tsx';
 import { ProblemContext, problemOf, type PlannerProblem } from './plannerProblem.tsx';
@@ -175,18 +176,51 @@ export function PlannerMarket({ hidden }: { hidden: boolean }) {
             )}
           </>
         )}
+        {result !== null && depths === null && result.years.length > 0 && (
+          <>
+            <PlannerHeading
+              csv="tax years"
+              rows={result.years}
+              fields={[
+                'year',
+                'gains',
+                'losses',
+                'set_off',
+                'taxable',
+                'tax',
+                'unpaid',
+                'dividends',
+                'dividend_tax',
+                'foreign_tax',
+                'against_dividends',
+                'refund',
+                'carried',
+              ]}
+            >
+              Tax by year
+            </PlannerHeading>
+            <PlannerLearn page="tax-years">Tax by year</PlannerLearn>
+            <div className={styles.scroll} tabIndex={0} role="region" aria-label="Tax by year">
+              <PlannerTaxYearsTable years={result.years} />
+            </div>
+          </>
+        )}
         {result !== null && depths === null && (
           <>
             <PlannerHeading
               csv="deposits"
               rows={result.deposits}
-              fields={['date', 'amount', 'value', 'proceeds', 'gross_gain', 'tax', 'net_gain']}
+              fields={
+                result.years.length > 0
+                  ? ['date', 'amount', 'value', 'proceeds', 'gross_gain']
+                  : ['date', 'amount', 'value', 'proceeds', 'gross_gain', 'tax', 'net_gain']
+              }
             >
               Deposits ({result.deposits.length})
             </PlannerHeading>
             {/* Reached from the keyboard, to scroll it with the arrows (WCAG 2.1.1). */}
             <div className={styles.scroll} tabIndex={0} role="region" aria-label="Deposits">
-              <PlannerDepositsTable deposits={result.deposits} />
+              <PlannerDepositsTable deposits={result.deposits} yearly={result.years.length > 0} />
             </div>
           </>
         )}

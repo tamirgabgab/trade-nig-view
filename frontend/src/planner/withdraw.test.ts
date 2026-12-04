@@ -30,10 +30,25 @@ describe('toWithdraw', () => {
       inflation: { mode: 'assumed', mean_pct: 2.5 },
     });
     expect(request.market).toEqual({
-      assets: [{ symbol: 'SPY', weight: 100, currency: 'USD', dividend_yield_pct: 0 }],
+      assets: [
+        {
+          symbol: 'SPY',
+          weight: 100,
+          currency: 'USD',
+          dividend_yield_pct: 0,
+          withheld_abroad_pct: 0,
+        },
+      ],
       use_fx: true,
       fees: { deposit_pct: 0, buy_pct: 0, sell_pct: 0.5, management_pct: 0, monthly_fee: 0 },
-      taxes: { gains_pct: 25, dividend_pct: 25, base: 'nominal' },
+      taxes: {
+        gains_pct: 25,
+        dividend_pct: 25,
+        base: 'nominal',
+        timing: 'end',
+        rebalance: false,
+        shield: false,
+      },
     });
     // A Market tab with no ticker is still a request: an assumed return does not read the mix.
     const empty = { ...DEFAULT_FORM, assets: [{ ...ASSET, symbol: '' }] };

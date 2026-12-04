@@ -14,6 +14,8 @@ export interface PlannerAsset {
   currency: 'USD' | 'ILS';
   /** Assumed yearly dividend yield in %, for price-only series. */
   dividendYield: number;
+  /** Tax withheld abroad on its dividends in %; absent in forms saved before M4. */
+  withheld?: number;
 }
 
 export interface PlannerDeposit {
@@ -65,7 +67,14 @@ export interface PlannerForm {
   recurring: PlannerRecurring[];
   end: string;
   fees: { deposit: number; buy: number; sell: number; management: number; monthly: number };
-  taxes: { gains: number; dividend: number; base: NonNullable<Taxes['base']> };
+  taxes: {
+    gains: number;
+    dividend: number;
+    base: NonNullable<Taxes['base']>;
+    timing: NonNullable<Taxes['timing']>;
+    rebalance: boolean;
+    shield: boolean;
+  };
   fill: {
     mode: NonNullable<Fill['mode']>;
     granularity: NonNullable<Fill['granularity']>;
@@ -88,7 +97,14 @@ export const DEFAULT_FORM: PlannerForm = {
   recurring: [{ start: '2015-02-01', amount: 1500, everyMonths: 1, count: 119, indexed: false }],
   end: '2025-01-02',
   fees: { deposit: 0, buy: 0, sell: 0, management: 0, monthly: 0 },
-  taxes: { gains: 25, dividend: 25, base: 'nominal' },
+  taxes: {
+    gains: 25,
+    dividend: 25,
+    base: 'nominal',
+    timing: 'end',
+    rebalance: false,
+    shield: false,
+  },
   fill: { mode: 'close', granularity: 'medium', random: false },
   inflation: {
     mode: 'assumed',
@@ -115,6 +131,7 @@ export function toRequest(form: PlannerForm): MarketRequest {
         weight: a.weight,
         currency: a.currency,
         dividend_yield_pct: a.dividendYield,
+        withheld_abroad_pct: a.withheld ?? 0,
       })),
     use_fx: form.useFx,
     timezone: DEPOSIT_TIME_ZONE,
@@ -142,6 +159,10 @@ export function toRequest(form: PlannerForm): MarketRequest {
       gains_pct: form.taxes.gains,
       dividend_pct: form.taxes.dividend,
       base: form.taxes.base,
+      timing: form.taxes.timing,
+      // Rebalancing is a choice of the tax by year only.
+      rebalance: form.taxes.timing === 'yearly' && form.taxes.rebalance,
+      shield: form.taxes.shield,
     },
     fill: {
       mode: form.fill.mode,
@@ -418,8 +439,15 @@ export function readForm(form: unknown): PlannerForm | null {
   const read = form as unknown as PlannerForm;
   // A form saved before the rate scenario (M3) has none: it loads with the scenario off.
   const inflation = isRecord(form['inflation']) ? form['inflation'] : {};
+  // One saved before the tax by year (M4) is taxed at the sale.
+  const taxes = sameKinds(DEFAULT_FORM.taxes, form['taxes']);
   return {
     ...read,
+    taxes: {
+      ...taxes,
+      base: ['nominal', 'real', 'currency', 'law'].includes(taxes.base) ? taxes.base : 'nominal',
+      timing: taxes.timing === 'yearly' ? 'yearly' : 'end',
+    },
     inflation: { ...read.inflation, scenario: readRateScenario(inflation['scenario']) },
   };
 }

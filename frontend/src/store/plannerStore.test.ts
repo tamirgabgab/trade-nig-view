@@ -17,7 +17,7 @@ describe('toRequest', () => {
       assets: [
         { symbol: ' spy ', weight: 60, currency: 'USD', dividendYield: 0 },
         { symbol: '', weight: 10, currency: 'USD', dividendYield: 0 },
-        { symbol: '^GSPC', weight: 40, currency: 'USD', dividendYield: 1.8 },
+        { symbol: '^GSPC', weight: 40, currency: 'USD', dividendYield: 1.8, withheld: 25 },
       ],
       deposits: [
         { date: '2020-01-02', amount: 5000, time: '17:30' },
@@ -29,8 +29,20 @@ describe('toRequest', () => {
     };
     const request = toRequest(form);
     expect(request.assets).toEqual([
-      { symbol: 'SPY', weight: 60, currency: 'USD', dividend_yield_pct: 0 },
-      { symbol: '^GSPC', weight: 40, currency: 'USD', dividend_yield_pct: 1.8 },
+      {
+        symbol: 'SPY',
+        weight: 60,
+        currency: 'USD',
+        dividend_yield_pct: 0,
+        withheld_abroad_pct: 0,
+      },
+      {
+        symbol: '^GSPC',
+        weight: 40,
+        currency: 'USD',
+        dividend_yield_pct: 1.8,
+        withheld_abroad_pct: 25,
+      },
     ]);
     expect(request.deposits).toEqual([
       { date: '2020-01-02', amount: 5000, time: '17:30' },
@@ -54,6 +66,20 @@ describe('toRequest', () => {
       indexed: false,
     });
   });
+
+  it('rebalances every year only when it taxes every year', () => {
+    const taxes = { ...DEFAULT_FORM.taxes, rebalance: true, shield: true };
+    expect(toRequest({ ...DEFAULT_FORM, taxes }).taxes).toEqual({
+      gains_pct: 25,
+      dividend_pct: 25,
+      base: 'nominal',
+      timing: 'end',
+      rebalance: false,
+      shield: true,
+    });
+    const yearly = toRequest({ ...DEFAULT_FORM, taxes: { ...taxes, timing: 'yearly' } });
+    expect(yearly.taxes).toMatchObject({ timing: 'yearly', rebalance: true });
+  });
 });
 
 describe('sanitizePersisted', () => {
@@ -66,6 +92,16 @@ describe('sanitizePersisted', () => {
     const older: Record<string, unknown> = { ...DEFAULT_FORM };
     delete older['fees'];
     expect(sanitizePersisted({ form: older }).form).toBe(DEFAULT_FORM);
+  });
+
+  it('taxes a form saved before the tax by year at the sale', () => {
+    const taxes = { gains: 30, dividend: 25, base: 'real' };
+    const form = sanitizePersisted({ form: { ...DEFAULT_FORM, taxes } }).form;
+    expect(form.taxes).toEqual({ ...DEFAULT_FORM.taxes, gains: 30, base: 'real' });
+    const odd = { ...DEFAULT_FORM.taxes, base: 'other', timing: 'often' };
+    expect(sanitizePersisted({ form: { ...DEFAULT_FORM, taxes: odd } }).form.taxes).toEqual(
+      DEFAULT_FORM.taxes,
+    );
   });
 });
 

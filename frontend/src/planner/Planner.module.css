@@ -91,13 +91,17 @@
   width: 30px;
 }
 
-.assets th:nth-child(2),
-.assets th:nth-child(4) {
-  width: 21%;
+.assets th:nth-child(2) {
+  width: 17%;
 }
 
 .assets th:nth-child(3) {
-  width: 23%;
+  width: 20%;
+}
+
+.assets th:nth-child(4),
+.assets th:nth-child(5) {
+  width: 16%;
 }
 
 .deposits th:nth-child(2) {
