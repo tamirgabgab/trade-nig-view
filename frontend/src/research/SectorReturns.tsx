@@ -257,11 +257,10 @@ export function SectorReturns({
       <p className={styles.note}>
         {basis === 'total' ? 'Total returns (dividends reinvested)' : 'Price returns'} by calendar
         date from each symbol&apos;s last bar: 1W is seven days back, 1M to 3Y the same day of the
-        month, YTD from the last close of the year before. A cell&apos;s second line is the
-        difference from its reference in percentage points: a sector&apos;s ETF against{' '}
-        {market?.display ?? 'the market'}, a member against its ETF. Open a sector for its members.
-        Explained, with the formulas, in{' '}
-        <LearnLink target="sector-returns">Sector returns</LearnLink>.
+        month, YTD from the prior year&apos;s last close. A cell&apos;s second line is the
+        difference in percentage points from its reference: {market?.display ?? 'the market'} for a
+        sector&apos;s ETF, the ETF for a member. Open a sector for its members. Explained, with the
+        formulas, in <LearnLink target="sector-returns">Sector returns</LearnLink>.
       </p>
     </>
   );

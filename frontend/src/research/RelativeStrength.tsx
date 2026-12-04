@@ -184,8 +184,8 @@ export function RelativeStrength({
         )}
         <p className={styles.note}>
           The ratio of the two {(data?.basis ?? basis) === 'total' ? 'total-return' : 'price'}{' '}
-          series on the days both trade, 100 at the first day shown. Above 100 the symbol has gained
-          on its benchmark since then; the dashed line is 100. Explained, with the formulas, in{' '}
+          series on the days both trade, 100 on the first day shown (the dashed line). Above 100,
+          the symbol has gained on its benchmark since. Explained, with the formulas, in{' '}
           <LearnLink target="relative-strength">Relative strength</LearnLink>.
         </p>
       </div>

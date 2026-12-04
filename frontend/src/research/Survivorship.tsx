@@ -9,9 +9,9 @@ import styles from './Research.module.css';
 export function Survivorship({ onEtfs }: { onEtfs?: (() => void) | undefined }) {
   return (
     <p className={styles.warning} role="note">
-      <strong>Survivorship:</strong> these members are the leading stocks of 2026. A stock that led
-      its sector in 2026 mostly rose to get there, so over past years this view looks better than
-      the sector was. The sector ETFs held whatever the index held at the time
+      <strong>Survivorship:</strong> these members are the leading stocks of 2026, and most rose to
+      get there, so over past years this view looks better than the sector was. The sector ETFs held
+      whatever their index held at the time
       {onEtfs !== undefined && (
         <>
           :{' '}

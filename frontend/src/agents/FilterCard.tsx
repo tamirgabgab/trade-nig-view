@@ -115,8 +115,8 @@ export function FilterCard({
         <p>
           A second model, refitted at each window of the walk on the trades closed before it (an
           embargo of the profile&apos;s horizon), passes on a trade where P(earn) × average win ≤ (1
-          − P(earn)) × average loss. Shown only: the tickets and the agents do not change.
-          {!f.exact && ' Walked on the data there is now, not exactly as its leaderboard run.'}
+          − P(earn)) × average loss. Shown only: tickets and agents do not change.
+          {!f.exact && ' Walked on the current data, not exactly as its leaderboard run.'}
         </p>
         <p role="status">
           <strong>{nullText(f)}</strong>
