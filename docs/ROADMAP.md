@@ -833,6 +833,8 @@ capital gain, everything work income on a sale before the trustee period).
   brackets), each `verified=False` with its source
 - [ ] ES1 — An income-tax engine: brackets, credit points, surtax, National Insurance and health, the marginal tax
 - [ ] ES2 — The employer's stock and the Planner's Equity tab
+- [ ] ES3a — ESPP on the chart: the `espp_price` indicator (the rolling lookback price) and a panel comparing a
+  regular buyer with an ESPP buyer from a purchase day, gross and net, with the break-even of p %
 - [ ] ES3 — ESPP: offerings, the lookback price, contributions, lots, the 102 and 3(i) tax, the sale rules
 - [ ] ES4 — RSU: grants, vesting, refreshers, lots, the 102 split, sell at vest against hold
 - [ ] ES5 — Worlds, the concentration risk, and the proceeds into the Market plan and Withdraw

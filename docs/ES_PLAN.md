@@ -147,6 +147,84 @@ For each lot (an ESPP purchase, an RSU vest):
 Worlds: history (every start), or simulated worlds of the stock and the dollar. They reuse M3's paths and the
 background jobs of M8. The proceeds can flow into the Market plan as deposits, and on to Withdraw.
 
+### ESPP on the chart (ES3a; asked for by the user on 2026-12-04)
+A quick "what if I had an ESPP on this stock" on any symbol's chart, before the full Equity tab. It needs neither the
+tax engine (ES1) nor the Equity tab (ES2): the rates are fields of its own panel.
+
+**1. The indicator `espp_price`** (the registry, so the chart, the learn page and later ES3 share one Python
+implementation):
+- **Params:**
+  - `discount` % (default 15, range 0–50).
+  - `lookback_months` (default 6, range 1–60).
+  - `source`: `close` (default), `open`, `hl2` $=\frac{H+L}{2}$, `oc2` $=\frac{O+C}{2}$. Only these four.
+    `oc2` is local to this indicator; it is not added to `core.Source`.
+- **The value** (a rolling window: every bar is a purchase day whose offering started $L$ months earlier):
+  $P_t = (1-d)\cdot\min(S_{t-L},\,S_t)$
+  - $S_{t-L}$ is the source of the last bar at or before the time $L$ calendar months before bar $t$. The day of the
+    month is clamped to the month's end (31 Aug less 6 months is 28/29 Feb).
+  - Every interval, intraday included, uses the same calendar-month rule on the bar's time.
+  - Causal: $P_t$ reads bars $t$ and $t-L$ only. It is `NaN` until $L$ months of bars exist (the warm-up).
+  - The history it needs is time-based, not a bar count. The round settles how `lookback` gives the months for each
+    interval (an ADR).
+- **The plot:** a dashed line of $P_t$ over the candles, and the band between $S_t$ and $P_t$ tinted lightly. The
+  legend shows $P_t$ and the effective discount $1-P_t/S_t$ (at least $d$; more when the lookback helped).
+- **The harness:** hand vectors (the month-end clamp, a holiday at $t-L$, the warm-up), a scalar golden loop on all
+  bars (`rtol=1e-9, atol=1e-12`), and hypothesis properties: `check_no_lookahead`, $P_t \le (1-d)\,S_t$, and
+  $P_t$ falls as $d$ grows. There is no TA-Lib reference. A learn page `docs/indicators/espp-price.md`.
+
+**2. The comparison: a regular buyer against an ESPP buyer**, from a purchase day $t_0$:
+- **Picking $t_0$:** an **ESPP compare** panel in the chart's sidebar (beside Trade plan). "Pick on chart" and a click
+  on a bar set $t_0$; a DateField beside it edits it; Esc cancels the pick. It is saved with the chart.
+- **The costs per share:** the regular buyer pays $R_0 = S_{t_0}$; the ESPP buyer pays $E_0 = P_{t_0}$. Both use the
+  indicator's source.
+- **The gross gain at a later bar $t$:** $g_r = S_t - R_0$ and $g_e = S_t - E_0$.
+- **The tax** (capital rate $c$, default 25 %; marginal rate $m$, default 47 %; both fields on the panel; a button
+  "From my salary" joins after ES1):
+  - **The regular buyer:** $\text{net}_r = (1-c)\,g_r$. A loss is offset at $c$ (the user's choice): the net loss is
+    $(1-c)$ of it.
+  - **The ESPP buyer**, with the work-income part $W = S_{t_0} - E_0$ (answer 9: the whole discount, the lookback's
+    gain included):
+    - **Before the 24 months:** a gain is all work income, $\text{net}_e = (1-m)\,g_e$. A loss is offset at $c$.
+    - **After the 24 months:** the work part is capped by the gain, $w = \min(W, \max(g_e, 0))$, and the rest
+      $k = g_e - w$ is capital (a capital loss is offset at $c$):
+      $\text{net}_e = g_e - m\,w - c\,k$.
+  - **The 24 months' start** is a selector on the panel:
+    - **The purchase day $t_0$** (the default). In Israel the 102 trustee period runs from the deposit with the
+      trustee, and an ESPP's shares are deposited when they are bought (user's decision, 2026-12-04).
+    - **The offering start $t_0 - L$.** This is the US way: a qualifying disposition under §423 needs more than 2 years
+      from the offering (grant) date, and also more than 1 year from the purchase. The option moves only the date;
+      the US tax amounts are not modelled.
+  - Every rule here is `verified=False` until ES7, and the panel says so.
+- **The units** (a switch): \$ per share in the symbol's currency (no exchange rate; ES3 does shekels with M4's rule),
+  % (regular against $R_0$, ESPP against $E_0$), or the annual % as a CAGR $(1+R)^{365/\text{days}}-1$, shown from
+  30 days held. Gross or net is a second switch. The defaults: net, %.
+- **The break-even of $p$ %** ($p$ default 0, range −50 to 500; gross or net): the price $x$ above which the ESPP
+  buyer earns more than $p$ % on $E_0$.
+  - **Gross:** $x = E_0(1+p)$.
+  - **Net, before the 24 months:** $x = E_0\left(1 + \frac{p}{1-m}\right)$ for $p \ge 0$, and
+    $x = E_0\left(1 + \frac{p}{1-c}\right)$ for $p < 0$.
+  - **Net, after them:** for $p < 0$ as before; if $pE_0 \le (1-m)W$ then $x = E_0 + \frac{pE_0}{1-m}$; else
+    $x = E_0 + W + \frac{pE_0 - (1-m)W}{1-c}$.
+  - **The same line for the regular buyer** is an option on the panel: $x = R_0(1+p)$ gross, or
+    $x = R_0\left(1 + \frac{p}{1-c}\right)$ net.
+  - The net line is a step that drops on the 24 months' date.
+- **On the main chart** (series primitives, nothing drawn on the DOM):
+  - A vertical line at $t_0$ ("Buy").
+  - The lookback window from $t_0 - L$ to $t_0$ shaded, and the bar that gave the min marked.
+  - Horizontal lines from $t_0$ onward at $R_0$ ("Regular cost") and $E_0$ ("ESPP cost").
+  - A dashed vertical line on the 24 months' date ("Capital track").
+  - The break-even line.
+- **A pane below:** the regular and the ESPP gain from $t_0$ to the last bar in the chosen unit, the gap between them
+  tinted, a zero line and the 24 months' date.
+- **A card in the panel**, at the crosshair's bar (or the last bar):
+  - Each buyer's cost, value, gross and net in \$ and %, and the annual %.
+  - The days held and the tax track (before or after the 24 months, with its date).
+  - The ESPP's advantage in \$ and percentage points, and the break-even price.
+- **The calculation** is one pure Python function (`espp_compare`) behind an endpoint, so ES3 reuses it. The tests:
+  hand vectors for each track and for a loss, a scalar golden model, and properties: the break-even round trip
+  ($\text{net}(x) = pE_0$), the net rising with $S_t$, and the net never above the gross on a gain.
+- Planning only, not advice: the panel says so with the "not verified" note.
+
 ## Rounds
 
 | Round | Content | Size | Model |
@@ -154,6 +232,7 @@ background jobs of M8. The proceeds can flow into the Market plan as deposits, a
 | ES0 | **The rules, from the secondary sources already gathered** and the user's answers. These are the conflicts' defaults:<ul><li>The 102 split.</li><li>The 24 months.</li><li>The early-sale rule.</li><li>National Insurance and health.</li><li>The dollar as in M4.</li><li>2026 brackets, credit points, surtax.</li></ul>It writes `equity_rules.py` facts, every one `verified=False` with its source, plus the learn pages' skeletons and an ADR. Reading the primary sources moved to ES7 (user's decision, 2026-12-04). | M | Opus 5.5, high |
 | ES1 | **An income-tax engine:**<ul><li>Brackets by year (2024–2026, frozen 2025–2027).</li><li>Credit points.</li><li>The surtax on work and on capital.</li><li>National Insurance and health with their ceilings.</li><li>The marginal tax of an added amount.</li></ul>Pure functions, the full harness, and the Tax Authority's worked examples as hand vectors. | M | Opus 5.5, high |
 | ES2 | **The employer's stock and the Equity tab's frame:**<ul><li>Picking the ESPP and RSU symbols.</li><li>The badges on the chart and watchlist.</li><li>The salary inputs.</li><li>The guide entries.</li></ul> | S–M | Sonnet 5.5, high |
+| ES3a | **ESPP on the chart:**<ul><li>The `espp_price` indicator: the rolling lookback price, four sources, the tinted band.</li><li>The ESPP compare panel: a purchase day picked on the chart, the regular buyer against the ESPP buyer, gross and net, \$ / % / annual %.</li><li>The 102 tax per share with the 24 months from the purchase (or from the offering start), the break-even of $p$ %.</li><li>The markers on the chart, the gain pane and the card.</li></ul>The full harness; the learn page and the guide. | M–L | Opus 5.5, high |
 | ES3 | **ESPP:**<ul><li>Offerings over history, the lookback price, contributions, the \$25,000 limit, the leftover cash.</li><li>The lots.</li><li>The 102 and 3(i) tax.</li><li>The sale rules (quick sale, at 24 months, hold).</li><li>A table per lot and a summary: net ₪, the tax, the effective rate, against the index.</li></ul>Golden scalar model and properties. | L | Opus 5.5, high |
 | ES4 | **RSU:**<ul><li>Grants, vesting with cliff and frequency, refreshers.</li><li>The lots.</li><li>The 102 split and the early-sale rule.</li><li>Sell at vest against each lot's 24 months against hold.</li></ul>The same harness. | L | Opus 5.5, high |
 | ES5 | **Worlds and the plan:**<ul><li>History and simulated worlds of the stock and the dollar.</li><li>The concentration risk.</li><li>"Diversify" against "hold" with bands.</li><li>The proceeds into the Market plan and Withdraw.</li><li>Background jobs with progress.</li></ul> | L | Opus 5.5, high |
@@ -161,7 +240,7 @@ background jobs of M8. The proceeds can flow into the Market plan as deposits, a
 | ES7 | **The primary sources (later):**<ul><li>A script for the user's machine saves the pages of section 102, the Tax Authority's circulars and rulings, the National Insurance rulings and the official 2026 tables.</li><li>Each rule is checked against them and set to `verified=True`, or changed with an ADR and the user's decision.</li><li>The screens' and learn pages' "not verified" notes are updated.</li></ul> | M | Opus 5.5, high |
 
 Order: ES0 first; every number of ES1, ES3 and ES4 rests on its rules. ES7, the check against the primary sources, comes after ES6 and may run any time later. ES1 comes before ES3 and ES4. ES2 can run
-alongside ES1.
+alongside ES1. ES3a needs only ES0 and comes before ES3, which reuses its indicator and `espp_compare`.
 
 ## Questions for the user before the rounds
 1. Where: a new Planner tab **Equity** (recommended), or a view of its own?
@@ -203,7 +282,9 @@ alongside ES1.
 Choices where the sources disagree are defaults until ES0 checks them, and each stays a field on the form.
 1. **Where:** a new Planner tab, **Equity**.
 2. **The track:** the 102 capital track with a trustee by default, with 3(i)/payroll as an option.
-3. **The ESPP's 24 months:** counted from the offering start.
+3. **The ESPP's 24 months:** counted from the purchase day, when the shares are deposited with the trustee
+   (changed by the user on 2026-12-04, with ES3a; it was the offering start). The offering start stays an option on
+   the form, as in a US §423 plan.
 4. **The marginal rate:** from the salary, through the full tax engine (ES1).
 5. **National Insurance and health on the work-income part:** a choice on the form, charged by default. The capital
    part is never charged.
@@ -220,3 +301,23 @@ Choices where the sources disagree are defaults until ES0 checks them, and each 
 Order (user's decision, 2026-12-04, changed the same day): all of Phase ES first (ES0 to ES6), then all of Phase DEF.
 ES formats its numbers with today's helpers (`formatNumber.ts`, `plannerFormat.ts`); DEF1 moves them to the one
 formatter later.
+
+### Answers (2026-12-04, ESPP on the chart, before ES3a)
+| Question | Answer |
+|---|---|
+| The value at bar $t$ | A rolling window: $P_t = (1-d)\min(S_{t-L}, S_t)$, every bar a purchase day. |
+| The bar $L$ months back | The same calendar date $L$ months earlier, or the last bar before it. |
+| The sources | Only close (default), open, $(H+L)/2$ and $(O+C)/2$. |
+| The intervals | Every interval, the window in calendar months. |
+| The ranges | Wide: the discount 0–50 %, the lookback 1–60 months (defaults 15 % and 6). |
+| The plot | A dashed line and the band between the price and it tinted. |
+| Where | On the chart: the indicator and an ESPP compare panel in the sidebar; ES3 reuses the Python. |
+| Picking $t_0$ | A click on the chart ("Pick on chart") and a DateField. |
+| The ESPP tax after 24 months | As answer 9: the whole discount at the marginal rate, the rest at 25 %. |
+| The 24 months' start | A selector: the purchase day $t_0$ (Israel, the default) or the offering start (the US). ES3 follows: answer 3 changed. |
+| The marginal rate | A field on the panel (47 %), and the capital rate (25 %); "From my salary" after ES1. |
+| A loss, the currency | A loss is offset at the capital rate; per share in the symbol's currency. |
+| Shown after $t_0$ | Markers on the main chart, a gain pane below, a card at the crosshair. |
+| The break-even | For the ESPP buyer, the regular buyer's as an option; defaults $p = 0$ %, net, the pane in %. |
+| The annual % | A CAGR, shown from 30 days held. |
+| The round | A new round ES3a before ES3. |
