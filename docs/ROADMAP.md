@@ -759,7 +759,7 @@ control with a line, screenshots taken automatically, the concepts and limits of
   shortcuts dialog's registry and tested against it), a read-through of the whole guide (fixes in GUIDE_PLAN), and
   no "todo" left in `controls.json` (a test refuses one)
 
-### Phase M — Israel's money, and keeping the data safe (in progress)
+### Phase M — Israel's money, and keeping the data safe (done 2026-12-04, demo pending)
 Asked for by the user on 2026-12-03 ([PHASE_M_PLAN.md](PHASE_M_PLAN.md)); beside P5, no round of either needs the
 other. Every tax and pension number with its source and date; no advice wording.
 - [x] M0 — Backup and restore: `app.db` daily (tiers of 7 days, 4 weeks, 12 months, a copy to `BACKUP_DIR`) and
@@ -781,3 +781,25 @@ other. Every tax and pension number with its source and date; no advice wording.
   uncertainty as a choice (ADR 0099)
 - [x] M7 — Learn pages, the guide and the close: the real rate's learn page, the docs checked against the code, the
   phase's review ([PHASE_M_REVIEW.md](PHASE_M_REVIEW.md))
+
+### Phase UX — Usability and look (planned)
+Asked for by the user on 2026-12-04 ([UX_PLAN.md](UX_PLAN.md)): uniform data entry with every value seen whole, a
+more professional look, the TradingView logo moved to an About tab, and a broad usability scan. Presentation only:
+no number moves.
+- [ ] UX0 — Quick fixes and the logo: the stale pane legend, learn images, Reviews padding, the Planner under 900 px,
+  toasts above every view, neutral sparklines, the attribution in Settings › About
+- [ ] UX1 — Whole numbers visible: field widths by kind, right-aligned, no silent fallback; the drawing price; labels
+  on the Agents dates
+- [ ] UX2 — Units, validation and labels: an explicit unit on every field, one validation pattern, labels above
+- [ ] UX3 — Shared primitives: Button, SegmentedControl, Badge, Kpi, Notice, EmptyState; one profile order
+- [ ] UX4 — Numbers, dates and colour: one formatter, DD/MM/YYYY everywhere, P&L tones, a correlation palette
+- [ ] UX5 — Pages and the shell: page headers, view names, pages keep their state, the width used, the palette on
+  every view, a root error boundary
+- [ ] UX6 — From a model to an account: links after a save, empty states with a way on, the renames
+- [ ] UX7 — The Planner: cards, errors that lead to the field, undo, Compare with saved scenarios
+- [ ] UX8 — The Strategy workspace in sections; results and drafts kept across a reload
+- [ ] UX9 — Links and the keyboard: hash routes and Back, one Tabs component, skip links
+- [ ] UX10 — Type, tables and charts: type roles, sticky headers, units in headers
+- [ ] UX11 — Small screens and the chart grid (optional)
+- [ ] UX12 — A Strategies view (optional)
+- [ ] UX13 — The close: the guide against the new UI, every screenshot retaken, the demo

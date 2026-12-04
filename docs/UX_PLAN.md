@@ -1,0 +1,167 @@
+# Phase UX — Usability and look (plan)
+
+- Status: **planned** (2026-12-04). Asked for by the user on 2026-12-04 after Phase 5 closed: "a UX/UI review so the
+  app is comfortable to use; uniform data entry, every field showing its whole value (1,000,000 seen in full, no
+  scrolling); visual elements that make it look more beautiful and professional; remove the TradingView logo at the
+  chart's bottom left; a broad scan for fixes and improvements, split into rounds, with a model for each."
+- Sources: three read-only reviews on the running app (offline E2E data, 1440/1280/1024/800/390 px, dark and light):
+  data entry (every field measured with 1,000,000 and 10,000,000 typed), visual design (150 screenshots, a token
+  audit) and usability (navigation, the five main tasks, feedback, keyboard, widths). Their notes and screenshots
+  stayed in the session's scratchpad; every finding below names its code.
+- Rules for every round: no number moves (presentation only); each control added, renamed or removed updates
+  `docs/guide` and `controls.json`; the guide's screenshots retaken (`scripts/guide-shots`); the E2E specs of the
+  touched screens; the cleanup pipeline (CLAUDE.md §9).
+
+## What already works (keep it)
+Opening a symbol and adding an indicator (about 3 actions); undo on chart removals; confirmations that name the
+object; the chart's load error with Try again; the Planner Market tab's "Go to the field"; a global focus ring, axe
+checks in E2E, reduced motion; colours fully tokenised (0 hex literals in 77 CSS modules); border-first elevation.
+
+## Findings (by area; severity H/M/L, size S/M/L)
+
+### Data entry
+- **F-1 H** Every `NumberField` money input is 72 px (`ForecastPanel.module.css:23`): 1,000,000 does not fit and, with
+  the commas dropped, a left-aligned field shows "10000" (Risk Position, Trade plan Account, Backtest Capital,
+  Sizing, Commission, Agents Capital ×2). Agents' "Amount ₪" escapes only by a local 120 px override.
+- **F-2 H** `NumberInput` falls back silently to plain digits when the grouped text does not fit
+  (`NumberInput.tsx:30-50`), and is right-aligned only with a unit (`NumberInput.module.css:41-44`).
+- **F-3 H** The drawing dialog's Price 1/2 is a raw number input with an unrounded float ("22.42252201…",
+  `DrawingSettingsPanel.tsx:301`).
+- **F-4 H** Agents' date fields have no visible label (New paper agent Start/End, Recommendations As of).
+- **F-5 M** A unit shows inside a field only when its label ends with ₪, $ or % (`formatNumber.ts:63` parses labels):
+  about 30 Planner fields ("Rent ₪ a month", "Growth % a year", the tax brackets) and bps never show one; the chart's
+  and Agents' money fields show no currency.
+- **F-6 M** Alignment and spinners depend on the unit: neighbours in one grid are left and right aligned.
+- **F-7 M** Five validation patterns (silent revert ×2, beside the field, under the field, at the form's bottom); the
+  best is DateField's.
+- **F-8 M** Labels above (Planner), beside (sidebar, Agents bar), in a grid (dialogs), none (Planner tables); the New
+  paper agent form mixes three.
+- **F-9 M** 12 raw `<input type="number">` bypass `NumberInput` (synthetic form, shuffle, fib levels, window…).
+- **F-10 M** Text fields at 72 px ("File name", "Looking for") or inline widths.
+- **F-11 M** Agents forms style inputs and selects as buttons (`research.choice`).
+- **F-12 L** `NumberField`'s `min` is exclusive, `PlannerNumber`'s inclusive (14 `min={-1e-9}` workarounds).
+- **F-13 L** Native `type="time"` (12-hour "--:-- --") and `type="month"` beside DateField.
+- **F-14 L** DateField at 13ch inside 205 px columns: a ragged edge.
+
+### Look
+- **V-1 H** An indicator pane's legend stays where it was when the chart shrinks: drawn over the backtest results
+  (its ✕ over another panel) (`ChartArea.tsx:1200`, `.area` not clipped).
+- **V-2 H** Guide screenshots in the Learn drawer show at 2560 px, cropped (`LearnPage.tsx:53`, no `img` rule).
+- **V-3 H** Agents › Reviews: notes outside the page padding, touching the window's edge (`Reviews.tsx:92`).
+- **V-4 H** Planner under 900 px: the results pane paints over the form (`Planner.module.css:610-620`); a window
+  snapped to half a 1536 px screen is 768 px.
+- **V-5 H** The 2×2 chart grid: a three-line legend over the candles, the symbol watermark and the TradingView logo
+  four times.
+- **V-6 M** No shared Button: the primary action is filled in some places, outlined in others; two filled primaries
+  on one screen (Planner Run and "Run with these inputs").
+- **V-7 M** Gain/loss colour missing on KPI strips and position tables (Net profit, Today, Since start, Buy-and-hold),
+  three KPI implementations.
+- **V-8 M** Watchlist sparklines coloured by a 20-day trend beside the day's change (a red spark beside +0.77 %).
+- **V-9 M** Number formats mixed: "+5.63 %" and "20.0%", ₪ before in Agents and after in the Planner, "47.2895
+  units" in cells; 190 ad-hoc `.toFixed(`.
+- **V-10 M** Three date formats on screen ("Mon 25 Dec 2006", ISO, DD/MM/YYYY) though ADR 0079 says DD/MM/YYYY.
+- **V-11 M** No view has a title; the view switch is five unlabelled icons below 1560 px.
+- **V-12 M** Wide screens: 30–45 % empty (Research tables end at 1100 px, a 330 px correlation matrix, Accounts cards
+  at 1020 px).
+- **V-13 M** Correlation's sign uses green/red, which mean gain/loss everywhere else.
+- **V-14 M** Markets: index tiles leave empty tracks; macro mini charts with two ticks and a label on the line.
+- **V-15 M** The Planner looks like a developer form: notched fieldset legends, a dashed nested fieldset, wrapped
+  headers.
+- **V-16 M** Text-heavy "developer UI": "Claude is off: put ANTHROPIC_API_KEY…" three times in one Strategy tab (six
+  app-wide); `/tmp` paths and script names in Settings › Data; "OFFLINE=1" in Data quality.
+- **V-17 M** Type: almost everything 12 px (`--font-size-sm` 142×); literal sizes up to 22 px and down to 9 px that
+  ignore Settings › Text size.
+- **V-18 M** Indicator legend values in the series colour (purple 48.92 on near-black is under 4.5:1).
+- **V-19 M** The Ctrl+K palette's empty state lists "Interval: 1 second …" first and shows ⌘ on Windows.
+- **V-20 M** Six segmented/toggle styles; a light-theme disabled option that is white on pale blue.
+- **V-21 M** "Open chart settings" opens app-wide Settings; theme names wrap; swatches only "Aa".
+- **V-22 M** The watchlist heatmap's saturated blocks compete with the chart and are cut at 1280×800.
+- **V-23 L** Empty states plain lines in Agents (Recommendations, Accounts, Reviews); badges in four styles; a blank
+  200 px box while the indicators dialog draws; few sticky table headers; equity charts with two date ticks and the
+  drawdown on the same scale; the Data quality "1m to 2016" header wraps three lines; the Relative strength summary
+  printed twice; the chart-grid icon looks like a checkbox; icon-only Indicators button.
+
+### Usability
+- **U-1 H** Toasts are drawn inside the chart workspace, under the page layer: on Markets, Research, Planner and
+  Agents they are invisible, and account notes (fills, board changes) are marked read unseen.
+- **U-2 H** No URLs and no history: Back leaves the app; a refresh returns to Chart; nothing can be linked.
+- **U-3 H** Leaving a page loses its place (tab, profile, a run's results): pages mount only while shown.
+- **U-4 H** The Strategy tab, the app's main workflow, is one icon in a 300 px column 2,500–3,200 px tall; the
+  leaderboard sits at its bottom.
+- **U-5 H** Leaderboard → model → account has dead ends: after Save only "Open in the tab"; Agents' empty state has
+  no button; Agents opens on the Strategy tab's profile, not the one with a model.
+- **U-6 M** One word, several meanings: Research (a view, a backtest's, an area, saved research), model vs strategy,
+  Board, Watchlist, Evaluate/Evaluation, Portfolio ×3, Scenario ×2.
+- **U-7 M** Four profile pickers in two orders, not synced.
+- **U-8 M** A sector link from Markets opens Research without the sector.
+- **U-9 M** Ctrl+K and `?` work on Chart only; no shortcut to switch views.
+- **U-10 M** The backtest's numbers twice (sidebar table and the results panel); a reload loses the results, an
+  unsaved rules draft and the sidebar tab.
+- **U-11 M** A leaderboard row's detail opens under the whole table, below the fold; a long run gives no sign
+  outside the tab and no "done".
+- **U-12 M** Start an account enabled when no model beats buy-and-hold (the error after the form); side panels do not
+  close on Esc or return focus.
+- **U-13 M** Planner: Compare and Apartment errors without the way to fix them; Reset inputs and Load scenario wipe
+  forms with no undo; Compare cannot load a saved scenario as option B or show what A and B hold.
+- **U-14 M** No root error boundary (a render error is a blank page).
+- **U-15 M** Tabs without arrow keys or `aria-controls` (7 strips); 45 Tab presses through the toolbars on Chart, no
+  skip links.
+- **U-16 M** Under about 950 px the top toolbar overflows (no "More" menu); at 1024–1099 px the side panel floats over
+  the chart.
+- **U-17 L** A focusable "Calendar" rail button that does nothing; synthetic symbols documented in the Planner but
+  made only from Symbol search; "No bars for X" with no next step; Remove on a Claude family with no undo; view
+  tooltips over the page tabs; the health badge only on Chart.
+
+## The TradingView logo
+It is `attributionLogo: true` in `chart/ChartEngine.ts:381` (one per chart: four in a 2×2 grid). Lightweight Charts'
+licence (Apache 2.0, its README and the option's own doc) lets it be turned off when the app shows, where users can
+see it, the attribution notice ("TradingView Lightweight Charts™ — Copyright (c) 2025 TradingView, Inc.") and a link
+to https://www.tradingview.com/. So: a **Settings › About** tab with that notice, the link and the licence; a small
+"Charts by TradingView" link in the bottom bar; a root `NOTICE` file; then `attributionLogo: false`. This changes a
+project rule (CLAUDE.md §7, ADR 0002, README, `ChartEngine.test.ts`, `docs/guide/chart.md`): a new ADR supersedes
+ADR 0002's line, recorded as the user's decision of 2026-12-04.
+
+## Design direction (every round follows it)
+1. One primitive per pattern: Button (primary, secondary, ghost, danger), SegmentedControl, Badge, Kpi, DataTable,
+   Card, PageHeader, Notice, EmptyState, NumberField. One filled primary per screen.
+2. Colour 60-30-10; green and red only for the direction of a price or money (`direction()`); correlation on a
+   diverging blue/orange; sparklines neutral; heat tints capped.
+3. Numbers tabular and right-aligned, one formatter (signed, `%` without a space, the currency before the number,
+   units in column headers); dates DD/MM/YYYY, the weekday form only in the crosshair.
+4. Field widths by kind (money fits 1,000,000,000 ₪; price 123,456.78; percent -100.25 %; count 1,000,000), the unit
+   inside the field, the label above (inline only in one-line toolbars), the error under the field.
+5. Type roles from tokens (12/13/14/16/20/24, weights 400/500/600), no literal px, nothing under 11 px.
+6. Every view: a PageHeader (title · tabs · actions · ?), content on a grid that uses the width.
+7. At most two lines of explanation per block; the rest behind "How it works" or a learn link; setup messages through
+   one Notice.
+8. The chart is the hero: compact legends in small panes, nothing drawn outside the canvas, the attribution in About.
+
+## Rounds
+
+| Round | Content | Findings | Size | Model |
+|---|---|---|---|---|
+| UX0 | **Quick fixes and the logo:** the stale pane legend (clip, recompute on resize); learn images fit; Reviews padding; the Planner under 900 px; toasts above every view; the dead Calendar button; neutral sparklines; the logo to Settings › About with the notice, a bottom-bar link and `NOTICE`, the rule changed (ADR) | V-1–V-4, U-1, U-17 (Calendar), V-8, logo | M | Sonnet 5.5, high |
+| UX1 | **Whole numbers visible:** `NumberInput` widths by kind, right-aligned, no spinner, no silent plain fallback (a title with the full value); `kind` on every money and price field; the 72 px rule and the Agents override gone; the drawing price rounded; labels on the Agents dates; a Playwright check that 10,000,000 fits in every money field | F-1–F-4, F-14 | M | Sonnet 5.5, high |
+| UX2 | **Units, validation and labels:** an explicit `unit` prop (no label parsing) on the ~30 Planner fields, bps and the chart's money fields; one validation pattern (under the field, `aria-invalid`, kept until fixed); inclusive `min`; labels above in forms; the Agents controls in the field style; the 12 raw number inputs, text widths, time and month fields | F-5–F-13 | M–L | Sonnet 5.5, high |
+| UX3 | **Shared primitives:** Button, SegmentedControl, Badge, Kpi, Notice, EmptyState in `components/`, every screen moved to them; one primary per screen; one profile order (Day → Long-term) and one shared current profile; one Claude-off Notice per panel; Agents' empty states with a button | V-6, V-7 (structure), V-16, V-20, V-23 (empty states, badges), U-7 | L | Opus 5.5, high |
+| UX4 | **Numbers, dates and colour:** one formatter module for %, ₪, $ and units; `formatDay` everywhere; P&L tones on KPIs and tables; the correlation palette; the heatmap tint cap; legend values readable | V-7 (tones), V-9, V-10, V-13, V-18, V-22 | M | Sonnet 5.5, high |
+| UX5 | **Pages and the shell:** a PageHeader on every view; the view names shown; visited pages keep their state (tab, profile, results); the width used (Research, Agents, Markets tiles, macro charts); the palette and `?` on every view with a useful empty state and Ctrl on Windows; "Settings" named so, theme previews; the health badge in the top bar; a root error boundary | V-11, V-12, V-14, V-19, V-21, U-3, U-9, U-14, U-17 (badge) | L | Opus 5.5, high |
+| UX6 | **From a model to an account:** after Save, "See its recommendations" and "Start an account"; Agents opens on the profile with a model; buttons in the empty states; a leaderboard row's detail under the row; a run's status in the top bar and a "done" toast; Start an account disabled with its reason; Esc and focus return on side panels; a sector link opens its sector; the renames (Research → Sectors, Models vs My strategies, Tickets, Settings) | U-5, U-6, U-8, U-11, U-12 | M | Sonnet 5.5, high |
+| UX7 | **The Planner:** cards instead of fieldsets; errors that lead to the field across tabs; undo for Reset inputs and Load scenario; Compare with each option's summary and a saved scenario as option B; shorter notes | V-15, U-13 | M | Sonnet 5.5, high |
+| UX8 | **The Strategy workspace:** the Strategy tab in sections (Build · Backtest · Evaluate · Leaderboard · Ideas) with an anchor menu; the backtest's numbers once; the draft, the results and the sidebar tab kept across a reload; the leaderboard's method and the profile facts behind "?" and "i"; fewer disclaimers | U-4, U-10, V-16 (Strategy) | L | Opus 5.5, high |
+| UX9 | **Links and the keyboard:** hash routes (`#/agents/accounts/long_term`), Back and refresh that keep the place; one Tabs component (arrows, Home/End, `aria-controls`); skip links; arrow keys in the drawing toolbar and the rail | U-2, U-15 | M–L | Opus 5.5, high |
+| UX10 | **Type, tables and charts:** type roles instead of literal px (none under 11 px); sticky table headers; units in headers; equity charts with a separate drawdown band and 4–6 date ticks; the small leftovers of V-23 | V-17, V-23 | M | Sonnet 5.5, medium |
+| UX11 | **Small screens and the chart grid (optional):** a compact legend and no watermark in small panes; a "More" menu in the top toolbar; a docked narrower side panel at 1024–1099 px; the phone pass if wanted | V-5, U-16 | M | Sonnet 5.5, high |
+| UX12 | **A Strategies view (optional, after UX8):** Build, Backtest, Evaluate, Leaderboard and Ideas as a view of their own, a slim sidebar tab for signals on the chart | U-4 | L | Opus 5.5, high |
+| UX13 | **The close:** the guide read whole against the new UI, every screenshot retaken, a last pass at 1280 and 1440 in both themes, the combined demo | — | M | Sonnet 5.5, medium |
+
+Order: UX0 and UX1 first (the user's two asks and the broken-looking bugs); UX3 before UX4, UX5 and UX7 (they use its
+primitives); UX8 before UX12.
+
+## Questions for the user before the rounds
+1. The logo: move the attribution to Settings › About and a bottom-bar link, and change CLAUDE.md §7 accordingly?
+2. The currency of the chart's and Agents' money fields (Capital, Position, Account): $, or the symbol's currency?
+3. Commas while typing too, or only after leaving the field (ADR 0073 today)?
+4. The chart sidebar's fields: labels above (taller panels) or inline?
+5. Rename the top view "Research" to "Sectors"?
+6. UX11 (small screens) and UX12 (a Strategies view): in or out?
