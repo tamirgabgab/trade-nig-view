@@ -677,6 +677,41 @@ test('planner: withdrawals from the Market plan’s own lots, and two plans side
   await expect(withdraw.getByRole('heading', { name: /^Option B: withdrawals/ })).toBeVisible();
 });
 
+test('planner: both phases on every world, each vehicle alone, and the months drawn past the data', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.getByRole('button', { name: 'Planner', exact: true }).click();
+  const planner = page.getByRole('region', { name: 'Planner' });
+  await planner.getByLabel('Ticker 1').fill('aapl');
+  await planner.getByLabel('Convert dollar assets by the USD/ILS rate').uncheck();
+  await planner.getByLabel('Compare with a study fund and a provident fund').check();
+  await planner.getByRole('tab', { name: 'Withdraw' }).click();
+  const withdraw = planner.getByRole('tabpanel', { name: 'Withdraw' });
+
+  // The Market tab's deposits (2015 to 2025-01-02) on every world, then ten years from them: the
+  // E2E data ends in 2026, so the later months are drawn.
+  await withdraw.getByLabel('The account is').selectOption('plan');
+  await withdraw.getByLabel('Run the deposit years in every realization').check();
+  await withdraw.getByLabel('Years', { exact: true }).fill('10');
+  await withdraw.locator('summary', { hasText: 'History and simulated worlds' }).click();
+  await withdraw.getByLabel('Worlds', { exact: true }).fill('20');
+  await withdraw.getByRole('button', { name: 'Simulate' }).click();
+  await expect(
+    withdraw.getByRole('heading', {
+      name: 'Simulation: 20 worlds, cut from history, both phases',
+    }),
+  ).toBeVisible({ timeout: 60_000 });
+  await expect(withdraw.getByText(/^From \d\d\/\d{4} on, the market is drawn from/)).toBeVisible();
+  await expect(withdraw.getByText('Drawn from here: assumptions only').first()).toBeVisible();
+  // The plain account, the study fund and the provident fund, each alone.
+  const vehicles = withdraw.getByRole('table', { name: 'Each vehicle over the worlds' });
+  await expect(vehicles.getByRole('row')).toHaveCount(4);
+  await expect(
+    withdraw.getByRole('button', { name: 'Download CSV: withdrawal vehicles over the worlds' }),
+  ).toBeVisible();
+});
+
 test('planner: the charts draw their text at its own size in the narrow column at 960 px', async ({
   page,
 }) => {

@@ -572,6 +572,14 @@ async function walkPlanner(page: Page, collect: Collect): Promise<void> {
     await planner.getByLabel(label, { exact: true }).filter({ visible: true }).selectOption(back);
   };
   await choose('The account grows by', 'assumed', 'mix');
+  // Both phases (M6): the Market tab's deposits run again on every start and world.
+  const source = planner.getByLabel('The account is', { exact: true });
+  await source.selectOption('plan');
+  const phases = planner.getByLabel('Run the deposit years in every realization');
+  await phases.check();
+  await collect('Planner: both phases');
+  await phases.uncheck();
+  await source.selectOption('capital');
   await choose('Withdrawal rule', 'percent', 'fixed');
   await choose('The worlds’ market', 'monte_carlo', 'bootstrap');
   const include = planner.getByLabel('Include an apartment I own');

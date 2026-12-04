@@ -237,8 +237,25 @@ A monthly withdrawal from an account, net of tax and fees, until the account or 
   worlds** (**The worlds' market**: cut from the mix's history in blocks of **Block, months**, or a modelled market,
   **Estimate it from the mix** or its **Mean % a year** and **Volatility % a year**; **Worlds**, **Seed**, and
   **Sustainable: lasts in %**, the share of starts or worlds that must last, for the sustainable amount).
-- The results: **In shekels of the first day** shows real values; **As a percent of the start** scales the study's
-  results. When option B has its own forms, Run adds a side-by-side table of both options.
+- **Run the deposit years in every realization** (with **What the Market tab's plan accumulated**): Run history
+  and Simulate run the Market tab's deposits again on every start and world, bought at the day's close, then the
+  withdrawals from the lots they leave, each savings vehicle of the Market tab alone beside the plain account.
+  **Born on** (a provident fund is untaxed from the month of age 60) and **Until age** (it sets **Years**),
+  **Capital on the first day ₪** and **Its cost share %** (one more lot, the oldest), and **Study fund before its
+  lock, tax %**. **Worlds** is its own (500 by default), and **Shift each world's mean by its uncertainty** moves
+  each world's mean of the mix by a draw of how well the history knows it (off by default). Months past the data
+  are drawn and said so: a note, a dashed line where they start, lighter curves where more of the starts or worlds
+  are drawn, and a `source` and a drawn share on every row of the files (one more gives the share still paying, or
+  the income, by month or year). With savings vehicles, **Each vehicle alone, from the same deposits**
+  gives each one's value on the switch day and the share in which the plan lasts, with its file, and **Find each
+  vehicle's sustainable amount** searches the amount of each. Run is still the Market tab's plan alone, without
+  the capital. A run above 10 s says how long it took. More in
+  [Retirement in two phases](learn:retirement).
+
+  ![Both phases on 100 worlds: what is drawn past the data, the simplifications, and each vehicle alone](img/planner-retirement.png)
+- The results: **In shekels of the first day** (**In shekels of the switch day** with both phases) shows real
+  values; **As a percent of the start** scales the study's results. When option B has its own forms, Run adds a
+  side-by-side table of both options.
 - The first-in first-out order inside each asset is taken from secondary sources (a bank's explainer, a law-firm
   summary, a tax forum), not from the regulation's text; the results page says so.
 - More in [Withdrawals](learn:withdrawals) and [Sustainable withdrawals](learn:sustainable-withdrawals).
