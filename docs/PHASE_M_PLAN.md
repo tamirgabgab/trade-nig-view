@@ -1,7 +1,7 @@
 # Phase M — Israel's money: rates, inflation, tax and retirement; and keeping the data safe (plan)
 
-- Status: **done** (2026-12-04): M0 to M7 done (ADR 0091, 0093, 0096, 0099; the review in
-  [PHASE_M_REVIEW.md](PHASE_M_REVIEW.md)), asked for by the user on 2026-12-03 from the list of directions given after
+- Status: **done** (2026-12-04): M0 to M8 done (ADR 0091, 0093, 0096, 0099, 0102; the review in
+  [PHASE_M_REVIEW.md](PHASE_M_REVIEW.md); M8 the review's decisions), asked for by the user on 2026-12-03 from the list of directions given after
   Phase PU closed: items 8 (rates and inflation), 9 (tax across the years and the savings vehicles), 10 (retirement in
   two phases), 13 (E2E on Windows) and 14 (backup and restore). Rounds M0 to M7; sizes and models in [Rounds](#rounds).
   One round per session unless the user decides otherwise. It runs beside Phase 5 (AG3 to AG8): no round of either
@@ -40,6 +40,7 @@
 | M5 ✅ | **The savings vehicles compared**: a plain account, a study fund (keren hishtalmut) and an investment provident fund (kupat gemel lehashkaa), same deposits, same market | L | M4 | Opus 5.5 (high) | Sonnet 5.5 (high) | Stale ceilings; a vehicle's rule simplified without saying so |
 | M6 ✅ | **Retirement in two phases**: deposits for N years, then withdrawals by a rule, in one run; the chance the money runs out, by vehicle; months beyond the data drawn and reported as assumptions | L | M4, M5 | Opus 5.5 (high; xhigh if lots are carried in every realization) | Sonnet 5.5 (high) | Tax counted twice at the switch; the withdrawal maths re-derived instead of reused; drawn months reported as if they were history |
 | M7 ✅ | **Learn pages, the guide and the close** | S–M | all | Sonnet 5.5 (medium) | Haiku 5.5 (high) | A stale number in the text |
+| M8 ✅ | **The review's decisions** (ADR 0102): the rules as the user chose them, the real rate by Fisher, long runs with progress and Cancel | M | M7 | Opus 5.5 (high) | Sonnet 5.5 (high) | A rule changed without its learn page; a percent that stalls |
 
 Order: M0 first (cheap, and it protects the live accounts' journals); M1 next (it guards every later round on the
 user's platform). M2 → M3 and M4 → M5 → M6 are two chains that can run in either order; M7 last.

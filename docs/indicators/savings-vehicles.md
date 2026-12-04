@@ -124,6 +124,8 @@ The code keeps each with its source and date in `app/planner/vehicles.py` (`FACT
   holds before its own start, and a random path there is a draw of its own. A window of history moves the frozen
   years with the plan.
 - **Tax** is Israel's: a tax withheld abroad on dividends is out of every value alike, the funds' included.
+- **The Market tab's study fund is locked 6 years** from its first deposit: it has no birth date, so the 3 years at
+  retirement age are only on Withdraw's two phases (**Retirement age**).
 - **The pension is not modelled**: the annuity line is the fund's value, untaxed, on the last day of the plan,
   although only a pension from 60 (or retirement age) gets it.
 - **Fees**: the averages of all funds; a fund's own fee, and a deposit fee on a provident fund (up to 4 %), are

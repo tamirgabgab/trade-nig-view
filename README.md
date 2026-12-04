@@ -170,10 +170,12 @@ user's machine.
   dividends and carried on, the cost indexed "By the law" (the CPI, or USD/ILS for a dollar asset), the tax
   withheld abroad credited, a yearly rebalance, and a Tax by year table; Compare and Withdraw take the plan as it is.
 - The same deposits in a study fund and an investment provident fund beside the market account, at the same
-  prices: 2026's ceilings moved by the CPI, the funds' fees and taxes editable, every number with its source.
+  prices: 2026's ceilings moved by the CPI on every 1 January (the study fund's frozen in 2025-2027), the funds'
+  fees, taxes and ceilings editable, every number with its source.
 - Retirement in two phases: the deposits and then the withdrawals on every start of history and every simulated
-  world, from each one's own lots, each vehicle alone (a study fund's lock, a provident fund untaxed from 60); the
-  months past the data drawn and marked as assumptions, on screen and in the files.
+  world, from each one's own lots, each vehicle alone (a study fund's lock, 3 years from the retirement age; a
+  provident fund as a lump sum or an annuity untaxed from 60); the months past the data drawn and marked as
+  assumptions, on screen and in the files. Runs of seconds show their share done, the time left and Cancel.
 - Every Planner tab says what it answers before a run; a date the data cannot reach is marked under its field
   with a button that moves it to the first date that works; the results lead with the net value on the sale day,
   three numbers beside it and three groups.
@@ -223,7 +225,7 @@ user's machine.
   live under it), the sector map, the movers (up, down and unusual volume, the US and Tel Aviv each on its own),
   breadth, the day's news and the Bank of Israel's rate, yearly inflation and dollar rate with the value before
   each, and Israel over time (the rate, the real rate on the CPI known that day, inflation, the monthly CPI, USD/ILS
-  and the new mortgages' rates, on small charts, with a learn page on the real rate); one Period (the day, or 1W to 3Y) for the map and the movers, the US stocks live in market hours. A symbol
+  and the new mortgages' rates, on small charts, with a learn page on the real rate, the Fisher ratio); one Period (the day, or 1W to 3Y) for the map and the movers, the US stocks live in market hours. A symbol
   charts it, a news row opens its News tab, a sector's title opens Research.
 - Yahoo (default), Tiingo fallback, Alpaca SIP bars back to 2016, bars to the second from SIP trades, the
   bid-ask spread from SIP quotes and live prices from the IEX stream (market data only), a SQLite cache, a Data

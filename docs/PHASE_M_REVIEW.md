@@ -50,7 +50,7 @@ a number or of the design are written down for the user's decision ("Open"), as 
 
 ## The user's decisions (2026-12-04)
 
-Asked in Hebrew after M7; the user chose to implement all of them at once (M8, ADR 0101).
+Asked in Hebrew after M7; the user chose to implement all of them at once (M8, ADR 0102; done 2026-12-04).
 
 | # | Question | Decision |
 |---|---|---|
@@ -64,7 +64,7 @@ Asked in Hebrew after M7; the user chose to implement all of them at once (M8, A
 | 8 | A partial withdrawal from the provident fund | Keep pro rata |
 | 9 | The provident fund from 60 | A choice on the form: a lump sum (25 % of the real gain, the default) or a tax-free annuity |
 | 10 | The study fund at retirement age | Add the 3-year rule, with a retirement age field (67 by default) |
-| 11 | Speed of both phases | Vectorise phase one over the worlds; every number stays the same |
+| 11 | Speed of both phases | Vectorise over the worlds. The search over arrays was measured bit-identical and no faster at 500 worlds, so it was not kept; phase one is a loop of the market engine per world. The options for the user are in HANDOFF (M8) |
 | 12 | A red nightly Windows E2E run | The workflow opens (or comments on) a GitHub issue; a green run closes it |
 | 13 | The real rate | The Fisher ratio $100\,((1+i)/(1+\pi)-1)$; the publication day stays the 16th |
 | 14 | Long runs (Simulate, Run history, Find sustainable) | Run as a background job with real progress in %, the time left and Cancel |
