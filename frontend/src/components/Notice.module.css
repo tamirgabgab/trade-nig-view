@@ -1,0 +1,20 @@
+/* A short message about a panel's state (UX3, ADR 0102): a rule on its start edge in its tone. */
+.notice {
+  margin: var(--space-2) 0;
+  padding: var(--space-1) var(--space-2);
+  border-left: 3px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-field);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+}
+
+.notice[data-tone='warning'] {
+  border-left-color: var(--color-warning);
+}
+
+.notice[data-tone='error'] {
+  border-left-color: var(--color-down);
+  color: var(--color-down-text);
+}

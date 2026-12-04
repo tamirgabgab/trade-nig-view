@@ -1,0 +1,34 @@
+/* A short label (UX3, ADR 0102): one shape, outlined, its tone in its border and text. */
+.badge {
+  display: inline-block;
+  flex-shrink: 0;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
+  vertical-align: 1px;
+}
+
+.badge[data-tone='accent'] {
+  border-color: var(--color-accent);
+  color: var(--color-accent-text);
+}
+
+.badge[data-tone='up'] {
+  border-color: var(--color-up);
+  color: var(--color-up-text);
+}
+
+.badge[data-tone='down'] {
+  border-color: var(--color-down);
+  color: var(--color-down-text);
+}
+
+.badge[data-tone='warning'] {
+  border-color: var(--color-warning);
+  color: var(--color-text);
+}

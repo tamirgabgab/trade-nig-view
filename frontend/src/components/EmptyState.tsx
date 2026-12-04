@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
 
+import { Button } from './Button.tsx';
 import styles from './EmptyState.module.css';
 
 /**
- * What a panel shows before it has anything to show (G0): an icon, one line saying what to do,
- * and the button that does it.
+ * What a panel shows before it has anything to show (G0, UX3): an icon, one line saying what to
+ * do, and the button that does it (the panel's primary action, filled).
  */
 export function EmptyState({
   icon,
@@ -13,7 +14,7 @@ export function EmptyState({
 }: {
   icon: ReactNode;
   children: ReactNode;
-  action: { label: string; onClick: () => void };
+  action?: { label: string; onClick: () => void } | undefined;
 }) {
   return (
     <div className={styles.empty}>
@@ -21,9 +22,11 @@ export function EmptyState({
         {icon}
       </span>
       <p className={styles.text}>{children}</p>
-      <button type="button" className={styles.action} onClick={action.onClick}>
-        {action.label}
-      </button>
+      {action !== undefined && (
+        <Button variant="primary" size="sm" onClick={action.onClick}>
+          {action.label}
+        </Button>
+      )}
     </div>
   );
 }
