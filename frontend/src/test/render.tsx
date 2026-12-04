@@ -129,7 +129,6 @@ export function jobRoutes(
         id: 'job',
         state: 'done',
         done_pct: 100,
-        seconds: 0,
         left_seconds: null,
       });
     },
