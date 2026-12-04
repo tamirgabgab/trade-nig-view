@@ -99,7 +99,7 @@ export function PlannerWithdrawRetire({
             from the lots they built; each savings vehicle runs alone beside the account. Age{' '}
             {Number(atSwitch.toFixed(1))} on the switch day (a provident fund is untaxed from 60).
             Months past the data are drawn, and marked. Run is the Market tab’s plan alone, without
-            the capital.
+            the capital. No apartment: its section is hidden while this is ticked.
           </p>
           <PlannerLearn page="retirement">Retirement in two phases</PlannerLearn>
         </>

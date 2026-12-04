@@ -83,8 +83,12 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
     beside: BesidePlan[] | null;
     /** The option on screen when it ran: its results stay while the other one is shown. */
     slot: Slot;
-    /** Both phases (M6): the run it was, to run again with each vehicle's sustainable amount. */
-    retired: 'studying' | 'simulating' | null;
+    /** Both phases (M6): the run and its inputs, to run again with each vehicle's sustainable amount. */
+    retired: {
+      kind: 'studying' | 'simulating';
+      settings: typeof settings;
+      form: typeof form;
+    } | null;
   } | null>(null);
   // The error, with the inputs it was for (the Market tab's too, for a plan run from it): an
   // edit or the other option clears it.
@@ -106,6 +110,8 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
   const fixed = settings.rule === 'fixed';
   // Both phases on every realization: from the Market tab's plan only.
   const retire = fromPlan && settings.retire.on;
+  // Two phases hold no apartment: every run leaves it out, so the plan and its study match.
+  const planned = retire ? { ...settings, home: { ...settings.home, include: false } } : settings;
   const ready = (fromPlan ? form.end : settings.start) !== '';
   const setRetire = (changes: Partial<typeof settings.retire>) => {
     set({ retire: { ...settings.retire, ...changes } });
@@ -120,7 +126,7 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
       cause instanceof Error ? cause.message : 'The request failed';
     // The plan's own error is kept whole: it may name its input and a fix (ADR 0081).
     let ownCause: unknown = null;
-    const own = runWithdraw(toWithdraw(settings, form)).catch((cause: unknown) => {
+    const own = runWithdraw(toWithdraw(planned, form)).catch((cause: unknown) => {
       ownCause = cause;
       return reason(cause);
     });
@@ -137,7 +143,7 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
           result,
           many: more,
           fixed,
-          home: settings.home.include,
+          home: planned.home.include,
           // Option A first, whichever of the two is on screen.
           beside:
             theirs === null
@@ -147,7 +153,10 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
                   label: `${index === 0 ? 'A' : 'B'}: ${plan.label}`,
                 })),
           slot,
-          retired: retire && (next === 'studying' || next === 'simulating') ? next : null,
+          retired:
+            retire && (next === 'studying' || next === 'simulating')
+              ? { kind: next, settings, form }
+              : null,
         });
       })
       .catch((cause: unknown) => {
@@ -167,7 +176,7 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
     start(
       'studying',
       retire
-        ? runWithdrawRetireStudy(toWithdrawRetire(settings, form, vehicles))
+        ? runWithdrawRetireStudy(toWithdrawRetire(planned, form, vehicles))
         : runWithdrawStudy(toWithdrawStudy(settings, form)),
     );
   };
@@ -175,7 +184,7 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
     start(
       'simulating',
       retire
-        ? runWithdrawRetireSimulate(toWithdrawRetire(settings, form, vehicles))
+        ? runWithdrawRetireSimulate(toWithdrawRetire(planned, form, vehicles))
         : runWithdrawSimulate(toWithdrawSimulate(settings, form)),
     );
   };
@@ -285,14 +294,16 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
           )}
           <PlannerLearn page="cost-basis">The cost of what is sold</PlannerLearn>
         </fieldset>
-        <PlannerWithdrawHome
-          // Another option on screen starts the section again: open when that one has an apartment.
-          key={slot}
-          home={settings.home}
-          set={(changes) => {
-            set({ home: { ...settings.home, ...changes } });
-          }}
-        />
+        {!retire && (
+          <PlannerWithdrawHome
+            // Another option on screen starts the section again: open when that one has an apartment.
+            key={slot}
+            home={settings.home}
+            set={(changes) => {
+              set({ home: { ...settings.home, ...changes } });
+            }}
+          />
+        )}
         <fieldset className={styles.section}>
           <legend>The withdrawals</legend>
           <div className={styles.grid}>
@@ -446,11 +457,15 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
             fixed={shown.fixed}
             home={shown.home}
             option={option}
+            // Only while the inputs are the ones the results ran with.
             findSustainable={
-              shown.retired === null || running
+              shown.retired === null ||
+              shown.retired.settings !== settings ||
+              shown.retired.form !== form ||
+              running
                 ? undefined
                 : () => {
-                    (shown.retired === 'studying' ? study : simulate)(true);
+                    (shown.retired?.kind === 'studying' ? study : simulate)(true);
                   }
             }
           />

@@ -399,10 +399,13 @@ describe('PlannerWithdraw', () => {
         return jsonResponse(WITHDRAW_RETIRE_RESULT);
       },
     });
+    const store = usePlannerStore.getState();
+    store.setWithdraw({ home: { ...store.withdraw.home, include: true } });
     renderWithQuery(<PlannerWithdraw hidden={false} />);
     // Only from the Market tab's plan.
     expect(screen.queryByRole('checkbox', { name: /deposit years in every/ })).toBeNull();
     await user.selectOptions(screen.getByRole('combobox', { name: 'The account is' }), ['plan']);
+    expect(fold('The apartment')).toBeVisible();
     await user.click(
       screen.getByRole('checkbox', { name: 'Run the deposit years in every realization' }),
     );
@@ -413,6 +416,8 @@ describe('PlannerWithdraw', () => {
     await user.type(age, '65');
     await user.tab();
     expect(usePlannerStore.getState().withdraw.years).toBe(20);
+    // Two phases hold no apartment: its section is hidden, and it is not sent.
+    expect(screen.queryByText('The apartment', { selector: 'summary > :first-child' })).toBeNull();
     await user.click(fold('History and simulated worlds'));
     expect(screen.getByRole('spinbutton', { name: 'Worlds' })).toHaveValue(500);
     await user.click(
@@ -435,6 +440,7 @@ describe('PlannerWithdraw', () => {
       uncertain_mean: true,
       vehicles_sustainable: false,
       plan: { end: '2025-01-02', vehicles: null },
+      home: null,
     });
     // Each from its own lots: no bounds, and the shekels of the switch day.
     expect(screen.queryByRole('table', { name: /^Tax bounds/ })).toBeNull();
@@ -467,6 +473,13 @@ describe('PlannerWithdraw', () => {
     );
     await screen.findByRole('heading', { name: /both phases$/ });
     expect(sent[1]).toMatchObject({ vehicles_sustainable: true });
+    // An edit since the run: the button would run other inputs, so it goes.
+    await user.clear(screen.getByRole('spinbutton', { name: 'Worlds' }));
+    await user.type(screen.getByRole('spinbutton', { name: 'Worlds' }), '400');
+    await user.tab();
+    expect(
+      screen.queryByRole('button', { name: 'Find each vehicle’s sustainable amount' }),
+    ).toBeNull();
   });
 
   it('runs the two options side by side when each has settings of its own', async () => {

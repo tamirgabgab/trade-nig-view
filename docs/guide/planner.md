@@ -242,10 +242,12 @@ A monthly withdrawal from an account, net of tax and fees, until the account or 
   each savings vehicle runs alone beside the account. Its fields: **Born on** and **Until age** (it sets **Years**;
   a provident fund is untaxed from 60), **Capital on the first day ₪** with **Its cost share %**, and **Study fund
   before its lock, tax %**. Under History and simulated worlds, **Worlds** has its own default (500), and **Shift
-  each world's mean by its uncertainty** is off unless ticked.
+  each world's mean by its uncertainty** is off unless ticked. It holds no apartment: The apartment section is
+  hidden while it is ticked.
 - With both phases, the results mark the months drawn past the data: a note, a dashed line where they start,
   lighter curves, and a `source` column in the files. With savings vehicles, **Each vehicle alone, from the same
-  deposits** compares them, and **Find each vehicle's sustainable amount** searches each one's amount. Run stays
+  deposits** compares them, and **Find each vehicle's sustainable amount** searches each one's amount (until an
+  input changes). Run stays
   the Market tab's plan alone, without the capital; a run over 10 s says how long it took. More in
   [Retirement in two phases](learn:retirement).
 
