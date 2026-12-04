@@ -48,6 +48,8 @@ def test_without_tax_and_fees_the_three_are_the_same_money(client: TestClient) -
     free = {"management_pct": 0, "gains_pct": 0}
     body = market(
         client,
+        # A dollar asset at the exchange rate, the default of the form.
+        use_fx=True,
         taxes={"gains_pct": 0, "dividend_pct": 0, "timing": "yearly", "rebalance": True},
         vehicles={
             "study_fund": {"ceiling": 18_854, **free},
@@ -65,7 +67,8 @@ def test_without_tax_and_fees_the_three_are_the_same_money(client: TestClient) -
 
 
 def test_a_plan_before_2026_moves_its_ceilings_by_its_own_cpi(client: TestClient) -> None:
-    # One deposit in 2016 at 2 % a year: 2016's ceiling is 2026's less 118 months of the CPI.
+    # One deposit in 2016 at 2 % a year: 2016's ceiling is 2026's less 118 months of the CPI
+    # (the index is flat before the plan's first day, 2016-03-01).
     body = market(
         client,
         deposits=[{"date": "2016-03-01", "amount": 100_000}],
@@ -76,6 +79,19 @@ def test_a_plan_before_2026_moves_its_ceilings_by_its_own_cpi(client: TestClient
     assert study["above"] == pytest.approx(100_000 - 18_854 * 1.02 ** (-118 / 12), rel=1e-9)
     # Less than 6 years: the study fund is locked.
     assert study["locked_until"] == "2022-03-01"
+
+
+def test_a_scenario_moves_the_ceilings_of_a_plan_before_2026(client: TestClient) -> None:
+    # The scenario's index is drawn from the plan's first day to 2026, past the plan's end.
+    steps = [{"month": 0, "rate_pct": 4, "inflation_pct": 3}]
+    flat = market(client, vehicles={}, inflation={"scenario": {"steps": steps}})
+    study = flat["vehicles"][0]
+    assert study["deposited"] == pytest.approx(flat["summary"]["deposited"])
+    assert 0 < study["above"] < study["deposited"]
+    # A higher inflation shrinks the earlier years' ceilings: more is above them.
+    steps[0]["inflation_pct"] = 6
+    high = market(client, vehicles={}, inflation={"scenario": {"steps": steps}})
+    assert high["vehicles"][0]["above"] > study["above"]
 
 
 def test_the_vehicles_are_asked_for_and_say_what_is_not_confirmed(client: TestClient) -> None:

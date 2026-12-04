@@ -465,7 +465,8 @@ def tax_notes(body: MarketOptionIn) -> list[str]:
 VEHICLE_NOTES = (
     "Savings vehicles: each year's ceiling is 2026's moved by the plan's CPI (the law froze the "
     "study fund's for 2025-2027); a fund is taxed once, on what it gives back less what was put "
-    "in, without the tax shield",
+    "in, without the tax shield. The annuity is the provident fund untaxed, which only a pension "
+    "from 60 gets; the pension itself is not modelled",
     "Not confirmed by an official source: the provident fund's 2026 ceiling of 83,641 (a 2026 "
     "official document says 81,711) and the study fund's tax on the nominal gain above its "
     "ceiling",
@@ -476,7 +477,8 @@ def vehicles_of(body: MarketRequest, ran: Accumulated, macro: Macro) -> list[Veh
     """The two funds on the plan's own deposits and buy prices (M5)."""
     assert body.vehicles is not None  # noqa: S101 - asked only when they are
     ceiling_day = day_number(CEILING_DAY)
-    # The ceilings move from 2026-01-01: the plan's index, reaching that day when it does not.
+    # The ceilings move from 2026-01-01: the plan's index, drawn to that day when it does not
+    # reach it (a scenario holds before its start; a random draw is one of its own).
     ceiling_cpi = (
         ran.cpi
         if ran.first <= ceiling_day <= ran.last

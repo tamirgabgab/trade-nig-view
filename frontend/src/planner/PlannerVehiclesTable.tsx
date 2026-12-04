@@ -17,7 +17,9 @@ export function PlannerVehiclesTable({ rows }: { rows: VehicleRow[] }) {
             Above the ceiling
           </th>
           <th>Value</th>
-          <th>Tax</th>
+          <th title="Israel's tax; a tax withheld abroad on dividends is taken from every value alike">
+            Tax
+          </th>
           <th>Fees</th>
           <th>Net value</th>
           <th>Yearly return, net</th>

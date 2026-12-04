@@ -113,7 +113,11 @@ The code keeps each with its source and date in `app/planner/vehicles.py` (`FACT
 - **The deposits are the account's**: a study fund takes a share of the salary each month; the planner takes the
   plan's own deposits, up to the ceiling.
 - **The fund's tax is once, at the end**, whatever the account's tax timing, and the tax shield does not apply to it.
-- **The ceilings follow the plan's CPI**, also in 2025 to 2027, when the law froze them.
-- **The pension is not modelled**: the annuity line is the fund's value, untaxed.
+- **The ceilings follow the plan's CPI**, also in 2025 to 2027, when the law froze them. The first year's ceiling
+  moves from the plan's first day, not from 1 January. A plan that does not reach 2026 draws its index to that day:
+  a rate and inflation scenario holds before its own start, and a random path there is a draw of its own.
+- **Tax** is Israel's: a tax withheld abroad on dividends is out of every value alike, the funds' included.
+- **The pension is not modelled**: the annuity line is the fund's value, untaxed, on the last day of the plan,
+  although only a pension from 60 (or retirement age) gets it.
 - **Fees**: the averages of all funds; a fund's own fee, and a deposit fee on a provident fund (up to 4 %), are
   typed.

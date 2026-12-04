@@ -9,7 +9,8 @@ are said on screen. No statute or regulation text was read: the documents restat
 **The ceiling.** A calendar year's deposits fill its ceiling first come, first in, and a deposit
 that crosses it is split on its own day. Year :math:`y`'s ceiling is the 2026 preset moved by the
 plan's CPI, :math:`c_y = c_{2026} \\, I(\\text{1 Jan } y) / I(\\text{1 Jan 2026})` (the law
-froze the study fund's for 2025-2027; the model moves it all the same, and says so).
+froze the study fund's for 2025-2027; the model moves it all the same, and says so). The index is
+flat beyond its ends: the first year's ceiling moves from the plan's first day, not 1 January.
 
 **Inside a fund** nothing is taxed on the way: dividends are reinvested whole (less a tax withheld
 abroad, which a fund pays too), a rebalance is not a sale, and the management fee :math:`\\mu` a
@@ -192,7 +193,7 @@ PRESETS: dict[Kind, Vehicle] = {
 @dataclass(frozen=True, slots=True)
 class VehicleResult:
     kind: Kind
-    #: Into the fund (a study fund's part above the ceiling included).
+    #: Every deposit (a provident fund's above its ceiling is in the market account).
     deposited: float
     #: Deposited above the ceiling: a study fund's taxed part, a provident fund's market account.
     above: float
@@ -345,7 +346,10 @@ def run_vehicles(
         spilled = run(above, fees, taxes)
         spill_net = 0.0 if spilled is None else spilled.net_value
         spill_value = 0.0 if spilled is None else spilled.value
-        spill_tax = 0.0 if spilled is None else spilled.tax + spilled.dividend_tax
+        # Israel's tax: what a fund or the account loses abroad is out of their values alike.
+        spill_tax = (
+            0.0 if spilled is None else spilled.tax + spilled.dividend_tax - spilled.foreign_tax
+        )
         spill_fees = (
             0.0
             if spilled is None
@@ -356,7 +360,7 @@ def run_vehicles(
         results.append(
             VehicleResult(
                 kind=vehicle.kind,
-                deposited=put_in(within),
+                deposited=put_in(within) + put_in(above),
                 above=put_in(above),
                 value=exempt.value + spill_value,
                 tax=tax + spill_tax,

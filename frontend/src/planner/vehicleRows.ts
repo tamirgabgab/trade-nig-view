@@ -24,7 +24,8 @@ export function vehicleRows({ summary, vehicles }: MarketResult): VehicleRow[] {
       deposited: summary.deposited,
       above: null,
       value: summary.value,
-      tax: summary.tax + summary.dividend_tax,
+      // Israel's: the tax withheld abroad is out of every row's value alike.
+      tax: summary.tax + summary.dividend_tax - summary.foreign_tax,
       fees: summary.deposit_fees + summary.commissions + summary.account_fees,
       net_value: account,
       xirr_net: summary.xirr_net,
