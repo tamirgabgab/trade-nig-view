@@ -2222,6 +2222,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/recommendations/{profile}/why": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Saved Why
+         * @description The ticket's explanation if one was made (null: none yet).
+         */
+        get: operations["saved_why_api_recommendations__profile__why_get"];
+        put?: never;
+        /**
+         * Explain Ticket
+         * @description Claude's explanation of ``body.ticket`` (kept: the same ticket again is read back).
+         */
+        post: operations["explain_ticket_api_recommendations__profile__why_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Reviews
+         * @description The profile's reviews, the newest first, each hypothesis with its walk's status.
+         */
+        get: operations["list_reviews_api_reviews_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reviews/{profile}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make Review
+         * @description Claude's review of the profile since its previous one (module docstring).
+         */
+        post: operations["make_review_api_reviews__profile__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/halts": {
         parameters: {
             query?: never;
@@ -3946,6 +4010,24 @@ export interface components {
             metrics: components["schemas"]["Metrics"] | null;
             /** Error */
             error: string | null;
+        };
+        /**
+         * ClaudeChoice
+         * @description The model and the effort chosen in the tab.
+         */
+        ClaudeChoice: {
+            /**
+             * Model
+             * @default claude-opus-5-5
+             * @enum {string}
+             */
+            model: "claude-opus-5-5" | "claude-sonnet-5-5" | "claude-haiku-5-5";
+            /**
+             * Effort
+             * @default medium
+             * @enum {string}
+             */
+            effort: "low" | "medium" | "high";
         };
         /** Coefficient */
         Coefficient: {
@@ -5918,6 +6000,42 @@ export interface components {
              */
             expected_range: number;
         };
+        /** HypothesisOut */
+        HypothesisOut: {
+            /** Name */
+            name: string;
+            /**
+             * Why
+             * @description Claude's words, each fact filled in
+             */
+            why: string;
+            /**
+             * Family
+             * @description Its family on the profile's leaderboard
+             */
+            family: string;
+            /**
+             * Idea
+             * @description Its Idea (C3)
+             */
+            idea: string;
+            strategy: components["schemas"]["RulesStrategy"];
+            /**
+             * Status
+             * @description walked: on the last run's board; walking or waiting: its run now or next; stopped: Run on the leaderboard walks it; needs_run: the profile's leaderboard never ran
+             * @enum {string}
+             */
+            status: "walked" | "walking" | "waiting" | "stopped" | "needs_run";
+            /**
+             * Median Dsr
+             * @description Out of sample, its best side
+             */
+            median_dsr?: number | null;
+            /** Beat */
+            beat?: number | null;
+            /** Scored */
+            scored?: number | null;
+        };
         /** Idea */
         Idea: {
             /** Goal */
@@ -5962,7 +6080,7 @@ export interface components {
              * @default claude
              * @enum {string}
              */
-            source: "claude" | "sweep" | "walk_forward";
+            source: "claude" | "sweep" | "walk_forward" | "review";
             /**
              * First
              * @description A sweep's first bar traded
@@ -9845,6 +9963,53 @@ export interface components {
              * @default 5
              */
             yearly_pct: number;
+        };
+        /** ReviewOut */
+        ReviewOut: {
+            /** Id */
+            id: string;
+            profile: components["schemas"]["ProfileId"];
+            /**
+             * Made At
+             * @description UTC, ISO 8601
+             */
+            made_at: string;
+            /**
+             * Since
+             * @description The previous review's made_at; null: the first
+             */
+            since: string | null;
+            /**
+             * Summary
+             * @description Claude's words, each fact filled in
+             */
+            summary: string;
+            /** Observations */
+            observations: string[];
+            /** Hypotheses */
+            hypotheses: components["schemas"]["HypothesisOut"][];
+            /**
+             * Symbols
+             * @description Each letter Claude read, and its symbol
+             */
+            symbols: {
+                [key: string]: string;
+            };
+            /**
+             * Records
+             * @description Each letter Claude read, and its record's name
+             */
+            records: {
+                [key: string]: string;
+            };
+            /**
+             * Facts
+             * @description What was sent, by name
+             */
+            facts: {
+                [key: string]: number | string | boolean;
+            };
+            usage: components["schemas"]["Usage"];
         };
         /** RiskBacktest */
         RiskBacktest: {
@@ -13750,6 +13915,51 @@ export interface components {
              * @description Replay (B6): the last bar shown, as /api/bars gives times: the run as if the data ended there (not counted among the trials)
              */
             cursor?: string | number | null;
+        };
+        /** WhyOut */
+        WhyOut: {
+            /**
+             * Text
+             * @description Claude's words; each {fact} is filled from the card
+             */
+            text: string;
+            /**
+             * Facts
+             * @description What was sent: the card's facts by name
+             */
+            facts: {
+                [key: string]: number | string | boolean;
+            };
+            /**
+             * Made At
+             * @description UTC, ISO 8601
+             */
+            made_at: string;
+            usage: components["schemas"]["Usage"];
+        };
+        /** WhyRequest */
+        WhyRequest: {
+            /**
+             * Model
+             * @default claude-opus-5-5
+             * @enum {string}
+             */
+            model: "claude-opus-5-5" | "claude-sonnet-5-5" | "claude-haiku-5-5";
+            /**
+             * Effort
+             * @default medium
+             * @enum {string}
+             */
+            effort: "low" | "medium" | "high";
+            /**
+             * Board Model
+             * @description The board's saved model
+             */
+            board_model: string;
+            /** @description The ticket as the board gave it */
+            ticket: components["schemas"]["Ticket"];
+            /** @description The calibration line under the board (AG5), if shown */
+            calibration?: components["schemas"]["BoardCalibration"] | null;
         };
         /** WinMap */
         WinMap: {
@@ -18369,6 +18579,182 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    saved_why_api_recommendations__profile__why_get: {
+        parameters: {
+            query: {
+                board_model: string;
+                symbol: string;
+                /** @description The ticket's bar, as /api/bars */
+                time: string;
+                action: string;
+            };
+            header?: never;
+            path: {
+                profile: components["schemas"]["ProfileId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhyOut"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    explain_ticket_api_recommendations__profile__why_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile: components["schemas"]["ProfileId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WhyRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhyOut"];
+                };
+            };
+            /** @description Claude declined, was cut off, or its answer failed the checks */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Claude's rate limit (problem+json) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The key was refused, or Claude could not be reached (problem+json) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No ANTHROPIC_API_KEY in .env (problem+json) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_reviews_api_reviews_get: {
+        parameters: {
+            query: {
+                profile: components["schemas"]["ProfileId"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    make_review_api_reviews__profile__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile: components["schemas"]["ProfileId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClaudeChoice"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewOut"];
+                };
+            };
+            /** @description Claude declined, was cut off, or its answer failed the checks */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Claude's rate limit (problem+json) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The key was refused, or Claude could not be reached (problem+json) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No ANTHROPIC_API_KEY in .env (problem+json) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

@@ -6,6 +6,7 @@ import { MODELS, type TicketFilter } from '../api/metaFilter.ts';
 import { formatBarTime } from '../components/formatClock.ts';
 import { formatPrice } from '../components/formatNumber.ts';
 import styles from './Agents.module.css';
+import { TicketWhy } from './TicketWhy.tsx';
 import {
   badgeText,
   barDay,
@@ -259,6 +260,7 @@ export function TicketView({
           </section>
         </div>
       </div>
+      <TicketWhy ticket={t} board={board} />
       <footer className={styles.ticketFoot}>
         <button type="button" className={styles.button} onClick={onChart}>
           Open the chart

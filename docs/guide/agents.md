@@ -1,9 +1,10 @@
 # The paper agent
 
 The Agents view turns a profile's saved model into orders you can read: what the model would do on each of its
-symbols after the last closed bar, and how it would have done since a day you chose. It has three tabs:
-**Recommendations** (a profile's order tickets), **Accounts** (one live paper account in shekels for each profile) and
-**Paper agents** (a model run over a window of the past, or forward from a day).
+symbols after the last closed bar, and how it would have done since a day you chose. It has four tabs:
+**Recommendations** (a profile's order tickets), **Accounts** (one live paper account in shekels for each profile),
+**Paper agents** (a model run over a window of the past, or forward from a day) and **Reviews** (Claude's reviews of a
+profile's paper records).
 
 Every number here is the backtest engine's, run on the same bars and rules as a backtest in the
 [Strategy tab](learn:guide-strategies#the-backtest). The agent sends no order anywhere: see [Paper only](#paper-only).
@@ -12,7 +13,7 @@ Every number here is the backtest engine's, run on the same bars and rules as a 
 
 - **Agents:** the button in the top bar's **Views** group, or "Go to agents" in the command palette. **Chart**
   returns to the chart.
-- **Recommendations**, **Accounts** and **Paper agents** (the **Agent pages** tabs): the view opens on
+- **Recommendations**, **Accounts**, **Paper agents** and **Reviews** (the **Agent pages** tabs): the view opens on
   Recommendations each time.
 - The **?** at the top opens the section of the tab on screen.
 - Every tab reads a **saved model**: a strategy saved from a profile's [leaderboard](learn:guide-strategies#the-leaderboard)
@@ -140,6 +141,25 @@ What the leaderboard knew of the model on this symbol when it was saved:
   [Evaluation](#evaluation) says when it is enough.
 - A model saved before its evidence was kept shows "Saved before its evidence was kept": save it again from its
   leaderboard.
+
+### Why
+
+Under the ticket, Claude can explain it in words: what the order and the exits are, what the forecast, the context
+and the evidence say, and what speaks against it.
+
+- **Explain:** asks Claude once (Claude Opus 5.5 at medium effort). The explanation is kept with the ticket (its
+  model, symbol, bar and action), so the same ticket shows it again without asking; a new bar or action is a new
+  ticket. The line under it says the model and what the call cost.
+- **Only the card's numbers.** Claude is sent the ticket's facts as the card shows them, by name, and the forecast's
+  calibration line under the board; never the symbol, its name, a date, the holdout's return or the meta-label
+  filter's line (its refit learnt from the holdout's trades too). Claude writes each number as the name of its fact,
+  and ChartLab fills in the value as the card shows it: an answer with any other number, or a fact the card does not
+  have, is sent back once and then refused. So the explanation holds no number the card does not.
+- **It changes nothing.** The ticket, the board, the account and the model are the same with or without it.
+- **Claude off** (no `ANTHROPIC_API_KEY` in `.env`): "Claude is off: …" in place of the button; everything else
+  works. A refusal, an answer cut off, or one refused twice says so, and nothing is kept.
+- Before any call, ChartLab checks what it is about to send: a key, a path to `.env`, or (here and in Reviews) a
+  holdout field stops the call, and nothing is sent. The same check guards every call to Claude.
 
 ### The recommended portfolio
 
@@ -485,6 +505,33 @@ the clock: it runs when you ask. It is how to see what an account (or a portfoli
   strategy's file); if anything did, the agent refuses to run: create a new one.
 - A run that finds a past event different from the journal's (a bar made final, a dividend that rescaled the
   history) writes the new event and keeps the old one: the journal keeps the prices as they were known.
+
+## Reviews
+
+On demand, Claude reviews one profile's paper records and proposes what to test next. It explains and proposes;
+it changes no account, agent, board or model.
+
+- **Profile:** Position, Long-term, Swing or Day.
+- **Model** and **Effort:** the Claude model and its effort (Claude Opus 5.5 at medium at first). **Review now** asks
+  Claude. "Last review N days ago" (or "No review of the … profile yet") says when it last ran.
+- **What Claude reads:** since the previous review (the first: since each record started), and in all, the
+  profile's live account, the portfolios that hold its models and its forward paper agents: their return against
+  buy-and-hold, what each measured forward ([Evaluation](#evaluation): the band's state, the forward Deflated
+  Sharpe, the rolling Sharpe, its own MinTRL, the trades and the forecast's calibration), what the
+  [Reconciliation](#reconciliation) found (the differences by reason, the slippage measured against the assumed),
+  the stored board's tickets with their regime, and the earlier reviews' hypotheses (their names and rules). Each
+  symbol and each record is a letter; Claude sees no symbol, no record's name, no date, no holdout, no model's
+  Sharpe and no band percentile. The review lists the letters ("record A: …, symbol A: …").
+- **A review:** a summary, up to five **Observations**, and one to three **Hypotheses**. As in [Why](#why), every
+  number in the text is one of the facts, filled in by ChartLab.
+- **Hypotheses:** each is a strategy family in rules, on the profile. It is saved as an Idea (Strategy tab,
+  Research) and added to the profile's [leaderboard](learn:guide-strategies#the-leaderboard), where it is walked
+  forward like any family: at once, or once the leaderboard running now ends. Every configuration it tries is
+  counted among the profile's trials, so every row's Deflated Sharpe on the leaderboard is deflated by it too: a
+  hypothesis is not free. Under each: "Walked forward: median Deflated Sharpe …, beat buy-and-hold on … of …
+  symbols (out of sample)", "Walking forward …", "Waiting …", "Not walked yet: Run on the … leaderboard walks it",
+  or "the … leaderboard has never run" (run it first).
+- **Claude off:** the reviews made before stay, with a note in place of **Review now**.
 
 ## What the agent does not tell you
 

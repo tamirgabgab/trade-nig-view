@@ -6279,6 +6279,250 @@
         }
       }
     },
+    "/api/recommendations/{profile}/why": {
+      "get": {
+        "tags": [
+          "recommendations"
+        ],
+        "summary": "Saved Why",
+        "description": "The ticket's explanation if one was made (null: none yet).",
+        "operationId": "saved_why_api_recommendations__profile__why_get",
+        "parameters": [
+          {
+            "name": "profile",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ProfileId"
+            }
+          },
+          {
+            "name": "board_model",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "title": "Board Model"
+            }
+          },
+          {
+            "name": "symbol",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "title": "Symbol"
+            }
+          },
+          {
+            "name": "time",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The ticket's bar, as /api/bars",
+              "title": "Time"
+            },
+            "description": "The ticket's bar, as /api/bars"
+          },
+          {
+            "name": "action",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "title": "Action"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/WhyOut"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Saved Why Api Recommendations  Profile  Why Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "recommendations"
+        ],
+        "summary": "Explain Ticket",
+        "description": "Claude's explanation of ``body.ticket`` (kept: the same ticket again is read back).",
+        "operationId": "explain_ticket_api_recommendations__profile__why_post",
+        "parameters": [
+          {
+            "name": "profile",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ProfileId"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WhyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhyOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Claude declined, was cut off, or its answer failed the checks"
+          },
+          "429": {
+            "description": "Claude's rate limit (problem+json)"
+          },
+          "502": {
+            "description": "The key was refused, or Claude could not be reached (problem+json)"
+          },
+          "503": {
+            "description": "No ANTHROPIC_API_KEY in .env (problem+json)"
+          }
+        }
+      }
+    },
+    "/api/reviews": {
+      "get": {
+        "tags": [
+          "reviews"
+        ],
+        "summary": "List Reviews",
+        "description": "The profile's reviews, the newest first, each hypothesis with its walk's status.",
+        "operationId": "list_reviews_api_reviews_get",
+        "parameters": [
+          {
+            "name": "profile",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ProfileId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReviewOut"
+                  },
+                  "title": "Response List Reviews Api Reviews Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reviews/{profile}": {
+      "post": {
+        "tags": [
+          "reviews"
+        ],
+        "summary": "Make Review",
+        "description": "Claude's review of the profile since its previous one (module docstring).",
+        "operationId": "make_review_api_reviews__profile__post",
+        "parameters": [
+          {
+            "name": "profile",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ProfileId"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClaudeChoice"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Claude declined, was cut off, or its answer failed the checks"
+          },
+          "429": {
+            "description": "Claude's rate limit (problem+json)"
+          },
+          "502": {
+            "description": "The key was refused, or Claude could not be reached (problem+json)"
+          },
+          "503": {
+            "description": "No ANTHROPIC_API_KEY in .env (problem+json)"
+          }
+        }
+      }
+    },
     "/api/halts": {
       "get": {
         "tags": [
@@ -10484,6 +10728,33 @@
         ],
         "title": "Cell"
       },
+      "ClaudeChoice": {
+        "properties": {
+          "model": {
+            "type": "string",
+            "enum": [
+              "claude-opus-5-5",
+              "claude-sonnet-5-5",
+              "claude-haiku-5-5"
+            ],
+            "title": "Model",
+            "default": "claude-opus-5-5"
+          },
+          "effort": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "title": "Effort",
+            "default": "medium"
+          }
+        },
+        "type": "object",
+        "title": "ClaudeChoice",
+        "description": "The model and the effort chosen in the tab."
+      },
       "Coefficient": {
         "properties": {
           "feature": {
@@ -14656,6 +14927,88 @@
         ],
         "title": "HorizonForecast"
       },
+      "HypothesisOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why",
+            "description": "Claude's words, each fact filled in"
+          },
+          "family": {
+            "type": "string",
+            "title": "Family",
+            "description": "Its family on the profile's leaderboard"
+          },
+          "idea": {
+            "type": "string",
+            "title": "Idea",
+            "description": "Its Idea (C3)"
+          },
+          "strategy": {
+            "$ref": "#/components/schemas/RulesStrategy"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "walked",
+              "walking",
+              "waiting",
+              "stopped",
+              "needs_run"
+            ],
+            "title": "Status",
+            "description": "walked: on the last run's board; walking or waiting: its run now or next; stopped: Run on the leaderboard walks it; needs_run: the profile's leaderboard never ran"
+          },
+          "median_dsr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Dsr",
+            "description": "Out of sample, its best side"
+          },
+          "beat": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Beat"
+          },
+          "scored": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scored"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "why",
+          "family",
+          "idea",
+          "strategy",
+          "status"
+        ],
+        "title": "HypothesisOut"
+      },
       "Idea": {
         "properties": {
           "goal": {
@@ -14779,7 +15132,8 @@
             "enum": [
               "claude",
               "sweep",
-              "walk_forward"
+              "walk_forward",
+              "review"
             ],
             "title": "Source",
             "default": "claude"
@@ -23859,6 +24213,105 @@
         "type": "object",
         "title": "ReturnsIn"
       },
+      "ReviewOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/ProfileId"
+          },
+          "made_at": {
+            "type": "string",
+            "title": "Made At",
+            "description": "UTC, ISO 8601"
+          },
+          "since": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since",
+            "description": "The previous review's made_at; null: the first"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary",
+            "description": "Claude's words, each fact filled in"
+          },
+          "observations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Observations"
+          },
+          "hypotheses": {
+            "items": {
+              "$ref": "#/components/schemas/HypothesisOut"
+            },
+            "type": "array",
+            "title": "Hypotheses"
+          },
+          "symbols": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Symbols",
+            "description": "Each letter Claude read, and its symbol"
+          },
+          "records": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Records",
+            "description": "Each letter Claude read, and its record's name"
+          },
+          "facts": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "boolean"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Facts",
+            "description": "What was sent, by name"
+          },
+          "usage": {
+            "$ref": "#/components/schemas/Usage"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "profile",
+          "made_at",
+          "since",
+          "summary",
+          "observations",
+          "hypotheses",
+          "symbols",
+          "records",
+          "facts",
+          "usage"
+        ],
+        "title": "ReviewOut"
+      },
       "RiskBacktest": {
         "properties": {
           "method": {
@@ -32811,6 +33264,99 @@
         ],
         "title": "WholeHistoryRequest",
         "description": "A run on the whole history up to ``until`` (a research, a sweep, a walk-forward, a luck\ncheck): a replay's ``cursor`` is ``/backtest``'s, refused here rather than ignored (V1a-9)."
+      },
+      "WhyOut": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "Claude's words; each {fact} is filled from the card"
+          },
+          "facts": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "boolean"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Facts",
+            "description": "What was sent: the card's facts by name"
+          },
+          "made_at": {
+            "type": "string",
+            "title": "Made At",
+            "description": "UTC, ISO 8601"
+          },
+          "usage": {
+            "$ref": "#/components/schemas/Usage"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "facts",
+          "made_at",
+          "usage"
+        ],
+        "title": "WhyOut"
+      },
+      "WhyRequest": {
+        "properties": {
+          "model": {
+            "type": "string",
+            "enum": [
+              "claude-opus-5-5",
+              "claude-sonnet-5-5",
+              "claude-haiku-5-5"
+            ],
+            "title": "Model",
+            "default": "claude-opus-5-5"
+          },
+          "effort": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "title": "Effort",
+            "default": "medium"
+          },
+          "board_model": {
+            "type": "string",
+            "title": "Board Model",
+            "description": "The board's saved model"
+          },
+          "ticket": {
+            "$ref": "#/components/schemas/Ticket",
+            "description": "The ticket as the board gave it"
+          },
+          "calibration": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BoardCalibration"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The calibration line under the board (AG5), if shown"
+          }
+        },
+        "type": "object",
+        "required": [
+          "board_model",
+          "ticket"
+        ],
+        "title": "WhyRequest"
       },
       "WinMap": {
         "properties": {

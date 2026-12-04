@@ -25,7 +25,8 @@ type Outcome = [title: string, results: { strategy: Metrics; buy_and_hold: Metri
  * One idea of the Research area (C3, ADR 0043): its rules in words and as rules, why and its
  * risks, its results in sample (Claude saw them) and out of sample (never sent to Claude) against
  * buy-and-hold, the warnings, and how many ideas were tried for its goal on its symbol. A sweep's
- * or a walk-forward's point (B4) shows its one run and the trials of its rules instead.
+ * or a walk-forward's point (B4) shows its one run and the trials of its rules instead; a review's
+ * hypothesis (AG7) its rules, walked on its profile's leaderboard.
  */
 export function IdeaCard({ item, onUse }: { item: IdeaOut; onUse: UseIdea }) {
   const { idea, tried } = item;
@@ -127,7 +128,9 @@ export function IdeaCard({ item, onUse }: { item: IdeaOut; onUse: UseIdea }) {
         {idea.symbol}, {idea.interval} bars, {idea.settings.cost_pct}% a fill ·{' '}
         {idea.source === 'claude'
           ? `${String(tried)} ${tried === 1 ? 'idea' : 'ideas'} tried for this goal on ${idea.symbol} (failed and deleted ones too)`
-          : trialsText(idea.trials ?? 0, idea.deflated_sharpe, idea.symbol)}
+          : idea.source === 'review'
+            ? "A review's hypothesis: walked forward on its profile's leaderboard, every configuration counted (Agents, Reviews)"
+            : trialsText(idea.trials ?? 0, idea.deflated_sharpe, idea.symbol)}
       </p>
       <p dir="auto">{datesIn(idea.summary)}</p>
       <p dir="auto">{datesIn(idea.why)}</p>
@@ -141,7 +144,9 @@ export function IdeaCard({ item, onUse }: { item: IdeaOut; onUse: UseIdea }) {
           </ul>
         </>
       )}
-      {strategy === null || outcomes.length === 0 ? (
+      {idea.source === 'review' && strategy?.kind === 'rules' ? (
+        <StrategyRules strategy={strategy} />
+      ) : strategy === null || outcomes.length === 0 ? (
         <p className={styles.error} role="alert">
           Not tested: {idea.error ?? 'unknown error'}
         </p>

@@ -62,6 +62,14 @@ const DEFAULTS: Record<string, () => Route> = {
   '/api/backups': () => ({ body: BACKUPS }),
   // The live accounts' notes (AG2): none unless a test stubs its own.
   '/api/accounts/notes': () => ({ body: { seq: 0, log: [] } }),
+  // No review (AG7) and no ticket explained yet, unless a test stubs its own.
+  '/api/reviews': () => ({ body: [] }),
+  ...Object.fromEntries(
+    ['day', 'swing', 'position', 'long_term'].map((p) => [
+      `/api/recommendations/${p}/why`,
+      () => ({ body: null }),
+    ]),
+  ),
   // No leaderboard families (the Strategy tab shows a note) unless a test stubs its own.
   ...Object.fromEntries(
     ['day', 'swing', 'position', 'long_term'].map((p) => [
