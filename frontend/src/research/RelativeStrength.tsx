@@ -7,6 +7,7 @@ import { signedPercent, yearsBack } from './format.ts';
 import { LineChart } from './LineChart.tsx';
 import styles from './Research.module.css';
 import { datesIn } from '../components/calendar.ts';
+import { SegmentedControl } from '../components/SegmentedControl.tsx';
 
 const RANGES = [
   ['1Y', 1],
@@ -98,21 +99,12 @@ export function RelativeStrength({
               ))}
           </select>
         </label>
-        <div className={styles.group} role="group" aria-label="Range">
-          {RANGES.map(([id]) => (
-            <button
-              key={id}
-              type="button"
-              className={styles.choice}
-              aria-pressed={range === id}
-              onClick={() => {
-                setRange(id);
-              }}
-            >
-              {id}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          label="Range"
+          options={RANGES.map(([value]) => ({ value, label: value }))}
+          value={range}
+          onChange={setRange}
+        />
         <label className={styles.field}>
           Trend over
           <select

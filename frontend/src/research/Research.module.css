@@ -31,39 +31,9 @@
   font-size: var(--font-size-sm);
 }
 
-.choice {
-  height: 28px;
-  padding: 0 var(--space-2);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--color-bg);
-  color: var(--color-text);
-  font: inherit;
-}
-
-.choice {
-  cursor: pointer;
-}
-
-.choice:hover {
-  background: var(--color-hover);
-}
-
-.choice[aria-pressed='true'] {
-  border-color: var(--color-accent);
-  background: var(--color-accent-soft);
-  color: var(--color-accent-text);
-}
-
-.choice:focus-visible,
 .link:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 1px;
-}
-
-.group {
-  display: flex;
-  gap: 2px;
 }
 
 .note {

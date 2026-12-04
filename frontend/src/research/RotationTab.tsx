@@ -11,6 +11,7 @@ import styles from './Research.module.css';
 import { RotationChart } from './RotationChart.tsx';
 import { SectorDot } from './SectorDot.tsx';
 import { Survivorship } from './Survivorship.tsx';
+import { Button } from '../components/Button.tsx';
 
 const STRENGTHS = [21, 63, 126];
 const MOMENTUMS = [10, 21, 42];
@@ -161,9 +162,8 @@ export function RotationTab({ basis, onEtfs }: { basis: Basis; onEtfs: () => voi
                 />
                 {days.length > 1 && (
                   <div className={styles.player} role="group" aria-label="Replay the trail">
-                    <button
-                      type="button"
-                      className={styles.choice}
+                    <Button
+                      size="sm"
                       onClick={() => {
                         if (playing) {
                           setPlaying(false);
@@ -175,7 +175,7 @@ export function RotationTab({ basis, onEtfs }: { basis: Basis; onEtfs: () => voi
                       }}
                     >
                       {playing ? 'Pause' : 'Play'}
-                    </button>
+                    </Button>
                     <input
                       type="range"
                       aria-label="Day of the trail"

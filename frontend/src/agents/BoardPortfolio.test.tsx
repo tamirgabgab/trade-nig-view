@@ -34,7 +34,7 @@ describe('BoardPortfolio (AG4)', () => {
       'AAPL20.0%$20,000100 shares',
     );
     expect(screen.getByText(/Cash left \$80,000 of \$100,000/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Risk parity' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Risk parity' }));
     expect(screen.getByRole('row', { name: /AAPL/ })).toHaveTextContent(
       'AAPL40.0%$25,000125 sharesper-symbol limit',
     );

@@ -2,9 +2,9 @@ import { useState } from 'react';
 
 import type { Board } from '../api/agents.ts';
 import type { Schemas } from '../api/client.ts';
-import research from '../research/Research.module.css';
 import styles from './Agents.module.css';
 import { money, unitsText } from './ticketText.ts';
+import { SegmentedControl } from '../components/SegmentedControl.tsx';
 
 type Weighting = Schemas['BoardPortfolio']['weighting'];
 
@@ -32,21 +32,12 @@ export function BoardPortfolio({ board }: { board: Board }) {
   return (
     <section className={styles.costs} aria-labelledby="board-portfolio">
       <h3 id="board-portfolio">Portfolio</h3>
-      <div className={research.group} role="group" aria-label="Weights">
-        {WEIGHTINGS.map(([id, name]) => (
-          <button
-            key={id}
-            type="button"
-            className={research.choice}
-            aria-pressed={weighting === id}
-            onClick={() => {
-              setWeighting(id);
-            }}
-          >
-            {name}
-          </button>
-        ))}
-      </div>
+      <SegmentedControl
+        label="Weights"
+        options={WEIGHTINGS.map(([value, label]) => ({ value, label }))}
+        value={weighting}
+        onChange={setWeighting}
+      />
       <table className={styles.table}>
         <thead>
           <tr>

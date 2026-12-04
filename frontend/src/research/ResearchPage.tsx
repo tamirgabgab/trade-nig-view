@@ -13,6 +13,7 @@ import styles from './Research.module.css';
 import { RotationTab } from './RotationTab.tsx';
 import { SectorMap } from './SectorMap.tsx';
 import { SectorReturns } from './SectorReturns.tsx';
+import { SegmentedControl } from '../components/SegmentedControl.tsx';
 
 const TABS = [
   ['returns', 'Returns'],
@@ -81,21 +82,12 @@ export function ResearchPage({ className }: { className: string | undefined }) {
       {/* Breadth reads closes whatever the basis: no switch there. */}
       {tab !== 'breadth' && (
         <div className={styles.bar}>
-          <div className={styles.group} role="group" aria-label="Returns">
-            {BASES.map(([id, name]) => (
-              <button
-                key={id}
-                type="button"
-                className={styles.choice}
-                aria-pressed={basis === id}
-                onClick={() => {
-                  setBasis(id);
-                }}
-              >
-                {name}
-              </button>
-            ))}
-          </div>
+          <SegmentedControl
+            label="Returns"
+            options={BASES.map(([value, label]) => ({ value, label }))}
+            value={basis}
+            onChange={setBasis}
+          />
         </div>
       )}
       {/* One tab at a time: what it asked for stays cached while another one is looked at. */}

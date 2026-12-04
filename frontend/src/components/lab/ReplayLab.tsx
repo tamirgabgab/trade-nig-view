@@ -8,6 +8,7 @@ import { useReplayStore } from '../../store/replayStore.ts';
 import styles from './Lab.module.css';
 import { withDefaults } from './labModel.ts';
 import { datesIn } from '../calendar.ts';
+import { Button } from '../Button.tsx';
 
 export interface ReplayBlock {
   kind: 'replay';
@@ -55,10 +56,10 @@ export function ReplayLab({ block }: { block: ReplayBlock }) {
   return (
     <section className={styles.lab} aria-label="Replay exercise">
       <div className={styles.controls}>
-        <button type="button" className={styles.action} onClick={start}>
+        <Button size="sm" onClick={start}>
           <History size={16} aria-hidden="true" />
           Start in Replay
-        </button>
+        </Button>
         <span>
           {display ?? block.symbol}, {block.interval === '1h' ? 'hourly' : 'daily'}, from{' '}
           {datesIn(block.date)}

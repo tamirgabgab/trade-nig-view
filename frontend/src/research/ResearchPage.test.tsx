@@ -166,7 +166,7 @@ describe('ResearchPage', () => {
     render(<ResearchPage className={undefined} />);
     await screen.findByRole('table', { name: 'Returns by sector' });
     expect(screen.getByText(/Total returns \(dividends reinvested\)/)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Price return' }));
+    await user.click(screen.getByRole('radio', { name: 'Price return' }));
     expect(await screen.findByText(/^Price returns by calendar date/)).toBeInTheDocument();
     expect(asked.map((u) => u.searchParams.get('basis'))).toEqual(['total', 'price']);
   });
@@ -256,7 +256,7 @@ describe('ResearchPage', () => {
 
     // Another benchmark, the whole history and a shorter window.
     await user.selectOptions(screen.getByRole('combobox', { name: 'Against' }), 'SPY');
-    await user.click(screen.getByRole('button', { name: 'All' }));
+    await user.click(screen.getByRole('radio', { name: 'All' }));
     await user.selectOptions(screen.getByRole('combobox', { name: 'Trend over' }), '21');
     expect(await screen.findByText(/AAPL against SPY since/)).toBeInTheDocument();
     expect(Object.fromEntries(strength()?.searchParams ?? [])).toEqual({

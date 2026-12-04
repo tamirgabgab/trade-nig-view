@@ -19,44 +19,8 @@
   color: var(--color-text);
 }
 
-.segment {
-  display: inline-flex;
-  overflow: hidden;
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-sm);
-}
-
-.segment button {
-  height: 28px;
-  padding: 0 var(--space-2);
-  border: 0;
-  background: transparent;
-  color: var(--color-text);
-  font: inherit;
-  cursor: pointer;
-}
-
-.segment button[aria-pressed='true'] {
-  background: var(--color-accent-soft);
-  color: var(--color-accent-text);
-}
-
 .select {
   max-width: 220px;
-}
-
-.action {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  height: 28px;
-  padding: 0 var(--space-2);
-  border: 1px solid var(--color-accent);
-  border-radius: var(--radius-sm);
-  background: var(--color-accent-soft);
-  color: var(--color-accent-text);
-  font: inherit;
-  cursor: pointer;
 }
 
 .iconButton {
@@ -71,8 +35,6 @@
   cursor: pointer;
 }
 
-.action:focus-visible,
-.segment button:focus-visible,
 .iconButton:focus-visible,
 .slider input:focus-visible {
   outline: 2px solid var(--color-focus);

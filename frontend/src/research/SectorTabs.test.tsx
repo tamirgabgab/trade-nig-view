@@ -407,12 +407,12 @@ describe('the Breadth tab', () => {
       screen.getByRole('img', { name: 'Advance/decline line from 18/11/2026: 1 on 20/11/2026' }),
     ).toBeInTheDocument();
     // Breadth reads closes: no total or price switch here.
-    expect(screen.queryByRole('button', { name: 'Total return' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: 'Total return' })).not.toBeInTheDocument();
     // The range is a number of years: the backend counts back from the group's own last day,
     // so it works before the market's date is known.
     expect(last('/breadth')?.get('years')).toBe('1');
-    await user.click(screen.getByRole('button', { name: '3Y' }));
-    await screen.findByRole('button', { name: '3Y', pressed: true });
+    await user.click(screen.getByRole('radio', { name: '3Y' }));
+    await screen.findByRole('radio', { name: '3Y', checked: true });
     expect(last('/breadth')?.get('years')).toBe('3');
 
     await user.selectOptions(screen.getByRole('combobox', { name: 'Members of' }), 'Tel Aviv 35');

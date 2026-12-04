@@ -8,6 +8,7 @@ import { LineChart } from './LineChart.tsx';
 import styles from './Research.module.css';
 import { Survivorship } from './Survivorship.tsx';
 import { datesIn } from '../components/calendar.ts';
+import { SegmentedControl } from '../components/SegmentedControl.tsx';
 
 const RANGES = [1, 2, 3];
 const percent = (v: number | null) => (v === null ? '—' : `${v.toFixed(0)}%`);
@@ -33,21 +34,14 @@ export function BreadthTab({ onEtfs }: { onEtfs: () => void }) {
           value={group}
           onChange={setGroup}
         />
-        <div className={styles.group} role="group" aria-label="Range">
-          {RANGES.map((n) => (
-            <button
-              key={n}
-              type="button"
-              className={styles.choice}
-              aria-pressed={years === n}
-              onClick={() => {
-                setYears(n);
-              }}
-            >
-              {n}Y
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          label="Range"
+          options={RANGES.map((n) => ({ value: String(n), label: `${String(n)}Y` }))}
+          value={String(years)}
+          onChange={(n) => {
+            setYears(Number(n));
+          }}
+        />
       </div>
       <div className={styles.page}>
         <Survivorship onEtfs={onEtfs} />

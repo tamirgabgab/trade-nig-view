@@ -212,7 +212,7 @@ describe('the Watchlist section and its tabs', () => {
       'No HAR-RV forecast to size by on 2 of 3 symbols: TEVA.TA: not a US stock; NEW: too few.',
     );
     await userEvent.setup().click(within(panel).getByRole('tab', { name: 'Portfolio' }));
-    await userEvent.setup().click(within(panel).getByRole('button', { name: 'Risk parity' }));
+    await userEvent.setup().click(within(panel).getByRole('radio', { name: 'Risk parity' }));
     expect(panel).toHaveTextContent('by its HAR-RV forecast');
   });
 
@@ -284,7 +284,7 @@ describe('the Watchlist section and its tabs', () => {
     await user.click(within(panel).getByRole('tab', { name: 'Portfolio' }));
     expect(within(panel).getByRole('img')).toHaveAccessibleName(/strategy ended at 104,000/);
     expect(panel).toHaveTextContent('3 symbols on one capital: each entry takes 1/3 of the equity');
-    await user.click(within(panel).getByRole('button', { name: 'Risk parity' }));
+    await user.click(within(panel).getByRole('radio', { name: 'Risk parity' }));
     expect(within(panel).getByRole('img')).toHaveAccessibleName(/strategy ended at 102,000/);
     expect(panel).toHaveTextContent('its share of a 10% volatility a year');
     expect(panel).toHaveTextContent('3 entries not taken');
@@ -309,7 +309,7 @@ describe('the Watchlist section and its tabs', () => {
     await user.click(within(sectors).getByRole('button', { name: 'Consumer Discretionary' }));
     expect(within(panel).getByRole('img')).toHaveAccessibleName(/strategy ended at 106,000/);
     expect(panel).toHaveTextContent('its ETF did not run');
-    await user.click(within(panel).getByRole('button', { name: 'Equal weight' }));
+    await user.click(within(panel).getByRole('radio', { name: 'Equal weight' }));
     expect(within(panel).getByRole('img')).toHaveAccessibleName(/strategy ended at 112,000/);
     expect(within(sectors).getAllByRole('row')[1]).toHaveTextContent('3.00%7');
 

@@ -74,7 +74,7 @@ describe('Movers', () => {
         onChart={onChart}
       />,
     );
-    await user.click(screen.getByRole('button', { name: 'Volume' }));
+    await user.click(screen.getByRole('radio', { name: 'Volume' }));
     expect(shown()).toEqual(['NVDA', 'AAPL']);
     expect(await screen.findByText(/The volume of 24\/11\/2026 so far/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'NVDA' }));
@@ -84,7 +84,7 @@ describe('Movers', () => {
     // After the close the day's volume is whole.
     clock.now = new Date('2026-11-24T22:00:00Z');
     render(<Movers groups={groups([row('AAPL', 0.01)])} period="1D" onChart={vi.fn()} />);
-    await user.click(screen.getByRole('button', { name: 'Volume' }));
+    await user.click(screen.getByRole('radio', { name: 'Volume' }));
     expect(await screen.findByText(/^The volume of 24\/11\/2026 over/)).toBeInTheDocument();
   });
 
@@ -99,7 +99,7 @@ describe('Movers', () => {
         onChart={vi.fn()}
       />,
     );
-    await user.click(screen.getByRole('button', { name: 'Volume' }));
+    await user.click(screen.getByRole('radio', { name: 'Volume' }));
     // Yesterday's bars hold the whole day's volume: of their date, and not so far.
     expect(await screen.findByText(/^The volume of 24\/11\/2026 over/)).toBeInTheDocument();
   });
@@ -123,10 +123,10 @@ describe('Movers', () => {
       />,
     );
     expect(screen.getByText('No stock rose over 1W.')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Down' }));
+    await user.click(screen.getByRole('radio', { name: 'Down' }));
     expect(shown()).toEqual(['NVDA', 'AAPL']);
-    await user.click(screen.getByRole('button', { name: 'Tel Aviv' }));
-    await user.click(screen.getByRole('button', { name: 'Up' }));
+    await user.click(screen.getByRole('radio', { name: 'Tel Aviv' }));
+    await user.click(screen.getByRole('radio', { name: 'Up' }));
     expect(shown()).toEqual(['TEVA.TA']);
   });
 });

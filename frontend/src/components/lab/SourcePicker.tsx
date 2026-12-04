@@ -2,6 +2,7 @@ import { Dices } from 'lucide-react';
 
 import { SCENARIOS, type LabInterval, type LabSource, type Scenario } from '../../api/lab.ts';
 import { useSymbols } from '../../api/market.ts';
+import { SegmentedControl } from '../SegmentedControl.tsx';
 import styles from './Lab.module.css';
 
 const INTERVALS: [LabInterval, string][] = [
@@ -18,58 +19,47 @@ export function SourcePicker({
   onChange: (source: LabSource) => void;
 }) {
   const symbols = useSymbols().data ?? [];
-  const synthetic = source.kind === 'synthetic';
 
   return (
     <div className={styles.source} role="group" aria-label="Data">
-      <div className={styles.segment}>
-        <button
-          type="button"
-          aria-pressed={synthetic}
-          onClick={() => {
-            if (!synthetic)
-              onChange({
-                kind: 'synthetic',
-                scenario: 'random_walk',
-                seed: 1,
-                bars: source.bars,
-                interval: source.interval,
-              });
-          }}
-        >
-          Random stock
-        </button>
-        <button
-          type="button"
-          aria-pressed={!synthetic}
-          onClick={() => {
-            if (synthetic)
-              onChange({
-                kind: 'symbol',
-                symbol: symbols[0]?.symbol ?? 'AAPL',
-                bars: source.bars,
-                interval: source.interval,
-              });
-          }}
-        >
-          Real symbol
-        </button>
-      </div>
-      <div className={styles.segment} role="group" aria-label="Interval">
-        {INTERVALS.map(([interval, label]) => (
-          <button
-            key={interval}
-            type="button"
-            aria-pressed={source.interval === interval}
-            title={interval === '1h' ? 'Hourly bars, seven per session' : 'Daily bars'}
-            onClick={() => {
-              onChange({ ...source, interval });
-            }}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <SegmentedControl
+        label="Source"
+        options={[
+          { value: 'synthetic', label: 'Random stock' },
+          { value: 'symbol', label: 'Real symbol' },
+        ]}
+        value={source.kind}
+        onChange={(kind) => {
+          onChange(
+            kind === 'synthetic'
+              ? {
+                  kind,
+                  scenario: 'random_walk',
+                  seed: 1,
+                  bars: source.bars,
+                  interval: source.interval,
+                }
+              : {
+                  kind,
+                  symbol: symbols[0]?.symbol ?? 'AAPL',
+                  bars: source.bars,
+                  interval: source.interval,
+                },
+          );
+        }}
+      />
+      <SegmentedControl
+        label="Interval"
+        options={INTERVALS.map(([value, label]) => ({
+          value,
+          label,
+          title: value === '1h' ? 'Hourly bars, seven per session' : 'Daily bars',
+        }))}
+        value={source.interval}
+        onChange={(interval) => {
+          onChange({ ...source, interval });
+        }}
+      />
       {source.kind === 'synthetic' ? (
         <>
           <select

@@ -6,9 +6,9 @@ import { formatDay } from '../components/calendar.ts';
 import { direction } from '../components/formatNumber.ts';
 import { isMarketOpen } from '../components/marketHours.ts';
 import { useNow } from '../components/useNow.ts';
-import research from '../research/Research.module.css';
 import { signedPercent } from '../research/format.ts';
 import styles from './Markets.module.css';
+import { SegmentedControl } from '../components/SegmentedControl.tsx';
 
 /** Each list's length (G5-7). */
 const SHOWN = 5;
@@ -67,27 +67,18 @@ export function Movers({
       .sort((a, b) => (b[1] - a[1]) * sign);
   }
   const when = on === null ? '' : formatDay(on);
-  const choose = <T,>(
+  const choose = <T extends string>(
     label: string,
     options: readonly (readonly [T, string])[],
     value: T,
     set: (v: T) => void,
   ) => (
-    <div className={research.group} role="group" aria-label={label}>
-      {options.map(([id, name]) => (
-        <button
-          key={String(id)}
-          type="button"
-          className={research.choice}
-          aria-pressed={value === id}
-          onClick={() => {
-            set(id);
-          }}
-        >
-          {name}
-        </button>
-      ))}
-    </div>
+    <SegmentedControl
+      label={label}
+      options={options.map(([id, name]) => ({ value: id, label: name }))}
+      value={value}
+      onChange={set}
+    />
   );
 
   return (

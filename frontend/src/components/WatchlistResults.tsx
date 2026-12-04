@@ -11,6 +11,7 @@ import { formatFraction } from './formatNumber.ts';
 import { MetricsTable } from './MetricsTable.tsx';
 import { SectorResults } from './SectorResults.tsx';
 import { datesIn } from './calendar.ts';
+import { SegmentedControl } from './SegmentedControl.tsx';
 
 const ratio = (v: number | null | undefined) =>
   v === null || v === undefined ? '—' : v.toFixed(2);
@@ -70,21 +71,17 @@ export function WatchlistResults({
 
   // One choice for the Portfolio and the Sectors tabs: it stays when the tab changes.
   const weighting = (
-    <div className={styles.tabs} role="group" aria-label="Weighting">
-      {(['Equal weight', 'Risk parity'] as const).map((label, i) => (
-        <button
-          key={label}
-          type="button"
-          className={f.button}
-          aria-pressed={parity === (i === 1)}
-          onClick={() => {
-            setParity(i === 1);
-          }}
-        >
-          {label}
-        </button>
-      ))}
-    </div>
+    <SegmentedControl
+      label="Weighting"
+      options={[
+        { value: 'equal', label: 'Equal weight' },
+        { value: 'parity', label: 'Risk parity' },
+      ]}
+      value={parity ? 'parity' : 'equal'}
+      onChange={(v) => {
+        setParity(v === 'parity');
+      }}
+    />
   );
   if (view === 'sectors') {
     return (
