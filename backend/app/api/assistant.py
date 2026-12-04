@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Annotated, cast
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
 
-from app.api.deps import get_claude, get_universe
+from app.api.deps import get_claude, get_secrets, get_universe
 from app.assistant.claude import ERRORS, MODELS, ModelId
 from app.assistant.translate import TranslateRequest, TranslateResponse, translate
 from app.data.universe import Universe
@@ -47,7 +47,8 @@ def translate_text(
     body: TranslateRequest,
     client: Annotated[object, Depends(get_claude)],  # not the SDK's class: FastAPI reads it
     universe: Annotated[Universe, Depends(get_universe)],
+    secrets: Annotated[tuple[str, ...], Depends(get_secrets)],
 ) -> TranslateResponse:
     """The strategy Claude reads in ``text`` (rules, or a Python file to confirm), with what it
     understood, its assumptions and open questions, and the run it suggests."""
-    return translate(cast("anthropic.Anthropic", client), body, universe, date.today())
+    return translate(cast("anthropic.Anthropic", client), body, universe, date.today(), secrets)

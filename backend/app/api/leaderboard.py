@@ -37,6 +37,7 @@ from app.api.deps import (
     get_claude,
     get_leaderboard,
     get_leaderboard_jobs,
+    get_secrets,
     get_spread_profiles,
     get_strategies,
     get_trials,
@@ -48,6 +49,7 @@ from app.api.sectors import NO_SECTOR, placed
 from app.api.strategies import Evidence, SavedModel, SymbolEvidence, WalkOf, source_of
 from app.assistant.claude import ERRORS, ClaudeChoice, Turn, Usage, checked
 from app.assistant.families import DraftFamilies, families_schema, system
+from app.assistant.translate import DraftRules
 from app.backtest import evaluation as stats
 from app.backtest import leaderboard as lb
 from app.backtest.evaluation import Moments
@@ -509,6 +511,11 @@ class Jobs:
 
     _jobs: dict[ProfileId, _Job] = field(default_factory=dict[ProfileId, _Job])
     _lock: threading.Lock = field(default_factory=threading.Lock)
+    #: Profiles whose run resumes when the one running ends (AG7's hypotheses), in order.
+    _queued: list[ProfileId] = field(default_factory=list[ProfileId])
+    _closed: bool = False
+    #: Resumes a profile's last run (the app sets it: ``resume_run`` with its stores).
+    resume: Callable[[ProfileId], None] | None = None
 
     def running(self) -> ProfileId | None:
         with self._lock:
@@ -530,11 +537,44 @@ class Jobs:
     def start(self, profile: ProfileId, target: Callable[[_Job], None]) -> None:
         """Start ``profile``'s run: called inside ``idle()``, after its document is written."""
         job = _Job()
+
+        def body(j: _Job) -> None:
+            try:
+                target(j)
+            finally:  # the next queued run starts once this thread has ended
+                ended = threading.current_thread()
+                threading.Thread(target=self._next, args=(ended,), daemon=True).start()
+
         job.thread = threading.Thread(
-            target=target, args=(job,), daemon=True, name=f"leaderboard-{profile}"
+            target=body, args=(job,), daemon=True, name=f"leaderboard-{profile}"
         )
         self._jobs[profile] = job
         job.thread.start()
+
+    def walk(self, profile: ProfileId) -> bool:
+        """Resume ``profile``'s run now (True), or queue it until the run going on ends."""
+        if self.resume is None:
+            return False
+        try:
+            self.resume(profile)
+        except LeaderboardBusyError:
+            with self._lock:
+                if profile not in self._queued:
+                    self._queued.append(profile)
+            return False
+        return True
+
+    def queued(self, profile: ProfileId) -> bool:
+        with self._lock:
+            return profile in self._queued
+
+    def _next(self, ended: threading.Thread) -> None:
+        ended.join()
+        with self._lock:
+            if self._closed or not self._queued:
+                return
+            profile = self._queued.pop(0)
+        self.walk(profile)
 
     def stop(self, profile: ProfileId) -> None:
         job = self._jobs.get(profile)
@@ -542,6 +582,8 @@ class Jobs:
             job.stop.set()
 
     def stop_all(self, timeout: float = 30) -> None:
+        with self._lock:
+            self._closed = True  # nothing queued starts after
         for job in self._jobs.values():
             job.stop.set()
         for job in self._jobs.values():
@@ -649,7 +691,7 @@ def _parts(
     return [(f, d) for f in families(store, profile) for d in config.sides if _walks(f, d)]
 
 
-def _rows(document: Document) -> dict[str, RowOut]:
+def rows_of(document: Document) -> dict[str, RowOut]:
     rows = cast("dict[str, Any]", document.get("rows") or {})
     return {k: RowOut.model_validate(v) for k, v in rows.items()}
 
@@ -666,7 +708,7 @@ def run_job(  # noqa: PLR0915 - one run in order: load, walk each family, deflat
     However it ends, every row is deflated by the final count of the profile's trials."""
     revision, found = read_run(store, profile)
     document: Document = found or {}
-    rows = _rows(document)
+    rows = rows_of(document)
 
     def tried(symbol: str) -> tr.Trials:
         return tr.counted(trials, f"leaderboard:{profile}", symbol)
@@ -795,7 +837,7 @@ def _run_out(
     keep: Callable[[str], bool] | None = None,
 ) -> RunOut:
     """The stored run; with ``keep``, its rows read on those symbols only (``narrowed``)."""
-    rows = list(_rows(document).values())
+    rows = list(rows_of(document).values())
     if keep is not None:
         rows = [narrowed(r, keep) for r in rows]
     status = cast("Status", document.get("status") or "stopped")
@@ -913,6 +955,24 @@ def start_run(
     return _run_out(document, True, (0, 0))
 
 
+def resume_run(
+    profile: ProfileId,
+    store: DocumentStore,
+    jobs: Jobs,
+    trials: DocumentStore,
+    service: BarService,
+    profiles: SpreadProfiles,
+) -> None:
+    """Resume the profile's last run with its own choices (it walks the families it has not
+    walked); a finished one has nothing to walk. ``LeaderboardBusyError``: a run is going on."""
+    _, last = read_run(store, profile)
+    if last is None:
+        raise LeaderboardError(f"The {PROFILES[profile].label} leaderboard has not run yet")
+    if last.get("status") != "done":
+        config = LeaderboardConfig.model_validate(last["config"])
+        start_run(profile, config, store, jobs, trials, service, profiles)
+
+
 @router.post(
     "/leaderboard/{profile}/stop", status_code=HTTPStatus.NO_CONTENT, response_class=Response
 )
@@ -940,7 +1000,7 @@ def save_model(
     if jobs.running() is not None:
         raise LeaderboardBusyError("A leaderboard is running: save when it has finished")
     revision, document = read_run(store, profile)
-    rows = {} if document is None else _rows(document)
+    rows = {} if document is None else rows_of(document)
     row = rows.get(f"{body.family}:{body.side}")
     if document is None or row is None:
         raise RowNotFoundError(f"No {body.family} ({body.side}) row in the last run")
@@ -998,68 +1058,37 @@ def save_model(
     return SaveOut(name=name, row=out)
 
 
-@router.post(
-    "/leaderboard/{profile}/propose", response_model=ProposeOut, responses={**ERRORS, **_BUSY}
-)
-def propose_families(
-    profile: ProfileId,
-    body: ProposeRequest,
-    client: Annotated[object, Depends(get_claude)],
-    store: Annotated[DocumentStore, Depends(get_leaderboard)],
-    jobs: Annotated[Jobs, Depends(get_leaderboard_jobs)],
-) -> ProposeOut:
-    """Claude's families for the profile (``app.assistant.families``: it sees no data and no
-    result), each with its first two numbers as axes; added to the profile's families, and the
-    last run left to resume (Run walks the new ones only)."""
-    if jobs.running() is not None:
-        raise LeaderboardBusyError("A leaderboard is running: stop it first")
-    known = families(store, profile)
+def family_of(
+    where: str, name: str, summary: str, rules: DraftRules, profile: ProfileId, known: list[Family]
+) -> Family:
+    """Claude's rules as a new family of ``profile`` (B7b; AG7's hypotheses too): its first two
+    numbers as axes, every point of each side valid; a ``ValueError`` (``where``: the answer's
+    part) sends the answer back."""
+    strategy = rules.strategy()
+    if strategy.profile != profile:
+        raise ValueError(f"{where}: rules on the {profile.value} profile")
+    if strategy.sizing.forecast != "har":  # the leaderboard reads no 5m bars (ADR 0071)
+        raise ValueError(f"{where}: sizing.forecast must stay har")
+    axes = axes_of(strategy)
+    if not axes:
+        raise ValueError(f"{where} ({name}): no number to tune")
+    name = name.strip()[:40]
+    if any(f.name == name for f in known):
+        raise ValueError(f"{where}: {name!r} is already on the leaderboard")
+    described = strategy.model_copy(update={"description": summary[:500]})
+    fam = Family(f"claude_{uuid.uuid4().hex[:8]}", profile, name, described, axes)
+    try:  # every point of each side must be a valid strategy
+        for side in SIDES:
+            if _walks(fam, side):
+                list(fam.points(side))
+    except (ValueError, IndexError, KeyError) as e:
+        raise ValueError(f"{where} ({name}): {why(e)}") from None
+    return fam
 
-    def accept(text: str, last: bool) -> list[Family]:
-        del last  # a failing family fails the answer both times
-        drafts = DraftFamilies.model_validate_json(text).families
-        if len(drafts) != body.count:
-            raise ValueError(f"families: give exactly {body.count} (there were {len(drafts)})")
-        out: list[Family] = []
-        for i, d in enumerate(drafts):
-            strategy = d.rules.strategy()
-            if strategy.profile != profile:
-                raise ValueError(f"families[{i}]: rules on the {profile.value} profile")
-            if strategy.sizing.forecast != "har":  # the leaderboard reads no 5m bars (ADR 0071)
-                raise ValueError(f"families[{i}]: sizing.forecast must stay har")
-            axes = axes_of(strategy)
-            if not axes:
-                raise ValueError(f"families[{i}] ({d.name}): no number to tune")
-            name = d.name.strip()[:40]
-            if any(f.name == name for f in [*known, *out]):
-                raise ValueError(f"families[{i}]: {name!r} is already on the leaderboard")
-            described = strategy.model_copy(update={"description": d.summary[:500]})
-            fam = Family(f"claude_{uuid.uuid4().hex[:8]}", profile, name, described, axes)
-            try:  # every point of each side must be a valid strategy
-                for side in SIDES:
-                    if _walks(fam, side):
-                        list(fam.points(side))
-            except (ValueError, IndexError, KeyError) as e:
-                raise ValueError(f"families[{i}] ({d.name}): {why(e)}") from None
-            out.append(fam)
-        return out
 
-    facts = {
-        "profile": profile.value,
-        "interval": PROFILES[profile].decision_intervals[0],
-        "families": body.count,
-        "goal": body.goal,
-        "on_the_leaderboard": [
-            {"name": f.name, "description": f.strategy.description} for f in known
-        ],
-    }
-    blocks: list[BetaTextBlockParam] = [
-        {"type": "text", "text": system(), "cache_control": {"type": "ephemeral"}}
-    ]
-    claude = cast("anthropic.Anthropic", client)
-    new, _, usage = checked(
-        claude, body, blocks, [Turn(role="user", text=json.dumps(facts))], families_schema(), accept
-    )
+def add_families(store: DocumentStore, profile: ProfileId, new: Sequence[Family]) -> None:
+    """Add ``new`` to the profile's families; a finished run is left to resume (Run walks the
+    new ones only). A run going on is not touched: it ends stopped, its new families missing."""
     added = [
         {
             "id": f.id,
@@ -1082,6 +1111,54 @@ def propose_families(
     if run is not None and run.get("status") == "done":
         run["status"] = "stopped"  # Run resumes: the new families only
         write_run(store, profile, revision, run)
+
+
+@router.post(
+    "/leaderboard/{profile}/propose", response_model=ProposeOut, responses={**ERRORS, **_BUSY}
+)
+def propose_families(
+    profile: ProfileId,
+    body: ProposeRequest,
+    client: Annotated[object, Depends(get_claude)],
+    store: Annotated[DocumentStore, Depends(get_leaderboard)],
+    jobs: Annotated[Jobs, Depends(get_leaderboard_jobs)],
+    secrets: Annotated[tuple[str, ...], Depends(get_secrets)],
+) -> ProposeOut:
+    """Claude's families for the profile (``app.assistant.families``: it sees no data and no
+    result), each with its first two numbers as axes; added to the profile's families, and the
+    last run left to resume (Run walks the new ones only)."""
+    if jobs.running() is not None:
+        raise LeaderboardBusyError("A leaderboard is running: stop it first")
+    known = families(store, profile)
+
+    def accept(text: str, last: bool) -> list[Family]:
+        del last  # a failing family fails the answer both times
+        drafts = DraftFamilies.model_validate_json(text).families
+        if len(drafts) != body.count:
+            raise ValueError(f"families: give exactly {body.count} (there were {len(drafts)})")
+        out: list[Family] = []
+        for i, d in enumerate(drafts):
+            out.append(
+                family_of(f"families[{i}]", d.name, d.summary, d.rules, profile, [*known, *out])
+            )
+        return out
+
+    facts = {
+        "profile": profile.value,
+        "interval": PROFILES[profile].decision_intervals[0],
+        "families": body.count,
+        "goal": body.goal,
+        "on_the_leaderboard": [
+            {"name": f.name, "description": f.strategy.description} for f in known
+        ],
+    }
+    blocks: list[BetaTextBlockParam] = [
+        {"type": "text", "text": system(), "cache_control": {"type": "ephemeral"}}
+    ]
+    claude = cast("anthropic.Anthropic", client)
+    turns = [Turn(role="user", text=json.dumps(facts))]
+    new, _, usage = checked(claude, body, blocks, turns, families_schema(), accept, secrets)
+    add_families(store, profile, new)
     return ProposeOut(families=[_family_out(f) for f in new], usage=usage)
 
 

@@ -10,12 +10,14 @@ import json
 import logging
 from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import asynccontextmanager, nullcontext
+from functools import partial
 from http import HTTPStatus
 from typing import cast
 from urllib.parse import urlsplit
 
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import SecretStr
 
 from app import __version__
 from app.agent.journal import Journal
@@ -56,6 +58,7 @@ from app.api import (
     recommendations,
     regime,
     research,
+    reviews,
     risk,
     scenario,
     scenarios,
@@ -69,6 +72,7 @@ from app.api import (
     volatility,
     watchlist_runs,
     watchlists,
+    why,
     withdraw,
     withdraw_study,
 )
@@ -440,6 +444,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     app.state.agents = DocumentStore(app_db, "agents", agents.AgentNotFoundError)
     app.state.agent_journal = Journal(app_db)  # after "agents": its triggers name it
     app.state.leaderboard_jobs = leaderboard.Jobs()
+    app.state.leaderboard_jobs.resume = partial(
+        leaderboard.resume_run,
+        store=app.state.leaderboard,
+        jobs=app.state.leaderboard_jobs,
+        trials=app.state.trials,
+        service=app.state.bar_service,
+        profiles=app.state.spread_profiles,
+    )
+    # AG7 (ADR 0098): Claude's explanations of tickets, and its reviews.
+    app.state.explanations = DocumentStore(app_db, "explanations", ChartLabError)
+    app.state.reviews = DocumentStore(app_db, "reviews", ChartLabError)
     app.state.alerts = AlertService(
         DocumentStore(app_db, "alerts", AlertNotFoundError), app.state.bar_service, live_feed
     )
@@ -480,6 +495,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     )
     app.state.backups = BackupService(
         settings.chartlab_data_dir, settings.backup_dir, thread=settings.backup_thread
+    )
+    app.state.secrets = tuple(
+        v.get_secret_value()
+        for v in vars(settings).values()
+        if isinstance(v, SecretStr) and v.get_secret_value()
     )
     app.state.claude = None
     if settings.anthropic_api_key is not None:
@@ -529,6 +549,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         evaluation.router,
         backups.router,
         recommendations.router,
+        why.router,
+        reviews.router,
         halts.router,
         alerts.router,
         news.router,
