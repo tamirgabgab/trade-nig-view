@@ -208,10 +208,19 @@ class Records:
         self._lock = threading.Lock()
         self._failed: dict[str, tuple[str, float]] = {}  # why, when
         self._waiting: set[str] = set()
-        self._queue: queue.Queue[str] | None = None
+        self._queue: queue.Queue[str | None] | None = None
+        self._thread: threading.Thread | None = None
         if thread:
             self._queue = queue.Queue()
-            threading.Thread(target=self._loop, name="model-records", daemon=True).start()
+            self._thread = threading.Thread(target=self._loop, name="model-records", daemon=True)
+            self._thread.start()
+
+    def stop(self, timeout: float = 5.0) -> None:
+        """Stop the thread (a walk under way past ``timeout`` is a daemon) and close the store."""
+        if self._queue is not None and self._thread is not None:
+            self._queue.put(None)
+            self._thread.join(timeout)
+        self._store.close()
 
     def get(self, name: str) -> RecordState:
         """``name``'s record, or its computing started."""
@@ -236,8 +245,8 @@ class Records:
 
     def _loop(self) -> None:
         assert self._queue is not None  # noqa: S101 - the thread's
-        while True:
-            self._make(self._queue.get())
+        while (name := self._queue.get()) is not None:
+            self._make(name)
 
     def _make(self, name: str) -> None:
         try:

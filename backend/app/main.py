@@ -309,6 +309,7 @@ def close_stores(app: FastAPI) -> None:
     app.state.spread_profiles.stop()  # and this one to bars.db
     app.state.alerts.stop()  # its thread writes to its store, then closes it
     app.state.agent_service.stop()  # and this one to the journal and its stores
+    app.state.records.stop()  # and this one to its store, which it closes
     app.state.backups.stop()  # and this one reads both databases
     for feed in (app.state.live_feed, app.state.halt_feed, app.state.news_poll):
         if feed is not None:
