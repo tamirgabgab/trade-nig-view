@@ -13,11 +13,12 @@ backtester and a future **paper-only** agent.
 > the shell, the verdict cards, the backtest results, Research at full width, the market overview, the planner's
 > results, the indicators dialog, alerts and several charts at once; dates as DD/MM/YYYY with a calendar field);
 > Phase 5, the paper-only agent (recommendations for each trader profile and live paper accounts,
-> [PHASE5_PLAN.md](docs/PHASE5_PLAN.md)), has started: AG0 (the frame), AG1a (priced entry orders) and AG1b
+> [PHASE5_PLAN.md](docs/PHASE5_PLAN.md)), is done: AG0 (the frame), AG1a (priced entry orders) and AG1b
 > (recommendations as order tickets and the Agents view), AG2 (live paper accounts in shekels), AG3
 > (reconciliation against the final data, and execution realism), AG4 (portfolios, limits and the kill switch) and
 > AG5 (honest evaluation against the models' band), AG6 (a meta-label filter on the recommendations, shown only)
-> and AG7 (Claude explains a ticket and reviews a profile's records) are done.
+> AG7 (Claude explains a ticket and reviews a profile's records) and AG8 (learn pages, the guide's read-through
+> and the phase's review, [PHASE5_REVIEW.md](docs/PHASE5_REVIEW.md)).
 > Live status: [HANDOFF.md](HANDOFF.md) (Hebrew) · sequencing: [PLAN.md](PLAN.md) · rounds:
 > [docs/ROADMAP.md](docs/ROADMAP.md) · Phase 4: [docs/PHASE4_PLAN.md](docs/PHASE4_PLAN.md).
 
@@ -145,7 +146,13 @@ user's machine.
   plan tabs and in a strategy's volatility-target size. Nothing changes until it is chosen, and where it cannot
   be computed the tool says why instead of showing another estimator's number.
 
-**Paper agent (Phase 5, backend so far)**
+**Paper agent (Phase 5)**
+- The Agents view: each profile's recommendations as order tickets, live paper accounts in shekels (one per profile,
+  or a portfolio of models) with limits and a kill switch, paper agents replaying the past or running forward, an
+  honest evaluation against the models' band (counted only after the models' data), the journal reconciled against
+  the final data, a meta-label filter shown beside each ticket, and Claude explaining a ticket and reviewing a
+  profile's records. Learn pages explain paper trading, a recommendation's numbers, backtest vs live, the limits and
+  meta-labeling; the guide's "Running the live accounts" says how to keep them running on Windows.
 - An agent: saved strategies on their symbols (several profiles in one account), a capital and costs, a replay
   window or forward to the last closed bar. Its first run freezes it by a hash; an append-only journal records every
   order and fill with when its bar closed, its data source and whether it is in the strategy's sample. Its account

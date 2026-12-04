@@ -1,7 +1,8 @@
 # Phase 5 — The paper agent: recommendations and live paper accounts (plan)
 
-- Status: **in progress** (2026-12-04): AG0 (ADR 0086), AG1a (ADR 0088), AG1b (ADR 0089), AG2 (ADR 0090), AG3
-  (ADR 0092), AG4 (ADR 0094), AG5 (ADR 0095) and AG6 (ADR 0097) done; AG7 next. Asked for by the user on 2026-12-02. Rounds AG0 to AG8; sizes and models in the
+- Status: **done** (2026-12-04), its demo pending: AG0 (ADR 0086), AG1a (ADR 0088), AG1b (ADR 0089), AG2 (ADR 0090),
+  AG3 (ADR 0092), AG4 (ADR 0094), AG5 (ADR 0095), AG6 (ADR 0097), AG7 (ADR 0098) and AG8 (ADR 0100); the phase's
+  review in [PHASE5_REVIEW.md](PHASE5_REVIEW.md). Asked for by the user on 2026-12-02. Rounds AG0 to AG8; sizes and models in the
   table under [Rounds](#rounds). One round per session unless the user decides otherwise.
 - **The user's two bottom lines (2026-12-02):**
   1. **Recommendations:** the agent recommends future investments for each trader profile (Day, Swing, Position,
@@ -423,6 +424,14 @@ leaderboard family walked at once or queued; a guard in every call to Claude (ke
   experiment is valid only forward in time or on synthetic symbols.
 
 ### AG8 — Learn pages and the close
+
+Done 2026-12-04 (ADR 0100). As built: five concept learn pages (`paper-trading`, `reading-a-recommendation`,
+`backtest-vs-live`, `risk-limits`, `meta-labeling`), MinTRL as a formula and text, linked from the guide and the
+Learn index only; the Phase 5 terms in both glossaries; `docs/guide/agents.md` read whole against the code, with a
+new section "Running the live accounts" and FAQ entries; the phase's review (`docs/PHASE5_REVIEW.md`) against its
+principles, its bugs fixed with a test each (a forward record after its models' data, frozen spread curves, an
+account retired before it is deleted, the in-sample mark shown, Explain again beside a kept Why, a paper agent's
+reconciliation on request), its design questions left for the user.
 
 - Learn pages: paper trading and forward testing (incubation, pre-registration, MinTRL); "Backtest vs live: why
   they differ"; risk limits and the kill switch; meta-labeling; reading a recommendation.

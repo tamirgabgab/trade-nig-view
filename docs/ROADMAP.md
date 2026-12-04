@@ -698,7 +698,7 @@ the models per round are in [DESIGN_PLAN.md](DESIGN_PLAN.md). G0 first; G0 and G
 - [x] G9 — several charts at once (1, 2 side by side, 2 stacked or 4), each its own symbol, interval and indicators,
   the crosshair and the time span synced by time, one replay cursor, layouts of every chart (2026-12-02, ADR 0085)
 
-### Phase 5 — Paper trading agent (planned)
+### Phase 5 — Paper trading agent (done 2026-12-04, demo pending)
 Planned on 2026-12-02 with the user; the plan, the design principles and the user's answers are in
 [PHASE5_PLAN.md](PHASE5_PLAN.md). **The user's two bottom lines:** the agent recommends future investments for each
 trader profile (Day, Swing, Position, Long-term), and it runs live on a paper account that starts with an amount of
@@ -730,7 +730,8 @@ newly designed phase that the user must explicitly start. Evaluated only with P4
 - [x] AG7 — Claude: each recommendation explained, a periodic review whose hypotheses become Ideas (each a
   leaderboard family walked forward and counted); every number a placeholder of a fact, a guard on every call to
   Claude — done 2026-12-04 (ADR 0098)
-- [ ] AG8 — learn pages and the phase's close, with a read-through of the guide's agent chapter
+- [x] AG8 — learn pages and the phase's close, with a read-through of the guide's agent chapter; the phase's
+  review against its principles, its bugs fixed (`docs/PHASE5_REVIEW.md`) — done 2026-12-04 (ADR 0100)
 
 ### Phase PU — The user guide (done, 2026-12-03)
 Planned on 2026-12-02 with the user ([GUIDE_PLAN.md](GUIDE_PLAN.md)): the guide inside the app, in English, every

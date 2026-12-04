@@ -29,9 +29,12 @@ test (section "Fixed"); design changes are written down for the user's decision 
 2. **The measured spread table re-priced past fills of intraday paper agents.** The curve moves with the clock (the
    20 newest sessions), the hash froze only `spread: "quoted"`, so each day every past fill got a new price, was
    written again as late, and every run reported diverged. A new agent's curve is frozen at its first run, in its
-   hash; an agent started before keeps its behaviour.
+   hash, and read by every run, the reconciliation and the account's view; an agent started before keeps its
+   behaviour. A symbol with no table at the first run is not frozen (it reads the table, rather than paying no
+   spread for good: Open 10).
 3. **`DELETE /api/agents/{id}` deleted a live account and its whole journal**, while the Reset dialog says a retired
-   account stays in the history. It is refused (409) for an account.
+   account stays in the history. It is refused (409) until the account is retired (the view never deletes one;
+   the E2E retires its accounts before cleaning up).
 4. **`meta_filter.rows_of` had no test**: a regression to the entry's own features or to the exit's time as "known"
    would leak into every refit with every test green. A unit test pins both.
 5. **The hash pin covered a rules strategy only**: a field added to a Python strategy's frozen block would refuse
@@ -82,3 +85,14 @@ test (section "Fixed"); design changes are written down for the user's decision 
    (`agents-background.ps1`, every 15 minutes) can start it again while the restore waits for its prompts. The
    guide says to run `install-agents.ps1 -Remove` first; a guard in the restore (a lock file the task respects)
    would make it safe on its own.
+10. **A symbol with no spread table at an agent's first run** reads the rolling table on each run (the old
+    behaviour, for that symbol only), so its past fills can still be re-priced once its table fills. Freezing it
+    when its table first appears would need the hash to accept a later addition.
+
+## The code review of AG8 (high)
+
+Six findings, all fixed: the live account's view ran on today's spread table (it reads the frozen curves now); a
+symbol with no table at the first run paid no spread for good (now left out, Open 10); a sleeve's trades and
+forecasts were cut at the latest strategy's data, not their own (as the journal marks them now); `DELETE` validated
+the whole stored definition (it reads the account field only); a test asserted before Claude's state was known; a
+comment named the wrong commit.
