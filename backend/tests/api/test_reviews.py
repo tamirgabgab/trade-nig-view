@@ -7,14 +7,18 @@ from __future__ import annotations
 
 import json
 import threading
+from datetime import date
 from typing import Any, cast
 
 import anthropic
 import httpx2
+import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
+from app.agent.accounts import FINAL_S
 from app.agent.journal import Journal
+from app.agent.runner import cursor_of
 from app.api import leaderboard as lb_api
 from app.api import trials as tr
 from app.backtest.profiles import ProfileId
@@ -221,3 +225,38 @@ def test_a_queued_walk_starts_once_the_run_ends_in_the_gap_and_stop_drops_the_qu
     jobs._queued[:] = [ProfileId.DAY]  # pyright: ignore[reportPrivateUsage]
     jobs.stop(ProfileId.SWING)
     assert not jobs.queued(ProfileId.DAY)
+
+
+def test_a_forward_agent_started_on_its_model_s_data_is_reviewed_on_its_forward_part(
+    api: TestClient, clock: Clock, model: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Its sessions to its model's last day (2026-06-01) are in-sample: the review's facts (the
+    return, buy-and-hold's, the drawdown, the trades by symbol) start at the session after."""
+    ag5._records(api, monkeypatch, [ag5._ready(0.0005)])  # pyright: ignore[reportPrivateUsage]
+    definition = {
+        "profile": "position", "strategies": [{"strategy": model, "symbols": ["AAPL", "SPY"]}],
+        "start": "2026-01-02", "mode": "forward",
+    }  # fmt: skip
+    agent = api.post("/api/agents", json={"name": "past", "definition": definition}).json()["id"]
+    clock.now = ag5._at(ag5._closes(ag5.LAST, ag5.LAST)[0] + FINAL_S)  # pyright: ignore[reportPrivateUsage]
+    assert api.post(f"/api/agents/{agent}/run", json={}).status_code == 200
+    claude = mocked(api)
+    claude.answer(review(hypothesis("Above the EMA", "position")))
+    assert api.post("/api/reviews/position", json={}).status_code == 200
+    facts = sent(claude)["facts"]
+
+    ran = api.get(f"/api/agents/{agent}/run").json()
+    times, equity = np.array(ran["time"]), np.array(ran["equity"])
+    held = np.array(ran["buy_and_hold_equity"])
+    k = int(np.searchsorted(times, cursor_of(date(2026, 6, 1)), side="right"))
+    assert 0 < k < len(times)
+    e = api.get(f"/api/agents/{agent}/evaluation").json()
+    assert facts["rec_a_sessions"] == e["sessions"] > 0
+    assert facts["rec_a_return_pct"] == pytest.approx(100 * (equity[-1] / equity[k - 1] - 1))
+    assert facts["rec_a_return_pct"] != pytest.approx(100 * ran["metrics"]["total_return"])
+    assert facts["rec_a_hold_return_pct"] == pytest.approx(100 * (held[-1] / held[k - 1] - 1))
+    peak = np.maximum.accumulate(np.concatenate(([equity[k - 1]], equity[k:])))
+    assert facts["rec_a_max_drawdown_pct"] == pytest.approx(100 * (equity[k:] / peak[1:] - 1).min())
+    closed = [t for t in ran["trades"] if not t["open"] and t["entry_time"] > "2026-06-01"]
+    trades = sum(v for key, v in facts.items() if key.startswith("rec_a_sym_") and "_trades" in key)
+    assert trades == len(closed) > 0

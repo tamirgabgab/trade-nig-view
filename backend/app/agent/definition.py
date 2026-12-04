@@ -19,21 +19,28 @@ parity (:math:`\tau / (N \sigma)`, ``portfolio``); its ``limits`` gate the entri
 (``portfolio.admit``) and stop it at a drawdown (``runner``). Each AG4 field at its default is left
 out of the hash: a definition from before hashes as it did. A live account's ``portfolio`` is one of
 the Portfolio card's (several models, its own name) and not a profile's account.
+
+**The measured spread (AG8).** With the spread on, the first run also freezes each intraday
+symbol's spread curve as it read it (``spreads``, in the hash): the table rolls on with the clock,
+and a past fill would change its price with it.
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
+from collections.abc import Mapping
 from datetime import date
 from typing import Annotated, Literal, Self
 
+import numpy as np
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.api.backtest import BacktestSettings
 from app.backtest.portfolio import Limits
 from app.backtest.profiles import ProfileId
 from app.backtest.strategy import Strategy, stable_json
+from app.data.spread_profile import Column, SpreadCurve
 from app.models.bars import Interval
 from app.models.layouts import DocumentName
 
@@ -130,7 +137,43 @@ class Frozen(BaseModel):
     source_sha256: str | None = Field(default=None, description="A Python strategy's file")
 
 
-def digest(definition: AgentDefinition, frozen: list[Frozen]) -> str:
+class FrozenSpread(BaseModel):
+    """A symbol's ``SpreadCurve`` as an agent's first run read it."""
+
+    column: Column
+    slots: list[float]
+    bps: list[float]
+    years: list[int]
+    ratio: list[float]
+    sessions: int
+    as_of: int
+    always: bool = False
+
+    @classmethod
+    def of(cls, c: SpreadCurve) -> FrozenSpread:
+        arrays = {k: getattr(c, k).tolist() for k in ("slots", "bps", "years", "ratio")}
+        return cls(column=c.column, sessions=c.sessions, as_of=c.as_of, always=c.always, **arrays)
+
+    def curve(self) -> SpreadCurve:
+        f, i = np.float64, np.int64
+        return SpreadCurve(
+            self.column,
+            np.array(self.slots, f),
+            np.array(self.bps, f),
+            np.array(self.years, i),
+            np.array(self.ratio, f),
+            self.sessions,
+            self.as_of,
+            self.always,
+        )
+
+
+#: Each symbol's frozen curve (None: it had no table then); the whole None: the spread is off, or
+#: the agent started before AG8.
+Spreads = Mapping[str, FrozenSpread | None] | None
+
+
+def digest(definition: AgentDefinition, frozen: list[Frozen], spreads: Spreads = None) -> str:
     """The SHA-256 of all that decides the agent's trades (its name does not)."""
     dumped = definition.model_dump(mode="json")
     _drop(dumped, account=None, weighting="equal", target_volatility_pct=10, limits=None)
@@ -138,14 +181,19 @@ def digest(definition: AgentDefinition, frozen: list[Frozen]) -> str:
         _drop(s, weight=None)
     if dumped.get("account") is not None:
         _drop(dumped["account"], portfolio=False)
+    hashed: dict[str, object] = {
+        "agent": 1,
+        "definition": dumped,
+        "frozen": [
+            f.model_dump(mode="json") | {"strategy": stable_json(f.strategy)} for f in frozen
+        ],
+    }
+    if spreads is not None:  # none: hashed as before AG8
+        hashed["spreads"] = {
+            k: None if v is None else v.model_dump(mode="json") for k, v in spreads.items()
+        }
     canonical = json.dumps(
-        {
-            "agent": 1,
-            "definition": dumped,
-            "frozen": [
-                f.model_dump(mode="json") | {"strategy": stable_json(f.strategy)} for f in frozen
-            ],
-        },
+        hashed,
         sort_keys=True,
         separators=(",", ":"),
         ensure_ascii=False,

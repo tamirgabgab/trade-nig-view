@@ -16,8 +16,10 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from app.agent import meta_filter as mf
+from app.agent.record import ModelWalk
 from app.analysis.synthetic import Scenario, synthetic_bars
 from app.backtest.engine import Trade
+from app.backtest.profiles import PROFILES, ProfileId
 from app.backtest.signals import IndicatorSource
 from app.data.cache.spread_cache import SpreadMark
 from app.data.spread_profile import SPAN_S, daily
@@ -281,3 +283,33 @@ def test_a_feature_mostly_one_value_still_draws_its_curve() -> None:
     assert np.quantile(raw[:, 0], 0.98) == 0  # its grid of quantiles alone is one point
     for c in mf.curves(r):
         assert len(c.x) >= 2, c.feature
+
+
+def test_each_row_is_its_entry_s_features_and_its_label_known_h_bars_after_its_exit() -> None:
+    """``rows_of`` on a stub walk: a trade's row reads the features at the bar before its entry
+    (the decision's), and its label is known at the close H bars after its exit (H the profile's
+    reversal window; past the end: never); a trade entered on the first bar has no row."""
+    profile = ProfileId.POSITION
+    h = PROFILES[profile].reversal_window
+    info = SimpleNamespace(symbol="X")
+    source = IndicatorSource(FRAME, Interval.D1, lambda _: FRAME, ())
+    days = np.arange(0, 20_000, 30, dtype=np.int64)
+    spread = (days, np.linspace(2.0, 8.0, len(days)))
+    walked = [_trade(300, 310), _trade(0, 5), _trade(690, 695)]
+    held = [_trade(400, 420)]
+    walk = SimpleNamespace(
+        profile=profile,
+        interval=Interval.D1,
+        listings=[SimpleNamespace(info=info, frame=FRAME, source=source)],
+        walked=SimpleNamespace(runs=[SimpleNamespace(info=info, trades=walked)]),
+        held=[SimpleNamespace(info=info, trades=held)],
+    )
+    rows = mf.rows_of(cast(ModelWalk, walk), lambda _: spread)
+    expected = [walked[0], held[0], walked[2]]  # by entry; the first bar's is dropped
+    assert rows.trade == expected
+    assert rows.holdout.tolist() == [False, True, False]
+    time = FRAME.time
+    assert rows.known.tolist() == [int(time[310 + h]), int(time[420 + h]), int(mf.NEVER)]
+    assert rows.start.tolist() == [int(time[t.entry_index]) for t in expected]
+    at = np.array([t.entry_index - 1 for t in expected])
+    np.testing.assert_array_equal(rows.raw, mf.features(source, profile.value, spread, at))

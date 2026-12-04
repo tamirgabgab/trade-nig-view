@@ -8,12 +8,14 @@ so a later run finds it. Daily and longer bars pay none: their fills are the auc
 
 One :class:`TableSpread` serves one request (or one leaderboard job): a symbol's curve is read
 once and kept, so every run of the request is charged alike although the table is being filled
-meanwhile.
+meanwhile. A paper agent's is given the curves its first run read (``fixed``): its past fills
+keep their prices as the table rolls on (AG8).
 """
 
 from __future__ import annotations
 
 import threading
+from collections.abc import Mapping
 
 import numpy as np
 
@@ -25,10 +27,15 @@ from app.models.symbols import SymbolInfo
 
 
 class TableSpread:
-    def __init__(self, profiles: SpreadProfiles, column: Column) -> None:
+    def __init__(
+        self,
+        profiles: SpreadProfiles,
+        column: Column,
+        fixed: Mapping[str, SpreadCurve | None] | None = None,
+    ) -> None:
         self._profiles = profiles
         self._column: Column = column
-        self._curves: dict[str, SpreadCurve | None] = {}
+        self._curves: dict[str, SpreadCurve | None] = dict(fixed or {})
         self._lock = threading.Lock()
 
     def curve(self, info: SymbolInfo) -> SpreadCurve | None:

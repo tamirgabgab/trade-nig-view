@@ -61,7 +61,12 @@ def _ran(r: FloatArray) -> AgentRun:
     times = _closes(len(r))
     equity = CAPITAL * np.cumprod(1 + r)
     account = SimpleNamespace(times=times, equity=equity)
-    return cast(AgentRun, SimpleNamespace(account=account, capital=CAPITAL, held=equity))
+    return cast(
+        AgentRun,
+        SimpleNamespace(
+            account=account, capital=CAPITAL, held=equity, data_until=date(2023, 12, 29)
+        ),
+    )
 
 
 def _state(r: FloatArray, record: RecordState) -> str | None:

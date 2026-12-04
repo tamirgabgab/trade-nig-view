@@ -21,6 +21,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from app.agent.accounts import status_of
 from app.agent.definition import AgentDefinition
+from app.agent.evaluate import forward_from
 from app.agent.reconcile import Report
 from app.agent.service import AgentService
 from app.api.agents import Desk, clock, get_desk, started_of
@@ -53,6 +54,7 @@ from app.assistant.claude import ERRORS, ClaudeChoice, Turn, Usage, checked
 from app.assistant.review import DraftReview, render, review_schema, system
 from app.assistant.why import Fact, check_placeholders
 from app.backtest.families import Family
+from app.backtest.portfolio import drawdown
 from app.backtest.profiles import PROFILES, ProfileId
 from app.errors import ChartLabError
 from app.macro.service import MacroService
@@ -124,21 +126,35 @@ def _record_facts(
     now: datetime,
     sym: dict[str, str],
 ) -> dict[str, Fact | None]:
-    """A record's facts (``rec_<letter>_``): since ``cut`` and in all."""
+    """A record's facts (``rec_<letter>_``): since ``cut`` and in all, its forward part only (a
+    forward agent started on its strategies' data: from the first session after it,
+    ``forward_from``)."""
     ran, ev = evaluation_of(desk, agent_id, macro, practice, now)
-    times, equity = ran.account.times.astype(np.int64), ran.account.equity
+    times, equity, held = ran.account.times.astype(np.int64), ran.account.equity, ran.held
+    after = forward_from(ran)
+    k = int(np.searchsorted(times, after, side="right"))  # the points in-sample
     out: dict[str, Fact | None] = {
-        "return_pct": 100 * ran.metrics.total_return,
-        "hold_return_pct": 100 * ran.held_metrics.total_return,
-        "max_drawdown_pct": 100 * ran.metrics.max_drawdown,
         "sessions": ev.sessions,
         "band": ev.band.state,
         "own_min_track_sessions": ev.track.own,
     }
-    if cut is not None and len(times):
-        at = int(np.searchsorted(times, cut, side="right")) - 1
+    if k < len(times):
+        base, held_base = (
+            (ran.capital,) * 2 if k == 0 else (float(equity[k - 1]), float(held[k - 1]))
+        )
+        out |= {
+            "return_pct": 100 * (float(equity[-1]) / base - 1),
+            "hold_return_pct": 100 * (float(held[-1]) / held_base - 1),
+            "max_drawdown_pct": 100 * float(drawdown(equity[k:], base).min()),
+        }
+    if cut is not None and k < len(times):
+        at = int(np.searchsorted(times, max(cut, after), side="right")) - 1
         base = ran.capital if at < 0 else float(equity[at])
-        closed = [t for t in ran.account.trades if int(times[t.exit_index]) > cut]
+        closed = [
+            t
+            for t in ran.account.trades
+            if int(times[t.exit_index]) > cut and int(times[t.entry_index]) > after
+        ]
         out |= {
             "period_return_pct": 100 * (float(equity[-1]) / base - 1),
             "period_trades": len(closed),

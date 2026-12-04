@@ -18,7 +18,7 @@ from app.agent.definition import AgentDefinition, Frozen, digest
 from app.agent.runner import AgentRun, cursor_of, run_agent
 from app.api.agents import started_of
 from app.backtest.portfolio import Limits
-from app.backtest.strategy import RulesStrategy
+from app.backtest.strategy import PythonStrategy, RulesStrategy
 from app.data.trading_calendar import nyse_hours
 from tests.api.test_agents import (
     SWING,
@@ -96,6 +96,37 @@ def test_a_definition_from_before_hashes_as_it_did() -> None:
     )
     limited = plain.model_copy(update={"limits": Limits(max_positions=1)})
     assert digest(limited, frozen) != digest(plain, frozen)
+    # A Python strategy's copy (its file's hash), the spread on: computed before AG8's frozen
+    # spread curves (897e505); an agent started before them has none.
+    python = [
+        Frozen(
+            name="breakout",
+            strategy=PythonStrategy.model_validate(
+                {
+                    "kind": "python",
+                    "profile": "position",
+                    "module": "breakout_weekly_trend",
+                    "params": {"lookback": 20},
+                }
+            ),
+            data_until=date(2026, 6, 1),
+            source_sha256="ab" * 32,
+        )
+    ]
+    quoted = AgentDefinition.model_validate(
+        {
+            "profile": "position",
+            "strategies": [{"strategy": "breakout", "symbols": ["AAPL"]}],
+            "start": "2026-07-01",
+            "mode": "forward",
+            "settings": {"spread": "quoted"},
+        }
+    )
+    assert (
+        digest(quoted, python) == "da56d153b1d08918408b14cddc69627fe349fbad79612dc94d2b231ce2101d16"
+    )
+    assert digest(quoted, python, None) == digest(quoted, python)
+    assert digest(quoted, python, {}) != digest(quoted, python)  # frozen curves: in the hash
 
 
 def test_the_kill_switch_leaves_the_account_flat_for_good(saved: TestClient) -> None:
