@@ -215,7 +215,7 @@ user's machine.
   live under it), the sector map, the movers (up, down and unusual volume, the US and Tel Aviv each on its own),
   breadth, the day's news and the Bank of Israel's rate, yearly inflation and dollar rate with the value before
   each, and Israel over time (the rate, the real rate on the CPI known that day, inflation, the monthly CPI, USD/ILS
-  and the new mortgages' rates, on small charts); one Period (the day, or 1W to 3Y) for the map and the movers, the US stocks live in market hours. A symbol
+  and the new mortgages' rates, on small charts, with a learn page on the real rate); one Period (the day, or 1W to 3Y) for the map and the movers, the US stocks live in market hours. A symbol
   charts it, a news row opens its News tab, a sector's title opens Research.
 - Yahoo (default), Tiingo fallback, Alpaca SIP bars back to 2016, bars to the second from SIP trades, the
   bid-ask spread from SIP quotes and live prices from the IEX stream (market data only), a SQLite cache, a Data
