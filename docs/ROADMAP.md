@@ -837,6 +837,8 @@ capital gain, everything work income on a sale before the trustee period).
   30-day line) and a panel comparing a regular buyer, an ESPP buyer and an RSU holder from one day, gross and net
 - [ ] ES3b — Many tickers: the same comparison over a list, a watchlist or the employer's stocks, one day or every
   purchase day of N years
+- [ ] ES3c — The sweep: the purchase day, the holding, the marginal rate or the vesting stepped; a histogram for
+  one parameter, a heatmap for two, the statistics, over one ticker or many
 - [ ] ES3 — ESPP: offerings, the lookback price, contributions, lots, the 102 and 3(i) tax, the sale rules
 - [ ] ES4 — RSU: grants, vesting, refreshers, lots, the 102 split, sell at vest against hold
 - [ ] ES5 — Worlds, the concentration risk, and the proceeds into the Market plan and Withdraw

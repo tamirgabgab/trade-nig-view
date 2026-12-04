@@ -147,9 +147,9 @@ For each lot (an ESPP purchase, an RSU vest):
 Worlds: history (every start), or simulated worlds of the stock and the dollar. They reuse M3's paths and the
 background jobs of M8. The proceeds can flow into the Market plan as deposits, and on to Withdraw.
 
-### Employee equity on the chart (ES3a, ES3b; asked for by the user on 2026-12-04)
-A quick "what if I had an ESPP, or RSUs, on this stock" on any symbol's chart, before the full Equity tab. The RSU
-and the review of many tickers were added the same day. It needs neither the
+### Employee equity on the chart (ES3a, ES3b, ES3c; asked for by the user on 2026-12-04)
+A quick "what if I had an ESPP, or RSUs, on this stock" on any symbol's chart, before the full Equity tab. The RSU,
+the review of many tickers and the sweep were added the same day. It needs neither the
 tax engine (ES1) nor the Equity tab (ES2): the rates are fields of its own panel.
 
 **1. The indicator `espp_price`** (the registry, so the chart, the learn page and later ES3 share one Python
@@ -272,6 +272,44 @@ the RSU's grant day alike):
 - **The tests:** the job against the one-ticker function (the same numbers), the median of a hand-made set of days,
   and no network (recorded bars).
 
+**4. The Sweep tab (ES3c):** one or two parameters stepped over a range, every case computed, and the spread shown.
+- **What can be swept** (the rest stays as the panel sets it):
+  - **The purchase day $t_0$:** a from–to range, stepped by $x$ (default 5; the unit a selector: trading days,
+    calendar days or months).
+  - **The sale:** a selector, "the same holding $H$" (the default: each purchase is sold $H$ after it) or "one sale
+    day" (every purchase sold on the same day, e.g. today). $H$ (or the sale day) can itself be swept, by the same
+    step.
+  - **The marginal rate $m$:** default 31 %–50 % by 1.
+  - **The RSU's vesting $V$:** default 0–48 months by 3.
+  - Every range and step is a field.
+- **One parameter** gives a histogram; **two** give a heatmap (the first on x, the second on y, the colour the
+  metric, on the diverging blue/orange palette around 0) and a histogram of all its cells.
+- **The metric** (a selector): by default the ESPP's advantage over Regular, net, in percentage points. It can also
+  be:
+  - Each buyer's net %.
+  - Each buyer's annual %.
+  - The RSU's advantage over Regular in money, with the same amount $X$.
+  - The value in the symbol's currency.
+  - Who won. The histogram then counts the wins.
+- **Around the histogram:**
+  - **A line of the metric against the swept value** above it. It shows when the ESPP won, and the step on the 24
+    months' date.
+  - **The statistics:** median, mean, P10 and P90, the best and the worst, the share of cases above 0, and the count.
+  - **A click** on a bar lists its cases, and a case (or a point, or a heatmap cell) sets $t_0$ and $H$ on the
+    Compare tab and on the chart.
+  - Cases that cannot be computed are skipped and counted ("12 skipped"): a sale after the last bar, or a sale
+    before the vest.
+- **Many tickers:** the same sweep runs over ES3b's tickers, with a ticker selector for the histogram or heatmap and a
+  sortable table of each ticker's statistics.
+- **The size:** up to 20,000 cases a ticker (a full heatmap, about 250 purchase days × 60 holdings), vectorised, in
+  ES3b's background job with progress and Cancel. Above that, a message proposes a larger step.
+- **ES3b's "every purchase day" mode is the $t_0$ sweep:** ES3c generalises the same engine, not a second one.
+- **The tests:**
+  - The sweep against a loop of the one-case `equity_compare` (the same numbers).
+  - The statistics against numpy, and the histogram's counts summing to the cases.
+  - A hand case with the step on the 24 months' date.
+  - No network.
+
 ## Rounds
 
 | Round | Content | Size | Model |
@@ -281,6 +319,7 @@ the RSU's grant day alike):
 | ES2 | **The employer's stock and the Equity tab's frame:**<ul><li>Picking the ESPP and RSU symbols.</li><li>The badges on the chart and watchlist.</li><li>The salary inputs.</li><li>The guide entries.</li></ul> | S–M | Sonnet 5.5, high |
 | ES3a | **Employee equity on the chart:**<ul><li>The `espp_price` indicator: the rolling lookback price, four sources, the tinted band, the RSU's 30-day reference line as an option.</li><li>The Equity compare panel: one day picked on the chart; Regular, ESPP and RSU; per share or the same amount; gross and net; \$ / % / annual %.</li><li>The 102 tax per share (the ESPP's 24 months from the purchase or the offering start, the RSU's from the grant), the RSU's vesting option, the break-even of $p$ % and the RSU's $q$ %.</li><li>The markers on the chart, the pane and the card.</li></ul>The full harness; the learn page and the guide. | L | Opus 5.5, high |
 | ES3b | **Many tickers:** the Tickers tab: a typed list, a watchlist or the employer's stocks, up to 50 in a background job; one day or every purchase day of $N$ years sold after $H$ months (medians); the sortable columns; a row opens its chart. | M | Opus 5.5, high |
+| ES3c | **The sweep:** the Sweep tab: $t_0$, the holding $H$ or the sale day, $m$ and $V$ stepped (default every 5 trading days); one parameter → a histogram with the metric's line and the statistics, two → a heatmap; a click opens a case; over ES3b's tickers with a selector; up to 20,000 cases a ticker in the background job. | M | Opus 5.5, high |
 | ES3 | **ESPP:**<ul><li>Offerings over history, the lookback price, contributions, the \$25,000 limit, the leftover cash.</li><li>The lots.</li><li>The 102 and 3(i) tax.</li><li>The sale rules (quick sale, at 24 months, hold).</li><li>A table per lot and a summary: net ₪, the tax, the effective rate, against the index.</li></ul>Golden scalar model and properties. | L | Opus 5.5, high |
 | ES4 | **RSU:**<ul><li>Grants, vesting with cliff and frequency, refreshers.</li><li>The lots.</li><li>The 102 split and the early-sale rule.</li><li>Sell at vest against each lot's 24 months against hold.</li></ul>The same harness. | L | Opus 5.5, high |
 | ES5 | **Worlds and the plan:**<ul><li>History and simulated worlds of the stock and the dollar.</li><li>The concentration risk.</li><li>"Diversify" against "hold" with bands.</li><li>The proceeds into the Market plan and Withdraw.</li><li>Background jobs with progress.</li></ul> | L | Opus 5.5, high |
@@ -288,7 +327,7 @@ the RSU's grant day alike):
 | ES7 | **The primary sources (later):**<ul><li>A script for the user's machine saves the pages of section 102, the Tax Authority's circulars and rulings, the National Insurance rulings and the official 2026 tables.</li><li>Each rule is checked against them and set to `verified=True`, or changed with an ADR and the user's decision.</li><li>The screens' and learn pages' "not verified" notes are updated.</li></ul> | M | Opus 5.5, high |
 
 Order: ES0 first; every number of ES1, ES3 and ES4 rests on its rules. ES7, the check against the primary sources, comes after ES6 and may run any time later. ES1 comes before ES3 and ES4. ES2 can run
-alongside ES1. ES3a needs only ES0; ES3b follows ES3a; both come before ES3, which reuses the indicator and `equity_compare`.
+alongside ES1. ES3a needs only ES0; ES3b follows ES3a, and ES3c follows ES3b; all three come before ES3, which reuses the indicator and `equity_compare`.
 
 ## Questions for the user before the rounds
 1. Where: a new Planner tab **Equity** (recommended), or a view of its own?
@@ -387,3 +426,18 @@ formatter later.
 | How many | Up to 50, in the background with progress. |
 | The columns | The base, the net %, the annual % and the break-even (no extra statistics columns). |
 | The rounds | ES3a grows to the RSU; a new ES3b for the Tickers tab. |
+
+### Answers (2026-12-04, the sweep, before ES3c)
+| Question | Answer |
+|---|---|
+| What can be swept | The purchase day $t_0$, the sale (its day or the holding $H$), the marginal rate $m$ and the vesting $V$. |
+| The sale while $t_0$ moves | A selector, "the same holding $H$" by default, or one sale day. |
+| Two parameters | Yes: one parameter gives a histogram, two give a heatmap. |
+| The step | 5 trading days by default; the unit trading days, calendar days or months. |
+| The metric | A selector; by default the ESPP's advantage over Regular, net, in percentage points. |
+| Around the histogram | The metric against the swept value, the statistics, and a click that opens a case. |
+| Overlapping cases | Not shown: the count only. |
+| Where | A Sweep tab of the Equity compare panel, a new round ES3c. |
+| Many tickers | Yes, ES3b's tickers with a ticker selector and a table of each ticker's statistics. |
+| The ranges of $m$ and $V$ | $m$ 31 %–50 % by 1; $V$ 0–48 months by 3; both editable. |
+| The size | Up to 20,000 cases a ticker. |
