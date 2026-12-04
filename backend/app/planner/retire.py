@@ -39,7 +39,7 @@ history moves the plan, its lock and the birth date alike):
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
 
@@ -348,21 +348,6 @@ def at_switch(parts: Sequence[Part]) -> tuple[FloatArray, FloatArray]:
     return value, net
 
 
-def retire(
-    terms: Terms,
-    plan: Plan,
-    months: int,
-    paths: Iterable[Realization],
-    *,
-    entered: tuple[date, date],
-) -> Retired:
-    """Both phases on every realization (``entered``: the plan's first day and switch, which the
-    tax by month counts from). ``paths`` is read one at a time, so a generator keeps no more than
-    one realization's bars."""
-    switched = [phase_one(terms, path, months) for path in paths]
-    return handed(terms, plan, months, switched, entered=entered)
-
-
 def handed(
     terms: Terms,
     plan: Plan,
@@ -371,7 +356,8 @@ def handed(
     *,
     entered: tuple[date, date],
 ) -> Retired:
-    """The withdrawals from what phase one handed over on every realization."""
+    """The withdrawals from what phase one handed over on every realization (``entered``: the
+    plan's first day and switch, which the tax by month counts from)."""
     held, carried = capital(terms, switched)
     locked, taxed = schedules(terms, *entered, months)
     names = ["account", *(v.kind.value for v in terms.vehicles)]

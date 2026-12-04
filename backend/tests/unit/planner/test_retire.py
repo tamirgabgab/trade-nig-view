@@ -22,7 +22,8 @@ from app.planner.retire import (
     Terms,
     at_switch,
     capital_days,
-    retire,
+    handed,
+    phase_one,
     schedules,
 )
 from app.planner.vehicles import CEILING_DAY, Kind, Vehicle, run_vehicles, vehicle_parts
@@ -101,9 +102,9 @@ def run(
     months: int = 60,
     the_plan: Plan | None = None,
 ) -> Retired:
-    return retire(
-        terms, the_plan or plan(), months, paths, entered=(paths[0].first, paths[0].switch)
-    )
+    switched = [phase_one(terms, path, months) for path in paths]
+    entered = (paths[0].first, paths[0].switch)
+    return handed(terms, the_plan or plan(), months, switched, entered=entered)
 
 
 # ---------------------------------------------------------------- at the edges

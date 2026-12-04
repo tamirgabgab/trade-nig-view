@@ -233,10 +233,11 @@ def _vehicles(body: RetireRequest, first: dt.date, macro: Macro) -> list[Vehicle
         Kind.PROVIDENT_FUND: market.vehicles.provident_fund,
     }
     return [
-        Vehicle(kind, t.ceiling * moved, t.management_pct / 100, t.deposit_pct / 100,
-                t.gains_pct / 100)
+        Vehicle(
+            kind, t.ceiling * moved, t.management_pct / 100, t.deposit_pct / 100, t.gains_pct / 100
+        )
         for kind, t in terms.items()
-    ]  # fmt: skip
+    ]
 
 
 def _notes(body: RetireRequest, vehicles: list[Vehicle]) -> list[str]:
