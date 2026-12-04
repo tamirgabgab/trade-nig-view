@@ -408,10 +408,6 @@ class Refit:
     win: float  # the mean net return of the winners (weighted as the fit), and of the losers
     loss: float
 
-    @property
-    def events(self) -> int:
-        return min(self.wins, self.losses)
-
     def take(self, p: FloatArray) -> npt.NDArray[np.bool_]:
         """A trade is taken when its expected net return is above 0: p W - (1 - p) L > 0."""
         return p * self.win - (1 - p) * self.loss > 0
@@ -434,8 +430,8 @@ def refit(
     )
     left = tuple(f for f in range(raw.shape[1]) if f not in kept)
 
-    def none(why: str, epv: float | None = None, edf: float | None = None) -> Refit:
-        return Refit("none", why, n, wins, losses, kept, left, epv, edf, None, win, loss)
+    def none(why: str) -> Refit:
+        return Refit("none", why, n, wins, losses, kept, left, None, None, None, win, loss)
 
     if min(wins, losses) < MIN_EVENTS:
         return none(f"Not enough yet ({min(wins, losses)} of {MIN_EVENTS} events)")

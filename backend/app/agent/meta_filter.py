@@ -322,13 +322,11 @@ def null_test(
     window: IntArray,
     taken: BoolArray,
     fitted: BoolArray,
-    draws: int = DRAWS,
-    seed: int = SEED,
 ) -> tuple[float, float, float] | None:
     """(the filter's mean net return, the random filters' mean, p) over the ``fitted`` rows
     (module docstring); None: nothing taken there."""
-    rng = np.random.default_rng(seed)
-    mine, random, count = 0.0, np.zeros(draws), 0
+    rng = np.random.default_rng(SEED)
+    mine, random, count = 0.0, np.zeros(DRAWS), 0
     for k in np.unique(window[fitted]):
         here = fitted & (window == k)
         r, m = ret[here], int(taken[here].sum())
@@ -339,13 +337,13 @@ def null_test(
             random += float(r.sum())
         else:
             mine += float(r[taken[here]].sum())
-            random += r[rng.random((draws, len(r))).argsort(axis=1)[:, :m]].sum(axis=1)
+            random += r[rng.random((DRAWS, len(r))).argsort(axis=1)[:, :m]].sum(axis=1)
         count += m
     if count == 0:
         return None
     random /= count
     mine /= count
-    return mine, float(random.mean()), (1 + int(np.sum(random >= mine))) / (1 + draws)
+    return mine, float(random.mean()), (1 + int(np.sum(random >= mine))) / (1 + DRAWS)
 
 
 # --- With and without --------------------------------------------------------------------------
