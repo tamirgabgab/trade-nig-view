@@ -1,6 +1,7 @@
 import type { Board, Ticket } from '../api/agents.ts';
 import { isIntraday } from '../api/bars.ts';
 import type { Schemas } from '../api/client.ts';
+import type { SymbolForward } from '../api/evaluation.ts';
 import { formatBarTime } from '../components/formatClock.ts';
 import { formatPrice } from '../components/formatNumber.ts';
 import styles from './Agents.module.css';
@@ -58,6 +59,15 @@ function trackText(e: SymbolEvidence): string | null {
   return `${years(e.track_bars)}; ${needs}`;
 }
 
+/** Its closed trades in the live account (AG5): a record, not yet evidence under 20. */
+function forwardText(f: { account: string; symbol: SymbolForward | null } | null): string {
+  if (f === null) return 'None yet: no live account on this model';
+  const s = f.symbol;
+  if (s === null || s.trades === 0) return `No trade closed yet in ${f.account}`;
+  const trades = `${String(s.trades)} trade${s.trades === 1 ? '' : 's'}`;
+  return `${trades} closed in ${f.account}, ${String(s.hits)} won, ${signedPercent(s.net)} net`;
+}
+
 /**
  * One recommendation as an order ticket (AG1b mock "ticket A"): the order in one sentence, then
  * its order, exits and context beside its size, forecast and evidence. Every number is the
@@ -69,10 +79,13 @@ export function TicketView({
   zone,
   onChart,
   onModel,
+  forward = null,
 }: {
   ticket: Ticket;
   board: Board;
   zone: string;
+  /** Its symbol's closed trades in the profile's live account on this model (AG5); null: none. */
+  forward?: { account: string; symbol: SymbolForward | null } | null;
   onChart: () => void;
   onModel: () => void;
 }) {
@@ -225,7 +238,7 @@ export function TicketView({
                       : null
                   }
                 />
-                <Row term="Forward record" value="None yet" />
+                <Row term="Forward record" value={forwardText(forward)} />
               </dl>
             ) : (
               <p className={styles.muted}>

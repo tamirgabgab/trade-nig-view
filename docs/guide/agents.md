@@ -128,7 +128,10 @@ What the leaderboard knew of the model on this symbol when it was saved:
   trials' best at 95 % (the minimum track record length, MinTRL). "No length is enough": the Sharpe is not above it
   (a Deflated Sharpe of at most 0.5). "Its need not measured": a row saved before the measure existed.
 - **Holdout, a year:** the model's net annual return on the holdout against buy-and-hold's over the same bars.
-- **Forward record:** "None yet" on every ticket: a board does not yet keep score of its own tickets.
+- **Forward record:** the symbol's closed trades in the profile's live account on this model: how many, how many
+  won and their compounded net return ("3 trades closed in Position account, 2 won, +4.10 % net"). "None yet: no live
+  account on this model", or "No trade closed yet". A record, not yet evidence: the account's
+  [Evaluation](#evaluation) says when it is enough.
 - A model saved before its evidence was kept shows "Saved before its evidence was kept": save it again from its
   leaderboard.
 
@@ -145,6 +148,12 @@ position held), through the profile's [limits](#limits-and-the-kill-switch):
   dollars (an entry's; "—" for a position held), and **Cut by**: the limit that cut it (the per-symbol limit, the
   positions limit or the exposure limit).
 - **Cash left:** what no ticket takes.
+
+Under the board, **Forecast calibration** checks the forecast behind each ticket's **Chance up**: its P(up) at each
+decision bar of the model's symbols against whether the close a horizon on was higher, since the profile's live
+account started (the headline) and before it. It gives the Brier score against always forecasting the base rate (a
+calibrated forecast scores lower), from 100 independent outcomes (horizons that do not overlap); below that, "Not
+enough yet (12 of 100 independent outcomes)".
 
 ## Accounts
 
@@ -166,13 +175,14 @@ time what it made or lost. There is at most one live account a profile, and any 
 - **The account:** its name, its status (Live, Paused, Stopped, Retired), its model (a portfolio's models and their
   weights), its first session, its shekels at the rate of the start, and its symbols; then the figures of
   [Profit and loss in shekels](#profit-and-loss-in-shekels), its curve against buy-and-hold (**Scale:** **Auto**,
-  **Linear** or **Log**), its **Risk** card ([Limits and the kill switch](#limits-and-the-kill-switch)), and five
-  tabs:
+  **Linear** or **Log**) with its models' expectation band beneath it ([Evaluation](#evaluation)), its **Risk** card
+  ([Limits and the kill switch](#limits-and-the-kill-switch)), and six tabs:
   - **Positions:** each symbol held, its side, units, entry and price now, and the profit in shekels;
   - **Orders waiting:** the orders decided at a close and not filled yet;
   - **Closed trades:** entry and exit, the return and the reason, newest first;
   - **Journal:** see [The journal and notifications](#the-journal-and-notifications);
-  - **Reconciliation:** see [Reconciliation](#reconciliation).
+  - **Reconciliation:** see [Reconciliation](#reconciliation);
+  - **Evaluation:** see [Evaluation](#evaluation).
 - **Earlier accounts:** the profile's retired accounts (the Portfolio card's: its retired portfolios), each with its
   model (a portfolio's name), its first session and its profit. Click one to show it (its positions are sold, its
   trades all closed).
@@ -334,6 +344,41 @@ on the final bars, and the fills with what the market offered. It is in every ac
 - Without the [Alpaca keys](learn:guide-data#the-sources) the comparison still runs, and the tab says "No SIP
   access": the fills and the limit orders are not checked against the market.
 
+### Evaluation
+
+The **Evaluation** tab asks whether the record so far is what the model's evidence expected, or whether its edge is
+gone. It is in every account and in a forward paper agent (a replay is a backtest: its band is its own record). Its
+label says when the record is below the band: "Evaluation (below the band)". Each figure says what it needs; below
+that it shows "Not enough yet (12 of 60 daily returns)", never a number.
+
+- **The band** (also on the curve above the tabs): the record's models' own daily returns, out of sample and on
+  the holdout (each symbol at an equal share, the models at the account's weights), drawn again 1,000 times in
+  blocks of about a month (a stationary block bootstrap), as many sessions as the account has run. The shaded area
+  holds 90 % of those paths at each session (5 % to 95 %), the dotted line is their median, and the line under it is
+  the **simultaneous lower band**: 95 % of the paths never cross it at any session. The record is **below** the band
+  when its last final session (16 minutes after the close) is under that line, **above** when over the 95 % point,
+  else **inside**. A model saved before the band existed is walked forward again once in the background ("being
+  walked again, once"); one its leaderboard run no longer matches is walked on its profile's default choices, and
+  the tab says so.
+- **Forward Sharpe, a year**, and its **Deflated Sharpe** with one trial (the chance its true Sharpe is above 0),
+  from 60 daily returns; **Against buy-and-hold** the same on the returns less buy-and-hold's.
+- **Track record:** the models' out-of-sample Sharpe, the months its record needs to tell that Sharpe from luck at
+  95 % (the minimum track record length) and about how many more months that is; from 60 returns, the months the
+  record's own Sharpe needs.
+- **Closed trades:** the share won and the average win and loss, from 20 trades.
+- **Rolling Sharpe, 63 sessions:** the record's Sharpe over each quarter, against the models' out-of-sample one
+  (the dashed line): an edge that fades slopes down.
+- **Forecast calibration since its start** and **before its start:** as under the board
+  ([The recommended portfolio](#the-recommended-portfolio)), on the account's symbols, with the reliability diagram
+  (a bin of fewer than 10 forecasts is not drawn).
+- **You and the model:** your [practice sessions](learn:guide-strategies#replay-and-practice) on its symbols at its profile's
+  interval, from 5: how many beat buy-and-hold and the strategy, the median annual excess over buy-and-hold, a sign
+  test, and the record's own excess.
+- **Compare with:** another account or forward paper agent, over the sessions both have: each one's return and
+  Sharpe, and the chance this one is the better (the Deflated Sharpe of the difference), from 60 common sessions.
+- **The note:** once a day, after the final bars, the backend checks the band: a note when the record goes below it
+  ("Position account: below its band") and one when it comes back ("…: back in its band"), once each.
+
 ### When the accounts decide
 
 - **Day** and **Swing** decide on a bar as soon as it closes, on the newest bars (a provisional bar too): their next
@@ -390,7 +435,8 @@ the clock: it runs when you ask. It is how to see what an account (or a portfoli
     **Orders waiting** and **Expired unfilled**; the equity curve against buy-and-hold, "sold at the last closes"
     (**Scale:** **Auto**, **Linear** or **Log**); with limits, its **Risk** card; and the tabs **Positions**,
     **Orders waiting** and **Journal**,
-    and for a forward agent **Reconciliation** ([Reconciliation](#reconciliation)).
+    and for a forward agent **Reconciliation** ([Reconciliation](#reconciliation)) and **Evaluation**
+    ([Evaluation](#evaluation)), its band also on its curve.
 - A run checks that nothing changed since the agent froze (its definition, its copy of the model, a Python
   strategy's file); if anything did, the agent refuses to run: create a new one.
 - A run that finds a past event different from the journal's (a bar made final, a dividend that rescaled the
@@ -401,8 +447,8 @@ the clock: it runs when you ask. It is how to see what an account (or a portfoli
 - **That a ticket will work.** A ticket is what a model chosen on the past would do now. Its evidence is the model's
   past record, after the [trial count](learn:guide-strategies#the-trial-count-and-the-deflated-sharpe); everything in
   [What a backtest does not tell you](learn:guide-strategies#what-a-backtest-does-not-tell-you) holds here too.
-- **A forward record.** "Forward record: None yet": no ticket is scored after the fact. An account's curve is the
-  only record of what came after the model was saved.
+- **Whether a short record means anything.** The [Evaluation](#evaluation) says what each figure needs; under it,
+  a good or bad start is mostly luck. Inside the band is not proof of an edge, only no evidence against it.
 - **What you would hold.** The size is a fifth of the board's capital at today's price, not your portfolio, your
   other positions or your cash.
 - **Your costs or taxes.** A board prices a fill with the default commission and no slippage; an account with the

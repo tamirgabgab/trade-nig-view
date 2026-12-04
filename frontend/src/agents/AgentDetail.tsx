@@ -11,6 +11,7 @@ import {
 } from '../api/agents.ts';
 import { DEFAULT_COSTS } from '../api/backtest.ts';
 import { isInterval, isIntraday } from '../api/bars.ts';
+import { drawnBand, useEvaluation, useEvaluationLabel } from '../api/evaluation.ts';
 import { useProfiles } from '../api/strategies.ts';
 import { errorText } from '../api/client.ts';
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx';
@@ -23,6 +24,7 @@ import { useChartStore } from '../store/chartStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import styles from './Agents.module.css';
+import { EvaluationTab } from './EvaluationTab.tsx';
 import { ReconciliationTab } from './ReconciliationTab.tsx';
 import { RiskCard } from './RiskCard.tsx';
 import { barDay, money, ORDER_KINDS, price, signedPercent, unitsText } from './ticketText.ts';
@@ -32,6 +34,7 @@ const TABS = [
   ['orders', 'Orders waiting'],
   ['journal', 'Journal'],
   ['reconciliation', 'Reconciliation'],
+  ['evaluation', 'Evaluation'],
 ] as const;
 type Tab = (typeof TABS)[number][0];
 
@@ -46,7 +49,8 @@ function Kpi({ term, value }: { term: string; value: string }) {
 
 /**
  * One agent: its KPIs, equity, its limits now (AG4), positions, orders and journal (a forward
- * one's reconciliation too), run, delete, trades on the chart.
+ * one's reconciliation and evaluation against its models' band too), run, delete, trades on the
+ * chart.
  */
 export function AgentDetail({ agent, onDeleted }: { agent: Agent; onDeleted: () => void }) {
   const zone = useDisplayTimeZone();
@@ -72,7 +76,10 @@ export function AgentDetail({ agent, onDeleted }: { agent: Agent; onDeleted: () 
   // A replay reads final bars only: nothing to reconcile.
   const forward = started && d.mode === 'forward';
   const reconciliation = useReconciliationLabel(agent.id, forward);
-  const tabs = TABS.filter(([id]) => forward || id !== 'reconciliation');
+  const evaluation = useEvaluationLabel(agent.id, forward);
+  const band = useEvaluation(agent.id, null, forward).data?.band;
+  // A replay has no forward record: its band is its backtest (AG5).
+  const tabs = TABS.filter(([id]) => forward || (id !== 'reconciliation' && id !== 'evaluation'));
 
   const run = () => {
     setBusy(true);
@@ -205,6 +212,7 @@ export function AgentDetail({ agent, onDeleted }: { agent: Agent; onDeleted: () 
             height={200}
             zone={zone}
             label={agent.name}
+            band={forward ? drawnBand(band) : null}
           />
           {r.risk != null && <RiskCard risk={r.risk} when={when} />}
         </>
@@ -224,7 +232,7 @@ export function AgentDetail({ agent, onDeleted }: { agent: Agent; onDeleted: () 
                   setTab(id);
                 }}
               >
-                {id === 'reconciliation' ? reconciliation : name}
+                {id === 'reconciliation' ? reconciliation : id === 'evaluation' ? evaluation : name}
               </button>
             ))}
           </div>
@@ -324,6 +332,7 @@ export function AgentDetail({ agent, onDeleted }: { agent: Agent; onDeleted: () 
               </table>
             )}
             {tab === 'reconciliation' && <ReconciliationTab id={agent.id} when={when} />}
+            {tab === 'evaluation' && <EvaluationTab id={agent.id} />}
           </div>
         </>
       )}
