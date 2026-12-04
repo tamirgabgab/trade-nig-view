@@ -737,6 +737,17 @@
   opacity: 0;
 }
 
+/* Where the drawn months begin (M6). */
+.marker line {
+  stroke: var(--color-text-muted);
+  stroke-dasharray: 4 3;
+}
+
+.marker text {
+  fill: var(--color-text-muted);
+  font-size: 12px;
+}
+
 .hover:hover {
   opacity: 0.12;
 }

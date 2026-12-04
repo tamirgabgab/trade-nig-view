@@ -3,9 +3,11 @@ import type {
   WithdrawRequest,
   WithdrawRow,
   WithdrawManyRequest,
+  WithdrawRetireRequest,
   WithdrawSimulateRequest,
 } from '../api/planner.ts';
 import {
+  toMarketRequest,
   toRequest,
   type PlannerForm,
   type WithdrawHome,
@@ -102,6 +104,39 @@ export function toWithdrawSimulate(
 }
 
 /**
+ * Both phases of the plan (M6): the Market tab's deposits, then the withdrawals from their lots,
+ * on every start or world, with the capital and its cost share on the plan's first day.
+ */
+export function toWithdrawRetire(
+  settings: WithdrawSettings,
+  form: PlannerForm,
+  vehiclesSustainable = false,
+): WithdrawRetireRequest {
+  const { retire } = settings;
+  const simulate = toWithdrawSimulate(settings, form);
+  return {
+    ...simulate,
+    // Each savings vehicle the Market tab compares runs beside the plain account.
+    plan: toMarketRequest(form),
+    capital: retire.capital,
+    cost_share_pct: retire.costShare,
+    runs: Math.round(retire.runs),
+    retire: { birth: retire.birth, early_pct: retire.early },
+    // A typed mean has no uncertainty to draw: the box is hidden then, and ignored.
+    uncertain_mean: retire.uncertain && simulate.market_sd_pct === null,
+    vehicles_sustainable: vehiclesSustainable,
+  };
+}
+
+/** Years from `from` to `day` (both `YYYY-MM-DD`), in whole months: an age, say. */
+export function yearsBetween(from: string, day: string): number {
+  const [by = 0, bm = 1, bd = 1] = from.split('-').map(Number);
+  const [y = 0, m = 1, d = 1] = day.split('-').map(Number);
+  const months = (y - by) * 12 + (m - bm) - (d < bd ? 1 : 0);
+  return months / 12;
+}
+
+/**
  * What is left of the realizations, as the histogram shows it (shekels or a share of what there
  * was on the first day; of the first day or nominal), and how many ran out. The ones that ran
  * out are counted apart: an account that ran out holds nothing. With an apartment (`all`) they
@@ -113,10 +148,11 @@ export function leftValues(
   unit: { percent: boolean; real: boolean; all?: boolean },
 ): { values: number[]; ranOut: number } {
   const lasted = realizations.filter((r) => r.depleted_month === null);
-  const scale = unit.percent ? startWorth : 1;
+  // Both phases: each realization against what its own switch handed over.
+  const scale = (r: WithdrawRealization) => (unit.percent ? (r.switch_value ?? startWorth) : 1);
   return {
     values: (unit.all ? realizations : lasted).map(
-      (r) => (unit.real ? r.left_real : r.left) / scale,
+      (r) => (unit.real ? r.left_real : r.left) / scale(r),
     ),
     ranOut: realizations.length - lasted.length,
   };

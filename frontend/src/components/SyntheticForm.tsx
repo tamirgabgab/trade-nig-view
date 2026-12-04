@@ -634,15 +634,15 @@ export function SyntheticForm({ stored, deleteFirst, onClose }: FormProps) {
           {kind === 'dwelling'
             ? dwellingDraft.causal
               ? 'Each value holds from its assumed publication, so no bar knows a later one; a ' +
-                'value that comes later than the lag rewrites the bars since. '
+                'value later than the lag rewrites the bars since. '
               : 'The close runs between month dates, so a day already knows the next month. '
             : last && `Ends on ${datesIn(last)}. `}
           {kind === 'dwelling' && 'In shekels, no volume; the index sets the dates. '}
           {kind === 'parametric' &&
             'Each day draws its return; a jump shows as a gap at the open. '}
           {kind === 'shuffle' &&
-            "The source's dividend-adjusted days in another order, on its dates: the first bar, " +
-              'the last close and the set of days stay. A day may hold a later day of the source. '}
+            "The source's dividend-adjusted days, reordered on its dates; the first bar, last " +
+              'close and set of days stay. A day may hold a later source day. '}
           Each day has seven 1h bars, 09:30–16:00 New York.{' '}
           <button
             type="button"

@@ -110,7 +110,8 @@ pointer over it to read any day or month.
 - **New mortgages: fixed, CPI-linked** and **fixed, not linked:** the average rate of each month's new loans, from
   July 2011.
 
-The charts read the same cached series as the [Israel](#israel) card.
+The charts read the same cached series as the [Israel](#israel) card. How the real rate is built, with an example:
+[The real rate, and what was known when](learn:real-rate).
 
 ## What Markets does not tell you
 

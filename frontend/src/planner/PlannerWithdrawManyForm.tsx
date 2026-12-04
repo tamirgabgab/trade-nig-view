@@ -1,5 +1,5 @@
 import panel from '../components/IndicatorSettingsPanel.module.css';
-import type { WithdrawMany } from '../store/plannerStore.ts';
+import type { WithdrawMany, WithdrawRetire } from '../store/plannerStore.ts';
 import styles from './Planner.module.css';
 import { PlannerField } from './PlannerField.tsx';
 import { PlannerFold } from './PlannerFold.tsx';
@@ -18,6 +18,9 @@ interface PlannerWithdrawManyFormProps {
   fixed: boolean;
   /** The account grows by an assumed return: a modelled market takes its mean from it. */
   assumed: boolean;
+  /** Both phases (M6): their own number of worlds, and the uncertainty of the mean. */
+  retire?: WithdrawRetire | undefined;
+  setRetire?: ((changes: Partial<WithdrawRetire>) => void) | undefined;
 }
 
 /** How the plan is run on many realizations: the worlds of a simulation, and the target share. */
@@ -26,9 +29,14 @@ export function PlannerWithdrawManyForm({
   set,
   fixed,
   assumed,
+  retire,
+  setRetire,
 }: PlannerWithdrawManyFormProps) {
   const modelled = many.method === 'monte_carlo';
-  const worlds = `${many.runs.toLocaleString('en-US')} worlds ${modelled ? 'of a modelled market' : 'cut from the mix’s history'}`;
+  const runs = retire?.runs ?? many.runs;
+  // Only a mean measured on history has an uncertainty: not a typed one.
+  const measured = !modelled || (!assumed && many.estimate);
+  const worlds = `${runs.toLocaleString('en-US')} worlds ${modelled ? 'of a modelled market' : 'cut from the mix’s history'}`;
   return (
     <PlannerFold
       title="History and simulated worlds"
@@ -47,12 +55,13 @@ export function PlannerWithdrawManyForm({
         />
         <PlannerField
           label="Worlds"
-          value={many.runs}
+          value={runs}
           min={10}
           max={5000}
           step={10}
-          onChange={(runs) => {
-            set({ runs });
+          onChange={(changed) => {
+            if (retire === undefined) set({ runs: changed });
+            else setRetire?.({ runs: changed });
           }}
         />
         <PlannerField
@@ -110,6 +119,18 @@ export function PlannerWithdrawManyForm({
             }}
           />
         )}
+        {retire !== undefined && measured && (
+          <label className={panel.check}>
+            <input
+              type="checkbox"
+              checked={retire.uncertain}
+              onChange={(event) => {
+                setRetire?.({ uncertain: event.target.checked });
+              }}
+            />
+            Shift each world’s mean by its uncertainty
+          </label>
+        )}
         {fixed && (
           <PlannerField
             label="Sustainable: lasts in %"
@@ -124,10 +145,12 @@ export function PlannerWithdrawManyForm({
         )}
       </div>
       <p className={styles.note}>
-        Run history starts the plan on every month the mix’s history allows. Simulate runs it on
-        worlds: cut from that history in blocks, so what moved together still does, or drawn from a
-        modelled market{assumed ? ' whose mean is the assumed return' : ''}. An assumed return has
-        no history: only the modelled market can run on it.
+        Run history starts the plan on every month the mix’s history allows. Simulate runs worlds
+        cut from that history in blocks (what moved together still does) or drawn from a modelled
+        market{assumed ? ' with the assumed return as its mean' : ''}. An assumed return has no
+        history: only the modelled market runs it.
+        {retire !== undefined &&
+          ' With both phases, Run history draws the months past the data the same way. A mean measured on history is uncertain: the box shifts each world’s mean by a random draw of that uncertainty (the CPI and the shekel rate keep theirs).'}
       </p>
       <PlannerLearn page="sustainable-withdrawals">How much can be taken</PlannerLearn>
     </PlannerFold>

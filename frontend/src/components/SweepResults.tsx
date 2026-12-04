@@ -110,7 +110,7 @@ export function SweepResults({ query }: { query: SweepQuery }) {
       <p className={f.note}>
         {r.cells.length} points on {r.symbol}, {datesIn(r.first)} to {datesIn(r.last)} ({r.bars}{' '}
         {r.interval} bars), all on the same bars: a sweep shows how fragile the numbers are, not how
-        they would have done unseen (the walk-forward does).
+        they do on unseen bars (the walk-forward does).
       </p>
     </>
   );

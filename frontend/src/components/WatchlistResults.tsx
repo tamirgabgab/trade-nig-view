@@ -117,9 +117,9 @@ export function WatchlistResults({
           {parity
             ? `its share of a ${String(query.target_volatility_pct)}% volatility a year (by its ${forecast} forecast, assuming full correlation)`
             : `1/${String(ran)}`}{' '}
-          of the equity at the last close, never more than the cash; idle cash earns nothing.{' '}
+          of the equity at the last close, at most the cash; idle cash earns nothing.{' '}
           {p.strategy.trades} allocations; {p.skipped} entries not taken (no cash left, or no
-          forecast yet). Against buy-and-hold of the symbols in equal weight.
+          forecast yet). Against equal-weight buy-and-hold of the symbols.
         </p>
         <MetricsTable label="Portfolio" strategy={p.strategy} held={p.buy_and_hold} />
       </>
@@ -169,7 +169,7 @@ export function WatchlistResults({
         <p className={f.note}>
           The measured spread was charged on {charged} of {ran.length} symbols
           {charged < ran.length
-            ? ': the others have no sampled spread table yet (their sampling has started where Alpaca serves their quotes).'
+            ? ': the others have no sampled spread table yet (sampling has started where Alpaca serves their quotes).'
             : '.'}
         </p>
       )}

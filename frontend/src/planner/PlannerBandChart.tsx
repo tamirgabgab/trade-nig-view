@@ -25,10 +25,25 @@ interface PlannerBandChartProps {
   format: (value: number) => string;
   /** The legend: the line, then each band. */
   legend: readonly string[];
+  /** The share of each point that is drawn, not history (M6): the line fades with it. */
+  drawn?: readonly number[] | undefined;
+  /** The year the drawn months begin, when there is one for every realization. */
+  marker?: number | undefined;
+  /** The legend of the faded line. */
+  drawnLegend?: string | undefined;
 }
 
 /** A line over the years with bands around it: a share still paying, an income fan. */
-export function PlannerBandChart({ label, points, top, format, legend }: PlannerBandChartProps) {
+export function PlannerBandChart({
+  label,
+  points,
+  top,
+  format,
+  legend,
+  drawn,
+  marker,
+  drawnLegend,
+}: PlannerBandChartProps) {
   const [box, W] = useChartWidth();
   const last = points.at(-1)?.year ?? 1;
   const first = points[0]?.year ?? 0;
@@ -70,7 +85,29 @@ export function PlannerBandChart({ label, points, top, format, legend }: Planner
               ].join(' ')}
             />
           ))}
-          <polyline points={points.map((p) => at(p.year, p.value)).join(' ')} />
+          {drawn === undefined ? (
+            <polyline points={points.map((p) => at(p.year, p.value)).join(' ')} />
+          ) : (
+            // A segment a step, lighter the more of its realizations are drawn.
+            points.slice(1).map((p, index) => {
+              const before = points[index] ?? p;
+              return (
+                <polyline
+                  key={p.year}
+                  points={`${at(before.year, before.value)} ${at(p.year, p.value)}`}
+                  opacity={1 - 0.65 * (drawn[index + 1] ?? 0)}
+                />
+              );
+            })
+          )}
+          {marker !== undefined && marker > first && marker < last && (
+            <g className={styles.marker}>
+              <line x1={px(marker)} x2={px(marker)} y1={TOP} y2={TOP + PLOT} />
+              <text x={px(marker) + 4} y={TOP + 10}>
+                Drawn from here: assumptions only
+              </text>
+            </g>
+          )}
           {points.map((p) => (
             // A column a point to hover: the line itself is too thin a target.
             <rect
@@ -108,6 +145,7 @@ export function PlannerBandChart({ label, points, top, format, legend }: Planner
             {text}
           </span>
         ))}
+        {drawnLegend !== undefined && <span className={styles.keyXForced}>{drawnLegend}</span>}
       </figcaption>
     </figure>
   );

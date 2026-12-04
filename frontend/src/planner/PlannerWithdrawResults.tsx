@@ -182,22 +182,21 @@ export function PlannerWithdrawResults({
             ]}
           />
           <p className={styles.note}>
-            The purchases behind the capital are not known, so the cost share stands for them. At 0%
-            every sale is all gain: the least that can reach the hand. At 100% the capital was
-            bought on the first day and only growth since then is taxed: the most.{' '}
+            The capital’s purchases are not known, so the cost share stands in for them. At 0% every
+            sale is all gain: the least reaches the hand. At 100% all was bought on the first day,
+            so only the growth since is taxed: the most.{' '}
             {fixed
-              ? 'A fixed net amount needs a larger sale the more of it is taxed, so the bounds differ in how long the money lasts.'
-              : 'A percent sells the same whatever the cost share, so the balance is one and the bounds differ only in the income.'}
+              ? 'A fixed net amount sells more the more is taxed, so the bounds differ in how long the money lasts.'
+              : 'A percent sells the same at any cost share: one balance, and bounds that differ only in the income.'}
             {home &&
-              ' With an apartment, the bounds may also differ in when it is sold; and a percent that must sell more for its costs than its twelfth has a balance that depends on the cost share too.'}
+              ' With an apartment, the bounds may also differ in when it is sold; a percent that must sell more than its twelfth to pay costs has a balance that depends on the cost share too.'}
           </p>
         </>
       ) : (
         <p className={styles.note}>
-          The tax here is each lot’s own: the Market tab’s deposits are the account’s purchases,
-          sold first in, first out within each asset, so there are no bounds to show. That order is
-          the rule for identical securities (regulation 5 of the 2002 capital-gain regulations, read
-          from secondary sources); it is a model, not tax advice.
+          The tax is each lot’s own: the lots are the Market tab’s deposits, sold first in, first
+          out within each asset, so there are no bounds. That order is the rule for identical
+          securities (Income Tax Circular 22/2002, unverified); a model, not tax advice.
         </p>
       )}
       {result.reversed !== null && (
@@ -223,13 +222,12 @@ export function PlannerWithdrawResults({
             ]}
           />
           <p className={styles.note}>
-            The same months of the market, last first; the CPI{home ? ' and the apartment' : ''} as
-            they were.{' '}
+            The market’s months, last first; the CPI{home ? ' and the apartment' : ''} as they were.{' '}
             {fixed
-              ? 'A fixed amount sells more units after a fall, so bad years first cost more than the same years last: the order of the returns matters when money is taken out.'
+              ? 'A fixed amount sells more units after a fall, so bad years first cost more than the same years last: the order matters.'
               : home
-                ? 'A percent of the account alone ends with the same balance in either order; an apartment’s sale or costs change what is sold, so here the two can differ.'
-                : 'A percent ends with the same balance in either order; what it paid on the way differs.'}
+                ? 'A percent of the account alone ends with the same balance either way; the apartment’s sale or costs change what is sold, so here the two can differ.'
+                : 'A percent ends with the same balance either way; what it paid on the way differs.'}
           </p>
         </>
       )}
@@ -277,9 +275,8 @@ export function PlannerWithdrawResults({
         Every month, as a file
       </PlannerHeading>
       <p className={styles.note}>
-        Every month, on its date: the account fee, the sale and its tax together. A loss is carried
-        forward and set against later gains. The file holds a row a month. The numbers are a model,
-        not advice.
+        Each month on its date: the account fee, the sale and its tax. A loss is carried forward
+        against later gains. The numbers are a model, not advice.
       </p>
     </>
   );

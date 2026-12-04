@@ -250,6 +250,35 @@ test('planner', async ({ page }) => {
   await effect.screenshot(shot('planner-rate-scenario'));
 });
 
+test('planner: both phases', async ({ page }) => {
+  test.setTimeout(120_000);
+  await freshStart(page);
+  await page.getByTestId('chart-canvas').waitFor();
+  await page
+    .getByRole('navigation', { name: 'Views' })
+    .getByRole('button', { name: 'Planner' })
+    .click();
+  const planner = page.getByRole('region', { name: 'Planner', exact: true });
+  await planner.getByLabel('Ticker 1').fill('aapl');
+  await planner.getByLabel('Convert dollar assets by the USD/ILS rate').uncheck();
+  await planner.getByLabel('Compare with a study fund and a provident fund').check();
+  await planner.getByRole('tab', { name: 'Withdraw' }).click();
+  const withdraw = planner.getByRole('tabpanel', { name: 'Withdraw' });
+  await withdraw.getByLabel('The account is').selectOption('plan');
+  await withdraw.getByLabel('Run the deposit years in every realization').check();
+  await withdraw.getByLabel('Years', { exact: true }).fill('10');
+  await withdraw.getByLabel('Amount ₪ a month, net').fill('2000');
+  await withdraw.locator('summary', { hasText: 'History and simulated worlds' }).click();
+  await withdraw.getByLabel('Worlds', { exact: true }).fill('100');
+  await withdraw.getByRole('button', { name: 'Simulate' }).click();
+  const heading = withdraw.getByRole('heading', { name: /both phases$/ });
+  await heading.waitFor({ timeout: 60_000 });
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(1000);
+  await heading.scrollIntoViewIfNeeded();
+  await page.screenshot(shot('planner-retirement'));
+});
+
 /** A Long-term account as if started on 3 Jan 2005 at that day's Bank of Israel rate, run to the
  *  end of the E2E data, so that it has a curve (a started account begins at the next session). */
 async function pastAccount(page: Page, model: string) {

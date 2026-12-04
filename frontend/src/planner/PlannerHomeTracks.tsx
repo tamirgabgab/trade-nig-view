@@ -222,11 +222,11 @@ export function PlannerHomeTracks() {
         />
       </div>
       <p className={styles.note}>
-        Prime is the Bank of Israel rate + 1.5%. A variable track keeps its rate until a reset, then
-        moves by the change in the Bank of Israel rate since the last one. A shock moves the assumed
-        rate once, to test the payments.
+        Prime is the Bank of Israel rate + 1.5%. A variable track moves at each reset by the Bank of
+        Israel rate’s change since the last one. A shock moves the assumed rate once, to test the
+        payments.
         {fromScenario &&
-          ' The rate and inflation scenario of the Market tab’s Inflation sets the rate now, and moves the fixed and variable quotes by its rate on the purchase day less today’s.'}
+          ' The rate and inflation scenario (the Market tab’s Inflation) sets the rate now, and moves the fixed and variable quotes by its rate on the purchase day less today’s.'}
       </p>
       <PlannerLearn page="mortgage-tracks">Mortgage tracks</PlannerLearn>
     </fieldset>

@@ -101,11 +101,10 @@ export function SectorMap({
         onChart={onChart}
       />
       <p className={styles.note}>
-        Each tile is one stock of the universe, all of one size: the universe holds no weights. Its
-        colour is its {period} {BASIS_WORD[basis]}: the up colour for a gain, the down colour for a
-        loss, deeper for a larger move (full at {signedPercent(full, 0).replace('+', '±')}); a plain
-        tile has no history that far back. A sector&apos;s title shows its ETF. A tile charts its
-        stock.
+        One tile per stock of the universe, all one size: the universe holds no weights. Its colour
+        shows its {period} {BASIS_WORD[basis]}: the up or down colour, deeper for a larger move
+        (full at {signedPercent(full, 0).replace('+', '±')}); a plain tile has no history that far
+        back. A sector&apos;s title shows its ETF; a tile charts its stock.
       </p>
     </>
   );

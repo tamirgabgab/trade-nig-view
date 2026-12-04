@@ -16,6 +16,8 @@ import numpy as np
 import pytest
 
 from app.config import REPO_ROOT
+from app.macro.derived import real_rate
+from app.macro.series import MacroSeries
 from app.models.bars import FloatArray
 from app.planner.deposits import Deposit, add_months, day_number
 from app.planner.explain import forced_sale, lead, shapley, yearly_correlation
@@ -38,7 +40,7 @@ from app.planner.scenario_data import Change, build
 from app.planner.study import effective_samples, win_probability
 from app.planner.tax_presets import PURCHASE
 from app.planner.withdraw import Home as WHome
-from app.planner.withdraw import Lots, Rule, Sale
+from app.planner.withdraw import Lots, Part, Rule, Sale, run_parts
 from app.planner.withdraw import Plan as WPlan
 from app.planner.withdraw import run as wrun
 from app.planner.withdraw_study import reverse, stack, sustainable
@@ -47,6 +49,7 @@ from tests.unit.planner.test_scenario import FLAT_CPI, NO_TAX, account, grower, 
 from tests.unit.planner.test_scenario_data import MACRO, scenario
 from tests.unit.planner.test_withdraw import grid as wgrid
 from tests.unit.planner.test_withdraw import growing
+from tests.unit.planner.test_withdraw_parts import flat, one_lot, rates
 
 START = date(2026, 1, 15)
 
@@ -706,3 +709,44 @@ def test_sustainable_withdrawals_evidence() -> None:
         "298 months",
         "\\frac{\\text{history}}{T}",
     )
+
+
+def test_retirement_example() -> None:
+    """A fund of 20,000 that cost 11,000 gives 1,000 net in a flat month: 25 % on its share of
+    gain before 60, nothing from 60, and 47 % on all of it before a study fund's lock."""
+    rows = {"before 60": (0.25, 0.0), "from 60": (0.0, 0.0), "locked": (0.0, 0.47)}
+    shown: list[str] = []
+    for gains, whole in rows.values():
+        fund = Part(flat(1), one_lot(20_000, 11_000), rates(1, gains), rates(1, whole), fund=True)
+        ran = run_parts(WPlan(0.0, amount=1_000, indexed=False), [fund])
+        sold = 1_000 / (1 - gains * (1 - 11_000 / 20_000) - whole)
+        assert (ran.sold[0, 1], ran.tax[0, 1], ran.net[0, 1]) == pytest.approx(
+            (sold, sold - 1_000, 1_000)
+        )
+        assert ran.balance[0, 1] == pytest.approx(20_000 - sold)
+        shown.append(f"| {money(sold)} | {money(sold - 1_000)} | {money(20_000 - sold)} |")
+    shows("retirement", *shown, "0.55", "1 - 0.25 \\times 0.45", "1 - 0.47")
+
+
+# ---------------------------------------------------------------- real-rate.md
+
+
+def test_real_rate_example() -> None:
+    """At 4.50 %, December's 3.00 % inflation is read until January's 3.28 % is known on the
+    16th of February: 1.50, then 1.22."""
+    day = day_number
+    rate = MacroSeries.from_pairs({day(date(2022, 12, 1)): 4.5, day(date(2024, 3, 1)): 4.5})
+    cpi = MacroSeries.from_pairs(
+        {
+            day(date(2022, 12, 1)): 100.0,
+            day(date(2023, 1, 1)): 100.5,
+            day(date(2023, 12, 1)): 103.0,
+            day(date(2024, 1, 1)): 103.8,
+        }
+    )
+    real = real_rate(rate, cpi)
+    january = 100 * (103.8 / 100.5 - 1)
+    assert list(real.days) == [day(date(2024, 1, 16)), day(date(2024, 2, 16))]
+    assert list(real.values) == pytest.approx([4.5 - 3.0, 4.5 - january])
+    shows("real-rate", f"| {january:.2f} % | {4.5 - january:.2f} |", "3.00 % | 1.50 |")
+    shows("real-rate", "2024-01-16 to 2024-02-15", "from 2024-02-16", f"{january:.2f}$ %")

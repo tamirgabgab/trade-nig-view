@@ -1,6 +1,7 @@
 # Phase M — Israel's money: rates, inflation, tax and retirement; and keeping the data safe (plan)
 
-- Status: **in progress** (2026-12-03): M0 and M1 done (ADR 0091), asked for by the user on 2026-12-03 from the list of directions given after
+- Status: **done** (2026-12-04): M0 to M7 done (ADR 0091, 0093, 0096, 0099; the review in
+  [PHASE_M_REVIEW.md](PHASE_M_REVIEW.md)), asked for by the user on 2026-12-03 from the list of directions given after
   Phase PU closed: items 8 (rates and inflation), 9 (tax across the years and the savings vehicles), 10 (retirement in
   two phases), 13 (E2E on Windows) and 14 (backup and restore). Rounds M0 to M7; sizes and models in [Rounds](#rounds).
   One round per session unless the user decides otherwise. It runs beside Phase 5 (AG3 to AG8): no round of either
@@ -35,10 +36,10 @@
 | M1 ✅ | **E2E on Windows in CI**: the Playwright job on `windows-latest` too, with the paths, the ports and the scripts it brings out | S–M | — | Sonnet 5.5 (high) | Sonnet 5.5 (medium) | A flaky job hidden with retries instead of fixed |
 | M2 ✅ | **Rates and inflation in Markets**: each Israeli series with its history on a chart, the real rate, the monthly CPI print | M | — | Sonnet 5.5 (high) | Sonnet 5.5 (medium) | A real rate computed with the wrong month's CPI (lookahead) |
 | M3 ✅ | **A rate and inflation scenario in the Planner**: paths other than history, applied to every place the Planner uses the CPI or the rate | M–L | M2 | Opus 5.5 (high) | Sonnet 5.5 (high) | A path applied in one place and not in another (mortgage vs tax indexation) |
-| M4 | **Tax across the years** for a market account: each year's realized gains and losses, losses set off and carried forward, dividends, the foreign tax withheld | L | — | Opus 5.5 (xhigh) | Opus 5.5 (high) | A wrong order of set-off; a real gain indexed from the wrong day; a rule stated without its source |
-| M5 | **The savings vehicles compared**: a plain account, a study fund (keren hishtalmut) and an investment provident fund (kupat gemel lehashkaa), same deposits, same market | L | M4 | Opus 5.5 (high) | Sonnet 5.5 (high) | Stale ceilings; a vehicle's rule simplified without saying so |
-| M6 | **Retirement in two phases**: deposits for N years, then withdrawals by a rule, in one run; the chance the money runs out, by vehicle; months beyond the data drawn and reported as assumptions | L | M4, M5 | Opus 5.5 (high; xhigh if lots are carried in every realization) | Sonnet 5.5 (high) | Tax counted twice at the switch; the withdrawal maths re-derived instead of reused; drawn months reported as if they were history |
-| M7 | **Learn pages, the guide and the close** | S–M | all | Sonnet 5.5 (medium) | Haiku 5.5 (high) | A stale number in the text |
+| M4 ✅ | **Tax across the years** for a market account: each year's realized gains and losses, losses set off and carried forward, dividends, the foreign tax withheld | L | — | Opus 5.5 (xhigh) | Opus 5.5 (high) | A wrong order of set-off; a real gain indexed from the wrong day; a rule stated without its source |
+| M5 ✅ | **The savings vehicles compared**: a plain account, a study fund (keren hishtalmut) and an investment provident fund (kupat gemel lehashkaa), same deposits, same market | L | M4 | Opus 5.5 (high) | Sonnet 5.5 (high) | Stale ceilings; a vehicle's rule simplified without saying so |
+| M6 ✅ | **Retirement in two phases**: deposits for N years, then withdrawals by a rule, in one run; the chance the money runs out, by vehicle; months beyond the data drawn and reported as assumptions | L | M4, M5 | Opus 5.5 (high; xhigh if lots are carried in every realization) | Sonnet 5.5 (high) | Tax counted twice at the switch; the withdrawal maths re-derived instead of reused; drawn months reported as if they were history |
+| M7 ✅ | **Learn pages, the guide and the close** | S–M | all | Sonnet 5.5 (medium) | Haiku 5.5 (high) | A stale number in the text |
 
 Order: M0 first (cheap, and it protects the live accounts' journals); M1 next (it guards every later round on the
 user's platform). M2 → M3 and M4 → M5 → M6 are two chains that can run in either order; M7 last.
@@ -137,7 +138,7 @@ published average fees (0.55 % and 0.64 %); above a study fund's ceiling the nom
 provident fund's ceiling 83,641 (unverified, an official 2026 document says 81,711); the statute cited from the
 official PDFs. Without a new choice no number changes.
 
-### M6 — Retirement in two phases
+### M6 — Retirement in two phases (done, 2026-12-04, ADR 0099)
 
 - One plan: deposits for N years (Market's deposits, in one vehicle or several), then withdrawals by a rule
   (Withdraw's fixed or percent rule) from what was built.
@@ -197,7 +198,7 @@ these plans usable and says, in data and on screen, which months are history and
   No grade and no wording that reads as advice; a warning threshold, if any, is a number the user sets. The defaults
   change no existing number: the report appears only when some month is drawn.
 
-**The user's answers before M6 (2026-12-04)** (questions 7 to 24, asked in Hebrew). A choice in Withdraw under From a
+**The user's answers before M6 (2026-12-04)** (questions 7 to 26, asked in Hebrew). A choice in Withdraw under From a
 Market plan, not a new tab; the plan's ages from the birth date (day, month and year); each vehicle alone, side by
 side; the fixed and percent rules only; the exact lots in every realization; a provident fund's withdrawals untaxed
 from 60 with no actuarial factor (before 60, the lump sum's tax), said on screen; a study fund withdrawn before its
@@ -206,9 +207,10 @@ vehicle each part pays pro rata to its value; money on the first day only as the
 share; the drawn months by a block bootstrap, a model with μ and σ estimated from history, or the user's μ and σ (not
 K2's families), from the panel of months every series covers; Study's starts extended by drawing, with the report; a
 single run past the last bar still refused; the uncertainty of the mean a choice, off by default, the market only; no
-sensitivity table; 500 worlds by default; a run is slow above 10 s; no warning threshold on the share drawn.
+sensitivity table; 500 worlds by default; a run is slow above 10 s; no warning threshold on the share drawn; a study fund's part above its ceiling taxed on its nominal gain, as M5, with a note on
+the source that reads it as real; the vehicles' sustainable amounts on a separate button if a run is slow with them.
 
-### M7 — Learn pages, the guide and the close
+### M7 — Learn pages, the guide and the close (done, 2026-12-04)
 
 - Learn pages: the real rate and lookahead in macro data; taxing as you go and loss carry-forward; the study fund and
   the investment provident fund, with their sources; sequence risk and the chance of running out; drawn months,
@@ -245,6 +247,8 @@ sensitivity table; 500 worlds by default; a run is slow above 10 s; no warning t
 | 22 | ~~The two-phase Simulate's default number of worlds?~~ 500 (2026-12-04) | M6 |
 | 23 | ~~When is a run slow?~~ Above 10 s: the screen says so, with the time measured and what multiplied it (2026-12-04) | M6 |
 | 24 | ~~A warning threshold on the share of months drawn?~~ None: the report only (2026-12-04) | M6 |
+| 25 | ~~A study fund's part above its ceiling: tax the nominal gain (M5) or the real gain (an MoF chief economist's footnote, October 2025, reads the exemption as 25 % of the real gains)?~~ Nominal, as M5, with a note on that source; unverified (2026-12-04) | M6 |
+| 26 | ~~The vehicles' sustainable amount, if a two-phase run is too slow with it?~~ On a separate button for the vehicles; the account's in every run (2026-12-04) | M6 |
 
 ## Risks
 

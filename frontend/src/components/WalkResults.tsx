@@ -60,7 +60,7 @@ export function WalkResults({
         {r.windows.length} windows of {query.out_of_sample_years} year
         {query.out_of_sample_years === 1 ? '' : 's'}: each traded the point with the best {label}{' '}
         over {before}, of {r.points} points{what === '' ? '' : ` (${what})`}, never the bars it
-        traded. Efficiency {formatFraction(r.efficiency)} (the out-of-sample annual return over the
+        traded. Efficiency {formatFraction(r.efficiency)} (out-of-sample annual return over the
         chosen points&apos; in-sample one). {trialsText(r.trials, r.deflated_sharpe, r.symbol)}{' '}
         Saved as the idea “{r.idea.idea.name}”.
       </p>

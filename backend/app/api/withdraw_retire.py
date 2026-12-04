@@ -1,0 +1,618 @@
+"""``/api/planner/withdraw/retire/study`` and ``/simulate``: the Market tab's deposit years and
+the withdrawal years on every realization (M6, ADR 0099; ``app.planner.retire``).
+
+* **study**: the whole plan moved by whole months, from the first start the mix's bars allow to
+  the last that starts before the data ends; a start that runs past the data reads drawn months
+  after it.
+* **simulate**: worlds from the plan's first day. A plan that starts before the data ends and
+  runs past it reads history until the splice and drawn months after it; any other plan is drawn
+  from its first day, as Withdraw's worlds are.
+
+The drawn months (``app.planner.paths``) are a block bootstrap of the months every series covers,
+or a model with the mean and the volatility estimated from them or typed; each world, and each
+start past the data, draws its own from the seed. Both answer with Withdraw's report on the plain
+account, a row per alternative (the account, and each vehicle alone), and what is drawn.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import time
+from dataclasses import dataclass, replace
+from typing import Annotated, Literal
+
+import numpy as np
+import numpy.typing as npt
+from fastapi import APIRouter, Depends
+from pydantic import BaseModel, Field
+
+from app.api.deps import MEMORY, get_bar_service, get_macro_service, get_universe
+from app.api.planner import (
+    InvalidPlanError,
+    fees_of,
+    inflation_spec,
+    load_mix,
+    schedule,
+    tax_notes,
+    taxes_of,
+)
+from app.api.scenario import EARLIEST_START, month_shifts
+from app.api.withdraw import NO_CURRENCY_BASE, Account, check, plan_of
+from app.api.withdraw_study import (
+    DrawnOut,
+    EvidenceOut,
+    MarketOut,
+    VehicleManyOut,
+    WithdrawManyResponse,
+    WithdrawSimulateRequest,
+    described,
+    law_note,
+    model_of,
+)
+from app.data.bar_service import BarService
+from app.data.universe import Universe
+from app.macro.service import MacroService
+from app.models.bars import FloatArray, IntArray
+from app.planner.data import Macro, MacroMemo, cpi_path
+from app.planner.deposits import EPOCH, Deposit, Recurring, add_months, day_number, expand
+from app.planner.inflation import HISTORICAL_FROM, CpiPath, historical_cpi
+from app.planner.market import AssetData, PlanError, TaxBase
+from app.planner.paths import Panel, WorldSpec, make_world
+from app.planner.retire import Realization, Switched, Terms, handed, phase_one
+from app.planner.scenario_data import asset_key, asset_series, panel_of
+from app.planner.study import effective_samples
+from app.planner.vehicles import CEILING_DAY, Kind, Vehicle
+from app.planner.withdraw import Plan, Rule, run_parts
+from app.planner.withdraw_study import largest
+
+router = APIRouter(tags=["planner"])
+
+#: A run longer than this many seconds says how long it took, and why.
+SLOW = 10.0
+
+type BoolArray = npt.NDArray[np.bool_]
+#: How a realization reads its months: all history, history then drawn, or all drawn.
+type Reading = Literal["history", "spliced", "drawn"]
+type Name = Literal["account", "study_fund", "provident_fund"]
+
+
+class RetireIn(BaseModel):
+    birth: dt.date = Field(description="The plan's ages; a provident fund is untaxed from 60")
+    early_pct: float = Field(
+        default=47.0, ge=0, lt=100, description="A study fund's tax on all it gives before its lock"
+    )
+
+
+class RetireRequest(WithdrawSimulateRequest):
+    """A withdrawal plan from the Market tab's plan, both phases on every realization. The
+    capital and its cost share are the plain account's on the plan's first day."""
+
+    runs: int = Field(default=500, ge=10, le=5000, description="Simulated worlds")
+    retire: RetireIn
+    uncertain_mean: bool = Field(
+        default=False, description="Each world shifts the mix's mean by its uncertainty"
+    )
+    vehicles_sustainable: bool = Field(
+        default=False, description="Also each vehicle's sustainable amount (a fixed rule; slower)"
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class _Setup:
+    """What every realization of a request shares."""
+
+    body: RetireRequest
+    macro: Macro
+    mix: list[AssetData]
+    terms: Terms
+    plan: Plan
+    one_off: list[Deposit]
+    recurring: list[Recurring]
+    first: dt.date
+    switch: dt.date
+    #: Months from the first day to the plan's end, rounded up.
+    total: int
+    panel: Panel
+    #: The last month start every series covers: history until it, drawn after it.
+    splice: int
+    model: MarketOut | None
+    cpi_history: CpiPath | None
+    warnings: list[str]
+
+
+@dataclass(frozen=True, slots=True)
+class _Ran:
+    """The realizations that ran: how they read their months, their switch handed over, and the
+    terms they ran on."""
+
+    readings: list[Reading]
+    switched: list[Switched]
+    terms: Terms
+    plan: Plan
+
+
+def _months(first: dt.date, last: dt.date) -> int:
+    """Whole months from ``first`` to ``last``, rounded up."""
+    months = (last.year - first.year) * 12 + last.month - first.month
+    return months + 1 if add_months(first, months) < last else months
+
+
+def _date(day: int) -> dt.date:
+    return EPOCH + dt.timedelta(days=int(day))
+
+
+def _setup(body: RetireRequest, service: BarService, macro: Macro, universe: Universe) -> _Setup:
+    check(body)
+    market = body.plan
+    if market is None:
+        raise PlanError("Two phases need the Market tab's plan: its deposits are the first")
+    if body.home is not None:
+        raise PlanError("A plan with its deposit years cannot hold an apartment: run it without")
+    if body.returns.mode != "mix":
+        raise PlanError("Two phases run on the Market tab's assets, not an assumed return")
+    if market.end != body.start:
+        raise PlanError("The withdrawals start on the day the Market tab's plan ends")
+    one_off, recurring = schedule(market)
+    if not one_off and not recurring:
+        raise PlanError("A plan needs at least one deposit")
+    first = min([d.day for d in one_off] + [r.start for r in recurring])
+    if market.end <= first:
+        raise PlanError("The end date must be after the first deposit")
+    if body.retire.birth >= first:
+        raise PlanError("The birth date must be before the plan's first day")
+    loaded, _, found = load_mix(market, service, macro, universe, day_number(first))
+    mix = [a.data for a in loaded]
+    fees, taxes = fees_of(market), taxes_of(market)
+    account = Account(taxes, fees, mix, [])
+    model = model_of(body, account)
+    if body.uncertain_mean and model is not None and not model.estimated:
+        raise PlanError("The mean's uncertainty is that of a mean measured on history: not typed")
+    spec = inflation_spec(body.inflation)
+    series: dict[str, tuple[IntArray, FloatArray]] = {}
+    for asset in mix:
+        series.update(asset_series(asset))
+    cpi_history = None
+    if spec.scenario is None and spec.mode == "historical":
+        cpi_history = historical_cpi(macro.get("cpi").data)
+        series["cpi"] = (cpi_history.days, cpi_history.values)
+    panel = Panel(*panel_of(series))
+    vehicles = _vehicles(body, first, macro)
+    notes = [*found, *tax_notes(market), *law_note(account), *_notes(body, vehicles)]
+    if market.inflation != body.inflation:
+        notes.append("Both phases follow this tab's inflation, not the Market tab's")
+    if model is not None and taxes.base is TaxBase.CURRENCY:
+        notes.append(NO_CURRENCY_BASE.replace("assumed return", "modelled market"))
+    weights = [a.weight for a in mix]
+    retire = body.retire
+    return _Setup(
+        body=body,
+        macro=macro,
+        mix=mix,
+        terms=Terms(
+            fees,
+            taxes,
+            weights,
+            vehicles,
+            body.capital,
+            body.cost_share_pct / 100,
+            retire.birth,
+            retire.early_pct / 100,
+        ),
+        plan=plan_of(body, account, weights, 1.0),
+        one_off=one_off,
+        recurring=recurring,
+        first=first,
+        switch=market.end,
+        total=_months(first, add_months(market.end, body.months)),
+        panel=panel,
+        splice=int(panel.months[-1]),
+        model=model,
+        cpi_history=cpi_history,
+        warnings=notes,
+    )
+
+
+def _vehicles(body: RetireRequest, first: dt.date, macro: Macro) -> list[Vehicle]:
+    """The Market plan's vehicles with their ceilings moved to its first day by its own index,
+    as M5 reads it; every realization then moves them by its own CPI from its first day."""
+    market = body.plan
+    assert market is not None  # noqa: S101 - checked by the caller
+    if market.vehicles is None:
+        return []
+    spec = inflation_spec(market.inflation)
+    start, given, last = day_number(first), day_number(CEILING_DAY), day_number(market.end)
+    known = (
+        cpi_path(spec, start, last, macro)
+        if start <= given <= last
+        else cpi_path(spec, min(start, given), max(last, given), macro, anchor=start, cover=last)
+    )
+    moved = float(known.at(start) / known.at(given))
+    terms = {
+        Kind.STUDY_FUND: market.vehicles.study_fund,
+        Kind.PROVIDENT_FUND: market.vehicles.provident_fund,
+    }
+    return [
+        Vehicle(
+            kind, t.ceiling * moved, t.management_pct / 100, t.deposit_pct / 100, t.gains_pct / 100
+        )
+        for kind, t in terms.items()
+    ]
+
+
+def _notes(body: RetireRequest, vehicles: list[Vehicle]) -> list[str]:
+    """What the two phases simplify, said on screen: each once, and short."""
+    notes = [
+        "Every start or world runs both phases: the deposits, bought at the day's close, then "
+        "the withdrawals from the lots they built, each lot taxed on its own cost",
+    ]
+    if body.capital > 0:
+        notes.append(
+            "The capital is the plain account's oldest lot; its fees are paid by selling from it"
+        )
+    if vehicles:
+        notes.extend(
+            [
+                "Each vehicle runs alone beside the plain account, which keeps the capital and a "
+                "provident fund's money above its ceiling. The ceilings follow each start's or "
+                "world's CPI (the law froze the study fund's for 2025-2027)",
+                f"A study fund pays {body.retire.early_pct:g} % on all it gives in its first 6 "
+                "years (3 at retirement age is not modelled), then the tax on the nominal gain of "
+                "its part above the ceiling. A provident fund pays the tax on its real gain until "
+                "the month of age 60 and nothing after, as an annuity without its actuarial "
+                "factor (the pension is not modelled). A fund's loss is not carried forward",
+                "Not confirmed by an official source: the study fund's rate on both its parts and "
+                "its nominal (not real) gain; the provident fund's gain taken pro rata, whether "
+                "its annuity must be a recognized one, and its 2026 ceiling of 83,641 (an "
+                "official 2026 document says 81,711)",
+            ]
+        )
+    return notes
+
+
+def _reading(setup: _Setup, shift: int, *, history: bool) -> Reading:
+    """How the plan moved by ``shift`` months reads its months: all history when it ends by the
+    splice and ``history`` allows it, history then drawn when it starts before the splice and
+    ends after it, else all drawn."""
+    start = day_number(add_months(setup.first, shift))
+    end = day_number(add_months(add_months(setup.switch, shift), setup.body.months))
+    if history and end <= setup.splice:
+        return "history"
+    return "spliced" if start < setup.splice < end else "drawn"
+
+
+def _realization(setup: _Setup, shift: int, number: int, reading: Reading) -> Realization:
+    """The plan moved by ``shift`` months, on world ``number`` unless it reads history."""
+    body, macro = setup.body, setup.macro
+    first = add_months(setup.first, shift)
+    switch = add_months(setup.switch, shift)
+    start, end = day_number(first), day_number(add_months(switch, body.months))
+    spec = inflation_spec(body.inflation)
+    if reading == "history":
+        assets, cpi = setup.mix, cpi_path(spec, start, end, macro, cover=end)
+    else:
+        if setup.cpi_history is not None and start < HISTORICAL_FROM:
+            raise PlanError("The historical CPI is used from 1994 on: start later or assume one")
+        model = setup.model
+        modelled = model is not None and reading == "drawn"
+        world = make_world(
+            WorldSpec(
+                first=start,
+                months=setup.total,
+                seed=body.seed,
+                block=body.block_months,
+                panel=setup.panel,
+                assets={} if modelled else {asset_key(a): a for a in setup.mix},
+                market=None if model is None else (model.mean_pct / 100, model.sd_pct / 100),
+                inflation=spec,
+                path=None if spec.scenario is None else cpi_path(spec, start, end, macro),
+                splice=setup.splice if reading == "spliced" else None,
+                cpi_history=setup.cpi_history,
+                uncertainty=len(setup.panel) if body.uncertain_mean else None,
+            ),
+            number,
+        )
+        cpi = world.cpi
+        assets = (
+            [world.market]
+            if world.market is not None
+            else [replace(world.assets[asset_key(a)], weight=a.weight) for a in setup.mix]
+        )
+    one_off = [replace(d, day=add_months(d.day, shift)) for d in setup.one_off]
+    recurring = [replace(r, start=add_months(r.start, shift)) for r in setup.recurring]
+    deposits = [d for d in expand(one_off, recurring, cpi) if d.day < switch]
+    # Every realization moves the first year's ceilings from its own first day.
+    return Realization(assets, deposits, first, switch, cpi, cpi, first)
+
+
+def _run(
+    setup: _Setup, shifts: list[int], *, history: bool
+) -> tuple[_Ran, list[int], dict[int, str]]:
+    """The first phase on the plan moved by each shift (world ``k`` for the ``k``-th). Returns
+    what ran, the shifts that ran, and why the others could not."""
+    readings: list[Reading] = [_reading(setup, shift, history=history) for shift in shifts]
+    terms, plan = setup.terms, setup.plan
+    # A world drawn whole from a modelled market holds one asset, not the mix.
+    if setup.model is not None and "drawn" in readings:
+        terms, plan = replace(terms, weights=[1.0]), replace(plan, weights=(1.0,))
+    ran = _Ran([], [], terms, plan)
+    shifted: list[int] = []
+    reasons: dict[int, str] = {}
+    for number, (shift, reading) in enumerate(zip(shifts, readings, strict=True)):
+        try:
+            got = phase_one(terms, _realization(setup, shift, number, reading), setup.body.months)
+        except PlanError as exc:
+            reasons[shift] = str(exc)
+            continue
+        ran.readings.append(reading)
+        ran.switched.append(got)
+        shifted.append(shift)
+    return ran, shifted, reasons
+
+
+def _study(
+    body: RetireRequest, service: BarService, macro: Macro, universe: Universe
+) -> WithdrawManyResponse:
+    started = time.perf_counter()
+    setup = _setup(body, service, macro, universe)
+    # A start a month, from the earliest the mix could have to the last before the data ends.
+    shifts = month_shifts(setup.first, EARLIEST_START, _date(setup.splice - 1), 1)
+    ran, shifted, reasons = _run(setup, shifts, history=True)
+    if not shifted:
+        nearest = min(reasons, key=abs, default=None)
+        why = "the range holds no month" if nearest is None else reasons[nearest]
+        raise PlanError(f"No start in history fits the plan: {why}")
+    return _finish(
+        setup,
+        ran,
+        method="windows",
+        shifts=shifted,
+        evidence=EvidenceOut(
+            # The drawn months add no history: the terms are at most what the history holds.
+            independent=min(
+                effective_samples(shifted[-1] - shifted[0], setup.total),
+                len(setup.panel) / setup.total,
+            ),
+            history_months=None,
+            term_months=setup.total,
+        ),
+        started=started,
+        before=reasons.get(shifted[0] - 1),
+        after=reasons.get(shifted[-1] + 1)
+        or f"A plan that starts after {_date(setup.splice - 1):%m/%Y} has no month of history: "
+        "Simulate draws it",
+    )
+
+
+def _simulate(
+    body: RetireRequest, service: BarService, macro: Macro, universe: Universe
+) -> WithdrawManyResponse:
+    started = time.perf_counter()
+    setup = _setup(body, service, macro, universe)
+    # The withdrawals' arrays of every alternative (the bars of one world at a time).
+    alternatives = 1 + len(setup.terms.vehicles)
+    need = body.runs * (body.months + 1) * (400 + 50 * len(setup.mix)) * alternatives
+    if need > MEMORY:
+        raise PlanError(
+            f"{body.runs:,} worlds of {body.months} months need about {need / 1e9:.2g} GB of "
+            f"memory, {MEMORY / 1e9:g} GB at most: fewer worlds or years"
+        )
+    ran, _, reasons = _run(setup, [0] * body.runs, history=False)
+    if reasons:
+        raise PlanError(next(iter(reasons.values())))
+    history = None if setup.model is not None else len(setup.panel)
+    return _finish(
+        setup,
+        ran,
+        method=body.method,
+        shifts=None,
+        evidence=EvidenceOut(
+            independent=None if history is None else history / setup.total,
+            history_months=history,
+            term_months=setup.total,
+        ),
+        started=started,
+    )
+
+
+def _drawn(
+    setup: _Setup, ran: _Ran, shifts: list[int] | None, lasting: BoolArray
+) -> tuple[BoolArray, DrawnOut | None]:
+    """Which withdrawal months of each realization are drawn (``(N, T + 1)``), and the report
+    (None when every month is history)."""
+    body, splice = setup.body, setup.splice
+    readings = np.array(ran.readings)
+    moved = [0] * len(readings) if shifts is None else shifts
+    dates = np.array(
+        [
+            [day_number(add_months(setup.switch, shift + k)) for k in range(body.months + 1)]
+            for shift in moved
+        ],
+        dtype=np.int64,
+    )
+    drawn: BoolArray = (readings == "drawn")[:, None] | (
+        (readings == "spliced")[:, None] & (dates > splice)
+    )
+    past: BoolArray = readings != "history"
+    if not past.any():
+        return drawn, None
+    model = setup.model
+    method: Literal["bootstrap", "estimated", "typed"] = (
+        "bootstrap" if model is None else "estimated" if model.estimated else "typed"
+    )
+    since, until = _date(int(setup.panel.months[0])), add_months(_date(splice), -1)
+    span = f"{since:%m/%Y}–{until:%m/%Y}"  # noqa: RUF001 - the dash of a range
+    how = {
+        "bootstrap": f"from {span} by block bootstrap",
+        "estimated": f"by a model estimated from {span}",
+        "typed": "by a model with the typed mean and volatility",
+    }[method]
+    alone: BoolArray = ~past
+    history_lasts = None
+    if shifts is not None:
+        note = (
+            f"{int(np.count_nonzero(past))} of {len(past)} starts run past {until:%m/%Y}; their "
+            f"later months are drawn {how}."
+        )
+        if alone.any():
+            history_lasts = float(np.count_nonzero(lasting & alone) / np.count_nonzero(alone))
+            note += (
+                f" Over the {int(np.count_nonzero(alone))} starts of history alone, the money "
+                f"lasts in {100 * history_lasts:.0f} %."
+            )
+    elif ran.readings[0] == "spliced":
+        note = (
+            f"From {_date(splice):%m/%Y} on, the market is drawn {how}, not history: these months "
+            "are assumptions only."
+        )
+    elif method == "typed":
+        note = f"Every month of this plan is drawn {how}."
+    else:
+        reuse = "the draws reuse" if method == "bootstrap" else "the model is estimated from"
+        note = (
+            f"Every month of this plan is drawn: {reuse} {round(len(setup.panel) / 12)} years of "
+            f"history ({span}) for a {round(setup.total / 12)}-year plan."
+        )
+    # The entered plan: a study reads history until the splice; a world drawn whole has none.
+    entered = "spliced" if shifts is not None else ran.readings[0]
+    start = day_number(setup.first)
+    months_history = (
+        min(_months(setup.first, _date(splice)), setup.total)
+        if entered != "drawn" and start < splice
+        else 0
+    )
+    first = None if shifts is not None else _date(splice) if entered == "spliced" else setup.first
+    return drawn, DrawnOut(
+        splice=_date(splice),
+        first=first,
+        months_history=months_history,
+        months_drawn=setup.total - months_history,
+        method=method,
+        history_from=None if method == "typed" else since,
+        history_to=None if method == "typed" else until,
+        effective=len(setup.panel) / setup.total if method == "bootstrap" else None,
+        starts_past=int(np.count_nonzero(past)),
+        history_lasts=history_lasts,
+        history_count=int(np.count_nonzero(alone)),
+        note=note,
+    )
+
+
+def _finish(
+    setup: _Setup,
+    ran: _Ran,
+    *,
+    method: Literal["windows", "bootstrap", "monte_carlo"],
+    shifts: list[int] | None,
+    evidence: EvidenceOut,
+    started: float,
+    before: str | None = None,
+    after: str | None = None,
+) -> WithdrawManyResponse:
+    """The withdrawals on every realization, and the report."""
+    body, plan = setup.body, ran.plan
+    retired = handed(
+        ran.terms, plan, body.months, ran.switched, entered=(setup.first, setup.switch)
+    )
+    grid = retired.parts[0][0].grid
+    prices: FloatArray = grid.cpi / grid.cpi[:, :1]
+    share = body.sustain_pct / 100
+
+    def amount(a: int) -> float | None:
+        if body.rule.kind is not Rule.FIXED or (a > 0 and not body.vehicles_sustainable):
+            return None
+        return largest(plan, lambda tried: run_parts(tried, retired.parts[a]), share)
+
+    amounts = [amount(a) for a in range(len(retired.runs))]
+    seconds = time.perf_counter() - started
+    count = len(ran.readings)
+    warnings = list(setup.warnings)
+    if seconds > SLOW:
+        what = "worlds" if shifts is None else "starts"
+        warnings.append(
+            f"This run took {seconds:.0f} s: {count} {what} x {len(retired.runs)} alternatives x "
+            "both phases"
+        )
+    entered = retired.runs[0]
+    report = described(
+        body,
+        entered,
+        prices,
+        None,
+        method=method,
+        starts=None if shifts is None else [add_months(body.start, s) for s in shifts],
+        start_worth=float(np.median(retired.value[0])),
+        bounds=[],
+        amount=amounts[0],
+        evidence=evidence,
+        market=setup.model,
+        warnings=warnings,
+        before=before,
+        after=after,
+    )
+    drawn, report.drawn = _drawn(setup, ran, shifts, entered.depleted == 0)
+    for i, (row, reading) in enumerate(zip(report.realizations, ran.readings, strict=True)):
+        row.switch_value = float(retired.value[0, i])
+        row.drawn_share = float(np.count_nonzero(drawn[i]) / drawn.shape[1])
+        row.source = "drawn" if row.drawn_share > 0 else "history"
+        moved = 0 if shifts is None else shifts[i]
+        row.first_drawn = (
+            None
+            if reading == "history"
+            else _date(setup.splice)
+            if reading == "spliced"
+            else add_months(setup.first, moved)
+        )
+    for point in report.survival:
+        point.drawn_share = float(np.count_nonzero(drawn[:, point.month]) / count)
+        point.source = "drawn" if point.drawn_share > 0 else "history"
+    for year in report.income:
+        last = min(12 * year.year, body.months)
+        year.drawn_share = float(np.count_nonzero(drawn[:, last]) / count)
+        year.source = "drawn" if year.drawn_share > 0 else "history"
+    funds: list[Name] = [
+        "study_fund" if v.kind is Kind.STUDY_FUND else "provident_fund" for v in ran.terms.vehicles
+    ]
+    names: list[Name] = ["account", *funds]
+    report.vehicles = [
+        VehicleManyOut(
+            kind=name,
+            lasts=float(np.count_nonzero(many.depleted == 0) / count),
+            left_real=float(np.median(many.balance[:, -1] / prices[:, -1])),
+            taken_real=float(np.median((many.net[:, 1:] / prices[:, 1:]).sum(axis=1))),
+            switch_value=float(np.median(retired.value[a])),
+            switch_net=float(np.median(retired.net[a])),
+            sustainable=amounts[a],
+        )
+        for a, (name, many) in enumerate(zip(names, retired.runs, strict=True))
+    ]
+    report.switch = setup.switch
+    report.seconds = time.perf_counter() - started
+    return report
+
+
+@router.post("/planner/withdraw/retire/study", response_model=WithdrawManyResponse)
+def retire_study(
+    body: RetireRequest,
+    service: Annotated[BarService, Depends(get_bar_service)],
+    macro: Annotated[MacroService, Depends(get_macro_service)],
+    universe: Annotated[Universe, Depends(get_universe)],
+) -> WithdrawManyResponse:
+    """Both phases of a plan started on every month history allows."""
+    try:
+        return _study(body, service, MacroMemo(macro), universe)
+    except PlanError as exc:
+        raise InvalidPlanError(str(exc)) from exc
+
+
+@router.post("/planner/withdraw/retire/simulate", response_model=WithdrawManyResponse)
+def retire_simulate(
+    body: RetireRequest,
+    service: Annotated[BarService, Depends(get_bar_service)],
+    macro: Annotated[MacroService, Depends(get_macro_service)],
+    universe: Annotated[Universe, Depends(get_universe)],
+) -> WithdrawManyResponse:
+    """Both phases of a plan on simulated worlds."""
+    try:
+        return _simulate(body, service, MacroMemo(macro), universe)
+    except PlanError as exc:
+        raise InvalidPlanError(str(exc)) from exc

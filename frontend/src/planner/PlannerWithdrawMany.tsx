@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import type { WithdrawBound, WithdrawManyResult } from '../api/planner.ts';
+import type { WithdrawBound, WithdrawManyResult, WithdrawVehicle } from '../api/planner.ts';
 import panel from '../components/IndicatorSettingsPanel.module.css';
 import styles from './Planner.module.css';
 import { PlannerBandChart } from './PlannerBandChart.tsx';
@@ -10,10 +10,16 @@ import { PlannerHeading } from './PlannerHeading.tsx';
 import { PlannerTable, type PlannerColumn } from './PlannerTable.tsx';
 import { PlannerWithdrawHistogram } from './PlannerWithdrawHistogram.tsx';
 import { quantile } from './sampleStats.ts';
-import { leftValues } from './withdraw.ts';
+import { leftValues, yearsBetween } from './withdraw.ts';
 import { datesIn } from '../components/calendar.ts';
 
 const rounded = (value: number) => String(Number(value.toFixed(1)));
+
+const ALTERNATIVES: Record<WithdrawVehicle['kind'], string> = {
+  account: 'The plain account',
+  study_fund: 'A study fund',
+  provident_fund: 'An investment provident fund',
+};
 
 /**
  * One withdrawal plan over many realizations (the starts of history, or simulated worlds): how
@@ -25,6 +31,7 @@ export function PlannerWithdrawMany({
   fixed,
   home,
   option,
+  findSustainable,
 }: {
   result: WithdrawManyResult;
   /** The rule the plan was run with: a fixed amount (true) or a percent. */
@@ -33,14 +40,46 @@ export function PlannerWithdrawMany({
   home: boolean;
   /** "Option A" while the two options are apart. */
   option?: string | undefined;
+  /** Both phases: run again with each vehicle's sustainable amount (absent while running). */
+  findSustainable?: (() => void) | undefined;
 }) {
   const [asPercent, setAsPercent] = useState(true);
   const [real, setReal] = useState(true);
-  const { realizations, bounds, count, start_worth: start, evidence, market } = result;
-  const [floor, entered, ceiling] = bounds as [WithdrawBound, WithdrawBound, WithdrawBound];
+  const { realizations, bounds, count, start_worth: start, evidence, market, drawn } = result;
+  const vehicles = result.vehicles ?? [];
+  // Both phases (M6): every realization's own lots, so the tax is known and has no bounds.
+  const lots = bounds.length === 0;
+  const account = vehicles[0];
+  const entered: WithdrawBound =
+    lots && account !== undefined
+      ? {
+          cost_share: 1,
+          lasts: account.lasts,
+          left_real: account.left_real,
+          taken_real: account.taken_real,
+          lowest_net_real: quantile(
+            realizations.map((r) => r.lowest_net_real).sort((a, b) => a - b),
+            0.5,
+          ),
+        }
+      : (bounds[1] as WithdrawBound);
+  const floor = lots ? entered : (bounds[0] as WithdrawBound);
+  const ceiling = lots ? entered : (bounds[2] as WithdrawBound);
   const windows = result.method === 'windows';
   const noun = windows ? 'starts' : 'worlds';
   const years = rounded(result.months / 12);
+  const termYears = rounded((evidence.term_months ?? result.months) / 12);
+  // The withdrawals' shekels: of their first day, the switch day with both phases.
+  const day = lots ? 'the switch day' : 'the first day';
+  // Where the drawn months begin, when every realization has the same first one.
+  const marker =
+    drawn?.first == null || result.switch == null
+      ? undefined
+      : yearsBetween(result.switch, drawn.first);
+  const fade =
+    drawn == null
+      ? {}
+      : { marker, drawnLegend: `Lighter: the share of the ${noun} drawn there, not history` };
   const drawdowns = realizations.map((r) => r.drawdown).sort((a, b) => a - b);
   const { values, ranOut } = leftValues(realizations, start, {
     percent: asPercent,
@@ -55,7 +94,7 @@ export function PlannerWithdrawMany({
           [
             'Lasts in',
             `${wholePercent(entered.lasts)} of the ${String(count)} ${noun}`,
-            `At the tax bounds: ${wholePercent(floor.lasts)} to ${wholePercent(ceiling.lasts)}. One lasts when its last month is paid in full`,
+            `${lots ? 'Each from its own lots' : `At the tax bounds: ${wholePercent(floor.lasts)} to ${wholePercent(ceiling.lasts)}`}. One lasts when its last month is paid in full`,
           ],
         ] satisfies PlannerCard[])
       : []),
@@ -74,19 +113,19 @@ export function PlannerWithdrawMany({
           [
             'Median lowest month, real',
             shekels(entered.lowest_net_real),
-            `The smallest monthly income of each of the ${noun}, in shekels of the first day; at the tax bounds ${shekels(floor.lowest_net_real)} to ${shekels(ceiling.lowest_net_real)}`,
+            `The smallest monthly income of each of the ${noun}, in shekels of ${day}${lots ? '' : `; at the tax bounds ${shekels(floor.lowest_net_real)} to ${shekels(ceiling.lowest_net_real)}`}`,
           ],
         ] satisfies PlannerCard[])),
     [
       'Median left',
       wholePercent(entered.left_real / start),
-      `${shekels(entered.left_real)} in shekels of the first day, of the ${shekels(start)} there was: the ${what}. Over all the ${noun}, the ones that ran out included`,
+      `${shekels(entered.left_real)} in shekels of ${day}, of the ${shekels(start)} ${lots ? 'the median switch handed over' : 'there was'}: the ${what}. Over all the ${noun}, the ones that ran out included`,
     ],
-    ['Median taken, real', shekels(entered.taken_real), 'Net, in shekels of the first day'],
+    ['Median taken, real', shekels(entered.taken_real), `Net, in shekels of ${day}`],
     [
       'Median worst fall',
       wholePercent(quantile(drawdowns, 0.5)),
-      'The deepest fall of the net worth from its peak, in shekels of the first day',
+      `The deepest fall of the net worth from its peak, in shekels of ${day}`,
     ],
     ...(evidence.independent === null
       ? []
@@ -94,7 +133,7 @@ export function PlannerWithdrawMany({
           [
             'Independent terms, about',
             evidence.independent.toFixed(1),
-            `Separate terms of ${years} years in the history used`,
+            `Separate terms of ${termYears} years in the history used`,
           ],
         ] satisfies PlannerCard[])),
   ];
@@ -104,6 +143,21 @@ export function PlannerWithdrawMany({
     ['Median left, real', ([, b]) => shekels(b.left_real)],
     ['Median taken, real', ([, b]) => shekels(b.taken_real)],
     ['Median lowest month, real', ([, b]) => shekels(b.lowest_net_real)],
+  ];
+  const vehicleColumns: PlannerColumn<WithdrawVehicle>[] = [
+    ['Money in', (v) => ALTERNATIVES[v.kind]],
+    ...(fixed || vehicles.some((v) => v.lasts < 1)
+      ? ([['Lasts in', (v) => wholePercent(v.lasts)]] satisfies PlannerColumn<WithdrawVehicle>[])
+      : []),
+    ['Median left, real', (v) => shekels(v.left_real)],
+    ['Median taken, real', (v) => shekels(v.taken_real)],
+    ['On the switch day', (v) => shekels(v.switch_value)],
+    ['Sold that day, net', (v) => shekels(v.switch_net)],
+    ...(fixed
+      ? ([
+          ['Sustainable amount', (v) => (v.sustainable == null ? '—' : shekels(v.sustainable))],
+        ] satisfies PlannerColumn<WithdrawVehicle>[])
+      : []),
   ];
   const first = realizations[0]?.start ?? '';
   const last = realizations.at(-1)?.start ?? '';
@@ -115,6 +169,7 @@ export function PlannerWithdrawMany({
         {windows
           ? `History: ${String(count)} starts, ${datesIn(first)} to ${datesIn(last)}`
           : `Simulation: ${String(count)} worlds, ${result.method === 'bootstrap' ? 'cut from history' : 'a modelled market'}`}
+        {lots ? ', both phases' : ''}
       </h2>
       <PlannerCards cards={cards} />
       {evidence.independent !== null && (
@@ -122,10 +177,11 @@ export function PlannerWithdrawMany({
           {windows
             ? `The ${String(count)} starts overlap, so they`
             : `The worlds are cut from ${String(evidence.history_months ?? 0)} months of history, which`}{' '}
-          hold only about {evidence.independent.toFixed(1)} separate terms of {years} years: read
-          every share here with that in mind.
+          hold only about {evidence.independent.toFixed(1)} separate terms of {termYears} years:
+          read every share here with that in mind.
         </p>
       )}
+      {drawn != null && <p className={styles.note}>{drawn.note}</p>}
       {market !== null && (
         <p className={styles.note}>
           The market is a model: it grows {rounded(market.mean_pct)}% a year with a volatility of{' '}
@@ -145,16 +201,53 @@ export function PlannerWithdrawMany({
           {warning}
         </p>
       ))}
-      <h2 className={styles.heading}>The tax, between its two bounds</h2>
-      <PlannerTable
-        label={`Tax bounds over the ${noun}`}
-        columns={columns}
-        rows={[
-          ['0%: everything sold is gain', floor],
-          [`${plainPercent(entered.cost_share)}: as entered`, entered],
-          ['100%: only growth is gain', ceiling],
-        ]}
-      />
+      {!lots && (
+        <>
+          <h2 className={styles.heading}>The tax, between its two bounds</h2>
+          <PlannerTable
+            label={`Tax bounds over the ${noun}`}
+            columns={columns}
+            rows={[
+              ['0%: everything sold is gain', floor],
+              [`${plainPercent(entered.cost_share)}: as entered`, entered],
+              ['100%: only growth is gain', ceiling],
+            ]}
+          />
+        </>
+      )}
+      {vehicles.length > 1 && (
+        <>
+          <PlannerHeading
+            csv={`withdrawal vehicles over the ${noun}`}
+            rows={vehicles}
+            fields={[
+              'kind',
+              'lasts',
+              'left_real',
+              'taken_real',
+              'switch_value',
+              'switch_net',
+              'sustainable',
+            ]}
+          >
+            Each vehicle alone, from the same deposits
+          </PlannerHeading>
+          <PlannerTable
+            label={`Each vehicle over the ${noun}`}
+            columns={vehicleColumns}
+            rows={vehicles}
+          />
+          <p className={styles.note}>
+            Medians over the {noun}. On the switch day: what each holds, and what selling it all
+            that day would leave after tax and costs.
+          </p>
+          {fixed && findSustainable !== undefined && vehicles[1]?.sustainable == null && (
+            <button type="button" className={panel.secondary} onClick={findSustainable}>
+              Find each vehicle’s sustainable amount
+            </button>
+          )}
+        </>
+      )}
       <h2 className={styles.heading}>What is left at the end</h2>
       <label className={panel.check}>
         <input
@@ -174,7 +267,7 @@ export function PlannerWithdrawMany({
             setReal(event.target.checked);
           }}
         />
-        In shekels of the first day
+        In shekels of {day}
       </label>
       <PlannerWithdrawHistogram
         values={values}
@@ -182,17 +275,20 @@ export function PlannerWithdrawMany({
         ranOut={home ? 0 : ranOut}
         start={asPercent ? 1 : start}
         noun={noun}
-        unit={`${asPercent ? 'as a percent of the start' : 'in shekels'}${real ? ' (of the first day)' : ''}`}
+        unit={`${asPercent ? 'as a percent of the start' : 'in shekels'}${real ? ` (of ${day})` : ''}`}
         format={asPercent ? wholePercent : shekels}
       />
       <p className={styles.note}>
-        One bar a range of what is left of the {what}, a count of the {noun} in it
+        Each bar counts the {noun} whose {what} ends in its range
         {ranOut === 0
           ? ''
           : home
-            ? `; the ${String(ranOut)} that ran out before the end still hold the apartment’s worth, and are among the bars`
-            : '; the ones that ran out before the end are the bar apart, on the same scale'}
-        . At the cost share entered ({plainPercent(entered.cost_share)}).
+            ? `; the ${String(ranOut)} that ran out still hold the apartment’s worth, and are among the bars`
+            : '; those that ran out are the bar apart, on the same scale'}
+        .{' '}
+        {lots
+          ? 'Each from its own lots; a percent is of what its own switch handed over.'
+          : `At the cost share entered (${plainPercent(entered.cost_share)}).`}
       </p>
       {fixed ? (
         <>
@@ -202,14 +298,16 @@ export function PlannerWithdrawMany({
             points={result.survival.map((p) => ({
               year: p.month / 12,
               value: p.share,
-              bands: [[p.floor, p.ceiling]],
+              bands: lots ? [] : [[p.floor, p.ceiling]],
             }))}
             top={1.06}
             format={wholePercent}
             legend={[
               `The share of the ${noun} still paying in full`,
-              'Between the tax bounds (cost share 0% to 100%)',
+              ...(lots ? [] : ['Between the tax bounds (cost share 0% to 100%)']),
             ]}
+            drawn={drawn == null ? undefined : result.survival.map((p) => p.drawn_share)}
+            {...fade}
           />
         </>
       ) : (
@@ -229,9 +327,11 @@ export function PlannerWithdrawMany({
               }))}
               format={shekels}
               legend={[
-                'The median monthly income of the year, in shekels of the first day',
+                `The median monthly income of the year, in shekels of ${day}`,
                 `Nine in ten of the ${noun}, and the middle half`,
               ]}
+              drawn={drawn == null ? undefined : result.income.map((y) => y.drawn_share)}
+              {...fade}
             />
           </>
         )
@@ -249,10 +349,29 @@ export function PlannerWithdrawMany({
           'lowest_net_real',
           'drawdown',
           'home_sold_month',
+          ...(lots ? (['switch_value', 'first_drawn', 'drawn_share', 'source'] as const) : []),
         ]}
       >
         {`Each of the ${String(count)} ${noun}, as a file`}
       </PlannerHeading>
+      {drawn != null &&
+        (fixed ? (
+          <PlannerHeading
+            csv={`withdrawal still paying over the ${noun}`}
+            rows={result.survival}
+            fields={['month', 'share', 'drawn_share', 'source']}
+          >
+            The share still paying, with what is drawn, as a file
+          </PlannerHeading>
+        ) : (
+          <PlannerHeading
+            csv={`withdrawal income over the ${noun}`}
+            rows={result.income}
+            fields={['year', 'p5', 'p25', 'p50', 'p75', 'p95', 'drawn_share', 'source']}
+          >
+            The income by year, with what is drawn, as a file
+          </PlannerHeading>
+        ))}
     </>
   );
 }

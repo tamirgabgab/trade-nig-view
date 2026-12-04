@@ -157,9 +157,9 @@ export function PlannerSimulation({
         step={returns ? 0.1 : 1000}
       />
       <p className={styles.note}>
-        The interval is the simulation’s own error: it shrinks with more worlds, and says nothing of
-        how little history there is to draw them from. The values outside the middle 99% are in the
-        first and the last bar.
+        The interval is the simulation’s own error: it shrinks with more worlds and ignores how
+        little history they are drawn from. Values outside the middle 99% are in the first and the
+        last bar.
       </p>
       <h2 className={styles.heading}>The same money in both</h2>
       <PlannerTable
@@ -173,17 +173,17 @@ export function PlannerSimulation({
         rows={result.split}
       />
       <p className={styles.note}>
-        Both options put in the same money, so a share of it in each ends at that share of each end
-        value, world by world. A middle row with a higher 5% percentile than both ends means holding
-        both lowers the risk. An indication only: half an apartment cannot be bought.
+        Both options put in the same money, so a split ends at that split of their end values, world
+        by world. A middle row whose 5% percentile beats both ends means holding both lowers the
+        risk. An indication only: half an apartment cannot be bought.
       </p>
       <h2 className={styles.heading}>Risk</h2>
       <PlannerTable label="Risk" columns={columns} rows={ROWS} scroll />
       <p className={styles.note}>
-        Net worth on the way is before any exit cost or tax: the apartment’s value less its loan,
-        plus the account’s market value. Regret, dominance and the certainty equivalent are on the
-        real end values. Sharpe and Sortino are against a return of zero, on yearly returns of the
-        net worth with the money put in taken out; a last part of a year is left out.
+        Net worth on the way (the apartment’s value less its loan, plus the account’s market value)
+        is before any exit cost or tax. Regret, dominance and the certainty equivalent use the real
+        end values. Sharpe and Sortino use the net worth’s yearly returns, net of the money put in,
+        against zero; a last part of a year is left out.
       </p>
       <PlannerLearn page="risk-metrics">Risk metrics</PlannerLearn>
     </>

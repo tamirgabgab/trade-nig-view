@@ -94,7 +94,7 @@ export function CorrelationTab({ basis, onEtfs }: { basis: Basis; onEtfs: () => 
               <p className={styles.warning} role="note">
                 <strong>Different closing times:</strong> this set mixes exchanges that close hours
                 apart (Tel Aviv before New York). News after one close reaches the other a day
-                later, so their daily correlation reads lower than the markets really move together.
+                later, so their daily correlation understates how much the markets move together.
               </p>
             )}
             <div className={styles.correlationLayout}>
@@ -160,8 +160,8 @@ export function CorrelationTab({ basis, onEtfs }: { basis: Basis; onEtfs: () => 
                   <span>+1</span>
                 </div>
                 <p className={styles.legendText}>
-                  Down colour: they move against each other; up colour: together; the stronger, the
-                  deeper.
+                  −1 (down colour): they move against each other; +1 (up colour): together; near 0:
+                  independently. The stronger, the deeper.
                 </p>
               </div>
               <div className={styles.pair}>
@@ -192,8 +192,7 @@ export function CorrelationTab({ basis, onEtfs }: { basis: Basis; onEtfs: () => 
                 basis === 'total' &&
                 !query.isPlaceholderData &&
                 ' Price returns for every series: the set holds an index, which pays no dividends.'}{' '}
-              +1: they move together; 0: independently; −1: against each other. A cell shows its
-              pair over time. Explained, with the formulas, in{' '}
+              Explained, with the formulas, in{' '}
               <LearnLink target="correlation">Correlation</LearnLink>.
             </p>
           </>

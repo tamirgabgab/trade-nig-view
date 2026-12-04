@@ -111,6 +111,20 @@ _CSC_2026 = (
     "https://www.gov.il/BlobFolder/reports/pension-insurance-2026-csc/he/"
     "pension-insurance-csc-2026.pdf"
 )
+_CSC_GUIDE = (
+    "https://www.gov.il/BlobFolder/generalpage/retirement_guides/he/"
+    "retirement_guide_11_edition_january_2026.pdf"
+)
+_DIRECTIVE_2020 = (
+    "https://www.gov.il/BlobFolder/dynamiccollectorresultitem/employers-050820/he/"
+    "IncomeTax_IncomeTaxEmployersInfo_employer_info_050820-1.pdf"
+)
+_CIRCULAR_2013 = (
+    "https://www.gov.il/BlobFolder/policy/income-tax-professional-inst-02-2013/he/"
+    "Policy_IncomeTaxInst_hoz02-2013.pdf"
+)
+#: The withdrawals' rules (M6) were read on this day.
+WITHDRAWALS_READ = "2026-12-04"
 
 FACTS: tuple[Fact, ...] = (
     Fact(
@@ -182,6 +196,61 @@ FACTS: tuple[Fact, ...] = (
         "The Ministry of Finance, February 2025",
         _MOF_SAVINGS,
     ),
+    # The withdrawals (M6).
+    Fact(
+        "study_early",
+        "Before its lock a study fund withholds 47 % of a withdrawal, and its gains are income not "
+        "from personal exertion (31 % to 47 % in 2026); which parts are taxed is not confirmed: "
+        "the model takes the rate entered on all that both parts give",
+        "Israel Tax Authority, the 2026 withholding booklet, chapter 7 (47 %); the 2025 "
+        "annual-return guide, section 11",
+        _BOOKLET,
+        WITHDRAWALS_READ,
+        verified=False,
+    ),
+    Fact(
+        "study_above_withheld",
+        "A study fund withholds 25 % on the gains of deposits above the ceiling",
+        "Israel Tax Authority, a directive to the study funds, 5 August 2020",
+        _DIRECTIVE_2020,
+        WITHDRAWALS_READ,
+    ),
+    Fact(
+        "study_above_real",
+        "The Ministry of Finance's chief economist reads the exemption as 25 % of the real gains "
+        "(the nominal gains less the CPI's rise); the model keeps the nominal gain",
+        "The Ministry of Finance's chief economist, October 2025, a footnote",
+        _MOF_STUDY,
+        WITHDRAWALS_READ,
+        verified=False,
+    ),
+    Fact(
+        "provident_partial",
+        "A partial lump sum pays 25 % of its real gain; how a partial withdrawal's gain is "
+        "computed is not confirmed: the model takes it pro rata, the fund's own share of gain",
+        "The Civil Service Commission, the retirement guide, 11th edition, January 2026",
+        _CSC_GUIDE,
+        WITHDRAWALS_READ,
+        verified=False,
+    ),
+    Fact(
+        "provident_lump_after_60",
+        "A lump sum pays 25 % at any age, after 60 too; a monthly annuity pays none",
+        "The Civil Service Commission, January 2026",
+        _CSC_2026,
+        WITHDRAWALS_READ,
+    ),
+    Fact(
+        "provident_recognized",
+        "Whether the annuity must be a recognized one, paid by a pension fund or an insurer, is "
+        "not confirmed: the model takes every withdrawal from 60 as untaxed, without an "
+        "actuarial factor",
+        "Israel Tax Authority, circular 2/2013 (a recognized annuity, before the investment "
+        "provident fund existed)",
+        _CIRCULAR_2013,
+        WITHDRAWALS_READ,
+        verified=False,
+    ),
 )
 
 PRESETS: dict[Kind, Vehicle] = {
@@ -210,9 +279,12 @@ class VehicleResult:
     locked_until: date | None = None
 
 
-def ceilings(vehicle: Vehicle, cpi: CpiPath, years: Sequence[int]) -> dict[int, float]:
-    """Each year's ceiling: the 2026 preset moved by the CPI (the module docstring)."""
-    base = float(cpi.at(np.array([day_number(CEILING_DAY)]))[0])
+def ceilings(
+    vehicle: Vehicle, cpi: CpiPath, years: Sequence[int], day: date = CEILING_DAY
+) -> dict[int, float]:
+    """Each year's ceiling: the 2026 preset moved by the CPI (the module docstring); ``day`` is
+    the day the preset is given on (2026-01-01, moved with a window of history)."""
+    base = float(cpi.at(np.array([day_number(day)]))[0])
     starts = np.array([day_number(date(y, 1, 1)) for y in years], dtype=np.int64)
     levels = cpi.at(starts)
     return {
@@ -241,12 +313,19 @@ def split(
 
 
 @dataclass(frozen=True, slots=True)
-class _Part:
-    value: float
-    fees: float
+class VehicleParts:
+    """A vehicle on a plan's deposits, before anything is withdrawn: the fund within its ceiling,
+    and the part above it (a study fund's taxed part, or a provident fund's market account), each
+    run on the rows of ``deposits`` it got (None: it got none)."""
+
+    vehicle: Vehicle
+    within: MarketResult | None
+    above: MarketResult | None
+    within_rows: list[tuple[int, Deposit]]
+    above_rows: list[tuple[int, Deposit]]
 
 
-def run_vehicles(
+def vehicle_parts(
     assets: Sequence[AssetData],
     deposits: Sequence[Deposit],
     end: date,
@@ -257,10 +336,11 @@ def run_vehicles(
     taxes: Taxes,
     cpi: CpiPath,
     ceiling_cpi: CpiPath,
-) -> list[VehicleResult]:
-    """Each vehicle on ``deposits`` (the rows ``account`` was run on, with the market account's
-    ``fees`` and ``taxes``). ``cpi`` is the plan's index; ``ceiling_cpi`` the same index reaching
-    2026-01-01, which moves the ceilings."""
+    ceiling_day: date = CEILING_DAY,
+) -> list[VehicleParts]:
+    """Each vehicle's parts on ``deposits`` (the rows ``account`` was run on, with the market
+    account's ``fees`` and ``taxes``), until ``end``. ``cpi`` is the plan's index;
+    ``ceiling_cpi`` the same index reaching ``ceiling_day``, the day the ceilings are given on."""
     n, k = len(deposits), len(assets)
     # The account's own fills, row by row: every part buys at its prices on its days.
     price = np.array([lot.price for lot in account.lots]).reshape(k, n).T
@@ -273,7 +353,6 @@ def run_vehicles(
         rebalance=taxes.rebalance,
     )
     fill = FillSpec(FillMode.CLOSE)
-    end_day = day_number(end)
 
     def run(
         rows: list[tuple[int, Deposit]], part_fees: Fees, part_taxes: Taxes
@@ -293,23 +372,56 @@ def run_vehicles(
             buy_days=bought[index],
         )
 
-    def fund(rows: list[tuple[int, Deposit]], vehicle: Vehicle) -> _Part:
-        ran = run(rows, Fees(deposit=vehicle.deposit_fee, management=vehicle.management), inside)
-        if ran is None:
-            return _Part(0.0, 0.0)
-        return _Part(ran.value, ran.deposit_fees + ran.account_fees + ran.commissions)
-
-    def put_in(rows: list[tuple[int, Deposit]]) -> float:
-        return sum(d.amount for _, d in rows)
-
-    def real_cost(rows: list[tuple[int, Deposit]]) -> float:
-        if not rows:
-            return 0.0
-        days = np.array([day_number(d.day) for _, d in rows], dtype=np.int64)
-        amounts = np.array([d.amount for _, d in rows])
-        return float((amounts * cpi.at(np.array([end_day])) / cpi.at(days)).sum())
-
     years = sorted({d.day.year for d in deposits})
+    out: list[VehicleParts] = []
+    for vehicle in vehicles:
+        within, above = split(deposits, ceilings(vehicle, ceiling_cpi, years, ceiling_day))
+        fund = Fees(deposit=vehicle.deposit_fee, management=vehicle.management)
+        # A provident fund's money above its ceiling waits in the market account.
+        extra = (fund, inside) if vehicle.kind is Kind.STUDY_FUND else (fees, taxes)
+        out.append(
+            VehicleParts(vehicle, run(within, fund, inside), run(above, *extra), within, above)
+        )
+    return out
+
+
+def put_in(rows: Sequence[tuple[int, Deposit]]) -> float:
+    return sum(d.amount for _, d in rows)
+
+
+def real_cost(rows: Sequence[tuple[int, Deposit]], cpi: CpiPath, day: int) -> float:
+    """What ``rows`` put in, each moved by the CPI from its day to ``day``."""
+    if not rows:
+        return 0.0
+    days = np.array([day_number(d.day) for _, d in rows], dtype=np.int64)
+    amounts = np.array([d.amount for _, d in rows])
+    return float((amounts * cpi.at(np.array([day])) / cpi.at(days)).sum())
+
+
+def _fees(ran: MarketResult | None) -> float:
+    return 0.0 if ran is None else ran.deposit_fees + ran.account_fees + ran.commissions
+
+
+def _value(ran: MarketResult | None) -> float:
+    return 0.0 if ran is None else ran.value
+
+
+def run_vehicles(
+    assets: Sequence[AssetData],
+    deposits: Sequence[Deposit],
+    end: date,
+    account: MarketResult,
+    *,
+    vehicles: Sequence[Vehicle],
+    fees: Fees,
+    taxes: Taxes,
+    cpi: CpiPath,
+    ceiling_cpi: CpiPath,
+) -> list[VehicleResult]:
+    """Each vehicle on ``deposits`` (the rows ``account`` was run on, with the market account's
+    ``fees`` and ``taxes``), withdrawn as one sum on ``end``. ``cpi`` is the plan's index;
+    ``ceiling_cpi`` the same index reaching 2026-01-01, which moves the ceilings."""
+    end_day = day_number(end)
     flow_days: FloatArray = np.array([day_number(d.day) for d in deposits] + [end_day], float)
     total = np.array([d.amount for d in deposits])
 
@@ -317,14 +429,22 @@ def run_vehicles(
         return xirr(flow_days, np.append(-total, net))
 
     results: list[VehicleResult] = []
-    for vehicle in vehicles:
-        within, above = split(deposits, ceilings(vehicle, ceiling_cpi, years))
-        exempt = fund(within, vehicle)
+    for got in vehicle_parts(
+        assets,
+        deposits,
+        end,
+        account,
+        vehicles=vehicles,
+        fees=fees,
+        taxes=taxes,
+        cpi=cpi,
+        ceiling_cpi=ceiling_cpi,
+    ):
+        vehicle, within, above = got.vehicle, got.within_rows, got.above_rows
         rate = vehicle.gains_tax
         if vehicle.kind is Kind.STUDY_FUND:
-            extra = fund(above, vehicle)
-            tax = rate * max(extra.value - put_in(above), 0.0)
-            value = exempt.value + extra.value
+            tax = rate * max(_value(got.above) - put_in(above), 0.0)
+            value = _value(got.within) + _value(got.above)
             first = min(d.day for d in deposits)
             unlocked = add_months(first, 12 * LOCK_YEARS)
             results.append(
@@ -334,39 +454,33 @@ def run_vehicles(
                     above=put_in(above),
                     value=value,
                     tax=tax,
-                    fees=exempt.fees + extra.fees,
+                    fees=_fees(got.within) + _fees(got.above),
                     net_value=value - tax,
                     xirr_net=net_xirr(value - tax),
                     locked_until=unlocked if unlocked > end else None,
                 )
             )
             continue
-        # A provident fund: the money above its ceiling waits in the market account.
-        spilled = run(above, fees, taxes)
+        spilled = got.above
         spill_net = 0.0 if spilled is None else spilled.net_value
-        spill_value = 0.0 if spilled is None else spilled.value
         # Israel's tax: what a fund or the account loses abroad is out of their values alike.
         spill_tax = (
             0.0 if spilled is None else spilled.tax + spilled.dividend_tax - spilled.foreign_tax
         )
-        spill_fees = (
-            0.0
-            if spilled is None
-            else spilled.deposit_fees + spilled.commissions + spilled.account_fees
-        )
-        tax = rate * max(exempt.value - real_cost(within), 0.0)
-        net = exempt.value - tax + spill_net
+        fund_value = _value(got.within)
+        tax = rate * max(fund_value - real_cost(within, cpi, end_day), 0.0)
+        net = fund_value - tax + spill_net
         results.append(
             VehicleResult(
                 kind=vehicle.kind,
                 deposited=put_in(within) + put_in(above),
                 above=put_in(above),
-                value=exempt.value + spill_value,
+                value=fund_value + _value(spilled),
                 tax=tax + spill_tax,
-                fees=exempt.fees + spill_fees,
+                fees=_fees(got.within) + _fees(spilled),
                 net_value=net,
                 xirr_net=net_xirr(net),
-                annuity_value=exempt.value + spill_net,
+                annuity_value=fund_value + spill_net,
             )
         )
     return results

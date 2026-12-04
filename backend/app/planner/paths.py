@@ -44,12 +44,29 @@ evenly (geometrically) between two month dates; its dividends are paid on the mo
 each kind of draw from its own stream and always for the longest plan allowed. So both options
 see the same world, a longer plan sees the same world further, and changing the plan does not
 change the worlds.
+
+**History, then drawn** (M6). A plan that runs past its data reads history until the splice
+day :math:`S`, the last month start every resampled series covers, and drawn months after it.
+The drawn months are counted on :math:`S`'s own month dates, so world :math:`i` depends on the
+seed, :math:`i` and :math:`S` alone: the plan's first day only says where it starts reading.
+Every series continues from its own value at :math:`S` (its last on or before it), so the
+seam neither jumps nor pays a dividend. A modelled market moves every asset of the mix by the
+same drawn growth after :math:`S` (no dividends of their own and a flat shekel rate: the
+model's mean has them in), and the CPI follows the resampled months when it is historical.
+
+**The uncertainty of the mean** (M6, a choice; off, the worlds are the ones above). A mean
+measured on :math:`T` months of history is known to about :math:`\\Sigma / T`, with
+:math:`\\Sigma` the covariance of the assets' monthly log growths. Each world draws one shift
+:math:`\\delta \\sim N(0, \\Sigma / T)` for the mix jointly, on its own stream, and adds it to the
+log growth of every drawn month of the assets' prices (the CPI and the shekel rate keep their
+own). A modelled market shifts its monthly log step by :math:`\\delta \\sim
+N(0, \\sigma^2 / 12 / T)`.
 """
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, field, replace
 from datetime import timedelta
 
 import numpy as np
@@ -63,7 +80,7 @@ from app.planner.market import AssetData, PlanError
 #: The longest plan a world is drawn for (months).
 MAX_MONTHS = 1200
 #: The streams of a world's generator.
-BLOCKS, MARKET, HOMES, INFLATION = range(4)
+BLOCKS, MARKET, HOMES, INFLATION, MEAN = range(5)
 
 
 @dataclass(frozen=True, slots=True)
@@ -102,6 +119,13 @@ class WorldSpec:
     correlation: float = 0.0
     #: A rate and inflation scenario's path: every world's CPI and Bank of Israel rate.
     path: CpiPath | None = None
+    #: History until this day and drawn after it (a month start; None: drawn from the first
+    #: day). The assets' history is ``assets``' own bars.
+    splice: int | None = None
+    #: The CPI's history, read until the splice when the CPI is resampled.
+    cpi_history: CpiPath | None = None
+    #: The uncertainty of the mean: the months of history it was measured on (None: off).
+    uncertainty: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -157,6 +181,20 @@ def daily(grid: IntArray, levels: FloatArray, days: IntArray) -> FloatArray:
     return levels[k] * (levels[k + 1] / levels[k]) ** share
 
 
+def mean_shift(spec: WorldSpec, rng: np.random.Generator) -> FloatArray:
+    """The uncertainty of the mean's shift of the monthly log growth (see the module docstring):
+    one an asset of ``spec.assets``, or one for a modelled market."""
+    assert spec.uncertainty is not None  # noqa: S101 - asked only when it is on
+    if spec.market is not None:
+        return np.array([spec.market[1] / np.sqrt(12.0 * spec.uncertainty)]) * rng.standard_normal(
+            1
+        )
+    assert spec.panel is not None  # noqa: S101 - a resampled market has its panel
+    logs = np.log(np.array([spec.panel.ratios[f"{key}/close"] for key in spec.assets]))
+    spread, axes = np.linalg.eigh(np.atleast_2d(np.cov(logs)) / spec.uncertainty)
+    return axes @ (np.sqrt(np.clip(spread, 0.0, None)) * rng.standard_normal(len(logs)))
+
+
 def make_world(spec: WorldSpec, index: int) -> World:
     """World number ``index`` of the simulation (see the module docstring)."""
     if not 1 <= spec.months <= MAX_MONTHS:
@@ -169,6 +207,8 @@ def make_world(spec: WorldSpec, index: int) -> World:
     grid = np.array(
         [day_number(add_months(first, k)) for k in range(spec.months + 1)], dtype=np.int64
     )
+    if spec.splice is not None:
+        return _spliced(spec, grid, stream)
     days = np.arange(grid[0], grid[-1] + 1, dtype=np.int64)
     ones = np.ones(len(days))
     panel = spec.panel
@@ -177,20 +217,28 @@ def make_world(spec: WorldSpec, index: int) -> World:
         if panel is None
         else block_index(stream(BLOCKS), len(panel), spec.block)[: spec.months]
     )
+    shift = None if spec.uncertainty is None else mean_shift(spec, stream(MEAN))
 
-    def resampled(name: str, start: float = 1.0) -> FloatArray:
+    def resampled(name: str, start: float = 1.0, moved: float | None = None) -> FloatArray:
         assert panel is not None and came_from is not None  # noqa: S101, PT018 - by the caller
-        return start * np.concatenate(([1.0], np.cumprod(panel.ratios[name][came_from])))
+        ratios = panel.ratios[name][came_from]
+        if moved is not None:
+            ratios = ratios * np.exp(moved)
+        return start * np.concatenate(([1.0], np.cumprod(ratios)))
 
     assets: dict[str, AssetData] = {}
     market = None
     market_shocks = stream(MARKET).standard_normal(MAX_MONTHS)
     if spec.market is not None:
-        close = daily(grid, lognormal(*spec.market, market_shocks[: spec.months]), days)
+        levels = lognormal(*spec.market, market_shocks[: spec.months])
+        if shift is not None:
+            levels = levels * np.exp(shift[0] * np.arange(spec.months + 1))
+        close = daily(grid, levels, days)
         market = AssetData("MARKET", 1.0, days, close, close, close, close, ones, ones)
     else:
-        for key, source in spec.assets.items():
-            close = daily(grid, resampled(f"{key}/close"), days)
+        for a, (key, source) in enumerate(spec.assets.items()):
+            moved = None if shift is None else float(shift[a])
+            close = daily(grid, resampled(f"{key}/close", moved=moved), days)
             # Dividends on the month dates: the factor is a step, not a slope.
             factor = resampled(f"{key}/factor")[np.searchsorted(grid, days, side="right") - 1]
             fx = daily(grid, resampled(f"{key}/fx", float(source.fx[-1])), days)
@@ -226,4 +274,116 @@ def make_world(spec: WorldSpec, index: int) -> World:
         market_shocks=market_shocks,
         home_shocks=stream(HOMES).standard_normal((2, MAX_MONTHS)),
         correlation=spec.correlation if spec.market is not None else 0.0,
+    )
+
+
+def drawn_dates(splice: int, last: int) -> IntArray:
+    """The splice's month dates, from it to the first on or after ``last``."""
+    start = EPOCH + timedelta(days=splice)
+    months = 0
+    while day_number(add_months(start, months)) < last:
+        months += 1
+    if months > MAX_MONTHS:
+        raise PlanError(f"A plan can run at most {MAX_MONTHS} months past its data")
+    return np.array([day_number(add_months(start, m)) for m in range(months + 1)], dtype=np.int64)
+
+
+def _spliced(
+    spec: WorldSpec, grid: IntArray, stream: Callable[[int], np.random.Generator]
+) -> World:
+    """A world of history until the splice and drawn months after it (see the module
+    docstring)."""
+    assert spec.splice is not None  # noqa: S101 - by the caller
+    if spec.dwellings or spec.rate_now is not None:
+        raise PlanError("A plan past its data cannot hold an apartment")
+    splice = spec.splice
+    steps = drawn_dates(splice, int(grid[-1]))
+    drawn = len(steps) - 1
+    after = np.arange(splice + 1, max(int(grid[-1]), splice) + 1, dtype=np.int64)
+    panel = spec.panel
+    came_from = (
+        None if panel is None else block_index(stream(BLOCKS), len(panel), spec.block)[:drawn]
+    )
+    market_shocks = stream(MARKET).standard_normal(MAX_MONTHS)
+    shift = None if spec.uncertainty is None else mean_shift(spec, stream(MEAN))
+    modelled = None
+    if spec.market is not None:
+        modelled = lognormal(*spec.market, market_shocks[:drawn])
+        if shift is not None:
+            modelled = modelled * np.exp(shift[0] * np.arange(drawn + 1))
+
+    def growth(name: str, moved: float | None = None) -> FloatArray:
+        """A resampled series' growth from the splice, on its month dates."""
+        assert panel is not None and came_from is not None  # noqa: S101, PT018 - by the caller
+        ratios = panel.ratios[name][came_from]
+        if moved is not None:
+            ratios = ratios * np.exp(moved)
+        return np.concatenate(([1.0], np.cumprod(ratios)))
+
+    at_splice = np.array([splice], dtype=np.int64)
+    flat = np.ones(drawn + 1)
+    step = np.searchsorted(steps, after, side="right") - 1
+    assets: dict[str, AssetData] = {}
+    for a, (key, source) in enumerate(spec.assets.items()):
+        if modelled is not None:
+            close_growth, factor_growth, fx_growth = modelled, flat, flat
+        else:
+            moved = None if shift is None else float(shift[a])
+            close_growth = growth(f"{key}/close", moved)
+            factor_growth, fx_growth = growth(f"{key}/factor"), growth(f"{key}/fx")
+
+        def continued(values: FloatArray, rise: FloatArray, *, stepped: bool = False) -> FloatArray:
+            levels = monthly(source.days, values, at_splice)[0] * rise  # noqa: B023
+            # Dividends on the month dates: the factor is a step, not a slope.
+            return levels[step] if stepped else daily(steps, levels, after)
+
+        history = source.days <= splice
+        close = continued(source.close, close_growth) if drawn else np.empty(0)
+
+        def joined(values: FloatArray, tail: FloatArray) -> FloatArray:
+            return np.concatenate((values[history], tail))  # noqa: B023
+
+        assets[key] = replace(
+            source,
+            days=np.concatenate((source.days[history], after)),
+            open=joined(source.open, close),
+            high=joined(source.high, close),
+            low=joined(source.low, close),
+            close=joined(source.close, close),
+            factor=joined(
+                source.factor,
+                continued(source.factor, factor_growth, stepped=True) if drawn else np.empty(0),
+            ),
+            fx=joined(source.fx, continued(source.fx, fx_growth) if drawn else np.empty(0)),
+        )
+    if spec.path is not None:
+        cpi = spec.path
+    elif spec.inflation.mode == "historical":
+        known = spec.cpi_history
+        assert known is not None  # noqa: S101 - the caller passes the CPI's history
+        before = known.days < splice
+        levels = monthly(known.days, known.values, at_splice)[0] * growth("cpi")
+        cpi = CpiPath(
+            np.concatenate((known.days[before], steps)),
+            np.concatenate((known.values[before], levels)),
+        )
+    else:
+        cpi = assumed_cpi(
+            int(grid[0]),
+            int(grid[-1]),
+            mu=spec.inflation.mean,
+            sigma=spec.inflation.sd,
+            phi=spec.inflation.persistence,
+            rng=stream(INFLATION),
+        )
+    return World(
+        days=grid,
+        cpi=cpi,
+        assets=assets,
+        market=None,
+        dwellings={},
+        rate=None,
+        rate_now=None,
+        market_shocks=market_shocks,
+        home_shocks=stream(HOMES).standard_normal((2, MAX_MONTHS)),
     )

@@ -79,11 +79,11 @@ export function MarketMap({
         onSector={onResearch}
       />
       <p className={styles.meta}>
-        Each tile is one stock of the universe, all of one size. Its colour is its{' '}
+        One tile per stock of the universe, all one size. Its colour shows its{' '}
         {day
-          ? "change on its market's last session (the price, live in market hours where it is streamed)"
+          ? "change on its market's last session (the price; live in market hours where streamed)"
           : `${period} total return`}
-        : the up colour for a gain, the down colour for a loss, deeper for a larger move (full at{' '}
+        : the up or down colour, deeper for a larger move (full at{' '}
         {signedPercent(full, 0).replace('+', '±')}); a plain tile has no value. A sector&apos;s
         title shows its ETF or index and opens Research.
       </p>

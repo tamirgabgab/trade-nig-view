@@ -227,13 +227,13 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
           <legend>The two options</legend>
           <p className={styles.note}>
             {same
-              ? 'Both options are made of the Market and the Apartment tabs as they are; untick “Option B is the same as option A” there to give option B forms of its own.'
-              : 'Each option is made of its own Market and Apartment tabs.'}{' '}
-            Both spend the same money on the same days: what one option pays and the other does not
-            (an apartment’s equity and purchase costs, then every month its payment and owner costs
-            less the rent, or a deposit), the other invests in its own mix. Each apartment is sold
-            on its own “Sold on”; the rest is sold on the later sale, or on option A’s market end
-            with no apartment. What an earlier sale nets waits in its option’s mix until then.
+              ? 'Both options come from the Market and Apartment tabs as they are; untick “Option B is the same as option A” there to give option B its own forms.'
+              : 'Each option comes from its own Market and Apartment tabs.'}{' '}
+            Both spend the same money on the same days: what one pays beyond the other (an
+            apartment’s equity and purchase costs, then its monthly payment and owner costs less
+            rent, or a deposit), the other invests in its mix. Each apartment sells on its own “Sold
+            on”; the rest on the later sale (with no apartment, option A’s market end), and an
+            earlier sale’s net waits in its option’s mix until then.
           </p>
           <PlannerLearn page="same-money">The same money rule</PlannerLearn>
           <div className={styles.grid}>
@@ -316,12 +316,11 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
             </label>
           </div>
           <p className={styles.note}>
-            The plan is started on every month the data can run it (empty dates: as far as it goes).
-            The apartment’s value, the rates and the CPI follow history only where their tab says
-            “historical”. With the box ticked, the rates you entered count as today’s quotes: a
-            fixed or variable track that is not CPI-linked gets its rate plus the Bank of Israel
-            rate of the window’s purchase day minus today’s. It needs historical rates in the
-            Apartment tab.
+            The plan starts on every month the data allows (empty dates: as far as it goes). The
+            apartment’s value, rates and CPI follow history only where their tab says “historical”.
+            Ticked, the box (it needs historical rates in the Apartment tab) takes your rates as
+            today’s quotes: a fixed or variable track that is not CPI-linked moves by the Bank of
+            Israel rate on the window’s purchase day less today’s.
           </p>
           <PlannerLearn page="overlapping-windows">Overlapping windows</PlannerLearn>
         </fieldset>

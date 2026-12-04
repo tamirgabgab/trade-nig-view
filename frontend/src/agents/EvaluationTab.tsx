@@ -17,7 +17,7 @@ function bandText(band: Band, sessions: number): string {
   const after = `after ${String(sessions)} final session${sessions === 1 ? '' : 's'}`;
   switch (band.state) {
     case 'below':
-      return `Below the band ${after}: under the lower line, which 95 % of the records its models make never cross. Its edge may be gone.`;
+      return `Below the band ${after}: under the lower line, which 95 % of its models’ records never cross. Its edge may be gone.`;
     case 'above':
       return `Above the band ${after}: better than 95 % of its models’ records. Luck counts too.`;
     case 'inside':
@@ -61,7 +61,7 @@ export function EvaluationTab({ id }: { id: string }) {
       <p className={research.note} role="status">
         {bandText(e.band, e.sessions)}
         {e.band.status === 'ready' &&
-          ` Drawn from ${String(e.band.returns)} daily returns of its models (out of sample and holdout), in blocks of a month.`}
+          ` Drawn from ${String(e.band.returns)} daily returns of its models (out of sample and holdout), in month-long blocks.`}
         {e.band.status === 'ready' && !e.band.exact && ` ${e.band.note ?? ''}.`}
       </p>
       <table className={styles.table}>

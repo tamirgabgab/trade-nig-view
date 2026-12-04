@@ -7650,6 +7650,90 @@
           }
         }
       }
+    },
+    "/api/planner/withdraw/retire/study": {
+      "post": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Retire Study",
+        "description": "Both phases of a plan started on every month history allows.",
+        "operationId": "retire_study_api_planner_withdraw_retire_study_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetireRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WithdrawManyResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/planner/withdraw/retire/simulate": {
+      "post": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Retire Simulate",
+        "description": "Both phases of a plan on simulated worlds.",
+        "operationId": "retire_simulate_api_planner_withdraw_retire_simulate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetireRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WithdrawManyResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -11329,6 +11413,22 @@
       },
       "CurvePoint": {
         "properties": {
+          "drawn_share": {
+            "type": "number",
+            "title": "Drawn Share",
+            "description": "The share that is drawn",
+            "default": 0.0
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "history",
+              "drawn"
+            ],
+            "title": "Source",
+            "description": "Drawn when any of it is",
+            "default": "history"
+          },
           "month": {
             "type": "integer",
             "title": "Month"
@@ -12210,6 +12310,127 @@
         "title": "DrawingsUpdate",
         "description": "``PUT`` body: the full list, and the revision it was based on (optimistic locking)."
       },
+      "DrawnOut": {
+        "properties": {
+          "splice": {
+            "type": "string",
+            "format": "date",
+            "title": "Splice",
+            "description": "The last month start every series covers"
+          },
+          "first": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First",
+            "description": "The plan's first drawn month (null in a study: each start has its own)"
+          },
+          "months_history": {
+            "type": "integer",
+            "title": "Months History",
+            "description": "Of the entered plan, from its first day to its end"
+          },
+          "months_drawn": {
+            "type": "integer",
+            "title": "Months Drawn"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "bootstrap",
+              "estimated",
+              "typed"
+            ],
+            "title": "Method"
+          },
+          "history_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "History From",
+            "description": "The history drawn from (null: typed)"
+          },
+          "history_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "History To"
+          },
+          "effective": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective",
+            "description": "History months over the plan's months"
+          },
+          "starts_past": {
+            "type": "integer",
+            "title": "Starts Past",
+            "description": "The realizations with a drawn month"
+          },
+          "history_lasts": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "History Lasts",
+            "description": "A study: the share lasting over the starts of history alone (null: none)"
+          },
+          "history_count": {
+            "type": "integer",
+            "title": "History Count"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "description": "What the screen says, verbatim"
+          }
+        },
+        "type": "object",
+        "required": [
+          "splice",
+          "first",
+          "months_history",
+          "months_drawn",
+          "method",
+          "history_from",
+          "history_to",
+          "effective",
+          "starts_past",
+          "history_lasts",
+          "history_count",
+          "note"
+        ],
+        "title": "DrawnOut",
+        "description": "The months past the data (M6): history until ``splice``, drawn after it."
+      },
       "DwellingDefinition": {
         "properties": {
           "first_price": {
@@ -12587,6 +12808,18 @@
             ],
             "title": "History Months",
             "description": "The history a bootstrap was cut from"
+          },
+          "term_months": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Term Months",
+            "description": "The term counted (null: the withdrawal months)"
           }
         },
         "type": "object",
@@ -12808,6 +13041,22 @@
       },
       "FanYear": {
         "properties": {
+          "drawn_share": {
+            "type": "number",
+            "title": "Drawn Share",
+            "description": "The share that is drawn",
+            "default": 0.0
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "history",
+              "drawn"
+            ],
+            "title": "Source",
+            "description": "Drawn when any of it is",
+            "default": "history"
+          },
           "year": {
             "type": "integer",
             "title": "Year"
@@ -22822,6 +23071,22 @@
       },
       "RealizationOut": {
         "properties": {
+          "drawn_share": {
+            "type": "number",
+            "title": "Drawn Share",
+            "description": "The share that is drawn",
+            "default": 0.0
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "history",
+              "drawn"
+            ],
+            "title": "Source",
+            "description": "Drawn when any of it is",
+            "default": "history"
+          },
           "start": {
             "anyOf": [
               {
@@ -22883,6 +23148,31 @@
               }
             ],
             "title": "Home Sold Month"
+          },
+          "first_drawn": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Drawn",
+            "description": "Its first month drawn, not history (M6; null: all history)"
+          },
+          "switch_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Switch Value",
+            "description": "Two phases: the account's value on the switch day"
           }
         },
         "type": "object",
@@ -23956,6 +24246,193 @@
           "id"
         ],
         "title": "ResponseRequest"
+      },
+      "RetireIn": {
+        "properties": {
+          "birth": {
+            "type": "string",
+            "format": "date",
+            "title": "Birth",
+            "description": "The plan's ages; a provident fund is untaxed from 60"
+          },
+          "early_pct": {
+            "type": "number",
+            "exclusiveMaximum": 100.0,
+            "minimum": 0.0,
+            "title": "Early Pct",
+            "description": "A study fund's tax on all it gives before its lock",
+            "default": 47.0
+          }
+        },
+        "type": "object",
+        "required": [
+          "birth"
+        ],
+        "title": "RetireIn"
+      },
+      "RetireRequest": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "months": {
+            "type": "integer",
+            "maximum": 1200.0,
+            "minimum": 1.0,
+            "title": "Months"
+          },
+          "capital": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Capital",
+            "description": "The account's value on the first day (zero only with an apartment)"
+          },
+          "cost_share_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Cost Share Pct",
+            "description": "The share of the capital that is cost; the rest is gain",
+            "default": 50.0
+          },
+          "rule": {
+            "$ref": "#/components/schemas/RuleIn"
+          },
+          "returns": {
+            "$ref": "#/components/schemas/ReturnsIn",
+            "default": {
+              "mode": "mix",
+              "yearly_pct": 5.0
+            }
+          },
+          "market": {
+            "$ref": "#/components/schemas/AccountIn",
+            "description": "The mix (unused on an assumed return), the fees and the taxes"
+          },
+          "inflation": {
+            "$ref": "#/components/schemas/InflationIn",
+            "default": {
+              "mode": "assumed",
+              "mean_pct": 2.5,
+              "sd_pct": 0.0,
+              "persistence": 0.0
+            }
+          },
+          "home": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HomeIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MarketRequest"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The Market tab's plan whose end is the first day: its deposits are the account's lots, sold first in, first out (the capital, the cost share and `market` are then not read)"
+          },
+          "sustain_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 50.0,
+            "title": "Sustain Pct",
+            "description": "The share of realizations an amount must last in",
+            "default": 95.0
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "bootstrap",
+              "monte_carlo"
+            ],
+            "title": "Method",
+            "description": "The market: resampled from the mix's history in blocks, or drawn from a model",
+            "default": "bootstrap"
+          },
+          "runs": {
+            "type": "integer",
+            "maximum": 5000.0,
+            "minimum": 10.0,
+            "title": "Runs",
+            "description": "Simulated worlds",
+            "default": 500
+          },
+          "seed": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Seed",
+            "default": 1
+          },
+          "block_months": {
+            "type": "integer",
+            "maximum": 120.0,
+            "minimum": 1.0,
+            "title": "Block Months",
+            "default": 12
+          },
+          "market_mean_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": -50.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Market Mean Pct",
+            "description": "A modelled market; null: estimated from the mix"
+          },
+          "market_sd_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 200.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Market Sd Pct"
+          },
+          "retire": {
+            "$ref": "#/components/schemas/RetireIn"
+          },
+          "uncertain_mean": {
+            "type": "boolean",
+            "title": "Uncertain Mean",
+            "description": "Each world shifts the mix's mean by its uncertainty",
+            "default": false
+          },
+          "vehicles_sustainable": {
+            "type": "boolean",
+            "title": "Vehicles Sustainable",
+            "description": "Also each vehicle's sustainable amount (a fixed rule; slower)",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "months",
+          "capital",
+          "rule",
+          "retire"
+        ],
+        "title": "RetireRequest",
+        "description": "A withdrawal plan from the Market tab's plan, both phases on every realization. The\ncapital and its cost share are the plain account's on the plan's first day."
       },
       "ReturnRow": {
         "properties": {
@@ -31937,6 +32414,65 @@
         "title": "VehicleIn",
         "description": "A savings vehicle's terms (M5, ADR 0096)."
       },
+      "VehicleManyOut": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "account",
+              "study_fund",
+              "provident_fund"
+            ],
+            "title": "Kind"
+          },
+          "lasts": {
+            "type": "number",
+            "title": "Lasts"
+          },
+          "left_real": {
+            "type": "number",
+            "title": "Left Real"
+          },
+          "taken_real": {
+            "type": "number",
+            "title": "Taken Real"
+          },
+          "switch_value": {
+            "type": "number",
+            "title": "Switch Value",
+            "description": "On the switch day"
+          },
+          "switch_net": {
+            "type": "number",
+            "title": "Switch Net",
+            "description": "What selling all of it on the switch day would leave"
+          },
+          "sustainable": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sustainable",
+            "description": "A fixed rule, when asked for"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "lasts",
+          "left_real",
+          "taken_real",
+          "switch_value",
+          "switch_net",
+          "sustainable"
+        ],
+        "title": "VehicleManyOut",
+        "description": "One alternative over the realizations (M6): medians, and the share that lasts."
+      },
       "VehicleOut": {
         "properties": {
           "kind": {
@@ -33525,6 +34061,48 @@
             },
             "type": "array",
             "title": "Warnings"
+          },
+          "switch": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Switch",
+            "description": "Two phases: the entered switch"
+          },
+          "vehicles": {
+            "items": {
+              "$ref": "#/components/schemas/VehicleManyOut"
+            },
+            "type": "array",
+            "title": "Vehicles"
+          },
+          "drawn": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DrawnOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seconds",
+            "description": "Two phases: the run's time"
           }
         },
         "type": "object",

@@ -94,7 +94,7 @@ $$
 | $\text{sold}_j$ | the units the sale takes from lot $j$: all of the older lots first, then part of this one | units |
 
 What a sale leaves now has a kink at every lot, but it still rises with $\psi_k$, so the fraction is found by
-halving the interval sixty times. Money put in later (a rent surplus, an apartment's sale) is a new lot, sold last.
+Newton steps on the slope of the lot the sale ends in, inside a bracket every step narrows. Money put in later (a rent surplus, an apartment's sale) is a new lot, sold last.
 
 On the day of the handover a lot's cost is what the Market tab would tax it on, so selling everything that day pays
 exactly the Market tab's tax:
@@ -138,9 +138,9 @@ The lots cannot be typed into the Planner: they come from a Market plan on real 
 
 Selling a fraction $\psi_k$ of one lot realises $\psi_k$ of its gain, so what the sale leaves is $\psi_k ((1 - \text{sell}) H_k - \text{rate}_{\text{gains}} U_k)$, and a lower cost share means a larger
 $U_k$ and a smaller net: the bounds are the ends of a line. For identical securities bought on different days, the
-order of sale is first in, first out unless the seller proves which ones were sold (regulation 5 of the 2002
-regulations on the capital gain of a traded security, as secondary sources quote it; the regulation's own text was
-not read for this page).
+order of sale is first in, first out unless the seller proves which ones were sold (Income Tax Circular 22/2002,
+1.5.1, written for the 2003 reform, and regulation 5 of the 2002 regulations as secondary sources quote it; no
+current official text was found: **unverified**, as on [Tax by year](learn:tax-years)).
 
 ## Limits
 

@@ -106,9 +106,9 @@ export function BreadthTab({ onEtfs }: { onEtfs: () => void }) {
               </>
             )}
             <p className={styles.note}>
-              On closes (the price, not the dividend-adjusted one), on the days at least half of the
-              members traded. A member counts on a day it has a bar and the average: one listed
-              later joins when it has 50 or 200 bars. Explained, with the formulas, in{' '}
+              On price closes, not dividend-adjusted ones, on the days at least half the members
+              traded. A member counts on days it has a bar and the average, so one listed later
+              joins at 50 or 200 bars. Explained, with the formulas, in{' '}
               <LearnLink target="market-breadth">Market breadth</LearnLink>.
             </p>
           </>

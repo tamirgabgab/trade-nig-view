@@ -118,14 +118,14 @@ export function PlannerSimulationForm({ settings, onChange }: PlannerSimulationF
         />
       </div>
       <p className={styles.note}>
-        Every world gives the plan another history. What a tab marks “historical” (the apartment’s
-        value, the rates, the CPI) is cut from history in blocks, all series of a month together;
-        what it marks “assumed” is drawn from its mean and spread, whatever its “draw a path” box
-        says. The Bank of Israel rate comes with its block, so it jumps where two blocks meet.{' '}
+        Each world is another history. What a tab marks “historical” (apartment value, rates, CPI)
+        is cut from history in blocks, all series of a month together; what it marks “assumed” is
+        drawn from its mean and spread, whatever its “draw a path” box says. The Bank of Israel rate
+        jumps where blocks meet.{' '}
         {modelled
-          ? 'The market is one modelled asset in shekels in place of the mix; the correlation ties an apartment value marked “assumed” to it. The blocks still cut whatever is historical.'
+          ? 'The market is one modelled asset in shekels, not the mix; the correlation ties an “assumed” apartment value to it. Historical series are still cut in blocks.'
           : 'The market is the mix’s own history, in the same blocks.'}{' '}
-        The income rises with the CPI; leave it at 0 to skip the payment stress.
+        The income rises with the CPI; 0 skips the payment stress.
       </p>
       <PlannerLearn page="simulated-worlds">Simulated worlds</PlannerLearn>
     </fieldset>
