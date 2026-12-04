@@ -1,6 +1,6 @@
 # Phase M — Israel's money: rates, inflation, tax and retirement; and keeping the data safe (plan)
 
-- Status: **in progress** (2026-12-03): M0 and M1 done (ADR 0091), asked for by the user on 2026-12-03 from the list of directions given after
+- Status: **in progress** (2026-12-03): M0 to M6 done (ADR 0091, 0093, 0096, 0099), asked for by the user on 2026-12-03 from the list of directions given after
   Phase PU closed: items 8 (rates and inflation), 9 (tax across the years and the savings vehicles), 10 (retirement in
   two phases), 13 (E2E on Windows) and 14 (backup and restore). Rounds M0 to M7; sizes and models in [Rounds](#rounds).
   One round per session unless the user decides otherwise. It runs beside Phase 5 (AG3 to AG8): no round of either
@@ -137,7 +137,7 @@ published average fees (0.55 % and 0.64 %); above a study fund's ceiling the nom
 provident fund's ceiling 83,641 (unverified, an official 2026 document says 81,711); the statute cited from the
 official PDFs. Without a new choice no number changes.
 
-### M6 — Retirement in two phases
+### M6 — Retirement in two phases (done, 2026-12-04, ADR 0099)
 
 - One plan: deposits for N years (Market's deposits, in one vehicle or several), then withdrawals by a rule
   (Withdraw's fixed or percent rule) from what was built.
