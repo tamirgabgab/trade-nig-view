@@ -150,7 +150,7 @@ export function PlannerWithdrawManyForm({
         modelled market{assumed ? ' whose mean is the assumed return' : ''}. An assumed return has
         no history: only the modelled market can run on it.
         {retire !== undefined &&
-          ' With both phases, the months past the data are drawn the same way in Run history too. A mean measured on the history is only known to about its spread over the months: with the box ticked, each world moves the mix’s mean by a draw of that uncertainty (the CPI and the shekel rate keep theirs).'}
+          ' With both phases, Run history draws the months past the data the same way. A mean measured on history is uncertain: the box shifts each world’s mean by a random draw of that uncertainty (the CPI and the shekel rate keep theirs).'}
       </p>
       <PlannerLearn page="sustainable-withdrawals">How much can be taken</PlannerLearn>
     </PlannerFold>

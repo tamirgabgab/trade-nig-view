@@ -239,9 +239,8 @@ export function PlannerWithdrawMany({
             rows={vehicles}
           />
           <p className={styles.note}>
-            Medians over the {noun}. On the switch day: what each holds, and what selling all of it
-            that day would leave after its tax and costs. A vehicle’s capital and its money above a
-            provident fund’s ceiling stay in the plain account.
+            Medians over the {noun}. On the switch day: what each holds, and what selling it all
+            that day would leave after tax and costs.
           </p>
           {fixed && findSustainable !== undefined && vehicles[1]?.sustainable == null && (
             <button type="button" className={panel.secondary} onClick={findSustainable}>

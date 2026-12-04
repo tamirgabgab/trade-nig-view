@@ -28,7 +28,6 @@ from pydantic import BaseModel, Field
 
 from app.api.deps import MEMORY, get_bar_service, get_macro_service, get_universe
 from app.api.planner import (
-    VEHICLE_NOTES,
     InvalidPlanError,
     Percent,
     fees_of,
@@ -241,31 +240,30 @@ def _vehicles(body: RetireRequest, first: dt.date, macro: Macro) -> list[Vehicle
 
 
 def _notes(body: RetireRequest, vehicles: list[Vehicle]) -> list[str]:
-    """What the two phases simplify, said on screen."""
+    """What the two phases simplify, said on screen: each once, and short."""
     notes = [
-        "Both phases run on every realization: the deposits are bought at the day's close, and "
-        "the withdrawals start on the switch day from the lots, each with its own cost",
+        "Every start or world runs both phases: the deposits, bought at the day's close, then "
+        "the withdrawals from the lots they built, each lot taxed on its own cost",
     ]
     if body.capital > 0:
         notes.append(
-            "The capital is one lot in the plain account from the plan's first day; its fees are "
-            "paid by selling it, as a withdrawal plan pays them"
+            "The capital is the plain account's oldest lot; its fees are paid by selling from it"
         )
     if vehicles:
         notes.extend(
             [
-                "Each vehicle alone: the deposits go to it; the capital and a provident fund's "
-                "money above its ceiling stay in the plain account. Every start and world moves "
-                "the plan's first-year ceilings by its own CPI",
-                f"A study fund pays {body.retire.early_pct:g} % (the rate entered) on all its two "
-                "parts give before its lock, 6 years in the model (3 at retirement age is not "
-                "modelled); after it, its part above the ceiling pays the tax on its nominal gain "
-                "(an official footnote reads it as the real gain)",
-                "A provident fund is untaxed from the month of age 60, as an annuity without its "
-                "actuarial factor; before 60 a withdrawal pays the tax on its share of the real "
-                "gain, pro rata. Not confirmed by an official source: the pro rata share, and "
-                "whether the annuity must be a recognized one",
-                *VEHICLE_NOTES,
+                "Each vehicle runs alone beside the plain account, which keeps the capital and a "
+                "provident fund's money above its ceiling. The ceilings follow each start's or "
+                "world's CPI (the law froze the study fund's for 2025-2027)",
+                f"A study fund pays {body.retire.early_pct:g} % on all it gives in its first 6 "
+                "years (3 at retirement age is not modelled), then the tax on the nominal gain of "
+                "its part above the ceiling. A provident fund pays the tax on its real gain until "
+                "the month of age 60 and nothing after, as an annuity without its actuarial "
+                "factor (the pension is not modelled). A fund's loss is not carried forward",
+                "Not confirmed by an official source: the study fund's rate on both its parts and "
+                "its nominal (not real) gain; the provident fund's gain taken pro rata, whether "
+                "its annuity must be a recognized one, and its 2026 ceiling of 83,641 (an "
+                "official 2026 document says 81,711)",
             ]
         )
     return notes

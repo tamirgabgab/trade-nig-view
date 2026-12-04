@@ -299,8 +299,9 @@ def test_each_vehicle_alone_beside_the_account(client: TestClient) -> None:
     assert all(0 <= row["lasts"] <= 1 for row in rows)
     assert body["sustainable"] is None
     notes = " ".join(body["warnings"])
-    assert "A study fund pays 47 % (the rate entered)" in notes
-    assert "untaxed from the month of age 60" in notes
+    assert "A study fund pays 47 % on all it gives in its first 6 years" in notes
+    assert "until the month of age 60 and nothing after" in notes
+    assert "its 2026 ceiling of 83,641" in notes
 
 
 def test_the_vehicles_sustainable_amounts_are_asked_for(client: TestClient) -> None:

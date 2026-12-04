@@ -238,18 +238,15 @@ A monthly withdrawal from an account, net of tax and fees, until the account or 
   **Estimate it from the mix** or its **Mean % a year** and **Volatility % a year**; **Worlds**, **Seed**, and
   **Sustainable: lasts in %**, the share of starts or worlds that must last, for the sustainable amount).
 - **Run the deposit years in every realization** (with **What the Market tab's plan accumulated**): Run history
-  and Simulate run the Market tab's deposits again on every start and world, bought at the day's close, then the
-  withdrawals from the lots they leave, each savings vehicle of the Market tab alone beside the plain account.
-  **Born on** (a provident fund is untaxed from the month of age 60) and **Until age** (it sets **Years**),
-  **Capital on the first day ₪** and **Its cost share %** (one more lot, the oldest), and **Study fund before its
-  lock, tax %**. **Worlds** is its own (500 by default), and **Shift each world's mean by its uncertainty** moves
-  each world's mean of the mix by a draw of how well the history knows it (off by default). Months past the data
-  are drawn and said so: a note, a dashed line where they start, lighter curves where more of the starts or worlds
-  are drawn, and a `source` and a drawn share on every row of the files (one more gives the share still paying, or
-  the income, by month or year). With savings vehicles, **Each vehicle alone, from the same deposits**
-  gives each one's value on the switch day and the share in which the plan lasts, with its file, and **Find each
-  vehicle's sustainable amount** searches the amount of each. Run is still the Market tab's plan alone, without
-  the capital. A run above 10 s says how long it took. More in
+  and Simulate repeat the Market tab's deposits on every start and world, then withdraw from the lots they built;
+  each savings vehicle runs alone beside the account. Its fields: **Born on** and **Until age** (it sets **Years**;
+  a provident fund is untaxed from 60), **Capital on the first day ₪** with **Its cost share %**, and **Study fund
+  before its lock, tax %**. Under History and simulated worlds, **Worlds** has its own default (500), and **Shift
+  each world's mean by its uncertainty** is off unless ticked.
+- With both phases, the results mark the months drawn past the data: a note, a dashed line where they start,
+  lighter curves, and a `source` column in the files. With savings vehicles, **Each vehicle alone, from the same
+  deposits** compares them, and **Find each vehicle's sustainable amount** searches each one's amount. Run stays
+  the Market tab's plan alone, without the capital; a run over 10 s says how long it took. More in
   [Retirement in two phases](learn:retirement).
 
   ![Both phases on 100 worlds: what is drawn past the data, the simplifications, and each vehicle alone](img/planner-retirement.png)

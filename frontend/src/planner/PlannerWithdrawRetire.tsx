@@ -94,12 +94,11 @@ export function PlannerWithdrawRetire({
             />
           </div>
           <p className={styles.note}>
-            Run history and Simulate run the Market tab’s deposits again on every start and world,
-            bought at the day’s close, and the withdrawals from the lots they leave: each with its
-            own cost, so the tax has no bounds. With savings vehicles, each one is a plan of its own
-            beside the plain account. The age is {Number(atSwitch.toFixed(1))} on the switch day; a
-            provident fund is untaxed from 60. Months past the data are drawn, and said so. Run is
-            the Market tab’s plan alone, without the capital.
+            Run history and Simulate repeat these deposits on every start and world, then withdraw
+            from the lots they built; each savings vehicle runs alone beside the account. Age{' '}
+            {Number(atSwitch.toFixed(1))} on the switch day (a provident fund is untaxed from 60).
+            Months past the data are drawn, and marked. Run is the Market tab’s plan alone, without
+            the capital.
           </p>
           <PlannerLearn page="retirement">Retirement in two phases</PlannerLearn>
         </>
