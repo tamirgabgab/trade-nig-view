@@ -320,12 +320,27 @@ def sample(
     cpi: CpiPath,
     *,
     handed: bool = False,
+    until: bool = False,
 ) -> Grid:
     """The grid of real assets: each month date reads the asset's first bar on or after it.
     ``handed``: the first day reads the last bar on or before it, the bar a market account that
-    ends that day is valued on, so a handover on a weekend loses no price move."""
+    ends that day is valued on, so a handover on a weekend loses no price move. ``until``: the
+    last day reads that bar too, so what is held there is handed on at the next grid's first."""
     days = np.array([day_number(add_months(start, k)) for k in range(months + 1)], dtype=np.int64)
-    shape = (months + 1, len(assets))
+    return sample_days(assets, days, taxes, cpi, handed=handed, until=until)
+
+
+def sample_days(
+    assets: Sequence[AssetData],
+    days: IntArray,
+    taxes: Taxes,
+    cpi: CpiPath,
+    *,
+    handed: bool = False,
+    until: bool = False,
+) -> Grid:
+    """``sample`` on the given dates (day numbers, increasing)."""
+    shape = (len(days), len(assets))
     unit, reinvested, level = np.empty(shape), np.empty(shape), np.empty(shape)
     for a, whole in enumerate(assets):
         if days[0] < whole.days[0]:
@@ -358,6 +373,8 @@ def sample(
         # A last date on a weekend or a holiday past the data sells on the last bar.
         i = np.minimum(np.searchsorted(asset.days, days, side="left"), last)
         i[0] = 0
+        if until:
+            i[-1] = max(int(np.searchsorted(asset.days, days[-1], side="right")) - 1, 0)
         if not np.all(np.isfinite(asset.fx[i])):
             raise PlanError(f"No exchange rate for {asset.symbol} on a month date")
         units, _ = growth(asset, taxes.dividend)

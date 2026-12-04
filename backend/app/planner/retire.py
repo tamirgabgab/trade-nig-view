@@ -1,0 +1,423 @@
+"""Retirement in two phases (M6, ADR 0099): a Market plan's deposits until the switch, then a
+withdrawal rule from what they built, both on the same realization (a window of history, or a
+simulated world).
+
+**Phase one** is the Market tab's account (``run_market``, filled at the close: a realization has
+no intraday bars) and each savings vehicle beside it (``vehicles.vehicle_parts``), on the
+realization's deposits until the switch day :math:`E`.
+
+**The switch** hands each alternative's money to the withdrawal engine as parts
+(``withdraw.run_parts``), so no gain is taxed twice and none is forgotten:
+
+* the plain account: its lots as the Market tab would tax them on :math:`E`
+  (``withdraw.handover``), and the loss it carries;
+* a fund: one lot an asset, its cost the vehicle's (the deposits for a study fund's part above its
+  ceiling, the deposits moved by the CPI to :math:`E` for a provident fund), so a withdrawal's
+  taxed gain is pro rata to the fund's;
+* a provident fund's money above its ceiling waited in a market account: its lots join the plain
+  account's.
+
+The cost of a fund's lot is on its own index level :math:`\\ell`: 1 for a study fund (a nominal
+gain) and the CPI for a provident fund (a real gain), and its dividends are reinvested whole, so
+selling everything on :math:`E` pays M5's tax.
+
+**The capital** (the plain account's money on the plan's first day :math:`F`, at a cost share)
+is held as one lot, from :math:`F` to the month dates counted back from :math:`E` (the first step
+can be shorter than a month and still pays a month's fee), its fees paid by selling it as a
+withdrawal plan pays them (``withdraw.run_many`` with nothing withdrawn); its value on :math:`E`
+is read on the bar the account is.
+
+**The tax by month** of the withdrawals, counted from :math:`E` on the entered plan (a window of
+history moves the plan, its lock and the birth date alike):
+
+* a study fund before its lock (``LOCK_YEARS`` after its first deposit): the early rate on all
+  that its two parts give; after it, nothing within the ceiling and :math:`\\tau` of the nominal
+  gain above it;
+* a provident fund: :math:`\\tau` of the real gain until the month of age 60, nothing from it (an
+  annuity without its actuarial factor).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import date
+
+import numpy as np
+import numpy.typing as npt
+
+from app.models.bars import FloatArray
+from app.planner.deposits import Deposit, add_months, day_number
+from app.planner.fills import FillMode
+from app.planner.inflation import CpiPath
+from app.planner.market import AssetData, Fees, FillSpec, Lot, MarketResult, Taxes, run_market
+from app.planner.vehicles import (
+    LOCK_YEARS,
+    Kind,
+    Vehicle,
+    VehicleParts,
+    put_in,
+    real_cost,
+    vehicle_parts,
+)
+from app.planner.withdraw import (
+    Grid,
+    Lots,
+    Many,
+    Part,
+    Plan,
+    Rule,
+    handover,
+    run_many,
+    run_parts,
+    sample,
+    sample_days,
+)
+from app.planner.withdraw_study import stack
+
+#: The age from which a provident fund's withdrawals are not taxed.
+ANNUITY_AGE = 60
+#: What a fund's growth is sampled with: nothing is taxed inside it.
+INSIDE = Taxes(gains=0.0, dividend=0.0)
+
+
+@dataclass(frozen=True, slots=True)
+class Terms:
+    """What every realization of a two-phase plan shares."""
+
+    fees: Fees
+    taxes: Taxes
+    weights: Sequence[float]
+    #: Each one alone beside the plain account.
+    vehicles: Sequence[Vehicle] = ()
+    #: The plain account's money on the plan's first day, and the share of it that is cost.
+    capital: float = 0.0
+    cost_share: float = 1.0
+    #: None: no birth date, a provident fund is always taxed.
+    birth: date | None = None
+    #: A study fund's rate on all it gives before its lock.
+    early: float = 0.47
+
+
+@dataclass(frozen=True, slots=True)
+class Realization:
+    """One path of a plan: its assets' bars, its deposits (before the switch) and CPI."""
+
+    assets: Sequence[AssetData]
+    deposits: Sequence[Deposit]
+    #: The plan's first day (the capital's) and the switch day.
+    first: date
+    switch: date
+    cpi: CpiPath
+    #: The CPI reaching ``ceiling_day``, the day the vehicles' ceilings are given on.
+    ceiling_cpi: CpiPath
+    ceiling_day: date
+
+
+@dataclass(frozen=True, slots=True)
+class Switched:
+    """One realization at the switch: phase one's account and vehicles, and phase two's grids
+    (the account's, and a fund's at a nominal and a real cost)."""
+
+    market: MarketResult | None
+    vehicles: list[VehicleParts]
+    account: Grid
+    nominal: Grid
+    real: Grid
+
+
+@dataclass(frozen=True, slots=True)
+class Retired:
+    """Every alternative (the plain account, then each vehicle) over the realizations."""
+
+    names: list[str]
+    parts: list[list[Part]]
+    runs: list[Many]
+    #: On the switch day: each alternative's value, and what selling all of it would leave.
+    value: FloatArray
+    net: FloatArray
+
+
+def picked(ran: MarketResult) -> tuple[list[Lot], float]:
+    """The lots an account hands on (after the year's tax when taxed as it goes), and its loss."""
+    given = ran.handover
+    return (ran.lots, 0.0) if given is None else (given.lots, given.carried)
+
+
+def phase_one(terms: Terms, path: Realization, months: int) -> Switched:
+    """Run the deposits until the switch, and sample the withdrawals' months."""
+    market = None
+    vehicles: list[VehicleParts] = []
+    if path.deposits:
+        market = run_market(
+            path.assets,
+            path.deposits,
+            path.switch,
+            fees=terms.fees,
+            taxes=terms.taxes,
+            fill=FillSpec(FillMode.CLOSE),
+            cpi=path.cpi,
+        )
+        vehicles = vehicle_parts(
+            path.assets,
+            path.deposits,
+            path.switch,
+            market,
+            vehicles=terms.vehicles,
+            fees=terms.fees,
+            taxes=terms.taxes,
+            cpi=path.cpi,
+            ceiling_cpi=path.ceiling_cpi,
+            ceiling_day=path.ceiling_day,
+        )
+    account = sample(path.assets, path.switch, months, terms.taxes, path.cpi, handed=True)
+    fund = sample(path.assets, path.switch, months, INSIDE, path.cpi, handed=True)
+    none = np.zeros_like(fund.unit)
+    return Switched(
+        market,
+        vehicles,
+        account,
+        Grid(fund.unit, none, np.ones_like(fund.unit), fund.cpi),
+        Grid(fund.unit, none, np.broadcast_to(fund.cpi[:, None], fund.unit.shape), fund.cpi),
+    )
+
+
+def capital_days(first: date, switch: date) -> list[int]:
+    """The capital's dates: the plan's first day, then the month dates counted back from the
+    switch after it."""
+    back: list[int] = []
+    k = 0
+    while (day := add_months(switch, -k)) > first:
+        back.append(day_number(day))
+        k += 1
+    return [day_number(first), *back[::-1]]
+
+
+def capital(
+    terms: Terms, paths: Sequence[Realization], grids: Sequence[Grid]
+) -> tuple[Lots, FloatArray]:
+    """The capital's lot on each realization's switch, ``(N, 1, assets)`` (``grids``: their
+    phase-two account grids), and the loss its fees' sales carry on."""
+    weights = np.asarray(terms.weights, dtype=np.float64)
+    weights = weights / weights.sum()
+    n, assets = len(paths), len(weights)
+    units, basis, carried = np.zeros((n, 1, assets)), np.zeros((n, 1, assets)), np.zeros(n)
+    if terms.capital <= 0:
+        return Lots(units, basis), carried
+    plan = Plan(
+        terms.capital,
+        terms.weights,
+        terms.cost_share,
+        rule=Rule.PERCENT,
+        percent=0.0,
+        sell=terms.fees.sell,
+        management=terms.fees.management,
+        gains_tax=terms.taxes.gains,
+    )
+    # Realizations whose capital is held for as many steps run together.
+    days = [capital_days(p.first, p.switch) for p in paths]
+    groups: dict[int, list[int]] = {}
+    for i, d in enumerate(days):
+        groups.setdefault(len(d), []).append(i)
+    for size, rows in groups.items():
+        if size == 1:
+            # Held for no step: it is the capital on the switch.
+            for i in rows:
+                units[i, 0] = terms.capital * weights / grids[i].unit[0]
+                basis[i, 0] = terms.cost_share * terms.capital * weights / grids[i].level[0]
+            continue
+        held = [
+            sample_days(
+                paths[i].assets,
+                np.array(days[i], dtype=np.int64),
+                terms.taxes,
+                paths[i].cpi,
+                until=True,
+            )
+            for i in rows
+        ]
+        many = run_many(plan, stack(held))
+        last = np.stack([g.unit[-1] for g in held])
+        start = np.stack([grids[i].unit[0] for i in rows])
+        # The same bar on both grids: units of one are units of the other by their unit values.
+        units[rows] = many.held.units * (last / start)[:, None]
+        basis[rows] = many.held.basis
+        carried[rows] = many.carried
+    return Lots(units, basis), carried
+
+
+def schedules(
+    terms: Terms, first: date, switch: date, months: int
+) -> tuple[npt.NDArray[np.bool_], npt.NDArray[np.bool_]]:
+    """On each month date from the switch: a study fund is still locked; a provident fund is
+    still taxed (the entered plan's dates, see the module docstring)."""
+    dates = [add_months(switch, k) for k in range(months + 1)]
+    lock = add_months(first, 12 * LOCK_YEARS)
+    sixty = None if terms.birth is None else add_months(terms.birth, 12 * ANNUITY_AGE)
+    locked = np.array([d < lock for d in dates])
+    taxed = np.array([sixty is None or d < sixty for d in dates])
+    return locked, taxed
+
+
+def _fund(ran: MarketResult | None, grid: Grid, cost: float) -> Lots:
+    """A fund's part as one lot an asset at its vehicle's cost, ``(1, assets)``."""
+    assets = grid.unit.shape[1]
+    if ran is None:
+        return Lots(np.zeros((1, assets)), np.zeros((1, assets)))
+    lots, _ = picked(ran)
+    value = np.array([lot.value for lot in lots]).reshape(assets, -1).sum(axis=1)
+    total = value.sum()
+    share = value / total if total > 0 else np.full(assets, 1.0 / assets)
+    return Lots((value / grid.unit[0])[None], (cost * share / grid.level[0])[None])
+
+
+def _account(
+    ran: MarketResult | None, grid: Grid, sell: float, held: Lots, loss: float
+) -> tuple[Lots, float]:
+    """The plain account's lots, the capital's first, and the loss they carry."""
+    if ran is None:
+        return held, loss
+    lots, carried = picked(ran)
+    known = handover(lots, grid, sell)
+    return (
+        Lots(np.concatenate([held.units, known.units]), np.concatenate([held.basis, known.basis])),
+        loss + carried,
+    )
+
+
+#: One part of one realization: its grid, its lots and the loss it carries.
+type Piece = tuple[Grid, Lots, float]
+
+
+def pieces(
+    terms: Terms, path: Realization, got: Switched, held: Lots, loss: float
+) -> list[list[Piece]]:
+    """Each alternative's parts on one realization: the plain account, then each vehicle."""
+    sell = terms.fees.sell
+    out: list[list[Piece]] = [[(got.account, *_account(got.market, got.account, sell, held, loss))]]
+    switch = day_number(path.switch)
+    for j, vehicle in enumerate(terms.vehicles):
+        parts = got.vehicles[j] if got.vehicles else None
+        within = None if parts is None else parts.within
+        above = None if parts is None else parts.above
+        within_rows = [] if parts is None else parts.within_rows
+        above_rows = [] if parts is None else parts.above_rows
+        if vehicle.kind is Kind.STUDY_FUND:
+            out.append(
+                [
+                    (got.account, held, loss),
+                    (got.nominal, _fund(within, got.nominal, put_in(within_rows)), 0.0),
+                    (got.nominal, _fund(above, got.nominal, put_in(above_rows)), 0.0),
+                ]
+            )
+        else:
+            cost = real_cost(within_rows, path.cpi, switch)
+            out.append(
+                [
+                    (got.account, *_account(above, got.account, sell, held, loss)),
+                    (got.real, _fund(within, got.real, cost), 0.0),
+                ]
+            )
+    return out
+
+
+def _terms(
+    terms: Terms,
+    vehicle: Vehicle | None,
+    role: int,
+    locked: npt.NDArray[np.bool_],
+    taxed: npt.NDArray[np.bool_],
+) -> tuple[FloatArray, FloatArray, float, float, float, bool]:
+    """A part's tax by month, its fees and whether it is a fund: role 0 is the plain account;
+    a study fund's 1 is within its ceiling and 2 above it; a provident fund's 1 is the fund."""
+    none = np.zeros(len(locked))
+    if role == 0:
+        f = terms.fees
+        return none + terms.taxes.gains, none, f.management, f.monthly, f.sell, False
+    assert vehicle is not None  # noqa: S101 - a fund's part has its vehicle
+    early = np.where(locked, terms.early, 0.0)
+    rate = vehicle.gains_tax
+    if vehicle.kind is Kind.STUDY_FUND:
+        gains = none if role == 1 else np.where(locked, 0.0, rate)
+        return gains, early, vehicle.management, 0.0, 0.0, True
+    return np.where(taxed, rate, 0.0), none, vehicle.management, 0.0, 0.0, True
+
+
+def _padded(lots: Sequence[Lots]) -> Lots:
+    """The realizations' lots as one batch, the shorter padded with empty lots at the newest
+    end."""
+    most = max(lot.units.shape[0] for lot in lots)
+
+    def pad(values: FloatArray) -> FloatArray:
+        return np.pad(values, ((0, most - values.shape[0]), (0, 0)))
+
+    return Lots(
+        np.stack([pad(lot.units) for lot in lots]), np.stack([pad(lot.basis) for lot in lots])
+    )
+
+
+def at_switch(parts: Sequence[Part]) -> tuple[FloatArray, FloatArray]:
+    """What the parts are worth on the switch day, and what selling all of them would leave."""
+    value: FloatArray = np.zeros(parts[0].grid.unit.shape[0])
+    net: FloatArray = np.zeros_like(value)
+    for part in parts:
+        worth = (part.lots.units * part.grid.unit[:, None, 0]).sum(axis=(1, 2))
+        cost = (part.lots.basis * part.grid.level[:, None, 0]).sum(axis=(1, 2))
+        proceeds = worth * (1.0 - part.sell)
+        loss = 0.0 if part.carried is None or part.fund else part.carried
+        tax = part.gains_tax[0] * np.maximum(proceeds - cost - loss, 0.0)
+        value += worth
+        net += proceeds - tax - part.whole_tax[0] * proceeds
+    return value, net
+
+
+def retire(
+    terms: Terms,
+    plan: Plan,
+    months: int,
+    paths: Sequence[Realization],
+    *,
+    entered: tuple[date, date],
+) -> Retired:
+    """Both phases on every realization (``entered``: the plan's first day and switch, which the
+    tax by month counts from)."""
+    switched = [phase_one(terms, path, months) for path in paths]
+    held, carried = capital(terms, paths, [got.account for got in switched])
+    every = [
+        pieces(terms, path, got, Lots(held.units[i], held.basis[i]), float(carried[i]))
+        for i, (path, got) in enumerate(zip(paths, switched, strict=True))
+    ]
+    locked, taxed = schedules(terms, *entered, months)
+    names = ["account", *(v.kind.value for v in terms.vehicles)]
+    all_parts: list[list[Part]] = []
+    for a in range(len(names)):
+        vehicle = None if a == 0 else terms.vehicles[a - 1]
+        parts: list[Part] = []
+        for role in range(len(every[0][a])):
+            gains, whole, management, monthly, sell, fund = _terms(
+                terms, vehicle, role, locked, taxed
+            )
+            got = [one[a][role] for one in every]
+            parts.append(
+                Part(
+                    stack([g for g, _, _ in got]),
+                    _padded([lots for _, lots, _ in got]),
+                    gains,
+                    whole,
+                    management,
+                    monthly,
+                    sell,
+                    np.array([loss for _, _, loss in got]),
+                    fund,
+                )
+            )
+        all_parts.append(parts)
+    runs = [run_parts(plan, parts) for parts in all_parts]
+    worth = [at_switch(parts) for parts in all_parts]
+    return Retired(
+        names,
+        all_parts,
+        runs,
+        np.stack([v for v, _ in worth]),
+        np.stack([n for _, n in worth]),
+    )

@@ -22,7 +22,7 @@ functions on the batches of ``app.planner.withdraw.run_many``.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import replace
 
 import numpy as np
@@ -98,11 +98,16 @@ def income_fan(net: FloatArray, prices: FloatArray) -> FloatArray:
 
 def sustainable(plan: Plan, grid: Grid, home: Home | None, share: float) -> float:
     """The largest fixed amount with which at least ``share`` of the realizations last."""
+    return largest(plan, lambda tried: run_many(tried, grid, home), share)
+
+
+def largest(plan: Plan, run: Callable[[Plan], Many], share: float) -> float:
+    """``sustainable`` for any batch ``run`` (the parts of a two-phase plan, M6)."""
     if plan.rule is not Rule.FIXED:
         raise ValueError("Only a fixed rule has an amount to look for")
 
     def lasts(amount: float) -> bool:
-        many = run_many(replace(plan, amount=amount), grid, home)
+        many = run(replace(plan, amount=amount))
         # 0.55 * 100 is 55.00000000000001: the share is met a hair early, never a world late.
         return int(np.count_nonzero(many.depleted == 0)) >= share * len(many.depleted) - 1e-9
 
