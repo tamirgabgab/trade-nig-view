@@ -197,6 +197,17 @@ these plans usable and says, in data and on screen, which months are history and
   No grade and no wording that reads as advice; a warning threshold, if any, is a number the user sets. The defaults
   change no existing number: the report appears only when some month is drawn.
 
+**The user's answers before M6 (2026-12-04)** (questions 7 to 24, asked in Hebrew). A choice in Withdraw under From a
+Market plan, not a new tab; the plan's ages from the birth date (day, month and year); each vehicle alone, side by
+side; the fixed and percent rules only; the exact lots in every realization; a provident fund's withdrawals untaxed
+from 60 with no actuarial factor (before 60, the lump sum's tax), said on screen; a study fund withdrawn before its
+lock taxed at a rate the user enters on the whole amount withdrawn (47 % by default, the user's number); inside a
+vehicle each part pays pro rata to its value; money on the first day only as the plain account's capital and cost
+share; the drawn months by a block bootstrap, a model with μ and σ estimated from history, or the user's μ and σ (not
+K2's families), from the panel of months every series covers; Study's starts extended by drawing, with the report; a
+single run past the last bar still refused; the uncertainty of the mean a choice, off by default, the market only; no
+sensitivity table; 500 worlds by default; a run is slow above 10 s; no warning threshold on the share drawn.
+
 ### M7 — Learn pages, the guide and the close
 
 - Learn pages: the real rate and lookahead in macro data; taxing as you go and loss carry-forward; the study fund and
@@ -216,16 +227,24 @@ these plans usable and says, in data and on screen, which months are history and
 | 4 | ~~The scenario as steps, as a historical period moved, or both?~~ Both (2026-12-03) | M3 |
 | 5 | ~~Foreign withholding tax and its credit: in M4, or later?~~ In M4, 0 % by default (2026-12-03) | M4 |
 | 6 | ~~Vehicles: the three above only, or also a pension fund's savings part (no annuity)?~~ The three (2026-12-03) | M5 |
-| 7 | The retirement plan by age (birth date) or by years from today? | M6 |
-| 8 | How are the drawn months estimated: a bootstrap of the asset's own history, a model with μ and σ from it, the user's μ and σ, or K2's families too? | M6 |
-| 9 | Study: extend each start past the data by drawing, or keep it history only? | M6 |
-| 10 | The uncertainty of the mean: offer it as a choice (off by default)? Do the CPI and USD/ILS shift with it? | M6 |
-| 11 | The sensitivity table: which shifts (e.g. −1 and −2 points a year)? | M6 |
-| 12 | The switch: the exact lots in every realization (slower), or one capital at its cost share (today's Study)? | M6 |
-| 13 | Withdrawals from the vehicles: the annuity as withdrawals untaxed from 60 (no actuarial factor), said on screen? | M6 |
-| 14 | The vehicles side by side, each alone (as M5), or a mix with an order of withdrawal? | M6 |
-| 15 | Where: a new Retirement tab, or a choice in Withdraw? | M6 |
-| 16 | Withdrawal rules: fixed and percent only, or also guardrails? | M6 |
+| 7 | ~~The retirement plan by age (birth date) or by years from today?~~ By the birth date, day, month and year (2026-12-04) | M6 |
+| 8 | ~~How are the drawn months estimated: a bootstrap of the asset's own history, a model with μ and σ from it, the user's μ and σ, or K2's families too?~~ A block bootstrap, a model with μ and σ estimated from history, or the user's μ and σ; not K2's families (2026-12-04) | M6 |
+| 9 | ~~Study: extend each start past the data by drawing, or keep it history only?~~ Extended by drawing, with the report and the chance over the history-only starts beside it (2026-12-04) | M6 |
+| 10 | ~~The uncertainty of the mean: offer it as a choice (off by default)? Do the CPI and USD/ILS shift with it?~~ A choice, off by default; the market only, the CPI and USD/ILS do not shift (2026-12-04) | M6 |
+| 11 | ~~The sensitivity table: which shifts (e.g. −1 and −2 points a year)?~~ No sensitivity table in M6 (2026-12-04) | M6 |
+| 12 | ~~The switch: the exact lots in every realization (slower), or one capital at its cost share (today's Study)?~~ The exact lots in every realization (2026-12-04) | M6 |
+| 13 | ~~Withdrawals from the vehicles: the annuity as withdrawals untaxed from 60 (no actuarial factor), said on screen?~~ Yes: untaxed from 60, no actuarial factor; before 60 the lump sum's tax; said on screen (2026-12-04) | M6 |
+| 14 | ~~The vehicles side by side, each alone (as M5), or a mix with an order of withdrawal?~~ Each alone, side by side (2026-12-04) | M6 |
+| 15 | ~~Where: a new Retirement tab, or a choice in Withdraw?~~ A choice in Withdraw, under From a Market plan (2026-12-04) | M6 |
+| 16 | ~~Withdrawal rules: fixed and percent only, or also guardrails?~~ Fixed and percent only (2026-12-04) | M6 |
+| 17 | ~~Inside a vehicle, which part pays a withdrawal first (a study fund's part within its ceiling or above it; a provident fund or the account its excess went to)?~~ Each part pro rata to its value (2026-12-04) | M6 |
+| 18 | ~~A study fund's withdrawal before its lock?~~ Taxed at a rate the user enters, on the whole amount withdrawn; 47 % by default (the user's number) (2026-12-04) | M6 |
+| 19 | ~~Money in the plan on its first day?~~ A capital and its cost share in the plain account only; the funds start empty (2026-12-04) | M6 |
+| 20 | ~~The drawn months: from the months every series covers (the panel), or each series from its own history?~~ The panel, jointly (2026-12-04) | M6 |
+| 21 | ~~A single run (Run) past the last bar?~~ Still refused, its message pointing to Simulate and Study (2026-12-04) | M6 |
+| 22 | ~~The two-phase Simulate's default number of worlds?~~ 500 (2026-12-04) | M6 |
+| 23 | ~~When is a run slow?~~ Above 10 s: the screen says so, with the time measured and what multiplied it (2026-12-04) | M6 |
+| 24 | ~~A warning threshold on the share of months drawn?~~ None: the report only (2026-12-04) | M6 |
 
 ## Risks
 
