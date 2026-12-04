@@ -71,6 +71,8 @@ CONCEPT_PAGES: dict[str, str] = {
     "tax-years": "Tax by year",
     # The savings vehicles (M5, ADR 0096).
     "savings-vehicles": "Savings vehicles",
+    # Retirement in two phases (M6, ADR 0099).
+    "retirement": "Retirement in two phases",
     # The synthetic symbols (Phase K, ADR 0032).
     "synthetic-symbols": "Synthetic symbols",
     # Backtesting (Phase 4, B6, ADR 0049).

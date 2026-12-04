@@ -38,7 +38,7 @@ from app.planner.scenario_data import Change, build
 from app.planner.study import effective_samples, win_probability
 from app.planner.tax_presets import PURCHASE
 from app.planner.withdraw import Home as WHome
-from app.planner.withdraw import Lots, Rule, Sale
+from app.planner.withdraw import Lots, Part, Rule, Sale, run_parts
 from app.planner.withdraw import Plan as WPlan
 from app.planner.withdraw import run as wrun
 from app.planner.withdraw_study import reverse, stack, sustainable
@@ -47,6 +47,7 @@ from tests.unit.planner.test_scenario import FLAT_CPI, NO_TAX, account, grower, 
 from tests.unit.planner.test_scenario_data import MACRO, scenario
 from tests.unit.planner.test_withdraw import grid as wgrid
 from tests.unit.planner.test_withdraw import growing
+from tests.unit.planner.test_withdraw_parts import flat, one_lot, rates
 
 START = date(2026, 1, 15)
 
@@ -706,3 +707,20 @@ def test_sustainable_withdrawals_evidence() -> None:
         "298 months",
         "\\frac{\\text{history}}{T}",
     )
+
+
+def test_retirement_example() -> None:
+    """A fund of 20,000 that cost 11,000 gives 1,000 net in a flat month: 25 % on its share of
+    gain before 60, nothing from 60, and 47 % on all of it before a study fund's lock."""
+    rows = {"before 60": (0.25, 0.0), "from 60": (0.0, 0.0), "locked": (0.0, 0.47)}
+    shown: list[str] = []
+    for gains, whole in rows.values():
+        fund = Part(flat(1), one_lot(20_000, 11_000), rates(1, gains), rates(1, whole), fund=True)
+        ran = run_parts(WPlan(0.0, amount=1_000, indexed=False), [fund])
+        sold = 1_000 / (1 - gains * (1 - 11_000 / 20_000) - whole)
+        assert (ran.sold[0, 1], ran.tax[0, 1], ran.net[0, 1]) == pytest.approx(
+            (sold, sold - 1_000, 1_000)
+        )
+        assert ran.balance[0, 1] == pytest.approx(20_000 - sold)
+        shown.append(f"| {money(sold)} | {money(sold - 1_000)} | {money(20_000 - sold)} |")
+    shows("retirement", *shown, "0.55", "1 - 0.25 \\times 0.45", "1 - 0.47")
