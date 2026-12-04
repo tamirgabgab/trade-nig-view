@@ -6,7 +6,6 @@ const job = (state: string, done: number, left: number | null = null) => ({
   id: 'j1',
   state,
   done_pct: done,
-  seconds: 1,
   left_seconds: left,
 });
 

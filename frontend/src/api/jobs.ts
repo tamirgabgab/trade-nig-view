@@ -16,7 +16,7 @@ export interface JobWatch {
 }
 
 /** How often the run is asked how far it is, in ms. */
-export const POLL_MS = 400;
+const POLL_MS = 400;
 
 function parseJob(body: unknown): JobOut {
   const job = body as Partial<JobOut> | null;

@@ -16252,11 +16252,6 @@
             "title": "Done Pct",
             "description": "The share done, 0 to 100"
           },
-          "seconds": {
-            "type": "number",
-            "title": "Seconds",
-            "description": "Since it started, to its end once it ended"
-          },
           "left_seconds": {
             "anyOf": [
               {
@@ -16275,7 +16270,6 @@
           "id",
           "state",
           "done_pct",
-          "seconds",
           "left_seconds"
         ],
         "title": "JobOut",

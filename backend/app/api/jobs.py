@@ -143,7 +143,6 @@ class JobOut(BaseModel):
     id: str
     state: Literal["running", "done", "failed", "cancelled"]
     done_pct: float = Field(description="The share done, 0 to 100")
-    seconds: float = Field(description="Since it started, to its end once it ended")
     left_seconds: float | None = Field(description="An estimate, from 3 % done; None before")
 
 
@@ -154,7 +153,6 @@ def job_out(job: Job) -> JobOut:
         id=job.id,
         state=job.state,
         done_pct=100 * job.done,
-        seconds=seconds,
         left_seconds=seconds * (1 - job.done) / job.done if estimate else None,
     )
 

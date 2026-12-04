@@ -6578,11 +6578,6 @@ export interface components {
              */
             done_pct: number;
             /**
-             * Seconds
-             * @description Since it started, to its end once it ended
-             */
-            seconds: number;
-            /**
              * Left Seconds
              * @description An estimate, from 3 % done; None before
              */
