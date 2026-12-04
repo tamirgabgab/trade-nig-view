@@ -26,6 +26,12 @@ a number or of the design are written down for the user's decision ("Open"), as 
 2. **The learn page for the real rate was missing** (M2's charts had none): `real-rate.md`, its worked example pinned
    to `app.macro.derived.real_rate` (`test_learn_examples.py::test_real_rate_example`), a link from Israel over time,
    the guide and the glossary.
+3. **The docs against the code** (every number, default, rule and bold control name of the phase's learn pages and
+   guide sections was checked against the code). Fixed: the sold fraction is found by Newton steps in a bracket, not
+   by halving (`cost-basis.md`); the study fund's gain above its ceiling names the chief economist's reading
+   (`savings-vehicles.md`); the first-in first-out rule names Circular 22/2002 as unverified, on screen too
+   (`cost-basis.md`, `planner.md`, the Withdraw results); the ₪200,000 proposal is said to be outside `FACTS`; three
+   control names in `tax-years.md` and one in `retirement.md` follow the UI. Everything else matched.
 
 ## Open (the user's decision)
 

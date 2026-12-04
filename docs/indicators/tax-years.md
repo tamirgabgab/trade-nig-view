@@ -91,11 +91,11 @@ $0.25 \cdot (5{,}000 - 2{,}000) =$ ₪750.
 
 ## How to read it
 
-- **Taxed once** is the Market tab's default, and every number it showed before is unchanged.
-- **Taxed every year** matters when something is sold before the end: the account fees (sold month by month), a
+- **Once, when everything is sold** is the Market tab's default, and every number it showed before is unchanged.
+- **Every year, as the law does (losses carried)** matters when something is sold before the end: the account fees (sold month by month), a
   yearly rebalance, or a year's tax itself. Without any sale before the end and without a loss, the two give the same
   answer.
-- **Rebalance every year** sells what grew above its weight and buys what fell below it on each year's last month
+- **Rebalance to the weights every year (with the tax by year)** sells what grew above its weight and buys what fell below it on each year's last month
   end, and is a choice of the tax by year only.
 - **By the law** indexes a shekel asset by the CPI and a dollar asset by the exchange rate, with the caps above. The
   other bases index every lot without the caps.

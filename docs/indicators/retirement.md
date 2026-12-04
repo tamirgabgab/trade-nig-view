@@ -1,6 +1,6 @@
 # Retirement in two phases
 
-With **Run the deposit years in every realization** ticked (Withdraw, *From a Market plan*), Run history and Simulate run
+With **Run the deposit years in every realization** ticked (Withdraw, *What the Market tab’s plan accumulated*), Run history and Simulate run
 the Market tab's plan from its first deposit: the deposit years until the switch day, then the withdrawals from what
 they built, on the same window of history or the same simulated world. Each savings vehicle of the Market tab runs
 beside the plain account, alone. This page is how the two phases meet, the withdrawal rules the planner follows and
@@ -171,8 +171,8 @@ after its lock gives its part within the ceiling untaxed, as a provident fund fr
   recommends ending these benefits above a cumulative ₪200,000. Nothing found says it was enacted; the planner does not
   model it.
 
-The ceilings, the lock and the fees are the savings vehicles page's. The code keeps each rule with its source and date
-in `app/planner/vehicles.py` (`FACTS`).
+The ceilings, the lock and the fees are the savings vehicles page's. The code keeps each rule it models with its source
+and date in `app/planner/vehicles.py` (`FACTS`); the proposal above is not one.
 
 ## Limits
 

@@ -91,8 +91,9 @@ The study fund is less than 6 years old on the last day, so the table says it is
 - **The amounts are frozen for 2025 to 2027**: the 2026 withholding booklet
   ([PDF](https://www.gov.il/BlobFolder/generalpage/income-tax-monthly-deductions-booklet/he/generalInformation_income-tax-monthly-deductions-booklet_monthly-deductions-booklet-2026.pdf)).
   The planner moves the ceiling by the CPI all the same, and says so.
-- **The gain above a study fund's ceiling is taxed at no more than 25 %**: the 2025 guide, section 15. Whether on the
-  nominal or the real gain was not found in an official text: the planner takes the nominal one. **Unverified.**
+- **The gain above a study fund's ceiling is taxed at no more than 25 %**: the 2025 guide, section 15. The Ministry of
+  Finance's chief economist reads it as the real gain (October 2025, a footnote); the planner keeps the nominal one.
+  **Unverified.**
 - **A provident fund's ceiling, 83,641 in 2026**: from secondary sources (70,000 in 2016, indexed). The Civil
   Service Commission's January 2026 document says 81,711
   ([PDF](https://www.gov.il/BlobFolder/reports/pension-insurance-2026-csc/he/pension-insurance-csc-2026.pdf)).

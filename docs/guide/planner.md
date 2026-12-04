@@ -255,8 +255,8 @@ A monthly withdrawal from an account, net of tax and fees, until the account or 
 - The results: **In shekels of the first day** (**In shekels of the switch day** with both phases) shows real
   values; **As a percent of the start** scales the study's results. When option B has its own forms, Run adds a
   side-by-side table of both options.
-- The first-in first-out order inside each asset is taken from secondary sources (a bank's explainer, a law-firm
-  summary, a tax forum), not from the regulation's text; the results page says so.
+- The first-in first-out order inside each asset is from Income Tax Circular 22/2002 (written for the 2003 reform)
+  and secondary sources; no current official text was found, and the results page says so.
 - More in [Withdrawals](learn:withdrawals) and [Sustainable withdrawals](learn:sustainable-withdrawals).
 
 ## Synthetic symbols
