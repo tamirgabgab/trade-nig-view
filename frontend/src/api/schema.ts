@@ -919,26 +919,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/planner/vehicles": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Vehicle Presets
-         * @description The vehicles' 2026 terms to start from (their sources: ``app.planner.vehicles.FACTS``).
-         */
-        get: operations["vehicle_presets_api_planner_vehicles_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/planner/market": {
         parameters: {
             query?: never;
@@ -12664,7 +12644,7 @@ export interface components {
         };
         /**
          * VehicleIn
-         * @description A savings vehicle's terms (M5, ADR 0095); the presets are ``GET /planner/vehicles``.
+         * @description A savings vehicle's terms (M5, ADR 0095).
          */
         VehicleIn: {
             /**
@@ -12726,11 +12706,28 @@ export interface components {
         };
         /**
          * VehiclesIn
-         * @description The study fund and the provident fund, beside the market account.
+         * @description The study fund and the provident fund, beside the market account. The defaults are the
+         *     2026 presets (``app.planner.vehicles``), which the frontend's form starts from.
          */
         VehiclesIn: {
-            study_fund?: components["schemas"]["VehicleIn"];
-            provident_fund?: components["schemas"]["VehicleIn"];
+            /**
+             * @default {
+             *       "ceiling": 18854,
+             *       "management_pct": 0.55,
+             *       "deposit_pct": 0,
+             *       "gains_pct": 25
+             *     }
+             */
+            study_fund: components["schemas"]["VehicleIn"];
+            /**
+             * @default {
+             *       "ceiling": 83641,
+             *       "management_pct": 0.64,
+             *       "deposit_pct": 0,
+             *       "gains_pct": 25
+             *     }
+             */
+            provident_fund: components["schemas"]["VehicleIn"];
         };
         /**
          * VisibleRange
@@ -15296,26 +15293,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    vehicle_presets_api_planner_vehicles_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VehiclesIn"];
                 };
             };
         };

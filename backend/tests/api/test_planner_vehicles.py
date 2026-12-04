@@ -34,7 +34,9 @@ def market(client: TestClient, **changes: Any) -> dict[str, Any]:
 
 
 def test_the_presets_are_2026s(client: TestClient) -> None:
-    got = client.get("/api/planner/vehicles").json()
+    # The request's defaults, in the OpenAPI document the frontend's form is checked against.
+    schemas = client.get("/api/openapi.json").json()["components"]["schemas"]
+    got = {k: v["default"] for k, v in schemas["VehiclesIn"]["properties"].items()}
     assert got["study_fund"] == pytest.approx(
         {"ceiling": 18_854.0, "management_pct": 0.55, "deposit_pct": 0.0, "gains_pct": 25.0}
     )

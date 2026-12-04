@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 import { assetDepths, runMarket, type AssetDepth, type MarketResult } from '../api/planner.ts';
 import panel from '../components/IndicatorSettingsPanel.module.css';
-import { toRequest, usePlannerStore } from '../store/plannerStore.ts';
+import { toMarketRequest, toRequest, usePlannerStore } from '../store/plannerStore.ts';
 import styles from './Planner.module.css';
 import { PlannerAssets } from './PlannerAssets.tsx';
 import { PlannerAssetsTable } from './PlannerAssetsTable.tsx';
@@ -16,6 +16,9 @@ import { PlannerOptions } from './PlannerOptions.tsx';
 import { PlannerSlot } from './PlannerSlot.tsx';
 import { PlannerSummary } from './PlannerSummary.tsx';
 import { PlannerTaxYearsTable } from './PlannerTaxYearsTable.tsx';
+import { PlannerVehicles } from './PlannerVehicles.tsx';
+import { PlannerVehiclesTable } from './PlannerVehiclesTable.tsx';
+import { vehicleRows } from './vehicleRows.ts';
 import { PlannerError } from './PlannerError.tsx';
 import { PlannerGuide } from './PlannerGuide.tsx';
 import { ProblemContext, problemOf, type PlannerProblem } from './plannerProblem.tsx';
@@ -62,7 +65,7 @@ export function PlannerMarket({ hidden }: { hidden: boolean }) {
   };
   const run = () => {
     start('running', async () => {
-      setResult(await runMarket(toRequest(form)));
+      setResult(await runMarket(toMarketRequest(form)));
       setDepths(null);
     });
   };
@@ -112,6 +115,7 @@ export function PlannerMarket({ hidden }: { hidden: boolean }) {
           <PlannerAssets />
           <PlannerDeposits />
           <PlannerOptions />
+          <PlannerVehicles />
           <PlannerInflation />
           <div className={styles.actions}>
             <button type="submit" className={panel.primary} disabled={status !== 'idle'}>
@@ -174,6 +178,32 @@ export function PlannerMarket({ hidden }: { hidden: boolean }) {
                   ` USD/ILS is Yahoo’s market rate from ${result.fx_market_from}.`}
               </p>
             )}
+          </>
+        )}
+        {result !== null && depths === null && result.vehicles.length > 0 && (
+          <>
+            <PlannerHeading
+              csv="savings vehicles"
+              rows={vehicleRows(result)}
+              fields={[
+                'vehicle',
+                'deposited',
+                'above',
+                'value',
+                'tax',
+                'fees',
+                'net_value',
+                'xirr_net',
+                'difference',
+                'locked_until',
+              ]}
+            >
+              Savings vehicles
+            </PlannerHeading>
+            <PlannerLearn page="savings-vehicles">Savings vehicles</PlannerLearn>
+            <div className={styles.scroll} tabIndex={0} role="region" aria-label="Savings vehicles">
+              <PlannerVehiclesTable rows={vehicleRows(result)} />
+            </div>
           </>
         )}
         {result !== null && depths === null && result.years.length > 0 && (

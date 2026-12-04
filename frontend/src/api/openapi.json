@@ -2777,28 +2777,6 @@
         }
       }
     },
-    "/api/planner/vehicles": {
-      "get": {
-        "tags": [
-          "planner"
-        ],
-        "summary": "Vehicle Presets",
-        "description": "The vehicles' 2026 terms to start from (their sources: ``app.planner.vehicles.FACTS``).",
-        "operationId": "vehicle_presets_api_planner_vehicles_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VehiclesIn"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/planner/market": {
       "post": {
         "tags": [
@@ -30127,7 +30105,7 @@
           "management_pct"
         ],
         "title": "VehicleIn",
-        "description": "A savings vehicle's terms (M5, ADR 0095); the presets are ``GET /planner/vehicles``."
+        "description": "A savings vehicle's terms (M5, ADR 0095)."
       },
       "VehicleOut": {
         "properties": {
@@ -30215,15 +30193,27 @@
       "VehiclesIn": {
         "properties": {
           "study_fund": {
-            "$ref": "#/components/schemas/VehicleIn"
+            "$ref": "#/components/schemas/VehicleIn",
+            "default": {
+              "ceiling": 18854.0,
+              "management_pct": 0.55,
+              "deposit_pct": 0.0,
+              "gains_pct": 25.0
+            }
           },
           "provident_fund": {
-            "$ref": "#/components/schemas/VehicleIn"
+            "$ref": "#/components/schemas/VehicleIn",
+            "default": {
+              "ceiling": 83641.0,
+              "management_pct": 0.64,
+              "deposit_pct": 0.0,
+              "gains_pct": 25.0
+            }
           }
         },
         "type": "object",
         "title": "VehiclesIn",
-        "description": "The study fund and the provident fund, beside the market account."
+        "description": "The study fund and the provident fund, beside the market account. The defaults are the\n2026 presets (``app.planner.vehicles``), which the frontend's form starts from."
       },
       "VisibleRange": {
         "properties": {

@@ -193,7 +193,7 @@ class MarketOptionIn(AssetsRequest):
 
 
 class VehicleIn(BaseModel):
-    """A savings vehicle's terms (M5, ADR 0095); the presets are ``GET /planner/vehicles``."""
+    """A savings vehicle's terms (M5, ADR 0095)."""
 
     ceiling: float = Field(ge=0, le=10_000_000, description="Shekels a year, in 2026 shekels")
     management_pct: Percent = Field(description="Of the balance, a year")
@@ -205,17 +205,18 @@ def _preset(kind: Kind) -> VehicleIn:
     v = PRESETS[kind]
     return VehicleIn(
         ceiling=v.ceiling,
-        management_pct=v.management * 100,
-        deposit_pct=v.deposit_fee * 100,
-        gains_pct=v.gains_tax * 100,
+        management_pct=round(v.management * 100, 10),
+        deposit_pct=round(v.deposit_fee * 100, 10),
+        gains_pct=round(v.gains_tax * 100, 10),
     )
 
 
 class VehiclesIn(BaseModel):
-    """The study fund and the provident fund, beside the market account."""
+    """The study fund and the provident fund, beside the market account. The defaults are the
+    2026 presets (``app.planner.vehicles``), which the frontend's form starts from."""
 
-    study_fund: VehicleIn = Field(default_factory=lambda: _preset(Kind.STUDY_FUND))
-    provident_fund: VehicleIn = Field(default_factory=lambda: _preset(Kind.PROVIDENT_FUND))
+    study_fund: VehicleIn = _preset(Kind.STUDY_FUND)
+    provident_fund: VehicleIn = _preset(Kind.PROVIDENT_FUND)
 
 
 class MarketRequest(MarketOptionIn):
@@ -507,12 +508,6 @@ def vehicles_of(body: MarketRequest, ran: Accumulated, macro: Macro) -> list[Veh
         ceiling_cpi=ceiling_cpi,
     )
     return [VehicleOut(**asdict(v)) for v in got]
-
-
-@router.get("/planner/vehicles", response_model=VehiclesIn)
-def vehicle_presets() -> VehiclesIn:
-    """The vehicles' 2026 terms to start from (their sources: ``app.planner.vehicles.FACTS``)."""
-    return VehiclesIn()
 
 
 def official_rate_note(fx: FxSeries | None, first: int) -> list[str]:

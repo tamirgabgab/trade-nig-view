@@ -32,6 +32,7 @@ const RESULT = {
   summary: SUMMARY,
   deposits: [],
   years: [],
+  vehicles: [],
   path: [{ date: '2025-01-02', value: 432_671.45, deposited: 188_500 }],
   warnings: [],
 };
@@ -119,6 +120,73 @@ describe('PlannerMarket', () => {
     expect(sent).toMatchObject({
       taxes: { timing: 'yearly', rebalance: true, base: 'law', shield: false },
       assets: [{ withheld_abroad_pct: 25 }],
+    });
+  });
+
+  it('puts the deposits in a study fund and a provident fund on request, and sends their terms', async () => {
+    const user = userEvent.setup();
+    let sent: Record<string, unknown> | null = null;
+    const fund = {
+      deposited: 188_500,
+      above: 40_000,
+      value: 440_000,
+      tax: 12_000,
+      fees: 9_000,
+      xirr_net: 0.13,
+    };
+    const vehicles = [
+      {
+        ...fund,
+        kind: 'study_fund',
+        net_value: 428_000,
+        annuity_value: null,
+        locked_until: '2026-02-01',
+      },
+      {
+        ...fund,
+        kind: 'provident_fund',
+        net_value: 360_000,
+        annuity_value: 380_000,
+        locked_until: null,
+      },
+    ];
+    stubApi({
+      '/api/planner/market': (_url, init) => {
+        sent = JSON.parse(init?.body as string) as Record<string, unknown>;
+        return jsonResponse({ ...RESULT, vehicles: sent['vehicles'] === null ? [] : vehicles });
+      },
+    });
+    renderWithQuery(<PlannerMarket hidden={false} />);
+    await user.click(screen.getByRole('button', { name: 'Run' }));
+    await screen.findByText('Net value on 02/01/2025');
+    expect(sent).toMatchObject({ vehicles: null });
+    expect(screen.queryByRole('table', { name: 'Savings vehicles' })).not.toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole('checkbox', { name: 'Compare with a study fund and a provident fund' }),
+    );
+    const ceiling = screen.getByRole('spinbutton', { name: 'Study fund Ceiling ₪ a year (2026)' });
+    expect(ceiling).toHaveValue(18_854);
+    await user.clear(ceiling);
+    await user.type(ceiling, '20000');
+    await user.click(screen.getByRole('button', { name: 'Run' }));
+
+    const table = await screen.findByRole('table', { name: 'Savings vehicles' });
+    const rows = within(table).getAllByRole('row');
+    expect(rows.map((row) => row.firstElementChild?.textContent)).toEqual([
+      'Where',
+      'Market account',
+      'Study fund (locked until 01/02/2026)',
+      'Provident fund, as a lump sum',
+      'Provident fund, as an annuity (no tax on the fund)',
+    ]);
+    // The study fund ends ₪56,371 above the account's ₪371,629.
+    expect(rows[2]).toHaveTextContent('+₪56,371');
+    expect(sent).toMatchObject({
+      vehicles: {
+        study_fund: { ceiling: 20_000, management_pct: 0.55, gains_pct: 25 },
+        provident_fund: { ceiling: 83_641, management_pct: 0.64 },
+      },
     });
   });
 

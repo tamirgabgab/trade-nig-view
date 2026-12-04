@@ -1,9 +1,11 @@
+import openapi from '../api/openapi.json?raw';
 import {
   DEFAULT_FORM,
   DEFAULT_WITHDRAW,
   formsOf,
   linked,
   sanitizePersisted,
+  toMarketRequest,
   toRequest,
   usePlannerStore,
   type PlannerForm,
@@ -80,6 +82,23 @@ describe('toRequest', () => {
     const yearly = toRequest({ ...DEFAULT_FORM, taxes: { ...taxes, timing: 'yearly' } });
     expect(yearly.taxes).toMatchObject({ timing: 'yearly', rebalance: true });
   });
+
+  it('asks for the savings vehicles only when they are on, with the backend’s presets', () => {
+    expect(toMarketRequest(DEFAULT_FORM).vehicles).toBeNull();
+    const on = toMarketRequest({
+      ...DEFAULT_FORM,
+      vehicles: { ...DEFAULT_FORM.vehicles, on: true },
+    });
+    // The presets are the backend's request defaults, from its OpenAPI document.
+    const spec = JSON.parse(openapi) as {
+      components: { schemas: { VehiclesIn: { properties: Record<string, { default: unknown }> } } };
+    };
+    const { properties } = spec.components.schemas.VehiclesIn;
+    expect(on.vehicles).toEqual({
+      study_fund: properties['study_fund']?.default,
+      provident_fund: properties['provident_fund']?.default,
+    });
+  });
 });
 
 describe('sanitizePersisted', () => {
@@ -102,6 +121,14 @@ describe('sanitizePersisted', () => {
     expect(sanitizePersisted({ form: { ...DEFAULT_FORM, taxes: odd } }).form.taxes).toEqual(
       DEFAULT_FORM.taxes,
     );
+  });
+
+  it('loads a form saved before the savings vehicles with them off', () => {
+    const older: Record<string, unknown> = { ...DEFAULT_FORM, end: '2030-01-01' };
+    delete older['vehicles'];
+    const form = sanitizePersisted({ form: older }).form;
+    expect(form.end).toBe('2030-01-01');
+    expect(form.vehicles).toEqual(DEFAULT_FORM.vehicles);
   });
 });
 
