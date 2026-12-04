@@ -335,7 +335,10 @@ class AgentService:
                 logger.warning("The %s board was not made: %s", profile.value, e)
                 continue
             found = self._boards.get(profile.value)
-            document = StoredBoard(made_at=_wall(now), board=board).model_dump(mode="json")
+            # A ticket's meta-label line is the API's (AG6): the stored board is as before it.
+            document = StoredBoard(made_at=_wall(now), board=board).model_dump(
+                mode="json", exclude={"board": {"tickets": {"__all__": {"filter"}}}}
+            )
             self._boards.put(profile.value, 0 if found is None else found[0], document)
             made += 1
             change = None if stored is None else board_change(stored.board, board)

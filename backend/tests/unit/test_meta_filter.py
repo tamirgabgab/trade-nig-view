@@ -258,10 +258,26 @@ def test_the_ticket_s_line_is_the_current_refit_read_again_from_the_stored_trade
 
     profiles: Any = SimpleNamespace(daily=nothing)
     filters = mf.Filters(store, store, store, cast(Any, None), profiles, store, thread=False)
-    filters._current["M"] = again  # pyright: ignore[reportPrivateUsage] - read once, kept
+    filters._current["M"] = filters.stamp("M"), again  # pyright: ignore[reportPrivateUsage]
     source = IndicatorSource(FRAME, Interval.D1, lambda _: FRAME, ())
     line = filters.line("M", source, cast(Any, None), "position", 600)
     raw = mf.features(source, "position", profiles.daily(None), np.array([600]))
     p = again.model.predict(raw)
     assert (line.status, line.model, line.epv) == ("ready", again.choice, again.epv)
     assert (line.p, line.take) == (float(p[0]), bool(again.take(p)[0]))
+
+
+def test_a_feature_mostly_one_value_still_draws_its_curve() -> None:
+    rng = np.random.default_rng(11)
+    n = 1500
+    raw = np.full((n, len(mf.FEATURES)), np.nan)
+    raw[:, 0] = np.where(rng.random(n) < 0.99, 0.0, rng.integers(1, 4, n))  # headlines: mostly 0
+    raw[:, 1] = rng.uniform(size=n)
+    ret = np.where(rng.random(n) < raw[:, 1], 0.02, -0.01)
+    y = (ret > 0).astype(np.float64)
+    r = mf.mm.refit(raw, y, np.ones(n), ret, None)
+    assert r.model is not None
+    assert r.kept == (0, 1)
+    assert np.quantile(raw[:, 0], 0.98) == 0  # its grid of quantiles alone is one point
+    for c in mf.curves(r):
+        assert len(c.x) >= 2, c.feature

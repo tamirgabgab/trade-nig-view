@@ -397,6 +397,10 @@ def test_update_now_is_the_step_and_the_board_is_stored(
     assert stored["board"]["model"] == MODEL
     assert stored["board"]["cursor"] == int(clock.now.timestamp()) - acc.FINAL_S
     assert api.get("/api/accounts/boards/day").json() is None  # no model of the Day profile
+    # Its documents as before AG6: no meta-label line kept with a ticket.
+    found = _state(api).agent_boards.get("position")
+    assert found is not None
+    assert all("filter" not in t for t in found[1]["board"]["tickets"])
     # A newer model: the account's is still the one read; once retired, the newest is, and the
     # stored board is not served until a step makes it again.
     found = _state(api).strategies.get(MODEL)

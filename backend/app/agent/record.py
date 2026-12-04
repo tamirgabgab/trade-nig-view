@@ -22,6 +22,8 @@ hour later). The model's own numbers never move.
 
 from __future__ import annotations
 
+import hashlib
+import json
 import logging
 import queue
 import threading
@@ -274,13 +276,28 @@ class Background:
             self._thread.join(timeout)
         self._store.close()
 
+    def stamp(self, name: str) -> str | None:
+        """The saved model's fingerprint: a name deleted and saved again is another model."""
+        found = self._strategies.get(name)
+        if found is None:
+            return None
+        return hashlib.sha1(json.dumps(found[1], sort_keys=True).encode()).hexdigest()  # noqa: S324 - a name
+
+    def stored(self, name: str) -> Document | None:
+        """``name``'s document, unless it was made for another model of that name (one stored
+        before the fingerprint, AG5's, is kept as it is)."""
+        found = self._store.get(name)
+        if found is None or found[1].get("model", self.stamp(name)) != self.stamp(name):
+            return None
+        return found[1]
+
     def state(
         self, name: str
     ) -> tuple[Literal["ready", "computing", "failed"], Document | None, str | None]:
         """``name``'s (status, document, why it failed), its computing started."""
-        found = self._store.get(name)
-        if found is not None:
-            return "ready", found[1], None
+        document = self.stored(name)
+        if document is not None:
+            return "ready", document, None
         with self._lock:
             failed = self._failed.get(name)
             if failed is not None and time.monotonic() - failed[1] < RETRY_S:
@@ -297,7 +314,7 @@ class Background:
 
     def peek(self, name: str) -> tuple[Literal["ready", "computing", "failed"], str | None]:
         """``name``'s status without starting it (not asked yet: computing)."""
-        if self._store.get(name) is not None:
+        if self.stored(name) is not None:
             return "ready", None
         with self._lock:
             failed = self._failed.get(name)
@@ -313,7 +330,8 @@ class Background:
 
     def _make(self, name: str) -> None:
         try:
-            document = self.compute(name)
+            stamp = self.stamp(name)
+            document = {**self.compute(name), "model": stamp}
             held = self._store.get(name)
             self._store.put(name, 0 if held is None else held[0], document)
         except (ChartLabError, ValueError) as e:

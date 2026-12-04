@@ -420,7 +420,10 @@ def curves(r: mm.Refit) -> list[FilterCurve]:
     out: list[FilterCurve] = []
     d, f = r.model.design, r.model.fit
     for i, j in enumerate(d.kept):
-        x = np.unique(np.quantile(d.reference[i], np.linspace(0.02, 0.98, POINTS)))
+        ref = d.reference[i]
+        x = np.unique(np.quantile(ref, np.linspace(0.02, 0.98, POINTS)))
+        if len(x) == 1:  # mostly one value (headlines: 0): over its distinct values instead
+            x = np.unique(np.quantile(np.unique(ref), np.linspace(0, 1, POINTS)))
         effect, sd = mm.effect(r.model, i, x)
         linear = d.kind == "linear"
         out.append(
@@ -453,7 +456,9 @@ def _trials(
             held=[h for h in walk.held if h.info is x.info],
         )
         r = np.asarray(record_of(one, oos, held).returns)
-        sharpe = stats.moments(r).sharpe * math.sqrt(SESSIONS) if len(r) > 1 else 0.0
+        if len(r) <= 1:  # no record on it: no trial
+            continue
+        sharpe = stats.moments(r).sharpe * math.sqrt(SESSIONS)
         tr.record(store, f"meta:{profile}", s, {f"{name}:{RULE_HASH}": sharpe})
         parts = (
             tr.counted(store, f"leaderboard:{profile}", s),
@@ -568,7 +573,7 @@ class Filters(Background):
         thread: bool = True,
     ) -> None:
         self._trials = trials
-        self._current: dict[str, mm.Refit] = {}
+        self._current: dict[str, tuple[str | None, mm.Refit]] = {}  # by the model's stamp
         super().__init__(store, strategies, leaderboard, service, profiles, thread=thread)
 
     def compute(self, name: str) -> Document:
@@ -589,16 +594,17 @@ class Filters(Background):
     ) -> TicketFilter:
         """The tickets' line: the current refit on the features at bar ``at`` (the close before
         the entry's bar); computing is not started here (the card does)."""
-        found = self._store.get(name)
-        if found is None:
-            status, note = self.peek(name)
-            return TicketFilter(status=status, note=note)
-        if name not in self._current:
-            document = found[1]
-            self._current[name] = current_of(
-                MetaFilter.model_validate(document["filter"]), cast("list[int]", document["rows"])
-            )
-        r = self._current[name]
+        stamp = self.stamp(name)
+        cached = self._current.get(name)
+        if cached is None or cached[0] != stamp:
+            document = self.stored(name)
+            if document is None:
+                status, note = self.peek(name)
+                return TicketFilter(status=status, note=note)
+            f = MetaFilter.model_validate(document["filter"])
+            cached = stamp, current_of(f, cast("list[int]", document["rows"]))
+            self._current[name] = cached
+        r = cached[1]
         if r.model is None:
             return TicketFilter(status="ready", note=r.why, model="none")
         raw = features(source, profile, self._profiles.daily(info), np.array([at]))

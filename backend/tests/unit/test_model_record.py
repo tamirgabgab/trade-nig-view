@@ -3,6 +3,7 @@ capital, the symbols' mean on the days that have one."""
 
 from __future__ import annotations
 
+from datetime import date
 from pathlib import Path
 from typing import Any, cast
 
@@ -54,3 +55,44 @@ def test_a_failure_is_tried_again_an_hour_later(
     now[0] += rec.RETRY_S
     assert records.get("M").status == "failed"
     assert calls == ["M", "M"]
+
+
+def test_a_name_saved_again_is_another_model_and_a_record_before_the_stamp_is_kept(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    store = DocumentStore(tmp_path / "app.db", "model_records", ChartLabError)
+    strategies = DocumentStore(tmp_path / "app.db", "strategies", ChartLabError)
+    made: list[float] = []
+
+    def compute(name: str, *_: object) -> rec.ModelRecord:
+        made.append(len(made) + 1.0)
+        return rec.ModelRecord(
+            days=[1], returns=[made[-1]], holdout_from=date(2001, 1, 2), exact=True
+        )
+
+    monkeypatch.setattr(rec, "compute", compute)
+    unused = cast("Any", None)
+    records = Records(store, strategies, strategies, unused, unused, thread=False)
+    strategies.put("M", 0, {"schema_version": 1, "model": {"family": "a"}})
+    first = records.get("M").record
+    assert first is not None
+    assert first.returns == [1.0]
+    again = records.get("M").record
+    assert again is not None
+    assert again.returns == [1.0]  # stored: not walked again
+    # Deleted, then another model saved under its name: walked again.
+    strategies.delete("M", 1)
+    strategies.put("M", 0, {"schema_version": 1, "model": {"family": "b"}})
+    assert records.peek("M") == ("computing", None)
+    other = records.get("M").record
+    assert other is not None
+    assert other.returns == [2.0]
+    # A record stored before the stamp (AG5's) is kept as it is.
+    found = store.get("M")
+    assert found is not None
+    store.put("M", found[0], {k: v for k, v in found[1].items() if k != "model"})
+    strategies.delete("M", 1)
+    strategies.put("M", 0, {"schema_version": 1, "model": {"family": "c"}})
+    kept = records.get("M").record
+    assert kept is not None
+    assert kept.returns == [2.0]
