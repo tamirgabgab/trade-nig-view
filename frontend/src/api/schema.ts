@@ -11867,7 +11867,7 @@ export interface components {
         TaxTiming: "end" | "yearly";
         /**
          * TaxYearOut
-         * @description One tax year of a plan taxed as it goes (M4, ADR 0094).
+         * @description One tax year of a plan taxed as it goes (M4, ADR 0095).
          */
         TaxYearOut: {
             /** Year */

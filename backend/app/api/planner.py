@@ -230,7 +230,7 @@ class LotOut(BaseModel):
 
 
 class TaxYearOut(BaseModel):
-    """One tax year of a plan taxed as it goes (M4, ADR 0094)."""
+    """One tax year of a plan taxed as it goes (M4, ADR 0095)."""
 
     year: int
     gains: float = Field(description="The taxable gains of its sales")
@@ -392,7 +392,7 @@ def taxes_of(body: MarketOptionIn) -> Taxes:
 
 
 def tax_notes(body: MarketOptionIn) -> list[str]:
-    """What a plan's tax choices simplify, said on screen (M4, ADR 0094)."""
+    """What a plan's tax choices simplify, said on screen (M4, ADR 0095)."""
     t, notes = body.taxes, list[str]()
     if t.timing is TaxTiming.YEARLY:
         notes.append(

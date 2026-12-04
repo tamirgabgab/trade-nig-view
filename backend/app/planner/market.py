@@ -35,7 +35,7 @@ with :math:`I \\equiv 1` (nominal), the CPI (real) or :math:`x` (linked to the c
 is :math:`\\tau \\max(\\sum_j \\text{gain}_j, 0)`: a loss in one lot offsets a gain in another. All
 of it is charged at the end (a simplification: the gains of the fee sales are taxed then too).
 
-**By the law** (M4, ADR 0094): the index is the CPI for a shekel asset and :math:`x` for a foreign
+**By the law** (M4, ADR 0095): the index is the CPI for a shekel asset and :math:`x` for a foreign
 one (section 88's "index"), and a lot's result follows ``app.planner.capital_gains.taxable``: a
 nominal gain is taxed on its real part only, a loss is the nominal one. **A tax shield** (the
 user's simplification): the tax is :math:`\\tau \\sum_j \\text{gain}_j` even when negative, so a

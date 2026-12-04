@@ -84,7 +84,7 @@ PLANNER_PAGES: set[str] = {
     "withdrawals",
     "cost-basis",
     "sustainable-withdrawals",
-    # Phase M (ADR 0094).
+    # Phase M (ADR 0095).
     "tax-years",
     # Phase K (ADR 0032): the same sections and symbol tables.
     "synthetic-symbols",
