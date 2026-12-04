@@ -16,7 +16,8 @@ backtester and a future **paper-only** agent.
 > [PHASE5_PLAN.md](docs/PHASE5_PLAN.md)), has started: AG0 (the frame), AG1a (priced entry orders) and AG1b
 > (recommendations as order tickets and the Agents view), AG2 (live paper accounts in shekels), AG3
 > (reconciliation against the final data, and execution realism), AG4 (portfolios, limits and the kill switch) and
-> AG5 (honest evaluation against the models' band) are done.
+> AG5 (honest evaluation against the models' band) and AG6 (a meta-label filter on the recommendations, shown only)
+> are done.
 > Live status: [HANDOFF.md](HANDOFF.md) (Hebrew) · sequencing: [PLAN.md](PLAN.md) · rounds:
 > [docs/ROADMAP.md](docs/ROADMAP.md) · Phase 4: [docs/PHASE4_PLAN.md](docs/PHASE4_PLAN.md).
 
@@ -128,6 +129,11 @@ user's machine.
   closed trades, the forecast's calibration (reliability and Brier) since the start and before it, your practice
   sessions on its symbols, and another record over the sessions both have; each figure "not enough yet" until it
   has what it needs. A ticket's forward record and a calibration line under each board.
+- A meta-label filter under each board, shown only: a second model (a Bayesian logistic regression, or a logistic
+  GAM once there are enough trades, by a fixed rule) learns from the model's own walked trades which of them earn
+  after costs, refitted at each window on the trades closed before it (purged, with an embargo); the record with
+  and without it, its verdict against 1,000 random filters, each refit's choice, the features' curves and P(earn)'s
+  calibration; on each ticket, take or pass and P(earn). "Not enough yet" until 50 trades of each outcome.
 - Realized volatility from the 5m bars (US stocks and ETFs, daily bars): each day's variance from its 78 bars and
   the night before, and a HAR-RV forecast, offered next to the OHLC estimators in the Volatility, Risk and Trade
   plan tabs and in a strategy's volatility-target size. Nothing changes until it is chosen, and where it cannot

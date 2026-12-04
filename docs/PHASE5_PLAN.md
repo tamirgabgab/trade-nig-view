@@ -1,7 +1,7 @@
 # Phase 5 — The paper agent: recommendations and live paper accounts (plan)
 
 - Status: **in progress** (2026-12-04): AG0 (ADR 0086), AG1a (ADR 0088), AG1b (ADR 0089), AG2 (ADR 0090), AG3
-  (ADR 0092), AG4 (ADR 0094) and AG5 (ADR 0095) done; AG6 and AG7 next, in any order. Asked for by the user on 2026-12-02. Rounds AG0 to AG8; sizes and models in the
+  (ADR 0092), AG4 (ADR 0094), AG5 (ADR 0095) and AG6 (ADR 0096) done; AG7 next. Asked for by the user on 2026-12-02. Rounds AG0 to AG8; sizes and models in the
   table under [Rounds](#rounds). One round per session unless the user decides otherwise.
 - **The user's two bottom lines (2026-12-02):**
   1. **Recommendations:** the agent recommends future investments for each trader profile (Day, Swing, Position,
@@ -355,6 +355,12 @@ fills.
   (at least 15 of 20).
 
 ### AG6 — ML: meta-labeling
+
+Done 2026-12-04 (ADR 0096). As built, beyond the plan below: shown only (answer 92), on the record AG5 walks (its
+runs now keep their trades); the penalties at the Fellner–Schall fixed point (PQL's REML); the filter's trials pooled
+with the leaderboard's for the Deflated Sharpe; no filter line on a past day's board (its model learnt from later
+trades) nor on the boards the agent service stores; each stored record and filter keeps the saved model's
+fingerprint, so a name saved again is walked again.
 
 - **A secondary model** that predicts whether a recommendation's trade will earn after costs, from features that
   exist: the regime, the volatility percentile, the forecast's P(up), the news count, the order-flow imbalance, the
