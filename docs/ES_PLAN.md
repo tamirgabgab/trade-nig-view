@@ -147,8 +147,9 @@ For each lot (an ESPP purchase, an RSU vest):
 Worlds: history (every start), or simulated worlds of the stock and the dollar. They reuse M3's paths and the
 background jobs of M8. The proceeds can flow into the Market plan as deposits, and on to Withdraw.
 
-### ESPP on the chart (ES3a; asked for by the user on 2026-12-04)
-A quick "what if I had an ESPP on this stock" on any symbol's chart, before the full Equity tab. It needs neither the
+### Employee equity on the chart (ES3a, ES3b; asked for by the user on 2026-12-04)
+A quick "what if I had an ESPP, or RSUs, on this stock" on any symbol's chart, before the full Equity tab. The RSU
+and the review of many tickers were added the same day. It needs neither the
 tax engine (ES1) nor the Equity tab (ES2): the rates are fields of its own panel.
 
 **1. The indicator `espp_price`** (the registry, so the chart, the learn page and later ES3 share one Python
@@ -168,12 +169,17 @@ implementation):
     interval (an ADR).
 - **The plot:** a dashed line of $P_t$ over the candles, and the band between $S_t$ and $P_t$ tinted lightly. The
   legend shows $P_t$ and the effective discount $1-P_t/S_t$ (at least $d$; more when the lookback helped).
+- **The RSU reference line** (an option, off by default; `rsu_line` and `rsu_source`):
+  $A_t$, the mean of `rsu_source` (the same four sources, default `close`) over the 30 trading days before bar $t$'s
+  day, bar $t$'s day excluded, read from daily bars on every interval. It is the 102 work-income value of a grant on
+  that day. A thin dotted line.
 - **The harness:** hand vectors (the month-end clamp, a holiday at $t-L$, the warm-up), a scalar golden loop on all
   bars (`rtol=1e-9, atol=1e-12`), and hypothesis properties: `check_no_lookahead`, $P_t \le (1-d)\,S_t$, and
   $P_t$ falls as $d$ grows. There is no TA-Lib reference. A learn page `docs/indicators/espp-price.md`.
 
-**2. The comparison: a regular buyer against an ESPP buyer**, from a purchase day $t_0$:
-- **Picking $t_0$:** an **ESPP compare** panel in the chart's sidebar (beside Trade plan). "Pick on chart" and a click
+**2. The comparison: a regular buyer, an ESPP buyer and an RSU holder**, from one day $t_0$ (the purchase day and
+the RSU's grant day alike):
+- **Picking $t_0$:** an **Equity compare** panel in the chart's sidebar (beside Trade plan). "Pick on chart" and a click
   on a bar set $t_0$; a DateField beside it edits it; Esc cancels the pick. It is saved with the chart.
 - **The costs per share:** the regular buyer pays $R_0 = S_{t_0}$; the ESPP buyer pays $E_0 = P_{t_0}$. Both use the
   indicator's source.
@@ -195,6 +201,21 @@ implementation):
       from the offering (grant) date, and also more than 1 year from the purchase. The option moves only the date;
       the US tax amounts are not modelled.
   - Every rule here is `verified=False` until ES7, and the panel says so.
+- **The RSU holder** (a gift: the discount is 100 %, there is no lookback):
+  - **The grant value** $A = A_{t_0}$, the 30-day mean above. The holder pays nothing.
+  - **Vesting** (a selector): none (the default: a theoretical gain, sellable at once), or one lot vesting $V$ months
+    after $t_0$ ($V$ default 12, range 0–48). Until it vests, the RSU line is dashed and marked "Unvested". A full
+    vesting schedule is ES4's.
+  - **The tax** (102, as ES_PLAN's rules): the 24 months run from the grant $t_0$, the day of the deposit with the
+    trustee.
+    - **Before them:** all of it is work income, $\text{net}_u = (1-m)\,S_t$.
+    - **After them:** the work part is $w = \min(A, S_t)$ at $m$, the rest $k = S_t - w$ at $c$:
+      $\text{net}_u = S_t - m\,w - c\,k$.
+  - **In %:** of the grant value, where 100 % is $A$. The gross is $S_t / A$, so more than 100 % means the share rose
+    since the grant. The net is what is left after tax, as a % of $A$: about 53 % at $S_t = A$ before the 24 months.
+- **Per share, or the same amount** (a switch; per share by default): with the same amount $X$ (default 10,000 in
+  the symbol's currency), the regular buyer holds $X/R_0$ shares, the ESPP buyer $X/E_0$, and the RSU holder a grant
+  of $X$, that is $X/A$ shares (fractions allowed). The money columns scale; the % do not.
 - **The units** (a switch): \$ per share in the symbol's currency (no exchange rate; ES3 does shekels with M4's rule),
   % (regular against $R_0$, ESPP against $E_0$), or the annual % as a CAGR $(1+R)^{365/\text{days}}-1$, shown from
   30 days held. Gross or net is a second switch. The defaults: net, %.
@@ -205,25 +226,51 @@ implementation):
     $x = E_0\left(1 + \frac{p}{1-c}\right)$ for $p < 0$.
   - **Net, after them:** for $p < 0$ as before; if $pE_0 \le (1-m)W$ then $x = E_0 + \frac{pE_0}{1-m}$; else
     $x = E_0 + W + \frac{pE_0 - (1-m)W}{1-c}$.
-  - **The same line for the regular buyer** is an option on the panel: $x = R_0(1+p)$ gross, or
+  - **The RSU's line** (a switch): the price $x$ above which the holder keeps more than $q$ % of the grant value
+  ($q$ default 100, range 0–1000): gross $x = qA$; net before the 24 months $x = \frac{qA}{1-m}$; net after them,
+  $x = \frac{qA}{1-m}$ if $qA \le (1-m)A$, else $x = A + \frac{qA - (1-m)A}{1-c}$.
+- **The same line for the regular buyer** is an option on the panel: $x = R_0(1+p)$ gross, or
     $x = R_0\left(1 + \frac{p}{1-c}\right)$ net.
   - The net line is a step that drops on the 24 months' date.
 - **On the main chart** (series primitives, nothing drawn on the DOM):
   - A vertical line at $t_0$ ("Buy").
   - The lookback window from $t_0 - L$ to $t_0$ shaded, and the bar that gave the min marked.
-  - Horizontal lines from $t_0$ onward at $R_0$ ("Regular cost") and $E_0$ ("ESPP cost").
+  - Horizontal lines from $t_0$ onward at $R_0$ ("Regular cost"), $E_0$ ("ESPP cost") and $A$ ("RSU grant
+    value").
+  - A vertical line on the vesting day, when one is set ("Vest").
   - A dashed vertical line on the 24 months' date ("Capital track").
   - The break-even line.
-- **A pane below:** the regular and the ESPP gain from $t_0$ to the last bar in the chosen unit, the gap between them
+- **A pane below:** the regular, the ESPP and the RSU line (a toggle for each) from $t_0$ to the last bar in the
+  chosen unit, the gap between them
   tinted, a zero line and the 24 months' date.
 - **A card in the panel**, at the crosshair's bar (or the last bar):
-  - Each buyer's cost, value, gross and net in \$ and %, and the annual %.
+  - A column each for Regular, ESPP and RSU: cost, value, gross and net in \$ and %, and the annual % (none for the
+    RSU, whose cost is 0).
   - The days held and the tax track (before or after the 24 months, with its date).
   - The ESPP's advantage in \$ and percentage points, and the break-even price.
-- **The calculation** is one pure Python function (`espp_compare`) behind an endpoint, so ES3 reuses it. The tests:
-  hand vectors for each track and for a loss, a scalar golden model, and properties: the break-even round trip
+- **The calculation** is one pure Python function (`equity_compare`) behind an endpoint, so ES3, ES3b and ES4 reuse it. The tests:
+  hand vectors for each track, for a loss and for the RSU's capped work part, a scalar golden model, and properties: the break-even round trip
   ($\text{net}(x) = pE_0$), the net rising with $S_t$, and the net never above the gross on a gain.
 - Planning only, not advice: the panel says so with the "not verified" note.
+
+**3. The Tickers tab (ES3b):** the same comparison over many tickers, a second tab of the Equity compare panel.
+- **The tickers:** a typed list (with Symbol search's completion), a saved watchlist, and the employer's ESPP and RSU
+  stocks once ES2 has set them (first in the table). Up to 50, run as a background job with progress and Cancel
+  (M8's jobs). A ticker with no bars is fetched through the cache within the rate limits; one that fails gets a row
+  with its reason.
+- **The parameters:** the panel's own (discount, lookback, sources, rates, track, vesting, $p$, $q$, gross or net).
+- **Two modes:**
+  - **One day:** the same $t_0$ for all, or "N months ago". A row per ticker, valued at its last bar.
+  - **Every purchase day:** each $t_0$ in the last $N$ years (default 5) sold after $H$ months (default 24, the
+    capital track), every $t_0$ with $t_0 + H$ inside the bars. The row shows the median of each result column.
+- **The columns** (each sortable):
+  - The price now, $R_0$, $E_0$, the effective discount and $A$.
+  - The net % of Regular, ESPP and RSU (the RSU as a % of the grant value), and the ESPP's advantage over Regular in
+    percentage points.
+  - The annual % of each buyer, the break-even price of $p$ %, and its distance from the price now in %.
+- **A row's click** opens that ticker's chart with the panel at the same $t_0$.
+- **The tests:** the job against the one-ticker function (the same numbers), the median of a hand-made set of days,
+  and no network (recorded bars).
 
 ## Rounds
 
@@ -232,7 +279,8 @@ implementation):
 | ES0 | **The rules, from the secondary sources already gathered** and the user's answers. These are the conflicts' defaults:<ul><li>The 102 split.</li><li>The 24 months.</li><li>The early-sale rule.</li><li>National Insurance and health.</li><li>The dollar as in M4.</li><li>2026 brackets, credit points, surtax.</li></ul>It writes `equity_rules.py` facts, every one `verified=False` with its source, plus the learn pages' skeletons and an ADR. Reading the primary sources moved to ES7 (user's decision, 2026-12-04). | M | Opus 5.5, high |
 | ES1 | **An income-tax engine:**<ul><li>Brackets by year (2024–2026, frozen 2025–2027).</li><li>Credit points.</li><li>The surtax on work and on capital.</li><li>National Insurance and health with their ceilings.</li><li>The marginal tax of an added amount.</li></ul>Pure functions, the full harness, and the Tax Authority's worked examples as hand vectors. | M | Opus 5.5, high |
 | ES2 | **The employer's stock and the Equity tab's frame:**<ul><li>Picking the ESPP and RSU symbols.</li><li>The badges on the chart and watchlist.</li><li>The salary inputs.</li><li>The guide entries.</li></ul> | S–M | Sonnet 5.5, high |
-| ES3a | **ESPP on the chart:**<ul><li>The `espp_price` indicator: the rolling lookback price, four sources, the tinted band.</li><li>The ESPP compare panel: a purchase day picked on the chart, the regular buyer against the ESPP buyer, gross and net, \$ / % / annual %.</li><li>The 102 tax per share with the 24 months from the purchase (or from the offering start), the break-even of $p$ %.</li><li>The markers on the chart, the gain pane and the card.</li></ul>The full harness; the learn page and the guide. | M–L | Opus 5.5, high |
+| ES3a | **Employee equity on the chart:**<ul><li>The `espp_price` indicator: the rolling lookback price, four sources, the tinted band, the RSU's 30-day reference line as an option.</li><li>The Equity compare panel: one day picked on the chart; Regular, ESPP and RSU; per share or the same amount; gross and net; \$ / % / annual %.</li><li>The 102 tax per share (the ESPP's 24 months from the purchase or the offering start, the RSU's from the grant), the RSU's vesting option, the break-even of $p$ % and the RSU's $q$ %.</li><li>The markers on the chart, the pane and the card.</li></ul>The full harness; the learn page and the guide. | L | Opus 5.5, high |
+| ES3b | **Many tickers:** the Tickers tab: a typed list, a watchlist or the employer's stocks, up to 50 in a background job; one day or every purchase day of $N$ years sold after $H$ months (medians); the sortable columns; a row opens its chart. | M | Opus 5.5, high |
 | ES3 | **ESPP:**<ul><li>Offerings over history, the lookback price, contributions, the \$25,000 limit, the leftover cash.</li><li>The lots.</li><li>The 102 and 3(i) tax.</li><li>The sale rules (quick sale, at 24 months, hold).</li><li>A table per lot and a summary: net ₪, the tax, the effective rate, against the index.</li></ul>Golden scalar model and properties. | L | Opus 5.5, high |
 | ES4 | **RSU:**<ul><li>Grants, vesting with cliff and frequency, refreshers.</li><li>The lots.</li><li>The 102 split and the early-sale rule.</li><li>Sell at vest against each lot's 24 months against hold.</li></ul>The same harness. | L | Opus 5.5, high |
 | ES5 | **Worlds and the plan:**<ul><li>History and simulated worlds of the stock and the dollar.</li><li>The concentration risk.</li><li>"Diversify" against "hold" with bands.</li><li>The proceeds into the Market plan and Withdraw.</li><li>Background jobs with progress.</li></ul> | L | Opus 5.5, high |
@@ -240,7 +288,7 @@ implementation):
 | ES7 | **The primary sources (later):**<ul><li>A script for the user's machine saves the pages of section 102, the Tax Authority's circulars and rulings, the National Insurance rulings and the official 2026 tables.</li><li>Each rule is checked against them and set to `verified=True`, or changed with an ADR and the user's decision.</li><li>The screens' and learn pages' "not verified" notes are updated.</li></ul> | M | Opus 5.5, high |
 
 Order: ES0 first; every number of ES1, ES3 and ES4 rests on its rules. ES7, the check against the primary sources, comes after ES6 and may run any time later. ES1 comes before ES3 and ES4. ES2 can run
-alongside ES1. ES3a needs only ES0 and comes before ES3, which reuses its indicator and `espp_compare`.
+alongside ES1. ES3a needs only ES0; ES3b follows ES3a; both come before ES3, which reuses the indicator and `equity_compare`.
 
 ## Questions for the user before the rounds
 1. Where: a new Planner tab **Equity** (recommended), or a view of its own?
@@ -321,3 +369,21 @@ formatter later.
 | The break-even | For the ESPP buyer, the regular buyer's as an option; defaults $p = 0$ %, net, the pane in %. |
 | The annual % | A CAGR, shown from 30 days held. |
 | The round | A new round ES3a before ES3. |
+
+### Answers (2026-12-04, the RSU and many tickers, before ES3a and ES3b)
+| Question | Answer |
+|---|---|
+| The RSU's grant value | The mean of 30 trading days before the grant; its own source (close, open, $(H+L)/2$, $(O+C)/2$), close by default. |
+| Vesting | A selector: none (the default, a theoretical gain) or one lot after $V$ months (12). |
+| The RSU's tax | 102 as ES_PLAN: up to the grant value at the marginal rate (capped by the value), the rest at 25 %; all marginal before 24 months from the grant. |
+| One indicator or two | One indicator (`espp_price` with the RSU line as an option) and one panel, Equity compare. |
+| The basis | Per share, with a "same amount" mode ($X$ = 10,000 in the symbol's currency). |
+| The RSU in % | As a % of the grant value (100 % = $A$). |
+| The RSU's break-even | A switch, in % of the grant value ($q$, default 100). |
+| The grant day | The same $t_0$ as the purchase. |
+| Where the review of many tickers goes | A Tickers tab in the panel. |
+| Its tickers | A typed list, a watchlist and the employer's stocks (ES2). |
+| Its time | Both: one day, and every purchase day of $N$ = 5 years sold after $H$ = 24 months (medians). |
+| How many | Up to 50, in the background with progress. |
+| The columns | The base, the net %, the annual % and the break-even (no extra statistics columns). |
+| The rounds | ES3a grows to the RSU; a new ES3b for the Tickers tab. |
