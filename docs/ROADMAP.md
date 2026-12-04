@@ -765,8 +765,10 @@ other. Every tax and pension number with its source and date; no advice wording.
   known that day (from the 16th of the next month; no lookahead) (ADR 0093)
 - [x] M3 — A rate and inflation scenario in the Planner (steps, or a period of history moved), through one seam
   every reader of the CPI and the rate takes, the quotes following it, and Compare with and without it (ADR 0093)
-- [ ] M4 — Tax across the years for a market account: realized gains, losses set off and carried forward,
-  dividends, the real gain
-- [ ] M5 — The savings vehicles compared: a plain account, a study fund, an investment provident fund
+- [x] M4 — Tax across the years for a market account: each year's sales taxed on its last month end, a loss set
+  against the year's dividends then carried, "By the law" (the CPI or USD/ILS, with its caps), the tax withheld
+  abroad credited, an optional yearly rebalance and tax shield, through Compare and the Withdraw handover (ADR 0095)
+- [x] M5 — The savings vehicles compared: the market account, a study fund and an investment provident fund on the
+  same deposits and prices, 2026's ceilings moved by the CPI, every number with its source (ADR 0095)
 - [ ] M6 — Retirement in two phases: deposits, then withdrawals, and the chance the money runs out, by vehicle
 - [ ] M7 — Learn pages, the guide and the close
