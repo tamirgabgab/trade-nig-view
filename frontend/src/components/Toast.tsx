@@ -15,6 +15,7 @@ export function Toast() {
 
   useEffect(() => {
     if (toast === null) return;
+    toast.shown?.();
     const timer = window.setTimeout(dismiss, TOAST_MS);
     return () => {
       window.clearTimeout(timer);

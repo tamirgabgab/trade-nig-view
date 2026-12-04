@@ -89,39 +89,41 @@ export function Reviews() {
           </>
         )}
       </div>
-      <p className={research.note}>
-        {last === undefined
-          ? `No review of the ${label} profile yet.`
-          : `Last review ${agoText(last.made_at, now)}.`}{' '}
-        Claude reads the profile&apos;s live account, the portfolios with its models and its forward
-        paper agents since the last review, their forward results, the reconciliation and the board;
-        never symbols, dates or the holdout. It changes nothing; its hypotheses are walked forward
-        and counted as the profile&apos;s trials.
-      </p>
-      {info.data?.enabled === false && (
+      <div className={research.page}>
         <p className={research.note}>
-          Claude is off: put ANTHROPIC_API_KEY=&lt;your key&gt; in the .env file to review. The
-          reviews made before stay below.
+          {last === undefined
+            ? `No review of the ${label} profile yet.`
+            : `Last review ${agoText(last.made_at, now)}.`}{' '}
+          Claude reads the profile&apos;s live account, the portfolios with its models and its
+          forward paper agents since the last review, their forward results, the reconciliation and
+          the board; never symbols, dates or the holdout. It changes nothing; its hypotheses are
+          walked forward and counted as the profile&apos;s trials.
         </p>
-      )}
-      {pending && (
-        <p className={research.note} role="status">
-          Claude is reviewing the {label} profile…
-        </p>
-      )}
-      {error !== null && (
-        <p className={research.error} role="alert">
-          {error}
-        </p>
-      )}
-      {reviews.isError && (
-        <p className={research.error} role="alert">
-          {errorText(reviews.error)}
-        </p>
-      )}
-      {list.map((r) => (
-        <ReviewCard key={r.id} review={r} label={label} />
-      ))}
+        {info.data?.enabled === false && (
+          <p className={research.note}>
+            Claude is off: put ANTHROPIC_API_KEY=&lt;your key&gt; in the .env file to review. The
+            reviews made before stay below.
+          </p>
+        )}
+        {pending && (
+          <p className={research.note} role="status">
+            Claude is reviewing the {label} profile…
+          </p>
+        )}
+        {error !== null && (
+          <p className={research.error} role="alert">
+            {error}
+          </p>
+        )}
+        {reviews.isError && (
+          <p className={research.error} role="alert">
+            {errorText(reviews.error)}
+          </p>
+        )}
+        {list.map((r) => (
+          <ReviewCard key={r.id} review={r} label={label} />
+        ))}
+      </div>
     </div>
   );
 }

@@ -9,6 +9,8 @@ export interface Toast {
   seq: number;
   message: string;
   undo: (() => void) | null;
+  /** Called once the toast is on screen (an account's notes are then marked as seen). */
+  shown: (() => void) | null;
 }
 
 export type SnapshotMode = 'copy' | 'download';
@@ -104,7 +106,7 @@ export interface UiState {
   openSidebar: (tab: SidebarTab) => void;
   closeFloatingWatchlist: () => void;
   toast: Toast | null;
-  showToast: (message: string, undo?: () => void) => void;
+  showToast: (message: string, undo?: () => void, shown?: () => void) => void;
   /** Chart image asked for (toolbar, palette, context menu, Alt+S); `seq` makes each one new. */
   snapshot: { seq: number; mode: SnapshotMode } | null;
   requestSnapshot: (mode: SnapshotMode) => void;
@@ -202,8 +204,10 @@ export const useUiStore = create<UiState>()((set) => ({
     set(({ watchlist: w }) => ({ watchlist: { ...w, floating: false } }));
   },
   toast: null,
-  showToast: (message, undo) => {
-    set((s) => ({ toast: { seq: (s.toast?.seq ?? 0) + 1, message, undo: undo ?? null } }));
+  showToast: (message, undo, shown) => {
+    set((s) => ({
+      toast: { seq: (s.toast?.seq ?? 0) + 1, message, undo: undo ?? null, shown: shown ?? null },
+    }));
   },
   snapshot: null,
   requestSnapshot: (mode) => {

@@ -3,7 +3,8 @@ import styles from './Sparkline.module.css';
 const WIDTH = 36;
 const HEIGHT = 16;
 
-/** Tiny line of recent closes, green when the last is above the first, red when below. */
+/** Tiny line of recent closes, in a neutral colour: green and red stay for the day's change
+ *  beside it (V-8), which the line's 20-day trend can contradict. */
 export function Sparkline({
   values,
   width = WIDTH,
@@ -23,12 +24,9 @@ export function Sparkline({
       return `${x.toFixed(1)},${y.toFixed(1)}`;
     })
     .join(' ');
-  const first = values[0] ?? 0;
-  const last = values.at(-1) ?? 0;
-  const tone = last > first ? styles.up : last < first ? styles.down : styles.flat;
   return (
     <svg
-      className={[styles.spark, tone].join(' ')}
+      className={styles.spark}
       width={width}
       height={height}
       viewBox={`0 0 ${String(width)} ${String(height)}`}

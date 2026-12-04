@@ -26,11 +26,19 @@
   isolation: isolate;
 }
 
+/* The pane legends' layer: the chart's box, clipped (a legend never shows outside it). */
+.paneLegends {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+}
+
 /* The legend of an indicator pane, at the pane's top-left (like the price legend). */
 .paneLegend {
   position: absolute;
   left: var(--space-3);
-  z-index: 2;
   font-size: var(--font-size-md);
   pointer-events: none;
 }

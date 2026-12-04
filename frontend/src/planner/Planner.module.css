@@ -607,14 +607,19 @@
   stroke: var(--color-border);
 }
 
+/* One column: the form, then the results under it, the page scrolling (V-4). The rows take their
+   content's height: a row squeezed to the page's would let the results paint over the form. */
 @media (max-width: 899px) {
   .page {
     grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: auto;
+    align-content: start;
     overflow: auto;
   }
 
   .form,
   .results {
+    min-height: auto;
     overflow: visible;
   }
 }
