@@ -110,6 +110,19 @@ what it did after any bar. It reports the edge, the hit rates, a 95 % interval a
 At most one signal counts per horizon plus one bars, so the counted forward windows do not overlap. See
 [Guided exercises](learn:guided-exercises).
 
+### Events per parameter (EPV)
+
+The events of the rarer class (trades won, or trades lost, whichever is fewer) per parameter a model fits. Too
+few, and a model learns its sample's noise. The meta-label filter fits no model below 50 such events, a linear one
+below an EPV of 10 and a smoother one above it. See [Meta-labeling](learn:meta-labeling).
+
+### Expectation band
+
+The range a forward record would fall in if the model's past evidence held: the models' own out-of-sample and
+holdout daily returns drawn again many times in blocks (a block bootstrap), as many sessions as the record has run.
+A record below its band suggests the edge is gone; inside it, the record says little yet. See
+[Paper trading and forward testing](learn:paper-trading).
+
 ## F
 
 ### Filter
@@ -126,6 +139,12 @@ A finite impulse response filter: its output is a weighted sum of a fixed number
 output once it is older than the window. SMA, WMA, ALMA, LSMA, SWMA and HMA are FIR filters.
 
 See [Simple Moving Average](learn:sma#kernel-lag-and-noise).
+
+### Forward test
+
+Running a fixed model on data that arrives after it was chosen, on the real clock, with nothing changed on the way.
+Its result is out of sample by construction, and its trial count is one. See
+[Paper trading and forward testing](learn:paper-trading).
 
 ### Frequency response
 
@@ -172,6 +191,12 @@ See [Lag and noise](learn:lag-and-noise).
 The share of forward returns above zero, after the signal bars and, for comparison, after every bar. A hit rate above
 one half says little alone: compare it with the baseline's hit rate and look at the edge.
 
+### Holdout
+
+The last part of the history (30 % of the symbols' common history), kept out of every choice and run once at the
+end. Once a model has been checked on it, its result there is no longer unseen. See
+[Backtesting honestly](learn:backtesting-honestly).
+
 ### Horizon
 
 How many bars ahead an event study measures the forward return, from the signal bar's close to the close that many
@@ -193,6 +218,16 @@ the kernel; lag, noise reduction and frequency response all follow from it.
 
 See [Lag and noise](learn:lag-and-noise).
 
+### In-sample
+
+The data a choice was made on. A result on it flatters the choice; only data after it (out of sample) tests it. See
+[Paper trading and forward testing](learn:paper-trading).
+
+### Incubation
+
+A period in which a chosen model runs on paper before anyone trusts it: long enough for its record to tell its edge
+from luck. See [Paper trading and forward testing](learn:paper-trading).
+
 ## K
 
 ### Kelly fraction
@@ -208,6 +243,11 @@ The weights a linear filter puts on the current and past bars, equal to its impu
 equally, a WMA linearly, an EMA with weights that shrink by a constant factor per bar.
 
 See [Simple Moving Average](learn:sma#kernel-lag-and-noise).
+
+### Kill switch
+
+A limit on the fall from an account's peak: once crossed, every position is closed at the next open and the account
+stops for good. See [Risk limits and the kill switch](learn:risk-limits).
 
 ## L
 
@@ -239,6 +279,17 @@ The tendency of a price to move back towards an average after moving away from i
 mean-reverting by construction: there, trend-following rules tend to lose and rules that fade extremes can gain.
 
 See [Combining indicators](learn:combinations).
+
+### Meta-labeling
+
+A second model that decides whether to take the first model's trade, not which side to take: it learns, from the
+first model's past trades, the chance that a trade earns after costs. See [Meta-labeling](learn:meta-labeling).
+
+### MinTRL
+
+The minimum track record length: how many returns a record needs before its Sharpe ratio stands above a threshold
+at a given confidence, given the returns' skewness and kurtosis (Bailey and López de Prado). See
+[Paper trading and forward testing](learn:paper-trading).
 
 ### Momentum
 
@@ -309,12 +360,10 @@ See [RSI](learn:rsi#how-to-read-it) and [Stochastic](learn:stochastic).
 
 ## P
 
-### Position size
+### Paper trading
 
-How much of the equity one trade puts in: a share of the equity, fixed money or units, a fixed risk at the stop, or a
-volatility target. The same rules at another size end with another return and another drawdown.
-
-See [Position sizing](learn:position-sizing).
+Trading with virtual money on real prices: every order and fill is a record, and no order reaches a broker. See
+[Paper trading and forward testing](learn:paper-trading).
 
 ### Pivot point
 
@@ -324,6 +373,36 @@ pivot high), or whose low is strictly below theirs (a pivot low). It is confirme
 These are swing points (fractals), not the floor-trader pivot levels computed from the previous high, low and close.
 In replay a pivot appears as many bars late as its right side is long. See [Pivots](learn:pivots).
 
+### Position size
+
+How much of the equity one trade puts in: a share of the equity, fixed money or units, a fixed risk at the stop, or a
+volatility target. The same rules at another size end with another return and another drawdown.
+
+See [Position sizing](learn:position-sizing).
+
+### Pre-registration
+
+Fixing a test's rules before its data arrives. An agent's definition is frozen by a hash when it starts; any change
+starts a new agent, so the forward record answers one question only. See
+[Paper trading and forward testing](learn:paper-trading).
+
+### Probabilistic Sharpe ratio
+
+The chance that a record's true Sharpe ratio is above a threshold, given its length, skewness and kurtosis. The
+[Deflated Sharpe](glossary:deflated-sharpe) is the same with the threshold raised for the number of trials; a forward
+record has one trial.
+
+### Provisional bar
+
+A bar that may still change: today's bar before the final data arrives, filled in from another source. A decision on
+it is marked so. See [Backtest vs live](learn:backtest-vs-live).
+
+### Purge and embargo
+
+Gaps between a model's training trades and the trades it is tested on: a training trade whose outcome was not yet
+known when the test begins is left out (purge), and so are the trades right after a test window (embargo). Without
+them, overlapping trades leak the test's answers into the training. See [Meta-labeling](learn:meta-labeling).
+
 ## R
 
 ### Random walk
@@ -332,6 +411,11 @@ A price whose steps are independent of the past, so no rule built on past prices
 drift. The random walk scenario is the null hypothesis: any edge measured there is chance.
 
 See [Simple Moving Average](learn:sma#why-it-works).
+
+### Reconciliation
+
+Comparing what a live paper account recorded as it happened with a fresh run of the same model on the final data,
+and naming the reason for each difference. See [Backtest vs live](learn:backtest-vs-live).
 
 ### Replay
 
@@ -346,6 +430,11 @@ A price zone where rises have tended to stop, such as earlier highs, a pivot hig
 is a zone rather than an exact line, and it breaks; test it instead of assuming it.
 
 See [Pivots](learn:pivots) and [Previous Period High/Low/Close](learn:previous-hlc).
+
+### Risk parity
+
+Weights that give each holding the same share of the risk instead of the same share of the money: a calm symbol
+gets more capital than a wild one. See [Risk limits and the kill switch](learn:risk-limits).
 
 ### RMA
 
@@ -377,6 +466,11 @@ See [Bars and sessions](learn:bars-and-sessions) and [VWAP](learn:vwap).
 
 A condition on prices or indicators that is true on some bars, for example RSI below 30 or the close crossing above
 an average. The labs measure what the price did after the bars where it was true.
+
+### Slippage
+
+The distance between the price a model assumed and the price a fill got, against the trade. A backtest assumes it;
+a live record measures it. See [Backtest vs live](learn:backtest-vs-live).
 
 ### Smoothing factor
 

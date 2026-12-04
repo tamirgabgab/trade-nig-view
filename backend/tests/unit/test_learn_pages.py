@@ -98,6 +98,12 @@ PLANNER_PAGES: set[str] = {
     "market-breadth",
     # E6 (ADR 0071).
     "realized-volatility",
+    # The paper agent (Phase 5, AG8): the same sections and symbol tables.
+    "paper-trading",
+    "reading-a-recommendation",
+    "backtest-vs-live",
+    "risk-limits",
+    "meta-labeling",
 }
 PLANNER_SECTIONS = (
     "What it answers",
