@@ -47,3 +47,24 @@ a number or of the design are written down for the user's decision ("Open"), as 
    GitHub issue opened by the workflow when it fails, or nothing more.
 6. **The real rate's two choices** (ADR 0093): a plain difference, not the Fisher ratio, and one publication day for
    every month (a print released before a holiday counts a day or two late). Both are said on the learn page.
+
+## The user's decisions (2026-12-04)
+
+Asked in Hebrew after M7; the user chose to implement all of them at once (M8, ADR 0101).
+
+| # | Question | Decision |
+|---|---|---|
+| 1 | First-in first-out (Circular 22/2002) | Keep FIFO; the user's decision, not a confirmed rule |
+| 2 | The study fund's gain above its ceiling | Keep taxing the nominal gain |
+| 3 | The indexation freeze of 2025-2027, and the first year | Follow the law: the ceilings stay frozen in 2025-2027, and move on 1 January |
+| 4 | A loss in a currency that weakened ($G<0$, $A<0$, $\lvert G\rvert<\lvert A\rvert$) | Keep it at 0 |
+| 5 | The provident fund's 2026 ceiling | A field on the form, 81,711 by default (the official 2026 document) |
+| 6 | The ₪200,000 proposal | Wait until it is law |
+| 7 | The study fund before its lock: what the rate applies to | Keep: the whole amount drawn |
+| 8 | A partial withdrawal from the provident fund | Keep pro rata |
+| 9 | The provident fund from 60 | A choice on the form: a lump sum (25 % of the real gain, the default) or a tax-free annuity |
+| 10 | The study fund at retirement age | Add the 3-year rule, with a retirement age field (67 by default) |
+| 11 | Speed of both phases | Vectorise phase one over the worlds; every number stays the same |
+| 12 | A red nightly Windows E2E run | The workflow opens (or comments on) a GitHub issue; a green run closes it |
+| 13 | The real rate | The Fisher ratio $100\,((1+i)/(1+\pi)-1)$; the publication day stays the 16th |
+| 14 | Long runs (Simulate, Run history, Find sustainable) | Run as a background job with real progress in %, the time left and Cancel |
