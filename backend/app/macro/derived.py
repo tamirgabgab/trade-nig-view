@@ -9,12 +9,13 @@ month the last known CPI is that of two months back, on the 16th that of the mon
 **Inflation over 12 months** of month :math:`m`: :math:`100\\,(I_m / I_{m-12} - 1)`, the month a
 year back matched by its date, not its position.
 
-**The real rate** on day :math:`t`: the Bank of Israel rate in effect on :math:`t` minus the
-inflation over the 12 months of the last CPI known on :math:`t` (a plain difference, in
-percentage points):
+**The real rate** on day :math:`t`: the Bank of Israel rate in effect on :math:`t` deflated by
+the inflation over the 12 months of the last CPI known on :math:`t`, by the Fisher ratio (the
+user's choice, 2026-12-04, ADR 0101; in %):
 
 .. math::
-    r_t = i_t - \\pi^{12}_{k(t)}, \\qquad k(t) = \\max\\{m : \\text{published}(m) \\le t\\}
+    r_t = 100 \\left( \\frac{1 + i_t / 100}{1 + \\pi^{12}_{k(t)} / 100} - 1 \\right), \\qquad
+    k(t) = \\max\\{m : \\text{published}(m) \\le t\\}
 
 It changes only when the rate is decided or a CPI is published, so it is a step series on the
 days either happens.
@@ -80,7 +81,7 @@ def decisions(series: MacroSeries) -> MacroSeries:
 
 
 def real_rate(rate: MacroSeries, cpi: MacroSeries) -> MacroSeries:
-    """The Bank of Israel rate minus the known inflation over 12 months, on every day either
+    """The Bank of Israel rate deflated by the known inflation over 12 months, on every day either
     changes, from the first day both are known (see the module docstring)."""
     inflation = yearly_change(cpi)
     if not len(inflation) or not len(rate):
@@ -91,4 +92,4 @@ def real_rate(rate: MacroSeries, cpi: MacroSeries) -> MacroSeries:
     days = days[(days >= first) & (days <= rate.days[-1])]
     in_effect = steps.values[np.searchsorted(steps.days, days, side="right") - 1]
     known = inflation.values[known_on(inflation, days)]
-    return decisions(MacroSeries(days, in_effect - known))
+    return decisions(MacroSeries(days, 100.0 * ((1 + in_effect / 100) / (1 + known / 100) - 1)))

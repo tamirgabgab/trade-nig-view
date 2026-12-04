@@ -104,12 +104,13 @@ test('the market overview: index tiles, the map and the movers by the day or a p
   await expect(israel).toContainText('0.25% since 01/01/2015');
   await expect(israel).toContainText('-3.75 pt from 4.00% (01/01/2005)');
 
-  // Israel over time (M2): the real rate is the rate less the inflation of the last CPI known,
-  // August's (the E2E CPI ends there), known from 16 September; the CPI grows 0.2 % a month.
+  // Israel over time (M2): the real rate is the rate deflated by the inflation of the last CPI known,
+  // August's (the E2E CPI ends there), known from 16 September; the CPI grows 0.2 % a month, so
+  // 100 (1.0025 / 1.002^12 - 1).
   const history = markets.getByRole('region', { name: 'Israel over time' });
   await expect(
     history.getByRole('img', {
-      name: 'Real rate: -2.18% on 16/09/2026',
+      name: 'Real rate: -2.13% on 16/09/2026',
     }),
   ).toBeVisible();
   // Since 1994 the rate starts at 10 %: the pointer at the left edge reads it.

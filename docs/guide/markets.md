@@ -101,10 +101,10 @@ pointer over it to read any day or month.
 ![Israel over time: the rate, the real rate, inflation and the dollar on the E2E data](img/markets-israel-over-time.png)
 
 - **Bank of Israel rate:** a step for each decision, in effect until the next one.
-- **Real rate:** the Bank of Israel rate less the inflation over 12 months of the last CPI *known* that day. A month's
-  CPI counts as known from the 16th of the next month (the CBS publishes it on the 15th, in the evening), so the real
-  rate on a day uses no CPI published after it. It is a plain difference, in percentage points, and it moves on a
-  decision day or a publication day.
+- **Real rate:** the Bank of Israel rate deflated by the inflation over 12 months of the last CPI *known* that day. A
+  month's CPI counts as known from the 16th of the next month (the CBS publishes it on the 15th, in the evening), so
+  the real rate on a day uses no CPI published after it. It is the Fisher ratio, $(1 + i)/(1 + \pi) - 1$ in %, and it moves
+  on a decision day or a publication day.
 - **Inflation over 12 months** and **Monthly CPI change:** dated by the month they describe, not the day they came out.
 - **USD/ILS official rate:** the Bank of Israel's representative rate, daily.
 - **New mortgages: fixed, CPI-linked** and **fixed, not linked:** the average rate of each month's new loans, from
