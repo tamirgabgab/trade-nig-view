@@ -11,7 +11,8 @@ import styles from './NumberInput.module.css';
 
 interface NumberInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> {
   value: string | number;
-  /** What it holds: the field is at least wide enough for the kind's widest value (UX1). */
+  /** What it holds: the field is at least wide enough for the kind's widest value (UX1); a %
+   *  field is a percent and the rest counts, unless given. */
   kind?: NumberKind | undefined;
   /** Shown inside the field, on the right (₪, %, $). */
   unit?: string | undefined;
@@ -29,8 +30,8 @@ interface NumberInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, '
  */
 export function NumberInput({
   value,
-  kind = 'count',
   unit,
+  kind = unit === '%' ? 'percent' : 'count',
   boxClassName,
   title,
   onFocus,

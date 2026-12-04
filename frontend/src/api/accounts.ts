@@ -187,7 +187,6 @@ export function useAccountNotes(): void {
           tag: `chartlab-note-${String(n.seq)}`,
         });
       }
-      shown();
     }
   }, [data]);
 }

@@ -10,7 +10,6 @@ import { useDrawingStore } from '../store/drawingStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
 import { FibLevelsTable } from './FibLevelsTable.tsx';
-import { priceField } from './formatNumber.ts';
 import styles from './IndicatorSettingsPanel.module.css';
 import { NumberInput } from './NumberInput.tsx';
 import { restoreFocus, usePresence } from './usePresence.ts';
@@ -310,7 +309,7 @@ export function DrawingSettingsPanel() {
                 step="any"
                 // The typed text while editing; otherwise the live price (it follows drags),
                 // rounded to the symbol's tick (F-3): the stored price changes only when typed.
-                value={drafts[index] ?? priceField(point.price, decimals)}
+                value={drafts[index] ?? point.price.toFixed(decimals)}
                 onChange={(event) => {
                   const text = event.target.value;
                   setDrafts((d) => ({ ...d, [index]: text }));

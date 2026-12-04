@@ -6,12 +6,6 @@ export function formatPrice(value: number, decimals: number): string {
   });
 }
 
-/** A price as a field shows it: rounded to the symbol's tick (its decimals), without grouping,
- *  e.g. (22.422522013, 2) -> "22.42". Only what is shown: the stored price keeps its value. */
-export function priceField(value: number, decimals: number): string {
-  return value.toFixed(decimals);
-}
-
 /** Percent with two decimals and a % sign, e.g. -1.9 -> "-1.90%". */
 /** A fraction as a percent with two decimals (0.0841 -> "8.41%"); none -> "—". */
 export function formatFraction(value: number | null | undefined): string {

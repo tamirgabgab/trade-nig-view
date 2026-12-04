@@ -20,7 +20,7 @@ export function NumberField({
 }: {
   label: string;
   value: number;
-  /** What it holds (its width, UX1): a % field is a percent and the rest counts, unless given. */
+  /** What it holds (its width, UX1): see NumberInput. */
   kind?: NumberKind | undefined;
   /** Exclusive lower bound. */
   min: number;
@@ -42,7 +42,7 @@ export function NumberField({
     <label className={styles.field}>
       {text}
       <NumberInput
-        kind={kind ?? (unit === '%' ? 'percent' : 'count')}
+        kind={kind}
         aria-label={unit === undefined ? undefined : label}
         unit={unit}
         min={min}

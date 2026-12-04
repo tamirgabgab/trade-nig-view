@@ -4,7 +4,6 @@ import {
   groupThousands,
   KIND_WIDEST,
   kindWidth,
-  priceField,
   splitUnit,
   type NumberKind,
 } from './formatNumber.ts';
@@ -40,17 +39,6 @@ describe('kindWidth (UX1)', () => {
     expect(kindWidth('percent', false)).toBe('calc(7ch + 32px)');
     expect(kindWidth('price', false)).toBe('calc(10ch + 18px)');
     expect(kindWidth('price', true)).toBe('calc(10ch + 32px)');
-  });
-});
-
-describe('priceField (F-3)', () => {
-  it.each([
-    [22.422522013, 2, '22.42'],
-    [1.23456, 4, '1.2346'],
-    [100, 2, '100.00'],
-    [7.4, 0, '7'],
-  ])('%s at %s decimals -> %s', (value, decimals, text) => {
-    expect(priceField(value, decimals)).toBe(text);
   });
 });
 

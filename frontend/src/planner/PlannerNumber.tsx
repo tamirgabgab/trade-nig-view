@@ -17,8 +17,7 @@ export interface PlannerNumberProps {
   disabled?: boolean;
   /** Shown inside the field (₪, %): see NumberInput. */
   unit?: string | undefined;
-  /** What it holds (its least width, UX1): a % field is a percent and the rest counts, unless
-   *  given; every money field says `money`. */
+  /** What it holds (its least width, UX1): see NumberInput; every money field says `money`. */
   kind?: NumberKind | undefined;
   id?: string | undefined;
   /** The id of an error shown about the field: it is then marked invalid. */
@@ -52,7 +51,7 @@ export function PlannerNumber({
       className={panel.control}
       boxClassName={panel.control}
       unit={unit}
-      kind={kind ?? (unit === '%' ? 'percent' : 'count')}
+      kind={kind}
       aria-label={label}
       id={id}
       aria-invalid={describedBy !== undefined || undefined}
