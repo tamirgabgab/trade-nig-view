@@ -228,3 +228,60 @@ The read-through of the whole guide (UG7), fixed in the guide by the code:
 
 The three UI texts UG7 found contradicting the code (the shortcuts dialog's redo and `Cmd`, a ticket's "No size",
 the **Amount ₪** field's width) were fixed in AG3 (2026-12-03).
+
+## AG8's read-through of the paper agent's chapter (2026-12-04)
+
+`agents.md` read whole against the code after AG3–AG7 (the user's answers 121, 122 and 129, `docs/PHASE5_PLAN.md`),
+with the FAQ in `troubleshooting.md`, the glossary in `reference.md` and every link into `agents.md` from the other
+chapters, `controls.json` and the frontend. Fixed in the guide by the code:
+- Stale after AG4–AG7: the intro's "every number here is the backtest engine's" (the band, the filter and Claude's
+  words are not; now the orders, fills and profits are, and the statistics are measured on them); the Accounts tab
+  "one account a profile" left out the portfolios; "while ChartLab runs" for the scheduled board and **Update now**
+  (any backend: the hidden one too, `AgentService`); the glossary's "forward record, its tickets scored after they
+  were made" (AG5: the symbol's closed trades in the profile's live account, `TicketView.forwardText`); the limits'
+  "as it did before AG4" (a round's name, now what it means).
+- Contradicting paragraphs: the board's **Model** "reads the newest" against the scheduled board, which reads the
+  account's (`AgentService._read`); an account's band "beneath" its curve against "also on the curve" (it is drawn on
+  it, `AccountDetail`'s `EquityChart band`); a portfolio's header shows its weighting, not each model's weight
+  (`AccountDetail.WEIGHTS`); "confirmed by name" for **Retire** and **Delete** (a question that names it, no name
+  typed, `ConfirmDialog`).
+- Wrong or missing facts: the reconciliation runs once a day for an account only, a forward paper agent's on
+  **Reconcile now** only (`AgentService.reconcile_due` skips agents with no account), and the band's note is an
+  account's only; a kept Why is shown again with the numbers of when it was made, and no **Explain** is offered for
+  it (`TicketWhy`, `useSavedWhy`); the kill switch acts on final bars only (`runner.py`); a board's EV pays the
+  default commission and no slippage (`recommendations.py`, `BacktestSettings`); the start panel's side at first is
+  the newest model's that beats buy-and-hold, and **Amount ₪** comes before the limits (`StartAccountPanel`); the
+  ticket's "None: the order closes the position", "No new size" and "Its trades are being walked", and the filter
+  curve's **Scale**, were not described; the hidden backend's messages go to `data\agents-background.log.err`
+  (`agents-background.ps1` redirects stderr there; `logging.basicConfig` writes to stderr).
+- "The background backend" became **Running the live accounts**, step by step (the keys, the accounts, the task and
+  its hours, `-At`, `-Hours`, `-Remove`, the desktop shortcut, checking that it ran, backups and a restore, a computer
+  off or asleep, updating), each step checked against `scripts\` and `app.agent`. The anchor
+  `#the-background-backend` is gone: its two links (`troubleshooting.md`) now point to `#running-the-live-accounts`;
+  nothing else named it.
+- Learn pages linked (answer 121): `learn:paper-trading` (the evidence, the Evaluation), `learn:reading-a-recommendation`
+  (Reading a ticket), `learn:backtest-vs-live` (Reconciliation), `learn:risk-limits` (the recommended portfolio, the
+  limits), `learn:meta-labeling` (the meta-label filter).
+- FAQ: an account that did not trade yesterday, a late decision (two minutes, and why Position and Long-term are
+  rarely late), an account against its backtest, after the kill switch, "Not enough yet", a ticket with no filter
+  line, Claude off, a hypothesis that waits; troubleshooting: the background task does not run.
+- Glossary: Band, Calibration, EPV, Evaluation, Filter, Hypothesis, Incubation, Kill switch, Limits, Meta-label
+  filter, Portfolio, Pre-registration, Purge and embargo, Reason, Reconciliation, Record, Review, Risk parity, Why;
+  new meanings of Account (portfolios), Deflated Sharpe (one trial), Forward (four), Late (a reconciliation's kind
+  and reason), MinTRL (the Evaluation's), Model (the filter's, the Reviews tab's), Stop (a daily loss stop,
+  **Stopped**) and Trial (hypotheses, the filter).
+- No broken link: every link into `agents.md` (the other chapters, `controls.json`, `AgentsPage.tsx`'s `GUIDE`)
+  resolves; `test_guide.py` passes.
+
+Left for the user's decision (UI text or another chapter contradicting the code; not changed):
+- **A kept Why cannot be asked again.** The backend explains a ticket again when its facts changed
+  (`api/why.py`, `explain_ticket`), but the tab shows the kept one and offers no **Explain** once one exists
+  (`TicketWhy.tsx`; `useSavedWhy` reads it whatever the facts): a held position's change, for example, stays as it was.
+- **A forward paper agent's Reconciliation** says "it runs once a day, 16 minutes after a session closes, or now",
+  and **Reconcile now**'s tooltip "it also runs once a day" (`ReconciliationTab.tsx`): only an account's runs by
+  itself (`AgentService.reconcile_due`).
+- **A restore in the task's hours:** `restore.ps1` stops the hidden backend, but `agents-background.ps1` starts it
+  again within a minute while the restore waits for its answers (it reads no PID of the restore); `data.md`'s "the
+  scheduled task starts it again" does not say so. The guide now says to run `install-agents.ps1 -Remove` first.
+- **`getting-started.md`'s `ANTHROPIC_API_KEY` row** names the Strategy tab only; the Agents view's **Explain** and
+  **Reviews** need it too.

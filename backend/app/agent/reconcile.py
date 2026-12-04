@@ -16,9 +16,10 @@ before that run's last cursor is the journal's own correction (a restatement), n
 then; the rows it replaced (``gone``) stay.
 
 **Matching.** A decision is what it is about: its kind, sleeve, bar and action. One on each side is
-the **same** when the side, the reason, the place in the bar, the units and the price agree (to
-``SAME``), else **changed**; one side only is **journal only** or **final only**. The same
-decision written more than ``GRACE_S`` after the open it was for is **late**.
+the **same** when the side, the reason, the place in the bar, the units, the price and a priced
+order's kind and limit agree (to ``SAME``), else **changed**; one side only is **journal only** or
+**final only**. The same decision written more than ``GRACE_S`` after the open it was for is
+**late**.
 
 **One reason a difference**, the first that fits, from the strongest evidence to the weakest
 (``REASONS``): a **corporate action** (a bar the deciding run read is the final one times one factor

@@ -46,8 +46,8 @@ Get-NetTCPConnection -LocalPort 8000,5173 -State Listen | Select-Object LocalPor
 Stop-Process -Id <the OwningProcess number>
 ```
 
-- The accounts' hidden backend ([The background backend](learn:guide-agents#the-background-backend)) also uses port
-  8000; `dev.ps1` stops it by itself.
+- The accounts' hidden backend ([Running the live accounts](learn:guide-agents#running-the-live-accounts)) also uses
+  port 8000; `dev.ps1` stops it by itself.
 
 ### The chart is empty
 
@@ -111,12 +111,33 @@ on port 8000" means another one does (a `.\scripts\dev.ps1` window): stop it wit
 ### The accounts do not move
 
 - An account decides only while a backend runs: keep ChartLab open in market hours, or install the scheduled task
-  ([The background backend](learn:guide-agents#the-background-backend)). The bars closed meanwhile are decided at the
-  next start, marked **late**.
+  ([Running the live accounts](learn:guide-agents#running-the-live-accounts)). The bars closed meanwhile are decided
+  at the next start, marked **late** when written after the open they were for.
 - "Flat until its first session": an account starts at the next session; nothing happens before its first bar closes.
 - "No Bank of Israel dollar rate before …" when starting an account: the macro series has not been downloaded yet
   (offline, or no network). Try again once the **Markets** view shows the USD/ILS rate.
 - **Update now** says "Nothing new has closed": no decision bar of the models has closed since the last run.
+- **Paused** or **Stopped** on its card: a paused account enters nothing until **Resume**; a stopped one (its kill
+  switch) enters nothing again ([Limits and the kill switch](learn:guide-agents#limits-and-the-kill-switch)).
+
+### The background task does not run
+
+1. Check that the task exists and when it ran: `Get-ScheduledTaskInfo` (below) gives its last and next run. An error
+   that it is not found: install it again.
+2. Check its hours: from 15:00 for 9 hours on weekdays, your computer's time. In a time zone other than Israel's,
+   install it again with `-At` and `-Hours` ([Running the live accounts](learn:guide-agents#running-the-live-accounts)).
+3. It runs only while you are signed in to Windows, and does not wake a sleeping computer.
+4. ChartLab open (the desktop icon's window or `dev.ps1`) keeps the hidden backend off on purpose: its own backend
+   decides instead.
+5. Read the hidden backend's messages in `data\agents-background.log.err`: a backend that did not start (port 8000
+   taken by another program, see [A port is taken](#a-port-is-taken)), or an account that did not run and why.
+
+```powershell
+cd $HOME\chartlab
+Get-ScheduledTaskInfo -TaskName 'ChartLab agents' | Select-Object LastRunTime, NextRunTime
+Get-Content data\agents-background.log.err -Tail 30
+.\scripts\install-agents.ps1    # installs it again (replaces the old one)
+```
 
 ### Notifications do not appear
 
@@ -173,9 +194,70 @@ run writes the event as it is now and keeps the old one in the journal, which ke
 
 ### Why is a decision marked late?
 
-No backend ran when its bar closed (ChartLab was closed, and no scheduled task kept one running), so it was decided
-at the next start, after the open it was meant for
-([The journal and notifications](learn:guide-agents#the-journal-and-notifications)).
+No backend ran when its bar closed (ChartLab was closed, and no scheduled task kept one running, or the computer was
+off or asleep), so it was decided at the next start, more than two minutes after the open it was meant for
+([The journal and notifications](learn:guide-agents#the-journal-and-notifications)). A Position or Long-term
+decision written before the next open is not late. To have fewer, keep a backend running in market hours
+([Running the live accounts](learn:guide-agents#running-the-live-accounts)).
+
+### Why did an account not trade yesterday?
+
+Most often its model's rules gave no new entry or exit at those closes. Otherwise its **Journal** says why:
+
+- no `run` row for those bars: no backend ran; the next run decides them, marked **late**
+  ([Running the live accounts](learn:guide-agents#running-the-live-accounts));
+- a `block` row: a limit blocked or trimmed an entry, or a daily loss **stop** held the entries back until the next
+  session ([Limits and the kill switch](learn:guide-agents#limits-and-the-kill-switch));
+- a `pause` row with no `resume` after it, or a `kill` row: the account is paused, or stopped by its kill switch.
+
+A Position or Long-term account decides 16 minutes after a close, and its order fills at the next open: yesterday's
+decision is today's trade ([When the accounts decide](learn:guide-agents#when-the-accounts-decide)). A day with no
+session (a weekend, a market holiday) has nothing to decide.
+
+### Why does an account's result differ from the backtest of its model?
+
+They are not the same run. An account starts flat at its first session, and its first entry is a new signal; it
+trades every symbol of the model at an equal share, under its limits, at the profile's leaderboard costs, counted in
+shekels; Day and Swing decide on bars that may still change. A backtest starts where you choose, on its own capital
+and costs. The account's [Reconciliation](learn:guide-agents#reconciliation) lists each decision that differs from
+the same model run on the final bars, with its reason; [Backtest vs live](learn:backtest-vs-live) explains each
+reason. Whether the gap is more than luck is the [Evaluation](learn:guide-agents#evaluation)'s band's question.
+
+### What do I do after the kill switch?
+
+The account is **Stopped** for good: it sold everything at the open after the close that crossed its limit, and
+enters nothing again. Its journal, trades and tabs stay. Read its [Evaluation](learn:guide-agents#evaluation) (is
+the record below its band?) and [Reconciliation](learn:guide-agents#reconciliation) (were the fills worse than
+assumed?) first. Then **Reset** retires it and starts a new account, on the same model or another, or **Retire**
+keeps it in the history with none in its place
+([Pause, resume, retire and reset](learn:guide-agents#pause-resume-retire-and-reset)). Raising the limit to go on
+undoes what it is for ([Risk limits and the kill switch](learn:risk-limits)).
+
+### Why does the Evaluation say "Not enough yet"?
+
+Each figure waits for what it needs: 60 daily returns for a Sharpe (about three months of sessions), 20 closed
+trades for the hit rate and the average win and loss, 100 independent outcomes for the calibration. Before that, a
+good or bad number is mostly luck ([Evaluation](learn:guide-agents#evaluation),
+[Paper trading and forward testing](learn:paper-trading)).
+
+### Why does a ticket have no Meta-label filter line?
+
+The line is only on a board read now. The board the scheduled run made has none until you change a field or click
+**Refresh**, a past day's (**As of**) has none (the filter learnt from trades closed after it), and a close has
+none ([Reading a ticket](learn:guide-agents#reading-a-ticket)).
+
+### Why do the Why and the Reviews say Claude is off?
+
+`.env` has no `ANTHROPIC_API_KEY`: add it and restart ChartLab ([Keys](learn:guide-getting-started#keys)). Everything
+else in the Agents view works without it, and the reviews made before stay. An answer Claude refused, cut off, or
+that was refused twice for a number not on the card says so and keeps nothing: **Explain** or **Review now** asks
+again ([Why](learn:guide-agents#why)).
+
+### Why does a hypothesis say "Waiting"?
+
+The profile's leaderboard is running now: the hypothesis is walked forward once that run ends. "Not walked yet: Run
+on the … leaderboard walks it" means **Stop** on the leaderboard dropped it; "the … leaderboard has never run" means
+it waits for a first run in the Strategy tab ([Reviews](learn:guide-agents#reviews)).
 
 ### Why does "Short only too" lower every row's Deflated Sharpe?
 
