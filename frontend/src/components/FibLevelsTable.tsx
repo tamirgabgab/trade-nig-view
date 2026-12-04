@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { FibLevel } from '../drawings/types.ts';
 import panel from './IndicatorSettingsPanel.module.css';
 import styles from './FibLevelsTable.module.css';
+import { NumberInput } from './NumberInput.tsx';
 
 const MAX_RATIO = 10;
 
@@ -48,9 +49,10 @@ export function FibLevelsTable({
                 />
               </td>
               <td>
-                <input
+                <NumberInput
                   className={panel.control}
-                  type="number"
+                  boxClassName={panel.control}
+                  kind="count"
                   step="any"
                   aria-label={`${name} ratio`}
                   aria-invalid={invalid || undefined}

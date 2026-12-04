@@ -10,6 +10,7 @@ import { useFilterResponse, type OutputResponse } from '../api/learn.ts';
 import { useIndicatorStore } from '../store/indicatorStore.ts';
 import styles from './FilterView.module.css';
 import { ResponsePlot, type PlotSeries } from './ResponsePlot.tsx';
+import { NumberInput } from './NumberInput.tsx';
 
 interface FilterViewProps {
   spec: IndicatorInfo;
@@ -188,9 +189,9 @@ export function FilterView({ spec, params, output }: FilterViewProps) {
         {lengthParam !== undefined && (
           <label className={styles.control}>
             <span>Length</span>
-            <input
+            <NumberInput
               className={styles.length}
-              type="number"
+              kind="count"
               inputMode="numeric"
               value={compareLength}
               aria-invalid={lengthError}

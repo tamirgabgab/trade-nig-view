@@ -6,6 +6,7 @@ import panel from './IndicatorSettingsPanel.module.css';
 import { ShufflePreview } from './ShufflePreview.tsx';
 import { FIRST_DAY, MAX_BLOCK_DAYS, shuffleProblem, today } from './syntheticChecks.ts';
 import styles from './SyntheticSymbolDialog.module.css';
+import { NumberInput } from './NumberInput.tsx';
 
 /** A shuffled copy's source (a market symbol), range and block length (K3), and what they draw.
  *  Picking a source asks for its whole range (`onSource`); the dates can then be narrowed. */
@@ -82,10 +83,11 @@ export function ShuffleFields({
       </div>
       <div className={styles.field}>
         <label htmlFor="synthetic-block">Block (days)</label>
-        <input
+        <NumberInput
           id="synthetic-block"
           className={panel.control}
-          type="number"
+          boxClassName={panel.control}
+          kind="count"
           min={1}
           max={MAX_BLOCK_DAYS}
           step={1}

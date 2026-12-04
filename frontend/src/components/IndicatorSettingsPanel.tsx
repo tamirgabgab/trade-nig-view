@@ -17,6 +17,7 @@ import styles from './IndicatorSettingsPanel.module.css';
 import { parseParamInput } from './paramInput.ts';
 import { restoreFocus, usePresence, type OverlayAttrs } from './usePresence.ts';
 import { valueOutputs, type IndicatorView } from './useChartIndicators.ts';
+import { NumberInput } from './NumberInput.tsx';
 
 /** Changes to number fields reach the chart this long after the last keystroke. */
 const APPLY_DELAY_MS = 250;
@@ -180,10 +181,11 @@ function SettingsForm({
                   <label htmlFor={id} className={styles.label}>
                     {param.label}
                   </label>
-                  <input
+                  <NumberInput
                     id={id}
                     className={styles.control}
-                    type="number"
+                    boxClassName={styles.control}
+                    kind="count"
                     inputMode={param.type === 'int' ? 'numeric' : 'decimal'}
                     min={param.min ?? undefined}
                     max={param.max ?? undefined}

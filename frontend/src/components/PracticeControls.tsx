@@ -10,6 +10,7 @@ import { useStrategyStore } from '../store/strategyStore.ts';
 import { formatFraction } from './formatNumber.ts';
 import styles from './ReplayBar.module.css';
 import { usePracticeQuery } from './usePracticeQuery.ts';
+import { NumberInput } from './NumberInput.tsx';
 
 /**
  * Practice mode in the replay bar (B6): trade by hand from the bar shown. Buy goes long (out of a
@@ -103,9 +104,10 @@ export function PracticeControls() {
         </button>
       ))}
       <label className={styles.stop}>
-        Stop %
-        <input
-          type="number"
+        Stop
+        <NumberInput
+          aria-label="Stop %"
+          unit="%"
           min={0}
           max={100}
           step={0.5}

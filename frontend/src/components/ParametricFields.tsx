@@ -10,6 +10,7 @@ import panel from './IndicatorSettingsPanel.module.css';
 import { ReturnPreview } from './ReturnPreview.tsx';
 import { previewProblem } from './syntheticChecks.ts';
 import styles from './SyntheticSymbolDialog.module.css';
+import { NumberInput } from './NumberInput.tsx';
 
 type NumberKey = Exclude<keyof ReturnShape, 'distribution' | 'exact'>;
 
@@ -58,10 +59,11 @@ export function ParametricFields({
   const row = (spec: NumberSpec) => (
     <div key={spec.key} className={styles.field}>
       <label htmlFor={`synthetic-${spec.key}`}>{spec.label}</label>
-      <input
+      <NumberInput
         id={`synthetic-${spec.key}`}
         className={panel.control}
-        type="number"
+        boxClassName={panel.control}
+        kind="count"
         min={spec.min}
         max={spec.max}
         step={spec.step}

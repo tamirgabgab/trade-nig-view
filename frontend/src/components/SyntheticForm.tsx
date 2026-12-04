@@ -44,6 +44,7 @@ import {
 } from './syntheticChecks.ts';
 import styles from './SyntheticSymbolDialog.module.css';
 import { datesIn } from './calendar.ts';
+import { NumberInput } from './NumberInput.tsx';
 
 const DEFAULT_BARS = 2500;
 
@@ -497,10 +498,11 @@ export function SyntheticForm({ stored, deleteFirst, onClose }: FormProps) {
         )}
         <div className={styles.field}>
           <label htmlFor="synthetic-seed">Seed</label>
-          <input
+          <NumberInput
             id="synthetic-seed"
             className={panel.control}
-            type="number"
+            boxClassName={panel.control}
+            kind="count"
             min={0}
             max={1_000_000}
             step={1}
@@ -514,10 +516,11 @@ export function SyntheticForm({ stored, deleteFirst, onClose }: FormProps) {
           <>
             <div className={styles.field}>
               <label htmlFor="synthetic-bars">Bars (days)</label>
-              <input
+              <NumberInput
                 id="synthetic-bars"
                 className={panel.control}
-                type="number"
+                boxClassName={panel.control}
+                kind="count"
                 min={MIN_BARS}
                 max={MAX_BARS}
                 step={1}
@@ -548,10 +551,11 @@ export function SyntheticForm({ stored, deleteFirst, onClose }: FormProps) {
           <>
             <div className={styles.field}>
               <label htmlFor="synthetic-noise">Noise (% a day)</label>
-              <input
+              <NumberInput
                 id="synthetic-noise"
                 className={panel.control}
-                type="number"
+                boxClassName={panel.control}
+                kind="percent"
                 min={0}
                 max={MAX_NOISE_PCT}
                 step={0.05}
@@ -578,10 +582,11 @@ export function SyntheticForm({ stored, deleteFirst, onClose }: FormProps) {
             {dwellingDraft.causal && (
               <div className={styles.field}>
                 <label htmlFor="synthetic-lag">Publication lag (months)</label>
-                <input
+                <NumberInput
                   id="synthetic-lag"
                   className={panel.control}
-                  type="number"
+                  boxClassName={panel.control}
+                  kind="count"
                   min={0}
                   max={MAX_LAG}
                   step={1}
@@ -597,10 +602,11 @@ export function SyntheticForm({ stored, deleteFirst, onClose }: FormProps) {
         {def.kind !== 'shuffle' && (
           <div className={styles.field}>
             <label htmlFor="synthetic-first-price">First price</label>
-            <input
+            <NumberInput
               id="synthetic-first-price"
               className={panel.control}
-              type="number"
+              boxClassName={panel.control}
+              kind="price"
               min={0.01}
               step="any"
               value={def.firstPrice}
