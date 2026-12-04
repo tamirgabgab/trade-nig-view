@@ -6,6 +6,7 @@ import { parseCatalog, parseSignals, type RulesStrategy } from '../api/strategie
 import { signalSources } from '../chart/signalMarkers.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
+import { useProfileStore } from '../store/profileStore.ts';
 import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import { StrategyPanel } from './StrategyPanel.tsx';
 import { exitsText, groupsText, operandText } from './strategyText.ts';
@@ -167,9 +168,10 @@ describe('StrategyPanel', () => {
   it('shows the profile, an example strategy and its signals', async () => {
     const user = userEvent.setup();
     renderWithQuery(<StrategyPanel />);
-    const position = await screen.findByRole('button', { name: 'Position' });
-    expect(position).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByText('10 a month by default (a parameter)')).toBeInTheDocument();
+    const trader = await screen.findByRole('radiogroup', { name: 'Trader profile' });
+    const position = within(trader).getByRole('radio', { name: 'Position' });
+    expect(position).toBeChecked();
+    expect(await screen.findByText('10 a month by default (a parameter)')).toBeInTheDocument();
 
     const select = screen.getByRole('combobox', { name: 'Strategy' });
     // The saved strategy is a Swing one: not listed under Position.
@@ -268,8 +270,10 @@ describe('StrategyPanel', () => {
   it('a profile switches the chart to its decision interval', async () => {
     const user = userEvent.setup();
     renderWithQuery(<StrategyPanel />);
-    await user.click(await screen.findByRole('button', { name: 'Swing' }));
+    const trader = await screen.findByRole('radiogroup', { name: 'Trader profile' });
+    await user.click(within(trader).getByRole('radio', { name: 'Swing' }));
     expect(useStrategyStore.getState().profile).toBe('swing');
+    expect(useProfileStore.getState().profile).toBe('swing'); // the Agents' pickers follow (UX3)
     expect(useChartStore.getState().interval).toBe('1h');
     const select = screen.getByRole('combobox', { name: 'Strategy' });
     expect(within(select).getByRole('option', { name: 'Mine' })).toBeInTheDocument();

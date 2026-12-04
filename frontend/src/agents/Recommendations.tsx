@@ -1,3 +1,4 @@
+import { ListChecks } from 'lucide-react';
 import { useState, type KeyboardEvent } from 'react';
 
 import { useAccounts, useStoredBoard } from '../api/accounts.ts';
@@ -5,32 +6,44 @@ import { useBoard, type Board } from '../api/agents.ts';
 import { isIntraday } from '../api/bars.ts';
 import { errorText } from '../api/client.ts';
 import { useEvaluation } from '../api/evaluation.ts';
-import { fetchStrategy, useProfiles, type ProfileId } from '../api/strategies.ts';
+import { fetchStrategy, useProfiles } from '../api/strategies.ts';
 import { DateField } from '../components/DateField.tsx';
 import { formatBarTime } from '../components/formatClock.ts';
 import { NumberField } from '../components/NumberField.tsx';
+import { ProfilePicker } from '../components/ProfilePicker.tsx';
 import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
 import research from '../research/Research.module.css';
 import { useChartStore } from '../store/chartStore.ts';
+import { useProfileStore } from '../store/profileStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import styles from './Agents.module.css';
 import { BoardCalibrationLine } from './BoardCalibrationLine.tsx';
 import { BoardPortfolio } from './BoardPortfolio.tsx';
 import { FilterCard } from './FilterCard.tsx';
-import { actionWord, barDay, listLine, signedPercent } from './ticketText.ts';
+import { actionTone, actionWord, barDay, listLine, signedPercent } from './ticketText.ts';
 import { TicketView } from './TicketView.tsx';
-
-const PROFILES: readonly ProfileId[] = ['position', 'long_term', 'swing', 'day'];
+import { EmptyState } from '../components/EmptyState.tsx';
+import { Button } from '../components/Button.tsx';
+import { Badge } from '../components/Badge.tsx';
 
 /** What a board with no ticket says: no model, no edge, or nothing to do. */
 function Empty({ board, label }: { board: Board; label: string }) {
   if (board.model === null) {
     return (
-      <p className={research.note}>
+      <EmptyState
+        icon={<ListChecks size={24} />}
+        action={{
+          label: 'Open the leaderboard',
+          onClick: () => {
+            useUiStore.getState().openSidebar('strategy');
+            useUiStore.getState().setView('chart');
+          },
+        }}
+      >
         No saved model for the {label} profile. Run its leaderboard in the Strategy tab and save the
         top row: its board then shows here.
-      </p>
+      </EmptyState>
     );
   }
   const e = board.evidence;
@@ -68,7 +81,7 @@ function Empty({ board, label }: { board: Board; label: string }) {
 export function Recommendations() {
   const zone = useDisplayTimeZone();
   const profiles = useProfiles().data ?? [];
-  const [profile, setProfile] = useState<ProfileId>(() => useStrategyStore.getState().profile);
+  const profile = useProfileStore((s) => s.profile);
   const [model, setModel] = useState<string | null>(null);
   const [capital, setCapital] = useState(100_000);
   const [asOf, setAsOf] = useState('');
@@ -131,24 +144,16 @@ export function Recommendations() {
   return (
     <div className={research.panel}>
       <div className={research.bar}>
-        <div className={research.group} role="group" aria-label="Profile">
-          {PROFILES.map((id) => (
-            <button
-              key={id}
-              type="button"
-              className={research.choice}
-              aria-pressed={profile === id}
-              onClick={() => {
-                setProfile(id);
-                setModel(null);
-                setAsked(false);
-                setPicked(0);
-              }}
-            >
-              {profiles.find((p) => p.id === id)?.label ?? id}
-            </button>
-          ))}
-        </div>
+        <ProfilePicker
+          label="Profile"
+          value={profile}
+          onChange={(id) => {
+            useProfileStore.getState().setProfile(id);
+            setModel(null);
+            setAsked(false);
+            setPicked(0);
+          }}
+        />
         <label className={research.field}>
           Model
           <select
@@ -186,19 +191,17 @@ export function Recommendations() {
           <DateField label="As of" value={asOf} onChange={setAsOf} optional />
         </label>
         {asOf !== '' && (
-          <button
-            type="button"
-            className={research.choice}
+          <Button
+            size="sm"
             onClick={() => {
               setAsOf('');
             }}
           >
             Last closed bar
-          </button>
+          </Button>
         )}
-        <button
-          type="button"
-          className={research.choice}
+        <Button
+          size="sm"
           disabled={query.isFetching}
           onClick={() => {
             if (stored === null) void query.refetch();
@@ -206,7 +209,7 @@ export function Recommendations() {
           }}
         >
           Refresh
-        </button>
+        </Button>
       </div>
       <div className={research.page}>
         {query.isError && (
@@ -258,9 +261,7 @@ export function Recommendations() {
                       >
                         <span className={styles.itemHead}>
                           <strong>{t.symbol}</strong>
-                          <span className={styles.badge} data-action={t.action}>
-                            {actionWord(t)}
-                          </span>
+                          <Badge tone={actionTone(t.action)}>{actionWord(t)}</Badge>
                           <span className={styles.ev} title="Expected value after costs">
                             EV {signedPercent(t.expected_value)}
                           </span>

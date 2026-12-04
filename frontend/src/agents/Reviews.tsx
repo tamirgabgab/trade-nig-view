@@ -1,18 +1,20 @@
 import { useQueryClient } from '@tanstack/react-query';
+import { ScrollText } from 'lucide-react';
 import { useState } from 'react';
 
 import { useAssistantInfo, type Effort, type ModelId } from '../api/assistant.ts';
 import { errorText } from '../api/client.ts';
 import { makeReview, useReviews } from '../api/claudeReviews.ts';
-import { useProfiles, type ProfileId } from '../api/strategies.ts';
+import { useProfiles } from '../api/strategies.ts';
+import { ClaudeOff } from '../components/ClaudeOff.tsx';
 import { ClaudeOptions } from '../components/ClaudeOptions.tsx';
+import { EmptyState } from '../components/EmptyState.tsx';
+import { ProfilePicker } from '../components/ProfilePicker.tsx';
 import research from '../research/Research.module.css';
-import { useStrategyStore } from '../store/strategyStore.ts';
-import styles from './Agents.module.css';
+import { useProfileStore } from '../store/profileStore.ts';
 import { ReviewCard } from './ReviewCard.tsx';
 import { agoText } from './reviewText.ts';
-
-const PROFILES: readonly ProfileId[] = ['position', 'long_term', 'swing', 'day'];
+import { Button } from '../components/Button.tsx';
 
 /**
  * The Reviews tab (AG7, ADR 0098): on demand, Claude reviews a profile's paper records since its
@@ -22,7 +24,7 @@ const PROFILES: readonly ProfileId[] = ['position', 'long_term', 'swing', 'day']
  */
 export function Reviews() {
   const profiles = useProfiles().data ?? [];
-  const [profile, setProfile] = useState<ProfileId>(() => useStrategyStore.getState().profile);
+  const profile = useProfileStore((s) => s.profile);
   const info = useAssistantInfo();
   const reviews = useReviews(profile);
   const client = useQueryClient();
@@ -53,22 +55,14 @@ export function Reviews() {
   return (
     <div className={research.panel}>
       <div className={research.bar}>
-        <div className={research.group} role="group" aria-label="Profile">
-          {PROFILES.map((id) => (
-            <button
-              key={id}
-              type="button"
-              className={research.choice}
-              aria-pressed={profile === id}
-              onClick={() => {
-                setProfile(id);
-                setError(null);
-              }}
-            >
-              {profiles.find((p) => p.id === id)?.label ?? id}
-            </button>
-          ))}
-        </div>
+        <ProfilePicker
+          label="Profile"
+          value={profile}
+          onChange={(id) => {
+            useProfileStore.getState().setProfile(id);
+            setError(null);
+          }}
+        />
         {info.data?.enabled !== false && (
           <>
             <ClaudeOptions
@@ -78,33 +72,21 @@ export function Reviews() {
               onModel={setModel}
               onEffort={setEffort}
             />
-            <button
-              type="button"
-              className={styles.button}
-              disabled={pending || info.data === undefined}
-              onClick={review}
-            >
+            <Button disabled={pending || info.data === undefined} onClick={review}>
               Review now
-            </button>
+            </Button>
           </>
         )}
       </div>
       <div className={research.page}>
         <p className={research.note}>
-          {last === undefined
-            ? `No review of the ${label} profile yet.`
-            : `Last review ${agoText(last.made_at, now)}.`}{' '}
+          {last !== undefined && `Last review ${agoText(last.made_at, now)}. `}
           Claude reads the profile&apos;s live account, the portfolios with its models and its
           forward paper agents since the last review, their forward results, the reconciliation and
           the board; never symbols, dates or the holdout. It changes nothing; its hypotheses are
           walked forward and counted as the profile&apos;s trials.
         </p>
-        {info.data?.enabled === false && (
-          <p className={research.note}>
-            Claude is off: put ANTHROPIC_API_KEY=&lt;your key&gt; in the .env file to review. The
-            reviews made before stay below.
-          </p>
-        )}
+        {info.data?.enabled === false && <ClaudeOff to="review the records" />}
         {pending && (
           <p className={research.note} role="status">
             Claude is reviewing the {label} profile…
@@ -119,6 +101,18 @@ export function Reviews() {
           <p className={research.error} role="alert">
             {errorText(reviews.error)}
           </p>
+        )}
+        {reviews.isSuccess && last === undefined && !pending && (
+          <EmptyState
+            icon={<ScrollText size={24} />}
+            action={
+              info.data?.enabled === true
+                ? { label: `Review the ${label} profile`, onClick: review }
+                : undefined
+            }
+          >
+            No review of the {label} profile yet.
+          </EmptyState>
         )}
         {list.map((r) => (
           <ReviewCard key={r.id} review={r} label={label} />

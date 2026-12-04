@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 
 import { Button } from './Button.tsx';
 import styles from './EmptyState.module.css';
@@ -11,10 +11,13 @@ export function EmptyState({
   icon,
   children,
   action,
+  actionRef,
 }: {
   icon: ReactNode;
   children: ReactNode;
-  action?: { label: string; onClick: () => void } | undefined;
+  /** `expanded`: the button opens a panel (with `actionRef`, the focus goes back to it). */
+  action?: { label: string; onClick: () => void; expanded?: boolean | undefined } | undefined;
+  actionRef?: Ref<HTMLButtonElement> | undefined;
 }) {
   return (
     <div className={styles.empty}>
@@ -23,7 +26,13 @@ export function EmptyState({
       </span>
       <p className={styles.text}>{children}</p>
       {action !== undefined && (
-        <Button variant="primary" size="sm" onClick={action.onClick}>
+        <Button
+          ref={actionRef}
+          variant="primary"
+          size="sm"
+          aria-expanded={action.expanded}
+          onClick={action.onClick}
+        >
           {action.label}
         </Button>
       )}

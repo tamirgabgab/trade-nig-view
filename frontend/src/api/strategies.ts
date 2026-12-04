@@ -73,7 +73,8 @@ export const list = (v: unknown): unknown[] => (Array.isArray(v) ? (v as unknown
 export const records = (v: unknown) => list(v).filter(isRecord);
 export const strings = (v: unknown) => list(v).map(String);
 const numOrNull = (v: unknown): number | null => (typeof v === 'number' ? v : null);
-const PROFILE_IDS: readonly ProfileId[] = ['day', 'swing', 'position', 'long_term'];
+/** The trader profiles, in the one order every picker shows them (UX3): the shortest first. */
+export const PROFILE_IDS: readonly ProfileId[] = ['day', 'swing', 'position', 'long_term'];
 const profileId = (v: unknown): ProfileId => PROFILE_IDS.find((p) => p === v) ?? 'position';
 
 export function parseStrategy(v: unknown): Strategy {

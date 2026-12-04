@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import type { Leaderboard as Board, LeaderboardRow } from '../api/leaderboard.ts';
+import { useProfileStore } from '../store/profileStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
 import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import { Leaderboard } from './Leaderboard.tsx';
@@ -130,6 +131,7 @@ const done = (): NonNullable<Board['run']> => ({
 
 beforeEach(() => {
   useStrategyStore.setState({ profile: 'long_term', current: null });
+  useProfileStore.setState({ profile: 'long_term' });
 });
 
 describe('Leaderboard', () => {
@@ -155,7 +157,7 @@ describe('Leaderboard', () => {
     });
     renderWithQuery(<Leaderboard />);
     expect(await screen.findByText(/Weekly trend \(11 points\)/)).toBeInTheDocument();
-    expect(screen.getByLabelText('Profile')).toHaveValue('long_term');
+    expect(screen.getByRole('radio', { name: 'Long-term' })).toBeChecked();
     expect(screen.getByLabelText('Symbols')).toHaveValue('SPY, QQQ');
     await user.click(screen.getByRole('button', { name: 'Run' }));
     expect(sent).toEqual(DEFAULTS);
@@ -372,7 +374,7 @@ describe('Leaderboard', () => {
     await user.type(field, '8');
     await user.tab();
     expect(screen.getByRole('button', { name: 'Run' })).toBeInTheDocument();
-    await user.selectOptions(screen.getByLabelText('Profile'), 'swing');
+    await user.click(screen.getByRole('radio', { name: 'Swing' }));
     expect(await screen.findByText('No families for this profile yet.')).toBeInTheDocument();
   });
 });
@@ -443,16 +445,19 @@ describe('LeaderboardClaude', () => {
     });
   });
 
-  it('says Claude is off without a key, and notes the backfill on Day', async () => {
+  it('offers no Claude without a key (the tab says it once), and notes the backfill on Day', async () => {
     const user = userEvent.setup();
     stubApi({
       '/api/leaderboard/long_term': () => jsonResponse(board(null)),
       '/api/leaderboard/day': () => jsonResponse({ ...board(null), profile: 'day' }),
     });
     renderWithQuery(<Leaderboard />);
-    expect(await screen.findByText(/Claude is off/)).toBeInTheDocument();
+    await screen.findByRole('button', { name: 'Run' });
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'Ask Claude for families' })).toBeNull();
+    });
     expect(screen.queryByText(/collect-intraday/)).not.toBeInTheDocument();
-    await user.selectOptions(screen.getByLabelText('Profile'), 'day');
+    await user.click(screen.getByRole('radio', { name: 'Day' }));
     expect(
       await screen.findByText(/collect-intraday.ps1 -Backfill 2016-01-01/),
     ).toBeInTheDocument();

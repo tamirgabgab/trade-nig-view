@@ -16,6 +16,7 @@ import {
 import type { DraftRun } from '../api/assistant.ts';
 import { errorText } from '../api/client.ts';
 import { useChartStore } from '../store/chartStore.ts';
+import { useProfileStore } from '../store/profileStore.ts';
 import { useStrategyStore, type CurrentStrategy } from '../store/strategyStore.ts';
 import { ConfirmDialog } from './ConfirmDialog.tsx';
 import { LearnLink } from './LearnLink.tsx';
@@ -34,8 +35,10 @@ import { StrategyAssistant } from './StrategyAssistant.tsx';
 import { StrategyEditor } from './StrategyEditor.tsx';
 import { StrategyRules } from './StrategyRules.tsx';
 import { useChartCurrency } from './useChartCurrency.ts';
+import { ProfilePicker } from './ProfilePicker.tsx';
 import { useChartSignals } from './useChartSignals.ts';
 import { datesIn } from './calendar.ts';
+import { Button } from './Button.tsx';
 
 const ROWS: { kind: SignalKind; label: string; glyph: string; color: string }[] = [
   { kind: 'long_entry', label: 'Long entries', glyph: '▲', color: 'var(--color-up)' },
@@ -147,6 +150,7 @@ export function StrategyPanel() {
   /** A profile, with the chart moved to its first decision interval unless it is on one. */
   const switchProfile = (id: ProfileId) => {
     setProfile(id);
+    useProfileStore.getState().setProfile(id); // the Agents' pickers follow it (UX3)
     const decides = profiles.find((p) => p.id === id)?.decisionIntervals ?? [];
     const first = decides[0];
     if (first !== undefined && !decides.includes(chartInterval)) setChartInterval(first);
@@ -215,21 +219,7 @@ export function StrategyPanel() {
 
   return (
     <div className={f.panel}>
-      <div className={styles.profiles} role="group" aria-label="Trader profile">
-        {profiles.map((p) => (
-          <button
-            key={p.id}
-            type="button"
-            className={styles.profile}
-            aria-pressed={p.id === profileId}
-            onClick={() => {
-              switchProfile(p.id);
-            }}
-          >
-            {p.label}
-          </button>
-        ))}
-      </div>
+      <ProfilePicker value={profileId} onChange={switchProfile} className={styles.profiles} />
       {profile !== undefined && (
         <div className={f.section}>
           <p className={f.note}>
@@ -391,30 +381,28 @@ export function StrategyPanel() {
       {strategy !== undefined && (
         <div className={f.section}>
           <div className={styles.actions}>
-            <button
-              type="button"
-              className={f.button}
+            <Button
+              size="sm"
               aria-pressed={show}
               onClick={() => {
                 setShow(!show);
               }}
             >
               {show ? 'Hide signals' : 'Show signals on the chart'}
-            </button>
+            </Button>
           </div>
           {show && !onDecision && decision !== undefined && (
             <p className={f.note}>
               Signals are computed on the {profile?.decisionIntervals.join(' or ')} bars of this
               profile.{' '}
-              <button
-                type="button"
-                className={f.button}
+              <Button
+                size="sm"
                 onClick={() => {
                   setChartInterval(decision);
                 }}
               >
                 Switch the chart to {decision}
-              </button>
+              </Button>
             </p>
           )}
           {show && result.isError && (
@@ -470,19 +458,19 @@ export function StrategyPanel() {
                 }}
               />
             </label>
-            <button type="button" className={f.button} onClick={save}>
+            <Button size="sm" onClick={save}>
               Save strategy
-            </button>
+            </Button>
             {current?.source === 'saved' && (
-              <button
-                type="button"
-                className={f.button}
+              <Button
+                variant="danger"
+                size="sm"
                 onClick={() => {
                   setDeleting(true);
                 }}
               >
                 Delete
-              </button>
+              </Button>
             )}
           </div>
         </div>

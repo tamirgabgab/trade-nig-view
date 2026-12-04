@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react';
 
 import { useUiStore } from '../store/uiStore.ts';
 import { apiGet, apiPost, isRecord, type Schemas } from './client.ts';
-import type { ProfileId } from './strategies.ts';
+import { PROFILE_IDS, type ProfileId } from './strategies.ts';
 
 /**
  * The live paper accounts (AG2, ADR 0090), `/api/accounts`: one a profile, in shekels, run by the
@@ -19,9 +19,6 @@ export type Side = Account['side'];
 export type Limits = Schemas['Limits'];
 export type Risk = Schemas['RiskOut'];
 export type PortfolioIn = Schemas['PortfolioIn'];
-
-/** The profiles, in the cards' order. */
-export const ALL_PROFILES: readonly ProfileId[] = ['position', 'long_term', 'swing', 'day'];
 
 /** A response checked for a key it must have (the caller reads it as the schema's type). */
 function need(body: unknown, key: string, what: string): object {
@@ -68,11 +65,9 @@ export const useAccountModels = (profile: ProfileId) => useQuery(modelsQuery(pro
 /** Every profile's saved models, each with its profile: a portfolio's choice (AG4). */
 export const usePortfolioModels = () =>
   useQueries({
-    queries: ALL_PROFILES.map(modelsQuery),
+    queries: PROFILE_IDS.map(modelsQuery),
     combine: (results) =>
-      ALL_PROFILES.flatMap((profile, i) =>
-        (results[i]?.data ?? []).map((m) => ({ ...m, profile })),
-      ),
+      PROFILE_IDS.flatMap((profile, i) => (results[i]?.data ?? []).map((m) => ({ ...m, profile }))),
   });
 
 /** A new account's limits (AG4): a profile's, or the strictest of several (a portfolio's). */

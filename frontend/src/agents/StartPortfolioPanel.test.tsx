@@ -25,7 +25,7 @@ function stub() {
     const body =
       profile !== undefined
         ? (MODELS[profile] ?? [])
-        : url.includes('/api/accounts/limits?profile=position&profile=swing')
+        : url.includes('/api/accounts/limits?profile=swing&profile=position')
           ? STRICTEST
           : { id: 'p1', name: 'Core', profile: 'swing' };
     return Promise.resolve(
@@ -62,8 +62,9 @@ describe('StartPortfolioPanel (AG4)', () => {
     expect(JSON.parse(typeof init?.body === 'string' ? init.body : '')).toEqual({
       name: 'Core',
       models: [
-        { profile: 'position', model: 'Position — v1 · long only', weight: 50 },
+        // The models in the profiles' one order, Day first (UX3).
         { profile: 'swing', model: 'Swing — v1 · long+short', weight: 30 },
+        { profile: 'position', model: 'Position — v1 · long only', weight: 50 },
       ],
       capital: 100_000,
       weighting: 'fixed',

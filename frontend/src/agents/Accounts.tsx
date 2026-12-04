@@ -1,9 +1,13 @@
+import { Briefcase, Wallet } from 'lucide-react';
 import { useRef, useState } from 'react';
 
-import { ALL_PROFILES, useAccountActions, useAccounts, type Account } from '../api/accounts.ts';
+import { useAccountActions, useAccounts, type Account } from '../api/accounts.ts';
 import { errorText } from '../api/client.ts';
-import { useProfiles, type ProfileId } from '../api/strategies.ts';
+import { PROFILE_IDS, useProfiles, type ProfileId } from '../api/strategies.ts';
+import { Button } from '../components/Button.tsx';
+import { EmptyState } from '../components/EmptyState.tsx';
 import research from '../research/Research.module.css';
+import { useProfileStore } from '../store/profileStore.ts';
 import { AccountDetail } from './AccountDetail.tsx';
 import styles from './Agents.module.css';
 import { shekels, signedPercent } from './ticketText.ts';
@@ -23,14 +27,16 @@ export function Accounts() {
   const accounts = useAccounts();
   const actions = useAccountActions();
   const labels = useProfiles().data ?? [];
-  const [profile, setProfile] = useState<Choice>('position');
+  // The profiles' cards share the one current profile (UX3); Portfolio is this tab's own.
+  const shared = useProfileStore((s) => s.profile);
+  const [portfolio, setPortfolio] = useState(false);
+  const profile: Choice = portfolio ? 'portfolio' : shared;
   const [picked, setPicked] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const [updating, setUpdating] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const list = accounts.data ?? [];
-  const portfolio = profile === 'portfolio';
   const label = (id: Choice) =>
     id === 'portfolio' ? 'Portfolio' : (labels.find((p) => p.id === id)?.label ?? id);
   // A profile's account: its newest not retired (a portfolio is not a profile's).
@@ -62,6 +68,9 @@ export function Accounts() {
       },
     );
   };
+  const open = () => {
+    setStarting(true);
+  };
   const close = () => {
     setStarting(false);
     opener.current?.focus();
@@ -71,9 +80,9 @@ export function Accounts() {
     <div className={styles.agents}>
       <div className={research.page}>
         <div className={styles.actions}>
-          <button type="button" className={styles.primary} disabled={updating} onClick={update}>
+          <Button size="sm" disabled={updating} onClick={update}>
             {updating ? 'Updating…' : 'Update now'}
-          </button>
+          </Button>
           <span className={styles.muted} role="status">
             {status ??
               'The accounts run by themselves while ChartLab runs: at each closed bar of their model.'}
@@ -85,7 +94,7 @@ export function Accounts() {
           </p>
         )}
         <ul className={styles.cards} aria-label="Profiles">
-          {ALL_PROFILES.map((id) => {
+          {PROFILE_IDS.map((id) => {
             const a = live(id);
             return (
               <li key={id}>
@@ -94,7 +103,8 @@ export function Accounts() {
                   className={styles.item}
                   aria-current={id === profile ? 'true' : undefined}
                   onClick={() => {
-                    setProfile(id);
+                    useProfileStore.getState().setProfile(id);
+                    setPortfolio(false);
                     setPicked(null);
                   }}
                 >
@@ -114,7 +124,7 @@ export function Accounts() {
               className={styles.item}
               aria-current={portfolio ? 'true' : undefined}
               onClick={() => {
-                setProfile('portfolio');
+                setPortfolio(true);
                 setPicked(null);
               }}
             >
@@ -147,36 +157,38 @@ export function Accounts() {
                 </ul>
               </nav>
             )}
-            {account === null && <p className={research.note}>No portfolio yet.</p>}
-            <button
-              ref={opener}
-              type="button"
-              className={styles.primary}
-              aria-expanded={starting}
-              onClick={() => {
-                setStarting(true);
-              }}
-            >
-              Start a portfolio
-            </button>
+            {account === null ? (
+              <EmptyState
+                icon={<Briefcase size={24} />}
+                action={{
+                  label: 'Start a portfolio',
+                  onClick: open,
+                  expanded: starting,
+                }}
+                actionRef={opener}
+              >
+                No portfolio yet: several saved models on one capital.
+              </EmptyState>
+            ) : (
+              <Button ref={opener} size="sm" aria-expanded={starting} onClick={open}>
+                Start a portfolio
+              </Button>
+            )}
           </div>
         )}
         {account === null ? (
           !portfolio && (
-            <div className={styles.actions}>
-              <p className={research.note}>No {label(profile)} account yet.</p>
-              <button
-                ref={opener}
-                type="button"
-                className={styles.primary}
-                aria-expanded={starting}
-                onClick={() => {
-                  setStarting(true);
-                }}
-              >
-                Start an account
-              </button>
-            </div>
+            <EmptyState
+              icon={<Wallet size={24} />}
+              action={{
+                label: 'Start an account',
+                onClick: open,
+                expanded: starting,
+              }}
+              actionRef={opener}
+            >
+              No {label(profile)} account yet.
+            </EmptyState>
           )
         ) : (
           <AccountDetail

@@ -182,6 +182,6 @@ describe('RightSidebar', () => {
     renderWithQuery(<RightSidebar />);
     fireEvent.click(screen.getByRole('button', { name: 'Show strategy' }));
     expect(screen.getByRole('status')).toHaveTextContent('Loading…');
-    expect(await screen.findByRole('group', { name: 'Trader profile' })).toBeInTheDocument();
+    expect(await screen.findByRole('radiogroup', { name: 'Trader profile' })).toBeInTheDocument();
   });
 });

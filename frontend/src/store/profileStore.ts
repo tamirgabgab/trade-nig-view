@@ -1,0 +1,36 @@
+import { create } from 'zustand';
+import { createJSONStorage, persist } from 'zustand/middleware';
+
+import { isRecord } from '../api/client.ts';
+import { PROFILE_IDS, type ProfileId } from '../api/strategies.ts';
+
+interface ProfileState {
+  profile: ProfileId;
+  setProfile: (profile: ProfileId) => void;
+}
+
+/**
+ * The trader profile the user looks at (UX3): the Leaderboard, Recommendations, Reviews and
+ * Accounts share it, and a pick in the Strategy tab sets it too. Remembered between visits. A
+ * pick here never changes the Strategy tab's profile, which would close its strategy.
+ */
+export const useProfileStore = create<ProfileState>()(
+  persist(
+    (set) => ({
+      profile: 'position',
+      setProfile: (profile) => {
+        set({ profile });
+      },
+    }),
+    {
+      name: 'chartlab.profile',
+      version: 1,
+      storage: createJSONStorage(() => localStorage),
+      partialize: (state) => ({ profile: state.profile }),
+      merge: (persisted, current) => {
+        const value = isRecord(persisted) ? persisted['profile'] : undefined;
+        return { ...current, profile: PROFILE_IDS.find((p) => p === value) ?? current.profile };
+      },
+    },
+  ),
+);

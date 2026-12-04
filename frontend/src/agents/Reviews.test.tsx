@@ -60,7 +60,7 @@ describe('Reviews', () => {
     stubApi({ '/api/reviews': { body: [REVIEW] } });
     renderWithQuery(<Reviews />);
     expect(await screen.findByText(REVIEW.summary)).toBeInTheDocument();
-    expect(screen.getByText(/Claude is off: put ANTHROPIC_API_KEY/)).toBeInTheDocument();
+    expect(screen.getByText(/Claude is off, so it cannot review/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Review now' })).toBeNull();
     expect(screen.getByText(/record A: Position account · symbol A: AAPL/)).toBeInTheDocument();
     expect(screen.getByText(/median Deflated Sharpe 0.42/)).toBeInTheDocument();
