@@ -40,7 +40,7 @@ def test_the_presets_are_2026s(client: TestClient) -> None:
     assert got["study_fund"] == pytest.approx(
         {"ceiling": 18_854.0, "management_pct": 0.55, "deposit_pct": 0.0, "gains_pct": 25.0}
     )
-    assert got["provident_fund"]["ceiling"] == 83_641.0
+    assert got["provident_fund"]["ceiling"] == 81_711.0
     assert got["provident_fund"]["management_pct"] == pytest.approx(0.64)
 
 

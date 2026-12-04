@@ -13708,7 +13708,7 @@ export interface components {
             study_fund: components["schemas"]["VehicleIn"];
             /**
              * @default {
-             *       "ceiling": 83641,
+             *       "ceiling": 81711,
              *       "management_pct": 0.64,
              *       "deposit_pct": 0,
              *       "gains_pct": 25

@@ -467,8 +467,7 @@ VEHICLE_NOTES = (
     "study fund's for 2025-2027). A fund is taxed once, on its payout less its deposits, without "
     "the tax shield. The annuity is the provident fund untaxed (only a pension from 60 is); the "
     "pension itself is not modelled",
-    "Not confirmed by an official source: the provident fund's 2026 ceiling of 83,641 (a 2026 "
-    "official document says 81,711) and the study fund's tax on the nominal gain above its "
+    "Not confirmed by an official source: the study fund's tax on the nominal gain above its "
     "ceiling",
 )
 

@@ -29,7 +29,7 @@ $$
 
 | Symbol | Meaning | Units / typical range |
 |---|---|---|
-| $c_{2026}$ | the 2026 ceiling (editable) | ₪ a year: 18,854 and 83,641 |
+| $c_{2026}$ | the 2026 ceiling (editable) | ₪ a year: 18,854 and 81,711 |
 | $I(t)$ | the plan's CPI on day $t$ | — |
 | $c_y$ | the ceiling of year $y$ | ₪ |
 
@@ -94,10 +94,9 @@ The study fund is less than 6 years old on the last day, so the table says it is
 - **The gain above a study fund's ceiling is taxed at no more than 25 %**: the 2025 guide, section 15. The Ministry of
   Finance's chief economist reads it as the real gain (October 2025, a footnote); the planner keeps the nominal one.
   **Unverified.**
-- **A provident fund's ceiling, 83,641 in 2026**: from secondary sources (70,000 in 2016, indexed). The Civil
-  Service Commission's January 2026 document says 81,711
+- **A provident fund's ceiling, 81,711 in 2026**: the Civil Service Commission's January 2026 document
   ([PDF](https://www.gov.il/BlobFolder/reports/pension-insurance-2026-csc/he/pension-insurance-csc-2026.pdf)).
-  **Unverified**: set the one you trust.
+  Secondary sources say 83,641 (2016's 70,000 moved by the CPI); the field takes either.
 - **A provident fund can be withdrawn at any time with 25 % on the real gain**: the Capital Market Authority's 2016
   report, chapter 1
   ([PDF](https://www.gov.il/BlobFolder/reports/head-of-the-authority-reports/he/Home_memone-reports_2016_report2016_chapter1.pdf)).

@@ -185,7 +185,7 @@ describe('PlannerMarket', () => {
     expect(sent).toMatchObject({
       vehicles: {
         study_fund: { ceiling: 20_000, management_pct: 0.55, gains_pct: 25 },
-        provident_fund: { ceiling: 83_641, management_pct: 0.64 },
+        provident_fund: { ceiling: 81_711, management_pct: 0.64 },
       },
     });
   });

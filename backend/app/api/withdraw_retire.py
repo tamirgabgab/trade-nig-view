@@ -261,9 +261,8 @@ def _notes(body: RetireRequest, vehicles: list[Vehicle]) -> list[str]:
                 "the month of age 60 and nothing after, as an annuity without its actuarial "
                 "factor (the pension is not modelled). A fund's loss is not carried forward",
                 "Not confirmed by an official source: the study fund's rate on both its parts and "
-                "its nominal (not real) gain; the provident fund's gain taken pro rata, whether "
-                "its annuity must be a recognized one, and its 2026 ceiling of 83,641 (an "
-                "official 2026 document says 81,711)",
+                "its nominal (not real) gain; the provident fund's gain taken pro rata, and "
+                "whether its annuity must be a recognized one",
             ]
         )
     return notes

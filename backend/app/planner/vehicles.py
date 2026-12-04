@@ -163,12 +163,11 @@ FACTS: tuple[Fact, ...] = (
     ),
     Fact(
         "provident_ceiling",
-        "83,641 a year in 2026 (70,000 in 2016, indexed; about 81,700 in 2025); a 2026 official "
-        "document says 81,711",
-        "Secondary sources (2026); the Ministry of Finance, February 2025 (2025); the Civil "
-        "Service Commission, January 2026 (81,711)",
+        "81,711 a year in 2026 (about 81,700 in 2025; secondary sources say 83,641, 2016's "
+        "70,000 indexed)",
+        "The Civil Service Commission, January 2026 (81,711); the Ministry of Finance, February "
+        "2025 (2025)",
         _CSC_2026,
-        verified=False,
     ),
     Fact(
         "provident_lump",
@@ -255,7 +254,7 @@ FACTS: tuple[Fact, ...] = (
 
 PRESETS: dict[Kind, Vehicle] = {
     Kind.STUDY_FUND: Vehicle(Kind.STUDY_FUND, ceiling=18_854.0, management=0.0055),
-    Kind.PROVIDENT_FUND: Vehicle(Kind.PROVIDENT_FUND, ceiling=83_641.0, management=0.0064),
+    Kind.PROVIDENT_FUND: Vehicle(Kind.PROVIDENT_FUND, ceiling=81_711.0, management=0.0064),
 }
 
 

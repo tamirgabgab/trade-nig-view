@@ -130,6 +130,17 @@ describe('sanitizePersisted', () => {
     expect(form.end).toBe('2030-01-01');
     expect(form.vehicles).toEqual(DEFAULT_FORM.vehicles);
   });
+
+  it('moves a provident fund saved at the old default ceiling to the official one', () => {
+    const at = (ceiling: number) => {
+      const provident = { ...DEFAULT_FORM.vehicles.provident, ceiling };
+      const vehicles = { ...DEFAULT_FORM.vehicles, provident };
+      return sanitizePersisted({ form: { ...DEFAULT_FORM, vehicles } }).form.vehicles.provident;
+    };
+    expect(at(83_641).ceiling).toBe(81_711);
+    // A ceiling the user typed stays.
+    expect(at(90_000).ceiling).toBe(90_000);
+  });
 });
 
 describe('two options', () => {

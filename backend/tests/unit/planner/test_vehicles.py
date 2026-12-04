@@ -171,7 +171,6 @@ def test_every_fact_names_its_source_and_date() -> None:
     assert all(f.source and f.url.startswith("https://www.gov.il/") and f.read for f in FACTS)
     assert {f.id for f in FACTS if not f.verified} == {
         "study_above",
-        "provident_ceiling",
         "study_early",
         "study_above_real",
         "provident_partial",

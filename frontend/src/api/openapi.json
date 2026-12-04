@@ -32570,7 +32570,7 @@
           "provident_fund": {
             "$ref": "#/components/schemas/VehicleIn",
             "default": {
-              "ceiling": 83641.0,
+              "ceiling": 81711.0,
               "management_pct": 0.64,
               "deposit_pct": 0.0,
               "gains_pct": 25.0

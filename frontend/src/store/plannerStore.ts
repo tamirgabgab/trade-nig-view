@@ -128,7 +128,7 @@ export const DEFAULT_FORM: PlannerForm = {
   vehicles: {
     on: false,
     study: { ceiling: 18_854, management: 0.55, deposit: 0, gains: 25 },
-    provident: { ceiling: 83_641, management: 0.64, deposit: 0, gains: 25 },
+    provident: { ceiling: 81_711, management: 0.64, deposit: 0, gains: 25 },
   },
 };
 
@@ -514,7 +514,19 @@ export function readForm(form: unknown): PlannerForm | null {
       timing: taxes.timing === 'yearly' ? 'yearly' : 'end',
     },
     inflation: { ...read.inflation, scenario: readRateScenario(inflation['scenario']) },
-    vehicles: sameKinds(DEFAULT_FORM.vehicles, form['vehicles']),
+    vehicles: readVehicles(form['vehicles']),
+  };
+}
+
+/** The old default ceiling (M5, secondary sources): a form saved with it takes the official one. */
+const OLD_PROVIDENT_CEILING = 83_641;
+
+function readVehicles(stored: unknown): PlannerForm['vehicles'] {
+  const read = sameKinds(DEFAULT_FORM.vehicles, stored);
+  if (read.provident.ceiling !== OLD_PROVIDENT_CEILING) return read;
+  return {
+    ...read,
+    provident: { ...read.provident, ceiling: DEFAULT_FORM.vehicles.provident.ceiling },
   };
 }
 
