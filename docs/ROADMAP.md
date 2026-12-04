@@ -36,7 +36,7 @@
 | PG | Look and feel: a review of the whole UI (2026-12-01) and rounds G0–G9: foundations, the shell, verdict cards, backtest KPIs, Research at full width, a market overview, the planner's results, the indicators dialog, alerts, several charts ([DESIGN_PLAN.md](DESIGN_PLAN.md)) | XL | G0 to G9 done (2026-12-01 to 2026-12-02, ADR 0073 to 0085); G5 and G9 approved (2026-12-02); the date round awaits its demo |
 | P5 | The paper agent: recommendations for each trader profile and live paper accounts with their profit and loss over time, rounds AG0–AG8 ([PHASE5_PLAN.md](PHASE5_PLAN.md)); paper only | XL | in progress: AG0 (ADR 0086, backend only), AG1a (ADR 0088) and AG1b (ADR 0089) done 2026-12-02, AG2 (ADR 0090), AG3 (ADR 0092) and AG4 (ADR 0094) 2026-12-03, AG5 (ADR 0095), AG6 (ADR 0097) and AG7 (ADR 0098) 2026-12-04; AG8 next |
 | PU | The user guide inside the app: every button, tab and field, how-tos (a strategy, a backtest, the backfill), the concepts and limits of each tool, automatic screenshots and a coverage test against the UI, rounds UG0–UG7 ([GUIDE_PLAN.md](GUIDE_PLAN.md)); in parallel with P5 | L | done (2026-12-03): UG0–UG7 |
-| PM | Israel's money and keeping the data safe: backup and restore of `app.db`, E2E on Windows in CI, the Israeli rate and inflation in Markets and as Planner scenarios, tax across the years, the savings vehicles compared (a plain account, a study fund, an investment provident fund), retirement in two phases; rounds M0–M7 ([PHASE_M_PLAN.md](PHASE_M_PLAN.md)); beside P5 | XL | in progress: M0 and M1 done (2026-12-03, ADR 0091) |
+| PM | Israel's money and keeping the data safe: backup and restore of `app.db`, E2E on Windows in CI, the Israeli rate and inflation in Markets and as Planner scenarios, tax across the years, the savings vehicles compared (a plain account, a study fund, an investment provident fund), retirement in two phases; rounds M0–M7 ([PHASE_M_PLAN.md](PHASE_M_PLAN.md)); beside P5 | XL | in progress: M0 to M6 done (2026-12-03 and 04, ADR 0091, 0093, 0096, 0099) |
 
 ---
 
@@ -774,6 +774,8 @@ other. Every tax and pension number with its source and date; no advice wording.
   abroad credited, an optional yearly rebalance and tax shield, through Compare and the Withdraw handover (ADR 0096)
 - [x] M5 — The savings vehicles compared: the market account, a study fund and an investment provident fund on the
   same deposits and prices, 2026's ceilings moved by the CPI, every number with its source (ADR 0096)
-- [ ] M6 — Retirement in two phases: deposits, then withdrawals, and the chance the money runs out, by vehicle;
-  months beyond the data drawn and reported as assumptions
+- [x] M6 — Retirement in two phases: the deposits, then the withdrawals from their own lots, on every start of
+  history and every world, each vehicle alone (a study fund's lock, a provident fund untaxed from 60); the months
+  past the data drawn (a bootstrap, or a model estimated or typed) and reported as assumptions, the mean's
+  uncertainty as a choice (ADR 0099)
 - [ ] M7 — Learn pages, the guide and the close

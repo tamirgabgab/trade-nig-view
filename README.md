@@ -163,6 +163,9 @@ user's machine.
   withheld abroad credited, a yearly rebalance, and a Tax by year table; Compare and Withdraw take the plan as it is.
 - The same deposits in a study fund and an investment provident fund beside the market account, at the same
   prices: 2026's ceilings moved by the CPI, the funds' fees and taxes editable, every number with its source.
+- Retirement in two phases: the deposits and then the withdrawals on every start of history and every simulated
+  world, from each one's own lots, each vehicle alone (a study fund's lock, a provident fund untaxed from 60); the
+  months past the data drawn and marked as assumptions, on screen and in the files.
 - Every Planner tab says what it answers before a run; a date the data cannot reach is marked under its field
   with a button that moves it to the first date that works; the results lead with the net value on the sale day,
   three numbers beside it and three groups.
