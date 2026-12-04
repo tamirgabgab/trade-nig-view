@@ -26,6 +26,8 @@ import logging
 import queue
 import threading
 import time
+from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from typing import Literal, cast
 
@@ -36,6 +38,7 @@ from app.api.backtest import engine_settings
 from app.api.leaderboard import DEFAULTS, LeaderboardConfig, families, listings_of
 from app.api.strategies import SavedModel
 from app.backtest import leaderboard as lb
+from app.backtest.engine import Settings
 from app.backtest.families import SIDE_LABELS, Side
 from app.backtest.profiles import PROFILES, ProfileId
 from app.backtest.signals import bar_days
@@ -126,14 +129,30 @@ def _walk_of(
     return found, config.symbols, config, start, False
 
 
-def compute(
+@dataclass(frozen=True, slots=True, eq=False)
+class ModelWalk:
+    """A saved model's family walked again to its holdout, then the model on it (module
+    docstring): what its record (AG5) and its filter (AG6) are made from."""
+
+    profile: ProfileId
+    interval: Interval
+    listings: list[lb.Listing]
+    settings: Settings
+    config: LeaderboardConfig
+    holdout: int
+    walked: lb.Walked
+    held: list[lb.Held]
+    exact: bool
+
+
+def walk_model(
     name: str,
     strategies: DocumentStore,
     leaderboard: DocumentStore,
     service: BarService,
     profiles: SpreadProfiles,
-) -> ModelRecord:
-    """``name``'s record (module docstring)."""
+) -> ModelWalk:
+    """``name``'s walk (module docstring)."""
     found = strategies.get(name)
     if found is None or found[1].get("model") is None:
         raise ChartLabError(f"{name} is not a saved leaderboard model")
@@ -163,35 +182,68 @@ def compute(
         key=lambda s: s.model_dump_json(),
     )
     held = lb.on_holdout(strategy, listings, prof, interval, settings, holdout)
-    each: list[dict[int, float]] = []
-    by_symbol = {x.info.symbol: x for x in listings}
-    for run in walked.runs:
-        if run.equity is not None:
-            frame = by_symbol[run.info.symbol].frame
-            days = bar_days(frame, interval)[run.start : run.start + len(run.equity)]
-            each.append(daily(days, run.equity, settings.capital))
-    oos_days, oos = combined(each)
-    each = []
-    for h in held:
-        if h.equity is not None:
-            frame = by_symbol[h.info.symbol].frame
-            days = bar_days(frame, interval)[h.start : h.start + len(h.equity)]
-            each.append(daily(days, h.equity, settings.capital))
-    hold_days, hold = combined(each)
-    first = lb.day_of(holdout)
+    return ModelWalk(profile, interval, listings, settings, config, holdout, walked, held, exact)
+
+
+#: Each symbol's equity as the record reads it: (symbol, its first bar, the equity from it).
+Adjust = Callable[[str, int, FloatArray], FloatArray]
+
+
+def record_of(
+    walk: ModelWalk, oos: Adjust | None = None, held: Adjust | None = None
+) -> ModelRecord:
+    """The walk's daily returns (module docstring); ``oos``, ``held``: each symbol's equity as
+    read (AG6: a filter's trades passed on made flat)."""
+    capital, interval = walk.settings.capital, walk.interval
+    by_symbol = {x.info.symbol: x for x in walk.listings}
+
+    def each(
+        curves: list[tuple[str, int, FloatArray]], adjust: Adjust | None
+    ) -> list[dict[int, float]]:
+        out: list[dict[int, float]] = []
+        for symbol, start, equity in curves:
+            days = bar_days(by_symbol[symbol].frame, interval)[start : start + len(equity)]
+            out.append(
+                daily(days, equity if adjust is None else adjust(symbol, start, equity), capital)
+            )
+        return out
+
+    oos_days, oos_returns = combined(
+        each(
+            [(r.info.symbol, r.start, r.equity) for r in walk.walked.runs if r.equity is not None],
+            oos,
+        )
+    )
+    hold_days, hold = combined(
+        each([(h.info.symbol, h.start, h.equity) for h in walk.held if h.equity is not None], held)
+    )
+    first = lb.day_of(walk.holdout)
     cut = (first - date(1970, 1, 1)).days
     keep = [i for i, d in enumerate(oos_days) if d < cut]
     return ModelRecord(
         days=[oos_days[i] for i in keep] + hold_days,
-        returns=[oos[i] for i in keep] + hold,
+        returns=[oos_returns[i] for i in keep] + hold,
         holdout_from=first,
-        exact=exact,
+        exact=walk.exact,
     )
 
 
-class Records:
-    """Each saved model's record, computed once in a background thread (``thread``: else at once,
-    the tests'), stored for good."""
+def compute(
+    name: str,
+    strategies: DocumentStore,
+    leaderboard: DocumentStore,
+    service: BarService,
+    profiles: SpreadProfiles,
+) -> ModelRecord:
+    """``name``'s record (module docstring)."""
+    return record_of(walk_model(name, strategies, leaderboard, service, profiles))
+
+
+class Background:
+    """Each saved model's document, computed once in a background thread (``thread``: else at
+    once, the tests'), stored for good; a failure is tried again ``RETRY_S`` later."""
+
+    thread_name = "model-records"
 
     def __init__(
         self,
@@ -212,7 +264,7 @@ class Records:
         self._thread: threading.Thread | None = None
         if thread:
             self._queue = queue.Queue()
-            self._thread = threading.Thread(target=self._loop, name="model-records", daemon=True)
+            self._thread = threading.Thread(target=self._loop, name=self.thread_name, daemon=True)
             self._thread.start()
 
     def stop(self, timeout: float = 5.0) -> None:
@@ -222,26 +274,37 @@ class Records:
             self._thread.join(timeout)
         self._store.close()
 
-    def get(self, name: str) -> RecordState:
-        """``name``'s record, or its computing started."""
+    def state(
+        self, name: str
+    ) -> tuple[Literal["ready", "computing", "failed"], Document | None, str | None]:
+        """``name``'s (status, document, why it failed), its computing started."""
         found = self._store.get(name)
         if found is not None:
-            return RecordState(
-                status="ready", record=ModelRecord.model_validate(found[1]["record"])
-            )
+            return "ready", found[1], None
         with self._lock:
             failed = self._failed.get(name)
             if failed is not None and time.monotonic() - failed[1] < RETRY_S:
-                return RecordState(status="failed", note=failed[0])
+                return "failed", None, failed[0]
             self._failed.pop(name, None)
             if name in self._waiting:
-                return RecordState(status="computing")
+                return "computing", None, None
             self._waiting.add(name)
         if self._queue is None:
             self._make(name)
-            return self.get(name)
+            return self.state(name)
         self._queue.put(name)
-        return RecordState(status="computing")
+        return "computing", None, None
+
+    def peek(self, name: str) -> tuple[Literal["ready", "computing", "failed"], str | None]:
+        """``name``'s status without starting it (not asked yet: computing)."""
+        if self._store.get(name) is not None:
+            return "ready", None
+        with self._lock:
+            failed = self._failed.get(name)
+        return ("failed", failed[0]) if failed is not None else ("computing", None)
+
+    def compute(self, name: str) -> Document:
+        raise NotImplementedError
 
     def _loop(self) -> None:
         assert self._queue is not None  # noqa: S101 - the thread's
@@ -250,22 +313,30 @@ class Records:
 
     def _make(self, name: str) -> None:
         try:
-            record = compute(
-                name, self._strategies, self._leaderboard, self._service, self._profiles
-            )
-            document: Document = {
-                "schema_version": SCHEMA_VERSION,
-                "record": record.model_dump(mode="json"),
-            }
+            document = self.compute(name)
             held = self._store.get(name)
             self._store.put(name, 0 if held is None else held[0], document)
         except (ChartLabError, ValueError) as e:
             with self._lock:
                 self._failed[name] = (str(e), time.monotonic())
         except Exception as e:
-            logger.exception("The record of %s failed", name)
+            logger.exception("The %s of %s failed", self.thread_name, name)
             with self._lock:
                 self._failed[name] = (f"It could not be computed: {e}", time.monotonic())
         finally:
             with self._lock:
                 self._waiting.discard(name)
+
+
+class Records(Background):
+    """Each saved model's record (module docstring)."""
+
+    def get(self, name: str) -> RecordState:
+        """``name``'s record, or its computing started."""
+        status, document, note = self.state(name)
+        record = None if document is None else ModelRecord.model_validate(document["record"])
+        return RecordState(status=status, record=record, note=note)
+
+    def compute(self, name: str) -> Document:
+        record = compute(name, self._strategies, self._leaderboard, self._service, self._profiles)
+        return {"schema_version": SCHEMA_VERSION, "record": record.model_dump(mode="json")}

@@ -132,6 +132,7 @@ class SymbolRun:
     last: date | None
     decided: int = 0  # its trades a minimum counts (``holdout.decided``)
     start: int = 0  # the bar ``equity`` starts at (AG5's daily returns)
+    trades: tuple[Trade, ...] = ()  # its out-of-sample trades, at the frame's bars (AG6)
 
 
 @dataclass(slots=True, eq=False)
@@ -140,6 +141,7 @@ class _Track:
     curve: list[float] = field(default_factory=list[float])
     in_market: list[bool] = field(default_factory=list[bool])
     trades: list[Trade] = field(default_factory=list[Trade])
+    placed: list[Trade] = field(default_factory=list[Trade])  # the same, at the frame's bars
     first: int | None = None
     end: int = 0
     sharpes: dict[str, float] = field(default_factory=dict[str, float])
@@ -240,9 +242,8 @@ def walk(  # noqa: PLR0912, PLR0915 - one loop over the windows: choose, then tr
             track.first = b if track.first is None else track.first
             track.end = e
             sig = None if best is None else signals(best[1], s)
-            o = None
+            o, b0 = None, _cut(x.frame, b)
             if sig is not None and model is not None and track.equity > 0:
-                b0 = _cut(x.frame, b)
                 try:
                     o = trade(
                         x.frame.take(slice(b0, e)),
@@ -263,6 +264,10 @@ def walk(  # noqa: PLR0912, PLR0915 - one loop over the windows: choose, then tr
                 track.curve += o.result.equity.tolist()
                 track.in_market += o.result.in_market.tolist()
                 track.trades += o.result.trades
+                track.placed += [
+                    replace(t, entry_index=t.entry_index + b0, exit_index=t.exit_index + b0)
+                    for t in o.result.trades
+                ]
                 track.equity = float(o.result.equity[-1])
         if tick():
             raise Stopped
@@ -304,6 +309,7 @@ def _finish(x: Listing, track: _Track, settings: Settings) -> SymbolRun:
         day_of(frame.time[e - 1]),
         decided(track.trades),
         b,
+        tuple(track.placed),
     )
 
 
@@ -316,6 +322,7 @@ class Held:
     held: Metrics
     equity: FloatArray | None = None  # from the holdout's first bar (AG5's daily returns)
     start: int = 0
+    trades: tuple[Trade, ...] = ()  # AG6's (one still open at the end: reason "end")
 
 
 def on_holdout(
@@ -346,7 +353,7 @@ def on_holdout(
             )
         except (ChartLabError, ValueError):
             continue
-        out.append(
-            Held(x.info, t.metrics, hold(x.frame, h, settings, x.info)[1], t.result.equity, h)
-        )
+        r = t.result
+        held = hold(x.frame, h, settings, x.info)[1]
+        out.append(Held(x.info, t.metrics, held, r.equity, h, tuple(r.trades)))
     return out
