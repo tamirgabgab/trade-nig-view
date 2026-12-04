@@ -191,25 +191,45 @@ def growth(asset: AssetData, dividend_tax: float) -> tuple[FloatArray, FloatArra
     return np.cumprod(1.0 + (1.0 - dividend_tax) * (gross - 1.0)), gross
 
 
-def run_market(  # noqa: PLR0912, PLR0915 - one account, one pass; the docstring is the map
+@dataclass(frozen=True, slots=True)
+class Prepared:
+    """The account's purchases and the bars it is valued on: ``run_market``'s first pass, shared
+    by the tax at the end and the tax across the years (``app.planner.tax_years``). Lists hold
+    one entry an asset; ``per_g`` is a lot's size in "bar 0 units" (units over :math:`G_i`)."""
+
+    used: list[AssetData]
+    dep_days: IntArray
+    amounts: FloatArray
+    end_day: int
+    fee_days: IntArray
+    monthly_rate: float
+    buy_index: list[IntArray]
+    first_event: list[IntArray]
+    per_g: list[FloatArray]
+    units0: list[FloatArray]
+    cost: list[FloatArray]
+    prices: list[FloatArray]
+    g_all: list[FloatArray]
+    gross_all: list[FloatArray]
+    shekel: list[FloatArray]
+    event_index: list[IntArray]
+    last_index: list[int]
+    invested_day: IntArray
+
+
+def prepare(  # noqa: PLR0915 - the checks and the purchases of every asset
     assets: Sequence[AssetData],
     deposits: Sequence[Deposit],
     end: date,
     *,
-    fees: Fees = Fees(),
-    taxes: Taxes = Taxes(),
-    fill: FillSpec = FillSpec(),
-    cpi: CpiPath,
-    session_t: FloatArray | None = None,
-    fill_override: FloatArray | None = None,
-    buy_days: IntArray | None = None,
-) -> MarketResult:
-    """Run the account (see the module docstring).
-
-    ``session_t[j, a]`` is the known time of deposit ``j`` inside asset ``a``'s daily bar (NaN:
-    unknown); ``fill_override[j, a]`` a fill price already taken from a finer bar (NaN: none);
-    ``buy_days[j, a]`` the exchange's date of a timed deposit (default: the deposit's day).
-    """
+    fees: Fees,
+    taxes: Taxes,
+    fill: FillSpec,
+    session_t: FloatArray | None,
+    fill_override: FloatArray | None,
+    buy_days: IntArray | None,
+) -> Prepared:
+    """Check the plan and buy its lots (see ``run_market``)."""
     if not assets or not deposits:
         raise PlanError("A plan needs at least one asset and one deposit")
     total_weight = sum(a.weight for a in assets)
@@ -222,11 +242,9 @@ def run_market(  # noqa: PLR0912, PLR0915 - one account, one pass; the docstring
     end_day = day_number(end)
     if end_day <= dep_days.max():
         raise PlanError("The end date must be after the last deposit", "sell")
-    n = len(deposits)
     # A timed deposit may reach its exchange on the day before its own (Tokyo's morning).
     start = int(dep_days.min() if buy_days is None else min(dep_days.min(), buy_days.min()))
     fee_days = month_ends(int(dep_days.min()), end_day)
-    events = len(fee_days)
     monthly_rate = 1.0 - (1.0 - fees.management) ** (1.0 / 12.0)
 
     # Per asset: purchases, and the bar index and shekel price at every fee event and at the end.
@@ -315,6 +333,65 @@ def run_market(  # noqa: PLR0912, PLR0915 - one account, one pass; the docstring
         last_index.append(t_last)
         # A lot pays the fee of every month end on or after its purchase bar.
         first_event.append(np.searchsorted(fee_days, asset.days[i], side="left"))
+
+    return Prepared(
+        used=used,
+        dep_days=dep_days,
+        amounts=amounts,
+        end_day=end_day,
+        fee_days=fee_days,
+        monthly_rate=monthly_rate,
+        buy_index=buy_index,
+        first_event=first_event,
+        per_g=per_g,
+        units0=units0,
+        cost=cost,
+        prices=prices,
+        g_all=g_all,
+        gross_all=gross_all,
+        shekel=shekel,
+        event_index=event_index,
+        last_index=last_index,
+        invested_day=invested_day,
+    )
+
+
+def run_market(  # noqa: PLR0915 - one account, one pass; the docstring is the map
+    assets: Sequence[AssetData],
+    deposits: Sequence[Deposit],
+    end: date,
+    *,
+    fees: Fees = Fees(),
+    taxes: Taxes = Taxes(),
+    fill: FillSpec = FillSpec(),
+    cpi: CpiPath,
+    session_t: FloatArray | None = None,
+    fill_override: FloatArray | None = None,
+    buy_days: IntArray | None = None,
+) -> MarketResult:
+    """Run the account (see the module docstring).
+
+    ``session_t[j, a]`` is the known time of deposit ``j`` inside asset ``a``'s daily bar (NaN:
+    unknown); ``fill_override[j, a]`` a fill price already taken from a finer bar (NaN: none);
+    ``buy_days[j, a]`` the exchange's date of a timed deposit (default: the deposit's day).
+    """
+    p = prepare(
+        assets,
+        deposits,
+        end,
+        fees=fees,
+        taxes=taxes,
+        fill=fill,
+        session_t=session_t,
+        fill_override=fill_override,
+        buy_days=buy_days,
+    )
+    used, dep_days, amounts, end_day = p.used, p.dep_days, p.amounts, p.end_day
+    fee_days, monthly_rate, invested_day = p.fee_days, p.monthly_rate, p.invested_day
+    buy_index, first_event, per_g, units0 = p.buy_index, p.first_event, p.per_g, p.units0
+    cost, prices, g_all, gross_all = p.cost, p.prices, p.g_all, p.gross_all
+    shekel, event_index, last_index = p.shekel, p.event_index, p.last_index
+    n, events = len(deposits), len(fee_days)
 
     # The fee fraction of each month end, in time order (it depends on the whole account).
     phi = np.zeros(events)
