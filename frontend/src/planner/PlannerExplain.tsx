@@ -81,11 +81,10 @@ export function PlannerExplain({
           />
           <p className={styles.note}>
             {result.x.home && result.y.home ? `Of ${inline(x)} only: the` : 'The'} apartment alone,
-            by where its return comes from. Each source’s share is what it adds when switched on,
-            averaged over every order of switching the four on (the Shapley value), so the four add
-            up to the return, to the rounding shown. The mortgage’s share can be negative even when
-            borrowing pays: it also counts the orders in which the apartment does not yet earn its
-            rent or its appreciation, where a loan only costs.
+            by source. Each source’s share is what it adds when switched on, averaged over every
+            order of the four (the Shapley value), so the four add up to the return, to the rounding
+            shown. The mortgage’s share can be negative even when borrowing pays: some orders switch
+            it on before the apartment earns its rent or its appreciation, when a loan only costs.
           </p>
         </>
       )}
@@ -104,9 +103,9 @@ export function PlannerExplain({
       </PlannerHeading>
       <PlannerTornado moves={result.sensitivity} names={names} />
       <p className={styles.note}>
-        The change of {inline(x)} minus {inline(y)} at the end when one input moves and the rest
-        stay as entered. The path in use is tilted, not replaced; a rate does not go below zero, so
-        a move down can be smaller than the move up.
+        How {inline(x)} minus {inline(y)} at the end changes when one input moves and the rest stay
+        as entered. The path in use is tilted, not replaced; a rate stops at zero, so a move down
+        can be smaller than the move up.
       </p>
       <PlannerHeading
         csv="exit months"
@@ -118,9 +117,9 @@ export function PlannerExplain({
       <PlannerCards cards={cards} />
       <p className={styles.note}>
         An exit is checked every {lead.step_months} month{lead.step_months === 1 ? '' : 's'}: the
-        chart shows what each option would end at if everything were sold then.
+        chart shows each option’s end value if all were sold then.
         {correlation &&
-          ` The correlation is of the yearly returns of the dwelling price index and of the market mix in shekels over ${String(correlation.years)} years; its 95% interval is ${fixed(correlation.low)} to ${fixed(correlation.high)}, so read it as rough.`}
+          ` The correlation pairs the yearly returns of the dwelling price index and the market mix in shekels over ${String(correlation.years)} years; its 95% interval is ${fixed(correlation.low)} to ${fixed(correlation.high)}, so read it as rough.`}
       </p>
       <PlannerLeadChart
         points={result.average.points}

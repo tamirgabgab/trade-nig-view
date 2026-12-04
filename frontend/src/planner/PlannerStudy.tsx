@@ -34,10 +34,9 @@ export function PlannerStudy({ result, names }: { result: StudyResult; names: [s
       </PlannerHeading>
       <PlannerCards cards={cards} />
       <p className={styles.note}>
-        The {s.windows} windows overlap, so they hold only about {s.effective.toFixed(1)}{' '}
-        independent terms of {Math.round(result.months / 12)} years: read the probability with that
-        in mind. Every window uses the same amounts and the same rent; the betterment tax’s linear
-        rule is off.
+        The {s.windows} windows overlap: only about {s.effective.toFixed(1)} independent terms of{' '}
+        {Math.round(result.months / 12)} years, so read the probability with care. Every window uses
+        the same amounts and rent; the betterment tax’s linear rule is off.
       </p>
       {result.before !== null && (
         <p className={styles.note}>Earlier starts cannot run: {datesIn(result.before)}.</p>

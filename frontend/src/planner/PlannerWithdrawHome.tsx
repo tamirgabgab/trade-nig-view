@@ -261,13 +261,12 @@ export function PlannerWithdrawHome({ home, set }: PlannerWithdrawHomeProps) {
             </label>
           </div>
           <p className={styles.note}>
-            Only cash counts here: a rent received, less its vacancy and tax, pays part of the
-            withdrawal; the mortgage and the owner costs are paid from the account first. Living in
-            it gives no cash. A sale puts what it leaves (after its costs, the loan and the
-            betterment tax) into the account. Kept or not, it is sold in the month the account can
-            no longer pay its costs (under a percent rule that is also when it runs out, so the two
-            roles are one). Without its cost and purchase day, only the growth from the first day is
-            taxed.
+            Only cash counts: a rent, less vacancy and tax, pays part of the withdrawal (living in
+            it gives no cash); the mortgage and owner costs come out of the account first. A sale
+            puts its net (after its costs, the loan and the betterment tax) into the account. Kept
+            or not, it is sold the month the account cannot pay its costs (under a percent rule,
+            when it runs out: the two roles are one). Without its cost and purchase day, only growth
+            from the first day is taxed.
           </p>
           <PlannerLearn page="rent-or-buy">Rent or buy: the apartment’s ledger</PlannerLearn>
         </>

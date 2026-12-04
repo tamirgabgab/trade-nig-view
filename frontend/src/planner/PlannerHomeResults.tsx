@@ -142,9 +142,8 @@ export function PlannerHomeResults({ result }: { result: HomeResult }) {
               />
               <p className={styles.note}>
                 The same loan with the Bank of Israel rate that much higher from the second month
-                on, everything else as entered: a prime track pays more at once, a variable one from
-                its next reset. The highest payment is over the whole term of the loan, not only
-                until the sale.
+                on, all else as entered: a prime track pays more at once, a variable one from its
+                next reset. The highest payment spans the whole loan, past the sale.
               </p>
             </>
           ) : (

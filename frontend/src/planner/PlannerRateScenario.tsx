@@ -189,13 +189,13 @@ export function PlannerRateScenario() {
             </>
           )}
           <p className={styles.note}>
-            The scenario replaces the index above and every Bank of Israel rate of the plan, in
-            every tab: the prime and variable tracks, the CPI-linked tracks, indexed deposits and
-            withdrawals, the real-gain tax and the real values. It starts on the plan’s first day,
-            and again on each window’s; the past (an apartment bought before) stays on history. The
-            fixed and variable rates you entered are today’s quotes: a track that is not CPI-linked
-            moves by the scenario’s rate on its purchase day less today’s. A period keeps its rates
-            as they were and must reach the plan’s end. Compare shows the plan with and without it.
+            The scenario replaces the index above and every Bank of Israel rate in every tab (prime,
+            variable and CPI-linked tracks, indexed deposits and withdrawals, the real-gain tax,
+            real values). It starts on the plan’s first day and again on each window’s; the past (an
+            apartment bought before) stays on history. Your fixed and variable rates are today’s
+            quotes: a track that is not CPI-linked moves by the scenario’s rate on its purchase day
+            less today’s. A period keeps its historical rates and must reach the plan’s end. Compare
+            shows the plan with and without it.
           </p>
         </>
       )}

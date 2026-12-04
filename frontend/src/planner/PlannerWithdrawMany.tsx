@@ -280,15 +280,15 @@ export function PlannerWithdrawMany({
         format={asPercent ? wholePercent : shekels}
       />
       <p className={styles.note}>
-        One bar a range of what is left of the {what}, a count of the {noun} in it
+        Each bar counts the {noun} whose {what} ends in its range
         {ranOut === 0
           ? ''
           : home
-            ? `; the ${String(ranOut)} that ran out before the end still hold the apartment’s worth, and are among the bars`
-            : '; the ones that ran out before the end are the bar apart, on the same scale'}
+            ? `; the ${String(ranOut)} that ran out still hold the apartment’s worth, and are among the bars`
+            : '; those that ran out are the bar apart, on the same scale'}
         .{' '}
         {lots
-          ? 'Each from its own lots; as a percent, of what its own switch handed over.'
+          ? 'Each from its own lots; a percent is of what its own switch handed over.'
           : `At the cost share entered (${plainPercent(entered.cost_share)}).`}
       </p>
       {fixed ? (

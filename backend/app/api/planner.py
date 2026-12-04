@@ -463,10 +463,10 @@ def tax_notes(body: MarketOptionIn) -> list[str]:
 
 
 VEHICLE_NOTES = (
-    "Savings vehicles: each year's ceiling is 2026's moved by the plan's CPI (the law froze the "
-    "study fund's for 2025-2027); a fund is taxed once, on what it gives back less what was put "
-    "in, without the tax shield. The annuity is the provident fund untaxed, which only a pension "
-    "from 60 gets; the pension itself is not modelled",
+    "Savings vehicles: a year's ceiling is 2026's moved by the plan's CPI (the law froze the "
+    "study fund's for 2025-2027). A fund is taxed once, on its payout less its deposits, without "
+    "the tax shield. The annuity is the provident fund untaxed (only a pension from 60 is); the "
+    "pension itself is not modelled",
     "Not confirmed by an official source: the provident fund's 2026 ceiling of 83,641 (a 2026 "
     "official document says 81,711) and the study fund's tax on the nominal gain above its "
     "ceiling",

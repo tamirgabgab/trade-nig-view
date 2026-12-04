@@ -215,9 +215,9 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
           {fromPlan && (
             <p className={styles.note}>
               The withdrawals start on {datesIn(form.end)}, the day the Market tab’s plan ends. Its
-              deposits are the account’s lots ({mixLabel(form)}, with its fees and taxes), so the
-              capital and its cost are not typed, and a sale takes the oldest lot first within each
-              asset: the tax is each lot’s own, with no bounds.
+              deposits ({mixLabel(form)}, with its fees and taxes) are the lots, so the capital and
+              its cost are not typed. Sales take the oldest lot first within each asset, each lot
+              taxed on its own: no bounds.
             </p>
           )}
           {fromPlan && (
@@ -276,10 +276,10 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
               </div>
               <p className={styles.note}>
                 {assumed
-                  ? 'The Market tab’s mix is not used: the account grows by the assumed return, an effective yearly rate in shekels, the same every month. The Market tab’s fees and taxes still apply.'
+                  ? 'The Market tab’s mix is not used: the account grows by the assumed return (an effective yearly rate in shekels, the same every month), with the Market tab’s fees and taxes.'
                   : `Runs ${whose}: ${mixLabel(form)}, with its fees and taxes, over history from the start day.`}{' '}
-                The cost share is how much of the capital was paid for it; the rest is gain that is
-                taxed when sold. The results show the plan at 0% and at 100% beside it.
+                The cost share is the part of the capital that was paid for it; the rest is gain,
+                taxed when sold. The results add the plan at 0% and at 100%.
               </p>
             </>
           )}
@@ -370,8 +370,8 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
           </div>
           <p className={styles.note}>
             {fixed
-              ? 'The amount is what reaches the hand after the tax and the costs, in shekels of the first day; the first one is a month after the start. With the box ticked it keeps its buying power (the Market tab’s inflation).'
-              : 'A twelfth of the percent is sold every month, the first time a month after the start. The income is what is left of the sale after the tax and the costs, so it moves with the market. The withdrawals alone never empty the account; a fee larger than what is left can.'}
+              ? 'The amount is net of the tax and the costs, in shekels of the first day; the first is a month after the start. Ticked, the box keeps its buying power (the Market tab’s inflation).'
+              : 'A twelfth of the percent is sold every month, the first a month after the start. The income is the sale net of the tax and the costs, so it moves with the market. The withdrawals alone never empty the account; a fee larger than what is left can.'}
           </p>
           <PlannerLearn page="withdrawals">
             Withdrawals: what is left, and for how long

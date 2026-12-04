@@ -145,10 +145,10 @@ export function PlannerWithdrawManyForm({
         )}
       </div>
       <p className={styles.note}>
-        Run history starts the plan on every month the mix’s history allows. Simulate runs it on
-        worlds: cut from that history in blocks, so what moved together still does, or drawn from a
-        modelled market{assumed ? ' whose mean is the assumed return' : ''}. An assumed return has
-        no history: only the modelled market can run on it.
+        Run history starts the plan on every month the mix’s history allows. Simulate runs worlds
+        cut from that history in blocks (what moved together still does) or drawn from a modelled
+        market{assumed ? ' with the assumed return as its mean' : ''}. An assumed return has no
+        history: only the modelled market runs it.
         {retire !== undefined &&
           ' With both phases, Run history draws the months past the data the same way. A mean measured on history is uncertain: the box shifts each world’s mean by a random draw of that uncertainty (the CPI and the shekel rate keep theirs).'}
       </p>
