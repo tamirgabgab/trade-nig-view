@@ -375,6 +375,9 @@ def test_what_two_phases_cannot_run(client: TestClient) -> None:
         assert "assumed return" in refused(client, path, RETIRE, returns=assumed)
         assert "plan ends" in refused(client, path, RETIRE, start="2010-02-15")
         assert "birth date" in refused(client, path, RETIRE, retire={"birth": "2006-01-01"})
+        # All of a sale taxed would leave nothing to withdraw.
+        everything = {"birth": "1970-05-01", "early_pct": 100}
+        assert refused(client, path, RETIRE, retire=everything) == "Request validation failed"
 
 
 def test_worlds_beyond_the_memory_limit_are_refused_before_any_is_drawn(

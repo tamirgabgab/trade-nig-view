@@ -603,7 +603,7 @@ export function readWithdraw(stored: unknown): WithdrawSettings {
       birth: DATE.test(retire.birth),
       capital: retire.capital >= 0,
       costShare: retire.costShare >= 0 && retire.costShare <= 100,
-      early: retire.early >= 0 && retire.early <= 100,
+      early: retire.early >= 0 && retire.early < 100,
       runs: retire.runs >= 10 && retire.runs <= 5000,
     }),
   };

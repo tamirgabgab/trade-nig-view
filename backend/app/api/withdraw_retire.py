@@ -29,7 +29,6 @@ from pydantic import BaseModel, Field
 from app.api.deps import MEMORY, get_bar_service, get_macro_service, get_universe
 from app.api.planner import (
     InvalidPlanError,
-    Percent,
     fees_of,
     inflation_spec,
     load_mix,
@@ -79,8 +78,8 @@ type Name = Literal["account", "study_fund", "provident_fund"]
 
 class RetireIn(BaseModel):
     birth: dt.date = Field(description="The plan's ages; a provident fund is untaxed from 60")
-    early_pct: Percent = Field(
-        default=47.0, description="A study fund's tax on all it gives before its lock"
+    early_pct: float = Field(
+        default=47.0, ge=0, lt=100, description="A study fund's tax on all it gives before its lock"
     )
 
 

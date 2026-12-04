@@ -138,6 +138,19 @@ describe('toWithdraw from the Market tab’s plan', () => {
     });
     expect(toWithdrawSimulate(settings, form).plan).not.toHaveProperty('vehicles');
   });
+
+  it('draws the mean’s uncertainty only for a mean measured on history', () => {
+    const retire = { ...DEFAULT_WITHDRAW.retire, uncertain: true };
+    const settings = { ...DEFAULT_WITHDRAW, source: 'plan' as const, retire };
+    expect(toWithdrawRetire(settings, DEFAULT_FORM).uncertain_mean).toBe(true);
+    // A modelled market with a typed mean hides the box: it is not sent.
+    const typed = { ...settings, many: { ...settings.many, method: 'monte_carlo' as const } };
+    const estimated = { ...typed, many: { ...typed.many, estimate: true } };
+    expect(
+      toWithdrawRetire({ ...typed, many: { ...typed.many, estimate: false } }, DEFAULT_FORM),
+    ).toMatchObject({ uncertain_mean: false, market_mean_pct: typed.many.mean });
+    expect(toWithdrawRetire(estimated, DEFAULT_FORM).uncertain_mean).toBe(true);
+  });
 });
 
 describe('mixLabel', () => {

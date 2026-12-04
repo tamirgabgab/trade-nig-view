@@ -113,15 +113,17 @@ export function toWithdrawRetire(
   vehiclesSustainable = false,
 ): WithdrawRetireRequest {
   const { retire } = settings;
+  const simulate = toWithdrawSimulate(settings, form);
   return {
-    ...toWithdrawSimulate(settings, form),
+    ...simulate,
     // Each savings vehicle the Market tab compares runs beside the plain account.
     plan: toMarketRequest(form),
     capital: retire.capital,
     cost_share_pct: retire.costShare,
     runs: Math.round(retire.runs),
     retire: { birth: retire.birth, early_pct: retire.early },
-    uncertain_mean: retire.uncertain,
+    // A typed mean has no uncertainty to draw: the box is hidden then, and ignored.
+    uncertain_mean: retire.uncertain && simulate.market_sd_pct === null,
     vehicles_sustainable: vehiclesSustainable,
   };
 }

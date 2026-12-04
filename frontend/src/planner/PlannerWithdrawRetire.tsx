@@ -86,7 +86,8 @@ export function PlannerWithdrawRetire({
             <PlannerField
               label="Study fund before its lock, tax %"
               value={retire.early}
-              max={100}
+              // All of a sale taxed would leave nothing to withdraw.
+              max={99}
               step={1}
               onChange={(early) => {
                 set({ early });

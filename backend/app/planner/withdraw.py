@@ -365,16 +365,16 @@ def sample_days(
         )
         last = len(asset.days) - 1
         if last < 0 or days[-1] - asset.days[last] > MAX_STALE_DAYS:
-            until = date(1970, 1, 1) + timedelta(days=int(whole.days[-1]))
+            ends = date(1970, 1, 1) + timedelta(days=int(whole.days[-1]))
             raise PlanError(
-                f"{whole.symbol} has no data after {until}: end the plan by then",
+                f"{whole.symbol} has no data after {ends}: end the plan by then",
                 "withdraw_years",
             )
         # A last date on a weekend or a holiday past the data sells on the last bar.
         i = np.minimum(np.searchsorted(asset.days, days, side="left"), last)
         i[0] = 0
         if until:
-            i[-1] = max(int(np.searchsorted(asset.days, days[-1], side="right")) - 1, 0)
+            i[-1] = max(int(np.searchsorted(asset.days, int(days[-1]), side="right")) - 1, 0)
         if not np.all(np.isfinite(asset.fx[i])):
             raise PlanError(f"No exchange rate for {asset.symbol} on a month date")
         units, _ = growth(asset, taxes.dividend)
