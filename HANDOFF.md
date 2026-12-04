@@ -147,7 +147,7 @@
   6. לסמן "Count a loss as a tax shield": מס שלילי על הפסד, עם הערה שזה לא החוק.
   7. ב-Assets, העמודה Withheld %, למשל 25 לנכס אמריקאי: המס על הדיבידנד בישראל יורד עד גובה הזיכוי.
   8. לסמן "Compare with a study fund and a provident fund" (ב-fieldset ‏"Savings vehicles"). מופיעים ערכי 2026: ‏18,854 ו-0.55 % לקרן השתלמות, ‏83,641 ו-0.64 % לקופת גמל. מתחת לתוצאות מופיעה טבלת "Savings vehicles" עם ארבע שורות: ‏Market account, ‏Study fund (עם "locked until" כשעוד לא עברו 6 שנים), ‏Provident fund, as a lump sum ו-Provident fund, as an annuity. העמודות הן Above the ceiling, ‏Tax, ‏Fees, ‏Net value, ‏Yearly return net ו-Against the account.
-  9. לשים 0 במס ובדמי הניהול של שתי הקופות ובמס של החשבון: שלוש השורות שוות.
+  9. לשים 0 בכל עמלה ובכל מס: של החשבון (מס רווחי הון, מס דיבידנד, דמי הפקדה, עמלות קנייה ומכירה ודמי חשבון) ושל שתי הקופות (דמי ניהול, דמי הפקדה ומס). ארבע השורות שוות.
   10. ‏Compare ו-Withdraw (עם תוכנית מ-Market) רצים עם Every year. ‏Withdraw מקבל את ה-lots אחרי המס של השנה האחרונה, עם ההפסד שנצבר, בלי מס כפול.
   11. ‏Learn pages: ‏"Tax by year" ו-"Savings vehicles", עם המקורות (קישורי gov.il) והמגבלות. ‏Guide → Planner: הסעיפים החדשים.
 
@@ -166,7 +166,7 @@
 ## בעיות ידועות
 - הרשימה כפי שהייתה עד 2026-11-30 נמצאת ב-[`docs/history/handoff-log.md`](docs/history/handoff-log.md).
 - הממצאים של Review 3, עם החומרה והמצב של כל אחד, נמצאים ב-[`docs/REVIEW3.md`](docs/REVIEW3.md).
-- **‏`backtest/runs.hold` עם נר אחד (נמצא ב-2026-12-04, לא תוקן):** ‏`spread[-2]` נכשל כשאחרי ה-start יש נר אחד בלבד. ‏hypothesis מוצא את זה ב-`tests/api/test_agents.py::test_an_agent_at_a_cursor_is_the_agent_to_the_end_cut_there` (‏cursor 1_794_358_800). בתחום של סבבי AG: צריך להחליט מה ה-spread של הסגירה כשיש נר אחד, ולהוסיף בדיקה.
+- **‏`backtest/runs.hold` עם נר אחד (נמצא ב-2026-12-04, לא תוקן):** ‏`spread[-2]` נכשל כשאחרי ה-start יש נר אחד בלבד. ‏hypothesis מוצא את זה ב-`tests/api/test_agents.py::test_an_agent_at_a_cursor_is_the_agent_to_the_end_cut_there` (‏cursor בין 1_794_358_800 ל-1_794_362_399, בערך 1 % מריצות ה-CI). בתחום של סבבי AG: צריך להחליט מה ה-spread של הסגירה כשיש נר אחד, ולהוסיף בדיקה.
 
 ## הערות סביבה
 - **E2E אצל המשתמש (לא חובה):** `cd frontend; npx playwright install chromium; npm run e2e -- --trace off`. רץ גם ב-CI.
@@ -203,8 +203,8 @@
   5. ההודעה של מגבלת ה-handover דיברה על "deposits", אבל במס שנתי יש גם קנייה של כל שנה. עכשיו "lots an asset".
 - **‏simplify:** לא רץ. אחרי ה-ponytail והתיקונים לא נשארה כפילות ששווה להסיר.
 - **מהירות:** תוכנית עם מס שנתי רצה בערך פי 2 לאט יותר ב-Compare simulate (‏200 עולמות: 4.8 שניות מול 2.4).
-- **בדיקות:** כל ה-backend על הקוד הסופי לפני המיזוג (6841 עברו; `schema.ts` השתנה), ‏ruff, ‏format ו-pyright; אחרי מיזוג AG5: ‏`tests/api`, ‏`tests/unit/planner` ודפי הלימוד והמדריך. כל vitest (1478), ‏lint, ‏typecheck ו-format. ‏E2E: ‏`planner.spec.ts` ו-`guide-coverage.spec.ts` (14 עברו). התמונות של המדריך לא צולמו מחדש: אף תמונה לא מראה את החלקים שהשתנו (הטופס של Inflation, ‏Compare והאפקט של התרחיש).
-- **מחוץ לסבב (לא תוקן, נרשם בבעיות ידועות):** ‏hypothesis מצא ב-`test_an_agent_at_a_cursor_is_the_agent_to_the_end_cut_there` ‏cursor (‏2026-11-11 01:00 UTC) שבו ל-sleeve יש נר אחד מה-start, ו-`backtest/runs.hold` קורא `spread[-2]` (‏IndexError, ‏500). הבאג קיים גם בקוד מלפני AG5 (נבדק ב-worktree על `062179e`). ב-CI ה-hypothesis אקראי, ולכן זה יכול להופיע לפעמים.
+- **בדיקות:** כל ה-backend על הקוד הסופי לפני המיזוג (6841 עברו; `schema.ts` השתנה), ‏ruff, ‏format ו-pyright; אחרי מיזוג AG5: ‏`tests/api`, ‏`tests/unit/planner` ודפי הלימוד והמדריך. נכשלו שלוש בדיקות של AG5: שתיים תוקנו במיזוג של `1979911` (מה-session המקבילה), והשלישית היא הבאג שלמטה. כל vitest (1478), ‏lint, ‏typecheck ו-format. ‏E2E: ‏`planner.spec.ts` ו-`guide-coverage.spec.ts` (14 עברו). התמונות של המדריך לא צולמו מחדש: אף תמונה לא מראה את החלקים שהשתנו (הטופס של Inflation, ‏Compare והאפקט של התרחיש).
+- **מחוץ לסבב (לא תוקן, נרשם בבעיות ידועות):** ‏hypothesis מצא ב-`test_an_agent_at_a_cursor_is_the_agent_to_the_end_cut_there` ‏cursor (‏2026-11-11 01:00 UTC) שבו ל-sleeve יש נר אחד מה-start, ו-`backtest/runs.hold` קורא `spread[-2]` (‏IndexError, ‏500). ‏M4 ו-M5 נוגעים רק ב-planner, והבאג מופיע גם בלי AG5 (נבדק ב-worktree על `062179e`). סריקה של כל הטווח ברבעי שעה: החלון הוא שעה אחת מתוך 48 ימים, ולכן ב-12 הדוגמאות של ה-CI הסיכוי הוא בערך 1 % לריצה.
 - **הבא:** ‏M6, ואז M7 (`docs/PHASE_M_PLAN.md`), או AG6 ו-AG7.
 ### 2026-12-04 — ‏AG5: הערכה כנה, רשומה קדימה מול הרצועה של המודלים (‏ADR 0095)
 - **המסגרת:** נייר בלבד. ‏AG5 רק קורא ומודד: שום מספר של ה-engine, אינדיקטור, ‏golden model, מודל או hash של סוכן לא זז, והיומן append-only. התשובות 77 עד 88 של המשתמש נרשמו ב-PHASE5_PLAN לפני המימוש (בכולן ההמלצה, חוץ מ-Sharpe מתגלגל של 63 יום).
