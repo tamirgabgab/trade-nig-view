@@ -286,11 +286,11 @@ describe('ChartEngine', () => {
     });
   });
 
-  it('keeps the attribution logo and auto-sizes to its container', () => {
+  it('draws no attribution logo (it is in About, ADR 0101) and auto-sizes to its container', () => {
     engine();
     expect(lwc.state.chartOptions).toMatchObject({
       autoSize: true,
-      layout: { attributionLogo: true },
+      layout: { attributionLogo: false },
     });
   });
 

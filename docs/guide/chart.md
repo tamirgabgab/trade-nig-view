@@ -192,6 +192,14 @@ Changes apply as you make them and are kept in this browser for every chart.
 - **Data** tab: the backups of `app.db` and `bars.db` ([Backups](learn:guide-data#backups)): the newest of each, how
   many are kept and where, the second folder (`BACKUP_DIR`), a warning when the last one failed or is two days old,
   and **Back up now**. Its `?` opens that section.
+- **About** tab: see [About](#about) below.
+
+### About
+
+The chart library's attribution: "TradingView Lightweight Charts™ — Copyright (c) 2025 TradingView, Inc.", a link to
+**tradingview.com** and its licence (**Apache License, Version 2.0**). The charts draw no logo of their own; the
+licence asks for this notice and the link where you can see them, here and as **Charts by TradingView** at the
+bottom bar's right end (ADR 0101). Its `?` opens this section.
 
 ## The drawing toolbar
 
@@ -253,7 +261,6 @@ Changes apply as you make them and are kept in this browser for every chart.
   minute bars arrive a minute later. They are replaced by the final bars, which can differ
   ([How late each one is](learn:guide-data#how-late-each-one-is)).
 - **Press / to add an indicator** shows until the first indicator is ever added.
-- **Charting by TradingView**: the chart library's attribution, a link to its site.
 
 ## The bottom bar
 
@@ -278,6 +285,8 @@ Changes apply as you make them and are kept in this browser for every chart.
 - **The badges** at the right end: **Live** (the IEX stream's state, when there is one) and **API** (the backend:
   **API** when it answers, **API offline data** when it serves the committed fixtures only, **API down** when it
   does not answer).
+- **Charts by TradingView**, last: the chart library's attribution, a link to its site (the notice and the licence
+  are in [Settings › About](#about)). Hidden when the chart is narrow.
 
 ## The sidebar
 

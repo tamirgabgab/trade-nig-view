@@ -87,10 +87,26 @@
   gap: 2px;
 }
 
-/* Narrow chart (small window, wide sidebar): keep the controls, drop the clock and badge text. */
+/* The chart library's attribution (ADR 0101): quiet, at the bar's end. */
+.credit {
+  flex-shrink: 0;
+  padding: 0 var(--space-2);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.credit:hover {
+  color: var(--color-accent-text);
+  text-decoration: underline;
+}
+
+/* Narrow chart (small window, wide sidebar): keep the controls, drop the clock and badge text, and
+   the credit (Settings › About keeps it). */
 @container (max-width: 720px) {
   .clock,
-  .badgeText {
+  .badgeText,
+  .credit {
     display: none;
   }
 }

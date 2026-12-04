@@ -184,3 +184,23 @@ div.dialog {
   border-radius: var(--radius-sm);
   color: var(--color-text-strong);
 }
+
+/* Settings › About (ADR 0101). */
+.about {
+  display: grid;
+  gap: var(--space-2);
+  color: var(--color-text);
+}
+
+.about p {
+  margin: 0;
+}
+
+.about a {
+  color: var(--color-accent-text);
+}
+
+.notice {
+  color: var(--color-text-strong);
+  font-weight: 500;
+}

@@ -378,7 +378,8 @@ export class ChartEngine {
       layout: {
         ...colors.layout,
         fontSize: 12,
-        attributionLogo: true, // required by the lightweight-charts license; keep it on
+        // The licence's attribution and link are in Settings › About and the bottom bar (ADR 0101).
+        attributionLogo: false,
       },
       localization: { locale: 'en-US' },
       crosshair: { ...colors.crosshair, mode: CrosshairMode.Normal },

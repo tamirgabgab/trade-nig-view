@@ -1,0 +1,11 @@
+ChartLab
+This product includes TradingView Lightweight Charts™, licensed under the Apache License,
+Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0):
+
+TradingView Lightweight Charts™ — Copyright (c) 2025 TradingView, Inc. https://www.tradingview.com/
+
+This software incorporates several parts of tslib (https://github.com/Microsoft/tslib, (c) Microsoft
+Corporation), covered by the BSD Zero Clause License.
+
+ChartLab is not affiliated with TradingView; "TradingView" is a trademark of TradingView, Inc.
+The attribution and the link are shown in the app's Settings › About and its bottom bar (ADR 0101).

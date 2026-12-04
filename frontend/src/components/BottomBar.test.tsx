@@ -78,3 +78,13 @@ describe('BottomBar SPR', () => {
     expect(useChartStore.getState().spread).toBe(true);
   });
 });
+
+describe('BottomBar credit', () => {
+  it('ends with the chart library’s attribution link (ADR 0101)', () => {
+    render(<BottomBar />);
+    expect(screen.getByRole('link', { name: 'Charts by TradingView' })).toHaveAttribute(
+      'href',
+      'https://www.tradingview.com/',
+    );
+  });
+});

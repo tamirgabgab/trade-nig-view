@@ -1,6 +1,7 @@
 # ADR 0002 — Charting library: TradingView Lightweight Charts v5
 
-- Status: Accepted (2026-11-22)
+- Status: Accepted (2026-11-22). The `attributionLogo` line is superseded by ADR 0101 (2026-12-04): the logo is off
+  and the attribution is in Settings › About.
 
 ## Context
 We need performant financial canvas charts (10k+ bars), multiple panes, and an extension point for custom drawings.

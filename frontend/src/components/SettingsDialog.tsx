@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { readChartTheme } from '../chart/theme.ts';
 import { TIME_ZONES, useSettingsStore, type TimeZoneSetting } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
+import { AboutSettings } from './AboutSettings.tsx';
 import { AppearanceSettings } from './AppearanceSettings.tsx';
 import { DataSettings } from './DataSettings.tsx';
 import panel from './IndicatorSettingsPanel.module.css';
@@ -17,10 +18,12 @@ const TABS = [
   ['chart', 'Chart'],
   ['appearance', 'Appearance'],
   ['data', 'Data'],
+  ['about', 'About'],
 ] as const;
 
 /** Settings (the gear), live: Chart (time zone, candle colours, last-price line, volume),
- *  Appearance (theme, accent, text size, chart background) and Data (the backups, M0). */
+ *  Appearance (theme, accent, text size, chart background), Data (the backups, M0) and About (the
+ *  chart library's attribution, ADR 0101). */
 export function SettingsDialog() {
   const open = useUiStore((s) => s.modal === 'settings');
   const closeModal = useUiStore((s) => s.closeModal);
@@ -35,7 +38,13 @@ export function SettingsDialog() {
       key={key}
       title="Settings"
       attrs={attrs}
-      guide={tab === 'data' ? 'guide-data#backups' : 'guide-chart#chart-settings'}
+      guide={
+        tab === 'data'
+          ? 'guide-data#backups'
+          : tab === 'about'
+            ? 'guide-chart#about'
+            : 'guide-chart#chart-settings'
+      }
       className={styles.dialog}
       onClose={() => {
         closeModal('settings');
@@ -69,6 +78,8 @@ export function SettingsDialog() {
           <AppearanceSettings />
         ) : tab === 'data' ? (
           <DataSettings />
+        ) : tab === 'about' ? (
+          <AboutSettings />
         ) : (
           <>
             <div className={`${panel.field} ${styles.wide}`}>

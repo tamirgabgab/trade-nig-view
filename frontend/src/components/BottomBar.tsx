@@ -3,6 +3,7 @@ import { useSymbols } from '../api/market.ts';
 import { RANGE_LABEL, RANGES } from '../chart/visibleRange.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useReplayStore } from '../store/replayStore.ts';
+import { TRADINGVIEW_URL } from './attribution.ts';
 import styles from './BottomBar.module.css';
 import { Clock } from './Clock.tsx';
 import { GoToDate } from './GoToDate.tsx';
@@ -147,6 +148,10 @@ export function BottomBar({ className }: BottomBarProps) {
       <span className={styles.separator} aria-hidden="true" />
       <LiveBadge />
       <HealthBadge />
+      {/* The chart library's attribution, in place of a logo on every chart (ADR 0101). */}
+      <a className={styles.credit} href={TRADINGVIEW_URL} target="_blank" rel="noreferrer">
+        Charts by TradingView
+      </a>
     </footer>
   );
 }

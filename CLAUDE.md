@@ -97,7 +97,9 @@ ruff), never `uv run <tool>`. The user's Windows blocks the unsigned launcher `.
 
 ## 7. Chart rules
 - Only `frontend/src/chart/` imports `lightweight-charts`; everything else goes through `ChartEngine`.
-- Keep `layout.attributionLogo: true`. No TradingView branding/assets.
+- `layout.attributionLogo: false`: the licence's attribution notice and link are in Settings › About, the bottom
+  bar's "Charts by TradingView" link and the root `NOTICE` (ADR 0101, user's decision 2026-12-04); keep all three.
+  No TradingView branding/assets.
 - No direct DOM hacks on the canvas; overlays = series/pane primitives; legends are React components. The
   canvas is transparent: chart backgrounds (colour, image, Market pulse tint) are a DOM `ChartBackdrop` *beneath*
   it (ADR 0015); anything drawn over the bars, the watermark included, stays a primitive.

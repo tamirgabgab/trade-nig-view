@@ -319,5 +319,7 @@ without a separately designed phase.
 ## Attribution
 
 Charts are rendered with [TradingView Lightweight Charts™](https://github.com/tradingview/lightweight-charts)
-(Apache License 2.0), Copyright © TradingView, Inc. The TradingView attribution logo on the chart is kept enabled.
+(Apache License 2.0), Copyright © TradingView, Inc. The attribution notice and a link to
+<https://www.tradingview.com/> are in the app's Settings › About and its bottom bar ("Charts by TradingView"), and in
+[NOTICE](NOTICE); the charts draw no logo (ADR 0101).
 ChartLab is not affiliated with TradingView; "TradingView" is a trademark of TradingView, Inc.
