@@ -103,6 +103,15 @@ every year.
   - The rules, their sources and what is left out (the surtax among them): [Tax by year](learn:tax-years). A plan
     taxed every year reaches Compare as it is, and Withdraw takes it after its last year's tax, with the loss it
     carries.
+- **Savings vehicles:** **Compare with a study fund and a provident fund** puts the same deposits, on the same mix and
+  at the same prices, in an employee's study fund and an investment provident fund too. Each has a **Ceiling ₪ a
+  year (2026)** (18,854 and 83,641 by default, moved to each year by the plan's inflation), a **Management fee % a
+  year** (the published averages, 0.55 and 0.64), a **Deposit fee %** and a **Tax on the gain %**. A study fund's
+  money above the ceiling is a separate part taxed on its gain; a provident fund's waits in the market account. The
+  **Savings vehicles** table puts the account and the funds side by side: deposited, above the ceiling, value, tax,
+  fees, net value, yearly return and the difference from the account, a provident fund both as a lump sum (taxed on
+  its real gain) and as an annuity (no tax on the fund), and a study fund younger than 6 years with the day it
+  unlocks. With its own CSV. The rules and their sources: [Savings vehicles](learn:savings-vehicles).
 - **Buy price inside the day:** **Model** (the close, the open, the middle of the range, a straight or a broken
   line through the bar, a random point on it, or **Estimated**, the expected price of a random walk through the bar,
   from a precomputed table), **Table detail** (Estimated only) and **Draw the time at random**. A deposit with a

@@ -1,0 +1,119 @@
+# Savings vehicles
+
+The Market tab can put the same deposits, in the same mix and at the same prices, in an employee's **study fund**
+(keren hishtalmut) and an **investment provident fund** (kupat gemel lehashkaa) too, and show the three side by side.
+This page is the rules the planner follows, where each comes from, and what it leaves out. Every number was read from
+an official Israeli document on 2026-12-03, except the two marked **unverified**. It is a model to start from, not
+tax or pension advice.
+
+## What it answers
+
+*"I put the same money in every month. Where does it end bigger after tax and fees: a plain market account, a study
+fund, or a provident fund?"*
+
+The three hold the same assets, so the market makes no difference between them. What does is the tax (a study fund's
+money within its ceiling is exempt; a provident fund is taxed on its real gain, or not at all as an annuity; the
+account pays on every gain and dividend), the fees (a fund takes a yearly fee from the balance), and the ceiling
+(what is above it is taxed like the account).
+
+## Formula
+
+### The ceiling
+
+A calendar year's deposits fill its ceiling first come, first in; a deposit that crosses it is split on its own
+day. The ceiling of year $y$ is 2026's moved by the plan's index:
+
+$$
+c_y = c_{2026} \cdot \frac{I(\text{1 Jan } y)}{I(\text{1 Jan 2026})}
+$$
+
+| Symbol | Meaning | Units / typical range |
+|---|---|---|
+| $c_{2026}$ | the 2026 ceiling (editable) | ₪ a year: 18,854 and 83,641 |
+| $I(t)$ | the plan's CPI on day $t$ | — |
+| $c_y$ | the ceiling of year $y$ | ₪ |
+
+### Inside a fund
+
+Nothing is taxed on the way: dividends are reinvested whole (less a tax withheld abroad, which a fund pays too), and a
+rebalance is not a sale. The management fee $\mu$ a year is taken monthly, as in the account. At the end, a part
+holds $V$ from deposits $D_j$ made on days $t_j$:
+
+$$
+T_{\text{study, above}} = \tau \max\Big(V - \sum_j D_j,\ 0\Big), \qquad
+T_{\text{provident}} = \tau \max\Big(V - \sum_j D_j \frac{I_{\text{end}}}{I(t_j)},\ 0\Big)
+$$
+
+| Symbol | Meaning | Units / typical range |
+|---|---|---|
+| $V$ | the part's value at the end, after its fees | ₪ |
+| $D_j$, $t_j$ | its deposits and their days | ₪ |
+| $\tau$ | the tax on the gain (editable) | 25 % |
+| $I_{\text{end}}$ | the CPI on the last day | — |
+| $\mu$ | the yearly management fee (editable) | 0.55 % and 0.64 % |
+
+A study fund's part within its ceiling pays no tax; its part above pays $T_{\text{study, above}}$. A provident fund
+taken as a lump sum pays $T_{\text{provident}}$ on its part within the ceiling, and nothing as an annuity; its money
+above the ceiling waits in the market account, with the account's fees and taxes.
+
+## Worked example
+
+₪10,000 put in on 2020-01-01, the price doubles by the end, the CPI rises 10 %, no fees. The study fund's ceiling is
+₪6,000 and the provident fund's ₪100,000.
+
+| Vehicle | Value | Tax | Net value |
+|---|---|---|---|
+| Study fund: 6,000 within, 4,000 above | 20,000 | 0.25 × (8,000 − 4,000) = 1,000 | 19,000 |
+| Provident fund, a lump sum | 20,000 | 0.25 × (20,000 − 11,000) = 2,250 | 17,750 |
+| Provident fund, an annuity | 20,000 | 0 | 20,000 |
+
+The study fund is less than 6 years old on the last day, so the table says it is locked until 2026-01-01.
+
+## How to read it
+
+- **Against the account** is the vehicle's net value less the market account's: what choosing it would have made.
+- **Above the ceiling** is a study fund's taxed part, and a provident fund's money that stayed in the account.
+- **Without tax and fees the three are the same money.** A difference comes from the tax, the fees or the ceiling.
+- **Locked until**: a study fund's exempt money can be taken 6 years after its first deposit. Before then the table
+  shows what it is worth, not what can be taken out.
+- **As an annuity** is the provident fund's value with no tax on it; the pension itself (its monthly amount and its
+  start at 60 or at retirement age) is not modelled.
+
+## Where it comes from
+
+- **A study fund is exempt 6 years after its first deposit** (3 at retirement age or for studies): the Israel Tax
+  Authority's 2025 annual-return guide, its exemptions table, section 9(16a)
+  ([PDF](https://www.gov.il/BlobFolder/generalpage/income-tax-guide-knowyourright/he/Guides_IncomeTax_da-2025.pdf)).
+- **Its ceiling, 18,854 a year** (7.5 % and 2.5 % of a salary of 188,544): the 2026 withholding booklet, and the
+  Ministry of Finance's chief economist, October 2025
+  ([PDF](https://www.gov.il/BlobFolder/dynamiccollectorresultitem/review-15102025/he/reviews-and-publishes_review-15102025.pdf)),
+  which gives the average fee too, 0.55 % (2024).
+- **The amounts are frozen for 2025 to 2027**: the 2026 withholding booklet
+  ([PDF](https://www.gov.il/BlobFolder/generalpage/income-tax-monthly-deductions-booklet/he/generalInformation_income-tax-monthly-deductions-booklet_monthly-deductions-booklet-2026.pdf)).
+  The planner moves the ceiling by the CPI all the same, and says so.
+- **The gain above a study fund's ceiling is taxed at no more than 25 %**: the 2025 guide, section 15. Whether on the
+  nominal or the real gain was not found in an official text: the planner takes the nominal one. **Unverified.**
+- **A provident fund's ceiling, 83,641 in 2026**: from secondary sources (70,000 in 2016, indexed). The Civil
+  Service Commission's January 2026 document says 81,711
+  ([PDF](https://www.gov.il/BlobFolder/reports/pension-insurance-2026-csc/he/pension-insurance-csc-2026.pdf)).
+  **Unverified**: set the one you trust.
+- **A provident fund can be withdrawn at any time with 25 % on the real gain**: the Capital Market Authority's 2016
+  report, chapter 1
+  ([PDF](https://www.gov.il/BlobFolder/reports/head-of-the-authority-reports/he/Home_memone-reports_2016_report2016_chapter1.pdf)).
+- **As an annuity after 60 it is exempt, its average fee is 0.64 %, and a switch is not a tax event**: the Ministry
+  of Finance, February 2025
+  ([PDF](https://www.gov.il/BlobFolder/news/press_13022025/he/press_13022025_file.pdf)).
+
+The code keeps each with its source and date in `app/planner/vehicles.py` (`FACTS`).
+
+## Limits
+
+- **An employee's study fund only**: the self-employed's ceiling and deduction are not modelled, nor the employer's
+  share as a benefit.
+- **The deposits are the account's**: a study fund takes a share of the salary each month; the planner takes the
+  plan's own deposits, up to the ceiling.
+- **The fund's tax is once, at the end**, whatever the account's tax timing, and the tax shield does not apply to it.
+- **The ceilings follow the plan's CPI**, also in 2025 to 2027, when the law froze them.
+- **The pension is not modelled**: the annuity line is the fund's value, untaxed.
+- **Fees**: the averages of all funds; a fund's own fee, and a deposit fee on a provident fund (up to 4 %), are
+  typed.
