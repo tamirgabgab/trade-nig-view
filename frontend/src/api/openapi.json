@@ -6219,6 +6219,66 @@
         }
       }
     },
+    "/api/recommendations/{profile}/filter": {
+      "get": {
+        "tags": [
+          "recommendations"
+        ],
+        "summary": "Board Filter",
+        "description": "The meta-label filter of the board's model (AG6, ADR 0096): shown only, computed once in\nthe background the first time it is asked.",
+        "operationId": "board_filter_api_recommendations__profile__filter_get",
+        "parameters": [
+          {
+            "name": "profile",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ProfileId"
+            }
+          },
+          {
+            "name": "model",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A saved model; null: the newest",
+              "title": "Model"
+            },
+            "description": "A saved model; null: the newest"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilterState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/halts": {
       "get": {
         "tags": [
@@ -12754,6 +12814,395 @@
         ],
         "title": "FillMode"
       },
+      "FilterCurve": {
+        "properties": {
+          "feature": {
+            "type": "string",
+            "title": "Feature"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "x": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "X",
+            "description": "The feature's own values"
+          },
+          "effect": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Effect",
+            "description": "Its term in the log-odds"
+          },
+          "sd": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Sd",
+            "description": "The term's posterior deviation"
+          },
+          "slope": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slope",
+            "description": "The linear model's coefficient (a rank's sd)"
+          },
+          "slope_sd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slope Sd"
+          }
+        },
+        "type": "object",
+        "required": [
+          "feature",
+          "label",
+          "x",
+          "effect",
+          "sd",
+          "slope",
+          "slope_sd"
+        ],
+        "title": "FilterCurve"
+      },
+      "FilterNull": {
+        "properties": {
+          "enough": {
+            "$ref": "#/components/schemas/Enough",
+            "description": "The trades taken where a model was fitted"
+          },
+          "mean": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean",
+            "description": "Their mean net return, %"
+          },
+          "random": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Random",
+            "description": "The random filters' mean, %"
+          },
+          "p": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P"
+          },
+          "edge": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edge"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enough",
+          "mean",
+          "random",
+          "p",
+          "edge"
+        ],
+        "title": "FilterNull"
+      },
+      "FilterRefit": {
+        "properties": {
+          "first": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First",
+            "description": "Its window's first day; null: the record's end"
+          },
+          "trades": {
+            "type": "integer",
+            "title": "Trades",
+            "description": "The trades it was fitted on"
+          },
+          "wins": {
+            "type": "integer",
+            "title": "Wins"
+          },
+          "losses": {
+            "type": "integer",
+            "title": "Losses"
+          },
+          "choice": {
+            "type": "string",
+            "enum": [
+              "none",
+              "linear",
+              "gam"
+            ],
+            "title": "Choice"
+          },
+          "why": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Why",
+            "description": "No filter: why"
+          },
+          "epv": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Epv"
+          },
+          "edf": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edf",
+            "description": "The GAM's effective degrees of freedom"
+          },
+          "left_out": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Left Out",
+            "description": "Features known on too few trades, or constant"
+          },
+          "tested": {
+            "type": "integer",
+            "title": "Tested",
+            "description": "Its window's trades"
+          },
+          "taken": {
+            "type": "integer",
+            "title": "Taken"
+          }
+        },
+        "type": "object",
+        "required": [
+          "first",
+          "trades",
+          "wins",
+          "losses",
+          "choice",
+          "why",
+          "epv",
+          "edf",
+          "left_out",
+          "tested",
+          "taken"
+        ],
+        "title": "FilterRefit"
+      },
+      "FilterSide": {
+        "properties": {
+          "sharpe": {
+            "$ref": "#/components/schemas/SharpeOut"
+          },
+          "deflated": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deflated",
+            "description": "Among the profile's trials and the filter's"
+          },
+          "trades": {
+            "$ref": "#/components/schemas/TradesOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sharpe",
+          "deflated",
+          "trades"
+        ],
+        "title": "FilterSide"
+      },
+      "FilterState": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "computing",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "filter": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MetaFilter"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note",
+            "description": "Why it failed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "FilterState"
+      },
+      "FilterTrade": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day",
+            "description": "Its decision's day"
+          },
+          "side": {
+            "type": "integer",
+            "title": "Side"
+          },
+          "ret": {
+            "type": "number",
+            "title": "Ret",
+            "description": "Net, a fraction"
+          },
+          "holdout": {
+            "type": "boolean",
+            "title": "Holdout"
+          },
+          "refit": {
+            "type": "integer",
+            "title": "Refit",
+            "description": "Its window's refit"
+          },
+          "p": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P",
+            "description": "P(earn); null: no filter"
+          },
+          "taken": {
+            "type": "boolean",
+            "title": "Taken"
+          },
+          "weight": {
+            "type": "number",
+            "title": "Weight",
+            "description": "Its average uniqueness"
+          },
+          "features": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Features"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "day",
+          "side",
+          "ret",
+          "holdout",
+          "refit",
+          "p",
+          "taken",
+          "weight",
+          "features"
+        ],
+        "title": "FilterTrade"
+      },
       "Fired": {
         "properties": {
           "seq": {
@@ -17611,6 +18060,129 @@
           "failed"
         ],
         "title": "MarketsOverview"
+      },
+      "MetaFilter": {
+        "properties": {
+          "rule": {
+            "type": "string",
+            "title": "Rule",
+            "description": "The fixed rule's hash (ADR 0096)"
+          },
+          "exact": {
+            "type": "boolean",
+            "title": "Exact",
+            "description": "The record was walked as its leaderboard run was"
+          },
+          "holdout_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Holdout From"
+          },
+          "days": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Days",
+            "description": "Each return's day (days since 1970-01-01)"
+          },
+          "without": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Without",
+            "description": "The record's daily returns, every trade"
+          },
+          "filtered": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Filtered",
+            "description": "The same, the trades passed on made flat"
+          },
+          "unfiltered_stats": {
+            "$ref": "#/components/schemas/FilterSide"
+          },
+          "filtered_stats": {
+            "$ref": "#/components/schemas/FilterSide"
+          },
+          "null": {
+            "$ref": "#/components/schemas/FilterNull"
+          },
+          "refits": {
+            "items": {
+              "$ref": "#/components/schemas/FilterRefit"
+            },
+            "type": "array",
+            "title": "Refits"
+          },
+          "current": {
+            "$ref": "#/components/schemas/FilterRefit",
+            "description": "The tickets' refit, at the record's end"
+          },
+          "curves": {
+            "items": {
+              "$ref": "#/components/schemas/FilterCurve"
+            },
+            "type": "array",
+            "title": "Curves",
+            "description": "The current refit's features"
+          },
+          "calibration": {
+            "$ref": "#/components/schemas/CalibrationOut",
+            "description": "P(earn) against the trades' outcomes"
+          },
+          "trades": {
+            "items": {
+              "$ref": "#/components/schemas/FilterTrade"
+            },
+            "type": "array",
+            "title": "Trades",
+            "description": "The newest, each with its own log"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "The record's trades"
+          },
+          "taken": {
+            "type": "integer",
+            "title": "Taken"
+          },
+          "blocked": {
+            "type": "integer",
+            "title": "Blocked"
+          },
+          "trials": {
+            "type": "integer",
+            "title": "Trials",
+            "description": "The Deflated Sharpe's"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rule",
+          "exact",
+          "holdout_from",
+          "days",
+          "without",
+          "filtered",
+          "unfiltered_stats",
+          "filtered_stats",
+          "null",
+          "refits",
+          "current",
+          "curves",
+          "calibration",
+          "trades",
+          "total",
+          "taken",
+          "blocked",
+          "trials"
+        ],
+        "title": "MetaFilter"
       },
       "Metrics": {
         "properties": {
@@ -29200,6 +29772,17 @@
                 "type": "null"
               }
             ]
+          },
+          "filter": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TicketFilter"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The meta-label filter's line (AG6); null: none for a close"
           }
         },
         "type": "object",
@@ -29324,6 +29907,88 @@
         ],
         "title": "TicketExits",
         "description": "The exit orders that go with the position: prices (an entry's: from its reference)."
+      },
+      "TicketFilter": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "computing",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note",
+            "description": "No filter: why"
+          },
+          "take": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Take"
+          },
+          "p": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P",
+            "description": "P(earn): the trade earns after costs"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "linear",
+                  "gam"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "epv": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Epv",
+            "description": "Events per parameter at its refit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "TicketFilter",
+        "description": "The meta-label filter's line (AG6, ADR 0096): shown only, the ticket does not change."
       },
       "TicketForecast": {
         "properties": {

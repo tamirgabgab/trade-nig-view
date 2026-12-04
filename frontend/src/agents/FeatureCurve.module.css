@@ -1,0 +1,45 @@
+.figure {
+  margin: 0;
+}
+
+.figure figcaption {
+  color: var(--color-text);
+}
+
+.figure svg {
+  display: block;
+  width: 100%;
+  max-width: 260px;
+  height: auto;
+}
+
+.slope {
+  color: var(--color-text-muted);
+}
+
+.band {
+  fill: var(--color-accent);
+  opacity: 0.15;
+}
+
+.line {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 1.5;
+}
+
+.zero {
+  stroke: var(--color-border-strong);
+  stroke-dasharray: 3 3;
+}
+
+.tick,
+.tickEnd {
+  fill: var(--color-text-muted);
+  /* In user units: the 200-unit chart is drawn about 260 px wide. */
+  font-size: 9px;
+}
+
+.tickEnd {
+  text-anchor: end;
+}

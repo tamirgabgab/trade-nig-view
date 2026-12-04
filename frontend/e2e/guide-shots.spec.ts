@@ -292,6 +292,14 @@ test('agents', async ({ page }) => {
       .getByRole('button', { name: 'Long-term' })
       .click();
     await view.getByRole('article').waitFor({ timeout: 60_000 });
+    // The meta-label filter under the board of now (AG6): walked once, then its card.
+    const filter = view.getByRole('region', { name: 'Meta-label filter' });
+    await filter.getByRole('table', { name: 'Refits' }).waitFor({ timeout: 120_000 });
+    await page.setViewportSize({ width: 1280, height: 2600 }); // the whole card, unscrolled
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(500);
+    await filter.screenshot(shot('agents-filter'));
+    await page.setViewportSize({ width: 1280, height: 800 });
     await view.getByLabel('As of', { exact: true }).fill('30/06/2005');
     await view.getByLabel('As of', { exact: true }).press('Enter');
     await view.getByText('as of 2005-06-30').waitFor({ timeout: 60_000 });

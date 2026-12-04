@@ -114,6 +114,12 @@ A ticket is written like an order an investor would place, and every price on it
     where $s$ is the side the ticket leaves (1 long, −1 short, 0 flat), $E$ the expected return, $c$ a fill's cost
     as the engine prices a decision (the commission and the slippage, a fraction of the price) and $k$ the fills
     still to pay: 2 for an entry and its exit, 3 for a reversal, 1 for a close or a held position's exit.
+  - **Meta-label filter:** whether the [filter](#the-meta-label-filter) would take the trade or pass on it, its
+    P(earn), its model and the model's events per parameter ("Take (P(earn) 61 %, GAM, EPV 14.2); shown only"). An
+    entry's at the last close, a held position's at the close before its entry; none for a close. "No filter: Not
+    enough yet (12 of 50 events)" until the model has enough trades. Only on a board read now: not on the
+    scheduled board (an account's, until you change a field or click **Refresh**) and not on a past day's (the
+    filter's model learnt from trades closed after it).
 - **Open the chart:** the symbol on the profile's decision interval, in the Chart view. **Open the model in
   Strategy:** the model in the Strategy tab, where you can backtest it.
 - The foot names the model and the last day of the data it was chosen on.
@@ -154,6 +160,43 @@ decision bar of the model's symbols against whether the close a horizon on was h
 account started (the headline) and before it. It gives the Brier score against always forecasting the base rate (a
 calibrated forecast scores lower), from 100 independent outcomes (horizons that do not overlap); below that, "Not
 enough yet (12 of 100 independent outcomes)".
+
+### The meta-label filter
+
+Last under the board, **Meta-label filter** asks a second question of the model's trades: will this one earn after
+costs? A second model learns it from the model's own record (its out-of-sample walk, then its holdout) and passes on
+the trades it expects not to. It is **shown only**: no ticket, board, account or agent changes with it.
+
+- **What it reads**, at the close before each trade's entry (no later bar): the market regime (the variance ratio's
+  z), the volatility percentile, the forecast's P(up), the headlines' count, the order-flow imbalance and the quoted
+  spread (the median of the last day sampled before). An unknown value is 0 with a flag beside it; a feature known on
+  under 30 % of the trades is left out.
+- **The label:** the trade's net return after costs, as the engine priced it, above 0. Trades that overlap in time
+  weigh less (their average uniqueness).
+- **The model,** by a fixed rule (its hash is under the curve), refitted at each window of the walk on the trades
+  closed before it, less an embargo of the profile's horizon: no filter under 50 trades of the smaller class (won or
+  lost); a Bayesian logistic regression on the features' ranks under 10 events per parameter (EPV); a logistic GAM
+  (a smooth curve each feature, its smoothness learnt from the data) from 10. It moves to the GAM at 12 and back under
+  8, so it does not flip at the line.
+- **It takes a trade** when $p\,W - (1 - p)\,L > 0$: $p$ its P(earn), $W$ and $L$ the average win and loss of the
+  trades it learnt from.
+- **The verdict:** the trades it took against 1,000 random filters that take as many in each window (seed 0): "An
+  edge" when fewer than 5 % of them do as well, else "No edge found". From 20 trades taken by a fitted filter; below,
+  "Not enough yet".
+- **The table:** each side's Sharpe a year, its Deflated Sharpe (the filter's configurations count as trials, with
+  the leaderboard's), the hit rate, the average win and loss, and the trades taken and passed on. A statistic under
+  its threshold says "Not enough yet", not a number.
+- **The curve:** a growth of 100 with the filter (a trade passed on is flat over its bars) against without.
+- **Refits:** each window's model, or why there is none, the trades it learnt from (earned or not), the features left
+  out and the window's trades it took; the last row is the model the tickets read.
+- **The curves:** the tickets' model, a feature each: its term in the log-odds over the feature's values, ± 2
+  posterior deviations shaded. Above the dashed zero, the value raises P(earn). A linear model adds its slope.
+- **P(earn) against whether the trade earned:** its reliability diagram and Brier score, as the forecast's.
+- **The newest trades:** a log of each trade with its P(earn) and whether the filter took it.
+
+It is walked once a model, in the background (a minute or two), and kept.
+
+![The meta-label filter of a Long-term model on the test data: too few trades for a model yet, so every refit says "Not enough yet" and the filter takes every trade](img/agents-filter.png)
 
 ## Accounts
 

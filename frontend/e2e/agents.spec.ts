@@ -42,6 +42,15 @@ test('AG1b-AG4: a board of order tickets, a paper agent, a live account and a po
       await expect(ticket.getByRole('heading', { name: section })).toBeVisible();
     }
     await expect(ticket).toContainText('Forward record');
+    // The meta-label filter (AG6): its card under the board, then its line on the ticket.
+    const filter = view.getByRole('region', { name: 'Meta-label filter' });
+    await expect(filter.getByRole('table', { name: 'Refits' })).toBeVisible({ timeout: 120_000 });
+    await expect(filter.getByRole('table', { name: 'With and without the filter' })).toBeVisible();
+    await expect(filter).toContainText(/An edge|No edge found|Not enough yet/);
+    await expect(ticket.getByText('Meta-label filter')).toBeVisible();
+    await expect(ticket).toContainText(/(?:Take|Pass on) \(P\(earn\)|No filter: /, {
+      timeout: 60_000,
+    });
   } else {
     await expect(view.getByRole('heading', { name: 'No edge found: hold the index' })).toBeVisible({
       timeout: 60_000,
@@ -56,6 +65,8 @@ test('AG1b-AG4: a board of order tickets, a paper agent, a live account and a po
   await expect(view).toContainText('as of 2005-06-30', { timeout: 60_000 });
   if (edge && (await view.getByRole('article').count()) > 0) {
     await expect(view.getByRole('article')).toContainText('In-sample');
+    // A past day's ticket has no filter line: the filter's model learnt from later trades.
+    await expect(view.getByRole('article')).not.toContainText('Meta-label filter');
   }
   await view.getByRole('button', { name: 'Last closed bar' }).click();
   await expect(view).toContainText('the last closed bar');

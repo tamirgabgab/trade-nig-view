@@ -44,6 +44,7 @@ export function EquityChart({
   height,
   zone,
   label = 'Strategy',
+  heldLabel = 'Buy & hold',
   band = null,
 }: {
   time: readonly (string | number)[];
@@ -55,6 +56,8 @@ export function EquityChart({
   zone: string;
   /** The equity's name (a practice's is "You"). */
   label?: string;
+  /** The other line's (the meta-label filter's is "Without"). */
+  heldLabel?: string;
   /** Its expectation band, a point each (AG5); null: none. */
   band?: EquityBand | null;
 }) {
@@ -114,7 +117,7 @@ export function EquityChart({
     n === 0
       ? 'No bars'
       : `Equity from ${date(0)} to ${date(last)}: ${label === 'Strategy' ? 'the strategy' : label} ended at ${formatPrice(equity[last] ?? 0, 0)}, ` +
-        `buy-and-hold at ${formatPrice(held[last] ?? 0, 0)}; deepest drawdown ` +
+        `${heldLabel === 'Buy & hold' ? 'buy-and-hold' : heldLabel} at ${formatPrice(held[last] ?? 0, 0)}; deepest drawdown ` +
         `${formatFraction(lowest(dd))} against ${formatFraction(lowest(ddHeld))}`;
   const read = hover ?? last;
 
@@ -132,8 +135,8 @@ export function EquityChart({
             <>
               {date(read)} · <span className={styles.strategyKey}>{label}</span>{' '}
               {formatPrice(equity[read] ?? 0, 0)} ({formatFraction(dd[read] ?? 0)}) ·{' '}
-              <span className={styles.heldKey}>Buy &amp; hold</span>{' '}
-              {formatPrice(held[read] ?? 0, 0)} ({formatFraction(ddHeld[read] ?? 0)})
+              <span className={styles.heldKey}>{heldLabel}</span> {formatPrice(held[read] ?? 0, 0)}{' '}
+              ({formatFraction(ddHeld[read] ?? 0)})
               {shown && (
                 <>
                   {' '}

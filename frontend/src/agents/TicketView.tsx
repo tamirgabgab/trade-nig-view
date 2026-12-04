@@ -2,6 +2,7 @@ import type { Board, Ticket } from '../api/agents.ts';
 import { isIntraday } from '../api/bars.ts';
 import type { Schemas } from '../api/client.ts';
 import type { SymbolForward } from '../api/evaluation.ts';
+import { MODELS, type TicketFilter } from '../api/metaFilter.ts';
 import { formatBarTime } from '../components/formatClock.ts';
 import { formatPrice } from '../components/formatNumber.ts';
 import styles from './Agents.module.css';
@@ -66,6 +67,15 @@ function forwardText(f: { account: string; symbol: SymbolForward | null } | null
   if (s === null || s.trades === 0) return `No trade closed yet in ${f.account}`;
   const trades = `${String(s.trades)} trade${s.trades === 1 ? '' : 's'}`;
   return `${trades} closed in ${f.account}, ${String(s.hits)} won, ${signedPercent(s.net)} net`;
+}
+
+/** The meta-label filter's line (AG6): take or pass on, at what P(earn), or why there is none. */
+function filterText(f: TicketFilter): string {
+  if (f.status === 'computing') return 'Its trades are being walked: the card below the board';
+  if (f.status === 'failed') return `None: ${f.note ?? 'no record'}`;
+  if (f.model == null || f.model === 'none' || f.p == null) return `No filter: ${f.note ?? ''}`;
+  const why = `P(earn) ${(100 * f.p).toFixed(0)} %, ${MODELS[f.model]}, EPV ${(f.epv ?? 0).toFixed(1)}`;
+  return `${f.take === true ? 'Take' : 'Pass on'} (${why}); shown only`;
 }
 
 /**
@@ -215,6 +225,7 @@ export function TicketView({
                 value={forecast ? signedPercent(forecast.expected) : null}
               />
               <Row term="Expected value after costs" value={signedPercent(t.expected_value)} />
+              {t.filter != null && <Row term="Meta-label filter" value={filterText(t.filter)} />}
             </dl>
           </section>
           <section aria-labelledby="ticket-evidence">

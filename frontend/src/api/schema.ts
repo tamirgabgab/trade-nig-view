@@ -2201,6 +2201,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/recommendations/{profile}/filter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Board Filter
+         * @description The meta-label filter of the board's model (AG6, ADR 0096): shown only, computed once in
+         *     the background the first time it is asked.
+         */
+        get: operations["board_filter_api_recommendations__profile__filter_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/halts": {
         parameters: {
             query?: never;
@@ -4959,6 +4980,163 @@ export interface components {
          * @enum {string}
          */
         FillMode: "close" | "open" | "mid" | "linear" | "piecewise" | "piecewise_random" | "estimated";
+        /** FilterCurve */
+        FilterCurve: {
+            /** Feature */
+            feature: string;
+            /** Label */
+            label: string;
+            /**
+             * X
+             * @description The feature's own values
+             */
+            x: number[];
+            /**
+             * Effect
+             * @description Its term in the log-odds
+             */
+            effect: number[];
+            /**
+             * Sd
+             * @description The term's posterior deviation
+             */
+            sd: number[];
+            /**
+             * Slope
+             * @description The linear model's coefficient (a rank's sd)
+             */
+            slope: number | null;
+            /** Slope Sd */
+            slope_sd: number | null;
+        };
+        /** FilterNull */
+        FilterNull: {
+            /** @description The trades taken where a model was fitted */
+            enough: components["schemas"]["Enough"];
+            /**
+             * Mean
+             * @description Their mean net return, %
+             */
+            mean: number | null;
+            /**
+             * Random
+             * @description The random filters' mean, %
+             */
+            random: number | null;
+            /** P */
+            p: number | null;
+            /** Edge */
+            edge: boolean | null;
+        };
+        /** FilterRefit */
+        FilterRefit: {
+            /**
+             * First
+             * @description Its window's first day; null: the record's end
+             */
+            first: string | null;
+            /**
+             * Trades
+             * @description The trades it was fitted on
+             */
+            trades: number;
+            /** Wins */
+            wins: number;
+            /** Losses */
+            losses: number;
+            /**
+             * Choice
+             * @enum {string}
+             */
+            choice: "none" | "linear" | "gam";
+            /**
+             * Why
+             * @description No filter: why
+             */
+            why: string | null;
+            /** Epv */
+            epv: number | null;
+            /**
+             * Edf
+             * @description The GAM's effective degrees of freedom
+             */
+            edf: number | null;
+            /**
+             * Left Out
+             * @description Features known on too few trades, or constant
+             */
+            left_out: string[];
+            /**
+             * Tested
+             * @description Its window's trades
+             */
+            tested: number;
+            /** Taken */
+            taken: number;
+        };
+        /** FilterSide */
+        FilterSide: {
+            sharpe: components["schemas"]["SharpeOut"];
+            /**
+             * Deflated
+             * @description Among the profile's trials and the filter's
+             */
+            deflated: number | null;
+            trades: components["schemas"]["TradesOut"];
+        };
+        /** FilterState */
+        FilterState: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ready" | "computing" | "failed";
+            filter?: components["schemas"]["MetaFilter"] | null;
+            /**
+             * Note
+             * @description Why it failed
+             */
+            note?: string | null;
+        };
+        /** FilterTrade */
+        FilterTrade: {
+            /** Symbol */
+            symbol: string;
+            /**
+             * Day
+             * Format: date
+             * @description Its decision's day
+             */
+            day: string;
+            /** Side */
+            side: number;
+            /**
+             * Ret
+             * @description Net, a fraction
+             */
+            ret: number;
+            /** Holdout */
+            holdout: boolean;
+            /**
+             * Refit
+             * @description Its window's refit
+             */
+            refit: number;
+            /**
+             * P
+             * @description P(earn); null: no filter
+             */
+            p: number | null;
+            /** Taken */
+            taken: boolean;
+            /**
+             * Weight
+             * @description Its average uniqueness
+             */
+            weight: number;
+            /** Features */
+            features: (number | null)[];
+        };
         /** Fired */
         Fired: {
             /** Seq */
@@ -7192,6 +7370,72 @@ export interface components {
              * @description Symbols with no daily bars and none coming
              */
             failed: string[];
+        };
+        /** MetaFilter */
+        MetaFilter: {
+            /**
+             * Rule
+             * @description The fixed rule's hash (ADR 0096)
+             */
+            rule: string;
+            /**
+             * Exact
+             * @description The record was walked as its leaderboard run was
+             */
+            exact: boolean;
+            /**
+             * Holdout From
+             * Format: date
+             */
+            holdout_from: string;
+            /**
+             * Days
+             * @description Each return's day (days since 1970-01-01)
+             */
+            days: number[];
+            /**
+             * Without
+             * @description The record's daily returns, every trade
+             */
+            without: number[];
+            /**
+             * Filtered
+             * @description The same, the trades passed on made flat
+             */
+            filtered: number[];
+            unfiltered_stats: components["schemas"]["FilterSide"];
+            filtered_stats: components["schemas"]["FilterSide"];
+            null: components["schemas"]["FilterNull"];
+            /** Refits */
+            refits: components["schemas"]["FilterRefit"][];
+            /** @description The tickets' refit, at the record's end */
+            current: components["schemas"]["FilterRefit"];
+            /**
+             * Curves
+             * @description The current refit's features
+             */
+            curves: components["schemas"]["FilterCurve"][];
+            /** @description P(earn) against the trades' outcomes */
+            calibration: components["schemas"]["CalibrationOut"];
+            /**
+             * Trades
+             * @description The newest, each with its own log
+             */
+            trades: components["schemas"]["FilterTrade"][];
+            /**
+             * Total
+             * @description The record's trades
+             */
+            total: number;
+            /** Taken */
+            taken: number;
+            /** Blocked */
+            blocked: number;
+            /**
+             * Trials
+             * @description The Deflated Sharpe's
+             */
+            trials: number;
         };
         /** Metrics */
         Metrics: {
@@ -12184,6 +12428,8 @@ export interface components {
             volatility_percentile: number | null;
             news: components["schemas"]["TicketNews"] | null;
             evidence: components["schemas"]["SymbolEvidence"] | null;
+            /** @description The meta-label filter's line (AG6); null: none for a close */
+            filter?: components["schemas"]["TicketFilter"] | null;
         };
         /**
          * TicketExits
@@ -12216,6 +12462,36 @@ export interface components {
             break_even: number | null;
             /** Time Stop Bars */
             time_stop_bars: number | null;
+        };
+        /**
+         * TicketFilter
+         * @description The meta-label filter's line (AG6, ADR 0096): shown only, the ticket does not change.
+         */
+        TicketFilter: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ready" | "computing" | "failed";
+            /**
+             * Note
+             * @description No filter: why
+             */
+            note?: string | null;
+            /** Take */
+            take?: boolean | null;
+            /**
+             * P
+             * @description P(earn): the trade earns after costs
+             */
+            p?: number | null;
+            /** Model */
+            model?: ("none" | "linear" | "gam") | null;
+            /**
+             * Epv
+             * @description Events per parameter at its refit
+             */
+            epv?: number | null;
         };
         /** TicketForecast */
         TicketForecast: {
@@ -17841,6 +18117,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BoardOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    board_filter_api_recommendations__profile__filter_get: {
+        parameters: {
+            query?: {
+                /** @description A saved model; null: the newest */
+                model?: string | null;
+            };
+            header?: never;
+            path: {
+                profile: components["schemas"]["ProfileId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FilterState"];
                 };
             };
             /** @description Validation Error */

@@ -17,6 +17,7 @@ import { useUiStore } from '../store/uiStore.ts';
 import styles from './Agents.module.css';
 import { BoardCalibrationLine } from './BoardCalibrationLine.tsx';
 import { BoardPortfolio } from './BoardPortfolio.tsx';
+import { FilterCard } from './FilterCard.tsx';
 import { actionWord, barDay, listLine, signedPercent } from './ticketText.ts';
 import { TicketView } from './TicketView.tsx';
 
@@ -288,6 +289,12 @@ export function Recommendations() {
             )}
             <BoardPortfolio board={board} />
             <BoardCalibrationLine profile={profile} model={board.model ?? null} />
+            <FilterCard
+              profile={profile}
+              model={board.model ?? null}
+              zone={zone}
+              waiting={tickets.some((t) => t.filter?.status === 'computing')}
+            />
           </>
         )}
         <p className={styles.disclaimer}>

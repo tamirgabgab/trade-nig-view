@@ -1,0 +1,235 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { useEffect, useMemo } from 'react';
+
+import { errorText } from '../api/client.ts';
+import { notYet } from '../api/evaluation.ts';
+import { MODELS, useBoardFilter, type FilterRefit, type MetaFilter } from '../api/metaFilter.ts';
+import type { ProfileId } from '../api/strategies.ts';
+import { EquityChart } from '../components/EquityChart.tsx';
+import research from '../research/Research.module.css';
+import styles from './Agents.module.css';
+import { CalibrationCard } from './CalibrationCard.tsx';
+import { FeatureCurve } from './FeatureCurve.tsx';
+import { signedPercent } from './ticketText.ts';
+
+type Side = MetaFilter['filtered_stats'];
+
+const CAPITAL = 100; // the curves' start: a growth of 100
+const fixed = (v: number | null | undefined, d = 2) => (v == null ? '—' : v.toFixed(d));
+const share = (v: number | null | undefined) => (v == null ? '—' : `${(100 * v).toFixed(0)} %`);
+const day = (d: number) => new Date(d * 86_400_000).toISOString().slice(0, 10);
+
+function growth(returns: readonly number[]): number[] {
+  let e = CAPITAL;
+  return returns.map((r) => (e *= 1 + r));
+}
+
+/** A statistic of one side, or what it still needs. */
+const rows: readonly [string, (s: Side, trials: number) => string][] = [
+  ['Sharpe, a year', (s) => notYet(s.sharpe.enough, 'daily returns') ?? fixed(s.sharpe.annual)],
+  [
+    'Deflated Sharpe',
+    (s, trials) =>
+      notYet(s.sharpe.enough, 'daily returns') ??
+      (s.deflated == null ? '—' : `${s.deflated.toFixed(2)} over ${String(trials)} trials`),
+  ],
+  ['Hit rate', (s) => notYet(s.trades.enough, 'trades') ?? share(s.trades.hit_rate)],
+  [
+    'Average win and loss',
+    (s) =>
+      notYet(s.trades.enough, 'trades') ??
+      `${signedPercent(s.trades.average_win)} and ${signedPercent(s.trades.average_loss)}`,
+  ],
+];
+
+/** Its verdict: the trades it took against 1,000 random filters of the same size. */
+function nullText(f: MetaFilter): string {
+  const n = f.null;
+  const missing = notYet(n.enough, 'trades taken by a fitted filter');
+  if (missing !== null) return `${missing}: no verdict.`;
+  const against = `${signedPercent(n.mean, 3)} a trade against ${signedPercent(n.random, 3)} for 1,000 random filters of the same size (p = ${fixed(n.p, 3)})`;
+  return n.edge === true ? `An edge: ${against}.` : `No edge found: ${against}.`;
+}
+
+function modelText(r: FilterRefit): string {
+  if (r.choice === 'none') return `No filter: ${r.why ?? ''}`;
+  const gam =
+    r.choice === 'gam' && r.edf != null ? `, ${r.edf.toFixed(1)} effective parameters` : '';
+  return `${MODELS[r.choice]} (EPV ${fixed(r.epv, 1)}${gam})`;
+}
+
+/**
+ * The meta-label filter under a board (AG6, ADR 0096): the model's record with and without a
+ * second model that passes on the trades it expects not to earn after costs, refitted at each
+ * window of the walk on the trades closed before it. Its verdict against random filters, the
+ * refits (the rule's every decision), the current model's curves, its calibration and the
+ * newest trades. Shown only: the tickets, the board and the agents do not change with it.
+ */
+export function FilterCard({
+  profile,
+  model,
+  zone,
+  waiting,
+}: {
+  profile: ProfileId;
+  model: string | null;
+  zone: string;
+  /** A ticket's line waits for its walk. */
+  waiting: boolean;
+}) {
+  const q = useBoardFilter(profile, model);
+  const status = q.data?.status;
+  // Once its walk is done, so are the tickets' lines that wait for it: read the board again.
+  const client = useQueryClient();
+  useEffect(() => {
+    if (waiting && status !== undefined && status !== 'computing')
+      void client.invalidateQueries({ queryKey: ['recommendations'] });
+  }, [waiting, status, client]);
+  const f = q.data?.filter ?? null;
+  const curves = useMemo(
+    () =>
+      f === null
+        ? null
+        : { time: f.days.map(day), with: growth(f.filtered), without: growth(f.without) },
+    [f],
+  );
+  if (model === null) return null;
+  let body;
+  if (q.isError)
+    body = (
+      <p className={research.error} role="alert">
+        {errorText(q.error)}
+      </p>
+    );
+  else if (status === undefined) body = <p>Reading the filter…</p>;
+  else if (status === 'computing')
+    body = (
+      <p role="status">
+        Its trades are walked once in the background with the filter: a minute or two.
+      </p>
+    );
+  else if (f === null || curves === null) body = <p>No filter: {q.data?.note ?? 'no record'}.</p>;
+  else
+    body = (
+      <>
+        <p>
+          A second model, refitted at each window of the walk on the trades closed before it (an
+          embargo of the profile&apos;s horizon), passes on a trade where P(earn) × average win ≤ (1
+          − P(earn)) × average loss. Shown only: the tickets and the agents do not change.
+          {!f.exact && ' Walked on the data there is now, not exactly as its leaderboard run.'}
+        </p>
+        <p role="status">
+          <strong>{nullText(f)}</strong>
+        </p>
+        <table className={styles.table} aria-label="With and without the filter">
+          <thead>
+            <tr>
+              <th scope="col">Statistic</th>
+              <th scope="col">Without</th>
+              <th scope="col">With the filter</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(([name, value]) => (
+              <tr key={name}>
+                <th scope="row">{name}</th>
+                <td>{value(f.unfiltered_stats, f.trials)}</td>
+                <td>{value(f.filtered_stats, f.trials)}</td>
+              </tr>
+            ))}
+            <tr>
+              <th scope="row">Trades</th>
+              <td>{String(f.total)}</td>
+              <td>
+                {String(f.taken)} taken, {String(f.blocked)} passed on
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <EquityChart
+          time={curves.time}
+          equity={curves.with}
+          held={curves.without}
+          split={null}
+          capital={CAPITAL}
+          height={180}
+          zone={zone}
+          label="With the filter"
+          heldLabel="Without"
+        />
+        <p className={styles.muted}>
+          Out of sample, then the holdout from {f.holdout_from}; a trade passed on is flat over its
+          bars. Rule {f.rule}.
+        </p>
+        <table className={styles.table} aria-label="Refits">
+          <thead>
+            <tr>
+              <th scope="col">Window from</th>
+              <th scope="col">Model</th>
+              <th scope="col">Fitted on</th>
+              <th scope="col">Left out</th>
+              <th scope="col">Its trades</th>
+            </tr>
+          </thead>
+          <tbody>
+            {[...f.refits, f.current].map((r) => (
+              <tr key={r.first ?? 'now'}>
+                <th scope="row">{r.first ?? 'Now (the tickets’)'}</th>
+                <td>{modelText(r)}</td>
+                <td>
+                  {String(r.trades)} trades: {String(r.wins)} earned, {String(r.losses)} not
+                </td>
+                <td>{r.left_out.join(', ') || '—'}</td>
+                <td>
+                  {r.first === null ? '—' : `${String(r.taken)} of ${String(r.tested)} taken`}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {f.curves.length > 0 && (
+          <div className={styles.curves} aria-label="The tickets' model">
+            {f.curves.map((c) => (
+              <FeatureCurve key={c.feature} curve={c} />
+            ))}
+          </div>
+        )}
+        <CalibrationCard title="P(earn) against whether the trade earned" c={f.calibration} />
+        <details>
+          <summary>
+            The newest {String(f.trades.length)} of its {String(f.total)} trades
+          </summary>
+          <table className={styles.table}>
+            <thead>
+              <tr>
+                <th scope="col">Day</th>
+                <th scope="col">Symbol</th>
+                <th scope="col">Side</th>
+                <th scope="col">Net</th>
+                <th scope="col">P(earn)</th>
+                <th scope="col">Filter</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[...f.trades].reverse().map((t, i) => (
+                <tr key={i}>
+                  <th scope="row">{t.day}</th>
+                  <td>{t.symbol}</td>
+                  <td>{t.side === 1 ? 'Long' : 'Short'}</td>
+                  <td>{signedPercent(100 * t.ret)}</td>
+                  <td>{share(t.p)}</td>
+                  <td>{t.p === null ? 'No filter' : t.taken ? 'Taken' : 'Passed on'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </details>
+      </>
+    );
+  return (
+    <section className={styles.costs} aria-labelledby="board-filter">
+      <h3 id="board-filter">Meta-label filter</h3>
+      {body}
+    </section>
+  );
+}

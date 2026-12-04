@@ -323,6 +323,11 @@ async function walkAgents(page: Page, collect: Collect): Promise<void> {
       .click();
     await expect(view.getByLabel('Model')).toHaveValue(name, { timeout: 60_000 });
     await view.getByRole('article').waitFor({ timeout: 60_000 });
+    // The meta-label filter's card once walked (AG6): its curve's Scale.
+    await view
+      .getByRole('region', { name: 'Meta-label filter' })
+      .getByRole('table', { name: 'Refits' })
+      .waitFor({ timeout: 120_000 });
     await collect('Agents: a board');
     await view.getByLabel('As of', { exact: true }).fill('30/06/2005');
     await view.getByLabel('As of', { exact: true }).press('Enter');
