@@ -95,6 +95,15 @@ class Evidence(BaseModel):
     symbols: list[SymbolEvidence]
 
 
+class WalkOf(BaseModel):
+    """How a model's family was walked (AG5): what its record's walk again needs."""
+
+    family: str = Field(description="The family's id")
+    symbols: list[str] = Field(description="The run's symbols, as they loaded")
+    config: dict[str, object] = Field(description="The leaderboard run's config")
+    holdout: int = Field(description="The holdout's first moment (UTC epoch s)")
+
+
 class SavedModel(BaseModel):
     """Where a leaderboard model comes from (AG0, ADR 0086): the data it was chosen on."""
 
@@ -109,6 +118,9 @@ class SavedModel(BaseModel):
     holdout_from: date | None = Field(default=None, description="Its holdout's first day")
     evidence: Evidence | None = Field(
         default=None, description="Its leaderboard row's results (null: saved before AG1b)"
+    )
+    walk: WalkOf | None = Field(
+        default=None, description="How its family was walked (null: saved before AG5)"
     )
 
 

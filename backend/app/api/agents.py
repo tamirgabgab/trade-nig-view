@@ -32,6 +32,7 @@ from app.agent.accounts import FINAL_S, cursor_now, killed_at, pauses, status_of
 from app.agent.definition import AgentDefinition, Frozen, digest
 from app.agent.journal import Journal, JournalRow, SeenBar
 from app.agent.reconcile import Report, Tape, bars_read, factor_of, report_of
+from app.agent.record import Records
 from app.agent.runner import AgentRun, Span, cursor_of, run_agent
 from app.api.backtest import TradeOut, trades_out
 from app.api.deps import (
@@ -39,6 +40,7 @@ from app.api.deps import (
     get_agents,
     get_bar_service,
     get_python_strategies,
+    get_records,
     get_spread_profiles,
     get_strategies,
     get_tape,
@@ -375,6 +377,7 @@ class Desk:
     files: PythonStrategies
     profiles: SpreadProfiles
     tape: Tape | None = None  # SIP's quotes and trades (AG3); None: no Alpaca keys
+    records: Records | None = None  # the models' records (AG5); None: no band
 
 
 def get_desk(
@@ -385,8 +388,9 @@ def get_desk(
     files: Annotated[PythonStrategies, Depends(get_python_strategies)],
     profiles: Annotated[SpreadProfiles, Depends(get_spread_profiles)],
     tape: Annotated[Tape | None, Depends(get_tape)],
+    records: Annotated[Records, Depends(get_records)],
 ) -> Desk:
-    return Desk(store, journal, strategies, service, files, profiles, tape)
+    return Desk(store, journal, strategies, service, files, profiles, tape, records)
 
 
 @dataclass(frozen=True, slots=True, eq=False)

@@ -36,6 +36,7 @@ if TYPE_CHECKING:
     import anthropic
 
     from app.agent.reconcile import Tape
+    from app.agent.record import Records
     from app.agent.service import AgentService
     from app.api.leaderboard import Jobs
 
@@ -161,6 +162,10 @@ def get_backups(request: Request) -> BackupService:
 
 def get_agent_service(request: Request) -> AgentService:
     return cast("AgentService", request.app.state.agent_service)
+
+
+def get_records(request: Request) -> Records:
+    return cast("Records", request.app.state.records)
 
 
 def get_practice(request: Request) -> DocumentStore:
