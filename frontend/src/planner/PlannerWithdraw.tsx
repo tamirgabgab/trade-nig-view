@@ -294,7 +294,8 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
           )}
           <PlannerLearn page="cost-basis">The cost of what is sold</PlannerLearn>
         </fieldset>
-        {!retire && (
+        {/* Two phases hold no apartment: hidden, and kept as it was for when the box is unticked. */}
+        <div hidden={retire}>
           <PlannerWithdrawHome
             // Another option on screen starts the section again: open when that one has an apartment.
             key={slot}
@@ -303,7 +304,7 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
               set({ home: { ...settings.home, ...changes } });
             }}
           />
-        )}
+        </div>
         <fieldset className={styles.section}>
           <legend>The withdrawals</legend>
           <div className={styles.grid}>

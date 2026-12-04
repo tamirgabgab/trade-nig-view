@@ -417,7 +417,7 @@ describe('PlannerWithdraw', () => {
     await user.tab();
     expect(usePlannerStore.getState().withdraw.years).toBe(20);
     // Two phases hold no apartment: its section is hidden, and it is not sent.
-    expect(screen.queryByText('The apartment', { selector: 'summary > :first-child' })).toBeNull();
+    expect(fold('The apartment')).not.toBeVisible();
     await user.click(fold('History and simulated worlds'));
     expect(screen.getByRole('spinbutton', { name: 'Worlds' })).toHaveValue(500);
     await user.click(
