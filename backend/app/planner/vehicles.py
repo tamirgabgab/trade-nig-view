@@ -156,7 +156,8 @@ FACTS: tuple[Fact, ...] = (
     Fact(
         "study_above",
         "Gains on deposits above the ceiling are a separate part taxed at no more than 25 %; "
-        "whether on the nominal or the real gain is not settled: the model takes the nominal",
+        "whether on the nominal or the real gain is not settled: the model takes the nominal, "
+        "chosen by the user (2026-12-04), not confirmed officially",
         "Israel Tax Authority, the 2025 annual-return guide, section 15",
         _GUIDE,
         verified=False,
@@ -206,7 +207,8 @@ FACTS: tuple[Fact, ...] = (
         "study_early",
         "Before its lock a study fund withholds 47 % of a withdrawal, and its gains are income not "
         "from personal exertion (31 % to 47 % in 2026); which parts are taxed is not confirmed: "
-        "the model takes the rate entered on all that both parts give",
+        "the model takes the rate entered on all that both parts give, chosen by the user "
+        "(2026-12-04), not confirmed officially",
         "Israel Tax Authority, the 2026 withholding booklet, chapter 7 (47 %); the 2025 "
         "annual-return guide, section 11",
         _BOOKLET,
@@ -232,7 +234,8 @@ FACTS: tuple[Fact, ...] = (
     Fact(
         "provident_partial",
         "A partial lump sum pays 25 % of its real gain; how a partial withdrawal's gain is "
-        "computed is not confirmed: the model takes it pro rata, the fund's own share of gain",
+        "computed is not confirmed: the model takes it pro rata, the fund's own share of gain, "
+        "chosen by the user (2026-12-04), not confirmed officially",
         "The Civil Service Commission, the retirement guide, 11th edition, January 2026",
         _CSC_GUIDE,
         WITHDRAWALS_READ,
@@ -248,8 +251,8 @@ FACTS: tuple[Fact, ...] = (
     Fact(
         "provident_recognized",
         "Whether the annuity must be a recognized one, paid by a pension fund or an insurer, is "
-        "not confirmed: the model takes every withdrawal from 60 as untaxed, without an "
-        "actuarial factor",
+        "not confirmed: as an annuity (the user's choice on the form; a lump sum by default) the "
+        "model takes every withdrawal from 60 as untaxed, without an actuarial factor",
         "Israel Tax Authority, circular 2/2013 (a recognized annuity, before the investment "
         "provident fund existed)",
         _CIRCULAR_2013,

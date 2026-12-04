@@ -5,7 +5,7 @@ the Market tab's plan from its first deposit: the deposit years until the switch
 they built, on the same window of history or the same simulated world. Each savings vehicle of the Market tab runs
 beside the plain account, alone. This page is how the two phases meet, the withdrawal rules the planner follows and
 where each comes from, and what is drawn when a plan runs past the data. Every rule was read from an official Israeli
-document on 2026-12-04, except those marked **unverified**. It is a model to start from, not tax or pension advice.
+document on 2026-12-04, except those marked **unverified** or chosen by the user. It is a model to start from, not tax or pension advice.
 
 ## What it answers
 
@@ -154,16 +154,17 @@ after its lock gives its part within the ceiling untaxed, as an annuity from 60.
   ([PDF](https://www.gov.il/BlobFolder/generalpage/income-tax-monthly-deductions-booklet/he/generalInformation_income-tax-monthly-deductions-booklet_monthly-deductions-booklet-2026.pdf));
   its gains are income not from personal exertion (31 % to 47 % in 2026), the 2025 annual-return guide, section 11.
   Which parts the rate falls on is not confirmed: the planner takes the rate entered on all that both parts give.
-  **Unverified.**
+  **Chosen by the user (2026-12-04), not confirmed officially.**
 - **A study fund withholds 25 % on the gains of deposits above the ceiling**: the Tax Authority's directive to the study
   funds, 5 August 2020
   ([PDF](https://www.gov.il/BlobFolder/dynamiccollectorresultitem/employers-050820/he/IncomeTax_IncomeTaxEmployersInfo_employer_info_050820-1.pdf)).
   The Ministry of Finance's chief economist (October 2025, a footnote) reads it as the real gain; the planner keeps the
-  nominal one. **Unverified.**
+  nominal one. **Chosen by the user (2026-12-04), not confirmed officially.**
 - **A provident fund's partial lump sum pays 25 % of its real gain**: the Civil Service Commission's retirement guide,
   11th edition, January 2026
   ([PDF](https://www.gov.il/BlobFolder/generalpage/retirement_guides/he/retirement_guide_11_edition_january_2026.pdf)).
-  How a partial withdrawal's gain is counted is not confirmed: the planner takes it pro rata. **Unverified.**
+  How a partial withdrawal's gain is counted is not confirmed: the planner takes it pro rata.
+  **Chosen by the user (2026-12-04), not confirmed officially.**
 - **A lump sum pays 25 % at any age, after 60 too; a monthly annuity pays none**: the Civil Service Commission, January
   2026 ([PDF](https://www.gov.il/BlobFolder/reports/pension-insurance-2026-csc/he/pension-insurance-csc-2026.pdf)).
 - **Whether the annuity must be a recognized one** (paid by a pension fund or an insurer) is not confirmed: the Tax
@@ -172,8 +173,7 @@ after its lock gives its part within the ceiling untaxed, as an annuity from 60.
   predates the investment provident fund. As an annuity, the planner takes every withdrawal from 60 as untaxed.
   **Unverified.**
 - **The user's choice (2026-12-04)**: a provident fund is a lump sum by default, taxed at any age; the annuity is a
-  choice on the form. Also chosen by the user, not confirmed officially: the study fund's rate on all both its parts
-  give, its nominal (not real) gain above the ceiling, and a partial withdrawal's gain pro rata.
+  choice on the form.
 - **A proposal, not law**: the Ministry of Finance's savings-instruments team, in its final report of July 2026,
   recommends ending these benefits above a cumulative ₪200,000. Nothing found says it was enacted; the planner does not
   model it.

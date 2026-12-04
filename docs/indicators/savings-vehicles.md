@@ -3,7 +3,7 @@
 The Market tab can put the same deposits, in the same mix and at the same prices, in an employee's **study fund**
 (keren hishtalmut) and an **investment provident fund** (kupat gemel lehashkaa) too, and show the three side by side.
 This page is the rules the planner follows, where each comes from, and what it leaves out. Every number was read from
-an official Israeli document on 2026-12-03, except the two marked **unverified**. It is a model to start from, not
+an official Israeli document on 2026-12-03, except those marked **unverified** or chosen by the user. It is a model to start from, not
 tax or pension advice.
 
 ## What it answers
@@ -99,7 +99,7 @@ The study fund is less than 6 years old on the last day, so the table says it is
   was found, so it moves every year.
 - **The gain above a study fund's ceiling is taxed at no more than 25 %**: the 2025 guide, section 15. The Ministry of
   Finance's chief economist reads it as the real gain (October 2025, a footnote); the planner keeps the nominal one.
-  **Unverified.**
+  **Chosen by the user (2026-12-04), not confirmed officially.**
 - **A provident fund's ceiling, 81,711 in 2026**: the Civil Service Commission's January 2026 document
   ([PDF](https://www.gov.il/BlobFolder/reports/pension-insurance-2026-csc/he/pension-insurance-csc-2026.pdf)).
   Secondary sources say 83,641 (2016's 70,000 moved by the CPI); the field takes either.

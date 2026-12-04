@@ -68,7 +68,9 @@ test('planner: the same deposits in a study fund and a provident fund, beside th
   // The account, the study fund, and the provident fund as a lump sum and as an annuity.
   await expect(table.getByRole('row')).toHaveCount(5);
   await expect(table.getByRole('row').nth(2)).toContainText('Study fund');
-  await expect(planner.getByText(/^Not confirmed by an official source/)).toBeVisible();
+  await expect(
+    planner.getByText(/^Chosen by the user \(2026-12-04\), not confirmed officially/),
+  ).toBeVisible();
 });
 
 test('planner: an apartment with one fixed track, a saved purchase-tax table and a plan that cannot run', async ({

@@ -118,7 +118,7 @@ $0.25 \cdot (5{,}000 - 2{,}000) =$ ₪750.
   ([PDF](https://www.gov.il/BlobFolder/service/reporting-and-payment-2025-annual-tax-report-for-individuals/he/Service_Pages_Income_tax_annual-report-2026_itc1399y-acc.pdf)).
 - **First in, first out**: Income Tax Circular 22/2002, 1.5.1, written for the 2003 reform
   ([PDF](https://www.gov.il/BlobFolder/policy/income-tax-professional-inst-22-2002/he/Policy_IncomeTaxInst_hoz22-2002.pdf)).
-  No current text was found: **unverified**.
+  No current text was found: **Chosen by the user (2026-12-04), not confirmed officially.**
 - **The surtax** (not modelled): the 2026 withholding booklet
   ([PDF](https://www.gov.il/BlobFolder/generalpage/income-tax-monthly-deductions-booklet/he/generalInformation_income-tax-monthly-deductions-booklet_monthly-deductions-booklet-2026.pdf)).
 

@@ -102,6 +102,6 @@ def test_the_vehicles_are_asked_for_and_say_what_is_not_confirmed(client: TestCl
     assert [v["kind"] for v in body["vehicles"]] == ["study_fund", "provident_fund"]
     warnings = " ".join(body["warnings"])
     assert "Savings vehicles" in warnings
-    assert "Not confirmed by an official source" in warnings
+    assert "Chosen by the user (2026-12-04), not confirmed officially" in warnings
     # The market account's own numbers do not move.
     assert body["summary"] == plain["summary"]

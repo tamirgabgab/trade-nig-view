@@ -467,8 +467,8 @@ VEHICLE_NOTES = (
     "study fund's stays frozen in 2025-2027, as the law says. A fund is taxed once, on its "
     "payout less its deposits, without the tax shield. The annuity is the provident fund "
     "untaxed (only a pension from 60 is); the pension itself is not modelled",
-    "Not confirmed by an official source: the study fund's tax on the nominal gain above its "
-    "ceiling",
+    "Chosen by the user (2026-12-04), not confirmed officially: the study fund's tax on the "
+    "nominal gain above its ceiling",
 )
 
 
