@@ -4,7 +4,13 @@ import type { WithdrawRetire } from '../store/plannerStore.ts';
 import styles from './Planner.module.css';
 import { PlannerField } from './PlannerField.tsx';
 import { PlannerLearn } from './PlannerLearn.tsx';
+import { PlannerSelect } from './PlannerSelect.tsx';
 import { yearsBetween } from './withdraw.ts';
+
+const PROVIDENT = [
+  ['lump_sum', 'Lump sum'],
+  ['annuity', 'Annuity'],
+] as const;
 
 interface PlannerWithdrawRetireProps {
   retire: WithdrawRetire;
@@ -93,13 +99,33 @@ export function PlannerWithdrawRetire({
                 set({ early });
               }}
             />
+            <PlannerField
+              label="Retirement age"
+              value={retire.retirementAge}
+              min={60}
+              max={75}
+              step={1}
+              onChange={(retirementAge) => {
+                set({ retirementAge });
+              }}
+            />
+            <PlannerSelect
+              label="Provident fund taken as"
+              value={retire.provident}
+              options={PROVIDENT}
+              onChange={(provident) => {
+                set({ provident });
+              }}
+            />
           </div>
           <p className={styles.note}>
             Run history and Simulate repeat these deposits on every start and world, then withdraw
             from the lots they built; each savings vehicle runs alone beside the account. Age{' '}
-            {Number(atSwitch.toFixed(1))} on the switch day (a provident fund is untaxed from 60).
-            Months past the data are drawn, and marked. Run is the Market tab’s plan alone, without
-            the capital. No apartment: its section is hidden while this is ticked.
+            {Number(atSwitch.toFixed(1))} on the switch day. A study fund unlocks 3 years after its
+            first deposit from the retirement age (6 before it); a provident fund is taxed on its
+            real gain as a lump sum, and untaxed from 60 as an annuity. Months past the data are
+            drawn, and marked. Run is the Market tab’s plan alone, without the capital. No
+            apartment: its section is hidden while this is ticked.
           </p>
           <PlannerLearn page="retirement">Retirement in two phases</PlannerLearn>
         </>

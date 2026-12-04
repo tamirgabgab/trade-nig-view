@@ -343,8 +343,12 @@ const DEFAULT_WITHDRAW_MANY: WithdrawMany = {
  */
 export interface WithdrawRetire {
   on: boolean;
-  /** The plan's ages: a provident fund is untaxed from 60. */
+  /** The plan's ages: a study fund's 3-year lock, and an annuity untaxed from 60. */
   birth: string;
+  /** A provident fund taken as a lump sum (taxed at any age) or an annuity (untaxed from 60). */
+  provident: 'lump_sum' | 'annuity';
+  /** From it a study fund unlocks 3 years after its first deposit, not 6. */
+  retirementAge: number;
   /** Money on the plan's first day, in the plain account, and the share of it that is cost. */
   capital: number;
   costShare: number;
@@ -359,6 +363,8 @@ export interface WithdrawRetire {
 const DEFAULT_WITHDRAW_RETIRE: WithdrawRetire = {
   on: false,
   birth: '1980-01-01',
+  provident: 'lump_sum',
+  retirementAge: 67,
   capital: 0,
   costShare: 100,
   early: 47,
@@ -613,6 +619,8 @@ export function readWithdraw(stored: unknown): WithdrawSettings {
     }),
     retire: keepValid(DEFAULT_WITHDRAW_RETIRE, retire, {
       birth: DATE.test(retire.birth),
+      provident: ['lump_sum', 'annuity'].includes(retire.provident),
+      retirementAge: retire.retirementAge >= 60 && retire.retirementAge <= 75,
       capital: retire.capital >= 0,
       costShare: retire.costShare >= 0 && retire.costShare <= 100,
       early: retire.early >= 0 && retire.early < 100,

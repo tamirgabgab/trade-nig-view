@@ -436,7 +436,7 @@ describe('PlannerWithdraw', () => {
       runs: 500,
       capital: 0,
       cost_share_pct: 100,
-      retire: { birth: '1980-01-01', early_pct: 47 },
+      retire: { birth: '1980-01-01', early_pct: 47, provident: 'lump_sum', retirement_age: 67 },
       uncertain_mean: true,
       vehicles_sustainable: false,
       plan: { end: '2025-01-02', vehicles: null },

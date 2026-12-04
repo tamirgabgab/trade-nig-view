@@ -239,9 +239,10 @@ A monthly withdrawal from an account, net of tax and fees, until the account or 
   **Sustainable: lasts in %**, the share of starts or worlds that must last, for the sustainable amount).
 - **Run the deposit years in every realization** (with **What the Market tab's plan accumulated**): Run history
   and Simulate repeat the Market tab's deposits on every start and world, then withdraw from the lots they built;
-  each savings vehicle runs alone beside the account. Its fields: **Born on** and **Until age** (it sets **Years**;
-  a provident fund is untaxed from 60), **Capital on the first day ₪** with **Its cost share %**, and **Study fund
-  before its lock, tax %**. Under History and simulated worlds, **Worlds** has its own default (500), and **Shift
+  each savings vehicle runs alone beside the account. Its fields: **Born on** and **Until age** (it sets **Years**),
+  **Capital on the first day ₪** with **Its cost share %**, **Study fund before its lock, tax %**, **Retirement age**
+  (67; from it a study fund unlocks 3 years after its first deposit, not 6), and **Provident fund taken as**: a
+  **Lump sum** (the default: 25 % of the real gain at any age) or an **Annuity** (untaxed from 60). Under History and simulated worlds, **Worlds** has its own default (500), and **Shift
   each world's mean by its uncertainty** is off unless ticked. It holds no apartment: The apartment section is
   hidden while it is ticked.
 - With both phases, the results mark the months drawn past the data: a note, a dashed line where they start,

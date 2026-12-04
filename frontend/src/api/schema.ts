@@ -10035,7 +10035,7 @@ export interface components {
             /**
              * Birth
              * Format: date
-             * @description The plan's ages; a provident fund is untaxed from 60
+             * @description The plan's ages
              */
             birth: string;
             /**
@@ -10044,6 +10044,19 @@ export interface components {
              * @default 47
              */
             early_pct: number;
+            /**
+             * Provident
+             * @description A provident fund as a lump sum (25 % of its real gain at any age) or as an annuity (untaxed from 60)
+             * @default lump_sum
+             * @enum {string}
+             */
+            provident: "lump_sum" | "annuity";
+            /**
+             * Retirement Age
+             * @description A study fund is free 3 years in from this age
+             * @default 67
+             */
+            retirement_age: number;
         };
         /**
          * RetireRequest

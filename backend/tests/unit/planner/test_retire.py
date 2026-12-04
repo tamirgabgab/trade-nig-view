@@ -200,12 +200,34 @@ def test_without_tax_and_fees_every_alternative_is_the_same_money(rebalance: boo
 def test_the_lock_and_the_age_count_from_the_entered_plan() -> None:
     # First deposit 2020-01-15, the switch 2024-01-15: locked until 2026-01-15 (month 24); 60 on
     # 2026-03-10, so taxed on the month dates before it (to month 25, 2026-02-15).
-    terms = Terms(FEES, TAXES, (1.0,), birth=date(1966, 3, 10))
+    # Retired at 67 only in 2033, so the 6-year lock stands.
+    terms = Terms(FEES, TAXES, (1.0,), birth=date(1966, 3, 10), annuity=True)
     locked, taxed = schedules(terms, date(2020, 1, 15), date(2024, 1, 15), 40)
     assert locked.tolist() == [k < 24 for k in range(41)]
     assert taxed.tolist() == [k <= 25 for k in range(41)]
     never = schedules(replace(terms, birth=None), date(2020, 1, 15), date(2024, 1, 15), 40)[1]
     assert never.all()
+    # A lump sum is taxed at any age.
+    lump = schedules(replace(terms, annuity=False), date(2020, 1, 15), date(2024, 1, 15), 40)[1]
+    assert lump.all()
+
+
+def test_a_study_fund_of_a_retired_member_unlocks_after_3_years() -> None:
+    # Born 1955: 67 in 2022, before the first deposit, so the lock is 3 years (2023-01-15, the
+    # switch's month 12) and not 6.
+    terms = Terms(FEES, TAXES, (1.0,), birth=date(1955, 6, 1))
+    locked = schedules(terms, date(2020, 1, 15), date(2022, 1, 15), 30)[0]
+    assert locked.tolist() == [k < 12 for k in range(31)]
+    # Retired at 67 in 2024-06: the lock ends then, between the 3 and the 6 years.
+    later = replace(terms, birth=date(1957, 6, 1))
+    locked = schedules(later, date(2020, 1, 15), date(2022, 1, 15), 60)[0]
+    assert locked.tolist() == [add_months(date(2022, 1, 15), k) < date(2024, 6, 1)
+                               for k in range(61)]  # fmt: skip
+    # A higher retirement age keeps the 6 years.
+    late = replace(later, retirement_age=72)
+    assert schedules(late, date(2020, 1, 15), date(2022, 1, 15), 60)[0].tolist() == [
+        k < 48 for k in range(61)
+    ]
 
 
 def test_a_locked_study_fund_pays_the_early_rate_on_all_it_gives() -> None:
@@ -225,11 +247,11 @@ def test_a_locked_study_fund_pays_the_early_rate_on_all_it_gives() -> None:
         [day_number(switch)])), rel=1e-9)  # fmt: skip
 
 
-def test_a_provident_fund_is_untaxed_from_60() -> None:
+def test_a_provident_fund_as_an_annuity_is_untaxed_from_60() -> None:
     assets = [long_asset(drift=0.0006)]
     rows = deposits()
     # 60 on 2019-02-01: taxed for the switch's first 12 months, untaxed from month 12.
-    terms = Terms(FEES, TAXES, (1.0,), (PROVIDENT,), birth=date(1959, 2, 1))
+    terms = Terms(FEES, TAXES, (1.0,), (PROVIDENT,), birth=date(1959, 2, 1), annuity=True)
     got = run(terms, [path(assets, rows)], 24, Plan(0.0, rule=Rule.FIXED, amount=3_000))
     fund = got.parts[1][1]
     assert fund.gains_tax.tolist() == [0.25] * 12 + [0.0] * 13

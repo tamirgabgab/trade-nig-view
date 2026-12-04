@@ -121,7 +121,12 @@ export function toWithdrawRetire(
     capital: retire.capital,
     cost_share_pct: retire.costShare,
     runs: Math.round(retire.runs),
-    retire: { birth: retire.birth, early_pct: retire.early },
+    retire: {
+      birth: retire.birth,
+      early_pct: retire.early,
+      provident: retire.provident,
+      retirement_age: Math.round(retire.retirementAge),
+    },
     // A typed mean has no uncertainty to draw: the box is hidden then, and ignored.
     uncertain_mean: retire.uncertain && simulate.market_sd_pct === null,
     vehicles_sustainable: vehiclesSustainable,

@@ -52,11 +52,13 @@ The plain account sells its oldest lots first, so its taxed share is theirs, not
 ### The tax by month
 
 Counted from the switch day, with $k_{60}$ the month of age 60 and $k_{\text{lock}}$ the month a study fund's lock
-ends (6 years after its first deposit):
+ends: 6 years after its first deposit, or 3 once the member is of retirement age $A$ (67 by default, editable), so
+$t_{\text{lock}} = \min(t_0 + 6,\ \max(t_0 + 3,\ t_A))$:
 
 $$
 \begin{aligned}
-\text{provident fund:}\quad & \tau_p(k) = \tau \text{ if } k < k_{60}, \text{ else } 0; \qquad \varepsilon_p(k) = 0 \\
+\text{provident fund, lump sum:}\quad & \tau_p(k) = \tau; \qquad \varepsilon_p(k) = 0 \\
+\text{provident fund, annuity:}\quad & \tau_p(k) = \tau \text{ if } k < k_{60}, \text{ else } 0; \qquad \varepsilon_p(k) = 0 \\
 \text{study fund:}\quad & \varepsilon_p(k) = \varepsilon \text{ if } k < k_{\text{lock}}, \text{ else } 0;
 \qquad \tau_p(k) = \tau \text{ above the ceiling from } k_{\text{lock}}
 \end{aligned}
@@ -67,6 +69,7 @@ $$
 | $\tau$ | the tax on the gain (the Market tab's) | 25 % |
 | $\varepsilon$ | a study fund's rate before its lock (editable) | 47 % |
 | $k_{60}$, $k_{\text{lock}}$ | the month of age 60, and the month the study fund's lock ends | months from the switch |
+| $t_0$, $t_A$ | the first deposit's day, and the day of retirement age $A$ | dates |
 
 ### The months past the data
 
@@ -122,12 +125,12 @@ A fund handed over on the switch day worth ₪20,000, its cost ₪11,000 (so $\e
 
 | The fund and the month | Sold | Tax | Left in it |
 |---|---|---|---|
-| A provident fund before 60: $\tau = 25$ % on the gain | 1,127 | 127 | 18,873 |
-| A provident fund from 60 | 1,000 | 0 | 19,000 |
+| A provident fund as a lump sum (or an annuity before 60): $\tau = 25$ % on the gain | 1,127 | 127 | 18,873 |
+| A provident fund as an annuity from 60 | 1,000 | 0 | 19,000 |
 | A study fund before its lock: $\varepsilon = 47$ % on all | 1,887 | 887 | 18,113 |
 
 Before 60 the sale is $1{,}000 / (1 - 0.25 \times 0.45)$; before the lock it is $1{,}000 / (1 - 0.47)$. A study fund
-after its lock gives its part within the ceiling untaxed, as a provident fund from 60.
+after its lock gives its part within the ceiling untaxed, as an annuity from 60.
 
 ## How to read it
 
@@ -166,7 +169,11 @@ after its lock gives its part within the ceiling untaxed, as a provident fund fr
 - **Whether the annuity must be a recognized one** (paid by a pension fund or an insurer) is not confirmed: the Tax
   Authority's circular 2/2013
   ([PDF](https://www.gov.il/BlobFolder/policy/income-tax-professional-inst-02-2013/he/Policy_IncomeTaxInst_hoz02-2013.pdf))
-  predates the investment provident fund. The planner takes every withdrawal from 60 as untaxed. **Unverified.**
+  predates the investment provident fund. As an annuity, the planner takes every withdrawal from 60 as untaxed.
+  **Unverified.**
+- **The user's choice (2026-12-04)**: a provident fund is a lump sum by default, taxed at any age; the annuity is a
+  choice on the form. Also chosen by the user, not confirmed officially: the study fund's rate on all both its parts
+  give, its nominal (not real) gain above the ceiling, and a partial withdrawal's gain pro rata.
 - **A proposal, not law**: the Ministry of Finance's savings-instruments team, in its final report of July 2026,
   recommends ending these benefits above a cumulative ₪200,000. Nothing found says it was enacted; the planner does not
   model it.
@@ -177,9 +184,10 @@ and date in `app/planner/vehicles.py` (`FACTS`); the proposal above is not one.
 ## Limits
 
 - **The deposits are bought at the day's close** in every realization, whatever fill the Market tab uses.
-- **The pension is not modelled**: from 60 a provident fund's withdrawals are untaxed, as an annuity, without its
+- **The pension is not modelled**: as an annuity, a provident fund's withdrawals from 60 are untaxed, without its
   actuarial factor or its own monthly amount.
-- **A study fund's lock is 6 years** from its first deposit; 3 years at retirement age is not modelled.
+- **Retirement age is one number** for the study fund's 3 years: the law's own ages (by sex and birth year) are not
+  modelled.
 - **The fund's tax rule is for the whole plan**: a law that changes after the switch is not followed.
 - **Each start and world moves the first year's ceilings by its own CPI**; the capital and a provident fund's money
   above its ceiling stay in the plain account.

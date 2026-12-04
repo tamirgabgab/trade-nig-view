@@ -139,6 +139,17 @@ describe('toWithdraw from the Market tab’s plan', () => {
     expect(toWithdrawSimulate(settings, form).plan).not.toHaveProperty('vehicles');
   });
 
+  it('sends how the provident fund is taken and the retirement age', () => {
+    const retire = { ...DEFAULT_WITHDRAW.retire, provident: 'annuity' as const, retirementAge: 65 };
+    const settings = { ...DEFAULT_WITHDRAW, source: 'plan' as const, retire };
+    expect(toWithdrawRetire(settings, DEFAULT_FORM).retire).toEqual({
+      birth: '1980-01-01',
+      early_pct: 47,
+      provident: 'annuity',
+      retirement_age: 65,
+    });
+  });
+
   it('draws the mean’s uncertainty only for a mean measured on history', () => {
     const retire = { ...DEFAULT_WITHDRAW.retire, uncertain: true };
     const settings = { ...DEFAULT_WITHDRAW, source: 'plan' as const, retire };

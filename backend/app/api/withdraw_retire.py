@@ -77,9 +77,17 @@ type Name = Literal["account", "study_fund", "provident_fund"]
 
 
 class RetireIn(BaseModel):
-    birth: dt.date = Field(description="The plan's ages; a provident fund is untaxed from 60")
+    birth: dt.date = Field(description="The plan's ages")
     early_pct: float = Field(
         default=47.0, ge=0, lt=100, description="A study fund's tax on all it gives before its lock"
+    )
+    provident: Literal["lump_sum", "annuity"] = Field(
+        default="lump_sum",
+        description="A provident fund as a lump sum (25 % of its real gain at any age) or as an "
+        "annuity (untaxed from 60)",
+    )
+    retirement_age: int = Field(
+        default=67, ge=60, le=75, description="A study fund is free 3 years in from this age"
     )
 
 
@@ -197,6 +205,8 @@ def _setup(body: RetireRequest, service: BarService, macro: Macro, universe: Uni
             body.cost_share_pct / 100,
             retire.birth,
             retire.early_pct / 100,
+            retire.provident == "annuity",
+            retire.retirement_age,
         ),
         plan=plan_of(body, account, weights, 1.0),
         one_off=one_off,
@@ -255,13 +265,16 @@ def _notes(body: RetireRequest, vehicles: list[Vehicle]) -> list[str]:
                 "world's CPI on every 1 January (the study fund's frozen in 2025-2027, moved "
                 "with a window of history)",
                 f"A study fund pays {body.retire.early_pct:g} % on all it gives in its first 6 "
-                "years (3 at retirement age is not modelled), then the tax on the nominal gain of "
-                "its part above the ceiling. A provident fund pays the tax on its real gain until "
-                "the month of age 60 and nothing after, as an annuity without its actuarial "
-                "factor (the pension is not modelled). A fund's loss is not carried forward",
-                "Not confirmed by an official source: the study fund's rate on both its parts and "
-                "its nominal (not real) gain; the provident fund's gain taken pro rata, and "
-                "whether its annuity must be a recognized one",
+                f"years (3 from age {body.retire.retirement_age}), then the tax on the nominal "
+                "gain of its part above the ceiling. A fund's loss is not carried forward",
+                "A provident fund is taken as a lump sum: the tax on its real gain at any age"
+                if body.retire.provident == "lump_sum"
+                else "A provident fund is taken as an annuity: the tax on its real gain until the "
+                "month of age 60 and nothing after, without its actuarial factor (the pension is "
+                "not modelled). Not confirmed: whether the annuity must be a recognized one",
+                "Chosen by the user, not confirmed officially: the study fund's rate on all both "
+                "its parts give and its nominal (not real) gain; the provident fund's gain taken "
+                "pro rata",
             ]
         )
     return notes

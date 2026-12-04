@@ -24253,7 +24253,7 @@
             "type": "string",
             "format": "date",
             "title": "Birth",
-            "description": "The plan's ages; a provident fund is untaxed from 60"
+            "description": "The plan's ages"
           },
           "early_pct": {
             "type": "number",
@@ -24262,6 +24262,24 @@
             "title": "Early Pct",
             "description": "A study fund's tax on all it gives before its lock",
             "default": 47.0
+          },
+          "provident": {
+            "type": "string",
+            "enum": [
+              "lump_sum",
+              "annuity"
+            ],
+            "title": "Provident",
+            "description": "A provident fund as a lump sum (25 % of its real gain at any age) or as an annuity (untaxed from 60)",
+            "default": "lump_sum"
+          },
+          "retirement_age": {
+            "type": "integer",
+            "maximum": 75.0,
+            "minimum": 60.0,
+            "title": "Retirement Age",
+            "description": "A study fund is free 3 years in from this age",
+            "default": 67
           }
         },
         "type": "object",
