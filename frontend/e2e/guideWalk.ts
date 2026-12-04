@@ -372,6 +372,12 @@ async function walkAgents(page: Page, collect: Collect): Promise<void> {
     });
     for (const tab of await account.getByRole('tab').all()) {
       await tab.click();
+      // The evaluation (AG5) reads its run first: its Compare with once it is in.
+      if ((await tab.textContent())?.startsWith('Evaluation'))
+        await account
+          .getByLabel('Compare with')
+          .or(account.getByText('Its evaluation starts with its first run.'))
+          .waitFor({ timeout: 60_000 });
       await collect(`an account: ${(await tab.textContent()) ?? ''}`);
     }
     await button(account, 'Pause').click();

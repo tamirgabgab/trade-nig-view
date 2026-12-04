@@ -30,6 +30,10 @@ r"""Honest evaluation (B4, ADR 0047): pure statistics of luck against skill.
   a stationary block bootstrap (Politis and Romano; blocks of a month on average), ``draws``
   times from a fixed seed: the 5, 50 and 95 % points of the net annual return, the total return
   and the deepest drawdown, and the share that lost money.
+* **The expectation band** (AG5, ADR 0095): paths of a forward record's length drawn from a
+  model's out-of-sample and holdout daily returns by the same block bootstrap; the 5, 50 and 95 %
+  points at each step, and a **simultaneous** lower band that 95 % of the paths never cross over
+  the whole record (``simultaneous``), so that leaving it has a false alarm of 5 % over the record.
 """
 
 from __future__ import annotations
@@ -50,6 +54,8 @@ BLOCKS = 10
 DRAWS = 1_000
 CHUNK = 100  # resamples at a time (memory: CHUNK x bars)
 SEED = 0
+#: AG5's band: blocks of a month of sessions on average (B4's month, answer 78).
+BAND_BLOCK = 21
 
 
 @dataclass(frozen=True, slots=True)
@@ -191,13 +197,113 @@ def bootstrap_bars(
     return _summarise(np.concatenate(rows), years)
 
 
-def stationary_index(rng: np.random.Generator, k: int, t: int, block: int) -> IntArray:
-    """``k`` rows of ``t`` indices into the bars: blocks of consecutive bars from a uniform start,
-    each ending with a chance of ``1 / block`` at each bar (a mean length of ``block``)."""
+def stationary_index(
+    rng: np.random.Generator, k: int, t: int, block: int, n: int | None = None
+) -> IntArray:
+    """``k`` rows of ``t`` indices into ``n`` bars (``t`` by default): blocks of consecutive bars
+    from a uniform start, each ending with a chance of ``1 / block`` at each bar (a mean length of
+    ``block``)."""
+    n = t if n is None else n
     at = np.arange(t)
     new = rng.random((k, t)) < 1 / max(block, 1)
     new[:, 0] = True
     block_id = np.cumsum(new, axis=1) - 1
     began = np.maximum.accumulate(np.where(new, at, 0), axis=1)
-    starts = rng.integers(0, t, size=(k, t))
-    return (np.take_along_axis(starts, block_id, axis=1) + at - began) % t
+    starts = rng.integers(0, n, size=(k, t))
+    return (np.take_along_axis(starts, block_id, axis=1) + at - began) % n
+
+
+# --- AG5 (ADR 0095): the expectation band, calibration, a sign test ----------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class Band:
+    """The growth of 1 after each of ``horizon`` returns: the 5, 50 and 95 % points of the
+    bootstrap's paths at each step, and the simultaneous ``lower`` band (``simultaneous``)."""
+
+    p5: FloatArray
+    p50: FloatArray
+    p95: FloatArray
+    lower: FloatArray
+    draws: int
+
+
+def band(
+    returns: FloatArray, horizon: int, block: int = BAND_BLOCK, draws: int = DRAWS
+) -> Band | None:
+    """Paths of ``horizon`` returns drawn from ``returns`` by the stationary block bootstrap (the
+    module docstring), from the fixed seed; None without two returns or a step."""
+    if len(returns) < 2 or horizon < 1:  # noqa: PLR2004
+        return None
+    rng = np.random.default_rng(SEED)
+    rows = [
+        np.cumprod(
+            1
+            + returns[
+                stationary_index(rng, min(CHUNK, draws - done), horizon, block, len(returns))
+            ],
+            axis=1,
+        )
+        for done in range(0, draws, CHUNK)
+    ]
+    paths = np.concatenate(rows)
+    p5, p50, p95 = np.percentile(paths, (5, 50, 95), axis=0)
+    return Band(p5, p50, p95, simultaneous(paths), len(paths))
+
+
+def simultaneous(paths: FloatArray, alpha: float = 0.05) -> FloatArray:
+    r"""The lower band that at most ``alpha`` of ``paths`` (one row a path) ever cross.
+
+    Each column ranked (0 the lowest), a path's depth is its lowest rank over the steps,
+    :math:`m_d = \min_t \operatorname{rank}_d(t)`; with :math:`k^*` the largest :math:`k` with
+    :math:`\#\{m_d < k\} \le \lfloor \alpha D \rfloor`, the band at each step is the column's
+    :math:`k^*`-th lowest value: a path falls below it at a step only where its rank there is under
+    :math:`k^*`, so the paths that ever do are those with :math:`m_d < k^*`."""
+    d = len(paths)
+    ranks = np.argsort(np.argsort(paths, axis=0, kind="stable"), axis=0, kind="stable")
+    depth = np.sort(ranks.min(axis=1))
+    allowed = math.floor(alpha * d)
+    k = int(depth[allowed]) if allowed < d else d - 1  # #{m < depth[allowed]} <= allowed
+    return np.sort(paths, axis=0)[k]
+
+
+@dataclass(frozen=True, slots=True)
+class Reliability:
+    """Per bin of the forecast probability: its mean, the observed share and the count; the
+    Brier score, and the base rate's (the observed share as every forecast)."""
+
+    n: int
+    forecast: tuple[float, ...]
+    observed: tuple[float, ...]
+    count: tuple[int, ...]
+    brier: float
+    brier_base: float
+
+
+def reliability(f: FloatArray, o: FloatArray, bins: int = 10) -> Reliability:
+    r"""Forecasts :math:`f_i \in [0, 1]` against outcomes :math:`o_i \in \{0, 1\}`: bin
+    :math:`\min(\lfloor b f_i \rfloor, b - 1)`; :math:`\text{Brier} = \frac1n\sum (f_i -
+    o_i)^2`, the base's :math:`\frac1n\sum(\bar o - o_i)^2` (NaN where a bin is empty)."""
+    at = np.minimum((f * bins).astype(np.int64), bins - 1)
+    count = np.bincount(at, minlength=bins)
+    sum_f = np.bincount(at, weights=f, minlength=bins)
+    sum_o = np.bincount(at, weights=o, minlength=bins)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        mean_f, mean_o = sum_f / count, sum_o / count
+    return Reliability(
+        n=len(f),
+        forecast=tuple(float(v) for v in mean_f),
+        observed=tuple(float(v) for v in mean_o),
+        count=tuple(int(v) for v in count),
+        brier=float(np.mean((f - o) ** 2)),
+        brier_base=float(np.mean((o.mean() - o) ** 2)),
+    )
+
+
+def sign_test(wins: int, n: int) -> float:
+    """The two-sided binomial p-value of ``wins`` in ``n`` against a coin (1 with no trial)."""
+    if n == 0:
+        return 1.0
+    k = min(wins, n - wins)
+    tail = sum(math.comb(n, i) for i in range(k + 1)) / 2**n
+    return min(1.0, 2 * tail)

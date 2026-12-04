@@ -127,6 +127,16 @@ test('AG1b-AG4: a board of order tickets, a paper agent, a live account and a po
     await expect(account.getByRole('alert').or(account.getByText(/\d+ the same, /))).toBeVisible({
       timeout: 60_000,
     });
+    // AG5: its evaluation against its models' band, each figure with what it needs.
+    await account.getByRole('tab', { name: /^Evaluation/ }).click();
+    await expect(
+      account
+        .getByLabel('Compare with')
+        .or(account.getByText('Its evaluation starts with its first run.')),
+    ).toBeVisible({ timeout: 60_000 });
+    if ((await account.getByLabel('Compare with').count()) > 0) {
+      await expect(account).toContainText('Not enough yet');
+    }
     await page.screenshot({ path: 'test-results/agents-accounts.png' });
     await expectAccessible(page, 'Accounts');
     await account.getByRole('button', { name: 'Retire' }).click();

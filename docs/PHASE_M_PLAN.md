@@ -100,7 +100,7 @@ index chosen and the apartments' rates; a period keeps its rate levels as they w
 N; windows and worlds take it as one fixed path; the entered quotes follow it in every run; a period too short for
 the plan is refused with a message.
 
-### M4 — Tax across the years (done, 2026-12-04, ADR 0095)
+### M4 — Tax across the years (done, 2026-12-04, ADR 0096)
 
 - A market account (Planner → Market) taxed **as it goes**, not once at the end: each sale (a fee's sale, a
   rebalance, a withdrawal) realizes its gain; each tax year sets losses against gains of the same year, carries the
@@ -113,7 +113,7 @@ the plan is refused with a message.
 - Tests: hand cases from the sources' own examples where they have them; a property that taxing as you go never pays
   less than zero in total and equals the once-at-the-end tax when nothing is sold before the end and no loss arises.
 
-### M5 — The savings vehicles compared (done, 2026-12-04, ADR 0095)
+### M5 — The savings vehicles compared (done, 2026-12-04, ADR 0096)
 
 - Three vehicles on the same deposits and the same market path:
   - a plain account (M4's tax);

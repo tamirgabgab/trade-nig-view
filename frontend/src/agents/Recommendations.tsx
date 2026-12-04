@@ -1,9 +1,10 @@
 import { useState, type KeyboardEvent } from 'react';
 
-import { useStoredBoard } from '../api/accounts.ts';
+import { useAccounts, useStoredBoard } from '../api/accounts.ts';
 import { useBoard, type Board } from '../api/agents.ts';
 import { isIntraday } from '../api/bars.ts';
 import { errorText } from '../api/client.ts';
+import { useEvaluation } from '../api/evaluation.ts';
 import { fetchStrategy, useProfiles, type ProfileId } from '../api/strategies.ts';
 import { DateField } from '../components/DateField.tsx';
 import { formatBarTime } from '../components/formatClock.ts';
@@ -14,6 +15,7 @@ import { useChartStore } from '../store/chartStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import styles from './Agents.module.css';
+import { BoardCalibrationLine } from './BoardCalibrationLine.tsx';
 import { BoardPortfolio } from './BoardPortfolio.tsx';
 import { actionWord, barDay, listLine, signedPercent } from './ticketText.ts';
 import { TicketView } from './TicketView.tsx';
@@ -88,6 +90,11 @@ export function Recommendations() {
   const ticket = tickets[index];
   const intraday = board !== undefined && isIntraday(board.interval);
   const when = (time: string | number) => formatBarTime(barDay(time, intraday), zone);
+  // The profile's live account on this model: its closed trades are the ticket's forward record.
+  const live = useAccounts().data?.find(
+    (a) => a.profile === profile && a.status !== 'retired' && a.models.includes(board?.model ?? ''),
+  );
+  const liveEvaluation = useEvaluation(live?.id ?? '', null, live?.cursor != null).data;
 
   const chart = (symbol: string) => {
     useChartStore.getState().setSymbol(symbol);
@@ -261,6 +268,17 @@ export function Recommendations() {
                   ticket={ticket}
                   board={board}
                   zone={zone}
+                  forward={
+                    live === undefined
+                      ? null
+                      : {
+                          account: live.name,
+                          symbol:
+                            liveEvaluation?.by_symbol.find(
+                              (s) => s.symbol === ticket.symbol && s.strategy === board.model,
+                            ) ?? null,
+                        }
+                  }
                   onChart={() => {
                     chart(ticket.symbol);
                   }}
@@ -269,6 +287,7 @@ export function Recommendations() {
               </div>
             )}
             <BoardPortfolio board={board} />
+            <BoardCalibrationLine profile={profile} model={board.model ?? null} />
           </>
         )}
         <p className={styles.disclaimer}>

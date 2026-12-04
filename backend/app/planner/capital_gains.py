@@ -1,5 +1,5 @@
 """Israel's capital-gains rules for an individual's securities, as the market account applies them
-when it taxes as it goes (M4, ADR 0095). Defaults to start from, not tax advice.
+when it taxes as it goes (M4, ADR 0096). Defaults to start from, not tax advice.
 
 Every rule below is quoted from an official Israel Tax Authority document, read on 2026-12-03
 (``RULES`` holds each with its source; ``verified`` is False where the text is historical or the

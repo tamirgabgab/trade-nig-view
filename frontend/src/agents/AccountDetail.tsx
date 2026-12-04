@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useAccountActions, useAccountView, type Account, type Control } from '../api/accounts.ts';
 import { useReconciliationLabel } from '../api/agents.ts';
 import { isIntraday } from '../api/bars.ts';
+import { drawnBand, useEvaluation, useEvaluationLabel } from '../api/evaluation.ts';
 import { errorText } from '../api/client.ts';
 import { useProfiles } from '../api/strategies.ts';
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx';
@@ -12,6 +13,7 @@ import settingsCss from '../components/SettingsDialog.module.css';
 import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
 import research from '../research/Research.module.css';
 import styles from './Agents.module.css';
+import { EvaluationTab } from './EvaluationTab.tsx';
 import { ReconciliationTab } from './ReconciliationTab.tsx';
 import { RiskCard } from './RiskCard.tsx';
 import { barDay, ORDER_KINDS, price, shekels, signedPercent, unitsText } from './ticketText.ts';
@@ -22,6 +24,7 @@ const TABS = [
   ['trades', 'Closed trades'],
   ['journal', 'Journal'],
   ['reconciliation', 'Reconciliation'],
+  ['evaluation', 'Evaluation'],
 ] as const;
 type Tab = (typeof TABS)[number][0];
 
@@ -41,8 +44,8 @@ function Kpi({ term, value, title }: { term: string; value: string; title?: stri
  * A live account (AG2, ADR 0090): its shekels, the profit in two parts (the trading and the
  * dollar), its curve against buy-and-hold, positions marked during a session (provisional),
  * orders, closed trades and journal (late decisions marked), its reconciliation against the final
- * data (AG3), its limits now (AG4); Pause, Resume, Retire and Reset. The kill switch stops it for
- * good (AG4): Retire and Reset only.
+ * data (AG3), its limits now (AG4), its evaluation against its models' band (AG5); Pause, Resume,
+ * Retire and Reset. The kill switch stops it for good (AG4): Retire and Reset only.
  */
 export function AccountDetail({
   account,
@@ -65,6 +68,9 @@ export function AccountDetail({
   const v = view.data;
   const late = new Set(v?.late ?? []);
   const reconciliation = useReconciliationLabel(account.id);
+  const evaluation = useEvaluationLabel(account.id, account.cursor != null);
+  // Its band on the chart (AG5), once its models' records are in: the same points as its curve.
+  const band = useEvaluation(account.id, null, account.cursor != null).data?.band;
 
   const control = (kind: Control, then?: () => void) => {
     setBusy(true);
@@ -219,6 +225,7 @@ export function AccountDetail({
             height={200}
             zone={zone}
             label={account.name}
+            band={drawnBand(band)}
           />
         </>
       )}
@@ -236,7 +243,7 @@ export function AccountDetail({
               setTab(id);
             }}
           >
-            {id === 'reconciliation' ? reconciliation : name}
+            {id === 'reconciliation' ? reconciliation : id === 'evaluation' ? evaluation : name}
           </button>
         ))}
       </div>
@@ -389,6 +396,12 @@ export function AccountDetail({
           </table>
         )}
         {tab === 'reconciliation' && <ReconciliationTab id={account.id} when={when} />}
+        {tab === 'evaluation' &&
+          (account.cursor != null ? (
+            <EvaluationTab id={account.id} />
+          ) : (
+            <p className={research.note}>Its evaluation starts with its first run.</p>
+          ))}
       </div>
       <p className={styles.disclaimer}>
         Paper only: no order leaves ChartLab. A model’s record, not financial advice.

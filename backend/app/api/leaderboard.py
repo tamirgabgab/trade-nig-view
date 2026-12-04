@@ -45,7 +45,7 @@ from app.api.deps import (
 from app.api.evaluate import WALK_STEPS
 from app.api.ideas import why
 from app.api.sectors import NO_SECTOR, placed
-from app.api.strategies import Evidence, SavedModel, SymbolEvidence, source_of
+from app.api.strategies import Evidence, SavedModel, SymbolEvidence, WalkOf, source_of
 from app.assistant.claude import ERRORS, ClaudeChoice, Turn, Usage, checked
 from app.assistant.families import DraftFamilies, families_schema, system
 from app.backtest import evaluation as stats
@@ -560,7 +560,7 @@ def write_run(store: DocumentStore, profile: ProfileId, revision: int, document:
     return store.put(profile.value, revision, document)[0]
 
 
-def _listings(
+def listings_of(
     profile: ProfileId, symbols: Sequence[str], until: date, service: BarService
 ) -> tuple[list[lb.Listing], dict[str, str]]:
     out: list[lb.Listing] = []
@@ -588,7 +588,7 @@ def _run_listings(
     config = LeaderboardConfig.model_validate(document["config"])
     until = date.fromisoformat(str(document["until"]))
     loaded = cast("list[str] | None", document.get("loaded"))
-    listings, skipped = _listings(profile, loaded or config.symbols, until, service)
+    listings, skipped = listings_of(profile, loaded or config.symbols, until, service)
     if loaded is not None and skipped:
         raise LeaderboardError(
             f"{', '.join(skipped)} loaded when this run started but not now: run again with "
@@ -955,6 +955,7 @@ def save_model(
         rows[f"{row.family}:{row.side}"] = row
         document["rows"] = {k: r.model_dump(mode="json") for k, r in rows.items()}
         write_run(store, profile, revision, document)  # a Run meanwhile: 409, nothing saved
+    config_of = LeaderboardConfig.model_validate(document["config"])
     label = PROFILES[profile].label
     version = max((v for v, _ in saved_models(strategies, profile)), default=0) + 1
     good = beats(row)
@@ -975,6 +976,12 @@ def save_model(
         symbols=[x.symbol for x in held.symbols],
         holdout_from=held.first,
         evidence=evidence_of(row),
+        walk=WalkOf(
+            family=row.family,
+            symbols=cast("list[str] | None", document.get("loaded")) or list(config_of.symbols),
+            config=cast("dict[str, object]", document["config"]),
+            holdout=int(cast("int", document["holdout_ts"])),
+        ),
     )
     strategies.put(
         name,

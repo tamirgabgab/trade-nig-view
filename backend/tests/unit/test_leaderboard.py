@@ -290,7 +290,7 @@ def test_a_long_intraday_history_is_loaded_whole_and_cut_before_each_span(
             return SimpleNamespace(frame=frame, symbol=x)
 
     service: Any = Service()
-    listings, skipped = api._listings(ProfileId.DAY, ["X"], date(2026, 1, 1), service)  # pyright: ignore[reportPrivateUsage]
+    listings, skipped = api.listings_of(ProfileId.DAY, ["X"], date(2026, 1, 1), service)
     assert skipped == {}
     assert len(listings[0].frame) == len(full)
 

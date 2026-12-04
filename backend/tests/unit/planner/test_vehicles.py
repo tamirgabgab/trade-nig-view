@@ -1,4 +1,4 @@
-"""The savings vehicles (M5, ADR 0095): without tax and fees the three are the same money; the
+"""The savings vehicles (M5, ADR 0096): without tax and fees the three are the same money; the
 ceilings split the deposits and move with the CPI; each vehicle's tax on hand cases."""
 
 from __future__ import annotations

@@ -1,0 +1,33 @@
+import { notYet, type Calibration } from '../api/evaluation.ts';
+import { ReliabilityChart } from '../components/ReliabilityChart.tsx';
+import styles from './Agents.module.css';
+
+/** The forecast's calibration (AG5): its reliability diagram and Brier, or what it still needs. */
+export function CalibrationCard({ title, c }: { title: string; c: Calibration }) {
+  const missing = notYet(c.enough, 'independent outcomes');
+  return (
+    <div className={styles.costs}>
+      <h3>{title}</h3>
+      {missing !== null || c.brier == null || c.brier_base == null ? (
+        <p>{missing ?? 'Not enough yet'}</p>
+      ) : (
+        <>
+          <p>
+            Brier {c.brier.toFixed(3)} against {c.brier_base.toFixed(3)} for always the base rate (
+            {String(c.n)} forecasts; a bin under 10 is not drawn)
+          </p>
+          <ReliabilityChart
+            calibration={{
+              n: c.n,
+              forecast: c.forecast,
+              observed: c.observed,
+              count: c.count,
+              brier: c.brier,
+              brierBase: c.brier_base,
+            }}
+          />
+        </>
+      )}
+    </div>
+  );
+}

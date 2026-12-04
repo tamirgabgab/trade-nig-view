@@ -19,6 +19,9 @@ Every ``POLL_S`` seconds, and on **Update now**, one **step** (one at a time):
   step (not Update now's), once a session has closed since its last and ``FINAL_S`` has passed
   (the day's bars are final): a retired account's too, once, to its end. No note: its tab
   counts what is unexplained.
+* **Each account's band** (AG5, ``app.api.evaluation.band_state``), at the same moment: a note
+  when its record goes below its expectation band, and one when it comes back (answer 84); the
+  last state of each is kept (``BANDS``), so a restart notes nothing twice.
 """
 
 from __future__ import annotations
@@ -34,6 +37,7 @@ import numpy as np
 from pydantic import BaseModel, Field
 
 from app.api.agents import Desk, advance, reconcile, started_of
+from app.api.evaluation import band_state
 from app.api.recommendations import BoardOut, get_recommendations, models_of
 from app.backtest.market import close_times
 from app.backtest.profiles import PROFILES, ProfileId
@@ -42,7 +46,7 @@ from app.data.providers.base import ProviderError
 from app.data.trading_calendar import nyse_hours
 from app.errors import ChartLabError
 from app.models.bars import Interval
-from app.storage.documents import DocumentStore
+from app.storage.documents import SCHEMA_VERSION, DocumentStore
 
 from .accounts import FINAL_S, cursor_now, late, status_of, wait_of
 from .definition import AgentDefinition
@@ -56,6 +60,7 @@ KEPT = 200  # the newest notes kept
 SHOWN = 3  # an account's events named in its note; the rest counted
 BOARD_CAPITAL = 100_000.0  # a board without an account: the tab's default
 DOCUMENT = "notes"
+BANDS = "bands"  # each account's last band state (AG5)
 
 
 class Note(BaseModel):
@@ -245,6 +250,7 @@ class AgentService:
         session (Reconcile now runs it at once)."""
         now = self._clock()
         made = 0
+        notes: list[Note] = []
         reach = int(now.timestamp()) - FINAL_S
         for agent_id, _, _, document in sorted(self._desk.store.list(), key=lambda r: r[0]):
             definition = AgentDefinition.model_validate(document["definition"])
@@ -267,9 +273,43 @@ class AgentService:
                     made += 1
                 except (ChartLabError, ProviderError, ValueError) as e:
                     logger.warning("Account %s was not reconciled: %s", document["name"], e)
+                note = self._band(agent_id, str(document["name"]), definition.profile, now)
+                notes += [] if note is None else [note]
             # Nothing due up to ``upto`` now; a retired account never runs again.
             self._reconciled[agent_id] = sys.maxsize if status_of(rows) == "retired" else upto
+        with self.lock:
+            self._add(notes, now)
         return made
+
+    def _band(self, agent_id: str, name: str, profile: ProfileId, now: datetime) -> Note | None:
+        """A note when the account's record crossed below its band or came back (module
+        docstring)."""
+        try:
+            state = band_state(self._desk, agent_id, now).state
+        except (ChartLabError, ProviderError, ValueError) as e:
+            logger.warning("The band of %s was not checked: %s", name, e)
+            return None
+        found = self._notes.get(BANDS)
+        revision = 0 if found is None else found[0]
+        held = {} if found is None else cast("dict[str, str]", found[1]["state"])
+        before = held.get(agent_id)
+        if state is None or state == before:
+            return None
+        held[agent_id] = state
+        self._notes.put(BANDS, revision, {"schema_version": SCHEMA_VERSION, "state": held})
+        if state == "below":
+            body = (
+                "Its record went below the band its models' records expected: an edge that may "
+                "be gone. The Evaluation tab shows how far."
+            )
+            return _note("account", f"{name}: below its band", body, profile, agent_id)
+        if before == "below":
+            inside = state == "inside"
+            where = "back inside" if inside else "now above"
+            body = f"Its record is {where} the band its models' records expected."
+            title = f"{name}: {'back in' if inside else 'above'} its band"
+            return _note("account", title, body, profile, agent_id)
+        return None
 
     def _boards_due(self, now: datetime, notes: list[Note]) -> int:
         made = 0

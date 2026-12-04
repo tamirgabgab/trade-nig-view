@@ -1,4 +1,4 @@
-"""The market account taxed as it goes (M4, ADR 0095): each sale realizes its gain, and each tax
+"""The market account taxed as it goes (M4, ADR 0096): each sale realizes its gain, and each tax
 year sets its losses against its gains, carries the rest forward and pays, by the rules of
 ``app.planner.capital_gains``. The deposits, the fills, the dividends and the fees are
 ``app.planner.market``'s (its ``prepare``); only the sales and the tax differ.

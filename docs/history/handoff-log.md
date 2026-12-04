@@ -4286,6 +4286,7 @@
   7. ‏Windows ממחזר PID, וקובץ PID ישן יכול להצביע על תהליך זר: המשימה הייתה חושבת שהחלון פתוח, או מריצה `taskkill /T /F` על תהליך אחר. עכשיו הקובץ שומר גם את זמן ההתחלה של התהליך.
 - **‏simplify:** לא רץ. אחרי ה-ponytail והתיקונים לא נשארה כפילות ששווה להסיר.
 - **בדיקות:** ‏`tests/api` ו-`tests/unit/data` (קוד משותף: ‏`BarService`, ‏1693 עברו), ‏`test_leaderboard`, ‏`test_agent_journal` ו-`test_alpaca_safety`; ‏ruff, ‏format ו-pyright; כל ה-vitest (‏`schema.ts` השתנה, ‏1444 עברו); ‏lint, ‏typecheck ו-format; ה-E2E של agents, ‏smoke ו-multichart (ה-top bar בלי גלישה מ-960px) ו-guide-coverage. ‏guide-coverage ו-multichart נכשלו פעם אחת כשרצו במקביל ל-vitest (timeout בטעינה), ועברו בהרצה לבד. ‏`.ps1` נבדקים ב-CI תחת PowerShell 5.1.
+
 ### 2026-12-03 — ‏Phase PU: ‏UG6 (הסוכן על נייר) ו-UG7 (סגירה)
 - **המסגרת:** המשתמש ביקש את UG6 ואת UG7 ב-session אחד, עם שאלות אמריקאיות לפני המימוש. התשובות: שני פרקים ל-UG7 (`troubleshooting.md` עם ה-FAQ, ‏`reference.md` עם המילון והקיצורים); ‏walk מלא של Agents; ארבעה צילומים; פסקה במדריך שסותרת את הקוד מתוקנת לפי הקוד, וטקסט ב-UI רק נרשם; טבלת קיצורים מהקוד עם בדיקה; FAQ מההחלטות ב-HANDOFF וב-ADRs. כל עובדה על הסוכן נבדקה מול `app/agent` וה-API.
 - **מה נבנה:**
@@ -4308,3 +4309,25 @@
 - **טקסט ב-UI שסותר את הקוד (נרשם ב-GUIDE_PLAN, לא תוקן):** הדיאלוג לא מזכיר `Ctrl+Shift+Z` ו-`Cmd` ב-Mac; "No size" בכרטיס מזכיר רק VaR; השדה Amount ₪ בפאנל צר מדי ו-100,000 נחתך.
 - **בדיקות:** ‏`test_guide`, ‏`test_learn_pages` ו-`test_learn` (306); ‏ruff, ‏format ו-pyright; ה-vitest של `src/components` ו-`src/agents`; ‏lint, ‏typecheck ו-format; ה-E2E של agents, ‏a11y, ‏shell ו-guide-coverage.
 - **הבא:** ‏AG3 עד AG7, בכל סדר, ואחריהם AG8. אחרי הסבב האחרון: כל רשימות הדמו יחד.
+### 2026-12-03 — ‏Phase M: ‏M0 (גיבויים) ו-M1 (‏E2E על Windows), ‏ADR 0091
+- **המסגרת:** המשתמש ביקש את M0 ואת M1 ב-session אחד, עם שאלות אמריקאיות לפני המימוש. התשובות: ה-backend מגבה פעם ביום; שמירה במדרגות 7+4+12; תיקייה שנייה מ-`BACKUP_DIR` ב-`.env`; גם `bars.db`, פעם בשבוע; שורה ב-Settings ואזהרה; שחזור מרשימה ממוספרת עם אישור; ‏E2E על Windows: חלק בכל push והכול בלילה, וחוסם כמו כל job.
+- **מה נבנה:**
+  - ‏`app/storage/backup.py`: גיבוי online של SQLite לקובץ part, בדיקת `integrity_check`, ‏rename לשם עם חותמת UTC, שמירה במדרגות, עותק לתיקייה השנייה, ‏thread שבודק אחרי דקה ואז כל שעה (מתי מגבים נקבע מהקבצים), ו-CLI (`now`, ‏`list`, ‏`restore`).
+  - ‏`GET`/`POST /api/backups`, לשונית Data ב-Settings (מצב, ‏Back up now, אזהרה), ‏toast אחד בפתיחה כשיש אזהרה.
+  - ‏`scripts/backup` ו-`scripts/restore` (‏`.ps1` + `.sh`); ‏restore מסרב כשהאפליקציה רצה ועוצר את ה-backend המוסתר.
+  - ‏CI: ‏E2E כ-matrix של ubuntu ו-Windows, תת-קבוצה על Windows בכל push, הכול בלילה (01:17 UTC) וב-`workflow_dispatch`, ושלב שמריץ את backup.ps1 ו-restore.ps1 ב-PowerShell 5.1.
+  - המדריך: סעיף Backups ב-`data.md`, ‏troubleshooting, ‏`controls.json`, וצילום `chart-settings.png` מחדש.
+- **ריצה מלאה ראשונה על Windows (‏47170913087, ‏dispatch):** כל ה-specs עברו על Windows. על ubuntu נכשל רק flake ב-`shell.spec` (הקצה של ה-drawer נמדד באמצע האנימציה, 1440.70 מול 1440); תוקן עם `expect.poll`.
+- **‏ponytail (‏full):** הקוד כבר מינימלי; קוצצו כמה עזרים.
+- **‏code-review (‏high, ‏`c31ab05..HEAD`), שמונה ממצאים, כולם תוקנו:**
+  1. ‏OSError במחיקת גיבוי ישן (קובץ שנעול ב-OneDrive) הרג את ה-thread. עכשיו כל סבב בתוך `try`.
+  2. שחזור שנכשל באמצע הזזת `-wal` השאיר את app.db מוזז. עכשיו מחזיר הכול.
+  3. אזהרת "גיבוי ישן" קפצה בכל פתיחה לפני הבדיקה הראשונה של ה-thread.
+  4. ה-URI של הסיכום לא היה מקודד (`#` בנתיב).
+  5. קבצי part בתיקייה השנייה לא נוקו.
+  6. ‏`size` נקרא אחרי הרשימה ויכל לרוץ במקביל למחיקה.
+  7. נעילה אחת לכל הסוגים: Back up now חיכה לגיבוי של `bars.db`. עכשיו נעילה לכל סוג.
+  8. צילום ה-Settings לא צולם מחדש.
+- **‏simplify:** לא רץ. אין כפילות ששווה להסיר.
+- **בדיקות:** כל ה-backend (6691); ‏ruff, ‏format ו-pyright; ה-vitest של `src/components` ו-`src/api`; ‏lint, ‏typecheck ו-format; ה-E2E של shell ו-guide-coverage.
+- **הבא:** ‏M2 ואילך לפי `docs/PHASE_M_PLAN.md`. בתחילת כל סבב: לבדוק את ריצת הלילה על Windows (הפקודה בהערות הסביבה).

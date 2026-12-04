@@ -131,6 +131,7 @@ class SymbolRun:
     first: date | None
     last: date | None
     decided: int = 0  # its trades a minimum counts (``holdout.decided``)
+    start: int = 0  # the bar ``equity`` starts at (AG5's daily returns)
 
 
 @dataclass(slots=True, eq=False)
@@ -302,6 +303,7 @@ def _finish(x: Listing, track: _Track, settings: Settings) -> SymbolRun:
         day_of(frame.time[b]),
         day_of(frame.time[e - 1]),
         decided(track.trades),
+        b,
     )
 
 
@@ -312,6 +314,8 @@ class Held:
     info: SymbolInfo
     metrics: Metrics
     held: Metrics
+    equity: FloatArray | None = None  # from the holdout's first bar (AG5's daily returns)
+    start: int = 0
 
 
 def on_holdout(
@@ -342,5 +346,7 @@ def on_holdout(
             )
         except (ChartLabError, ValueError):
             continue
-        out.append(Held(x.info, t.metrics, hold(x.frame, h, settings, x.info)[1]))
+        out.append(
+            Held(x.info, t.metrics, hold(x.frame, h, settings, x.info)[1], t.result.equity, h)
+        )
     return out

@@ -48,6 +48,7 @@ import numpy as np
 import numpy.typing as npt
 
 from app.analysis.volatility import unit_volatility
+from app.backtest.evaluation import reliability
 from app.indicators import hv
 from app.models.bars import BarFrame, FloatArray
 
@@ -412,20 +413,8 @@ def calibrate(p: Paths, origin: int, h: int) -> Calibration | None:
     if not forecasts:
         return None
     f, o = np.concatenate(forecasts), np.concatenate(observed)
-    bins = np.minimum((f * BINS).astype(np.int64), BINS - 1)
-    count = np.bincount(bins, minlength=BINS)
-    sum_f = np.bincount(bins, weights=f, minlength=BINS)
-    sum_o = np.bincount(bins, weights=o, minlength=BINS)
-    with np.errstate(invalid="ignore", divide="ignore"):
-        mean_f, mean_o = sum_f / count, sum_o / count
-    return Calibration(
-        n=len(f),
-        forecast=tuple(float(v) for v in mean_f),
-        observed=tuple(float(v) for v in mean_o),
-        count=tuple(int(v) for v in count),
-        brier=float(np.mean((f - o) ** 2)),
-        brier_base=float(np.mean((o.mean() - o) ** 2)),
-    )
+    r = reliability(f, o, BINS)
+    return Calibration(r.n, r.forecast, r.observed, r.count, r.brier, r.brier_base)
 
 
 def _actual(

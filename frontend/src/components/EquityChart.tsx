@@ -18,11 +18,22 @@ const EQUITY_SHARE = 0.82;
 
 type Scale = 'auto' | 'linear' | 'log';
 
+/** The expectation band at each point (AG5), in the curve's money. */
+export interface EquityBand {
+  p5: readonly number[];
+  p50: readonly number[];
+  p95: readonly number[];
+  /** The simultaneous lower band: 95 % of its records never cross it. */
+  lower: readonly number[];
+}
+
 /**
  * The run's equity against buy-and-hold over the same bars and both drawdowns in a thin strip
  * under it (B2; G3, ADR 0075): the strategy's lightly filled, buy-and-hold's a line. The scale is
  * Auto (log by `autoLog`'s rule, said beside the selector), Linear or Log. For an idea, a line
- * marks the first out-of-sample bar. The pointer reads the values of the bar under it.
+ * marks the first out-of-sample bar. The pointer reads the values of the bar under it. A forward
+ * record (AG5) draws its models' expectation band beneath: 5 to 95 % shaded, the median dotted,
+ * the simultaneous lower band a line.
  */
 export function EquityChart({
   time,
@@ -33,6 +44,7 @@ export function EquityChart({
   height,
   zone,
   label = 'Strategy',
+  band = null,
 }: {
   time: readonly (string | number)[];
   equity: readonly number[];
@@ -43,6 +55,8 @@ export function EquityChart({
   zone: string;
   /** The equity's name (a practice's is "You"). */
   label?: string;
+  /** Its expectation band, a point each (AG5); null: none. */
+  band?: EquityBand | null;
 }) {
   const [ref, width] = useChartWidth();
   const [axis, setAxis] = useState<Scale>('auto');
@@ -54,8 +68,9 @@ export function EquityChart({
   const eqBottom = TOP + (H - TOP - BOTTOM - GAP) * EQUITY_SHARE;
   const ddTop = eqBottom + GAP;
   const ddBottom = H - BOTTOM;
-  const low = Math.min(lowest(equity), lowest(held));
-  const high = Math.max(highest(equity), highest(held));
+  const shown = band !== null && band.p5.length === n ? band : null;
+  const low = Math.min(lowest(equity), lowest(held), shown ? lowest(shown.lower) : Infinity);
+  const high = Math.max(highest(equity), highest(held), shown ? highest(shown.p95) : -Infinity);
   const auto = useMemo(() => autoLog(equity, held), [equity, held]);
   const logOk = (axis === 'log' || (axis === 'auto' && auto)) && low > 0;
   // Which scale is drawn and why (Auto states its rule; Log falls back where it cannot draw).
@@ -82,6 +97,16 @@ export function EquityChart({
       .join('');
   const area = (values: readonly number[]) =>
     `${path(values, yDd)}L${x(n - 1).toFixed(1)},${yDd(0).toFixed(1)}L${x(0).toFixed(1)},${yDd(0).toFixed(1)}Z`;
+  const bandArea = (top: readonly number[], bottom: readonly number[]) => {
+    const idx = decimate(top, columns);
+    const pt = (i: number, v: number) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`;
+    const up = idx.map((i, k) => `${k === 0 ? 'M' : 'L'}${pt(i, top[i] ?? 0)}`).join('');
+    const down = [...idx]
+      .reverse()
+      .map((i) => `L${pt(i, bottom[i] ?? 0)}`)
+      .join('');
+    return `${up}${down}Z`;
+  };
   const at = split === null ? -1 : time.findIndex((t) => localDate(t, zone) >= split);
   const last = n - 1;
   const date = (i: number) => formatBarTime(time[i] ?? '', zone);
@@ -109,6 +134,13 @@ export function EquityChart({
               {formatPrice(equity[read] ?? 0, 0)} ({formatFraction(dd[read] ?? 0)}) ·{' '}
               <span className={styles.heldKey}>Buy &amp; hold</span>{' '}
               {formatPrice(held[read] ?? 0, 0)} ({formatFraction(ddHeld[read] ?? 0)})
+              {shown && (
+                <>
+                  {' '}
+                  · <span className={styles.bandKey}>Band</span>{' '}
+                  {formatPrice(shown.p5[read] ?? 0, 0)}–{formatPrice(shown.p95[read] ?? 0, 0)}
+                </>
+              )}
             </>
           )}
         </span>
@@ -163,6 +195,13 @@ export function EquityChart({
             )}
           </g>
         ))}
+        {n > 1 && shown && (
+          <g aria-hidden="true">
+            <path className={styles.bandArea} d={bandArea(shown.p95, shown.p5)} />
+            <path className={styles.bandMedian} d={path(shown.p50, y)} />
+            <path className={styles.bandLower} d={path(shown.lower, y)} />
+          </g>
+        )}
         {n > 1 && (
           <>
             <path className={styles.ddArea} d={area(dd)} />

@@ -1,4 +1,4 @@
-"""Savings vehicles beside the market account (M5, ADR 0095): an employee's study fund (keren
+"""Savings vehicles beside the market account (M5, ADR 0096): an employee's study fund (keren
 hishtalmut) and an investment provident fund (kupat gemel lehashkaa), on the account's own
 deposits, mix and buy prices. Defaults to start from, not advice.
 

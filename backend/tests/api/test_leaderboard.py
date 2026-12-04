@@ -6,13 +6,17 @@ from __future__ import annotations
 import json
 import time
 from collections.abc import Iterator
+from datetime import date
 from typing import Any, cast
 
 import anthropic
 import httpx2
+import numpy as np
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from app.agent.record import Records, compute
 from app.api import leaderboard as api
 from app.api.evaluate import CONFIDENT
 from app.api.sectors import NO_SECTOR
@@ -212,6 +216,35 @@ def test_a_planted_edge_is_found_and_saves_as_v1_then_v2(  # noqa: PLR0915 - one
         assert (s["holdout_return"] > s["holdout_hold_return"]) == h["beat"]
     lengths = [ind["params"]["length"] for ind in strategy["indicators"]]
     assert lengths[: len(top["values"])] == top["values"]
+    # AG5: how the family was walked stays with the model, and its record walks it again: the
+    # out-of-sample days, then the holdout's, the planted edge's returns above zero.
+    assert model["walk"]["family"] == top["family"]
+    assert model["walk"]["symbols"] == symbols
+    app = cast(FastAPI, client.app).state
+    state = cast(Records, app.records).get(name)
+    assert state.status == "ready", state.note
+    record = state.record
+    assert record is not None
+    assert record.exact
+    assert record.holdout_from.isoformat() == run["holdout"]
+    assert record.days == sorted(set(record.days))
+    first = (record.holdout_from - date(1970, 1, 1)).days
+    assert any(d >= first for d in record.days)
+    assert any(d < first for d in record.days)
+    assert float(np.mean(record.returns)) > 0
+    # A model saved before AG5 (no walk) finds its run by its last day and holdout: the same.
+    strategies = cast(DocumentStore, app.strategies)
+    stored = cast(Document, document)
+    old = {**stored, "model": {k: v for k, v in model.items() if k != "walk"}}
+    strategies.put("Saved before AG5", 0, {"schema_version": 1, **old})
+    walked = compute(
+        "Saved before AG5",
+        strategies,
+        app.leaderboard,
+        app.bar_service,
+        app.spread_profiles,
+    )
+    assert walked == record
     assert "Out of sample: median Deflated Sharpe" in strategy["description"]
     again = client.post(
         f"{URL}/long_term/save", json={"family": top["family"], "side": top["side"]}

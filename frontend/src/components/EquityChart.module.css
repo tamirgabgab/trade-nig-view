@@ -107,3 +107,27 @@
   stroke: var(--color-text-muted);
   stroke-width: 1;
 }
+
+/* AG5: the expectation band its models' records drew, beneath the curves. */
+.bandArea {
+  fill: var(--color-accent);
+  opacity: 0.1;
+}
+
+.bandMedian {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-dasharray: 2 3;
+  stroke-width: 1;
+  opacity: 0.7;
+}
+
+.bandLower {
+  fill: none;
+  stroke: var(--color-warning);
+  stroke-width: 1;
+}
+
+.bandKey {
+  color: var(--color-warning);
+}

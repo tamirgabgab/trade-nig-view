@@ -1,7 +1,7 @@
 # Phase 5 — The paper agent: recommendations and live paper accounts (plan)
 
-- Status: **in progress** (2026-12-03): AG0 (ADR 0086), AG1a (ADR 0088), AG1b (ADR 0089), AG2 (ADR 0090), AG3
-  (ADR 0092) and AG4 (ADR 0094) done; AG5 to AG7 next, in any order. Asked for by the user on 2026-12-02. Rounds AG0 to AG8; sizes and models in the
+- Status: **in progress** (2026-12-04): AG0 (ADR 0086), AG1a (ADR 0088), AG1b (ADR 0089), AG2 (ADR 0090), AG3
+  (ADR 0092), AG4 (ADR 0094) and AG5 (ADR 0095) done; AG6 and AG7 next, in any order. Asked for by the user on 2026-12-02. Rounds AG0 to AG8; sizes and models in the
   table under [Rounds](#rounds). One round per session unless the user decides otherwise.
 - **The user's two bottom lines (2026-12-02):**
   1. **Recommendations:** the agent recommends future investments for each trader profile (Day, Swing, Position,
@@ -345,6 +345,14 @@ fills.
 - **Calibration of the recommendations:** when P(up) said 60 %, did it happen 60 % of the time (reliability
   diagram, Brier score); hit rate and average win and loss.
 - **Tests:** on synthetic markets a planted edge stays in its band, and an edge that disappears midway is caught.
+- **Decided with the user (2026-12-04):** answers 77 to 88 below.
+- **Done (2026-12-04, ADR 0095):** a model's record (its family walked again to its holdout, then the holdout) in a
+  background thread; the band (a 21-session stationary block bootstrap, 5/50/95 % and a simultaneous lower band) on
+  the curve and in a sixth tab, Evaluation, of accounts and forward paper agents, with the forward Deflated Sharpe,
+  MinTRL, a rolling 63-session Sharpe, trades, calibration, practice and Compare with; a note below the band and
+  back; a ticket's forward record; a calibration line under each board. On the synthetic test a planted edge stays
+  in its band (at most 1 of 20 records below), and half a year of edge then a year and a half of costs is caught
+  (at least 15 of 20).
 
 ### AG6 — ML: meta-labeling
 
@@ -494,3 +502,20 @@ are AG2's).
 | 74 | How many portfolios | Several, each named | AG4 |
 | 75 | The paper agents | Like a portfolio: several models, the weights and the limits | AG4 |
 | 76 | The scope | All of it in one session | AG4 |
+
+## The user's answers before AG5 (2026-12-04)
+
+| # | Question | Answer | Round |
+|---|---|---|---|
+| 77 | The record the expectation band is built from | The out-of-sample walk-forward windows stitched and the holdout together: daily returns at the account's weights (each sleeve's own while it has bars), in dollars (the trading only); the band is drawn in shekels times each day's rate, so the dollar's move is shared by the line and the band | AG5 |
+| 78 | The bootstrap | A stationary block bootstrap (Politis and Romano), blocks of 21 sessions on average, 1,000 draws from a fixed seed: B4's own (`stationary_index`) | AG5 |
+| 79 | The band's width, and "out of the band" | The 5 to 95 % points drawn each day with the median; "out of the band" judged on a simultaneous lower band: the line 95 % of the bootstrap paths never cross over the whole record so far (a known false alarm of 5 % over the record, not 5 % a day) | AG5 |
+| 80 | Models saved before AG5 (no returns stored) | Their family walked again once in the background, on the same windows to their holdout (no trial counted again), the returns stored with the model; "Computing the band" until then. The model's own numbers do not move | AG5 |
+| 81 | Where it is shown | The band on the account's equity chart; a sixth tab, Evaluation, in an account and in a forward paper agent (not a replay: it is not evidence); in Recommendations, a Forward line in each ticket's Evidence and a calibration line under the board | AG5 |
+| 82 | The returns of the forward Deflated Sharpe and MinTRL | Daily returns at the sessions' closes, in dollars (the trading, not the dollar's move); the forward Deflated Sharpe with a trial count of 1 (PSR against 0), and on the excess over buy-and-hold; "about N more months" from the out-of-sample Sharpe (steady from the first day), the record's own MinTRL once it has enough returns | AG5 |
+| 83 | When a number is shown instead of "not enough yet" | A Sharpe or a Deflated Sharpe from 60 daily returns; the hit rate and the average win and loss from 20 closed trades; the calibration from 100 independent outcomes (horizons that do not overlap), a bin of the reliability diagram from 10 | AG5 |
+| 84 | A record that leaves the band | A note in the tab and its label "Evaluation (below the band)"; a toast once when it crosses below the simultaneous lower band (on final bars) and once when it comes back; above the band a note only. The account runs on as before | AG5 |
+| 85 | The calibration's observations | The forecast's P(up) at every decision bar of the account's symbols since its start (the headline), beside the same over the history before it (the forecast refits on the past only, so it is out of sample for the forecast); computed from the bars, no board history stored; the Brier score against the base rate's | AG5 |
+| 86 | v1 against v2 on paper | "Compare with" in the Evaluation tab: another forward record (a retired account, a forward paper agent on the other version) over the sessions they share: each one's return and Sharpe, and the PSR of the difference; running both at once is a forward paper agent on the other version (one account a profile stays) | AG5 |
+| 87 | The practice sessions (B6) | A card, "You and the model": the sessions kept on the account's symbols at the profile's interval: how often you beat buy-and-hold and the strategy, the median excess, a sign test; beside it the account's forward excess over buy-and-hold; from 5 sessions; marked as replays of the past, not the same period | AG5 |
+| 88 | Decay over time | A rolling Sharpe of 63 sessions (annualised) against the out-of-sample Sharpe, as a line | AG5 |

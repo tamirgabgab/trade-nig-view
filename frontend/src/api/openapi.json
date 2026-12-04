@@ -5967,6 +5967,125 @@
         }
       }
     },
+    "/api/agents/{agent_id}/evaluation": {
+      "get": {
+        "tags": [
+          "evaluation"
+        ],
+        "summary": "Agent Evaluation",
+        "description": "A live account's or a forward paper agent's record against its models' (module\ndocstring).",
+        "operationId": "agent_evaluation_api_agents__agent_id__evaluation_get",
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "title": "Agent Id"
+            }
+          },
+          {
+            "name": "compare",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Another forward record's id, compared over common sessions",
+              "title": "Compare"
+            },
+            "description": "Another forward record's id, compared over common sessions"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvaluationOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not started yet (problem+json)"
+          },
+          "422": {
+            "description": "A replay, or no such record to compare with (problem+json)"
+          }
+        }
+      }
+    },
+    "/api/recommendations/{profile}/calibration": {
+      "get": {
+        "tags": [
+          "evaluation"
+        ],
+        "summary": "Board Calibration",
+        "description": "The forecast's P(up) on the model's symbols against whether the close a horizon on was\nhigher, from the profile's live account's start and before it (module docstring).",
+        "operationId": "board_calibration_api_recommendations__profile__calibration_get",
+        "parameters": [
+          {
+            "name": "profile",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ProfileId"
+            }
+          },
+          {
+            "name": "model",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A saved model; null: the newest",
+              "title": "Model"
+            },
+            "description": "A saved model; null: the newest"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardCalibration"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/backups": {
       "get": {
         "tags": [
@@ -9299,6 +9418,95 @@
         ],
         "title": "BackupsOut"
       },
+      "BandOut": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "computing",
+              "failed",
+              "none"
+            ],
+            "title": "Status"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note",
+            "description": "Why there is none, or why not exact"
+          },
+          "exact": {
+            "type": "boolean",
+            "title": "Exact",
+            "default": false
+          },
+          "returns": {
+            "type": "integer",
+            "title": "Returns",
+            "description": "The daily returns it is drawn from",
+            "default": 0
+          },
+          "p5": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "P5",
+            "description": "At each point of the curve, in its money"
+          },
+          "p50": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "P50"
+          },
+          "p95": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "P95"
+          },
+          "lower": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Lower",
+            "description": "The simultaneous lower band: 95 % never cross it"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "inside",
+                  "below",
+                  "above"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State",
+            "description": "Its last final session against the band; null: none yet"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "BandOut"
+      },
       "Bar": {
         "properties": {
           "time": {
@@ -9541,6 +9749,72 @@
           "spec"
         ],
         "title": "BettermentPresetOut"
+      },
+      "BoardCalibration": {
+        "properties": {
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "symbols": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Symbols"
+          },
+          "horizon": {
+            "type": "integer",
+            "title": "Horizon",
+            "description": "Decision bars a forecast looks ahead"
+          },
+          "since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since",
+            "description": "The profile's live account's start; null: none"
+          },
+          "forward": {
+            "$ref": "#/components/schemas/CalibrationOut",
+            "description": "From ``since``"
+          },
+          "history": {
+            "$ref": "#/components/schemas/CalibrationOut",
+            "description": "Before it"
+          },
+          "skipped": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Skipped"
+          }
+        },
+        "type": "object",
+        "required": [
+          "model",
+          "symbols",
+          "horizon",
+          "since",
+          "forward",
+          "history",
+          "skipped"
+        ],
+        "title": "BoardCalibration"
       },
       "BoardOut": {
         "properties": {
@@ -10001,6 +10275,104 @@
         ],
         "title": "Calibration"
       },
+      "CalibrationOut": {
+        "properties": {
+          "enough": {
+            "$ref": "#/components/schemas/Enough",
+            "description": "Independent outcomes: horizons that do not overlap"
+          },
+          "n": {
+            "type": "integer",
+            "title": "N"
+          },
+          "forecast": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Forecast"
+          },
+          "observed": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Observed"
+          },
+          "count": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Count"
+          },
+          "brier": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brier"
+          },
+          "brier_base": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brier Base"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enough",
+          "n",
+          "forecast",
+          "observed",
+          "count",
+          "brier",
+          "brier_base"
+        ],
+        "title": "CalibrationOut"
+      },
+      "Candidate": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "Candidate"
+      },
       "Cause": {
         "type": "string",
         "enum": [
@@ -10069,6 +10441,103 @@
           "value"
         ],
         "title": "Coefficient"
+      },
+      "CompareOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note",
+            "description": "Why it could not be compared"
+          },
+          "enough": {
+            "$ref": "#/components/schemas/Enough",
+            "description": "The sessions both have"
+          },
+          "mine": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mine",
+            "description": "Total return over them, %"
+          },
+          "theirs": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Theirs"
+          },
+          "mine_sharpe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mine Sharpe"
+          },
+          "theirs_sharpe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Theirs Sharpe"
+          },
+          "psr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Psr",
+            "description": "PSR(0) of my returns less theirs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "enough",
+          "mine",
+          "theirs",
+          "mine_sharpe",
+          "theirs_sharpe",
+          "psr"
+        ],
+        "title": "CompareOut"
       },
       "ComputeRequest": {
         "properties": {
@@ -11488,6 +11957,30 @@
         "title": "DwellingDefinition",
         "description": "A synthetic symbol whose close is a CBS dwelling price index (``app.macro``, K1).\n\nThe index's first value is ``first_price``; ``noise_pct`` is the daily standard deviation of\na bridge that returns to the index on every anchor date. Interpolated (the default), the\nanchors are the index's month dates and the close runs geometrically between them, which\nuses the next month's value (not causal). Causal, every value holds from its assumed\npublication, ``lag_months`` after its month date. Prices in shekels, no volume."
       },
+      "Enough": {
+        "properties": {
+          "have": {
+            "type": "integer",
+            "title": "Have"
+          },
+          "need": {
+            "type": "integer",
+            "title": "Need"
+          },
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          }
+        },
+        "type": "object",
+        "required": [
+          "have",
+          "need",
+          "ok"
+        ],
+        "title": "Enough",
+        "description": "What a statistic has and needs; ``ok``: it is shown."
+      },
       "EntryOrder": {
         "properties": {
           "kind": {
@@ -11576,6 +12069,100 @@
         "type": "object",
         "title": "EntryOrder",
         "description": "The order an entry signal places (the module docstring)."
+      },
+      "EvaluationOut": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "enum": [
+              "ILS",
+              "USD"
+            ],
+            "title": "Currency"
+          },
+          "sessions": {
+            "type": "integer",
+            "title": "Sessions",
+            "description": "T: its final sessions' returns"
+          },
+          "band": {
+            "$ref": "#/components/schemas/BandOut"
+          },
+          "forward": {
+            "$ref": "#/components/schemas/SharpeOut"
+          },
+          "excess": {
+            "$ref": "#/components/schemas/SharpeOut",
+            "description": "On its returns less buy-and-hold's"
+          },
+          "track": {
+            "$ref": "#/components/schemas/app__agent__evaluate__TrackOut"
+          },
+          "rolling": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Rolling",
+            "description": "At each session close from the 63rd"
+          },
+          "trades": {
+            "$ref": "#/components/schemas/TradesOut"
+          },
+          "calibration": {
+            "$ref": "#/components/schemas/CalibrationOut"
+          },
+          "history": {
+            "$ref": "#/components/schemas/CalibrationOut",
+            "description": "The same before its start"
+          },
+          "practice": {
+            "$ref": "#/components/schemas/PracticeOut"
+          },
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/Candidate"
+            },
+            "type": "array",
+            "title": "Candidates",
+            "description": "Records it can be compared with"
+          },
+          "compare": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CompareOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "by_symbol": {
+            "items": {
+              "$ref": "#/components/schemas/SymbolForward"
+            },
+            "type": "array",
+            "title": "By Symbol"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "sessions",
+          "band",
+          "forward",
+          "excess",
+          "track",
+          "rolling",
+          "trades",
+          "calibration",
+          "history",
+          "practice",
+          "candidates",
+          "compare",
+          "by_symbol"
+        ],
+        "title": "EvaluationOut"
       },
       "Evidence": {
         "properties": {
@@ -13373,7 +13960,7 @@
           },
           "tracks": {
             "items": {
-              "$ref": "#/components/schemas/TrackOut"
+              "$ref": "#/components/schemas/app__api__home__TrackOut"
             },
             "type": "array",
             "title": "Tracks"
@@ -20086,6 +20673,67 @@
         ],
         "title": "PositionOut"
       },
+      "PracticeOut": {
+        "properties": {
+          "enough": {
+            "$ref": "#/components/schemas/Enough"
+          },
+          "beat_hold": {
+            "type": "integer",
+            "title": "Beat Hold"
+          },
+          "beat_strategy": {
+            "type": "integer",
+            "title": "Beat Strategy"
+          },
+          "median_excess": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Excess",
+            "description": "Your annual return less buy-and-hold's, %"
+          },
+          "p_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P Value",
+            "description": "Sign test of beating buy-and-hold"
+          },
+          "forward_excess": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forward Excess",
+            "description": "The record's annual return less buy-and-hold's, % (from 60 returns)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enough",
+          "beat_hold",
+          "beat_strategy",
+          "median_excess",
+          "p_value",
+          "forward_excess"
+        ],
+        "title": "PracticeOut"
+      },
       "PracticeRequest": {
         "properties": {
           "symbol": {
@@ -23873,6 +24521,17 @@
               }
             ],
             "description": "Its leaderboard row's results (null: saved before AG1b)"
+          },
+          "walk": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WalkOf"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How its family was walked (null: saved before AG5)"
           }
         },
         "type": "object",
@@ -24841,6 +25500,44 @@
           "session"
         ],
         "title": "SessionOut"
+      },
+      "SharpeOut": {
+        "properties": {
+          "enough": {
+            "$ref": "#/components/schemas/Enough"
+          },
+          "annual": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Annual",
+            "description": "sqrt(252) x the mean / the deviation of the returns"
+          },
+          "psr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Psr",
+            "description": "PSR(0) with one trial: the forward Deflated Sharpe"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enough",
+          "annual",
+          "psr"
+        ],
+        "title": "SharpeOut"
       },
       "Shekels": {
         "properties": {
@@ -27450,6 +28147,40 @@
         "title": "SymbolEvidence",
         "description": "A saved model's result on one symbol, as its leaderboard row had it."
       },
+      "SymbolForward": {
+        "properties": {
+          "strategy": {
+            "type": "string",
+            "title": "Strategy"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "trades": {
+            "type": "integer",
+            "title": "Trades"
+          },
+          "hits": {
+            "type": "integer",
+            "title": "Hits"
+          },
+          "net": {
+            "type": "number",
+            "title": "Net",
+            "description": "% compounded over its closed trades"
+          }
+        },
+        "type": "object",
+        "required": [
+          "strategy",
+          "symbol",
+          "trades",
+          "hits",
+          "net"
+        ],
+        "title": "SymbolForward"
+      },
       "SymbolInfo": {
         "properties": {
           "symbol": {
@@ -28410,7 +29141,7 @@
           "unpaid"
         ],
         "title": "TaxYearOut",
-        "description": "One tax year of a plan taxed as it goes (M4, ADR 0095)."
+        "description": "One tax year of a plan taxed as it goes (M4, ADR 0096)."
       },
       "TaxesIn": {
         "properties": {
@@ -29065,51 +29796,6 @@
         "type": "object",
         "title": "TrackIn"
       },
-      "TrackOut": {
-        "properties": {
-          "amount": {
-            "type": "number",
-            "title": "Amount"
-          },
-          "months": {
-            "type": "integer",
-            "title": "Months"
-          },
-          "first_rate": {
-            "type": "number",
-            "title": "First Rate",
-            "description": "Yearly, as a fraction"
-          },
-          "first_payment": {
-            "type": "number",
-            "title": "First Payment"
-          },
-          "highest_payment": {
-            "type": "number",
-            "title": "Highest Payment"
-          },
-          "total_interest": {
-            "type": "number",
-            "title": "Total Interest",
-            "description": "Over the whole term"
-          },
-          "total_linkage": {
-            "type": "number",
-            "title": "Total Linkage"
-          }
-        },
-        "type": "object",
-        "required": [
-          "amount",
-          "months",
-          "first_rate",
-          "first_payment",
-          "highest_payment",
-          "total_interest",
-          "total_linkage"
-        ],
-        "title": "TrackOut"
-      },
       "TradeOut": {
         "properties": {
           "side": {
@@ -29544,6 +30230,55 @@
           "reversal_window"
         ],
         "title": "TraderProfile"
+      },
+      "TradesOut": {
+        "properties": {
+          "enough": {
+            "$ref": "#/components/schemas/Enough"
+          },
+          "hit_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hit Rate"
+          },
+          "average_win": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Win",
+            "description": "% a trade"
+          },
+          "average_loss": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Loss"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enough",
+          "hit_rate",
+          "average_win",
+          "average_loss"
+        ],
+        "title": "TradesOut"
       },
       "TrailPoint": {
         "properties": {
@@ -30105,7 +30840,7 @@
           "management_pct"
         ],
         "title": "VehicleIn",
-        "description": "A savings vehicle's terms (M5, ADR 0095)."
+        "description": "A savings vehicle's terms (M5, ADR 0096)."
       },
       "VehicleOut": {
         "properties": {
@@ -30779,6 +31514,43 @@
           "tercile"
         ],
         "title": "VolatilityRow"
+      },
+      "WalkOf": {
+        "properties": {
+          "family": {
+            "type": "string",
+            "title": "Family",
+            "description": "The family's id"
+          },
+          "symbols": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Symbols",
+            "description": "The run's symbols, as they loaded"
+          },
+          "config": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Config",
+            "description": "The leaderboard run's config"
+          },
+          "holdout": {
+            "type": "integer",
+            "title": "Holdout",
+            "description": "The holdout's first moment (UTC epoch s)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "family",
+          "symbols",
+          "config",
+          "holdout"
+        ],
+        "title": "WalkOf",
+        "description": "How a model's family was walked (AG5): what its record's walk again needs."
       },
       "WalkRequest": {
         "properties": {
@@ -32251,6 +33023,66 @@
         ],
         "title": "YearRow"
       },
+      "app__agent__evaluate__TrackOut": {
+        "properties": {
+          "out_of_sample": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Out Of Sample",
+            "description": "The models' annual Sharpe, OOS and holdout"
+          },
+          "needed": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Needed",
+            "description": "Sessions its out-of-sample Sharpe needs (MinTRL at 95 %); null: none is long enough"
+          },
+          "months_left": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Months Left",
+            "description": "(needed - T) / 21, at least 0"
+          },
+          "own": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Own",
+            "description": "The record's own MinTRL (from 60 returns)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "out_of_sample",
+          "needed",
+          "months_left",
+          "own"
+        ],
+        "title": "TrackOut"
+      },
       "app__api__evaluate__AxisOut": {
         "properties": {
           "what": {
@@ -32296,6 +33128,51 @@
           "values"
         ],
         "title": "AxisOut"
+      },
+      "app__api__home__TrackOut": {
+        "properties": {
+          "amount": {
+            "type": "number",
+            "title": "Amount"
+          },
+          "months": {
+            "type": "integer",
+            "title": "Months"
+          },
+          "first_rate": {
+            "type": "number",
+            "title": "First Rate",
+            "description": "Yearly, as a fraction"
+          },
+          "first_payment": {
+            "type": "number",
+            "title": "First Payment"
+          },
+          "highest_payment": {
+            "type": "number",
+            "title": "Highest Payment"
+          },
+          "total_interest": {
+            "type": "number",
+            "title": "Total Interest",
+            "description": "Over the whole term"
+          },
+          "total_linkage": {
+            "type": "number",
+            "title": "Total Linkage"
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount",
+          "months",
+          "first_rate",
+          "first_payment",
+          "highest_payment",
+          "total_interest",
+          "total_linkage"
+        ],
+        "title": "TrackOut"
       },
       "app__api__leaderboard__AxisOut": {
         "properties": {
