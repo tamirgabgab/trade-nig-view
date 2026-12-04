@@ -1,7 +1,7 @@
 # Phase 5 — The paper agent: recommendations and live paper accounts (plan)
 
-- Status: **in progress** (2026-12-03): AG0 (ADR 0086), AG1a (ADR 0088), AG1b (ADR 0089), AG2 (ADR 0090), AG3
-  (ADR 0092) and AG4 (ADR 0094) done; AG5 to AG7 next, in any order. Asked for by the user on 2026-12-02. Rounds AG0 to AG8; sizes and models in the
+- Status: **in progress** (2026-12-04): AG0 (ADR 0086), AG1a (ADR 0088), AG1b (ADR 0089), AG2 (ADR 0090), AG3
+  (ADR 0092), AG4 (ADR 0094) and AG5 (ADR 0095) done; AG6 and AG7 next, in any order. Asked for by the user on 2026-12-02. Rounds AG0 to AG8; sizes and models in the
   table under [Rounds](#rounds). One round per session unless the user decides otherwise.
 - **The user's two bottom lines (2026-12-02):**
   1. **Recommendations:** the agent recommends future investments for each trader profile (Day, Swing, Position,
@@ -346,6 +346,13 @@ fills.
   diagram, Brier score); hit rate and average win and loss.
 - **Tests:** on synthetic markets a planted edge stays in its band, and an edge that disappears midway is caught.
 - **Decided with the user (2026-12-04):** answers 77 to 88 below.
+- **Done (2026-12-04, ADR 0095):** a model's record (its family walked again to its holdout, then the holdout) in a
+  background thread; the band (a 21-session stationary block bootstrap, 5/50/95 % and a simultaneous lower band) on
+  the curve and in a sixth tab, Evaluation, of accounts and forward paper agents, with the forward Deflated Sharpe,
+  MinTRL, a rolling 63-session Sharpe, trades, calibration, practice and Compare with; a note below the band and
+  back; a ticket's forward record; a calibration line under each board. On the synthetic test a planted edge stays
+  in its band (at most 1 of 20 records below), and half a year of edge then a year and a half of costs is caught
+  (at least 15 of 20).
 
 ### AG6 — ML: meta-labeling
 
