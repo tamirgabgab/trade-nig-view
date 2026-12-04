@@ -221,6 +221,17 @@ def table(
     )
 
 
+def daily(marks: list[SpreadMark]) -> tuple[IntArray, FloatArray]:
+    """(each sampled day, the median quoted spread of its samples in bps), in day order: the days
+    without a quoted value are left out (AG6's spread, known at the day's end)."""
+    by_day: dict[int, list[float]] = {}
+    for m in marks:
+        if m.span == SPAN_S and m.quoted_bps is not None:
+            by_day.setdefault(m.day, []).append(m.quoted_bps)
+    days = sorted(by_day)
+    return np.array(days, dtype=np.int64), np.array([np.median(by_day[d]) for d in days])
+
+
 Column = Literal["quoted", "paid"]
 MIN_SESSIONS = 5
 """Recent sessions a slot needs before the backtester charges from the table."""
@@ -358,6 +369,9 @@ class SpreadProfiles:
         always = info.always_open
         recent = recent_days(self._clock(), always=always)
         return spread_curve(self._cache.marks(info.symbol), recent, column, always=always)
+
+    def daily(self, info: SymbolInfo) -> tuple[IntArray, FloatArray]:
+        return daily(self._cache.marks(info.symbol))
 
     def table(self, info: SymbolInfo) -> tuple[list[tuple[int, Cell]], list[tuple[int, Cell]]]:
         recent = recent_days(self._clock(), always=info.always_open)

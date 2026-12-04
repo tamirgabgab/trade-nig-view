@@ -16,6 +16,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from app.agent.meta_filter import Filters
 from app.agent.record import Records, compute
 from app.api import leaderboard as api
 from app.api.evaluate import CONFIDENT
@@ -232,6 +233,23 @@ def test_a_planted_edge_is_found_and_saves_as_v1_then_v2(  # noqa: PLR0915 - one
     assert any(d >= first for d in record.days)
     assert any(d < first for d in record.days)
     assert float(np.mean(record.returns)) > 0
+    # AG6: the filter reads the same walk: its curve without is the record, every trade logged.
+    shown = cast(Filters, app.filters).get(name)
+    assert shown.status == "ready", shown.note
+    meta = shown.filter
+    assert meta is not None
+    assert (meta.days, meta.without, meta.exact) == (record.days, record.returns, True)
+    assert meta.total == meta.taken + meta.blocked > 0
+    assert len(meta.refits) == len(top["windows"]) + 1  # each window's, then the holdout's
+    # Too few events in every refit: no filter, every trade taken, the same curve.
+    assert {r.why.split(" (")[0] for r in meta.refits if r.why} == {"Not enough yet"}
+    assert (meta.blocked, meta.filtered, meta.null.enough.ok) == (0, meta.without, False)
+    board = client.get("/api/recommendations/long_term", params={"model": name}).json()
+    lines = [t["filter"] for t in board["tickets"] if t["filter"] is not None]
+    assert lines
+    for line in lines:  # the current refit's: not enough yet either
+        assert (line["status"], line["model"], line["p"]) == ("ready", "none", None)
+        assert line["note"].startswith("Not enough yet")
     # A model saved before AG5 (no walk) finds its run by its last day and holdout: the same.
     strategies = cast(DocumentStore, app.strategies)
     stored = cast(Document, document)

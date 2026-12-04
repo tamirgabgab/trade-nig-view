@@ -19,6 +19,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app import __version__
 from app.agent.journal import Journal
+from app.agent.meta_filter import Filters
 from app.agent.reconcile import AlpacaTape
 from app.agent.record import Records
 from app.agent.service import AgentService
@@ -310,6 +311,7 @@ def close_stores(app: FastAPI) -> None:
     app.state.alerts.stop()  # its thread writes to its store, then closes it
     app.state.agent_service.stop()  # and this one to the journal and its stores
     app.state.records.stop()  # and this one to its store, which it closes
+    app.state.filters.stop()  # and this one to its store and the trials
     app.state.backups.stop()  # and this one reads both databases
     for feed in (app.state.live_feed, app.state.halt_feed, app.state.news_poll):
         if feed is not None:
@@ -452,6 +454,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         app.state.leaderboard,
         app.state.bar_service,
         app.state.spread_profiles,
+        thread=settings.agent_thread,
+    )
+    app.state.filters = Filters(  # AG6's meta-label filters, walked again in the background
+        DocumentStore(app_db, "meta_filters", ChartLabError),
+        app.state.strategies,
+        app.state.leaderboard,
+        app.state.bar_service,
+        app.state.spread_profiles,
+        app.state.trials,
         thread=settings.agent_thread,
     )
     desk = agents.Desk(

@@ -110,6 +110,17 @@ class TicketNews(BaseModel):
     ratio: float | None = Field(description="Against the usual")
 
 
+class TicketFilter(BaseModel):
+    """The meta-label filter's line (AG6, ADR 0096): shown only, the ticket does not change."""
+
+    status: Literal["ready", "computing", "failed"]
+    note: str | None = Field(default=None, description="No filter: why")
+    take: bool | None = None
+    p: float | None = Field(default=None, description="P(earn): the trade earns after costs")
+    model: Literal["none", "linear", "gam"] | None = None
+    epv: float | None = Field(default=None, description="Events per parameter at its refit")
+
+
 class Ticket(BaseModel):
     symbol: str
     name: str
@@ -134,6 +145,9 @@ class Ticket(BaseModel):
     volatility_percentile: float | None
     news: TicketNews | None
     evidence: SymbolEvidence | None
+    filter: TicketFilter | None = Field(
+        default=None, description="The meta-label filter's line (AG6); null: none for a close"
+    )
 
 
 def _last(values: object, at: int) -> float | None:

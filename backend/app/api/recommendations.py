@@ -26,12 +26,14 @@ from pydantic import BaseModel, Field, TypeAdapter
 
 from app.agent.accounts import LIMITS
 from app.agent.definition import Frozen
-from app.agent.recommend import TOP, Ticket, ranked, ticket_of
+from app.agent.meta_filter import Filters, FilterState
+from app.agent.recommend import TOP, Ticket, TicketFilter, ranked, ticket_of
 from app.agent.runner import SleeveRun, cursor_of, run_sleeve
 from app.api.agents import clock
 from app.api.backtest import BacktestSettings
 from app.api.deps import (
     get_bar_service,
+    get_filters,
     get_python_strategies,
     get_spread_profiles,
     get_strategies,
@@ -143,6 +145,7 @@ def get_recommendations(
     as_of: Annotated[
         date | None, Query(description="A past day (all of it); null: the last closed bar now")
     ] = None,
+    filters: Annotated[Filters | None, Depends(get_filters)] = None,
 ) -> BoardOut:
     """The profile's board (module docstring)."""
     models = models_of(strategies, profile)
@@ -204,6 +207,10 @@ def get_recommendations(
             runs[ticket.symbol] = run
     tickets = ranked(tickets)
     five = tickets[:TOP]
+    if filters is not None:  # the API's (an agent's stored board has no filter line)
+        five = [
+            t.model_copy(update={"filter": _line(filters, name, runs[t.symbol], t)}) for t in five
+        ]
     return board.model_copy(
         update={
             "tickets": five,
@@ -216,6 +223,40 @@ def get_recommendations(
             ],
         }
     )
+
+
+def _line(filters: Filters, name: str, run: SleeveRun, ticket: Ticket) -> TicketFilter | None:
+    """The filter's line on a ticket's trade (AG6): an entry's at the last close, a held one's at
+    the close before its entry; none for a close."""
+    held = run.traded.result.held
+    at = len(run.frame) - 1
+    if ticket.action == "close":
+        return None
+    if ticket.action == "hold" and held is not None:
+        at = held.entry_index - 1
+    if at < 0:
+        return None
+    profile = run.frozen.strategy.profile
+    return filters.line(name, run.indicators, run.info, profile, at)
+
+
+@router.get("/recommendations/{profile}/filter", response_model=FilterState)
+def board_filter(
+    profile: ProfileId,
+    strategies: Annotated[DocumentStore, Depends(get_strategies)],
+    filters: Annotated[Filters, Depends(get_filters)],
+    model: Annotated[str | None, Query(description="A saved model; null: the newest")] = None,
+) -> FilterState:
+    """The meta-label filter of the board's model (AG6, ADR 0096): shown only, computed once in
+    the background the first time it is asked."""
+    models = models_of(strategies, profile)
+    name = model or next(iter(models), None)
+    if name is None:
+        return FilterState(status="failed", note="The profile has no saved model")
+    if name not in models:
+        label = PROFILES[profile].label
+        raise StrategyNotFoundError(f"{name!r} is not a saved model of the {label} profile")
+    return filters.get(name)
 
 
 def portfolio_of(

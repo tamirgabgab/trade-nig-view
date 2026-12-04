@@ -35,6 +35,7 @@ MEMORY = 2e9
 if TYPE_CHECKING:
     import anthropic
 
+    from app.agent.meta_filter import Filters
     from app.agent.reconcile import Tape
     from app.agent.record import Records
     from app.agent.service import AgentService
@@ -166,6 +167,10 @@ def get_agent_service(request: Request) -> AgentService:
 
 def get_records(request: Request) -> Records:
     return cast("Records", request.app.state.records)
+
+
+def get_filters(request: Request) -> Filters:
+    return cast("Filters", request.app.state.filters)
 
 
 def get_practice(request: Request) -> DocumentStore:

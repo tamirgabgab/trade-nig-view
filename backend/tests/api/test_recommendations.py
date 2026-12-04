@@ -187,6 +187,31 @@ def test_a_profile_without_a_model_and_an_unknown_model(client: TestClient) -> N
     assert client.get(f"{URL}/swing", params={"capital": 0}).status_code == 422
 
 
+def test_the_filter_of_a_model_it_cannot_walk_says_why_and_so_do_its_tickets(
+    client: TestClient,
+) -> None:
+    up = _drawn(client, "up", 100, 1)
+    _model(client, "Position — v1", ALWAYS, [up])
+    # The board does not start the filter: its card does (AG6).
+    (ticket,) = _board(client)["tickets"]
+    assert ticket["filter"] == {
+        "status": "computing",
+        "note": None,
+        "take": None,
+        "p": None,
+        "model": None,
+        "epv": None,
+    }
+    note = "Position — v1 was saved before AG1b: save it again from the leaderboard"
+    shown = client.get(f"{URL}/position/filter").json()
+    assert shown == {"status": "failed", "filter": None, "note": note}
+    (ticket,) = _board(client)["tickets"]
+    assert (ticket["filter"]["status"], ticket["filter"]["note"]) == ("failed", note)
+    assert client.get(f"{URL}/swing/filter").json()["note"] == "The profile has no saved model"
+    r = client.get(f"{URL}/swing/filter", params={"model": "Position — v1"})
+    assert (r.status_code, r.json()["code"]) == (404, "strategy_not_found")
+
+
 def test_a_close_and_a_market_entry_on_two_days_in_turn(client: TestClient) -> None:
     # Held one bar, then closed (the time stop); flat, then long again: one order a close (early
     # in the month: later its trade cap of 10 refuses the entries, and the order is a buy).
