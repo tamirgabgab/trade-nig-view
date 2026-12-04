@@ -58,4 +58,33 @@ describe('runJob', () => {
     expect(isStopped(stopped)).toBe(true);
     expect(deleted).toEqual(['/api/planner/jobs/j1']);
   });
+
+  it('stops a run aborted before its start answered, and keeps no result of an aborted one', async () => {
+    const deleted: string[] = [];
+    stubApi({
+      '/api/run/job': { body: job('running', 0) },
+      '/api/planner/jobs/j1': (url, init) => {
+        if (init?.method === 'DELETE') deleted.push(url.pathname);
+        return jsonResponse(job('running', 5));
+      },
+    });
+    const early = new AbortController();
+    const running = runJob('/run/job', {}, '/run/jobs', (body) => body, { signal: early.signal });
+    early.abort();
+    expect(isStopped(await running.catch((cause: unknown) => cause))).toBe(true);
+    expect(deleted).toEqual(['/api/planner/jobs/j1']);
+
+    // Aborted while the last status was on its way: the run ended, its result is not read.
+    const late = new AbortController();
+    stubApi({
+      '/api/run/job': { body: job('running', 0) },
+      '/api/planner/jobs/j1': () => {
+        late.abort();
+        return jsonResponse(job('done', 100));
+      },
+      '/api/run/jobs/j1': { body: { answer: 42 } },
+    });
+    const ended = runJob('/run/job', {}, '/run/jobs', (body) => body, { signal: late.signal });
+    expect(isStopped(await ended.catch((cause: unknown) => cause))).toBe(true);
+  });
 });

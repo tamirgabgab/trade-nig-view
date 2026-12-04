@@ -365,7 +365,9 @@ def simulate_job(
     jobs: Annotated[Jobs, Depends(get_planner_jobs)],
 ) -> JobOut:
     """Simulate in the background (``/planner/jobs``)."""
-    return job_out(jobs.start(lambda tick: _checked(body, service, macro, universe, tick)))
+    return job_out(
+        jobs.start("compare", lambda tick: _checked(body, service, macro, universe, tick))
+    )
 
 
 @router.get("/planner/simulate/jobs/{job_id}", response_model=SimulateResponse)

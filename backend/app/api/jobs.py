@@ -2,8 +2,9 @@
 
 A run that takes seconds (both phases of a withdrawal plan, a comparison's simulated worlds) is
 started as a job: the client polls its share done and the time left, reads its result once it
-ends, or stops it. One job at a time: a new one stops the one before, which bounds the memory a
-run may take and covers a closed page. The synchronous endpoints stay, for scripts and tests.
+ends, or stops it. One job of each kind (Withdraw's, Compare's): a new one stops the one before,
+at its next step, which bounds the memory runs may take and covers a closed page. The
+synchronous endpoints stay, for scripts and tests.
 
 The time left is the time so far scaled by what is left: :math:`t \\, (1 - f) / f` for the share
 :math:`f` done, shown from :math:`f \\ge 3` %.
@@ -52,6 +53,11 @@ class JobRunningError(ChartLabError):
     code = "job_running"
 
 
+class JobCancelledError(ChartLabError):
+    status = HTTPStatus.CONFLICT
+    code = "job_cancelled"
+
+
 @dataclass
 class Job:
     """One run, its share done and how it ended."""
@@ -82,12 +88,13 @@ class Job:
 
 @dataclass
 class Jobs:
-    """The one job of the Planner, if any."""
+    """The Planner's last job of each kind, and the threads still running."""
 
-    job: Job | None = None
+    last: dict[str, Job] = field(default_factory=dict[str, Job])
+    threads: list[threading.Thread] = field(default_factory=list[threading.Thread])
     lock: threading.Lock = field(default_factory=threading.Lock)
 
-    def start(self, work: Callable[[Tick], BaseModel]) -> Job:
+    def start(self, kind: str, work: Callable[[Tick], BaseModel]) -> Job:
         job = Job(uuid.uuid4().hex)
 
         def body() -> None:
@@ -101,15 +108,17 @@ class Jobs:
 
         job.thread = threading.Thread(target=body, name=f"planner-job-{job.id}", daemon=True)
         with self.lock:
-            if self.job is not None:
-                self.job.stop.set()
-            self.job = job
+            before = self.last.get(kind)
+            if before is not None:
+                before.stop.set()
+            self.last[kind] = job
+            self.threads = [t for t in self.threads if t.is_alive()] + [job.thread]
         job.thread.start()
         return job
 
     def get(self, job_id: str) -> Job:
-        job = self.job
-        if job is None or job.id != job_id:
+        job = next((j for j in self.last.values() if j.id == job_id), None)
+        if job is None:
             raise JobNotFoundError("This run is not the Planner's last one: run it again")
         return job
 
@@ -119,7 +128,7 @@ class Jobs:
         if job.ended is None:
             raise JobRunningError("The run has not ended: wait for it, or stop it")
         if isinstance(job.error, Cancelled):
-            raise JobRunningError("The run was stopped: run it again")
+            raise JobCancelledError("The run was stopped: run it again")
         if job.error is not None:
             raise job.error
         if not isinstance(job.result, kind):
@@ -127,10 +136,11 @@ class Jobs:
         return job.result
 
     def stop_all(self, timeout: float = 30) -> None:
-        job = self.job
-        if job is not None and job.thread is not None:
+        """Stop every job and wait for every thread, a replaced one's too."""
+        for job in self.last.values():
             job.stop.set()
-            job.thread.join(timeout)
+        for thread in self.threads:
+            thread.join(timeout)
 
 
 def get_planner_jobs(request: Request) -> Jobs:

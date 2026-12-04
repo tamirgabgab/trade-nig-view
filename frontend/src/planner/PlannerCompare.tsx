@@ -122,6 +122,8 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
       .catch((cause: unknown) => {
         // Cancelled: the results on screen stay.
         if (isStopped(cause)) return;
+        // The plan failed: its simulation, if any, need not finish.
+        job.cancel();
         setError(cause instanceof Error ? cause.message : 'The request failed');
         // Never an error above the results of an earlier, different comparison.
         setScenario(null);

@@ -32,9 +32,8 @@ def ended(client: TestClient, started: Any) -> dict[str, Any]:
     assert started.status_code == 200, started.text
     job = started.json()
     jobs = cast("Jobs", client.app.state.planner_jobs)  # type: ignore[attr-defined]
-    assert jobs.job is not None
-    assert jobs.job.thread is not None
-    jobs.job.thread.join(60)
+    for thread in jobs.threads:
+        thread.join(60)
     return {**job, **client.get(f"/api/planner/jobs/{job['id']}").json()}
 
 
@@ -83,7 +82,8 @@ def test_a_stopped_run_ends_at_its_next_step(client: TestClient) -> None:
     job = ended(client, started)
     assert job["state"] == "cancelled"
     assert job["done_pct"] < 100
-    assert client.get(f"/api/planner/withdraw/jobs/{job_id}").status_code == 409
+    stopped = client.get(f"/api/planner/withdraw/jobs/{job_id}")
+    assert (stopped.status_code, stopped.json()["code"]) == (409, "job_cancelled")
     assert client.get("/api/planner/jobs/nothing").status_code == 404
 
 
@@ -99,17 +99,21 @@ def test_progress_only_grows_and_a_new_job_stops_the_last() -> None:
         tick(0.75)  # raises once stopped
         raise AssertionError("not stopped")
 
-    first = jobs.start(work)
+    first = jobs.start("withdraw", work)
     seen.wait(10)
     assert first.done == 0.5
-    second = jobs.start(lambda tick: Done())
+    second = jobs.start("withdraw", lambda tick: Done())
+    # Compare's job does not stop Withdraw's.
+    other = jobs.start("compare", lambda tick: Done())
     release.set()
     assert first.thread is not None
     assert second.thread is not None
     first.thread.join(10)
     second.thread.join(10)
+    assert other.thread is not None
+    other.thread.join(10)
     assert isinstance(first.error, Cancelled)
-    assert (first.state, second.state) == ("cancelled", "done")
+    assert (first.state, second.state, other.state) == ("cancelled", "done", "done")
     # Only the last job is kept.
     with pytest.raises(JobNotFoundError):
         jobs.result(first.id, Done)

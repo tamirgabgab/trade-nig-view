@@ -698,7 +698,9 @@ def retire_job(
 ) -> JobOut:
     """Run history or Simulate with both phases in the background (``/planner/jobs``)."""
     run = _study if kind == "study" else _simulate
-    return job_out(jobs.start(lambda tick: _checked(run, body, service, macro, universe, tick)))
+    return job_out(
+        jobs.start("withdraw", lambda tick: _checked(run, body, service, macro, universe, tick))
+    )
 
 
 @router.get("/planner/withdraw/jobs/{job_id}", response_model=WithdrawManyResponse)

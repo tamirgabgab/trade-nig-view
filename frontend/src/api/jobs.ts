@@ -28,11 +28,19 @@ function parseJob(body: unknown): JobOut {
 
 const wait = (ms: number, signal?: AbortSignal) =>
   new Promise<void>((resolve) => {
-    const timer = setTimeout(resolve, ms);
-    signal?.addEventListener('abort', () => {
+    if (signal?.aborted === true) {
+      resolve();
+      return;
+    }
+    const stop = () => {
       clearTimeout(timer);
       resolve();
-    });
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', stop);
+      resolve();
+    }, ms);
+    signal?.addEventListener('abort', stop, { once: true });
   });
 
 const stopped = () => new DOMException('The run was stopped', 'AbortError');
@@ -53,16 +61,19 @@ export async function runJob<T>(
   parse: (body: unknown) => T,
   { onProgress, signal }: JobWatch = {},
 ): Promise<T> {
-  let job = await apiPost(start, request, parseJob, { signal: signal ?? null });
+  // Not aborted with the request: a job the server started must be stopped by its id.
+  let job = await apiPost(start, request, parseJob);
+  const stop = async () => {
+    await apiDelete(`/planner/jobs/${job.id}`).catch(() => undefined);
+    return stopped();
+  };
   while (job.state === 'running') {
     await wait(POLL_MS, signal);
-    if (signal?.aborted === true) {
-      await apiDelete(`/planner/jobs/${job.id}`).catch(() => undefined);
-      throw stopped();
-    }
+    if (signal?.aborted === true) throw await stop();
     job = await apiGet(`/planner/jobs/${job.id}`, parseJob);
     onProgress?.({ donePct: job.done_pct, leftSeconds: job.left_seconds ?? null });
   }
-  if (job.state === 'cancelled') throw stopped();
+  // Cancel pressed as the run ended: the results on screen stay.
+  if (job.state === 'cancelled' || signal?.aborted === true) throw stopped();
   return apiGet(`${result}/${job.id}`, parse);
 }
