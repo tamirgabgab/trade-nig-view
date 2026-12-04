@@ -556,35 +556,37 @@ def agent_run(
     responses={409: {"description": "Not started yet, or changed since (problem+json)"}},
 )
 def agent_view(
-    agent_id: DocumentName,
-    store: Annotated[DocumentStore, Depends(get_agents)],
-    journal: Annotated[Journal, Depends(get_agent_journal)],
-    service: Annotated[BarService, Depends(get_bar_service)],
-    files: Annotated[PythonStrategies, Depends(get_python_strategies)],
-    profiles: Annotated[SpreadProfiles, Depends(get_spread_profiles)],
+    agent_id: DocumentName, desk: Annotated[Desk, Depends(get_desk)]
 ) -> AgentRunResponse:
     """A started agent at its last run's cursor, on the bars as they are now: what that run
     showed. Nothing is written (``appended`` is empty); a run is ``POST``."""
-    _, document = _get(store, agent_id)
+    return run_response(last_run(desk, agent_id)[1], [], diverged=False)
+
+
+def last_run(desk: Desk, agent_id: str) -> tuple[AgentDefinition, AgentRun]:
+    """``agent_id`` run again to its last run's cursor (also AG5's evaluation)."""
+    _, document = _get(desk.store, agent_id)
     started = started_of(document)
-    rows = journal.rows(agent_id)
+    rows = desk.journal.rows(agent_id)
     last = max((r.known_at or 0 for r in rows if r.kind == "run"), default=None)
     if started is None or last is None:
         raise AgentNotStartedError("This agent has not run yet: run it first")
     definition = AgentDefinition.model_validate(document["definition"])
-    _verify(digest(definition, started.strategies), started.hash, rows, started.strategies, files)
+    _verify(
+        digest(definition, started.strategies), started.hash, rows, started.strategies, desk.files
+    )
     live = definition.mode == "forward"
     ran = run_agent(
         definition,
         started.strategies,
         last,
         live,
-        service,
-        files,
-        profiles,
+        desk.service,
+        desk.files,
+        desk.profiles,
         *_controls(definition, rows),
     )
-    return run_response(ran, [], diverged=False)
+    return definition, ran
 
 
 def _verify(

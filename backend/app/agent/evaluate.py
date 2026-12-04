@@ -197,6 +197,11 @@ def sessions(times: IntArray, equity: FloatArray, upto: int) -> tuple[IntArray, 
     return closes[at[last][done]], equity_ok[last][done]
 
 
+def annual(growth: float, years: float) -> float:
+    """growth^(1/years) - 1; a growth at or under zero (a short's loss past the capital) is -1."""
+    return max(0.0, growth) ** (1 / years) - 1
+
+
 def returns_of(values: FloatArray, first: float) -> FloatArray:
     return values / np.concatenate(([first], values[:-1])) - 1
 
@@ -433,8 +438,9 @@ def evaluate(
     forward_excess = None
     if t >= MIN_RETURNS:
         years = t / SESSIONS
-        g, g_bh = float(equity[-1] / capital), float(held[-1] / capital)
-        forward_excess = 100 * (g ** (1 / years) - g_bh ** (1 / years))
+        forward_excess = 100 * (
+            annual(float(equity[-1] / capital), years) - annual(float(held[-1] / capital), years)
+        )
 
     return EvaluationOut(
         currency="USD" if rates is None else "ILS",

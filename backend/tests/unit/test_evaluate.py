@@ -17,6 +17,7 @@ from app.agent.evaluate import (
     MIN_RETURNS,
     BandOut,
     Candidate,
+    annual,
     band_of,
     calibration_out,
     combined_record,
@@ -221,3 +222,8 @@ def test_the_rolling_sharpe_by_hand() -> None:
     w = r[5:68]
     assert got[5] == pytest.approx(w.mean() / w.std(ddof=1) * np.sqrt(252), rel=1e-12)
     assert len(rolling(r[:62])) == 0
+
+
+def test_an_equity_under_zero_is_minus_100_percent_a_year() -> None:
+    assert annual(1.21, 2.0) == pytest.approx(0.1)
+    assert annual(-0.05, 0.25) == -1.0  # not a complex root

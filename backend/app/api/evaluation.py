@@ -19,7 +19,7 @@ from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field, ValidationError
 
 from app.agent.accounts import rates_at, status_of
-from app.agent.definition import AgentDefinition, digest
+from app.agent.definition import AgentDefinition
 from app.agent.evaluate import (
     BandOut,
     CalibrationOut,
@@ -31,16 +31,14 @@ from app.agent.evaluate import (
     outcomes,
 )
 from app.agent.record import RecordState
-from app.agent.runner import AgentRun, run_agent
+from app.agent.runner import AgentRun
 from app.api.agents import (
-    AgentNotStartedError,
     Desk,
     InvalidAgentError,
-    _controls,  # pyright: ignore[reportPrivateUsage]
     _get,  # pyright: ignore[reportPrivateUsage]
-    _verify,  # pyright: ignore[reportPrivateUsage]
     clock,
     get_desk,
+    last_run,
     started_of,
 )
 from app.api.deps import get_macro_service, get_practice
@@ -60,30 +58,11 @@ router = APIRouter(tags=["evaluation"])
 
 
 def forward_of(desk: Desk, agent_id: str) -> tuple[AgentDefinition, AgentRun]:
-    """``agent_id`` run to its last run's cursor on the bars as they are now (``agent_view``'s)."""
+    """``agent_id`` at its last run (``GET /agents/{id}/run``'s); a replay is refused."""
     _, document = _get(desk.store, agent_id)
-    started = started_of(document)
-    rows = desk.journal.rows(agent_id)
-    last = max((r.known_at or 0 for r in rows if r.kind == "run"), default=None)
-    if started is None or last is None:
-        raise AgentNotStartedError("This agent has not run yet: run it first")
-    definition = AgentDefinition.model_validate(document["definition"])
-    if definition.mode != "forward":
+    if AgentDefinition.model_validate(document["definition"]).mode != "forward":
         raise InvalidAgentError("A replay has no forward record: its band is its backtest")
-    _verify(
-        digest(definition, started.strategies), started.hash, rows, started.strategies, desk.files
-    )
-    ran = run_agent(
-        definition,
-        started.strategies,
-        last,
-        True,
-        desk.service,
-        desk.files,
-        desk.profiles,
-        *_controls(definition, rows),
-    )
-    return definition, ran
+    return last_run(desk, agent_id)
 
 
 def _rates(definition: AgentDefinition, ran: AgentRun, macro: MacroService) -> FloatArray | None:
