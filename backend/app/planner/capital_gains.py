@@ -168,7 +168,9 @@ def taxable(proceeds: FloatArray, cost: FloatArray, indexed: FloatArray) -> Floa
 def first_in(units: FloatArray, sold: FloatArray) -> FloatArray:
     """The units each lot gives up when ``sold[a]`` units of asset ``a`` are sold first in,
     first out: ``units`` is ``(assets, lots)``, oldest lot first."""
-    before = np.cumsum(units, axis=1) - units
+    # The units of the older lots, summed without a subtraction (a tiny lot stays seen).
+    before = np.zeros_like(units)
+    before[:, 1:] = np.cumsum(units[:, :-1], axis=1)
     return np.clip(sold[:, None] - before, 0.0, units)
 
 
