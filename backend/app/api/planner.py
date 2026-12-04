@@ -47,6 +47,7 @@ from app.planner.market import (
     run_market,
 )
 from app.planner.rates_path import RateScenario, Step
+from app.planner.vehicles import CEILING_DAY, PRESETS, Kind, Vehicle, run_vehicles
 
 router = APIRouter(tags=["planner"])
 
@@ -191,9 +192,38 @@ class MarketOptionIn(AssetsRequest):
     fill: FillIn = FillIn()
 
 
+class VehicleIn(BaseModel):
+    """A savings vehicle's terms (M5, ADR 0095); the presets are ``GET /planner/vehicles``."""
+
+    ceiling: float = Field(ge=0, le=10_000_000, description="Shekels a year, in 2026 shekels")
+    management_pct: Percent = Field(description="Of the balance, a year")
+    deposit_pct: Percent = Field(default=0.0, description="Of each deposit")
+    gains_pct: Percent = Field(default=25.0, description="The tax on a withdrawal's taxed gain")
+
+
+def _preset(kind: Kind) -> VehicleIn:
+    v = PRESETS[kind]
+    return VehicleIn(
+        ceiling=v.ceiling,
+        management_pct=v.management * 100,
+        deposit_pct=v.deposit_fee * 100,
+        gains_pct=v.gains_tax * 100,
+    )
+
+
+class VehiclesIn(BaseModel):
+    """The study fund and the provident fund, beside the market account."""
+
+    study_fund: VehicleIn = Field(default_factory=lambda: _preset(Kind.STUDY_FUND))
+    provident_fund: VehicleIn = Field(default_factory=lambda: _preset(Kind.PROVIDENT_FUND))
+
+
 class MarketRequest(MarketOptionIn):
     end: dt.date
     inflation: InflationIn = InflationIn()
+    vehicles: VehiclesIn | None = Field(
+        default=None, description="Also put the deposits in a study fund and a provident fund"
+    )
     timezone: str = Field(default="Asia/Jerusalem", description="Of the deposit times")
 
     @field_validator("timezone")
@@ -285,6 +315,21 @@ class Summary(BaseModel):
     inflation_yearly: float = Field(description="The CPI's average yearly rate over the plan")
 
 
+class VehicleOut(BaseModel):
+    """A vehicle on the market account's deposits, mix and prices."""
+
+    kind: Kind
+    deposited: float
+    above: float = Field(description="Deposited above the ceilings")
+    value: float
+    tax: float
+    fees: float
+    net_value: float
+    xirr_net: float | None
+    annuity_value: float | None = Field(description="A provident fund taken as an annuity")
+    locked_until: dt.date | None = Field(description="A study fund not yet 6 years old")
+
+
 class MarketResponse(BaseModel):
     assets: list[AssetDepth]
     earliest_start: dt.date = Field(description="The first day every asset of the mix has data")
@@ -295,6 +340,7 @@ class MarketResponse(BaseModel):
     summary: Summary
     deposits: list[DepositOut]
     years: list[TaxYearOut] = Field(default=[], description="Taxed every year: a row a year")
+    vehicles: list[VehicleOut] = Field(default=[], description="Asked for: the two funds")
     path: list[PathPoint]
     warnings: list[str]
 
@@ -415,6 +461,60 @@ def tax_notes(body: MarketOptionIn) -> list[str]:
     return notes
 
 
+VEHICLE_NOTES = (
+    "Savings vehicles: each year's ceiling is 2026's moved by the plan's CPI (the law froze the "
+    "study fund's for 2025-2027); a fund is taxed once, on what it gives back less what was put "
+    "in, without the tax shield",
+    "Not confirmed by an official source: the provident fund's 2026 ceiling of 83,641 (a 2026 "
+    "official document says 81,711) and the study fund's tax on the nominal gain above its "
+    "ceiling",
+)
+
+
+def vehicles_of(body: MarketRequest, ran: Accumulated, macro: Macro) -> list[VehicleOut]:
+    """The two funds on the plan's own deposits and buy prices (M5)."""
+    assert body.vehicles is not None  # noqa: S101 - asked only when they are
+    ceiling_day = day_number(CEILING_DAY)
+    # The ceilings move from 2026-01-01: the plan's index, reaching that day when it does not.
+    ceiling_cpi = (
+        ran.cpi
+        if ran.first <= ceiling_day <= ran.last
+        else cpi_path(
+            inflation_spec(body.inflation),
+            min(ran.first, ceiling_day),
+            max(ran.last, ceiling_day),
+            macro,
+            anchor=ran.first,
+            cover=ran.last,
+        )
+    )
+    terms = {
+        Kind.STUDY_FUND: body.vehicles.study_fund,
+        Kind.PROVIDENT_FUND: body.vehicles.provident_fund,
+    }
+    got = run_vehicles(
+        [a.data for a in ran.assets],
+        [Deposit(row.day, row.amount) for row in ran.result.deposits],
+        body.end,
+        ran.result,
+        vehicles=[
+            Vehicle(kind, t.ceiling, t.management_pct / 100, t.deposit_pct / 100, t.gains_pct / 100)
+            for kind, t in terms.items()
+        ],
+        fees=fees_of(body),
+        taxes=taxes_of(body),
+        cpi=ran.cpi,
+        ceiling_cpi=ceiling_cpi,
+    )
+    return [VehicleOut(**asdict(v)) for v in got]
+
+
+@router.get("/planner/vehicles", response_model=VehiclesIn)
+def vehicle_presets() -> VehiclesIn:
+    """The vehicles' 2026 terms to start from (their sources: ``app.planner.vehicles.FACTS``)."""
+    return VehiclesIn()
+
+
 def official_rate_note(fx: FxSeries | None, first: int) -> list[str]:
     """A warning when a plan that starts on day ``first`` runs before Yahoo's market rate."""
     if fx is None or fx.market_from is None or first >= fx.market_from:
@@ -520,6 +620,9 @@ def _run(
 ) -> MarketResponse:
     ran = accumulate(body, service, macro, universe)
     result, assets, fx, warnings, cpi = ran.result, ran.assets, ran.fx, ran.warnings, ran.cpi
+    vehicles = [] if body.vehicles is None else vehicles_of(body, ran, macro)
+    if vehicles:
+        warnings.extend(VEHICLE_NOTES)
     first, last = ran.first, ran.last
     lots: dict[int, list[LotOut]] = {}
     for lot in result.lots:
@@ -574,6 +677,7 @@ def _run(
             for j, row in enumerate(result.deposits)
         ],
         years=[TaxYearOut(**asdict(y)) for y in result.years],
+        vehicles=vehicles,
         path=[
             PathPoint(date=_to_date(d), value=v, deposited=p)
             for d, v, p in zip(

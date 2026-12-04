@@ -2777,6 +2777,28 @@
         }
       }
     },
+    "/api/planner/vehicles": {
+      "get": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Vehicle Presets",
+        "description": "The vehicles' 2026 terms to start from (their sources: ``app.planner.vehicles.FACTS``).",
+        "operationId": "vehicle_presets_api_planner_vehicles_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehiclesIn"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/planner/market": {
       "post": {
         "tags": [
@@ -14547,6 +14569,14 @@
         ],
         "title": "JournalRow"
       },
+      "Kind": {
+        "type": "string",
+        "enum": [
+          "study_fund",
+          "provident_fund"
+        ],
+        "title": "Kind"
+      },
       "LabForecastRequest": {
         "properties": {
           "source": {
@@ -16893,6 +16923,17 @@
               "persistence": 0.0
             }
           },
+          "vehicles": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VehiclesIn"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Also put the deposits in a study fund and a provident fund"
+          },
           "timezone": {
             "type": "string",
             "title": "Timezone",
@@ -16952,6 +16993,15 @@
             "type": "array",
             "title": "Years",
             "description": "Taxed every year: a row a year",
+            "default": []
+          },
+          "vehicles": {
+            "items": {
+              "$ref": "#/components/schemas/VehicleOut"
+            },
+            "type": "array",
+            "title": "Vehicles",
+            "description": "Asked for: the two funds",
             "default": []
           },
           "path": {
@@ -30037,6 +30087,143 @@
           "trades"
         ],
         "title": "VariantRow"
+      },
+      "VehicleIn": {
+        "properties": {
+          "ceiling": {
+            "type": "number",
+            "maximum": 10000000.0,
+            "minimum": 0.0,
+            "title": "Ceiling",
+            "description": "Shekels a year, in 2026 shekels"
+          },
+          "management_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Management Pct",
+            "description": "Of the balance, a year"
+          },
+          "deposit_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Deposit Pct",
+            "description": "Of each deposit",
+            "default": 0.0
+          },
+          "gains_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Gains Pct",
+            "description": "The tax on a withdrawal's taxed gain",
+            "default": 25.0
+          }
+        },
+        "type": "object",
+        "required": [
+          "ceiling",
+          "management_pct"
+        ],
+        "title": "VehicleIn",
+        "description": "A savings vehicle's terms (M5, ADR 0095); the presets are ``GET /planner/vehicles``."
+      },
+      "VehicleOut": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/Kind"
+          },
+          "deposited": {
+            "type": "number",
+            "title": "Deposited"
+          },
+          "above": {
+            "type": "number",
+            "title": "Above",
+            "description": "Deposited above the ceilings"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "tax": {
+            "type": "number",
+            "title": "Tax"
+          },
+          "fees": {
+            "type": "number",
+            "title": "Fees"
+          },
+          "net_value": {
+            "type": "number",
+            "title": "Net Value"
+          },
+          "xirr_net": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Xirr Net"
+          },
+          "annuity_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Annuity Value",
+            "description": "A provident fund taken as an annuity"
+          },
+          "locked_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locked Until",
+            "description": "A study fund not yet 6 years old"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "deposited",
+          "above",
+          "value",
+          "tax",
+          "fees",
+          "net_value",
+          "xirr_net",
+          "annuity_value",
+          "locked_until"
+        ],
+        "title": "VehicleOut",
+        "description": "A vehicle on the market account's deposits, mix and prices."
+      },
+      "VehiclesIn": {
+        "properties": {
+          "study_fund": {
+            "$ref": "#/components/schemas/VehicleIn"
+          },
+          "provident_fund": {
+            "$ref": "#/components/schemas/VehicleIn"
+          }
+        },
+        "type": "object",
+        "title": "VehiclesIn",
+        "description": "The study fund and the provident fund, beside the market account."
       },
       "VisibleRange": {
         "properties": {

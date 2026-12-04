@@ -919,6 +919,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/planner/vehicles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Vehicle Presets
+         * @description The vehicles' 2026 terms to start from (their sources: ``app.planner.vehicles.FACTS``).
+         */
+        get: operations["vehicle_presets_api_planner_vehicles_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/planner/market": {
         parameters: {
             query?: never;
@@ -5904,6 +5924,11 @@ export interface components {
                 [key: string]: unknown;
             } | null;
         };
+        /**
+         * Kind
+         * @enum {string}
+         */
+        Kind: "study_fund" | "provident_fund";
         /** LabForecastRequest */
         LabForecastRequest: {
             /** Source */
@@ -6944,6 +6969,8 @@ export interface components {
              *     }
              */
             inflation: components["schemas"]["InflationIn"];
+            /** @description Also put the deposits in a study fund and a provident fund */
+            vehicles?: components["schemas"]["VehiclesIn"] | null;
             /**
              * Timezone
              * @description Of the deposit times
@@ -6975,6 +7002,12 @@ export interface components {
              * @default []
              */
             years: components["schemas"]["TaxYearOut"][];
+            /**
+             * Vehicles
+             * @description Asked for: the two funds
+             * @default []
+             */
+            vehicles: components["schemas"]["VehicleOut"][];
             /** Path */
             path: components["schemas"]["PathPoint"][];
             /** Warnings */
@@ -12630,6 +12663,76 @@ export interface components {
             trades: number;
         };
         /**
+         * VehicleIn
+         * @description A savings vehicle's terms (M5, ADR 0095); the presets are ``GET /planner/vehicles``.
+         */
+        VehicleIn: {
+            /**
+             * Ceiling
+             * @description Shekels a year, in 2026 shekels
+             */
+            ceiling: number;
+            /**
+             * Management Pct
+             * @description Of the balance, a year
+             */
+            management_pct: number;
+            /**
+             * Deposit Pct
+             * @description Of each deposit
+             * @default 0
+             */
+            deposit_pct: number;
+            /**
+             * Gains Pct
+             * @description The tax on a withdrawal's taxed gain
+             * @default 25
+             */
+            gains_pct: number;
+        };
+        /**
+         * VehicleOut
+         * @description A vehicle on the market account's deposits, mix and prices.
+         */
+        VehicleOut: {
+            kind: components["schemas"]["Kind"];
+            /** Deposited */
+            deposited: number;
+            /**
+             * Above
+             * @description Deposited above the ceilings
+             */
+            above: number;
+            /** Value */
+            value: number;
+            /** Tax */
+            tax: number;
+            /** Fees */
+            fees: number;
+            /** Net Value */
+            net_value: number;
+            /** Xirr Net */
+            xirr_net: number | null;
+            /**
+             * Annuity Value
+             * @description A provident fund taken as an annuity
+             */
+            annuity_value: number | null;
+            /**
+             * Locked Until
+             * @description A study fund not yet 6 years old
+             */
+            locked_until: string | null;
+        };
+        /**
+         * VehiclesIn
+         * @description The study fund and the provident fund, beside the market account.
+         */
+        VehiclesIn: {
+            study_fund?: components["schemas"]["VehicleIn"];
+            provident_fund?: components["schemas"]["VehicleIn"];
+        };
+        /**
          * VisibleRange
          * @description Visible bar times, in the ``/api/bars`` format (``YYYY-MM-DD`` or UTC epoch seconds).
          */
@@ -15193,6 +15296,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    vehicle_presets_api_planner_vehicles_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehiclesIn"];
                 };
             };
         };
