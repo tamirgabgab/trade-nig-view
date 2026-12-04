@@ -2681,6 +2681,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/planner/withdraw/retire/study": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retire Study
+         * @description Both phases of a plan started on every month history allows.
+         */
+        post: operations["retire_study_api_planner_withdraw_retire_study_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planner/withdraw/retire/simulate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retire Simulate
+         * @description Both phases of a plan on simulated worlds.
+         */
+        post: operations["retire_simulate_api_planner_withdraw_retire_simulate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4266,6 +4306,19 @@ export interface components {
         };
         /** CurvePoint */
         CurvePoint: {
+            /**
+             * Drawn Share
+             * @description Of the realizations
+             * @default 0
+             */
+            drawn_share: number;
+            /**
+             * Source
+             * @description Drawn when any realization is
+             * @default history
+             * @enum {string}
+             */
+            source: "history" | "drawn";
             /** Month */
             month: number;
             /**
@@ -4675,6 +4728,64 @@ export interface components {
             drawings: components["schemas"]["Drawing"][];
         };
         /**
+         * DrawnOut
+         * @description The months past the data (M6): history until ``splice``, drawn after it.
+         */
+        DrawnOut: {
+            /**
+             * Splice
+             * Format: date
+             * @description The last month start every series covers
+             */
+            splice: string;
+            /**
+             * First
+             * @description The plan's first drawn month (null in a study: each start has its own)
+             */
+            first: string | null;
+            /**
+             * Months History
+             * @description Of the entered plan, from its first day to its end
+             */
+            months_history: number;
+            /** Months Drawn */
+            months_drawn: number;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "bootstrap" | "estimated" | "typed";
+            /**
+             * History From
+             * @description The history drawn from (null: typed)
+             */
+            history_from: string | null;
+            /** History To */
+            history_to: string | null;
+            /**
+             * Effective
+             * @description History months over the plan's months
+             */
+            effective: number | null;
+            /**
+             * Starts Past
+             * @description The realizations with a drawn month
+             */
+            starts_past: number;
+            /**
+             * History Lasts
+             * @description A study: the share lasting over the starts of history alone (null: none)
+             */
+            history_lasts: number | null;
+            /** History Count */
+            history_count: number;
+            /**
+             * Note
+             * @description What the screen says, verbatim
+             */
+            note: string;
+        };
+        /**
          * DwellingDefinition
          * @description A synthetic symbol whose close is a CBS dwelling price index (``app.macro``, K1).
          *
@@ -4928,6 +5039,19 @@ export interface components {
         };
         /** FanYear */
         FanYear: {
+            /**
+             * Drawn Share
+             * @description Of the realizations
+             * @default 0
+             */
+            drawn_share: number;
+            /**
+             * Source
+             * @description Drawn when any realization is
+             * @default history
+             * @enum {string}
+             */
+            source: "history" | "drawn";
             /** Year */
             year: number;
             /** P5 */
@@ -9455,6 +9579,16 @@ export interface components {
             drawdown: number;
             /** Home Sold Month */
             home_sold_month: number | null;
+            /**
+             * First Drawn
+             * @description Its first month drawn, not history (M6; null: all history)
+             */
+            first_drawn?: string | null;
+            /**
+             * Switch Value
+             * @description Two phases: the account's value on the switch day
+             */
+            switch_value?: number | null;
         };
         /** RecurringIn */
         RecurringIn: {
@@ -9875,6 +10009,117 @@ export interface components {
             params?: {
                 [key: string]: boolean | number | string;
             };
+        };
+        /** RetireIn */
+        RetireIn: {
+            /**
+             * Birth
+             * Format: date
+             * @description The plan's ages; a provident fund is untaxed from 60
+             */
+            birth: string;
+            /**
+             * Early Pct
+             * @description A study fund's tax on all it gives before its lock
+             * @default 47
+             */
+            early_pct: number;
+        };
+        /**
+         * RetireRequest
+         * @description A withdrawal plan from the Market tab's plan, both phases on every realization. The
+         *     capital and its cost share are the plain account's on the plan's first day.
+         */
+        RetireRequest: {
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /** Months */
+            months: number;
+            /**
+             * Capital
+             * @description The account's value on the first day (zero only with an apartment)
+             */
+            capital: number;
+            /**
+             * Cost Share Pct
+             * @description The share of the capital that is cost; the rest is gain
+             * @default 50
+             */
+            cost_share_pct: number;
+            rule: components["schemas"]["RuleIn"];
+            /**
+             * @default {
+             *       "mode": "mix",
+             *       "yearly_pct": 5
+             *     }
+             */
+            returns: components["schemas"]["ReturnsIn"];
+            /** @description The mix (unused on an assumed return), the fees and the taxes */
+            market?: components["schemas"]["AccountIn"];
+            /**
+             * @default {
+             *       "mode": "assumed",
+             *       "mean_pct": 2.5,
+             *       "sd_pct": 0,
+             *       "persistence": 0
+             *     }
+             */
+            inflation: components["schemas"]["InflationIn"];
+            home?: components["schemas"]["HomeIn"] | null;
+            /** @description The Market tab's plan whose end is the first day: its deposits are the account's lots, sold first in, first out (the capital, the cost share and `market` are then not read) */
+            plan?: components["schemas"]["MarketRequest"] | null;
+            /**
+             * Sustain Pct
+             * @description The share of realizations an amount must last in
+             * @default 95
+             */
+            sustain_pct: number;
+            /**
+             * Method
+             * @description The market: resampled from the mix's history in blocks, or drawn from a model
+             * @default bootstrap
+             * @enum {string}
+             */
+            method: "bootstrap" | "monte_carlo";
+            /**
+             * Runs
+             * @description Simulated worlds
+             * @default 500
+             */
+            runs: number;
+            /**
+             * Seed
+             * @default 1
+             */
+            seed: number;
+            /**
+             * Block Months
+             * @default 12
+             */
+            block_months: number;
+            /**
+             * Market Mean Pct
+             * @description A modelled market; null: estimated from the mix
+             */
+            market_mean_pct?: number | null;
+            /** Market Sd Pct */
+            market_sd_pct?: number | null;
+            retire: components["schemas"]["RetireIn"];
+            /**
+             * Uncertain Mean
+             * @description Each world shifts the mix's mean by its uncertainty
+             * @default false
+             */
+            uncertain_mean: boolean;
+            /**
+             * Vehicles Sustainable
+             * @description Also each vehicle's sustainable amount (a fixed rule; slower)
+             * @default false
+             */
+            vehicles_sustainable: boolean;
         };
         /** ReturnRow */
         ReturnRow: {
@@ -13361,6 +13606,38 @@ export interface components {
             gains_pct: number;
         };
         /**
+         * VehicleManyOut
+         * @description One alternative over the realizations (M6): medians, and the share that lasts.
+         */
+        VehicleManyOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "account" | "study_fund" | "provident_fund";
+            /** Lasts */
+            lasts: number;
+            /** Left Real */
+            left_real: number;
+            /** Taken Real */
+            taken_real: number;
+            /**
+             * Switch Value
+             * @description On the switch day
+             */
+            switch_value: number;
+            /**
+             * Switch Net
+             * @description What selling all of it on the switch day would leave
+             */
+            switch_net: number;
+            /**
+             * Sustainable
+             * @description A fixed rule, when asked for
+             */
+            sustainable: number | null;
+        };
+        /**
          * VehicleOut
          * @description A vehicle on the market account's deposits, mix and prices.
          */
@@ -14034,6 +14311,19 @@ export interface components {
             after?: string | null;
             /** Warnings */
             warnings: string[];
+            /**
+             * Switch
+             * @description Two phases: the entered switch
+             */
+            switch?: string | null;
+            /** Vehicles */
+            vehicles?: components["schemas"]["VehicleManyOut"][];
+            drawn?: components["schemas"]["DrawnOut"] | null;
+            /**
+             * Seconds
+             * @description Two phases: the run's time
+             */
+            seconds?: number | null;
         };
         /** WithdrawRequest */
         WithdrawRequest: {
@@ -19504,6 +19794,72 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["WithdrawSimulateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WithdrawManyResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retire_study_api_planner_withdraw_retire_study_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RetireRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WithdrawManyResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retire_simulate_api_planner_withdraw_retire_simulate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RetireRequest"];
             };
         };
         responses: {

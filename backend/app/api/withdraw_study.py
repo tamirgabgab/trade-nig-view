@@ -99,6 +99,12 @@ class RealizationOut(BaseModel):
     lowest_net_real: float
     drawdown: float = Field(description="The deepest fall of the real net worth from its peak")
     home_sold_month: int | None
+    first_drawn: dt.date | None = Field(
+        default=None, description="Its first month drawn, not history (M6; null: all history)"
+    )
+    switch_value: float | None = Field(
+        default=None, description="Two phases: the account's value on the switch day"
+    )
 
 
 class BoundOut(BaseModel):
@@ -111,14 +117,23 @@ class BoundOut(BaseModel):
     lowest_net_real: float
 
 
-class CurvePoint(BaseModel):
+class Drawn(BaseModel):
+    """Which realizations read a drawn month there, not history (M6)."""
+
+    drawn_share: float = Field(default=0.0, description="Of the realizations")
+    source: Literal["history", "drawn"] = Field(
+        default="history", description="Drawn when any realization is"
+    )
+
+
+class CurvePoint(Drawn):
     month: int
     share: float = Field(description="Still paying, at the cost share entered")
     floor: float
     ceiling: float
 
 
-class FanYear(BaseModel):
+class FanYear(Drawn):
     year: int
     p5: float
     p25: float
@@ -145,6 +160,39 @@ class MarketOut(BaseModel):
     estimated: bool = Field(description="From the mix's history, not typed")
 
 
+class DrawnOut(BaseModel):
+    """The months past the data (M6): history until ``splice``, drawn after it."""
+
+    splice: dt.date = Field(description="The last month start every series covers")
+    first: dt.date | None = Field(
+        description="The plan's first drawn month (null in a study: each start has its own)"
+    )
+    months_history: int = Field(description="Of the entered plan, from its first day to its end")
+    months_drawn: int
+    method: Literal["bootstrap", "estimated", "typed"]
+    history_from: dt.date | None = Field(description="The history drawn from (null: typed)")
+    history_to: dt.date | None
+    effective: float | None = Field(description="History months over the plan's months")
+    starts_past: int = Field(description="The realizations with a drawn month")
+    history_lasts: float | None = Field(
+        description="A study: the share lasting over the starts of history alone (null: none)"
+    )
+    history_count: int
+    note: str = Field(description="What the screen says, verbatim")
+
+
+class VehicleManyOut(BaseModel):
+    """One alternative over the realizations (M6): medians, and the share that lasts."""
+
+    kind: Literal["account", "study_fund", "provident_fund"]
+    lasts: float
+    left_real: float
+    taken_real: float
+    switch_value: float = Field(description="On the switch day")
+    switch_net: float = Field(description="What selling all of it on the switch day would leave")
+    sustainable: float | None = Field(description="A fixed rule, when asked for")
+
+
 class WithdrawManyResponse(BaseModel):
     method: Literal["windows", "bootstrap", "monte_carlo"]
     months: int
@@ -160,6 +208,10 @@ class WithdrawManyResponse(BaseModel):
     before: str | None = Field(default=None, description="Why no window starts earlier")
     after: str | None = None
     warnings: list[str]
+    switch: dt.date | None = Field(default=None, description="Two phases: the entered switch")
+    vehicles: list[VehicleManyOut] = Field(default_factory=list[VehicleManyOut])
+    drawn: DrawnOut | None = None
+    seconds: float | None = Field(default=None, description="Two phases: the run's time")
 
 
 def _date(day: int) -> dt.date:
@@ -185,7 +237,46 @@ def _report(
     shares = (0.0, body.cost_share_pct / 100, 1.0)
     plans = [plan_of(body, account, weights, share) for share in shares]
     floor, entered, ceiling = (run_many(plan, grid, home) for plan in plans)
-    prices: FloatArray = grid.cpi / grid.cpi[:, :1]
+    count = len(grid.cpi)
+    return described(
+        body,
+        entered,
+        grid.cpi / grid.cpi[:, :1],
+        home,
+        method=method,
+        starts=starts,
+        start_worth=float(start_worth(plans[1], home, count)[0]),
+        bounds=list(zip(shares, (floor, entered, ceiling), strict=True)),
+        amount=sustainable(plans[1], grid, home, body.sustain_pct / 100)
+        if body.rule.kind is Rule.FIXED
+        else None,
+        evidence=evidence,
+        market=market,
+        warnings=warnings,
+        before=before,
+        after=after,
+    )
+
+
+def described(
+    body: ManyRequest,
+    entered: Many,
+    prices: FloatArray,
+    home: Home | None,
+    *,
+    method: Literal["windows", "bootstrap", "monte_carlo"],
+    starts: list[dt.date] | None,
+    start_worth: float,
+    bounds: list[tuple[float, Many]],
+    amount: float | None,
+    evidence: EvidenceOut,
+    market: MarketOut | None,
+    warnings: list[str],
+    before: str | None = None,
+    after: str | None = None,
+) -> WithdrawManyResponse:
+    """What the realizations of a run show (``bounds``: the runs at a cost share of 0, as
+    entered and of 1; none when the tax is known lot by lot)."""
     count = len(prices)
 
     def real(many: Many) -> FloatArray:
@@ -200,17 +291,17 @@ def _report(
             lowest_net_real=float(np.median(real(many).min(axis=1))),
         )
 
-    curves = [survival(many.depleted, body.months) for many in (floor, entered, ceiling)]
+    runs = [many for _, many in bounds] or [entered] * 3
+    curves = [survival(many.depleted, body.months) for many in runs]
     what_is_left = left(entered, home)
     income = real(entered)
     worth: FloatArray = (entered.balance + entered.home) / prices
     depleted: IntArray = entered.depleted
-    fixed = body.rule.kind is Rule.FIXED
     return WithdrawManyResponse(
         method=method,
         months=body.months,
         count=count,
-        start_worth=float(start_worth(plans[1], home, count)[0]),
+        start_worth=start_worth,
         realizations=[
             RealizationOut(
                 start=None if starts is None else starts[i],
@@ -225,10 +316,7 @@ def _report(
             )
             for i in range(count)
         ],
-        bounds=[
-            bound(share, many)
-            for share, many in zip(shares, (floor, entered, ceiling), strict=True)
-        ],
+        bounds=[bound(share, many) for share, many in bounds],
         survival=[
             CurvePoint(
                 month=month,
@@ -242,12 +330,9 @@ def _report(
             FanYear(year=year + 1, p5=row[0], p25=row[1], p50=row[2], p75=row[3], p95=row[4])
             for year, row in enumerate(income_fan(entered.net, prices).tolist())
         ],
-        sustainable=SustainableOut(
-            amount=sustainable(plans[1], grid, home, body.sustain_pct / 100),
-            target_pct=body.sustain_pct,
-        )
-        if fixed
-        else None,
+        sustainable=None
+        if amount is None
+        else SustainableOut(amount=amount, target_pct=body.sustain_pct),
         evidence=evidence,
         market=market,
         before=before,
@@ -379,7 +464,7 @@ def _study(
     )
 
 
-def _model(body: WithdrawSimulateRequest, account: Account) -> MarketOut | None:
+def model_of(body: WithdrawSimulateRequest, account: Account) -> MarketOut | None:
     """The modelled market of a request (None: the mix's history is resampled)."""
     assumed = account.mix is None
     if body.method == "bootstrap":
@@ -422,7 +507,7 @@ def _simulate(
             f"about {need / 1e9:.2g} GB of memory, {MEMORY / 1e9:g} GB at most: fewer worlds, "
             "years or assets"
         )
-    model = _model(body, account)
+    model = model_of(body, account)
     spec = inflation_spec(body.inflation)
     indexed_home = body.home is not None and body.home.growth == "index"
     cost, notes = (None, []) if body.home is None else home_cost(body.start, body.home, macro)

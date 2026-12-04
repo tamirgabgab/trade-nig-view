@@ -360,6 +360,18 @@ def retire(
     tax by month counts from). ``paths`` is read one at a time, so a generator keeps no more than
     one realization's bars."""
     switched = [phase_one(terms, path, months) for path in paths]
+    return handed(terms, plan, months, switched, entered=entered)
+
+
+def handed(
+    terms: Terms,
+    plan: Plan,
+    months: int,
+    switched: Sequence[Switched],
+    *,
+    entered: tuple[date, date],
+) -> Retired:
+    """The withdrawals from what phase one handed over on every realization."""
     held, carried = capital(terms, switched)
     locked, taxed = schedules(terms, *entered, months)
     names = ["account", *(v.kind.value for v in terms.vehicles)]

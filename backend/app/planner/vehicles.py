@@ -111,6 +111,20 @@ _CSC_2026 = (
     "https://www.gov.il/BlobFolder/reports/pension-insurance-2026-csc/he/"
     "pension-insurance-csc-2026.pdf"
 )
+_CSC_GUIDE = (
+    "https://www.gov.il/BlobFolder/generalpage/retirement_guides/he/"
+    "retirement_guide_11_edition_january_2026.pdf"
+)
+_DIRECTIVE_2020 = (
+    "https://www.gov.il/BlobFolder/dynamiccollectorresultitem/employers-050820/he/"
+    "IncomeTax_IncomeTaxEmployersInfo_employer_info_050820-1.pdf"
+)
+_CIRCULAR_2013 = (
+    "https://www.gov.il/BlobFolder/policy/income-tax-professional-inst-02-2013/he/"
+    "Policy_IncomeTaxInst_hoz02-2013.pdf"
+)
+#: The withdrawals' rules (M6) were read on this day.
+WITHDRAWALS_READ = "2026-12-04"
 
 FACTS: tuple[Fact, ...] = (
     Fact(
@@ -181,6 +195,61 @@ FACTS: tuple[Fact, ...] = (
         "Switching tracks or funds is not a tax event",
         "The Ministry of Finance, February 2025",
         _MOF_SAVINGS,
+    ),
+    # The withdrawals (M6).
+    Fact(
+        "study_early",
+        "Before its lock a study fund withholds 47 % of a withdrawal, and its gains are income not "
+        "from personal exertion (31 % to 47 % in 2026); which parts are taxed is not confirmed: "
+        "the model takes the rate entered on all that both parts give",
+        "Israel Tax Authority, the 2026 withholding booklet, chapter 7 (47 %); the 2025 "
+        "annual-return guide, section 11",
+        _BOOKLET,
+        WITHDRAWALS_READ,
+        verified=False,
+    ),
+    Fact(
+        "study_above_withheld",
+        "A study fund withholds 25 % on the gains of deposits above the ceiling",
+        "Israel Tax Authority, a directive to the study funds, 5 August 2020",
+        _DIRECTIVE_2020,
+        WITHDRAWALS_READ,
+    ),
+    Fact(
+        "study_above_real",
+        "The Ministry of Finance's chief economist reads the exemption as 25 % of the real gains "
+        "(the nominal gains less the CPI's rise); the model keeps the nominal gain",
+        "The Ministry of Finance's chief economist, October 2025, a footnote",
+        _MOF_STUDY,
+        WITHDRAWALS_READ,
+        verified=False,
+    ),
+    Fact(
+        "provident_partial",
+        "A partial lump sum pays 25 % of its real gain; how a partial withdrawal's gain is "
+        "computed is not confirmed: the model takes it pro rata, the fund's own share of gain",
+        "The Civil Service Commission, the retirement guide, 11th edition, January 2026",
+        _CSC_GUIDE,
+        WITHDRAWALS_READ,
+        verified=False,
+    ),
+    Fact(
+        "provident_lump_after_60",
+        "A lump sum pays 25 % at any age, after 60 too; a monthly annuity pays none",
+        "The Civil Service Commission, January 2026",
+        _CSC_2026,
+        WITHDRAWALS_READ,
+    ),
+    Fact(
+        "provident_recognized",
+        "Whether the annuity must be a recognized one, paid by a pension fund or an insurer, is "
+        "not confirmed: the model takes every withdrawal from 60 as untaxed, without an "
+        "actuarial factor",
+        "Israel Tax Authority, circular 2/2013 (a recognized annuity, before the investment "
+        "provident fund existed)",
+        _CIRCULAR_2013,
+        WITHDRAWALS_READ,
+        verified=False,
     ),
 )
 

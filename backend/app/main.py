@@ -74,6 +74,7 @@ from app.api import (
     watchlists,
     why,
     withdraw,
+    withdraw_retire,
     withdraw_study,
 )
 from app.api.deps import LARGEST
@@ -559,6 +560,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         simulate.router,
         withdraw.router,
         withdraw_study.router,
+        withdraw_retire.router,
     ):
         app.include_router(router, prefix=API_PREFIX)
     return app
