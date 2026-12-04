@@ -91,6 +91,12 @@ CONCEPT_PAGES: dict[str, str] = {
     "market-breadth": "Market breadth",
     # Realized volatility from the 5m bars (E6, ADR 0071).
     "realized-volatility": "Realized volatility",
+    # The paper agent (Phase 5, AG8).
+    "paper-trading": "Paper trading and forward testing",
+    "reading-a-recommendation": "Reading a recommendation",
+    "backtest-vs-live": "Backtest vs live: why they differ",
+    "risk-limits": "Risk limits and the kill switch",
+    "meta-labeling": "Meta-labeling",
 }
 #: The user guide's chapters (``docs/guide/<slug without "guide-">.md``, Phase PU), in reading
 #: order: slug -> title.

@@ -42,7 +42,7 @@ open, for good. Found once, the sleeves run again from it; journaled, the kill i
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, timedelta
 
@@ -70,12 +70,12 @@ from app.backtest.signals import IndicatorSource, Signals, bar_days
 from app.backtest.sizing import har_volatility
 from app.data.bar_service import BarService
 from app.data.sessions import session_days
-from app.data.spread_profile import SpreadProfiles
+from app.data.spread_profile import SpreadCurve, SpreadProfiles
 from app.data.trading_calendar import nyse_hours
 from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, IntArray, Interval
 from app.models.symbols import SymbolInfo
 
-from .definition import AgentDefinition, AgentStrategy, Frozen
+from .definition import AgentDefinition, AgentStrategy, Frozen, Spreads
 from .journal import JournalRow
 
 AT = {AT_OPEN: "open", AT_CLOSE: "close"}  # else inside
@@ -144,6 +144,7 @@ class AgentRun:
     capital: float  # the dollars it started with
     limits: Limits | None  # AG4's
     killed: int | None  # the kill switch's close (AG4)
+    data_until: date  # the latest of its strategies': in-sample to it (``Frozen``)
 
 
 def _until(info: SymbolInfo, cursor: int) -> date:
@@ -162,11 +163,13 @@ def run_sleeve(
     deps: tuple[BarService, PythonStrategies, SpreadProfiles],
     paused: Sequence[Span] | None = None,
     killed: int | None = None,
+    spreads: Mapping[str, SpreadCurve | None] | None = None,
 ) -> SleeveRun | None:
     """``frozen`` on ``symbol`` to ``cursor`` (``live``: now, with the newest bars, provisional
     ones too), for an ``account``: its first session traded, its capital and costs; ``paused``:
     a live account's pauses (AG2; not None: its bars a year are the year's before its start);
-    ``killed``: the kill switch's close (AG4: nothing held from it)."""
+    ``killed``: the kill switch's close (AG4: nothing held from it); ``spreads``: the agent's
+    frozen spread curves (AG8; None: the tables' now)."""
     service, files, profiles = deps
     first, costs = account
     profile = PROFILES[frozen.strategy.profile]
@@ -181,7 +184,7 @@ def run_sleeve(
         return None
     indicators = source.prefix(n)
     signals = signals_of(frozen.strategy, indicators, files)
-    settings = engine_settings(costs, profile, profiles, service)
+    settings = engine_settings(costs, profile, profiles, service, spreads)
     blocked = np.zeros(n, dtype=np.bool_)
     for p, r in paused or ():
         blocked |= (closes[:n] > p) & (closes[:n] <= r)
@@ -275,11 +278,18 @@ def run_agent(
     profiles: SpreadProfiles,
     paused: Sequence[Span] | None = None,
     killed: int | None = None,
+    spreads: Spreads = None,
 ) -> AgentRun:
     """The agent to ``cursor`` (module docstring); ``frozen``: its strategies, in the
     definition's order; ``paused``: a live account's pauses (``run_sleeve``); ``killed``: its
-    journaled kill switch (none: found here, when its limits have one)."""
+    journaled kill switch (none: found here, when its limits have one); ``spreads``: its frozen
+    spread curves (``definition``; None: an agent started before AG8 reads the tables now)."""
     deps = (service, files, profiles)
+    curves = (
+        None
+        if spreads is None
+        else {k: None if v is None else v.curve() for k, v in spreads.items()}
+    )
     if killed is not None and killed > cursor:  # a later kill: not known at this cursor
         killed = None
     first = definition.start, definition.settings
@@ -287,7 +297,7 @@ def run_agent(
 
     def sleeves_to(killed: int | None) -> tuple[list[AgentStrategy], list[SleeveRun]]:
         runs = [
-            run_sleeve(f, symbol, s.interval, first, cursor, live, deps, paused, killed)
+            run_sleeve(f, symbol, s.interval, first, cursor, live, deps, paused, killed, curves)
             for s, f in zip(definition.strategies, frozen, strict=True)
             for symbol in s.symbols
         ]
@@ -332,8 +342,19 @@ def run_agent(
     )
     held_metrics = compute(held, [], np.ones(len(held), dtype=np.bool_), years, per_year, capital)
     events = _events(sleeves, account, killed, capital)
+    until = max(f.data_until for f in frozen)
     return AgentRun(
-        cursor, sleeves, account, metrics, held, held_metrics, events, capital, limits, killed
+        cursor,
+        sleeves,
+        account,
+        metrics,
+        held,
+        held_metrics,
+        events,
+        capital,
+        limits,
+        killed,
+        until,
     )
 
 

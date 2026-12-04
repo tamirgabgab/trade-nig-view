@@ -13,8 +13,9 @@ import { filledText } from './ticketText.ts';
 
 /**
  * A ticket's Why (AG7, ADR 0098): Claude's words on the card's own facts, every number filled
- * from the card. Made once on Explain and kept: the same ticket again costs nothing. Claude sees
- * no symbol, date, holdout or filter line, and changes nothing.
+ * from the card. Made on Explain and kept: Explain again with the same numbers costs nothing, with
+ * other numbers it is made again. Claude sees no symbol, date, holdout or filter line, and changes
+ * nothing.
  */
 export function TicketWhy({ ticket, board }: { ticket: Ticket; board: Board }) {
   const model = board.model ?? '';
@@ -49,7 +50,7 @@ export function TicketWhy({ ticket, board }: { ticket: Ticket; board: Board }) {
   return (
     <section aria-labelledby="ticket-why" className={styles.why}>
       <h3 id="ticket-why">Why</h3>
-      {why !== null ? (
+      {why !== null && (
         <>
           <p>{filledText(why.text, why.facts)}</p>
           <p className={styles.muted}>
@@ -60,13 +61,16 @@ export function TicketWhy({ ticket, board }: { ticket: Ticket; board: Board }) {
             )}
           </p>
         </>
-      ) : info.data?.enabled === false ? (
-        <p className={styles.muted}>
-          Claude is off: put ANTHROPIC_API_KEY=&lt;your key&gt; in the .env file to have a ticket
-          explained. Everything else works without it.
-        </p>
+      )}
+      {info.data?.enabled === false ? (
+        why === null && (
+          <p className={styles.muted}>
+            Claude is off: put ANTHROPIC_API_KEY=&lt;your key&gt; in the .env file to have a ticket
+            explained. Everything else works without it.
+          </p>
+        )
       ) : (
-        <>
+        <p>
           <button
             type="button"
             className={styles.button}
@@ -84,9 +88,11 @@ export function TicketWhy({ ticket, board }: { ticket: Ticket; board: Board }) {
           <span className={styles.muted} role={pending ? 'status' : undefined}>
             {pending
               ? 'Claude is explaining…'
-              : 'Claude explains this card from its own numbers (no symbol, date or holdout).'}
+              : why === null
+                ? 'Claude explains this card from its own numbers (no symbol, date or holdout).'
+                : 'Again: kept as it is while the card’s numbers are the same, made again if they changed.'}
           </span>
-        </>
+        </p>
       )}
       {error !== null && (
         <p className={research.error} role="alert">

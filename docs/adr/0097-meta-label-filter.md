@@ -28,8 +28,8 @@ it did. No new dependency (numpy only); no boosting. Paper only (CLAUDE.md §10)
   - *Linear*: a Bayesian logistic regression on the standardised ranks, a Gaussian prior of precision $\lambda$ on
     the slopes (none on the intercept and the flags), the mode by IRLS (Newton, step halving), the Laplace posterior
     $N(\hat\beta, H^{-1})$ and the moderated output $\sigma(\mu / \sqrt{1 + \pi v / 8})$ (MacKay).
-  - *GAM*: a penalised logistic GAM, each feature 10 cubic B-splines over the rank's quantile knots with a
-    sum-to-zero constraint (QR), a second-difference penalty and its own $\lambda_j$; the same IRLS, posterior and
+  - *GAM*: a penalised logistic GAM, each feature 10 cubic B-splines over equal knots on the rank scale (the
+    rank's quantiles) with a sum-to-zero constraint (QR), a second-difference penalty and its own $\lambda_j$; the same IRLS, posterior and
     output. A linear term is the GAM's limit as $\lambda_j \to \infty$.
   - *The penalties* come from the Laplace marginal likelihood (REML) $V(\lambda)$ through the Fellner–Schall update
     $\lambda_j \leftarrow \lambda_j\,(\operatorname{rank} S_j / \lambda_j - \operatorname{tr}(H^{-1}S_j)) /

@@ -12,7 +12,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.agent import accounts as acc
+from app.agent.evaluate import sessions
 from app.agent.record import ModelRecord, Records, RecordState
+from app.agent.runner import cursor_of
 from app.agent.service import AgentService
 from app.api.agents import Desk
 from tests.api import test_accounts as live
@@ -179,3 +181,54 @@ def test_the_board_s_calibration_line(api: TestClient, clock: Clock, model: str)
     c = api.get("/api/recommendations/position/calibration").json()
     assert c["since"] == "2026-11-02"
     assert api.get("/api/recommendations/swing/calibration").json()["model"] is None
+
+
+def test_a_forward_agent_started_on_its_model_s_data_counts_from_the_session_after_it(
+    api: TestClient, clock: Clock, model: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A forward agent may start in the past: its bars to its model's last day (2026-06-01) are
+    in-sample (as its journal marks them), so its forward record starts at the first session
+    after them, from the equity at the close before: the returns, the trades by symbol, the band
+    (on the curve itself before it). The live account (started after its data) counts all."""
+    _records(api, monkeypatch, [_ready(0.0005)])
+    definition = {
+        "profile": "position", "strategies": [{"strategy": model, "symbols": ["AAPL", "SPY"]}],
+        "start": "2026-01-02", "mode": "forward",
+    }  # fmt: skip
+    agent = api.post("/api/agents", json={"name": "past", "definition": definition}).json()["id"]
+    clock.now = _at(_closes(LAST, LAST)[0] + acc.FINAL_S)
+    assert api.post(f"/api/agents/{agent}/run", json={}).status_code == 200
+    cut = cursor_of(date(2026, 6, 1))
+    decided = [r for r in api.get(f"/api/agents/{agent}/journal").json() if r["kind"] == "fill"]
+    assert [r["in_sample"] for r in decided] == [r["known_at"] <= cut for r in decided]
+    assert any(r["in_sample"] for r in decided)
+
+    ran = api.get(f"/api/agents/{agent}/run").json()
+    times, equity = np.array(ran["time"]), np.array(ran["equity"])
+    closes, values = sessions(times, equity, int(clock.now.timestamp()) - acc.FINAL_S)
+    k = int(np.searchsorted(closes, cut, side="right"))
+    assert 0 < k < len(closes)
+    e = api.get(f"/api/agents/{agent}/evaluation").json()
+    assert e["sessions"] == len(closes) - k
+    r = values[k:] / values[k - 1 : -1] - 1
+    assert e["forward"]["enough"]["ok"]
+    assert e["forward"]["annual"] == pytest.approx(
+        r.mean() / r.std(ddof=1) * np.sqrt(252), rel=1e-9
+    )
+    closed = [t for t in ran["trades"] if not t["open"] and t["entry_time"] > "2026-06-01"]
+    assert e["trades"]["enough"]["have"] == len(closed) == sum(s["trades"] for s in e["by_symbol"])
+    assert len(closed) < len([t for t in ran["trades"] if not t["open"]])
+    band = e["band"]
+    assert band["status"] == "ready"
+    assert len(band["p50"]) == len(times)
+    j = int(np.searchsorted(times, cut, side="right"))
+    np.testing.assert_allclose(band["p50"][:j], equity[:j], rtol=1e-12)  # no band before it
+    assert band["p5"][j] < band["p50"][j] < band["p95"][j]
+
+    # Nothing after the cut yet: not enough yet, no band state
+    clock.now = _at(_closes(date(2026, 5, 29), date(2026, 5, 29))[0] + acc.FINAL_S)
+    early = api.post("/api/agents", json={"name": "early", "definition": definition}).json()["id"]
+    assert api.post(f"/api/agents/{early}/run", json={}).status_code == 200
+    e = api.get(f"/api/agents/{early}/evaluation").json()
+    assert (e["sessions"], e["forward"]["enough"]["have"], e["band"]["state"]) == (0, 0, None)
+    assert (e["trades"]["enough"]["have"], e["by_symbol"]) == (0, [])

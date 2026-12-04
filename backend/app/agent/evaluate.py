@@ -5,7 +5,11 @@ engine, the agent or a model moves: it reads the agent's run as its last run sho
 **The forward record** is the account's equity in dollars (the trading: the dollar's move is the
 account's, not the model's) at the close of each NYSE session from its start, final only (16
 minutes after the close, ``FINAL_S``), and its daily returns :math:`r_1 \dots r_T` from the
-dollars it started with; buy-and-hold's the same on its curve.
+dollars it started with; buy-and-hold's the same on its curve. An agent started on bars its
+strategies were made on (a forward agent may start in the past) is out of sample only after the
+latest day of their data (``forward_from``, the journal's ``in_sample``): its record starts at the
+first session after it, from the equity at the close before, and so do its trades, its forecasts
+and the band (drawn on the curve itself before it).
 
 **The expectation band** is ``evaluation.band`` on its models' records (``record``) at the
 account's weights (equal: each model by its symbols' share; fixed: its weight; risk parity: as
@@ -46,7 +50,7 @@ from pydantic import BaseModel, Field
 from app.agent.accounts import FINAL_S
 from app.agent.definition import AgentDefinition
 from app.agent.record import RecordState
-from app.agent.runner import AgentRun
+from app.agent.runner import AgentRun, cursor_of
 from app.backtest import evaluation as stats
 from app.backtest.families import FORECAST
 from app.backtest.holdout import annual_return
@@ -197,6 +201,20 @@ def sessions(times: IntArray, equity: FloatArray, upto: int) -> tuple[IntArray, 
     return closes[at[last][done]], equity_ok[last][done]
 
 
+def forward_from(ran: AgentRun) -> int:
+    """The forward record's cut (UTC s): the midnight after the latest day its strategies' data
+    reach; a bar closed by it is in-sample (the journal's ``in_sample``)."""
+    return cursor_of(ran.data_until)
+
+
+def record(ran: AgentRun, values: FloatArray, upto: int) -> tuple[IntArray, FloatArray, float]:
+    """(close, value) of each final session of ``values`` (on the account's grid) after the cut
+    (``forward_from``), and the value it starts from: the capital, or the last in-sample one."""
+    closes, at = sessions(ran.account.times.astype(np.int64), values, upto)
+    k = int(np.searchsorted(closes, forward_from(ran), side="right"))
+    return closes[k:], at[k:], ran.capital if k == 0 else float(at[k - 1])
+
+
 def annual(growth: float, years: float) -> float:
     """growth^(1/years) - 1; a growth at or under zero (a short's loss past the capital) is -1."""
     return max(0.0, growth) ** (1 / years) - 1
@@ -249,16 +267,18 @@ def band_out(
     point: IntArray,
     scale: FloatArray,
     last_growth: float | None,
+    own: FloatArray,
 ) -> BandOut:
-    """The band at each curve point (its session ``point``: 0 the start's), times ``scale``."""
+    """The band at each curve point (its session ``point``: 0 the start's), times ``scale``; a
+    point before the record's start (in-sample) is the curve's ``own``."""
     b = stats.band(source, max(t, 1))  # a later point (a session not final): the last step
     note = None if exact else "Walked on its profile's default choices: close to its record"
     if b is None:
         return BandOut(status="none", note="Fewer than two returns in its record")
 
     def at(q: FloatArray) -> list[float]:
-        growth = np.concatenate(([1.0], q))[np.minimum(point, len(q))]
-        return (growth * scale).tolist()
+        growth = np.concatenate(([1.0], q))[np.clip(point, 0, len(q))]
+        return np.where(point > 0, growth * scale, own).tolist()
 
     state = None
     if last_growth is not None and t > 0:
@@ -363,8 +383,8 @@ def band_of(
     """``ran``'s band (module docstring) and the models' returns it is drawn from (None: not
     ready); ``rates`` as ``evaluate``'s."""
     times = ran.account.times.astype(np.int64)
-    _, equity = sessions(times, ran.account.equity, int(now.timestamp()) - FINAL_S)
-    t, capital = len(equity), ran.capital
+    _, equity, base = record(ran, ran.account.equity, int(now.timestamp()) - FINAL_S)
+    t = len(equity)
     weights: dict[str, float] = {}
     total = sum(len(s.symbols) for s in definition.strategies)
     for s in definition.strategies:
@@ -376,12 +396,16 @@ def band_of(
     if isinstance(source, BandOut):
         return source, None
     closes = nyse_hours()[2]
-    first = int(np.searchsorted(closes, int(times[0]), side="left")) if len(times) else 0
+    after = int(np.searchsorted(closes, forward_from(ran), side="right"))
+    first = (
+        max(int(np.searchsorted(closes, int(times[0]), side="left")), after) if len(times) else 0
+    )
     point = np.searchsorted(closes, times, side="left") - first + 1
-    scale = capital * (rates if rates is not None else np.ones(len(times)))
+    money = rates if rates is not None else np.ones(len(times))
     exact = all(s.record is not None and s.record.exact for s, _ in states)
-    last = float(equity[-1] / capital) if t else None
-    return band_out(source, exact, t, point, scale, last), source
+    last = float(equity[-1] / base) if t else None
+    own = ran.account.equity * money
+    return band_out(source, exact, t, point, base * money, last, own), source
 
 
 def evaluate(
@@ -398,13 +422,11 @@ def evaluate(
     its curve (a live account's), None: dollars; ``practice``: each kept session's (symbol,
     interval, you, the strategy, buy-and-hold); ``compare``: another record's run, or why it
     has none."""
-    times = ran.account.times.astype(np.int64)
     upto = int(now.timestamp()) - FINAL_S
-    closes, equity = sessions(times, ran.account.equity, upto)
-    _, held = sessions(times, ran.held, upto)
-    capital = ran.capital
-    r = returns_of(equity, capital)
-    r_bh = returns_of(held, capital)
+    closes, equity, base = record(ran, ran.account.equity, upto)
+    _, held, held_base = record(ran, ran.held, upto)
+    r = returns_of(equity, base)
+    r_bh = returns_of(held, held_base)
     t = len(r)
 
     band, source = band_of(definition, ran, now, records, rates)
@@ -439,7 +461,7 @@ def evaluate(
     if t >= MIN_RETURNS:
         years = t / SESSIONS
         forward_excess = 100 * (
-            annual(float(equity[-1] / capital), years) - annual(float(held[-1] / capital), years)
+            annual(float(equity[-1] / base), years) - annual(float(held[-1] / held_base), years)
         )
 
     return EvaluationOut(
@@ -472,9 +494,11 @@ def evaluate(
 def _calibrations(
     ran: AgentRun,
 ) -> tuple[list[tuple[FloatArray, FloatArray, int]], list[tuple[FloatArray, FloatArray, int]]]:
-    """Each sleeve's forecast at its own profile's horizon, from its start and before it."""
+    """Each sleeve's forecast at its own profile's horizon, from the record's start and before
+    it."""
     forward: list[tuple[FloatArray, FloatArray, int]] = []
     history: list[tuple[FloatArray, FloatArray, int]] = []
+    after = forward_from(ran)
     for sleeve in ran.sleeves:
         params = FORECAST[sleeve.frozen.strategy.profile]
         h = int(params["horizon"])
@@ -482,15 +506,18 @@ def _calibrations(
             p_up = np.asarray(sleeve.indicators("forecast", None, params)["p_up"], dtype=np.float64)
         except ValueError:
             continue
-        close, cut = sleeve.frame.close, sleeve.start
+        close = sleeve.frame.close
+        cut = max(sleeve.start, int(np.searchsorted(sleeve.closes, after, side="right")))
         forward.append((*outcomes(p_up[cut:], close[cut:], h), h))
         history.append((*outcomes(p_up[:cut], close[:cut], h), h))
     return forward, history
 
 
 def _trades(ran: AgentRun) -> list[tuple[str, str, float, bool]]:
-    """(strategy, symbol, net return, still open) of each sleeve's trade the account took."""
+    """(strategy, symbol, net return, still open) of each sleeve's trade the account took, entered
+    after the record's start."""
     out: list[tuple[str, str, float, bool]] = []
+    after = forward_from(ran)
     for i, sleeve in enumerate(ran.sleeves):
         result = sleeve.traded.result
         scale, start = ran.account.scale[i], sleeve.start
@@ -498,6 +525,8 @@ def _trades(ran: AgentRun) -> list[tuple[str, str, float, bool]]:
             a, b = trade.entry_index - start, trade.exit_index - start + 1
             if not scale[max(a, 0) : max(b, a + 1)].max(initial=0) > 0:
                 continue  # an episode the account could not take
+            if int(sleeve.closes[trade.entry_index]) <= after:
+                continue  # in-sample
             still = result.open_at_end and k == len(result.trades) - 1
             out.append((sleeve.frozen.name, sleeve.info.symbol, trade.ret, still))
     return out
@@ -512,10 +541,8 @@ def compare_out(
         return CompareOut(
             id=who.id, name=who.name, note=ran, enough=enough(0, MIN_RETURNS), **nothing
         )
-    their_closes, their_equity = sessions(
-        ran.account.times.astype(np.int64), ran.account.equity, upto
-    )
-    theirs = returns_of(their_equity, ran.capital)
+    their_closes, their_equity, base = record(ran, ran.account.equity, upto)
+    theirs = returns_of(their_equity, base)
     common, mine_at, their_at = np.intersect1d(closes, their_closes, return_indices=True)
     a, b = r[mine_at], theirs[their_at]
     e = enough(len(common), MIN_RETURNS)

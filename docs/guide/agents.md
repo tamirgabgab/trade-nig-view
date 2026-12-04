@@ -2,12 +2,14 @@
 
 The Agents view turns a profile's saved model into orders you can read: what the model would do on each of its
 symbols after the last closed bar, and how it would have done since a day you chose. It has four tabs:
-**Recommendations** (a profile's order tickets), **Accounts** (one live paper account in shekels for each profile),
-**Paper agents** (a model run over a window of the past, or forward from a day) and **Reviews** (Claude's reviews of a
-profile's paper records).
+**Recommendations** (a profile's order tickets), **Accounts** (one live paper account in shekels for each profile,
+and portfolios of several models), **Paper agents** (a model run over a window of the past, or forward from a day) and
+**Reviews** (Claude's reviews of a profile's paper records).
 
-Every number here is the backtest engine's, run on the same bars and rules as a backtest in the
-[Strategy tab](learn:guide-strategies#the-backtest). The agent sends no order anywhere: see [Paper only](#paper-only).
+Every order, fill and profit here is the backtest engine's, run on the same bars and rules as a backtest in the
+[Strategy tab](learn:guide-strategies#the-backtest); the statistics around them (the evidence, the band, the
+meta-label filter) are measured on those records, and Claude's words use only their numbers. The agent sends no order
+anywhere: see [Paper only](#paper-only).
 
 ## Opening Agents
 
@@ -16,9 +18,10 @@ Every number here is the backtest engine's, run on the same bars and rules as a 
 - **Recommendations**, **Accounts**, **Paper agents** and **Reviews** (the **Agent pages** tabs): the view opens on
   Recommendations each time.
 - The **?** at the top opens the section of the tab on screen.
-- Every tab reads a **saved model**: a strategy saved from a profile's [leaderboard](learn:guide-strategies#the-leaderboard)
-  with **Save as vN**. A strategy you saved yourself has no symbols it was validated on and no evidence, so it is not
-  a model here. A profile with no saved model shows "No saved model for the … profile".
+- Recommendations, Accounts and Paper agents read a **saved model**: a strategy saved from a profile's
+  [leaderboard](learn:guide-strategies#the-leaderboard) with **Save as vN**. A strategy you saved yourself has no
+  symbols it was validated on and no evidence, so it is not a model here. A profile with no saved model shows "No
+  saved model for the … profile".
 
 ## Paper only
 
@@ -42,7 +45,8 @@ after its last close is the ticket: an order waiting, or a position held.
 
 - **Profile:** Position, Long-term, Swing or Day (the Strategy tab's profile at first). Each decides on its own bars
   (see [Trader profiles](learn:guide-strategies#trader-profiles)).
-- **Model:** the profile's saved models, the newest first. The board reads the newest unless you choose another.
+- **Model:** the profile's saved models, the newest first. A board read on request reads the newest unless you choose
+  another (the scheduled board, below, reads the account's).
 - **Capital** (dollars, 100,000 at first): each ticket is sized on a fifth of it.
 - **As of** (with **Choose As of on a calendar**): a past day. The board is then the one the model would have made at
   the end of that day, on the bars as they were known then. Empty: the last closed bar now. **Last closed bar**
@@ -51,7 +55,8 @@ after its last close is the ticket: an order waiting, or a position held.
 - **The status line** above the board: the profile, its decision bars, where the board comes from ("the last closed
   bar", "as of …", or "made by the scheduled run at …"), how many tickets are beyond the five, how many symbols have
   nothing to do, and the symbols that could not be read, with the reason.
-- **The board the Accounts run made:** while ChartLab runs, each profile's board is made again at each of its closed
+- **The board the Accounts run made:** while a backend runs (ChartLab open, or the hidden one of
+  [Running the live accounts](#running-the-live-accounts)), each profile's board is made again at each of its closed
   decision bars (see [Accounts](#accounts)). The tab opens on that board: on the model of the profile's account (none:
   its newest model), sized on the account's dollars (none: 100,000). Changing a field or **Refresh** reads a board on request instead.
 - **The list** (**Recommendations**): one line a ticket, with its symbol, its action, its expected value after costs
@@ -65,7 +70,9 @@ after its last close is the ticket: an order waiting, or a position held.
 
 ### Reading a ticket
 
-A ticket is written like an order an investor would place, and every price on it is the engine's own.
+A ticket is written like an order an investor would place, and every price on it is the engine's own. This section
+says where each part is; [Reading a recommendation](learn:reading-a-recommendation) says what each number does and
+does not tell you.
 
 - **The head:** the symbol and its name, and the action:
   - **Buy** or **Sell short:** an entry for the next session or bar;
@@ -93,7 +100,8 @@ A ticket is written like an order an investor would place, and every price on it
 - **Exits:** the stop, the target, a second target (with the share the first one closes), the trailing stop's level
   now, the price that moves the stop to the entry (break-even) and the time stop, in bars. For an entry they are
   worked out from the entry's price (a priced order's price, or the last close for a market order: they move with
-  the real fill). "None set": the model exits on its rules only.
+  the real fill). "None set": the model exits on its rules only. A close has none ("None: the order closes the
+  position").
 - **Context:** the market regime ([Market regime](learn:market-regime)), the volatility percentile
   ([Historical volatility](learn:historical-volatility)) and the headlines of the last closed bar ("unusual" when
   there are at least a few and several times the symbol's usual, [News](learn:news)), each the registered
@@ -107,18 +115,21 @@ A ticket is written like an order an investor would place, and every price on it
   
   The size is what the capital buys now, not what the run has compounded to since the symbol's first bar. "No size":
   the capital buys no unit, or a number the size needs is not known yet (the volatility forecast for a size by
-  volatility, the VaR when a VaR cap is on, the stop for a size by risk).
+  volatility, the VaR when a VaR cap is on, the stop for a size by risk). A close or a hold has "No new size: the
+  order keeps or closes what is held".
 - **Forecast:** the profile's forecast at the last closed bar ([Forecast probability](learn:forecast-probability)): its **Horizon** in bars
   (Position 5, Long-term 4, Swing 7, Day 12), the **Chance up** and the **Expected return**, a log return in percent.
   - **Expected value after costs:**
     $$EV = s\,E + 100\,k\,\ln(1 - c)$$
     where $s$ is the side the ticket leaves (1 long, −1 short, 0 flat), $E$ the expected return, $c$ a fill's cost
-    as the engine prices a decision (the commission and the slippage, a fraction of the price) and $k$ the fills
-    still to pay: 2 for an entry and its exit, 3 for a reversal, 1 for a close or a held position's exit.
+    as the engine prices a decision (the commission and the slippage, a fraction of the price; a board pays the
+    default commission and no slippage) and $k$ the fills still to pay: 2 for an entry and its exit, 3 for a
+    reversal, 1 for a close or a held position's exit.
   - **Meta-label filter:** whether the [filter](#the-meta-label-filter) would take the trade or pass on it, its
     P(earn), its model and the model's events per parameter ("Take (P(earn) 61 %, GAM, EPV 14.2); shown only"). An
     entry's at the last close, a held position's at the close before its entry; none for a close. "No filter: Not
-    enough yet (12 of 50 events)" until the model has enough trades. Only on a board read now: not on the
+    enough yet (12 of 50 events)" until the model has enough trades; "Its trades are being walked" while the
+    filter's first walk runs (see the card under the board). Only on a board read now: not on the
     scheduled board (an account's, until you change a field or click **Refresh**) and not on a past day's (the
     filter's model learnt from trades closed after it).
 - **Open the chart:** the symbol on the profile's decision interval, in the Chart view. **Open the model in
@@ -137,8 +148,9 @@ What the leaderboard knew of the model on this symbol when it was saved:
 - **Holdout, a year:** the model's net annual return on the holdout against buy-and-hold's over the same bars.
 - **Forward record:** the symbol's closed trades in the profile's live account on this model: how many, how many
   won and their compounded net return ("3 trades closed in Position account, 2 won, +4.10 % net"). "None yet: no live
-  account on this model", or "No trade closed yet". A record, not yet evidence: the account's
-  [Evaluation](#evaluation) says when it is enough.
+  account on this model", or "No trade closed yet in …". A record, not yet evidence: the account's
+  [Evaluation](#evaluation) says when it is enough, and [Paper trading and forward testing](learn:paper-trading)
+  what a forward record and a track record can and cannot show.
 - A model saved before its evidence was kept shows "Saved before its evidence was kept": save it again from its
   leaderboard.
 
@@ -147,16 +159,17 @@ What the leaderboard knew of the model on this symbol when it was saved:
 Under the ticket, Claude can explain it in words: what the order and the exits are, what the forecast, the context
 and the evidence say, and what speaks against it.
 
-- **Explain:** asks Claude once (Claude Opus 5.5 at medium effort). The explanation of a closed bar is kept with the
-  ticket (its model, symbol, bar and action), so the same ticket shows it again without asking; a new bar or action
-  is a new ticket, and if the card's numbers have changed since, Explain asks again. A provisional bar's
-  explanation is not kept (the bar may still change). The line under it says the day it was made, the model and
-  what the call cost.
+- **Explain:** asks Claude once (Claude Opus 5.5 at medium effort). The explanation of a final bar is kept with the
+  ticket (its model, symbol, bar and action), so the same ticket shows it again without asking, with the numbers
+  the card had when it was made (a held position's change since is not in it). **Explain** beside it asks again:
+  with the same numbers it keeps the explanation (no call), with other numbers it is made again. A new bar or
+  action is a new ticket, with its own **Explain**. A provisional bar's explanation is not kept (the bar may still change). The line under
+  it says the day it was made, the model and what the call cost.
 - **Only the card's numbers.** Claude is sent the ticket's facts as the card shows them, by name, and the forecast's
   calibration line under the board; never the symbol, its name, a date, the holdout's return or the meta-label
   filter's line (its refit learnt from the holdout's trades too). Claude writes each number as the name of its fact,
   and ChartLab fills in the value as the card shows it: an answer with any other number, or a fact the card does not
-  have, is sent back once and then refused. So the explanation holds no number the card does not.
+  have, is sent back once and then refused. So the explanation holds no number the card did not show.
 - **It changes nothing.** The ticket, the board, the account and the model are the same with or without it.
 - **Claude off** (no `ANTHROPIC_API_KEY` in `.env`): "Claude is off: …" in place of the button; everything else
   works. A refusal, an answer cut off, or one refused twice says so, and nothing is kept.
@@ -166,7 +179,8 @@ and the evidence say, and what speaks against it.
 ### The recommended portfolio
 
 Below the tickets, **Portfolio** splits the board's capital over the tickets that leave a position (an entry or a
-position held), through the profile's [limits](#limits-and-the-kill-switch):
+position held), through the profile's [limits](#limits-and-the-kill-switch)
+([Risk limits and the kill switch](learn:risk-limits) explains the weights and the limits):
 
 - **Weights:** **Equal** (a fifth each, as each ticket is sized) or **Risk parity**: each symbol gets
   $\tau / (5\,\sigma)$ of the capital, with $\tau$ a target volatility of 10 % a year and $\sigma$ the symbol's
@@ -188,6 +202,7 @@ enough yet (12 of 100 independent outcomes)".
 Last under the board, **Meta-label filter** asks a second question of the model's trades: will this one earn after
 costs? A second model learns it from the model's own record (its out-of-sample walk, then its holdout) and passes on
 the trades it expects not to. It is **shown only**: no ticket, board, account or agent changes with it.
+[Meta-labeling](learn:meta-labeling) explains the method and its statistics.
 
 - **What it reads**, at the close before each trade's entry (no later bar): the market regime (the variance ratio's
   z), the volatility percentile, the forecast's P(up), the headlines' count, the order-flow imbalance and the quoted
@@ -208,7 +223,8 @@ the trades it expects not to. It is **shown only**: no ticket, board, account or
 - **The table:** each side's Sharpe a year, its Deflated Sharpe (the filter's configurations count as trials, with
   the leaderboard's), the hit rate, the average win and loss, and the trades taken and passed on. A statistic under
   its threshold says "Not enough yet", not a number.
-- **The curve:** a growth of 100 with the filter (a trade passed on is flat over its bars) against without.
+- **The curve:** a growth of 100 with the filter (a trade passed on is flat over its bars) against without
+  (**Scale:** **Auto**, **Linear** or **Log**).
 - **Refits:** each window's model, or why there is none, the trades it learnt from (earned or not), the features left
   out and the window's trades it took; the last row is the model the tickets read.
 - **The curves:** the tickets' model, a feature each: its term in the log-odds over the feature's values, ± 2
@@ -229,19 +245,21 @@ time what it made or lost. There is at most one live account a profile, and any 
 [portfolios](#starting-a-portfolio), each named.
 
 - **Update now:** runs at once every account and board that has a closed bar to decide, as the automatic run does;
-  the status line beside it says how many ran ("Nothing new has closed" when none). While ChartLab runs, the backend
-  does this by itself every 30 seconds.
+  the status line beside it says how many ran ("Nothing new has closed" when none). While a backend runs (ChartLab
+  open, or the hidden one of [Running the live accounts](#running-the-live-accounts)), it does this by itself every
+  30 seconds.
 - **The four profile cards** (**Position**, **Long-term**, **Swing**, **Day**): "No account", or the live account's
   shekels and its profit since the start (or "Flat until its first session"; "Paused" or "Stopped" when so). Click
   one to show that profile below.
 - **The Portfolio card:** "No portfolio", or how many portfolios run. Click it to show them below: with more than one,
   **Portfolios** lists them to choose one; **Start a portfolio** opens [Starting a portfolio](#starting-a-portfolio).
 - **Start an account:** opens [Starting an account](#starting-an-account), when the profile has none.
-- **The account:** its name, its status (Live, Paused, Stopped, Retired), its model (a portfolio's models and their
-  weights), its first session, its shekels at the rate of the start, and its symbols; then the figures of
-  [Profit and loss in shekels](#profit-and-loss-in-shekels), its curve against buy-and-hold (**Scale:** **Auto**,
-  **Linear** or **Log**) with its models' expectation band beneath it ([Evaluation](#evaluation)), its **Risk** card
-  ([Limits and the kill switch](#limits-and-the-kill-switch)), and six tabs:
+- **The account:** its name, its status (Live, Paused, Stopped, Retired), its model (a portfolio's models and how
+  they are weighted: equal weights, fixed weights or risk parity), its first session, its shekels at the rate of the
+  start, and its symbols; then the figures of [Profit and loss in shekels](#profit-and-loss-in-shekels), its curve
+  against buy-and-hold (**Scale:** **Auto**, **Linear** or **Log**) with its models' expectation band drawn on it
+  ([Evaluation](#evaluation)), its **Risk** card ([Limits and the kill switch](#limits-and-the-kill-switch)), and six
+  tabs:
   - **Positions:** each symbol held, its side, units, entry and price now, and the profit in shekels;
   - **Orders waiting:** the orders decided at a close and not filled yet;
   - **Closed trades:** entry and exit, the return and the reason, newest first;
@@ -262,11 +280,11 @@ time what it made or lost. There is at most one live account a profile, and any 
 1. Save a model of the profile from its [leaderboard](learn:guide-strategies#the-leaderboard). Only a model that
    beats buy-and-hold can run an account; one saved "(does not beat buy-and-hold)" is listed but cannot be chosen.
 2. In **Accounts**, choose the profile's card and **Start an account**. The panel **Start the … account**:
-   - **Side:** **Long only**, **Short only** or **Long and short**: the side the model's rules trade (the
-     newest model's side at first);
+   - **Side:** **Long only**, **Short only** or **Long and short**: the side the model's rules trade (at first, the
+     side of the newest model that beats buy-and-hold);
    - **Model:** the profile's saved models of that side, newest first;
-   - **Limits:** the profile's (see [Limits and the kill switch](#limits-and-the-kill-switch)), each on or off;
-   - **Amount ₪** (100,000 at first).
+   - **Amount ₪** (100,000 at first);
+   - **Limits:** the profile's (see [Limits and the kill switch](#limits-and-the-kill-switch)), each on or off.
 3. **Start the account** (or **Cancel**, or **Close**).
 
 The account starts **flat** at the next session that has not opened yet, and its first entry is a new signal of the
@@ -297,8 +315,9 @@ cursor, with the costliest profile's costs.
 
 ### Limits and the kill switch
 
-An account's limits act on the money each entry is given; with none, the account trades as it did before AG4. A
-limit off is no limit. Each new account starts on its profile's:
+An account's limits act on the money each entry is given; with every limit off, each entry gets its share with no
+cap. A limit off is no limit. [Risk limits and the kill switch](learn:risk-limits) explains why each limit is there
+and what it costs. Each new account starts on its profile's:
 
 | Profile | Exposure | Per symbol | Positions | Daily loss | Kill switch |
 |---|---|---|---|---|---|
@@ -314,8 +333,9 @@ limit off is no limit. Each new account starts on its profile's:
 - **Positions:** the most symbols held at once; a new symbol beyond it is **blocked** (the first to ask enter first).
 - **Daily loss %:** down this much since the last session's close: no new entry until the next session (the exits go
   on). A **stop** row in the journal, and a note.
-- **Kill switch %:** down this much from its peak (in dollars, the trading alone): everything is sold at the next
-  open and the account stops for good, its status **Stopped**. A **kill** row in the journal, and a note. A stopped
+- **Kill switch %:** down this much from its peak (in dollars, the trading alone), at a close of a final bar (a
+  provisional bar may still change): everything is sold at the next open and the account stops for good, its status
+  **Stopped**. A **kill** row in the journal, and a note. A stopped
   account cannot be paused or resumed: **Reset** starts a new one.
 - **Risk** (the card above the tabs): the exposure now against its limit, the largest symbol's share, the positions,
   today's change and the fall from the peak against the stop and the kill switch, and how many entries the limits
@@ -352,7 +372,8 @@ rate moves the whole account in shekels, positions and cash alike.
   order still resting is cancelled at the next close. An entry signal against the position held closes it instead
   of reversing it.
 - **Resume:** entries again from the next close.
-- **Retire** (confirmed by name, **Retire the account**): the account is sold at this moment and stops for good. It
+- **Retire** (a question that names the account; **Retire the account** confirms): the account is sold at this
+  moment and stops for good. It
   moves to **Earlier accounts**, with its journal.
 - **Reset** (**Retire and start anew**): retires the account and opens **Start an account** (a portfolio's:
   **Start a portfolio**) for a new one. There is no reset in place: the old account stays in the history.
@@ -367,8 +388,9 @@ Each of these is a row of the journal.
   cursor), `pause`, `resume`, `retire`, `block` (an entry a limit cut, **blocked** or **trimmed**, beside its fill;
   or a daily loss **stop**) and `kill` (the kill switch). Each row names the bar it is about, the symbol, the action,
   the units, the price and when it was **written**.
-- **late:** a decision written after the open it was meant for (by more than two minutes): ChartLab was closed when
-  its bar closed, so the account decided on it later, at the price it would have had. The journal keeps it as
+- **late:** a decision written after the open it was meant for (by more than two minutes): no backend ran when its
+  bar closed (see [Running the live accounts](#running-the-live-accounts)), so the account decided on it later, at
+  the price it would have had. The journal keeps it as
   written.
 - Nothing in the journal is changed or deleted while the account exists. The model is frozen at the start: a model
   saved again later does not change a running account.
@@ -384,10 +406,12 @@ Each of these is a row of the journal.
 The **Reconciliation** tab compares the journal, written on the bars as they were then, with the same model run again
 on the final bars, and the fills with what the market offered. It is in every account and in a forward paper agent
 (a replay reads final bars only). Its label says how many differences have no reason: "Reconciliation
-(2 unexplained)".
+(2 unexplained)". [Backtest vs live](learn:backtest-vs-live) explains each reason with a small example, and what can
+and cannot be done about it.
 
-- **When:** once a day, 16 minutes after a session closes, while a backend runs; **Reconcile now** runs it at once.
-  Nothing is written to the journal: the report is kept beside it, and the next one replaces it.
+- **When:** an account's, once a day, 16 minutes after a session closes, while a backend runs (a retired account's
+  once more, to its end); a forward paper agent's only on **Reconcile now**, which runs either at once. Nothing is
+  written to the journal: the report is kept beside it, and the next one replaces it.
 - **The summary line:** the bar it reaches, when it was made, and how many decisions are the same, how many differ
   (with a cause of their own, following one) and how many are unexplained.
 - **Differences:** each decision that is **Changed** (another price, units or kind), **Journal only**, **Final only**
@@ -415,6 +439,8 @@ The **Evaluation** tab asks whether the record so far is what the model's eviden
 gone. It is in every account and in a forward paper agent (a replay is a backtest: its band is its own record). Its
 label says when the record is below the band: "Evaluation (below the band)". Each figure says what it needs; below
 that it shows "Not enough yet (12 of 60 daily returns)", never a number.
+[Paper trading and forward testing](learn:paper-trading) explains the band, the forward Deflated Sharpe and the
+minimum track record length.
 
 - **The band** (also on the curve above the tabs): the record's models' own daily returns, out of sample and on
   the holdout (each symbol at an equal share, the models at the account's weights), drawn again 1,000 times in
@@ -441,7 +467,8 @@ that it shows "Not enough yet (12 of 60 daily returns)", never a number.
   test, and the record's own excess.
 - **Compare with:** another account or forward paper agent, over the sessions both have: each one's return and
   Sharpe, and the chance this one is the better (the Deflated Sharpe of the difference), from 60 common sessions.
-- **The note:** once a day, after the final bars, the backend checks the band: a note when the record goes below it
+- **The note** (an account's; a forward paper agent's band is read in its tab only): once a day, after the final
+  bars, the backend checks the band: a note when the record goes below it
   ("Position account: below its band") and one when it leaves it ("…: back in its band", or "…: above its band"),
   once each.
 
@@ -450,28 +477,99 @@ that it shows "Not enough yet (12 of 60 daily returns)", never a number.
 - **Day** and **Swing** decide on a bar as soon as it closes, on the newest bars (a provisional bar too): their next
   bar opens at once.
 - **Position** and **Long-term** wait 16 minutes after the close for the final daily or weekly bar (the SIP's
-  bars are 15 minutes late): their next open
-  is the next session's.
-- The accounts decide only while a backend runs. When it was off, the next run decides every bar closed meanwhile,
-  in order, and marks those decisions **late**.
+  bars are 15 minutes late): their next open is the next session's.
+- The accounts decide only while a backend runs (ChartLab open, or the hidden one below). When none ran, the next
+  run decides every bar closed meanwhile, in order, and marks a decision written after the open it was for **late**.
 
-### The background backend
+### Running the live accounts
 
-On Windows, a scheduled task can keep a hidden backend running in market hours, so the accounts decide at every
-close even when ChartLab is not open:
+An account decides only while a backend runs on your computer. These steps keep one running in market hours on
+Windows, whether ChartLab is open or not.
+
+**1. The Alpaca keys** (recommended). With them, the accounts read the SIP's bars and the
+[Reconciliation](#reconciliation) checks each fill against the market's quotes; without them, they run on Yahoo's
+bars and the tab says "No SIP access". Paste the two keys, then put Alpaca first in `.env`'s provider list
+(`DATA_PROVIDERS=alpaca,yahoo,tiingo`, [Keys](learn:guide-getting-started#keys)) and restart ChartLab:
+
+```powershell
+cd $HOME\chartlab
+.\scripts\alpaca-keys.ps1   # paste each key after its =, save, close Notepad
+.\scripts\alpaca-keys.ps1   # again: both should say "set" (close Notepad again)
+```
+
+**2. Start the accounts.** Open ChartLab, then in **Accounts** choose a profile's card and **Start an account**
+([Starting an account](#starting-an-account)), or the **Portfolio** card and **Start a portfolio**. Each starts flat
+at the next session that has not opened.
+
+**3. Install the scheduled task**, once:
 
 ```powershell
 cd $HOME\chartlab
 .\scripts\install-agents.ps1
 ```
 
-- It creates the task **ChartLab agents**: Monday to Friday from 15:00 for 9 hours (to midnight, Israel time), every
-  15 minutes, it runs `scripts\agents-background.ps1`. `-At` and `-Hours` change the window.
-- That script starts a hidden backend (its output in `data\agents-background.log`) when none answers and ChartLab is
-  not open, watches every minute, and stops it at the window's end.
-- Opening ChartLab (the desktop shortcut, `dev.ps1`) stops the hidden backend and starts its own; once you close it,
-  the hidden one is back within a minute.
-- `.\scripts\install-agents.ps1 -Remove` deletes the task and stops the hidden backend.
+- It creates the task **ChartLab agents** (running it again replaces it): Monday to Friday from 15:00 for 9 hours (to
+  midnight), every 15 minutes, it runs `scripts\agents-background.ps1`. Those are your computer's hours; in Israel
+  they hold the New York session (16:30 to 23:00, or 15:30 to 22:00 in the weeks the two summer times differ) and
+  the 16 minutes after the close in which Position and Long-term decide and the reconciliation runs.
+- In another time zone, `-At` is the local time the window starts (before 09:30 New York in every season) and
+  `-Hours` its length (to after 16:20 New York): for example `.\scripts\install-agents.ps1 -At 14:00 -Hours 10`.
+- The task runs while you are signed in to Windows (a locked screen is fine). It does not wake a sleeping computer:
+  a start it missed runs as soon as the computer is on again. It also runs on battery.
+
+**4. What runs.** Each start of the task watches every minute until the window ends. When no backend answers on port
+8000 and ChartLab is not open, it starts a hidden one; at the window's end it stops the one it started. A start
+while the last one still watches does nothing.
+
+**5. While ChartLab is open.** Opening ChartLab (the desktop shortcut, or `.\scripts\dev.ps1`) stops the hidden
+backend and starts its own: the accounts go on deciding in it, in the task's hours or not. Once you close its window,
+the hidden one is back within a minute, while the window lasts. Either is the same backend: it makes the boards, the
+reconciliation, the band's notes and the daily backup.
+
+**6. Check that it ran.**
+
+- In ChartLab, the account's **Journal**: a `run` row for each run, with when it was **Written**; a decision marked
+  **late** was written after the open it was for. **Update now** says "Nothing new has closed" when every account is
+  up to date.
+- The notes made while the page was closed show when it opens; "While ChartLab was closed" counts the late
+  decisions.
+- The task's last and next run, and the hidden backend's log: `data\agents-background.log` (its requests) and
+  `data\agents-background.log.err` (its messages: an account that did not run, and why). Each hidden start writes
+  them anew.
+
+```powershell
+cd $HOME\chartlab
+Get-ScheduledTaskInfo -TaskName 'ChartLab agents' | Select-Object LastRunTime, NextRunTime
+Get-Content data\agents-background.log.err -Tail 30
+```
+
+**7. Backups.** The backend backs up `app.db`, which holds the accounts and their journals, once a day while it runs,
+the hidden one too ([Backups](learn:guide-data#backups)). `.\scripts\backup.ps1` makes one now. To put one back,
+close ChartLab; in the task's hours, remove the task first, or it starts the hidden backend again within a minute
+while the restore runs, then install it again:
+
+```powershell
+cd $HOME\chartlab
+.\scripts\backup.ps1               # a backup now
+.\scripts\install-agents.ps1 -Remove
+.\scripts\restore.ps1              # pick a number, then y
+.\scripts\install-agents.ps1
+```
+
+**8. When the computer was off or asleep.** Nothing decides while no backend runs. The first run after (the task's
+next start, or ChartLab opened) decides every bar closed meanwhile, in order, at the prices the bars give, and marks
+those written after the open they were for **late**; a kill switch or a daily loss stop crossed meanwhile takes
+effect at its own bar. The [Reconciliation](#reconciliation) lists them as **Late** ("Late decision"). A
+Position or Long-term decision written before the next open is not late, so a computer off overnight costs nothing.
+To avoid late decisions of Day and Swing, keep the computer awake in the task's hours.
+
+**9. Updating.** Update through the desktop shortcut: it stops the hidden backend, updates, and runs the new
+version; once you close it, the hidden backend comes back on the new version. `.\scripts\update.ps1` run by hand
+does not restart a hidden backend that runs: it keeps the old version until the window ends. The task needs no
+reinstall after an update.
+
+**10. Stopping.** `.\scripts\install-agents.ps1 -Remove` deletes the task and stops the hidden backend. The accounts
+stay as they are and decide again whenever a backend runs.
 
 ## Paper agents
 
@@ -495,8 +593,12 @@ the clock: it runs when you ask. It is how to see what an account (or a portfoli
   - **Run to the last closed bar:** the first run freezes the model (a later change to the model does not reach
     the agent) and starts its journal; a replay runs to its end day, a forward agent to now. "Not started yet"
     until then.
+  - After a run, each strategy is marked **In-sample**, **Partly in-sample** or **Out-of-sample**: bars up to the
+    last day of its model's data (a Python strategy's: the day it was saved) were seen when it was made, so those
+    results are not forward evidence; hover the mark for the day. A forward agent's [Evaluation](#evaluation)
+    counts only the sessions after that day.
   - **Symbol** and **Show trades on the chart:** the symbol's trades as markers on its chart.
-  - **Delete** (confirmed by name): the agent and its journal.
+  - **Delete** (a question that names the agent; **Delete** and its name confirms): the agent and its journal.
   - **Equity**, **Since start**, **Buy-and-hold** (the model's symbols at equal shares), **Open positions**,
     **Orders waiting** and **Expired unfilled**; the equity curve against buy-and-hold, "sold at the last closes"
     (**Scale:** **Auto**, **Linear** or **Log**); with limits, its **Risk** card; and the tabs **Positions**,

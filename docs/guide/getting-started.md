@@ -53,7 +53,7 @@ to the page.
 | Key | What it adds | Without it |
 |---|---|---|
 | `ALPACA_API_KEY_ID`, `ALPACA_API_SECRET_KEY` | Alpaca's market data: intraday bars from 2016, seconds, the live price, quotes and the bid-ask spread, auctions, halts, news, crypto's intraday bars | Yahoo's bars only (minutes for the last 30 to 60 days), no live price |
-| `ANTHROPIC_API_KEY` | Claude in the Strategy tab: translating a strategy in your own words, proposing ideas, explaining an evaluation in words, and the leaderboard's Claude's families | Those buttons are off; everything else works |
+| `ANTHROPIC_API_KEY` | Claude in the Strategy tab: translating a strategy in your own words, proposing ideas, explaining an evaluation in words, and the leaderboard's Claude's families; in Agents, a ticket's **Explain** and the **Reviews** tab | Those buttons are off; everything else works |
 | `TIINGO_API_KEY` | A fallback source of US stocks' and ETFs' daily bars | Yahoo alone |
 | `BACKUP_DIR` | A second folder for `app.db`'s daily backups, e.g. one OneDrive syncs ([Backups](learn:guide-data#backups)) | The backups stay in `data\backups` only |
 

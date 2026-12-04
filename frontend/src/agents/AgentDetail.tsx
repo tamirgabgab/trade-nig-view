@@ -27,6 +27,7 @@ import styles from './Agents.module.css';
 import { EvaluationTab } from './EvaluationTab.tsx';
 import { ReconciliationTab } from './ReconciliationTab.tsx';
 import { RiskCard } from './RiskCard.tsx';
+import { SampleMarks } from './SampleMarks.tsx';
 import { barDay, money, ORDER_KINDS, price, signedPercent, unitsText } from './ticketText.ts';
 
 const TABS = [
@@ -133,6 +134,7 @@ export function AgentDetail({ agent, onDeleted }: { agent: Agent; onDeleted: () 
           {d.mode === 'replay' ? `Replay ${d.start} to ${d.end ?? '—'}` : `Forward from ${d.start}`}{' '}
           · {d.strategies.map((s) => s.strategy).join(', ')} · {money(capital)}
         </span>
+        <SampleMarks samples={r?.samples ?? []} frozen={agent.frozen} />
       </header>
       <div className={styles.actions}>
         <button type="button" className={styles.primary} disabled={busy} onClick={run}>

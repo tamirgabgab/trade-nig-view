@@ -15,6 +15,7 @@ from app.config import REPO_ROOT
 from app.indicators.catalog import CATALOG
 
 LEARN_DIR: Path = REPO_ROOT / "docs" / "indicators"  # Settings.learn_dir's default
+GUIDE_DIR: Path = REPO_ROOT / "docs" / "guide"
 
 #: Pages rewritten to the v2 structure (add a slug here once its page follows ``V2_SECTIONS``).
 V2_PAGES: set[str] = {
@@ -99,6 +100,12 @@ PLANNER_PAGES: set[str] = {
     "market-breadth",
     # E6 (ADR 0071).
     "realized-volatility",
+    # The paper agent (Phase 5, AG8): the same sections and symbol tables.
+    "paper-trading",
+    "reading-a-recommendation",
+    "backtest-vs-live",
+    "risk-limits",
+    "meta-labeling",
 }
 PLANNER_SECTIONS = (
     "What it answers",
@@ -287,9 +294,15 @@ def test_learn_links_resolve(slug: str) -> None:
     for scheme, target in _LINK.findall(markdown):
         if scheme == "learn":
             page, _, anchor = target.partition("#")
-            assert page in ALL_PAGES, f"{slug}.md: no page {page!r}"
+            # A guide chapter is served as learn:guide-<chapter> (docs/guide/<chapter>.md).
+            path = (
+                GUIDE_DIR / f"{page.removeprefix('guide-')}.md"
+                if page.startswith("guide-")
+                else LEARN_DIR / f"{page}.md"
+            )
+            assert path.is_file(), f"{slug}.md: no page {page!r}"
             if anchor:
-                text = (LEARN_DIR / f"{page}.md").read_text(encoding="utf-8")
+                text = path.read_text(encoding="utf-8")
                 assert anchor in heading_anchors(text), (
                     f"{slug}.md: no heading #{anchor} (without math) in {page}"
                 )

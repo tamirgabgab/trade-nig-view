@@ -531,3 +531,21 @@ def test_the_kill_switch_stops_an_account_for_good(
     # A reset: retire it, then a new account of the profile.
     assert api.post(f"/api/accounts/{account}/retire").json()["status"] == "retired"
     assert _open(api)["status"] == "live"
+
+
+def test_an_account_is_retired_never_deleted(api: TestClient, clock: Clock, model: str) -> None:
+    """``DELETE /agents/{id}`` refuses a live account (any status): a retired one stays in the
+    history (the Reset dialog says so), its journal with it."""
+    account = _open(api)["id"]
+    revision = api.get(f"/api/agents/{account}").json()["revision"]
+
+    def delete() -> None:
+        r = api.delete(f"/api/agents/{account}", params={"revision": revision})
+        assert (r.status_code, r.json()["code"]) == (409, "account_kept")
+        assert r.headers["content-type"].startswith("application/problem+json")
+
+    delete()
+    assert api.post(f"/api/accounts/{account}/retire").json()["status"] == "retired"
+    delete()
+    assert api.get(f"/api/agents/{account}").status_code == 200
+    assert _journal(api, account)

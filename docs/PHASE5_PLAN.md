@@ -375,7 +375,7 @@ fingerprint, so a name saved again is walked again.
 - **Two models, numpy only, no new dependency (answers 89 and 90):**
   1. **A Bayesian linear logistic regression:** each feature as its rank (percentile) in the training window, an L2
      (Gaussian) prior, fitted by IRLS (Newton); the prediction from the Laplace posterior (shrunk towards the base
-     rate when the evidence is thin).
+     rate when the evidence is thin; as built, MacKay's moderation toward 0.5, ADR 0097).
   2. **A penalised logistic GAM (P-splines):** each feature a smooth curve, logit P = b0 + sum_j f_j(x_j), each f_j
      cubic B-splines with a second-difference penalty (Eilers and Marx), fitted by penalised IRLS,
      b = (X'WX + lambda D'D)^-1 X'Wz; lambda chosen by the marginal likelihood (Laplace, REML) on the training window
@@ -393,7 +393,8 @@ fingerprint, so a name saved again is walked again.
   - a feature in under 30 % of the training trades is left out of that refit.
   - Every decision of the filter is written to the journal with the model chosen, its EPV and P(earn).
 - **The threshold:** a trade is taken when its expected net return is above 0,
-  p * mean win - (1 - p) * |mean loss| - costs > 0, the means from the training window; not p > 0.5.
+  p * mean win - (1 - p) * |mean loss| - costs > 0, the means from the training window; not p > 0.5. (As built:
+  the trades' returns are net, so the means already carry the costs and nothing more is subtracted; ADR 0097.)
 - **The null:** the filter against 1,000 random filters that take the same share of the trades; its p-value is its
   rank among them. Without beating them the filter is "no edge found".
 - **Shown as:** the same trades with and without the filter (curve, Sharpe, Deflated Sharpe, hit rate, trades
@@ -522,7 +523,7 @@ are AG2's).
 | 53 | When the reconciliation runs | Once a day and on a button: `AgentService` reconciles each account 16 minutes after the session's close, when the day's bars are final; **Reconcile now** runs it at once. It reaches only to 16 minutes ago, so no provisional bar enters it | AG3 |
 | 54 | Where it is shown | A fifth tab, Reconciliation, in an account of the Accounts tab (beside Positions, Orders waiting, Closed trades and Journal), and the same tab in a forward agent of Paper agents; not in a replay (it has no provisional bars) | AG3 |
 | 55 | A notification | None (as answer 40): the tab's label counts the unexplained differences, "Reconciliation (1)" | AG3 |
-| 56 | The closed list and more than one reason | One reason, the first that fits in this order: corporate action (the same decision, its price times a factor that rescaled its bar uniformly, to 1e-6), halt (a halt recorded on the decision's bar or the fill's), missing bar (a bar the deciding run lacked in the span it read, or one the final data lacks), revised (a provisional bar the run read that differs from the final one), late (the same decision exactly, written more than 2 minutes after the open it was for, as AG2's tag); none fits: unexplained. From the strongest evidence to the weakest; late last, as it applies to an identical decision only | AG3 |
+| 56 | The closed list and more than one reason | One reason, the first that fits in this order: corporate action (the same decision, its price times a factor that rescaled its bar uniformly, to 1e-6), halt (a halt recorded on the decision's bar or the fill's), missing bar (a bar the deciding run lacked in the span it read, or one the final data lacks), revised (a provisional bar the run read that differs from the final one), late (the same decision exactly, written more than 2 minutes after the open it was for, as AG2's tag); none fits: unexplained. From the strongest evidence to the weakest; late last, as it applies to an identical decision only. (As built: a halt is looked for on the bar before, the bar and the bar after the decision's; `docs/PHASE5_REVIEW.md`.) | AG3 |
 | 57 | A difference caused by an earlier one | It inherits the reason of the difference before it (in its sleeve, else in the account, through the size), marked "follows #N"; the summary counts the primary differences and their consequences apart; no difference before it: unexplained | AG3 |
 | 58 | The bars a run read | An append-only table beside the journal: from AG3 on, each run of a forward agent writes the bars it read that were not final yet (the provisional tail and each symbol's new bars, and those that were provisional at the last run), only the new or changed ones; the run row's detail keeps the span it read. Rows written before AG3 get revised or missing bar only with a record; without one: unexplained | AG3 |
 | 59 | The quote's moment | The fill's: a fill at a bar's open, the quote one second after the open (after the opening auction's print); a stop inside a bar, the second the tape reached the stop; a fill at the close, one second before it. The shortfall is s·(Q − P)/P in bps (positive: reality was worse than the engine assumed) | AG3 |
@@ -540,7 +541,7 @@ are AG2's).
 | 66 | The defaults | On, a profile's values: maximum exposure 100 % for all; maximum per symbol 25 % (Long-term 30 %); positions 8 (Day), 10 (Swing), 12 (Position, Long-term); a daily loss stop of 2 % (Day) and 3 % (Swing), off for Position and Long-term; a drawdown kill switch of 10 %, 15 %, 20 %, 25 %. 100 % is no leverage, as today | AG4 |
 | 67 | An entry over a limit | Trimmed to the limit (blocked only when nothing is left), journaled as trimmed or blocked | AG4 |
 | 68 | Several entries on one bar | The room under the exposure split pro rata; the number of positions in order (the models', then the symbols') | AG4 |
-| 69 | The daily loss stop | Day and Swing only (an account with a Day or Swing model): no new entry for the rest of the session once the account is down that much since the last session's close | AG4 |
+| 69 | The daily loss stop | Day and Swing only (an account with a Day or Swing model; as built, any account with the limit set, as ADR 0094 and the guide say): no new entry for the rest of the session once the account is down that much since the last session's close | AG4 |
 | 70 | The kill switch | On the trading, in dollars (the account's equity against its peak): flat at the next open and stopped for good; only Reset starts again | AG4 |
 | 71 | The board's portfolio | A selector, equal or risk parity, under the profile's default limits: each ticket's allocation, the cash left and what a limit cut | AG4 |
 | 72 | How the limits show | A Risk card in the account (each limit, the value now, the blocks and trims counted), journal rows and notifications (the kill switch, the daily loss stop) | AG4 |
@@ -624,3 +625,20 @@ shown; computed once a saved model in a background thread and stored for good (a
 | 115 | Language | English | AG7 |
 | 116 | What of AG5 a review reads | Only what was measured forward: the band's state, the forward Deflated Sharpe, the rolling Sharpe, the record's own MinTRL, the trades and the calibration; not the band's percentiles, the model's Sharpe or the months left | AG7 |
 | 117 | What of earlier hypotheses | Their names and rules only, not their results | AG7 |
+
+## The user's answers before AG8 (2026-12-04)
+
+| # | Question | Answer | Round |
+|---|---|---|---|
+| 118 | The learn pages' shape | Five concept pages in `docs/indicators/` (paper trading and forward testing, backtest vs live, risk limits and the kill switch, meta-labeling, reading a recommendation), each with the planner pages' sections and a symbol table for every formula | AG8 |
+| 119 | Links from the screens | None: the pages are reached from the Learn pages index, `Ctrl+K` and the guide | AG8 |
+| 120 | A MinTRL lab | No: the formula and text only | AG8 |
+| 121 | Reading a recommendation against the guide's "Reading a ticket" | The learn page says what each number says and does not (the statistics); the guide stays where to click and what appears; each links to the other | AG8 |
+| 122 | Where running the live accounts is explained | A section of `docs/guide/agents.md` ("Running the live accounts", step by step), and questions in the FAQ | AG8 |
+| 123 | The phase review's findings | `docs/PHASE5_REVIEW.md`; small ones fixed in AG8 with a test each, a design change written down for the user's decision | AG8 |
+| 124 | Phase 5's terms | In both glossaries: the learn pages' (`glossary.md`) and the guide's (`reference.md`, a line and a link) | AG8 |
+| 125 | Backtest vs live | AG3's reasons by the names the app gives them, each with a small numeric example from the code, and what can and cannot be done about it | AG8 |
+| 126 | How deep the phase review goes | Against the phase's principles and the safety rules: for each, the test that enforces it and where it could break | AG8 |
+| 127 | The pending demos | One list in the order of the screens (AG0 to AG8 and M2 to M5), each step marked with its round, no step twice; in the chat and in `HANDOFF.md` | AG8 |
+| 128 | Phase 5 in the roadmap | Done, pending the user's demo | AG8 |
+| 129 | The guide's read-through | `docs/guide/agents.md` whole against the code, the FAQ in `troubleshooting.md`, the glossary in `reference.md`, and every link into `agents.md` from the other chapters | AG8 |

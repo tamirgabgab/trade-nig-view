@@ -290,6 +290,7 @@
   8. **`Reviews.tsx` הכיל שני רכיבים**, בניגוד לכלל של קומפוננטה אחת לקובץ. `ReviewCard` עבר לקובץ משלו.
   לממצאים 1 עד 4, 6 ו-7 נוספו בדיקות.
 - **‏simplify:** לא רץ. הכפילות היחידה היא תבנית קצרה של pending ו-error, שחוזרת ב-`TicketWhy` וב-`Reviews`. היא לא שווה הפשטה.
+- **‏CI:** ה-Quality gates נכשלו בפעם הראשונה. הסיבה: ה-stores החדשים `explanations` ו-`reviews` לא היו ברשימה של `close_stores`. על Windows הקובץ `app.db` נשאר פתוח, ולכן `test_openapi_export` נכשל. תוקן, ו-`explanations` ו-`reviews` נסגרים עכשיו כמו כל store.
 - **בדיקות:**
   - `test_why`: נשלחות רק העובדות, ההסבר נשמר, תיקון ודחייה, refusal ו-`max_tokens`, ‏Claude כבוי, ה-guard, ונר זמני או עובדות שהשתנו.
   - `test_reviews`: אותיות ו-Idea ומשפחה, סקירה שנייה ו-`since`, דוח ישן, ספרות, refusal, ‏Claude כבוי, השערה שרצה ונספרת כ-trials, התור, הפער ו-Stop.

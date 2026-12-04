@@ -23,7 +23,9 @@ from app.backtest.market import close_times
 from app.backtest.python_loader import PythonStrategies
 from app.data import bar_service
 from app.data.adjust import dividend_adjust
+from app.data.spread_profile import Column, SpreadCurve, SpreadProfiles
 from app.models.bars import SECONDS_PER_DAY, BarFrame
+from app.models.symbols import SymbolInfo
 from app.storage.documents import DocumentStore
 from tests.api.test_strategies import SMA_CROSS
 
@@ -488,3 +490,47 @@ def test_an_order_resting_at_the_cursor_is_the_agents_pending_one(saved: TestCli
     assert all(
         (p["order"], p["price"], p["limit"]) == ("market", None, None) for p in plain["pending"]
     )
+
+
+def test_the_spread_table_rolling_on_leaves_the_past_fills_as_they_were(
+    saved: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """AG8: the measured spread's curve moves with the clock (its recent sessions); an agent
+    freezes each intraday symbol's at its first run, so the next run computes the same fills and
+    is not diverged. A new agent reads the table as it is now (the curve does matter)."""
+    bps = {"v": 10.0}
+
+    def curve(_: SpreadProfiles, info: SymbolInfo, column: Column) -> SpreadCurve:
+        flat = np.array([bps["v"], bps["v"]])
+        days = 20_000  # any day: the curve's age is not read by a fill
+        return SpreadCurve(
+            column, np.array([0.0, 30_000.0]), flat, np.array([2026]), np.ones(1), 20, days
+        )
+
+    def request(_: SpreadProfiles, info: SymbolInfo) -> None:
+        """Nothing sampled: the table is the curve above."""
+
+    monkeypatch.setattr(SpreadProfiles, "request", request)
+    monkeypatch.setattr(SpreadProfiles, "curve", curve)
+    definition = {
+        "profile": "swing",
+        "strategies": [{"strategy": "swing", "symbols": ["AAPL"]}],
+        "start": "2026-10-01",
+        "mode": "replay",
+        "end": "2026-11-20",
+        "settings": {"spread": "quoted"},
+    }
+    agent = _agent(saved, definition)
+    _run(saved, agent, "2026-11-10")
+    before = _journal(saved, agent)
+    bps["v"] = 20.0  # the recent sessions rolled on: the same bars, another curve
+    later = _run(saved, agent)
+    assert later["diverged"] is False
+    run = later["appended"][-1]
+    assert (run["detail"]["late"], run["detail"]["gone"]) == (0, [])
+    assert _journal(saved, agent)[: len(before)] == before
+    fills = [r for r in _journal(saved, agent) if r["kind"] == "fill"]
+    assert fills
+    fresh = _run(saved, _agent(saved, definition, "now"))
+    fresh_fills = [r for r in fresh["appended"] if r["kind"] == "fill"]
+    assert [r["price"] for r in fresh_fills] != [r["price"] for r in fills]

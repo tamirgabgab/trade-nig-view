@@ -29,7 +29,7 @@ from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, Field, TypeAdapter
 
 from app.agent.accounts import FINAL_S, cursor_now, killed_at, pauses, status_of
-from app.agent.definition import AgentDefinition, Frozen, digest
+from app.agent.definition import AgentDefinition, Frozen, FrozenSpread, digest
 from app.agent.journal import Journal, JournalRow, SeenBar
 from app.agent.reconcile import Report, Tape, bars_read, factor_of, report_of
 from app.agent.record import Records
@@ -46,6 +46,7 @@ from app.api.deps import (
     get_tape,
 )
 from app.api.strategies import InvalidStrategyError, StrategyNotFoundError, bar_times, model_of
+from app.backtest.measured import TableSpread
 from app.backtest.metrics import Metrics
 from app.backtest.portfolio import Limits, day_start, drawdown
 from app.backtest.profiles import PROFILES
@@ -82,6 +83,13 @@ class AgentNotStartedError(ChartLabError):
     code = "agent_not_started"
 
 
+class AccountKeptError(ChartLabError):
+    """A live account is retired, never deleted: its journal stays in the history."""
+
+    status = HTTPStatus.CONFLICT
+    code = "account_kept"
+
+
 class InvalidAgentError(ChartLabError):
     status = HTTPStatus.UNPROCESSABLE_ENTITY
     code = "invalid_agent"
@@ -102,6 +110,7 @@ class _Started(BaseModel):
 
     hash: str
     strategies: list[Frozen]
+    spreads: dict[str, FrozenSpread | None] | None = None  # AG8: by symbol (definition)
 
 
 class AgentOut(BaseModel):
@@ -268,6 +277,25 @@ def _freeze(
     return out
 
 
+def _spreads(
+    definition: AgentDefinition, frozen: list[Frozen], desk: Desk
+) -> dict[str, FrozenSpread | None] | None:
+    """With the spread on, each intraday symbol's curve now (``definition``: frozen with the
+    agent); None: the spread is off."""
+    column = definition.settings.spread
+    if column == "off":
+        return None
+    table = TableSpread(desk.profiles, column)
+    out: dict[str, FrozenSpread | None] = {}
+    for s, f in zip(definition.strategies, frozen, strict=True):
+        if (s.interval or PROFILES[f.strategy.profile].decision_intervals[0]).is_intraday:
+            for symbol in s.symbols:
+                info = desk.service.resolve(symbol)
+                curve = table.curve(info)
+                out[info.symbol] = None if curve is None else FrozenSpread.of(curve)
+    return out
+
+
 def _source(strategy: Strategy, files: PythonStrategies) -> str | None:
     if not isinstance(strategy, PythonStrategy):
         return None
@@ -351,7 +379,11 @@ def delete_agent(
     revision: Annotated[int, Query(ge=0, description="Revision the client last read")],
     store: Annotated[DocumentStore, Depends(get_agents)],
 ) -> None:
-    """The agent and its journal, in one statement."""
+    """The agent and its journal, in one statement; a live account is refused (409)."""
+    found = store.get(agent_id)
+    definition = None if found is None else AgentDefinition.model_validate(found[1]["definition"])
+    if definition is not None and definition.account is not None:
+        raise AccountKeptError("A live account is retired, not deleted: its record stays")
     store.delete(agent_id, revision)
 
 
@@ -405,13 +437,15 @@ def start_agent(desk: Desk, name: str, definition: AgentDefinition, now: datetim
     no bar closed yet)."""
     _check(definition, desk.strategies, desk.service)
     frozen = _freeze(definition, desk.strategies, desk.files)
-    hashed = digest(definition, frozen)
+    spreads = _spreads(definition, frozen, desk)
+    hashed = digest(definition, frozen, spreads)
     agent_id = f"{now:%Y%m%d%H%M%S}-{uuid.uuid4().hex[:6]}"
+    block = _Started(hash=hashed, strategies=frozen, spreads=spreads)
     document: Document = {
         "schema_version": SCHEMA_VERSION,
         "name": name,
         "definition": definition.model_dump(mode="json"),
-        "frozen": _Started(hash=hashed, strategies=frozen).model_dump(mode="json"),
+        "frozen": block.model_dump(mode="json"),
     }
     revision, _ = desk.store.put(agent_id, 0, document)
     wall = now.isoformat(timespec="seconds")
@@ -432,13 +466,15 @@ def advance(desk: Desk, agent_id: str, at: date | int | None, now: datetime) -> 
     frozen = (
         _freeze(definition, desk.strategies, desk.files) if started is None else started.strategies
     )
-    hashed = digest(definition, frozen)
+    # An agent started before AG8 has no frozen curves: it reads the tables now, as it did.
+    spreads = _spreads(definition, frozen, desk) if started is None else started.spreads
+    hashed = digest(definition, frozen, spreads)
     if started is not None:
         _verify(hashed, started.hash, rows, frozen, desk.files)
     cursor = _cursor(definition, at, now)
     live = definition.mode == "forward"
     deps = desk.service, desk.files, desk.profiles
-    ran = run_agent(definition, frozen, cursor, live, *deps, *_controls(definition, rows))
+    ran = run_agent(definition, frozen, cursor, live, *deps, *_controls(definition, rows), spreads)
     last = max((r.known_at or 0 for r in rows if r.kind == "run"), default=None)
     appended, gone = _new_rows(ran, rows, last)
     late = 0 if last is None else sum((e.known_at or 0) <= last for e in appended)
@@ -461,7 +497,7 @@ def advance(desk: Desk, agent_id: str, at: date | int | None, now: datetime) -> 
     else:  # a look back writes nothing
         appended = []
     if started is None:  # the first run: frozen from now on
-        block = _Started(hash=hashed, strategies=frozen).model_dump(mode="json")
+        block = _Started(hash=hashed, strategies=frozen, spreads=spreads).model_dump(mode="json")
         desk.store.put(agent_id, revision, document | {"frozen": block})
     if not rows:  # the journal's first row: the hash (a first run's, or one whose append failed)
         appended.insert(0, JournalRow(kind="start", detail={"hash": hashed}))
@@ -486,7 +522,7 @@ def reconcile(desk: Desk, agent_id: str, now: datetime) -> Report:
     if started is None or last is None:
         raise AgentNotStartedError("Nothing to reconcile yet: it has not run")
     frozen = started.strategies
-    _verify(digest(definition, frozen), started.hash, rows, frozen, desk.files)
+    _verify(digest(definition, frozen, started.spreads), started.hash, rows, frozen, desk.files)
     cursor = min(last, int(now.timestamp()) - FINAL_S)
     service = desk.service
     for s, f in zip(definition.strategies, frozen, strict=True):
@@ -494,7 +530,9 @@ def reconcile(desk: Desk, agent_id: str, now: datetime) -> Report:
         for symbol in s.symbols:
             service.history(service.resolve(symbol), interval.base, fresh_after=cursor + FINAL_S)
     deps = service, desk.files, desk.profiles
-    ran = run_agent(definition, frozen, cursor, False, *deps, *_controls(definition, rows))
+    ran = run_agent(
+        definition, frozen, cursor, False, *deps, *_controls(definition, rows), started.spreads
+    )
     held = desk.journal.report(agent_id)
     tape = desk.tape
     report = report_of(
@@ -572,19 +610,19 @@ def last_run(desk: Desk, agent_id: str) -> tuple[AgentDefinition, AgentRun]:
     if started is None or last is None:
         raise AgentNotStartedError("This agent has not run yet: run it first")
     definition = AgentDefinition.model_validate(document["definition"])
-    _verify(
-        digest(definition, started.strategies), started.hash, rows, started.strategies, desk.files
-    )
+    frozen = started.strategies
+    _verify(digest(definition, frozen, started.spreads), started.hash, rows, frozen, desk.files)
     live = definition.mode == "forward"
     ran = run_agent(
         definition,
-        started.strategies,
+        frozen,
         last,
         live,
         desk.service,
         desk.files,
         desk.profiles,
         *_controls(definition, rows),
+        started.spreads,
     )
     return definition, ran
 

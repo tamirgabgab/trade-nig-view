@@ -9,6 +9,7 @@ and the equity curves.
 from __future__ import annotations
 
 import math
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Annotated, Literal, Self
@@ -42,7 +43,7 @@ from app.backtest.research import MonthRow, by_month
 from app.backtest.runs import DEFAULT_COST_PCT, Traded, hold, start_of, trade
 from app.backtest.strategy import Strategy
 from app.data.bar_service import BarService
-from app.data.spread_profile import SpreadProfiles
+from app.data.spread_profile import SpreadCurve, SpreadProfiles
 from app.models.bars import BarFrame, FloatArray, Interval
 from app.models.symbols import SymbolInfo
 from app.storage.documents import DocumentStore
@@ -295,13 +296,15 @@ def engine_settings(
     profile: TraderProfile,
     profiles: SpreadProfiles,
     service: BarService | None = None,
+    spreads: Mapping[str, SpreadCurve | None] | None = None,
 ) -> Settings:
     """The engine's settings from the request's (the cost from percent to a fraction);
     ``profiles``: the tables the measured spread is read from, for this request; ``service``:
     where a sizing by the HAR-RV forecast reads the 5m bars (without it such a sizing has no
-    forecast: the leaderboard's families size by the OHLC one)."""
+    forecast: the leaderboard's families size by the OHLC one); ``spreads``: a paper agent's
+    frozen curves, by symbol (``TableSpread``)."""
     return Settings(
-        spread=None if s.spread == "off" else TableSpread(profiles, s.spread),
+        spread=None if s.spread == "off" else TableSpread(profiles, s.spread, spreads),
         realized=None if service is None else RealizedSizing(service),
         capital=s.capital,
         cost=s.cost_pct / 100,

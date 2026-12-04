@@ -66,7 +66,16 @@ function decision(row: JournalRow | null | undefined): string {
  * the auctions; the limit orders against the tape; the slippage measured and a proposal that
  * changes nothing by itself. ``when`` shows a bar in the display zone.
  */
-export function ReconciliationTab({ id, when }: { id: string; when: (t: number) => string }) {
+export function ReconciliationTab({
+  id,
+  when,
+  account = false,
+}: {
+  id: string;
+  when: (t: number) => string;
+  /** An account reconciles by itself once a day; a forward paper agent only on Reconcile now. */
+  account?: boolean;
+}) {
   const zone = useDisplayTimeZone();
   const held = useReconciliation(id);
   const reconcile = useReconcile(id);
@@ -99,7 +108,7 @@ export function ReconciliationTab({ id, when }: { id: string; when: (t: number) 
           type="button"
           className={styles.button}
           disabled={busy}
-          title="Compare the journal with a run on the final data now (it also runs once a day, 16 minutes after the close)"
+          title={`Compare the journal with a run on the final data now${account ? ' (it also runs once a day, 16 minutes after the close)' : ''}`}
           onClick={now}
         >
           {busy ? 'Reconciling…' : 'Reconcile now'}
@@ -124,7 +133,9 @@ export function ReconciliationTab({ id, when }: { id: string; when: (t: number) 
       )}
       {r === null && (
         <p className={research.note}>
-          Not reconciled yet: it runs once a day, 16 minutes after a session closes, or now.
+          {account
+            ? 'Not reconciled yet: it runs once a day, 16 minutes after a session closes, or now.'
+            : 'Not reconciled yet: press Reconcile now.'}
         </p>
       )}
       {r != null && (
