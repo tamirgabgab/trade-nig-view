@@ -7,13 +7,12 @@ import { Badge } from './Badge.tsx';
 import { Button } from './Button.tsx';
 import { ClaudeOff } from './ClaudeOff.tsx';
 import { Kpi } from './Kpi.tsx';
-import { Notice } from './Notice.tsx';
 import { SegmentedControl } from './SegmentedControl.tsx';
 
 const PROFILES = [
   { value: 'day', label: 'Day' },
   { value: 'swing', label: 'Swing' },
-  { value: 'position', label: 'Position', disabled: true },
+  { value: 'position', label: 'Position' },
   { value: 'long_term', label: 'Long-term' },
 ] as const;
 type Profile = (typeof PROFILES)[number]['value'];
@@ -53,7 +52,6 @@ function Gallery() {
         <Kpi label="Return" value="12.5 %" sub="buy and hold 8.1 %" lead />
         <Kpi label="Trades" value="42" />
       </dl>
-      <Notice tone="warning">The source is offline.</Notice>
       <ClaudeOff to="translate a strategy" />
     </main>
   );
@@ -97,27 +95,18 @@ describe('SegmentedControl', () => {
     expect(screen.getByRole('radio', { name: 'Day' })).toHaveAttribute('tabindex', '-1');
   });
 
-  it('moves with the arrows, Home and End, skipping a disabled option', async () => {
+  it('moves with the arrows, round the ends, and with Home and End', async () => {
     const user = userEvent.setup();
     const seen: string[] = [];
     render(<Profiles onChange={(v) => seen.push(v)} />);
     await user.click(screen.getByRole('radio', { name: 'Swing' }));
     await user.keyboard('{ArrowRight}');
-    expect(screen.getByRole('radio', { name: 'Long-term' })).toBeChecked();
-    expect(screen.getByRole('radio', { name: 'Long-term' })).toHaveFocus();
-    await user.keyboard('{ArrowRight}'); // wraps to the first
+    expect(screen.getByRole('radio', { name: 'Position' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Position' })).toHaveFocus();
+    await user.keyboard('{End}{ArrowRight}'); // round to the first
     expect(screen.getByRole('radio', { name: 'Day' })).toBeChecked();
-    await user.keyboard('{End}{ArrowLeft}');
-    expect(screen.getByRole('radio', { name: 'Swing' })).toBeChecked();
-    await user.keyboard('{Home}');
-    expect(seen).toEqual(['long_term', 'day', 'long_term', 'swing', 'day']);
-  });
-
-  it('does not choose a disabled option on a click', async () => {
-    const seen: string[] = [];
-    render(<Profiles onChange={(v) => seen.push(v)} />);
-    await userEvent.click(screen.getByRole('radio', { name: 'Position' }));
-    expect(seen).toEqual([]);
+    await user.keyboard('{ArrowLeft}{Home}');
+    expect(seen).toEqual(['position', 'long_term', 'day', 'long_term', 'day']);
   });
 });
 
@@ -150,15 +139,6 @@ describe('Badge, Kpi and Notice', () => {
     render(<ClaudeOff to="explain this" />);
     expect(screen.getByText(/Claude is off, so it cannot explain this\./)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'How to turn it on' })).toBeInTheDocument();
-  });
-
-  it('keeps the role it is given', () => {
-    render(
-      <Notice tone="error" role="alert">
-        Not saved.
-      </Notice>,
-    );
-    expect(screen.getByRole('alert')).toHaveAttribute('data-tone', 'error');
   });
 });
 

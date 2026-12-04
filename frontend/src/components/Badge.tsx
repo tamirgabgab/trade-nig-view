@@ -2,7 +2,7 @@ import type { HTMLAttributes } from 'react';
 
 import styles from './Badge.module.css';
 
-export type BadgeTone = 'neutral' | 'accent' | 'up' | 'down' | 'warning';
+export type BadgeTone = 'neutral' | 'up' | 'down' | 'warning';
 
 /**
  * A short label beside a name or in a cell (UX3, ADR 0102): Synthetic, Halted, Buy, a verdict.

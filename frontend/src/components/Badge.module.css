@@ -13,11 +13,6 @@
   vertical-align: 1px;
 }
 
-.badge[data-tone='accent'] {
-  border-color: var(--color-accent);
-  color: var(--color-accent-text);
-}
-
 .badge[data-tone='up'] {
   border-color: var(--color-up);
   color: var(--color-up-text);
