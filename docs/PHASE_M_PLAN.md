@@ -197,7 +197,7 @@ these plans usable and says, in data and on screen, which months are history and
   No grade and no wording that reads as advice; a warning threshold, if any, is a number the user sets. The defaults
   change no existing number: the report appears only when some month is drawn.
 
-**The user's answers before M6 (2026-12-04)** (questions 7 to 24, asked in Hebrew). A choice in Withdraw under From a
+**The user's answers before M6 (2026-12-04)** (questions 7 to 26, asked in Hebrew). A choice in Withdraw under From a
 Market plan, not a new tab; the plan's ages from the birth date (day, month and year); each vehicle alone, side by
 side; the fixed and percent rules only; the exact lots in every realization; a provident fund's withdrawals untaxed
 from 60 with no actuarial factor (before 60, the lump sum's tax), said on screen; a study fund withdrawn before its
@@ -206,7 +206,8 @@ vehicle each part pays pro rata to its value; money on the first day only as the
 share; the drawn months by a block bootstrap, a model with μ and σ estimated from history, or the user's μ and σ (not
 K2's families), from the panel of months every series covers; Study's starts extended by drawing, with the report; a
 single run past the last bar still refused; the uncertainty of the mean a choice, off by default, the market only; no
-sensitivity table; 500 worlds by default; a run is slow above 10 s; no warning threshold on the share drawn.
+sensitivity table; 500 worlds by default; a run is slow above 10 s; no warning threshold on the share drawn; a study fund's part above its ceiling taxed on its nominal gain, as M5, with a note on
+the source that reads it as real; the vehicles' sustainable amounts on a separate button if a run is slow with them.
 
 ### M7 — Learn pages, the guide and the close
 
@@ -245,6 +246,8 @@ sensitivity table; 500 worlds by default; a run is slow above 10 s; no warning t
 | 22 | ~~The two-phase Simulate's default number of worlds?~~ 500 (2026-12-04) | M6 |
 | 23 | ~~When is a run slow?~~ Above 10 s: the screen says so, with the time measured and what multiplied it (2026-12-04) | M6 |
 | 24 | ~~A warning threshold on the share of months drawn?~~ None: the report only (2026-12-04) | M6 |
+| 25 | ~~A study fund's part above its ceiling: tax the nominal gain (M5) or the real gain (an MoF chief economist's footnote, October 2025, reads the exemption as 25 % of the real gains)?~~ Nominal, as M5, with a note on that source; unverified (2026-12-04) | M6 |
+| 26 | ~~The vehicles' sustainable amount, if a two-phase run is too slow with it?~~ On a separate button for the vehicles; the account's in every run (2026-12-04) | M6 |
 
 ## Risks
 
