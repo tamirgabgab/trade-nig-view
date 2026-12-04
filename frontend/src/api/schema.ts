@@ -1815,7 +1815,7 @@ export interface paths {
         post?: never;
         /**
          * Delete Agent
-         * @description The agent and its journal, in one statement.
+         * @description The agent and its journal, in one statement; a live account is refused (409).
          */
         delete: operations["delete_agent_api_agents__agent_id__delete"];
         options?: never;

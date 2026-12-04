@@ -5170,7 +5170,7 @@
           "agents"
         ],
         "summary": "Delete Agent",
-        "description": "The agent and its journal, in one statement.",
+        "description": "The agent and its journal, in one statement; a live account is refused (409).",
         "operationId": "delete_agent_api_agents__agent_id__delete",
         "parameters": [
           {
@@ -24257,7 +24257,7 @@
           },
           "early_pct": {
             "type": "number",
-            "maximum": 100.0,
+            "exclusiveMaximum": 100.0,
             "minimum": 0.0,
             "title": "Early Pct",
             "description": "A study fund's tax on all it gives before its lock",

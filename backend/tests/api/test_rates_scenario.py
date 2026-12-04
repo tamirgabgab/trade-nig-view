@@ -225,6 +225,7 @@ ALLOWED = {
     ("planner/scenario_data.py", "_rate_move"),
     ("planner/scenario_data.py", "history_panel"),
     ("api/withdraw_study.py", "_simulate"),
+    ("api/withdraw_retire.py", "_setup"),
     # The past: an apartment bought before the plan is indexed by what happened.
     ("api/withdraw.py", "home_cost"),
     # History drawn beside the scenario, to see one against the other.
