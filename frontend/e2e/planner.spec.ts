@@ -56,6 +56,21 @@ test('planner: deposits into AAPL give a row per deposit, the totals and the dat
   await expect(page.getByLabel('Price legend')).toContainText('Apple Inc.');
 });
 
+test('planner: the same deposits in a study fund and a provident fund, beside the account', async ({
+  page,
+}) => {
+  await page.getByRole('button', { name: 'Planner', exact: true }).click();
+  const planner = page.getByRole('region', { name: 'Planner' });
+  await planner.getByLabel('Ticker 1').fill('aapl');
+  await planner.getByLabel('Compare with a study fund and a provident fund').check();
+  await planner.getByRole('button', { name: 'Run', exact: true }).click();
+  const table = planner.getByRole('table', { name: 'Savings vehicles' });
+  // The account, the study fund, and the provident fund as a lump sum and as an annuity.
+  await expect(table.getByRole('row')).toHaveCount(5);
+  await expect(table.getByRole('row').nth(2)).toContainText('Study fund');
+  await expect(planner.getByText(/^Not confirmed by an official source/)).toBeVisible();
+});
+
 test('planner: an apartment with one fixed track, a saved purchase-tax table and a plan that cannot run', async ({
   page,
 }) => {
