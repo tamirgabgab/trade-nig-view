@@ -124,17 +124,13 @@ def guard(text: str, secrets: Collection[str], *, holdout: bool = False) -> None
     """Hold back a request whose ``text`` (all it sends) carries a key (``secrets``, or any
     Anthropic key), a ``.env`` path, or with ``holdout`` a field of the holdout's: a
     ``ClaudeGuardError``, which names what was found but never the value."""
-    found = [
-        what
-        for what, hit in (
-            ("a key", any(s and s in text for s in secrets) or _ANTHROPIC_KEY.search(text)),
-            ("a .env path", _ENV_FILE.search(text)),
-            ("a holdout field", holdout and _HOLDOUT_KEY.search(text)),
-        )
-        if hit
-    ]
-    if found:
-        raise ClaudeGuardError(f"The request to Claude was held back: it carried {found[0]}")
+    for what, hit in (
+        ("a key", any(s and s in text for s in secrets) or _ANTHROPIC_KEY.search(text)),
+        ("a .env path", _ENV_FILE.search(text)),
+        ("a holdout field", holdout and _HOLDOUT_KEY.search(text)),
+    ):
+        if hit:
+            raise ClaudeGuardError(f"The request to Claude was held back: it carried {what}")
 
 
 def call(

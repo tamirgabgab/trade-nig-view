@@ -54,7 +54,6 @@ from app.assistant.review import DraftReview, render, review_schema, system
 from app.assistant.why import Fact, check_placeholders
 from app.backtest.families import Family
 from app.backtest.profiles import PROFILES, ProfileId
-from app.backtest.strategy import RulesStrategy
 from app.errors import ChartLabError
 from app.macro.service import MacroService
 from app.storage.documents import SCHEMA_VERSION, DocumentStore
@@ -73,7 +72,6 @@ class HypothesisOut(BaseModel):
     why: str = Field(description="Claude's words, each fact filled in")
     family: str = Field(description="Its family on the profile's leaderboard")
     idea: str = Field(description="Its Idea (C3)")
-    strategy: RulesStrategy
     status: HypothesisStatus = Field(
         description="walked: on the last run's board; walking or waiting: its run now or next; "
         "stopped: Run on the leaderboard walks it; needs_run: the profile's leaderboard never ran"
@@ -93,7 +91,6 @@ class ReviewOut(BaseModel):
     hypotheses: list[HypothesisOut]
     symbols: dict[str, str] = Field(description="Each letter Claude read, and its symbol")
     records: dict[str, str] = Field(description="Each letter Claude read, and its record's name")
-    facts: dict[str, Fact] = Field(description="What was sent, by name")
     usage: Usage
 
 
@@ -151,9 +148,9 @@ def _record_facts(
         out |= {"forward_dsr": ev.forward.psr, "excess_dsr": ev.excess.psr}
     if ev.rolling:
         out["rolling_sharpe"] = ev.rolling[-1]
-    if ev.trades.enough.ok:
+    if ev.trades.enough.ok and ev.trades.hit_rate is not None:
         out |= {
-            "hit_rate_pct": ev.trades.hit_rate,
+            "hit_rate_pct": 100 * ev.trades.hit_rate,
             "average_win_pct": ev.trades.average_win,
             "average_loss_pct": ev.trades.average_loss,
         }
@@ -272,7 +269,6 @@ def _out(name: str, review: dict[str, Any], leaderboard: DocumentStore, jobs: Jo
                 why=render(h["why"], facts),
                 family=h["family"],
                 idea=h["idea"],
-                strategy=RulesStrategy.model_validate(h["strategy"]),
                 status=status,
                 median_dsr=None if row is None else row.median_dsr,
                 beat=None if row is None else row.beat,
@@ -289,7 +285,6 @@ def _out(name: str, review: dict[str, Any], leaderboard: DocumentStore, jobs: Jo
         hypotheses=hypotheses,
         symbols=review["symbols"],
         records=review["records"],
-        facts=facts,
         usage=Usage.model_validate(review["usage"]),
     )
 

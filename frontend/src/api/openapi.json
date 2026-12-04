@@ -14948,9 +14948,6 @@
             "title": "Idea",
             "description": "Its Idea (C3)"
           },
-          "strategy": {
-            "$ref": "#/components/schemas/RulesStrategy"
-          },
           "status": {
             "type": "string",
             "enum": [
@@ -15004,7 +15001,6 @@
           "why",
           "family",
           "idea",
-          "strategy",
           "status"
         ],
         "title": "HypothesisOut"
@@ -24274,24 +24270,6 @@
             "title": "Records",
             "description": "Each letter Claude read, and its record's name"
           },
-          "facts": {
-            "additionalProperties": {
-              "anyOf": [
-                {
-                  "type": "number"
-                },
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "boolean"
-                }
-              ]
-            },
-            "type": "object",
-            "title": "Facts",
-            "description": "What was sent, by name"
-          },
           "usage": {
             "$ref": "#/components/schemas/Usage"
           }
@@ -24307,7 +24285,6 @@
           "hypotheses",
           "symbols",
           "records",
-          "facts",
           "usage"
         ],
         "title": "ReviewOut"

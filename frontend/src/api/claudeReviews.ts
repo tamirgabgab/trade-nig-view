@@ -60,9 +60,13 @@ export const useReviews = (profile: ProfileId) =>
         if (!Array.isArray(b)) throw new Error('Unexpected reviews response');
         return b as Review[];
       }),
-    // A hypothesis's walk moves on in the background.
+    // A hypothesis's walk moves on (or starts, once queued) in the background.
     refetchInterval: (q) =>
-      q.state.data?.some((r) => r.hypotheses.some((h) => h.status === 'walking')) ? 5_000 : false,
+      q.state.data?.some((r) =>
+        r.hypotheses.some((h) => h.status === 'walking' || h.status === 'waiting'),
+      )
+        ? 5_000
+        : false,
   });
 
 export const makeReview = (profile: ProfileId, model: ModelId, effort: Effort) =>

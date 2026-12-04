@@ -11,7 +11,6 @@ const HYPOTHESIS = {
   why: 'The trend held.',
   family: 'claude_1',
   idea: 'idea_1',
-  strategy: {},
   status: 'walked',
   median_dsr: 0.42,
   beat: 1,
@@ -27,7 +26,6 @@ const REVIEW = {
   hypotheses: [HYPOTHESIS],
   symbols: { a: 'AAPL' },
   records: { a: 'Position account' },
-  facts: {},
   usage: {
     model: 'claude-opus-5-5',
     calls: 1,

@@ -6019,7 +6019,6 @@ export interface components {
              * @description Its Idea (C3)
              */
             idea: string;
-            strategy: components["schemas"]["RulesStrategy"];
             /**
              * Status
              * @description walked: on the last run's board; walking or waiting: its run now or next; stopped: Run on the leaderboard walks it; needs_run: the profile's leaderboard never ran
@@ -10001,13 +10000,6 @@ export interface components {
              */
             records: {
                 [key: string]: string;
-            };
-            /**
-             * Facts
-             * @description What was sent, by name
-             */
-            facts: {
-                [key: string]: number | string | boolean;
             };
             usage: components["schemas"]["Usage"];
         };
