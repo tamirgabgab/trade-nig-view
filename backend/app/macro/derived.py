@@ -11,7 +11,7 @@ year back matched by its date, not its position.
 
 **The real rate** on day :math:`t`: the Bank of Israel rate in effect on :math:`t` deflated by
 the inflation over the 12 months of the last CPI known on :math:`t`, by the Fisher ratio (the
-user's choice, 2026-12-04, ADR 0101; in %):
+user's choice, 2026-12-04, ADR 0102; in %):
 
 .. math::
     r_t = 100 \\left( \\frac{1 + i_t / 100}{1 + \\pi^{12}_{k(t)} / 100} - 1 \\right), \\qquad

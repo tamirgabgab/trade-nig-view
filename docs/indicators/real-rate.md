@@ -55,7 +55,7 @@ $$
 | $r_t$ | the real rate on $t$ | percentage points |
 
 It is the Fisher ratio, not the plain difference $i - \pi$: what a deposit at $i$ buys after prices rose by $\pi$
-(the user's choice, 2026-12-04, ADR 0101). Since 2010 the two differ by less than 0.2 point. The series moves only on
+(the user's choice, 2026-12-04, ADR 0102). Since 2010 the two differ by less than 0.2 point. The series moves only on
 a decision day or a publication day, so it is a step on those days.
 
 ## Worked example
