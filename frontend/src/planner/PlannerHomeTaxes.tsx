@@ -88,7 +88,8 @@ export function PlannerHomeTaxes() {
         <div className={styles.grid}>
           <PlannerField
             label="Betterment tax rate %"
-            text="Rate % of the real gain"
+            unit="%"
+            text="Rate, of the real gain"
             value={spec.rate_pct}
             max={100}
             step={0.5}
@@ -99,6 +100,8 @@ export function PlannerHomeTaxes() {
           />
           <PlannerField
             label="Exemption ceiling ₪"
+            unit="₪"
+            text="Exemption ceiling"
             kind="money"
             value={spec.ceiling}
             min={1}

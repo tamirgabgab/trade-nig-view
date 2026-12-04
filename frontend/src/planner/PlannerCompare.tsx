@@ -253,6 +253,8 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
             )}
             <PlannerField
               label="Forced sale discount %"
+              unit="%"
+              text="Forced sale discount"
               value={discount}
               max={100}
               onChange={(next) => {

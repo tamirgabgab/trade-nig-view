@@ -67,6 +67,8 @@ export function PlannerWithdrawRetire({
             />
             <PlannerField
               label="Capital on the first day ₪"
+              unit="₪"
+              text="Capital on the first day"
               kind="money"
               value={retire.capital}
               min={0}
@@ -77,6 +79,8 @@ export function PlannerWithdrawRetire({
             />
             <PlannerField
               label="Its cost share %"
+              unit="%"
+              text="Its cost share"
               value={retire.costShare}
               max={100}
               step={5}
@@ -86,6 +90,8 @@ export function PlannerWithdrawRetire({
             />
             <PlannerField
               label="Study fund before its lock, tax %"
+              unit="%"
+              text="Study fund before its lock, tax"
               value={retire.early}
               // All of a sale taxed would leave nothing to withdraw.
               max={99}

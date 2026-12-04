@@ -43,6 +43,8 @@ export function PlannerHomeCosts() {
           />
           <PlannerField
             label="Rent ₪ a month"
+            unit="₪"
+            text="Rent, a month"
             kind="money"
             value={rent.monthly}
             step={100}
@@ -62,6 +64,8 @@ export function PlannerHomeCosts() {
           />
           <PlannerField
             label="Rent growth % a year"
+            unit="%"
+            text="Rent growth, a year"
             value={rent.growthPct}
             min={-20}
             max={50}
@@ -73,6 +77,8 @@ export function PlannerHomeCosts() {
           />
           <PlannerField
             label="Vacancy %"
+            unit="%"
+            text="Vacancy"
             value={rent.vacancy}
             max={100}
             step={0.5}
@@ -83,6 +89,8 @@ export function PlannerHomeCosts() {
           />
           <PlannerField
             label="Tax on the rent %"
+            unit="%"
+            text="Tax on the rent"
             value={rent.tax}
             max={100}
             step={0.5}
@@ -98,6 +106,8 @@ export function PlannerHomeCosts() {
         <div className={styles.grid}>
           <PlannerField
             label="Lawyer % of the price"
+            unit="%"
+            text="Lawyer, of the price"
             value={costs.lawyer}
             max={100}
             step={0.1}
@@ -107,6 +117,8 @@ export function PlannerHomeCosts() {
           />
           <PlannerField
             label="Broker at the purchase %"
+            unit="%"
+            text="Broker at the purchase"
             value={costs.broker}
             max={100}
             step={0.1}
@@ -116,6 +128,8 @@ export function PlannerHomeCosts() {
           />
           <PlannerField
             label="Renovation ₪"
+            unit="₪"
+            text="Renovation"
             kind="money"
             value={costs.renovation}
             step={1000}
@@ -125,6 +139,8 @@ export function PlannerHomeCosts() {
           />
           <PlannerField
             label="Maintenance % of the value a year"
+            unit="%"
+            text="Maintenance, of the value, a year"
             value={costs.maintenance}
             max={100}
             step={0.1}
@@ -134,6 +150,8 @@ export function PlannerHomeCosts() {
           />
           <PlannerField
             label="Insurance ₪ a year"
+            unit="₪"
+            text="Insurance, a year"
             kind="money"
             value={costs.insurance}
             step={100}
@@ -143,6 +161,8 @@ export function PlannerHomeCosts() {
           />
           <PlannerField
             label="Selling costs %"
+            unit="%"
+            text="Selling costs"
             value={costs.selling}
             max={100}
             step={0.1}
@@ -152,6 +172,8 @@ export function PlannerHomeCosts() {
           />
           <PlannerField
             label="Early-repayment fee % of the balance"
+            unit="%"
+            text="Early-repayment fee, of the balance"
             value={costs.earlyRepayment}
             max={100}
             step={0.1}

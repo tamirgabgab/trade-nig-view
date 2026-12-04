@@ -36,8 +36,8 @@ export function PlannerBrackets({ label, rows, onChange }: PlannerBracketsProps)
         <table className={`${styles.rows} ${styles.brackets}`}>
           <thead>
             <tr>
-              <th>Up to ₪</th>
-              <th>Rate %</th>
+              <th>Up to</th>
+              <th>Rate</th>
               <th />
             </tr>
           </thead>
@@ -50,6 +50,7 @@ export function PlannerBrackets({ label, rows, onChange }: PlannerBracketsProps)
                   ) : (
                     <PlannerNumber
                       label={`${label} bracket ${String(index + 1)} up to`}
+                      unit="₪"
                       kind="money"
                       value={row.up_to ?? 0}
                       min={1}
@@ -63,6 +64,7 @@ export function PlannerBrackets({ label, rows, onChange }: PlannerBracketsProps)
                 <td>
                   <PlannerNumber
                     label={`${label} bracket ${String(index + 1)} rate %`}
+                    unit="%"
                     value={row.rate_pct}
                     max={100}
                     step={0.5}

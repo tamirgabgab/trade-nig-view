@@ -72,7 +72,7 @@ every year.
 
 - **Assets:** **Ticker 1** (any Yahoo ticker; a `.TA` ticker is a Tel Aviv share in shekels), **Weight 1** (its
   share of each deposit), **Currency 1** (USD or ILS), **Dividend yield 1** (a yearly yield added to a price index
-  that pays none, taxed as a dividend), **Withheld abroad 1** (the **Withheld %** column: the tax a foreign country
+  that pays none, taxed as a dividend), **Withheld abroad 1** (the **Withheld** column, in %: the tax a foreign country
   keeps from its dividends, credited against Israel's up to it, so a dividend loses the larger of the two rates),
   **Remove asset 1** and **Add asset**.
 - **Convert dollar assets by the USD/ILS rate:** on by default; off reads a dollar price as shekels. The rate is

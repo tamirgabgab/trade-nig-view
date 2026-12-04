@@ -5,15 +5,40 @@ import { PlannerNumber } from './PlannerNumber.tsx';
 
 const FIELDS: {
   key: keyof VehicleTerms;
+  /** The accessible name's words; `text` the visible ones, without the unit. */
   label: string;
+  text: string;
+  unit: '₪' | '%';
   max: number;
   step: number;
   kind?: 'money';
 }[] = [
-  { key: 'ceiling', label: 'Ceiling ₪ a year (2026)', max: 10_000_000, step: 1000, kind: 'money' },
-  { key: 'management', label: 'Management fee % a year', max: 100, step: 0.05 },
-  { key: 'deposit', label: 'Deposit fee %', max: 100, step: 0.05 },
-  { key: 'gains', label: 'Tax on the gain %', max: 100, step: 1 },
+  {
+    key: 'ceiling',
+    label: 'Ceiling ₪ a year (2026)',
+    text: 'Ceiling, a year (2026)',
+    unit: '₪',
+    max: 10_000_000,
+    step: 1000,
+    kind: 'money',
+  },
+  {
+    key: 'management',
+    label: 'Management fee % a year',
+    text: 'Management fee, a year',
+    unit: '%',
+    max: 100,
+    step: 0.05,
+  },
+  { key: 'deposit', label: 'Deposit fee %', text: 'Deposit fee', unit: '%', max: 100, step: 0.05 },
+  {
+    key: 'gains',
+    label: 'Tax on the gain %',
+    text: 'Tax on the gain',
+    unit: '%',
+    max: 100,
+    step: 1,
+  },
 ];
 
 const VEHICLES = [
@@ -43,9 +68,10 @@ export function PlannerVehicles() {
           <div key={key} className={styles.grid} role="group" aria-label={name}>
             {FIELDS.map((field) => (
               <label key={field.key}>
-                {`${name}: ${field.label}`}
+                {`${name}: ${field.text}`}
                 <PlannerNumber
                   label={`${name} ${field.label}`}
+                  unit={field.unit}
                   kind={field.kind}
                   value={vehicles[key][field.key]}
                   max={field.max}

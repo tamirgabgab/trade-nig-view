@@ -58,6 +58,8 @@ export function PlannerSimulationForm({ settings, onChange }: PlannerSimulationF
             </label>
             <PlannerField
               label="Market mean % a year"
+              unit="%"
+              text="Market mean, a year"
               value={settings.mean}
               min={-50}
               max={100}
@@ -69,6 +71,8 @@ export function PlannerSimulationForm({ settings, onChange }: PlannerSimulationF
             />
             <PlannerField
               label="Market volatility % a year"
+              unit="%"
+              text="Market volatility, a year"
               value={settings.sd}
               max={200}
               step={0.5}
@@ -101,6 +105,8 @@ export function PlannerSimulationForm({ settings, onChange }: PlannerSimulationF
         />
         <PlannerField
           label="Monthly net income ₪"
+          unit="₪"
+          text="Monthly net income"
           kind="money"
           value={settings.income}
           step={500}
@@ -110,7 +116,8 @@ export function PlannerSimulationForm({ settings, onChange }: PlannerSimulationF
         />
         <PlannerField
           label="Payment stress above % of income"
-          text="Stress above % of income"
+          unit="%"
+          text="Stress above, of the income"
           value={settings.stressShare}
           max={100}
           onChange={(stressShare) => {

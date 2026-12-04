@@ -34,6 +34,7 @@ export function PlannerInflation() {
           Mean % a year
           <PlannerNumber
             label="Inflation mean % a year"
+            unit="%"
             value={inflation.mean}
             min={-20}
             max={100}
@@ -47,6 +48,7 @@ export function PlannerInflation() {
           Standard deviation %
           <PlannerNumber
             label="Inflation standard deviation %"
+            unit="%"
             value={inflation.sd}
             max={100}
             step={0.1}

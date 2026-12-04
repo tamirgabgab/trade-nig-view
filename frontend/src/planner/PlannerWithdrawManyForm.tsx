@@ -99,6 +99,8 @@ export function PlannerWithdrawManyForm({
         {modelled && !assumed && !many.estimate && (
           <PlannerField
             label="Mean % a year"
+            unit="%"
+            text="Mean, a year"
             value={many.mean}
             min={-50}
             max={100}
@@ -111,6 +113,8 @@ export function PlannerWithdrawManyForm({
         {modelled && (assumed || !many.estimate) && (
           <PlannerField
             label="Volatility % a year"
+            unit="%"
+            text="Volatility, a year"
             value={many.sd}
             max={200}
             step={1}
@@ -134,6 +138,8 @@ export function PlannerWithdrawManyForm({
         {fixed && (
           <PlannerField
             label="Sustainable: lasts in %"
+            unit="%"
+            text="Sustainable: lasts in"
             value={many.sustain}
             min={50}
             max={100}

@@ -38,6 +38,7 @@ export function PlannerOptions() {
             Deposit fee %
             <PlannerNumber
               label="Deposit fee %"
+              unit="%"
               value={fees.deposit}
               max={100}
               step={0.05}
@@ -50,6 +51,7 @@ export function PlannerOptions() {
             Buy commission %
             <PlannerNumber
               label="Buy commission %"
+              unit="%"
               value={fees.buy}
               max={100}
               step={0.05}
@@ -62,6 +64,7 @@ export function PlannerOptions() {
             Sell commission %
             <PlannerNumber
               label="Sell commission %"
+              unit="%"
               value={fees.sell}
               max={100}
               step={0.05}
@@ -74,6 +77,7 @@ export function PlannerOptions() {
             Management fee % a year
             <PlannerNumber
               label="Management fee % a year"
+              unit="%"
               value={fees.management}
               max={100}
               step={0.05}
@@ -86,6 +90,7 @@ export function PlannerOptions() {
             Account fee ₪ a month
             <PlannerNumber
               label="Account fee ₪ a month"
+              unit="₪"
               kind="money"
               value={fees.monthly}
               onChange={(monthly) => {
@@ -102,6 +107,7 @@ export function PlannerOptions() {
             Capital gains %
             <PlannerNumber
               label="Capital gains %"
+              unit="%"
               value={taxes.gains}
               max={100}
               onChange={(gains) => {
@@ -113,6 +119,7 @@ export function PlannerOptions() {
             Dividends %
             <PlannerNumber
               label="Dividends %"
+              unit="%"
               value={taxes.dividend}
               max={100}
               onChange={(dividend) => {

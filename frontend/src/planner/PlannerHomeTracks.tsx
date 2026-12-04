@@ -35,8 +35,8 @@ const RATE_MODES = [
 
 /** What a track's rate field holds, by its type. */
 function rateLabel(type: HomeTrack['type']): string {
-  if (type === 'prime') return 'Spread on prime %';
-  return type.startsWith('variable') ? 'First rate %' : 'Rate %';
+  if (type === 'prime') return 'Spread on prime';
+  return type.startsWith('variable') ? 'First rate' : 'Rate';
 }
 
 /** Up to three mortgage tracks, and the Bank of Israel rate prime and variable tracks follow. */
@@ -104,8 +104,9 @@ export function PlannerHomeTracks() {
                 }}
               />
               <PlannerField
-                label={`${name} ${rateLabel(track.type).toLowerCase()}`}
+                label={`${name} ${rateLabel(track.type).toLowerCase()} %`}
                 text={rateLabel(track.type)}
+                unit="%"
                 value={track.rate}
                 min={-5}
                 max={30}
@@ -192,6 +193,8 @@ export function PlannerHomeTracks() {
         )}
         <PlannerField
           label="Assumed rate %"
+          unit="%"
+          text="Assumed rate"
           value={rates.base}
           max={100}
           step={0.25}
@@ -202,6 +205,8 @@ export function PlannerHomeTracks() {
         />
         <PlannerField
           label="Rate shock %"
+          unit="%"
+          text="Rate shock"
           value={rates.shock}
           min={-10}
           max={20}

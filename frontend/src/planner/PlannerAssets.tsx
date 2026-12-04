@@ -24,9 +24,9 @@ export function PlannerAssets() {
             <th>Ticker</th>
             <th>Weight</th>
             <th>Currency</th>
-            <th title="Assumed yearly dividend yield, for a price index such as ^GSPC">Yield %</th>
+            <th title="Assumed yearly dividend yield, for a price index such as ^GSPC">Yield</th>
             <th title="Tax withheld abroad on its dividends (e.g. 25 for a US fund held directly), credited against Israel's">
-              Withheld %
+              Withheld
             </th>
             <th />
           </tr>
@@ -79,6 +79,7 @@ export function PlannerAssets() {
               <td>
                 <PlannerNumber
                   label={`Dividend yield ${String(index + 1)}`}
+                  unit="%"
                   value={asset.dividendYield}
                   max={100}
                   step={0.1}
@@ -90,6 +91,7 @@ export function PlannerAssets() {
               <td>
                 <PlannerNumber
                   label={`Withheld abroad ${String(index + 1)}`}
+                  unit="%"
                   value={asset.withheld ?? 0}
                   max={100}
                   onChange={(withheld) => {

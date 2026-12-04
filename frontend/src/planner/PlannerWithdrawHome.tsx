@@ -62,6 +62,8 @@ export function PlannerWithdrawHome({ home, set }: PlannerWithdrawHomeProps) {
           <div className={styles.grid}>
             <PlannerField
               label="Value today ₪"
+              unit="₪"
+              text="Value today"
               kind="money"
               value={home.value}
               min={100_000}
@@ -81,6 +83,8 @@ export function PlannerWithdrawHome({ home, set }: PlannerWithdrawHomeProps) {
             {home.growth === 'assumed' && (
               <PlannerField
                 label="Yearly growth %"
+                unit="%"
+                text="Yearly growth"
                 value={home.growthPct}
                 min={-20}
                 max={30}
@@ -102,6 +106,8 @@ export function PlannerWithdrawHome({ home, set }: PlannerWithdrawHomeProps) {
               <>
                 <PlannerField
                   label="Rent ₪ a month"
+                  unit="₪"
+                  text="Rent, a month"
                   kind="money"
                   value={home.rent}
                   step={100}
@@ -111,6 +117,8 @@ export function PlannerWithdrawHome({ home, set }: PlannerWithdrawHomeProps) {
                 />
                 <PlannerField
                   label="Vacancy %"
+                  unit="%"
+                  text="Vacancy"
                   value={home.vacancy}
                   max={100}
                   step={1}
@@ -120,6 +128,8 @@ export function PlannerWithdrawHome({ home, set }: PlannerWithdrawHomeProps) {
                 />
                 <PlannerField
                   label="Rent tax %"
+                  unit="%"
+                  text="Rent tax"
                   value={home.rentTax}
                   max={100}
                   step={1}
@@ -131,6 +141,8 @@ export function PlannerWithdrawHome({ home, set }: PlannerWithdrawHomeProps) {
             )}
             <PlannerField
               label="Maintenance % a year"
+              unit="%"
+              text="Maintenance, a year"
               value={home.maintenance}
               max={10}
               step={0.1}
@@ -140,6 +152,8 @@ export function PlannerWithdrawHome({ home, set }: PlannerWithdrawHomeProps) {
             />
             <PlannerField
               label="Insurance ₪ a year"
+              unit="₪"
+              text="Insurance, a year"
               kind="money"
               value={home.insurance}
               step={100}
@@ -151,6 +165,8 @@ export function PlannerWithdrawHome({ home, set }: PlannerWithdrawHomeProps) {
           <div className={styles.grid}>
             <PlannerField
               label="Mortgage left ₪"
+              unit="₪"
+              text="Mortgage left"
               kind="money"
               value={home.loan}
               step={10_000}
@@ -162,6 +178,8 @@ export function PlannerWithdrawHome({ home, set }: PlannerWithdrawHomeProps) {
               <>
                 <PlannerField
                   label="Its rate %"
+                  unit="%"
+                  text="Its rate"
                   value={home.loanRate}
                   max={30}
                   step={0.1}
@@ -216,6 +234,8 @@ export function PlannerWithdrawHome({ home, set }: PlannerWithdrawHomeProps) {
             )}
             <PlannerField
               label="Selling costs %"
+              unit="%"
+              text="Selling costs"
               value={home.selling}
               max={20}
               step={0.1}
@@ -226,6 +246,8 @@ export function PlannerWithdrawHome({ home, set }: PlannerWithdrawHomeProps) {
             {home.loan > 0 && (
               <PlannerField
                 label="Early repayment %"
+                unit="%"
+                text="Early repayment"
                 value={home.earlyRepayment}
                 max={20}
                 step={0.1}
@@ -245,6 +267,8 @@ export function PlannerWithdrawHome({ home, set }: PlannerWithdrawHomeProps) {
             />
             <PlannerField
               label="Cost ₪ (optional)"
+              unit="₪"
+              text="Cost (optional)"
               kind="money"
               value={home.cost}
               step={10_000}

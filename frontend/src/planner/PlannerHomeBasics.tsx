@@ -24,6 +24,8 @@ export function PlannerHomeBasics() {
       <div className={styles.grid}>
         <PlannerField
           label="Price ₪"
+          unit="₪"
+          text="Price"
           kind="money"
           value={price}
           min={1}
@@ -34,6 +36,8 @@ export function PlannerHomeBasics() {
         />
         <PlannerField
           label="Equity ₪"
+          unit="₪"
+          text="Equity"
           kind="money"
           value={equity}
           step={10_000}
@@ -82,6 +86,8 @@ export function PlannerHomeBasics() {
         />
         <PlannerField
           label="Growth % a year"
+          unit="%"
+          text="Growth, a year"
           value={value.mean}
           min={-20}
           max={50}
@@ -93,6 +99,8 @@ export function PlannerHomeBasics() {
         />
         <PlannerField
           label="Growth standard deviation %"
+          unit="%"
+          text="Growth standard deviation"
           value={value.sd}
           max={100}
           step={0.5}
@@ -103,6 +111,8 @@ export function PlannerHomeBasics() {
         />
         <PlannerField
           label="Own volatility % a year"
+          unit="%"
+          text="Own volatility, a year"
           value={value.ownSd}
           max={100}
           step={0.5}

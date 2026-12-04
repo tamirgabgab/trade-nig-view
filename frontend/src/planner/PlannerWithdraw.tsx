@@ -245,6 +245,8 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
               <div className={styles.grid}>
                 <PlannerField
                   label="Starting capital ₪"
+                  unit="₪"
+                  text="Starting capital"
                   kind="money"
                   value={settings.capital}
                   // Zero is a plan only with an apartment; the arrows step from a round minimum.
@@ -256,6 +258,8 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
                 />
                 <PlannerField
                   label="Cost share %"
+                  unit="%"
+                  text="Cost share"
                   value={settings.costShare}
                   max={100}
                   step={5}
@@ -274,6 +278,8 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
                 {assumed && (
                   <PlannerField
                     label="Yearly return %"
+                    unit="%"
+                    text="Yearly return"
                     value={settings.yearly}
                     min={-50}
                     max={100}
@@ -350,6 +356,8 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
               <>
                 <PlannerField
                   label="Amount ₪ a month, net"
+                  unit="₪"
+                  text="Amount, a month, net"
                   kind="money"
                   value={settings.amount}
                   min={500}
@@ -372,6 +380,8 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
             ) : (
               <PlannerField
                 label="Sold % a year"
+                unit="%"
+                text="Sold, a year"
                 value={settings.percent}
                 min={0.5}
                 max={1200}
