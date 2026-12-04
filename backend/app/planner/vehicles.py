@@ -244,7 +244,6 @@ def split(
 class _Part:
     value: float
     fees: float
-    deposits: list[tuple[int, Deposit]]
 
 
 def run_vehicles(
@@ -297,8 +296,8 @@ def run_vehicles(
     def fund(rows: list[tuple[int, Deposit]], vehicle: Vehicle) -> _Part:
         ran = run(rows, Fees(deposit=vehicle.deposit_fee, management=vehicle.management), inside)
         if ran is None:
-            return _Part(0.0, 0.0, rows)
-        return _Part(ran.value, ran.deposit_fees + ran.account_fees + ran.commissions, rows)
+            return _Part(0.0, 0.0)
+        return _Part(ran.value, ran.deposit_fees + ran.account_fees + ran.commissions)
 
     def put_in(rows: list[tuple[int, Deposit]]) -> float:
         return sum(d.amount for _, d in rows)
