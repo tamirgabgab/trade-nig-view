@@ -7,6 +7,7 @@ import type {
   WithdrawSimulateRequest,
 } from '../api/planner.ts';
 import {
+  toMarketRequest,
   toRequest,
   type PlannerForm,
   type WithdrawHome,
@@ -114,6 +115,8 @@ export function toWithdrawRetire(
   const { retire } = settings;
   return {
     ...toWithdrawSimulate(settings, form),
+    // Each savings vehicle the Market tab compares runs beside the plain account.
+    plan: toMarketRequest(form),
     capital: retire.capital,
     cost_share_pct: retire.costShare,
     runs: Math.round(retire.runs),

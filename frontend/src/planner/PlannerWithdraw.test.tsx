@@ -434,7 +434,7 @@ describe('PlannerWithdraw', () => {
       retire: { birth: '1980-01-01', early_pct: 47 },
       uncertain_mean: true,
       vehicles_sustainable: false,
-      plan: { end: '2025-01-02' },
+      plan: { end: '2025-01-02', vehicles: null },
     });
     // Each from its own lots: no bounds, and the shekels of the switch day.
     expect(screen.queryByRole('table', { name: /^Tax bounds/ })).toBeNull();

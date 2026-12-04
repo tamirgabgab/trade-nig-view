@@ -4,6 +4,7 @@ import {
   leftValues,
   mixLabel,
   toWithdraw,
+  toWithdrawRetire,
   toWithdrawSimulate,
   toWithdrawStudy,
 } from './withdraw.ts';
@@ -124,6 +125,18 @@ describe('toWithdraw from the Market tab’s plan', () => {
     });
     // A typed capital has no plan behind it.
     expect(toWithdraw(DEFAULT_WITHDRAW, DEFAULT_FORM).plan ?? null).toBeNull();
+  });
+
+  it('sends the Market tab’s savings vehicles with both phases, and only then', () => {
+    const settings = { ...DEFAULT_WITHDRAW, source: 'plan' as const };
+    const form = { ...DEFAULT_FORM, vehicles: { ...DEFAULT_FORM.vehicles, on: true } };
+    expect(toWithdrawRetire(settings, form).plan).toMatchObject({
+      vehicles: {
+        study_fund: { ceiling: 18_854, management_pct: 0.55, gains_pct: 25 },
+        provident_fund: { ceiling: 83_641, management_pct: 0.64, gains_pct: 25 },
+      },
+    });
+    expect(toWithdrawSimulate(settings, form).plan).not.toHaveProperty('vehicles');
   });
 });
 
