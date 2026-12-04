@@ -12,6 +12,7 @@ never sent to the frontend, and the client is built only when it is set.
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from datetime import date
 from functools import cache
 from typing import TYPE_CHECKING, Annotated, Any, Self
@@ -218,7 +219,11 @@ def _context(body: TranslateRequest, universe: Universe, today: date) -> str:
 
 
 def translate(
-    client: anthropic.Anthropic, body: TranslateRequest, universe: Universe, today: date
+    client: anthropic.Anthropic,
+    body: TranslateRequest,
+    universe: Universe,
+    today: date,
+    secrets: Collection[str],
 ) -> TranslateResponse:
     """Claude's strategy for ``body.text`` (after ``body.history``), checked; one repair round."""
     prompt = f"{guide()}\n\n{symbols(universe)}"
@@ -227,7 +232,13 @@ def translate(
     ]
     turns = [*body.history, Turn(role="user", text=_context(body, universe, today))]
     translation, text, usage = checked(
-        client, body, system, turns, draft_schema(), lambda text, _last: _accept(text, universe)
+        client,
+        body,
+        system,
+        turns,
+        draft_schema(),
+        lambda text, _last: _accept(text, universe),
+        secrets,
     )
     return TranslateResponse(
         translation=translation, history=[*turns, Turn(role="assistant", text=text)], usage=usage

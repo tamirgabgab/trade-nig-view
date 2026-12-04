@@ -33,6 +33,7 @@ from app.api.deps import (
     get_claude,
     get_python_strategies,
     get_research,
+    get_secrets,
     get_spread_profiles,
     get_trials,
 )
@@ -314,7 +315,9 @@ class Explanation(BaseModel):
 
 @router.post("/research/explain", response_model=Explanation, responses=ERRORS)
 def explain_research(
-    body: ExplainRequest, client: Annotated[object, Depends(get_claude)]
+    body: ExplainRequest,
+    client: Annotated[object, Depends(get_claude)],
+    secrets: Annotated[tuple[str, ...], Depends(get_secrets)],
 ) -> Explanation:
     """Claude's reading of a research's numbers (sent: the numbers and the rules, no bars)."""
     numbers = body.research.model_dump(mode="json")
@@ -328,6 +331,7 @@ def explain_research(
         [{"type": "text", "text": EXPLAIN}],
         [Turn(role="user", text=facts)],
         None,
+        secrets,
     )
     tally = Tally()
     tally.add(message)

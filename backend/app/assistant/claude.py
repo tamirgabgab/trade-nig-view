@@ -7,13 +7,16 @@ never sent to the frontend, and the client is built only when it is set.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+import json
+import re
+from collections.abc import Callable, Collection
 from dataclasses import dataclass
 from http import HTTPStatus
 from typing import TYPE_CHECKING, Annotated, Any, Literal, cast
 
 from pydantic import BaseModel, Field
 
+from app.config import REPO_ROOT
 from app.errors import ChartLabError
 
 if TYPE_CHECKING:  # the SDK itself is imported where it is used: it adds ~1 s to the app's start
@@ -64,6 +67,13 @@ class ClaudeUnavailableError(ChartLabError):
     code = "claude_unavailable"
 
 
+class ClaudeGuardError(ChartLabError):
+    """A request held back: it carried what Claude must never read (AG7, ADR 0098)."""
+
+    status = HTTPStatus.INTERNAL_SERVER_ERROR
+    code = "claude_guard"
+
+
 class ClaudeAnswerError(ChartLabError):
     """Claude declined, was cut off, or its answer failed the checks twice."""
 
@@ -103,6 +113,29 @@ class Usage(BaseModel):
     cost_usd: float | None = Field(description="Estimated from list prices; null: unknown model")
 
 
+#: An Anthropic key, whichever one it is.
+_ANTHROPIC_KEY = re.compile(r"sk-ant-[A-Za-z0-9_-]{8,}")
+#: A path to a ``.env`` file, where the keys live (the app's own anywhere; any in AG7's facts).
+_ENV_FILE = re.compile(r"(?<![\w.])\.env\b")
+_ENV_PATH = str(REPO_ROOT / ".env")
+#: A JSON key that names the holdout (ADR 0043: Claude never sees it).
+_HOLDOUT_KEY = re.compile(r'"[^"]*holdout[^"]*"\s*:', re.IGNORECASE)
+
+
+def guard(text: str, secrets: Collection[str], *, holdout: bool = False) -> None:
+    """Hold back a request whose ``text`` (all it sends) carries a key (``secrets``, or any
+    Anthropic key) or the app's ``.env`` path; with ``holdout`` (AG7's calls, facts the app
+    built, no user text) also any ``.env`` path or a field of the holdout's. A
+    ``ClaudeGuardError`` names what was found but never the value."""
+    for what, hit in (
+        ("a key", any(s and s in text for s in secrets) or _ANTHROPIC_KEY.search(text)),
+        ("a .env path", _ENV_PATH in text or (holdout and _ENV_FILE.search(text))),
+        ("a holdout field", holdout and _HOLDOUT_KEY.search(text)),
+    ):
+        if hit:
+            raise ClaudeGuardError(f"The request to Claude was held back: it carried {what}")
+
+
 def call(
     client: anthropic.Anthropic,
     model: ModelId,
@@ -110,13 +143,19 @@ def call(
     system: list[BetaTextBlockParam],
     turns: list[Turn],
     schema: dict[str, Any] | None,
+    secrets: Collection[str],
+    *,
+    holdout: bool = False,
 ) -> BetaMessage:
     """One Messages API call: adaptive thinking at ``effort``, the conversation cached, the answer
-    in ``schema`` (structured output; ``None``: plain text), the fallback model on a refusal."""
+    in ``schema`` (structured output; ``None``: plain text), the fallback model on a refusal.
+    ``guard`` reads all it sends first (the client's own key is always among ``secrets``)."""
     import anthropic  # noqa: PLC0415 - see TYPE_CHECKING above
     from anthropic import omit  # noqa: PLC0415
     from anthropic.types.beta import BetaAssistantMessageParam, BetaUserMessageParam  # noqa: PLC0415
 
+    sent = json.dumps([system, [t.text for t in turns]], ensure_ascii=False)
+    guard(sent, [*secrets, client.api_key or ""], holdout=holdout)
     fallback = MODELS[model].fallback
     messages: list[BetaMessageParam] = [
         BetaUserMessageParam(role="user", content=t.text)
@@ -220,6 +259,9 @@ def checked[T](
     turns: list[Turn],
     schema: dict[str, Any],
     accept: Callable[[str, bool], T],
+    secrets: Collection[str],
+    *,
+    holdout: bool = False,
 ) -> tuple[T, str, Usage]:
     """Claude's answer to ``turns``, checked by ``accept(text, last)``: a ``ValueError`` sends it
     back once with the error (``last`` is then true); a second one is a ``ClaudeAnswerError``.
@@ -227,7 +269,9 @@ def checked[T](
     tally = Tally()
 
     def ask(convo: list[Turn]) -> tuple[BetaMessage, str]:
-        message = call(client, choice.model, choice.effort, system, convo, schema)
+        message = call(
+            client, choice.model, choice.effort, system, convo, schema, secrets, holdout=holdout
+        )
         tally.add(message)
         return message, text_of(message)
 

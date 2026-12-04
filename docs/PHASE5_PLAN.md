@@ -408,6 +408,11 @@ fingerprint, so a name saved again is walked again.
 
 ### AG7 — Claude as a research assistant
 
+Done 2026-12-04 (ADR 0098). As built, beyond the plan below: every number Claude writes is a placeholder of a fact
+the app fills in (a digit is refused); a ticket's Why on **Explain**, kept by its ticket; a review on demand of one
+profile since the previous, its records and symbols as letters, one to three hypotheses each an Idea and a
+leaderboard family walked at once or queued; a guard in every call to Claude (keys, `.env`, the holdout in AG7's).
+
 - **Each recommendation explained in words** ("why"), from the same numbers the board shows.
 - **A periodic review:** what happened, the differences, the regime. Its hypotheses become Ideas (C3), each walked
   forward and counted.
@@ -596,3 +601,26 @@ profile's leaderboard trials plus those (the leaderboard's own rows do not move)
 first refit and after "no filter"; ten cubic B-splines a feature over [0, 1], a second-difference penalty and a
 sum-to-zero constraint; a ticket's line from one more refit at the record's end; AG5's thresholds for every number
 shown; computed once a saved model in a background thread and stored for good (a failure tried again an hour later).
+
+## The user's answers before AG7 (2026-12-04)
+
+| # | Question | Answer | Round |
+|---|---|---|---|
+| 100 | How the Why cites only the card's numbers | Placeholders: Claude writes each number as a fact's name in braces and the app fills it in as the card shows it; a digit anywhere else, or an unknown fact, refuses the answer (one repair round) | AG7 |
+| 101 | When a Why is made | An **Explain** button on each ticket; the answer is kept with its ticket and never paid for twice | AG7 |
+| 102 | What a Why is not sent | The holdout's row (`holdout_return`, `holdout_hold_return`) and the meta-label filter's line (its P(earn) learnt from the holdout's trades too) | AG7 |
+| 103 | The symbol in a Why | Not sent: "the symbol"; no name, no date or time either | AG7 |
+| 104 | A review's scope | One profile: its live account, the portfolios that hold its models and its forward paper agents, the board and its calibration | AG7 |
+| 105 | How often | On demand (**Review now**), with "Last review N days ago" as the reminder | AG7 |
+| 106 | Over what period | Since the previous review (the first: since each record started), with the state in all and the earlier hypotheses | AG7 |
+| 107 | Names in a review | Each symbol and each record a letter (no digit: see 100), the legend shown under the review only | AG7 |
+| 108 | A hypothesis walked how | An Idea (C3) and a family on the profile's leaderboard, walked forward and counted among its trials | AG7 |
+| 109 | When it is walked | At once, or queued until the leaderboard running now ends | AG7 |
+| 110 | How many hypotheses | One to three, each as rules; what no rule can test goes to Observations | AG7 |
+| 111 | Placeholders in a review | Yes, as in the Why; a hypothesis's rules are exempt (rules are numbers) | AG7 |
+| 112 | Where | A fourth Agents tab, **Reviews** | AG7 |
+| 113 | Default model | Claude Opus 5.5 at medium effort, for both; the review's model and effort can be chosen | AG7 |
+| 114 | Where the guard runs | In every call to Claude (C1 to C3 and B7b too): a key, a `.env` path, and in AG7's calls a holdout field | AG7 |
+| 115 | Language | English | AG7 |
+| 116 | What of AG5 a review reads | Only what was measured forward: the band's state, the forward Deflated Sharpe, the rolling Sharpe, the record's own MinTRL, the trades and the calibration; not the band's percentiles, the model's Sharpe or the months left | AG7 |
+| 117 | What of earlier hypotheses | Their names and rules only, not their results | AG7 |

@@ -132,6 +132,11 @@ def get_claude(request: Request) -> anthropic.Anthropic:
     return client
 
 
+def get_secrets(request: Request) -> tuple[str, ...]:
+    """Every key in ``.env`` (``Settings``' secrets): what a request to Claude must never carry."""
+    return cast("tuple[str, ...]", request.app.state.secrets)
+
+
 def get_research(request: Request) -> DocumentStore:
     return cast("DocumentStore", request.app.state.research)
 
@@ -183,3 +188,11 @@ def get_leaderboard(request: Request) -> DocumentStore:
 
 def get_leaderboard_jobs(request: Request) -> Jobs:
     return cast("Jobs", request.app.state.leaderboard_jobs)
+
+
+def get_explanations(request: Request) -> DocumentStore:
+    return cast("DocumentStore", request.app.state.explanations)
+
+
+def get_reviews(request: Request) -> DocumentStore:
+    return cast("DocumentStore", request.app.state.reviews)

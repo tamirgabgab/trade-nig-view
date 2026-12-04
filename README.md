@@ -16,8 +16,8 @@ backtester and a future **paper-only** agent.
 > [PHASE5_PLAN.md](docs/PHASE5_PLAN.md)), has started: AG0 (the frame), AG1a (priced entry orders) and AG1b
 > (recommendations as order tickets and the Agents view), AG2 (live paper accounts in shekels), AG3
 > (reconciliation against the final data, and execution realism), AG4 (portfolios, limits and the kill switch) and
-> AG5 (honest evaluation against the models' band) and AG6 (a meta-label filter on the recommendations, shown only)
-> are done.
+> AG5 (honest evaluation against the models' band), AG6 (a meta-label filter on the recommendations, shown only)
+> and AG7 (Claude explains a ticket and reviews a profile's records) are done.
 > Live status: [HANDOFF.md](HANDOFF.md) (Hebrew) · sequencing: [PLAN.md](PLAN.md) · rounds:
 > [docs/ROADMAP.md](docs/ROADMAP.md) · Phase 4: [docs/PHASE4_PLAN.md](docs/PHASE4_PLAN.md).
 
@@ -134,6 +134,12 @@ user's machine.
   after costs, refitted at each window on the trades closed before it (purged, with an embargo); the record with
   and without it, its verdict against 1,000 random filters, each refit's choice, the features' curves and P(earn)'s
   calibration; on each ticket, take or pass and P(earn). "Not enough yet" until 50 trades of each outcome.
+- Claude as a research assistant (optional, with an Anthropic key): **Explain** on a ticket puts its numbers in
+  words, from the card's facts only (no symbol, date or holdout); **Reviews** reads a profile's paper records since
+  the last review, with symbols and records as letters, and proposes one to three hypotheses, each saved as an Idea
+  and walked forward on the profile's leaderboard, counted as its trials. Every number Claude writes is a fact the
+  app fills in, and a guard stops any call that would carry a key, a `.env` path or the holdout. Claude changes no
+  account, model or ticket.
 - Realized volatility from the 5m bars (US stocks and ETFs, daily bars): each day's variance from its 78 bars and
   the night before, and a HAR-RV forecast, offered next to the OHLC estimators in the Volatility, Risk and Trade
   plan tabs and in a strategy's volatility-target size. Nothing changes until it is chosen, and where it cannot

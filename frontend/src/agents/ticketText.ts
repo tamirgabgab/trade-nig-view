@@ -168,3 +168,55 @@ export function signedPercent(value: number | null | undefined, decimals = 2): s
   if (value === null || value === undefined) return '—';
   return `${value > 0 ? '+' : ''}${value.toFixed(decimals)} %`;
 }
+
+const PRICES = new Set([
+  'close',
+  'order_price',
+  'order_limit',
+  'reference',
+  'stop',
+  'target',
+  'second_target',
+  'trailing',
+  'break_even',
+  'entry_price',
+]);
+const SIGNED = new Set(['expected', 'expected_value', 'held_change']);
+const REGIME_WORDS: Record<string, string> = {
+  trend: 'trending',
+  random: 'a random walk',
+  reversion: 'mean-reverting',
+};
+
+/** One fact of a ticket as its card shows it (AG7's Why fills Claude's `{fact}` with it). */
+export function factText(key: string, value: number | string | boolean): string {
+  if (typeof value === 'boolean') return value ? 'yes' : 'no';
+  if (typeof value === 'string') {
+    const words: Record<string, string | undefined> =
+      key === 'order_kind'
+        ? ORDER_KINDS
+        : key === 'action'
+          ? ACTIONS
+          : key === 'regime'
+            ? REGIME_WORDS
+            : REASONS;
+    return words[value] ?? value;
+  }
+  if (PRICES.has(key)) return price(value);
+  if (['capital', 'value', 'risk'].includes(key)) return money(value);
+  if (key === 'units') return unitsText(value);
+  if (SIGNED.has(key)) return signedPercent(value);
+  if (key === 'p_up' || key === 'first_share') return `${value.toFixed(0)} %`;
+  if (key === 'deflated_sharpe') return value.toFixed(2);
+  if (key.includes('brier')) return value.toFixed(3);
+  if (key === 'news_ratio') return `${value.toFixed(1)}×`;
+  return Number.isInteger(value) ? groupThousands(String(value)) : value.toFixed(1);
+}
+
+/** Claude's words with each `{fact}` filled from the card (the backend checked that each is one). */
+export function filledText(text: string, facts: Record<string, number | string | boolean>): string {
+  return text.replace(/\{([a-z_]+)\}/g, (all, key: string) => {
+    const value = facts[key];
+    return value === undefined ? all : factText(key, value);
+  });
+}

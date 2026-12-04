@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import type { Ticket } from '../api/agents.ts';
 import {
   actionWord,
+  factText,
+  filledText,
   badgeText,
   keyLine,
   listLine,
@@ -162,5 +164,25 @@ describe('shekels (AG2)', () => {
     expect(shekels(1_200, true)).toBe('+₪1,200');
     expect(shekels(-350.6, true)).toBe('−₪351');
     expect(shekels(-0.4, true)).toBe('₪0');
+  });
+});
+
+describe('the Why filled from the card (AG7)', () => {
+  it('shows each fact as its row does', () => {
+    expect(factText('stop', 220)).toBe('220.00');
+    expect(factText('capital', 20_000)).toBe('$20,000');
+    expect(factText('units', 40)).toBe('40 shares');
+    expect(factText('p_up', 57.3)).toBe('57 %');
+    expect(factText('expected_value', 0.31)).toBe('+0.31 %');
+    expect(factText('deflated_sharpe', 0.814)).toBe('0.81');
+    expect(factText('calibration_brier', 0.2412)).toBe('0.241');
+    expect(factText('regime', 'reversion')).toBe('mean-reverting');
+    expect(factText('order_kind', 'limit_on_open')).toBe('limit on the open');
+    expect(factText('in_sample', false)).toBe('no');
+    expect(factText('trials', 1800)).toBe('1,800');
+  });
+
+  it('fills every placeholder and leaves an unknown one as it was', () => {
+    expect(filledText('Up {p_up}; {nope}', { p_up: 57.3 })).toBe('Up 57 %; {nope}');
   });
 });

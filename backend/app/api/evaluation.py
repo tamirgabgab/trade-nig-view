@@ -151,6 +151,15 @@ def agent_evaluation(
     )
 
 
+def evaluation_of(
+    desk: Desk, agent_id: str, macro: MacroService, practice: DocumentStore, now: datetime
+) -> tuple[AgentRun, EvaluationOut]:
+    """``agent_id``'s run and its evaluation, compared with nothing (AG7's review)."""
+    definition, ran = forward_of(desk, agent_id)
+    rates = _rates(definition, ran, macro)
+    return ran, evaluate(definition, ran, now, _records(desk), rates, _practice(practice), [], None)
+
+
 def band_state(desk: Desk, agent_id: str, now: datetime) -> BandOut:
     """Only ``agent_id``'s band (the service's daily check: its state is the same in dollars)."""
     return band_of(*forward_of(desk, agent_id), now, _records(desk), None)[0]

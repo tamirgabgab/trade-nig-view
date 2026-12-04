@@ -42,6 +42,9 @@ test('AG1b-AG4: a board of order tickets, a paper agent, a live account and a po
       await expect(ticket.getByRole('heading', { name: section })).toBeVisible();
     }
     await expect(ticket).toContainText('Forward record');
+    // Its Why (AG7): Claude is off on the E2E data, and the ticket says how to turn it on.
+    await expect(ticket.getByRole('heading', { name: 'Why' })).toBeVisible();
+    await expect(ticket).toContainText('Claude is off: put ANTHROPIC_API_KEY');
     // The meta-label filter (AG6): its card under the board, then its line on the ticket.
     const filter = view.getByRole('region', { name: 'Meta-label filter' });
     await expect(filter.getByRole('table', { name: 'Refits' })).toBeVisible({ timeout: 120_000 });
@@ -70,6 +73,13 @@ test('AG1b-AG4: a board of order tickets, a paper agent, a live account and a po
   }
   await view.getByRole('button', { name: 'Last closed bar' }).click();
   await expect(view).toContainText('the last closed bar');
+
+  // The Reviews tab (AG7): without Claude, no review yet and a note in place of Review now.
+  await view.getByRole('tab', { name: 'Reviews' }).click();
+  await expect(view).toContainText('No review of the Position profile yet');
+  await expect(view).toContainText('Claude is off: put ANTHROPIC_API_KEY');
+  await expect(view.getByRole('button', { name: 'Review now' })).toHaveCount(0);
+  await expectAccessible(page, 'Reviews');
 
   // A paper agent on that model: a replay of 2005 and 2006, run, then deleted (named in the confirmation).
   await view.getByRole('tab', { name: 'Paper agents' }).click();

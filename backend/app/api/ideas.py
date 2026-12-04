@@ -32,6 +32,7 @@ from app.api.deps import (
     get_claude,
     get_ideas,
     get_python_strategies,
+    get_secrets,
     get_spread_profiles,
     get_trials,
 )
@@ -115,7 +116,7 @@ class Idea(BaseModel):
     out_of_sample: Outcome | None = Field(description="A walk-forward's: its windows stitched")
     warnings: list[str]
     model: str = Field(description="The model that proposed it ('' for B4's)")
-    source: Literal["claude", "sweep", "walk_forward"] = "claude"
+    source: Literal["claude", "sweep", "walk_forward", "review"] = "claude"
     first: date | None = Field(default=None, description="A sweep's first bar traded")
     last: date | None = Field(default=None, description="A sweep's last bar")
     trials: int | None = Field(
@@ -263,6 +264,7 @@ def propose_ideas(  # noqa: PLR0915 - one request's steps in order: load, split,
     files: Annotated[PythonStrategies, Depends(get_python_strategies)],
     store: Annotated[DocumentStore, Depends(get_ideas)],
     trials: Annotated[DocumentStore, Depends(get_trials)],
+    secrets: Annotated[tuple[str, ...], Depends(get_secrets)],
 ) -> IdeasResponse:
     """Claude's ideas toward ``body.goal``, each tested in and out of sample, and saved; each
     in-sample run is counted among the trials of its rules on the symbol (B4)."""
@@ -338,7 +340,7 @@ def propose_ideas(  # noqa: PLR0915 - one request's steps in order: load, split,
     ]
     turns = [Turn(role="user", text=json.dumps(facts))]
     claude = cast("anthropic.Anthropic", client)
-    tested, _, usage = checked(claude, body, blocks, turns, ideas_schema(), accept)
+    tested, _, usage = checked(claude, body, blocks, turns, ideas_schema(), accept, secrets)
     where = (info.symbol, interval, split, usage.model)
     held = (held_in, held_out)
 
