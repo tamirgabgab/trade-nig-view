@@ -68,7 +68,11 @@
   appearance: none;
 }
 
-/* With a unit: room for it on the right. */
+/* With a unit: room for it on the right (wider for a word such as bps, UX2). */
 .box[data-unit] input {
-  padding-right: 22px;
+  padding-right: var(--unit-room, 22px);
+}
+
+.box > input[aria-invalid='true'] {
+  border-color: var(--color-down);
 }

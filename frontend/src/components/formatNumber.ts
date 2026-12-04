@@ -59,10 +59,45 @@ export function groupThousands(text: string): string {
   return text.replace(/^-?\d+/, (int) => int.replace(/\B(?=(\d{3})+(?!\d))/g, ','));
 }
 
-/** A label that ends in its unit ("Price ₪", "Risk %") -> its words and the unit. */
-export function splitUnit(label: string): [text: string, unit: string | undefined] {
-  const match = /^(.*\S)\s+(₪|%|\$)$/.exec(label);
-  return match ? [match[1] ?? label, match[2]] : [label, undefined];
+/** Bounds this far out are not worth saying ("from 0 to 1e15": "0 or more"), unless crossed. */
+const UNSAID = 1e12;
+
+/**
+ * Whether `value` fits a field's bounds, and if not, why (UX2): null when it fits. `min` and `max`
+ * are inclusive; `above` is an exclusive lower bound (a value must be greater: a capital, a risk).
+ */
+export function rangeProblem(
+  value: number,
+  {
+    min,
+    max,
+    above,
+  }: { min?: number | undefined; max?: number | undefined; above?: number | undefined },
+): string | null {
+  const low = min ?? -Infinity;
+  const high = max ?? Infinity;
+  if (
+    Number.isFinite(value) &&
+    value >= low &&
+    value <= high &&
+    (above === undefined || value > above)
+  ) {
+    return null;
+  }
+  const say = (n: number) => groupThousands(String(n));
+  // A far bound is said only when it is the one crossed.
+  const upper = high < UNSAID || value > high ? high : null;
+  if (above !== undefined) {
+    return upper === null
+      ? `Enter a number above ${say(above)}.`
+      : `Enter a number above ${say(above)}, up to ${say(upper)}.`;
+  }
+  const lower = low > -UNSAID || value < low ? low : null;
+  if (lower !== null && upper !== null)
+    return `Enter a number from ${say(lower)} to ${say(upper)}.`;
+  if (lower !== null) return `Enter a number of ${say(lower)} or more.`;
+  if (upper !== null) return `Enter a number of ${say(upper)} or less.`;
+  return 'Enter a number.';
 }
 
 /** What a number field holds (UX1): it is at least wide enough for its kind's widest value. */
@@ -76,10 +111,23 @@ export const KIND_WIDEST: Record<NumberKind, string> = {
   count: '1,000,000',
 };
 
+/** The room a unit takes on a field's right (UX2): 22 px for one sign (₪, $, %), more for a word
+ *  (bps): its letters in `ch` and 14 px of padding. */
+export function unitRoom(unit: string): string {
+  return unit.length <= 1 ? '22px' : `calc(${String(unit.length)}ch + 14px)`;
+}
+
 /** A field's least width: its kind's widest value in digit widths (`ch`: a comma or a point is
- *  narrower, so it is an upper bound), the left padding (8 px), the right one (22 px with a unit,
- *  kept for money and percent, which carry one; else 8 px) and the border (2 px). */
-export function kindWidth(kind: NumberKind, unit: boolean): string {
-  const right = unit || kind === 'money' || kind === 'percent' ? 22 : 8;
-  return `calc(${String(KIND_WIDEST[kind].length)}ch + ${String(8 + right + 2)}px)`;
+ *  narrower, so it is an upper bound), the left padding (8 px), the right one (the unit's room;
+ *  22 px kept for money and percent, which carry one; else 8 px) and the border (2 px). */
+export function kindWidth(kind: NumberKind, unit?: string): string {
+  const digits = `${String(KIND_WIDEST[kind].length)}ch`;
+  if (unit !== undefined && unit.length > 1) return `calc(${digits} + ${unitRoom(unit)} + 10px)`;
+  const right = unit !== undefined || kind === 'money' || kind === 'percent' ? 22 : 8;
+  return `calc(${digits} + ${String(8 + right + 2)}px)`;
+}
+
+/** A currency's sign inside a money field (UX2): ₪ for ILS, $ for USD; any other code as it is. */
+export function currencySign(code: string): string {
+  return code === 'ILS' ? '₪' : code === 'USD' ? '$' : code;
 }

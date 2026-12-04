@@ -1,12 +1,15 @@
 import {
+  useId,
   useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
   type InputHTMLAttributes,
+  type Ref,
 } from 'react';
 
-import { groupThousands, kindWidth, type NumberKind } from './formatNumber.ts';
+import fieldStyles from './Field.module.css';
+import { groupThousands, kindWidth, unitRoom, type NumberKind } from './formatNumber.ts';
 import styles from './NumberInput.module.css';
 
 interface NumberInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> {
@@ -14,10 +17,14 @@ interface NumberInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, '
   /** What it holds: the field is at least wide enough for the kind's widest value (UX1); a %
    *  field is a percent and the rest counts, unless given. */
   kind?: NumberKind | undefined;
-  /** Shown inside the field, on the right (₪, %, $). */
+  /** Shown inside the field, on the right (₪, $, %, bps): given, never read from a label (UX2). */
   unit?: string | undefined;
+  /** Why the typed value was refused (UX2): shown under the field, which is marked invalid, until
+   *  it is fixed. */
+  problem?: string | null | undefined;
   /** For the wrapper, e.g. to take the width of its cell. */
   boxClassName?: string | undefined;
+  ref?: Ref<HTMLInputElement> | undefined;
 }
 
 /**
@@ -27,13 +34,15 @@ interface NumberInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, '
  * wide as its kind needs. The grouped text is an aria-hidden layer over the input, whose own text
  * turns transparent; focus removes the layer, so the raw number is what is edited. A value wider
  * than the field shows its leading digits, grouped, cut with an ellipsis, and the whole value as
- * the field's title.
+ * the field's title. A `problem` is shown under the field, as DateField's (UX2).
  */
 export function NumberInput({
   value,
   unit,
   kind = unit === '%' ? 'percent' : 'count',
   boxClassName,
+  problem,
+  ref,
   title,
   onFocus,
   onBlur,
@@ -44,6 +53,8 @@ export function NumberInput({
   const [cut, setCut] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const layer = useRef<HTMLSpanElement>(null);
+  const errorId = useId();
+  const invalid = problem !== null && problem !== undefined;
   const text = String(value);
   const grouped =
     !editing && text.trim() !== '' && Math.abs(Number(value)) >= 1000 ? groupThousands(text) : null;
@@ -75,46 +86,61 @@ export function NumberInput({
     };
   }, [grouped]);
 
+  const style: CSSProperties & Record<string, string> = { '--number-width': kindWidth(kind, unit) };
+  if (unit !== undefined) style['--unit-room'] = unitRoom(unit);
   return (
-    <span
-      className={[styles.box, boxClassName].filter(Boolean).join(' ')}
-      data-kind={kind}
-      data-unit={unit}
-      style={{ '--number-width': kindWidth(kind, unit !== undefined) } as CSSProperties}
-    >
-      <input
-        {...props}
-        ref={input}
-        type="number"
-        value={value}
-        title={
-          cut && grouped !== null ? `${grouped}${unit === undefined ? '' : ` ${unit}`}` : title
-        }
-        data-grouped={grouped === null ? undefined : ''}
-        onFocus={(event) => {
-          setEditing(true);
-          onFocus?.(event);
-        }}
-        onBlur={(event) => {
-          setEditing(false);
-          onBlur?.(event);
-        }}
-      />
-      {grouped !== null && (
-        <span
-          ref={layer}
-          className={styles.grouped}
-          data-cut={cut ? '' : undefined}
-          aria-hidden="true"
-        >
-          <span>{grouped}</span>
+    <>
+      <span
+        className={[styles.box, boxClassName].filter(Boolean).join(' ')}
+        data-kind={kind}
+        data-unit={unit}
+        style={style}
+      >
+        <input
+          {...props}
+          aria-invalid={invalid || props['aria-invalid']}
+          aria-describedby={invalid ? errorId : props['aria-describedby']}
+          ref={(node) => {
+            input.current = node;
+            if (typeof ref === 'function') ref(node);
+            else if (ref) ref.current = node;
+          }}
+          type="number"
+          value={value}
+          title={
+            cut && grouped !== null ? `${grouped}${unit === undefined ? '' : ` ${unit}`}` : title
+          }
+          data-grouped={grouped === null ? undefined : ''}
+          onFocus={(event) => {
+            setEditing(true);
+            onFocus?.(event);
+          }}
+          onBlur={(event) => {
+            setEditing(false);
+            onBlur?.(event);
+          }}
+        />
+        {grouped !== null && (
+          <span
+            ref={layer}
+            className={styles.grouped}
+            data-cut={cut ? '' : undefined}
+            aria-hidden="true"
+          >
+            <span>{grouped}</span>
+          </span>
+        )}
+        {unit !== undefined && (
+          <span className={styles.unit} aria-hidden="true">
+            {unit}
+          </span>
+        )}
+      </span>
+      {invalid && (
+        <span id={errorId} className={fieldStyles.error} role="alert">
+          {problem}
         </span>
       )}
-      {unit !== undefined && (
-        <span className={styles.unit} aria-hidden="true">
-          {unit}
-        </span>
-      )}
-    </span>
+    </>
   );
 }

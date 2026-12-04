@@ -1,10 +1,12 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 
 import {
+  currencySign,
   groupThousands,
   KIND_WIDEST,
   kindWidth,
-  splitUnit,
+  rangeProblem,
+  unitRoom,
   type NumberKind,
 } from './formatNumber.ts';
 import { NumberField } from './NumberField.tsx';
@@ -31,26 +33,14 @@ describe('kindWidth (UX1)', () => {
     ['count', '1000000'],
   ])('%s fits %s grouped', (kind, raw) => {
     expect(groupThousands(raw)).toBe(KIND_WIDEST[kind]);
-    expect(kindWidth(kind, false)).toContain(`${String(KIND_WIDEST[kind].length)}ch`);
+    expect(kindWidth(kind)).toContain(`${String(KIND_WIDEST[kind].length)}ch`);
   });
 
   it('keeps room for a unit in money and percent fields, and adds it to a field with one', () => {
-    expect(kindWidth('money', false)).toBe('calc(13ch + 32px)');
-    expect(kindWidth('percent', false)).toBe('calc(7ch + 32px)');
-    expect(kindWidth('price', false)).toBe('calc(10ch + 18px)');
-    expect(kindWidth('price', true)).toBe('calc(10ch + 32px)');
-  });
-});
-
-describe('splitUnit', () => {
-  it.each([
-    ['Price ₪', ['Price', '₪']],
-    ['Risk %', ['Risk', '%']],
-    ['Capital $', ['Capital', '$']],
-    ['Rent ₪ a month', ['Rent ₪ a month', undefined]],
-    ['Years', ['Years', undefined]],
-  ])('%s', (label, parts) => {
-    expect(splitUnit(label)).toEqual(parts);
+    expect(kindWidth('money')).toBe('calc(13ch + 32px)');
+    expect(kindWidth('percent')).toBe('calc(7ch + 32px)');
+    expect(kindWidth('price')).toBe('calc(10ch + 18px)');
+    expect(kindWidth('price', '$')).toBe('calc(10ch + 32px)');
   });
 });
 
@@ -133,11 +123,48 @@ describe('NumberInput', () => {
 });
 
 describe('NumberField with a unit', () => {
-  it('shows the unit inside the field and keeps the whole label as its name', () => {
-    render(<NumberField label="Risk %" value={1} min={0} max={100} step={1} onCommit={vi.fn()} />);
+  it('shows a given unit inside the field, its name the whole label (UX2: never parsed)', () => {
+    render(
+      <NumberField
+        label="Risk %"
+        text="Risk"
+        unit="%"
+        value={1}
+        min={0}
+        max={100}
+        step={1}
+        onCommit={vi.fn()}
+      />,
+    );
     const input = screen.getByRole('spinbutton', { name: 'Risk %' });
     const field = input.closest('label');
     expect(field).toHaveTextContent(/^Risk%$/); // the words, then the unit inside the field
     expect(input.parentElement).toHaveAttribute('data-unit', '%');
+  });
+});
+
+describe('rangeProblem (UX2)', () => {
+  it.each([
+    [5, { min: 0, max: 10 }, null],
+    [0, { min: 0, max: 10 }, null], // min is inclusive
+    [0, { above: 0, max: 10 }, 'Enter a number above 0, up to 10.'],
+    [11, { min: 0, max: 10 }, 'Enter a number from 0 to 10.'],
+    [-1, { min: 0, max: 1e15 }, 'Enter a number of 0 or more.'],
+    [2e15, { min: 0, max: 1e15 }, 'Enter a number from 0 to 1,000,000,000,000,000.'],
+    [Number.NaN, { min: -1e12, max: 1e12 }, 'Enter a number.'],
+    [Number.NaN, { above: 1, max: 1e12 }, 'Enter a number above 1.'],
+  ] as const)('%s in %o -> %s', (value, bounds, problem) => {
+    expect(rangeProblem(value, bounds)).toBe(problem);
+  });
+});
+
+describe('unitRoom and currencySign (UX2)', () => {
+  it('gives a word unit (bps) more room than a sign, and the sign of a currency', () => {
+    expect(unitRoom('%')).toBe('22px');
+    expect(unitRoom('bps')).toBe('calc(3ch + 14px)');
+    expect(kindWidth('count', 'bps')).toBe('calc(9ch + calc(3ch + 14px) + 10px)');
+    expect(currencySign('ILS')).toBe('₪');
+    expect(currencySign('USD')).toBe('$');
+    expect(currencySign('EUR')).toBe('EUR');
   });
 });

@@ -1,60 +1,101 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 
-import styles from './ForecastPanel.module.css';
-import { splitUnit, type NumberKind } from './formatNumber.ts';
+import fieldStyles from './Field.module.css';
+import { rangeProblem, type NumberKind } from './formatNumber.ts';
 import { NumberInput } from './NumberInput.tsx';
+import { useHeldSubmit } from './useHeldSubmit.ts';
 
 /**
- * A number input that can be cleared and retyped: the typed text is kept while editing and
- * committed on Enter or when the field is left, only if it is a number in [min, max] (else the
- * stored value comes back).
+ * A labelled number input that can be cleared and retyped (UX2): the label above it, its unit
+ * inside it. The typed text is kept while editing and committed on Enter or when the field is
+ * left, if it is a number within the bounds; else the text stays, the field is marked and says
+ * why under it until it is fixed (Escape brings the stored value back), and its form is not sent.
  */
 export function NumberField({
   label,
+  text = label,
+  unit,
   value,
   min,
   max,
+  above,
   step,
   kind,
+  inline = false,
   onCommit,
 }: {
+  /** The accessible name; also the visible label unless `text` is given. */
   label: string;
+  /** The visible label when the name says more (a unit it carries: "Risk %" shows "Risk"). */
+  text?: string;
+  /** Shown inside the field (₪, $, %, bps): see NumberInput. */
+  unit?: string | undefined;
   value: number;
   /** What it holds (its width, UX1): see NumberInput. */
   kind?: NumberKind | undefined;
-  /** Exclusive lower bound. */
-  min: number;
+  /** Inclusive lower bound. */
+  min?: number | undefined;
   max: number;
+  /** Exclusive lower bound: the value must be greater (a capital, a risk). */
+  above?: number | undefined;
   step: number;
+  /** In a one-line toolbar: the label beside the field, not above it. */
+  inline?: boolean;
   onCommit: (value: number) => void;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
-  // "Risk %": the words beside the field, the % inside it; the name stays the whole label.
-  const [text, unit] = splitUnit(label);
-  const commit = () => {
-    const v = Number(draft);
-    if (draft !== null && draft.trim() !== '' && Number.isFinite(v) && v > min && v <= max) {
-      onCommit(v);
-    }
+  const [problem, setProblem] = useState<string | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const refused = useRef(false);
+  useHeldSubmit(input, refused);
+  const bounds = { min, max, above };
+  const check = (typed: string) =>
+    typed.trim() === '' ? rangeProblem(Number.NaN, bounds) : rangeProblem(Number(typed), bounds);
+
+  /** Takes what is typed, if it fits; false when it is refused. */
+  const commit = (): boolean => {
+    if (draft === null) return true;
+    const why = check(draft);
+    refused.current = why !== null;
+    setProblem(why);
+    if (why !== null) return false;
+    onCommit(Number(draft));
     setDraft(null);
+    return true;
   };
   return (
-    <label className={styles.field}>
+    <label className={inline ? `${fieldStyles.field} ${fieldStyles.inline}` : fieldStyles.field}>
       {text}
       <NumberInput
+        ref={input}
         kind={kind}
-        aria-label={unit === undefined ? undefined : label}
+        aria-label={text === label ? undefined : label}
         unit={unit}
-        min={min}
+        min={min ?? above}
         max={max}
         step={step}
         value={draft ?? value}
+        problem={problem}
         onChange={(event) => {
           setDraft(event.target.value);
+          // A refused value's error goes the moment the typed text fits.
+          if (problem !== null && check(event.target.value) === null) {
+            refused.current = false;
+            setProblem(null);
+          }
         }}
         onBlur={commit}
         onKeyDown={(event) => {
-          if (event.key === 'Enter') commit();
+          if (event.key === 'Enter') {
+            // Taken, a form is sent as usual: flushSync first, so its onSubmit sees the value.
+            if (!flushSync(commit)) event.preventDefault();
+          } else if (event.key === 'Escape' && draft !== null) {
+            event.stopPropagation(); // undo the typing, not close a dialog
+            refused.current = false;
+            setDraft(null);
+            setProblem(null);
+          }
         }}
       />
     </label>

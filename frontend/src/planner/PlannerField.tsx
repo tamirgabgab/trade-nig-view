@@ -1,26 +1,24 @@
 import { useId, type ReactNode } from 'react';
 
-import { splitUnit } from '../components/formatNumber.ts';
-import styles from './Planner.module.css';
+import fieldStyles from '../components/Field.module.css';
 import { PlannerNumber, type PlannerNumberProps } from './PlannerNumber.tsx';
 
-/** A labelled number field; `text` is the visible label when the accessible one is longer. A label
- * that ends in its unit ("Price ₪") shows the unit inside the field instead (G0). A run's error
- * about it (`problem`) is shown under it. */
+/** A number field with its label above it (UX2). `label` is its accessible name; `text` the
+ * visible label when the name says more (its unit: "Rent ₪ a month" shows "Rent a month" and ₪
+ * inside the field). A run's error about it (`problem`) is shown under it. */
 export function PlannerField({
   text,
   problem,
   ...props
 }: PlannerNumberProps & { text?: string; problem?: ReactNode }) {
-  const [words, unit] = splitUnit(text ?? props.label);
   const errorId = useId();
   const invalid = problem !== null && problem !== undefined;
   return (
-    <label>
-      {words}
-      <PlannerNumber unit={unit} {...props} describedBy={invalid ? errorId : undefined} />
+    <label className={fieldStyles.field}>
+      {text ?? props.label}
+      <PlannerNumber {...props} describedBy={invalid ? errorId : undefined} />
       {invalid && (
-        <span id={errorId} className={styles.fieldError} role="alert">
+        <span id={errorId} className={fieldStyles.error} role="alert">
           {problem}
         </span>
       )}

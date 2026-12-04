@@ -1,0 +1,36 @@
+/* A form field (UX2): its label above the control, and an error under it. Every field of a form
+   follows it; only a one-line toolbar puts a label beside its control. */
+.field {
+  display: inline-flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  align-items: flex-start;
+  min-width: 0;
+  color: var(--color-text);
+}
+
+/* In a one-line toolbar only: the label beside its control. */
+.inline {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+/* Why a field's value was refused (UX2, as DateField's): under the field, kept until it is fixed. */
+.error {
+  display: block;
+  max-width: 100%;
+  color: var(--color-down-text);
+  font-size: var(--font-size-sm);
+  white-space: normal;
+}
+
+.inline {
+  flex-wrap: wrap;
+}
+
+.inline > .error {
+  flex-basis: 100%;
+}
