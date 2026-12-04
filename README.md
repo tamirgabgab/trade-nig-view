@@ -63,9 +63,14 @@ user's machine.
   start of the top bar, the chart's controls only on the chart, the side tabs in named groups (Market, Analysis,
   Strategy, Data, Learn), and on a wide window a learn page beside the chart instead of over its price scale.
 - Consistent controls: every select, number and date field styled once from the theme's tokens; number fields
-  show thousands separators and their unit (₪, %, $), right-aligned and wide enough for their whole value (money
-  up to 1,000,000,000); a headline size for panel titles and key numbers; empty
-  panels say what to do with a button that does it; one fixed colour per sector wherever sectors are drawn.
+  show thousands separators and their unit inside them (₪, $, %, bps; the chart's money fields in the symbol's
+  currency), right-aligned and wide enough for their whole value (money up to 1,000,000,000); labels above the
+  fields; a refused value stays as typed with its reason under the field until it is fixed, and holds its form;
+  times and months typed as HH:MM and MM/YYYY (24 hours) like the dates. One set of buttons (primary, secondary,
+  ghost, danger), segmented strips that are radio groups, badges, KPI tiles, notes and empty states shared by every
+  screen; one trader profile, Day to Long-term, shared by the Strategy tab, the Leaderboard, Recommendations and
+  Reviews; a headline size for panel titles and key numbers; empty panels say what to do with a button that does
+  it; one fixed colour per sector wherever sectors are drawn.
 - Dates read DD/MM/YYYY everywhere. A date field is typed (the slashes come by themselves) or picked on a small
   calendar with month and year selects, which offers only the days the field takes: the symbol's trading days on
   fields that read data, every day on the Planner's.

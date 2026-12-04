@@ -794,8 +794,8 @@ no number moves.
   toasts above every view, neutral sparklines, the attribution in Settings › About
 - [x] UX1 — Whole numbers visible: field widths by kind, right-aligned, no silent fallback; the drawing price; labels
   on the Agents dates
-- [ ] UX2 — Units, validation and labels: an explicit unit on every field, one validation pattern, labels above
-- [ ] UX3 — Shared primitives: Button, SegmentedControl, Badge, Kpi, Notice, EmptyState; one profile order
+- [x] UX2 — Units, validation and labels: an explicit unit on every field, one validation pattern, labels above
+- [x] UX3 — Shared primitives: Button, SegmentedControl, Badge, Kpi, Notice, EmptyState; one profile order
 - [ ] UX4 — Numbers, dates and colour: one formatter, DD/MM/YYYY everywhere, P&L tones, a correlation palette
 - [ ] UX5 — Pages and the shell: page headers, view names, pages keep their state, the width used, the palette on
   every view, a root error boundary

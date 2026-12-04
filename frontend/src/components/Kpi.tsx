@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import styles from './Kpi.module.css';
 
 /**
- * A key number (UX3, ADR 0102): its name, its value and an optional line under it (buy-and-hold's,
+ * A key number (UX3, ADR 0103): its name, its value and an optional line under it (buy-and-hold's,
  * a share). It is a group of a `<dl>`: the strips and the cards of key numbers are lists of these.
  * `lead` makes the first number of a strip larger. The colour of a gain or a loss is UX4's.
  */

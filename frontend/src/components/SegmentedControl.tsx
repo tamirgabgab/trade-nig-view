@@ -11,7 +11,7 @@ export interface Segment<T extends string> {
 const STEP: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
 
 /**
- * One choice among a few, side by side (UX3, ADR 0102): a radio group, as ARIA has it. It is one
+ * One choice among a few, side by side (UX3, ADR 0103): a radio group, as ARIA has it. It is one
  * Tab stop (the chosen segment); the arrow keys move the choice (round the ends), Home and End go
  * to the ends. Every single-choice strip of the app is one: the trader profiles, a period, a side.
  * With `manual`, the keys move the focus only and Enter or Space chooses (a choice that costs).

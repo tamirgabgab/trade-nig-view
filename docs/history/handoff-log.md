@@ -4332,3 +4332,23 @@
 - **‏simplify:** לא רץ. אין כפילות ששווה להסיר.
 - **בדיקות:** כל ה-backend (6691); ‏ruff, ‏format ו-pyright; ה-vitest של `src/components` ו-`src/api`; ‏lint, ‏typecheck ו-format; ה-E2E של shell ו-guide-coverage.
 - **הבא:** ‏M2 ואילך לפי `docs/PHASE_M_PLAN.md`. בתחילת כל סבב: לבדוק את ריצת הלילה על Windows (הפקודה בהערות הסביבה).
+
+### 2026-12-03 — ‏AG3: השוואת היומן מול הנתונים הסופיים, וריאליזם של הביצוע (‏ADR 0092)
+- **המסגרת:** נייר בלבד: בלי broker adapter ובלי endpoint של מסחר, ו-`test_alpaca_safety.py` ירוק. מפתחות רק ב-`.env`. היומן append-only: ההשוואה כותבת לידו ולא בתוכו. לכל הבדל סיבה אחת מרשימה סגורה, או "unexplained". הכיול הוא הצעה בלבד. אף תוצאה מספרית קיימת לא זזה. תשובות המשתמש 53 עד 61 נמצאות ב-PHASE5_PLAN (‏`149f1a0`).
+- **מה נבנה:**
+  - **‏backend (`4a67d4b`):** כל ריצה חיה של agent מסוג forward כותבת ל-`agent_seen` (append-only, נמחקת רק עם ה-agent) את הנרות שקראה ושעוד לא היו סופיים, ושורת ה-run שומרת את הטווח שנקרא (`detail.seen`). ההשוואה מריצה את ה-agent מחדש על הנתונים הסופיים עד R = min(הסמן של הריצה האחרונה, now − 16 דקות). כל החלטה מותאמת לפי זהות (סוג, sleeve, נר, פעולה), והתוצאה היא same, ‏changed, ‏journal only, ‏final only או late. סדר הסיבות: corporate action, ‏halt, ‏missing bar, ‏revised, ‏late. הבדל בלי ראיה משלו יורש את הסיבה של ההבדל הקודם ב-sleeve שלו (או בחשבון, כשרק הגודל או המחיר זזו), ומסומן "follows #N". כשאין הבדל קודם, הוא unexplained. לכל fill של הריצה הסופית: quote של SIP (שנייה אחרי הפתיחה, שנייה לפני הסגירה, או השנייה שבה ה-tape הגיע לרמה), ‏implementation shortfall ב-bps, ומול מחיר המכרז. לכל פקודת limit: בדיקת tape (through, ‏touched, ‏not reached, ‏not checked אחרי 20 עמודים לנר). ‏Costs: הנחה מול מדידה, והצעה מ-20 fills, שלא משנה שום הגדרה. השירות משווה כל חשבון פעם ביום אחרי שהנרות סופיים. ‏`POST`/`GET /api/agents/{id}/reconcile`.
+  - **‏frontend (`f41c374`):** ‏`ReconciliationTab`, הטאב החמישי בחשבון (וב-agent מסוג forward): ‏Reconcile now, שורת סיכום, כרטיס Costs, טבלת ההבדלים, ‏Fill realism וה-limit orders על ה-tape. התווית סופרת את ה-unexplained. במדריך: ערכים חדשים ב-`controls.json` ("todo" עד UG6).
+  - **תיעוד (`745a255`):** ‏ADR 0092, ‏ARCHITECTURE, ‏ROADMAP, ‏README ו-PHASE5_PLAN.
+  - **שלושה טקסטים ב-UI שהמדריך מצא שגויים (נוספו ל-AG3 ב-origin/main):** ‏Redo בדיאלוג הקיצורים גם עם `Ctrl+Shift+Z`, והערה ש-`Cmd` ב-Mac הוא `Ctrl`; ‏"No size" בכרטיס מונה את כל הסיבות של `_units` (קבוע `NO_SIZE` ב-`ticketText.ts`); השדה Amount ₪ ברוחב 120px. המדריך (`reference.md`, ‏`agents.md` עם סעיף Reconciliation חדש, ‏`controls.json`) ו-GUIDE_PLAN עודכנו.
+  - **‏merge:** ‏origin/main לקח את ADR 0091 (גיבויים), אז ה-ADR של AG3 הוא 0092.
+- **‏ponytail (‏full, ‏`91c59d4`):** הוסרו `primary` (ספירה לפי סיבה) ו-`units` של בדיקת ה-tape. שניהם לא הוצגו בשום מקום.
+- **‏code-review (‏high, ‏`d7d624c..HEAD`), שישה ממצאים, כולם תוקנו (`52a2e92`):**
+  1. כש-Alpaca לא מכיר סימול (למשל סינתטי), או כשיש שגיאה אחת ב-quote, הדוח כולו נכשל. עכשיו ה-tape לא שואל על סימול שהוא לא משרת, ושגיאה נרשמת על ה-fill עצמו ("Not checked: …"). ה-fill הזה לא נשמר ב-cache, אז הדוח הבא שואל עליו שוב.
+  2. ‏Update now הריץ את ההשוואה היומית בתוך הבקשה, וזה יכול לקחת דקות, ובמקביל ל-thread. עכשיו רק ה-thread של השירות משווה (`reconcile_due`).
+  3. שורת הסיכום ספרה את ה-unexplained כ-"with a cause of their own". תוקן.
+  4. כל step קרא את כל היומן של כל חשבון. עכשיו ה-cache נבדק קודם.
+  5. הבדל ב-sleeve אחר ירש סיבה גם כשהצד או הפעולה השתנו, ששינוי ב-equity לא יכול להסביר. עכשיו ירושה בין sleeves קורית רק כשהגודל או המחיר זזו.
+  6. "20 fills" היה כתוב קשיח ב-UI. עכשיו הסף מגיע מה-backend (`needs`).
+- **‏simplify:** לא רץ. אחרי ה-ponytail והתיקונים לא נשארה כפילות ששווה להסיר.
+- **בדיקות:** ‏`test_reconcile` (‏16: הבדלים שתולים עם הסיבה הנכונה, ‏shortfall ביד, ‏tape, השירות), ‏`test_accounts`, ‏`test_alpaca` ו-`test_alpaca_safety`; כל ה-backend וכל ה-vitest (‏API models ו-`schema.ts` השתנו); ‏ruff, ‏format, ‏pyright, ‏lint, ‏typecheck ו-prettier; ‏E2E של `agents`, ‏`smoke` ו-`multichart` (‏17 עברו, ה-top bar בלי גלישה).
+- **הבא:** ‏AG4 עד AG7, בכל סדר.

@@ -1,4 +1,4 @@
-/* A short message about a panel's state (UX3, ADR 0102): a rule on its start edge. */
+/* A short message about a panel's state (UX3, ADR 0103): a rule on its start edge. */
 .notice {
   margin: var(--space-2) 0;
   padding: var(--space-1) var(--space-2);

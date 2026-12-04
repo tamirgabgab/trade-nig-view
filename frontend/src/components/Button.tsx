@@ -5,7 +5,7 @@ import styles from './Button.module.css';
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
 /**
- * The app's button (UX3, ADR 0102). `primary` is filled, one a screen: its main action (Run,
+ * The app's button (UX3, ADR 0103). `primary` is filled, one a screen: its main action (Run,
  * Start the account); `secondary` is outlined, every other action; `ghost` has no border, a
  * light action among many (Clear, Show more); `danger` is outlined in red, the button that opens
  * a destructive action (Retire, Delete), and `filled` only on the confirm button of its dialog.

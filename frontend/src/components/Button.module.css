@@ -1,4 +1,4 @@
-/* The app's button (UX3, ADR 0102): four variants, two sizes, one focus ring. */
+/* The app's button (UX3, ADR 0103): four variants, two sizes, one focus ring. */
 .button {
   display: inline-flex;
   flex-shrink: 0;
