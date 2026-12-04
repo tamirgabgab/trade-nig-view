@@ -395,7 +395,7 @@ export function AccountDetail({
             </tbody>
           </table>
         )}
-        {tab === 'reconciliation' && <ReconciliationTab id={account.id} when={when} />}
+        {tab === 'reconciliation' && <ReconciliationTab id={account.id} when={when} account />}
         {tab === 'evaluation' &&
           (account.cursor != null ? (
             <EvaluationTab id={account.id} />

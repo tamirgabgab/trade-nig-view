@@ -38,7 +38,11 @@ test (section "Fixed"); design changes are written down for the user's decision 
    every Python agent as changed. A Python definition's hash is pinned too.
 6. **A paper agent's in-sample part was not shown** (the backend marks it; the view did not): an in-sample replay's
    "Since start" read like forward evidence. The agent's detail marks it.
-7. **Docs that did not match the code**, corrected:
+7. **A kept Why could not be asked again** (the backend explains again when the card's facts changed; the view hid
+   **Explain** once one was kept): **Explain** stays beside a kept explanation (`TicketWhy.test.tsx`).
+8. **A forward paper agent's Reconciliation said it runs once a day**; only an account's does. The tab says so by
+   kind (`ReconciliationTab.test.tsx`).
+9. **Docs that did not match the code**, corrected:
    - PHASE5_PLAN AG6 said the meta-label's probability is "shrunk toward the base rate" and the take rule subtracts
      costs; the code moderates toward 0.5 (MacKay) on net returns, which already carry the costs.
    - ADR 0097 said "quantile knots"; the knots are equal steps on the rank scale (the same thing).

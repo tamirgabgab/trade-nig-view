@@ -247,8 +247,7 @@ chapters, `controls.json` and the frontend. Fixed in the guide by the code:
   typed, `ConfirmDialog`).
 - Wrong or missing facts: the reconciliation runs once a day for an account only, a forward paper agent's on
   **Reconcile now** only (`AgentService.reconcile_due` skips agents with no account), and the band's note is an
-  account's only; a kept Why is shown again with the numbers of when it was made, and no **Explain** is offered for
-  it (`TicketWhy`, `useSavedWhy`); the kill switch acts on final bars only (`runner.py`); a board's EV pays the
+  account's only; the kill switch acts on final bars only (`runner.py`); a board's EV pays the
   default commission and no slippage (`recommendations.py`, `BacktestSettings`); the start panel's side at first is
   the newest model's that beats buy-and-hold, and **Amount ₪** comes before the limits (`StartAccountPanel`); the
   ticket's "None: the order closes the position", "No new size" and "Its trades are being walked", and the filter
@@ -273,15 +272,9 @@ chapters, `controls.json` and the frontend. Fixed in the guide by the code:
 - No broken link: every link into `agents.md` (the other chapters, `controls.json`, `AgentsPage.tsx`'s `GUIDE`)
   resolves; `test_guide.py` passes.
 
-Left for the user's decision (UI text or another chapter contradicting the code; not changed):
-- **A kept Why cannot be asked again.** The backend explains a ticket again when its facts changed
-  (`api/why.py`, `explain_ticket`), but the tab shows the kept one and offers no **Explain** once one exists
-  (`TicketWhy.tsx`; `useSavedWhy` reads it whatever the facts): a held position's change, for example, stays as it was.
-- **A forward paper agent's Reconciliation** says "it runs once a day, 16 minutes after a session closes, or now",
-  and **Reconcile now**'s tooltip "it also runs once a day" (`ReconciliationTab.tsx`): only an account's runs by
-  itself (`AgentService.reconcile_due`).
-- **A restore in the task's hours:** `restore.ps1` stops the hidden backend, but `agents-background.ps1` starts it
-  again within a minute while the restore waits for its answers (it reads no PID of the restore); `data.md`'s "the
-  scheduled task starts it again" does not say so. The guide now says to run `install-agents.ps1 -Remove` first.
-- **`getting-started.md`'s `ANTHROPIC_API_KEY` row** names the Strategy tab only; the Agents view's **Explain** and
-  **Reviews** need it too.
+Found by the read-through and settled in AG8 (`docs/PHASE5_REVIEW.md`):
+- A kept Why can be asked again: **Explain** stays beside it; the same numbers keep it, other numbers make it again.
+- A forward paper agent's **Reconciliation** says it runs on **Reconcile now** only; an account's says once a day.
+- `getting-started.md`'s `ANTHROPIC_API_KEY` row names the Agents view's **Explain** and **Reviews** too.
+- A restore in the task's hours: the guide says to run `install-agents.ps1 -Remove` first; a guard in the restore
+  itself is left open (PHASE5_REVIEW, Open 9).

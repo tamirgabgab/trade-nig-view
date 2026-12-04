@@ -147,7 +147,7 @@ describe('ReconciliationTab (AG3)', () => {
   it('says when nothing was reconciled yet, and Reconcile now shows the report', async () => {
     const fetch = stub(null);
     renderWithQuery(<ReconciliationTab id="a1" when={when} />);
-    expect(await screen.findByText(/Not reconciled yet/)).toBeInTheDocument();
+    expect(await screen.findByText('Not reconciled yet: press Reconcile now.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Reconcile now' }));
     await screen.findByRole('table', { name: 'Differences' });
     const post = fetch.mock.calls.find((call) => call[1]?.method === 'POST');

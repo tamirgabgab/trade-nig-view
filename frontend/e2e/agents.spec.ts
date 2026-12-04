@@ -99,6 +99,11 @@ test('AG1b-AG4: a board of order tickets, a paper agent, a live account and a po
   await expect(detail).toContainText('Not started yet');
   await detail.getByRole('button', { name: 'Run to the last closed bar' }).click();
   await expect(detail.getByText('Since start')).toBeVisible({ timeout: 60_000 });
+  // 2005 and 2006 are within the model's data (to 2007): its results are no forward evidence.
+  await expect(detail.getByText('In-sample', { exact: true })).toHaveAttribute(
+    'title',
+    /^Bars up to .*: those results are not forward evidence$/,
+  );
   await expect(detail).toContainText('Paper only: no order leaves ChartLab');
   await detail.getByRole('tab', { name: 'Journal' }).click();
   await expect(detail.getByRole('table')).toContainText('start');

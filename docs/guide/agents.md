@@ -161,8 +161,9 @@ and the evidence say, and what speaks against it.
 
 - **Explain:** asks Claude once (Claude Opus 5.5 at medium effort). The explanation of a final bar is kept with the
   ticket (its model, symbol, bar and action), so the same ticket shows it again without asking, with the numbers
-  the card had when it was made (a held position's change since is not in it); a new bar or action is a new ticket,
-  with its own **Explain**. A provisional bar's explanation is not kept (the bar may still change). The line under
+  the card had when it was made (a held position's change since is not in it). **Explain** beside it asks again:
+  with the same numbers it keeps the explanation (no call), with other numbers it is made again. A new bar or
+  action is a new ticket, with its own **Explain**. A provisional bar's explanation is not kept (the bar may still change). The line under
   it says the day it was made, the model and what the call cost.
 - **Only the card's numbers.** Claude is sent the ticket's facts as the card shows them, by name, and the forecast's
   calibration line under the board; never the symbol, its name, a date, the holdout's return or the meta-label
@@ -592,6 +593,10 @@ the clock: it runs when you ask. It is how to see what an account (or a portfoli
   - **Run to the last closed bar:** the first run freezes the model (a later change to the model does not reach
     the agent) and starts its journal; a replay runs to its end day, a forward agent to now. "Not started yet"
     until then.
+  - After a run, each strategy is marked **In-sample**, **Partly in-sample** or **Out-of-sample**: bars up to the
+    last day of its model's data (a Python strategy's: the day it was saved) were seen when it was made, so those
+    results are not forward evidence; hover the mark for the day. A forward agent's [Evaluation](#evaluation)
+    counts only the sessions after that day.
   - **Symbol** and **Show trades on the chart:** the symbol's trades as markers on its chart.
   - **Delete** (a question that names the agent; **Delete** and its name confirms): the agent and its journal.
   - **Equity**, **Since start**, **Buy-and-hold** (the model's symbols at equal shares), **Open positions**,

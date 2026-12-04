@@ -66,10 +66,28 @@ describe('TicketWhy', () => {
     expect(sent).toMatchObject({ board_model: 'Position — v1', ticket: { symbol: 'AAPL' } });
   });
 
-  it('shows the kept explanation without asking again', async () => {
-    stubApi({ '/api/assistant': { body: ON }, '/api/recommendations/position/why': { body: WHY } });
+  it('shows the kept explanation, and Explain again replaces it when the numbers changed', async () => {
+    const changed = { ...WHY, text: 'Now up {p_up}.', facts: { p_up: 61.2 } };
+    stubApi({
+      '/api/assistant': { body: ON },
+      '/api/recommendations/position/calibration': { body: { model: null } },
+      '/api/recommendations/position/why': (_url, init) =>
+        jsonResponse(init?.method === 'POST' ? changed : WHY),
+    });
     renderWithQuery(<TicketWhy ticket={TICKET} board={BOARD} />);
     expect(await screen.findByText(/^Up 57 %/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/kept as it is while the card’s numbers are the same/),
+    ).toBeInTheDocument();
+    await explain();
+    expect(await screen.findByText('Now up 61 %.')).toBeInTheDocument();
+  });
+
+  it('keeps showing a kept explanation with Claude off, with no Explain', async () => {
+    stubApi({ '/api/recommendations/position/why': { body: WHY } });
+    renderWithQuery(<TicketWhy ticket={TICKET} board={BOARD} />);
+    expect(await screen.findByText(/^Up 57 %/)).toBeInTheDocument();
+    expect(screen.queryByText(/Claude is off/)).toBeNull();
     expect(screen.queryByRole('button', { name: 'Explain' })).toBeNull();
   });
 
