@@ -55,13 +55,13 @@ from app.macro.service import MacroService
 from app.models.bars import FloatArray, IntArray
 from app.planner.data import Macro, MacroMemo, cpi_path
 from app.planner.deposits import EPOCH, Deposit, Recurring, add_months, day_number, expand
-from app.planner.inflation import HISTORICAL_FROM, CpiPath, historical_cpi
+from app.planner.inflation import HISTORICAL_FROM, CpiPath, historical_cpi, reaching_back
 from app.planner.market import AssetData, PlanError, TaxBase
 from app.planner.paths import Panel, WorldSpec, make_world
 from app.planner.retire import Realization, Switched, Terms, handed, phase_one
 from app.planner.scenario_data import asset_key, asset_series, panel_of
 from app.planner.study import effective_samples
-from app.planner.vehicles import CEILING_DAY, Kind, Vehicle
+from app.planner.vehicles import CEILING_DAY, Kind, Vehicle, ceilings
 from app.planner.withdraw import Plan, Rule, run_parts
 from app.planner.withdraw_study import largest
 
@@ -213,30 +213,28 @@ def _setup(body: RetireRequest, service: BarService, macro: Macro, universe: Uni
 
 
 def _vehicles(body: RetireRequest, first: dt.date, macro: Macro) -> list[Vehicle]:
-    """The Market plan's vehicles with their ceilings moved to its first day by its own index,
-    as M5 reads it; every realization then moves them by its own CPI from its first day."""
+    """The Market plan's vehicles with their ceilings of its first year, by its own index as M5
+    reads it; every realization then moves them by its own CPI from its first year."""
     market = body.plan
     assert market is not None  # noqa: S101 - checked by the caller
     if market.vehicles is None:
         return []
     spec = inflation_spec(market.inflation)
     start, given, last = day_number(first), day_number(CEILING_DAY), day_number(market.end)
-    known = (
-        cpi_path(spec, start, last, macro)
-        if start <= given <= last
-        else cpi_path(spec, min(start, given), max(last, given), macro, anchor=start, cover=last)
-    )
-    moved = float(known.at(start) / known.at(given))
+    january = day_number(dt.date(first.year, 1, 1))
+    known = cpi_path(spec, min(january, given), max(last, given), macro, anchor=start, cover=last)
     terms = {
         Kind.STUDY_FUND: market.vehicles.study_fund,
         Kind.PROVIDENT_FUND: market.vehicles.provident_fund,
     }
-    return [
-        Vehicle(
-            kind, t.ceiling * moved, t.management_pct / 100, t.deposit_pct / 100, t.gains_pct / 100
+    out: list[Vehicle] = []
+    for kind, t in terms.items():
+        given_vehicle = Vehicle(
+            kind, t.ceiling, t.management_pct / 100, t.deposit_pct / 100, t.gains_pct / 100
         )
-        for kind, t in terms.items()
-    ]
+        ceiling = ceilings(given_vehicle, known, [first.year])[first.year]
+        out.append(replace(given_vehicle, ceiling=ceiling))
+    return out
 
 
 def _notes(body: RetireRequest, vehicles: list[Vehicle]) -> list[str]:
@@ -254,7 +252,8 @@ def _notes(body: RetireRequest, vehicles: list[Vehicle]) -> list[str]:
             [
                 "Each vehicle runs alone beside the plain account, which keeps the capital and a "
                 "provident fund's money above its ceiling. The ceilings follow each start's or "
-                "world's CPI (the law froze the study fund's for 2025-2027)",
+                "world's CPI on every 1 January (the study fund's frozen in 2025-2027, moved "
+                "with a window of history)",
                 f"A study fund pays {body.retire.early_pct:g} % on all it gives in its first 6 "
                 "years (3 at retirement age is not modelled), then the tax on the nominal gain of "
                 "its part above the ceiling. A provident fund pays the tax on its real gain until "
@@ -286,8 +285,11 @@ def _realization(setup: _Setup, shift: int, number: int, reading: Reading) -> Re
     switch = add_months(setup.switch, shift)
     start, end = day_number(first), day_number(add_months(switch, body.months))
     spec = inflation_spec(body.inflation)
+    # A path of history also reaches 1 January of its first year, where its first ceiling moved.
+    january = day_number(dt.date(first.year, 1, 1))
     if reading == "history":
         assets, cpi = setup.mix, cpi_path(spec, start, end, macro, cover=end)
+        ceiling_cpi = cpi_path(spec, january, end, macro, anchor=start, cover=end)
     else:
         if setup.cpi_history is not None and start < HISTORICAL_FROM:
             raise PlanError("The historical CPI is used from 1994 on: start later or assume one")
@@ -311,6 +313,8 @@ def _realization(setup: _Setup, shift: int, number: int, reading: Reading) -> Re
             number,
         )
         cpi = world.cpi
+        # The plan's own index before the world's first day, back to its year's 1 January.
+        ceiling_cpi = reaching_back(cpi, cpi_path(spec, january, start, macro, anchor=start))
         assets = (
             [world.market]
             if world.market is not None
@@ -319,8 +323,9 @@ def _realization(setup: _Setup, shift: int, number: int, reading: Reading) -> Re
     one_off = [replace(d, day=add_months(d.day, shift)) for d in setup.one_off]
     recurring = [replace(r, start=add_months(r.start, shift)) for r in setup.recurring]
     deposits = [d for d in expand(one_off, recurring, cpi) if d.day < switch]
-    # Every realization moves the first year's ceilings from its own first day.
-    return Realization(assets, deposits, first, switch, cpi, cpi, first)
+    # Every realization holds the plan's first-year ceilings in its own first year.
+    moved = first.year - setup.first.year
+    return Realization(assets, deposits, first, switch, cpi, ceiling_cpi, first, moved)
 
 
 def _run(

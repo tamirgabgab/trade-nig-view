@@ -59,6 +59,17 @@ class CpiPath:
         return self.rate[np.clip(index, 0, len(self.rate) - 1)]
 
 
+def reaching_back(path: CpiPath, before: CpiPath) -> CpiPath:
+    """``path`` with ``before``'s months before its first day, scaled to meet it there (a drawn
+    world, which starts on its first day, reaching back to the year's 1 January)."""
+    first = int(path.days[0])
+    early = before.days[before.days < first]
+    scale = path.values[0] / before.at(first)
+    return CpiPath(
+        np.concatenate([early, path.days]), np.concatenate([before.at(early) * scale, path.values])
+    )
+
+
 def month_starts(first_day: int, last_day: int) -> IntArray:
     """Day numbers of every month start from the month of ``first_day`` to the one after
     ``last_day``'s."""

@@ -98,12 +98,26 @@ def test_the_deposits_fill_each_years_ceiling_first_come_first_in() -> None:
     assert [(j, d.day, d.amount) for j, d in above] == [(1, date(2020, 3, 1), 2_000.0)]
 
 
-def test_a_ceiling_moves_with_the_plans_cpi_from_2026() -> None:
-    # 2 % a year, the plan from 2015: the index reaches 2026-01-01 on its own.
-    cpi = assumed_cpi(day_number(date(2015, 1, 1)), day_number(date(2027, 1, 1)), mu=0.02)
-    got = ceilings(PRESETS[Kind.STUDY_FUND], cpi, [2015, 2026])
-    assert got[2026] == pytest.approx(18_854.0)
-    assert got[2015] == pytest.approx(18_854.0 / 1.02**11, rel=1e-9)
+def test_a_ceiling_moves_on_1_january_except_the_frozen_years() -> None:
+    # 2 % a year from mid-2015: the index reaches 1 January 2015 (drawn before the plan).
+    cpi = assumed_cpi(day_number(date(2015, 1, 1)), day_number(date(2031, 1, 1)), mu=0.02)
+    study = ceilings(PRESETS[Kind.STUDY_FUND], cpi, [2015, 2023, 2024, 2025, 2027, 2028, 2030])
+    # The law skipped the updates of 2025, 2026 and 2027: 2024's amount holds until 2027, and
+    # 2028 moves on from it without catching up.
+    assert [study[y] for y in (2024, 2025, 2027)] == pytest.approx([18_854.0] * 3)
+    assert study[2023] == pytest.approx(18_854.0 / 1.02, rel=1e-9)
+    assert study[2015] == pytest.approx(18_854.0 / 1.02**9, rel=1e-9)
+    assert study[2028] == pytest.approx(18_854.0 * 1.02, rel=1e-9)
+    assert study[2030] == pytest.approx(18_854.0 * 1.02**3, rel=1e-9)
+    # No freeze is known for the provident fund: it moves every year.
+    provident = ceilings(PRESETS[Kind.PROVIDENT_FUND], cpi, [2015, 2026, 2028])
+    assert provident[2026] == pytest.approx(81_711.0)
+    assert provident[2015] == pytest.approx(81_711.0 / 1.02**11, rel=1e-9)
+    assert provident[2028] == pytest.approx(81_711.0 * 1.02**2, rel=1e-9)
+    # A plan moved 10 years back in history moves the frozen years with it.
+    back = ceilings(PRESETS[Kind.STUDY_FUND], cpi, [2015, 2017, 2018], date(2016, 1, 1), -10)
+    assert [back[2015], back[2017]] == pytest.approx([18_854.0] * 2)
+    assert back[2018] == pytest.approx(18_854.0 * 1.02, rel=1e-9)
     assert date(2026, 1, 1) == CEILING_DAY
 
 

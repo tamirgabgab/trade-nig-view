@@ -105,7 +105,7 @@ every year.
     carries.
 - **Savings vehicles:** **Compare with a study fund and a provident fund** puts the same deposits, on the same mix and
   at the same prices, in an employee's study fund and an investment provident fund too. Each has a **Ceiling ₪ a
-  year (2026)** (18,854 and 81,711 by default, moved to each year by the plan's inflation), a **Management fee % a
+  year (2026)** (18,854 and 81,711 by default, moved on every 1 January by the plan's inflation; the study fund's is frozen in 2025-2027 as the law says), a **Management fee % a
   year** (the published averages, 0.55 and 0.64), a **Deposit fee %** and a **Tax on the gain %**. A study fund's
   money above the ceiling is a separate part taxed on its gain; a provident fund's waits in the market account. The
   **Savings vehicles** table puts the account and the funds side by side: deposited, above the ceiling, value, tax,

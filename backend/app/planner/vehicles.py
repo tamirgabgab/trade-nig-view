@@ -7,10 +7,12 @@ Every number and rule below is from an official Israeli document read on 2026-12
 are said on screen. No statute or regulation text was read: the documents restate the law.
 
 **The ceiling.** A calendar year's deposits fill its ceiling first come, first in, and a deposit
-that crosses it is split on its own day. Year :math:`y`'s ceiling is the 2026 preset moved by the
-plan's CPI, :math:`c_y = c_{2026} \\, I(\\text{1 Jan } y) / I(\\text{1 Jan 2026})` (the law
-froze the study fund's for 2025-2027; the model moves it all the same, and says so). The index is
-flat beyond its ends: the first year's ceiling moves from the plan's first day, not 1 January.
+that crosses it is split on its own day. A ceiling moves on 1 January by the CPI of the year
+before, :math:`c_y = c_{y-1} \\, I(\\text{1 Jan } y) / I(\\text{1 Jan } y-1)`, from the 2026
+preset both ways, except on a frozen 1 January: the law froze the study fund's for 2025-2027
+(``FROZEN``), and the model assumes indexation resumes in 2028 from the frozen amount, without
+catching up. The index is flat beyond its ends, so a path that starts after 1 January of its first
+year (a drawn world has no index before its first day) moves that year from its first day.
 
 **Inside a fund** nothing is taxed on the way: dividends are reinvested whole (less a tax withheld
 abroad, which a fund pays too), a rebalance is not a sale, and the management fee :math:`\\mu` a
@@ -64,6 +66,10 @@ LOCK_YEARS = 6
 class Kind(StrEnum):
     STUDY_FUND = "study_fund"
     PROVIDENT_FUND = "provident_fund"
+
+
+#: The 1 January updates the law skipped (the 2026 withholding booklet: "frozen for 2025 to 2027").
+FROZEN: dict[Kind, tuple[int, ...]] = {Kind.STUDY_FUND: (2025, 2026, 2027)}
 
 
 @dataclass(frozen=True, slots=True)
@@ -143,7 +149,7 @@ FACTS: tuple[Fact, ...] = (
     ),
     Fact(
         "study_frozen",
-        "The indexed amounts are frozen for 2025 to 2027; the model moves the ceiling by the CPI",
+        "The indexed amounts are frozen for 2025 to 2027: no update on those 1 Januaries",
         "Israel Tax Authority, the 2026 withholding booklet",
         _BOOKLET,
     ),
@@ -279,16 +285,24 @@ class VehicleResult:
 
 
 def ceilings(
-    vehicle: Vehicle, cpi: CpiPath, years: Sequence[int], day: date = CEILING_DAY
+    vehicle: Vehicle,
+    cpi: CpiPath,
+    years: Sequence[int],
+    day: date = CEILING_DAY,
+    moved: int = 0,
 ) -> dict[int, float]:
-    """Each year's ceiling: the 2026 preset moved by the CPI (the module docstring); ``day`` is
-    the day the preset is given on (2026-01-01, moved with a window of history)."""
-    base = float(cpi.at(np.array([day_number(day)]))[0])
-    starts = np.array([day_number(date(y, 1, 1)) for y in years], dtype=np.int64)
-    levels = cpi.at(starts)
-    return {
-        y: vehicle.ceiling * float(level) / base for y, level in zip(years, levels, strict=True)
-    }
+    """Each year's ceiling (the module docstring): ``vehicle.ceiling`` holds in ``day``'s year,
+    and ``moved`` years shift the frozen ones with a plan moved back or forth in history."""
+    frozen = {y + moved for y in FROZEN.get(vehicle.kind, ())}
+    span = range(min(*years, day.year), max(*years, day.year) + 1)
+    level = cpi.at(np.array([day_number(date(y, 1, 1)) for y in span], dtype=np.int64))
+    # Each 1 January's step, 1 on a frozen one; the ceiling is their running product.
+    step = [
+        1.0,
+        *(1.0 if y in frozen else level[i] / level[i - 1] for i, y in enumerate(span) if i),
+    ]
+    running = dict(zip(span, np.cumprod(step).tolist(), strict=True))
+    return {y: vehicle.ceiling * running[y] / running[day.year] for y in years}
 
 
 def split(
@@ -336,10 +350,12 @@ def vehicle_parts(
     cpi: CpiPath,
     ceiling_cpi: CpiPath,
     ceiling_day: date = CEILING_DAY,
+    moved: int = 0,
 ) -> list[VehicleParts]:
     """Each vehicle's parts on ``deposits`` (the rows ``account`` was run on, with the market
     account's ``fees`` and ``taxes``), until ``end``. ``cpi`` is the plan's index;
-    ``ceiling_cpi`` the same index reaching ``ceiling_day``, the day the ceilings are given on."""
+    ``ceiling_cpi`` the same index reaching ``ceiling_day``, the day the ceilings are given on,
+    and 1 January of the first year; ``moved``: ``ceilings``'."""
     n, k = len(deposits), len(assets)
     # The account's own fills, row by row: every part buys at its prices on its days.
     price = np.array([lot.price for lot in account.lots]).reshape(k, n).T
@@ -374,7 +390,7 @@ def vehicle_parts(
     years = sorted({d.day.year for d in deposits})
     out: list[VehicleParts] = []
     for vehicle in vehicles:
-        within, above = split(deposits, ceilings(vehicle, ceiling_cpi, years, ceiling_day))
+        within, above = split(deposits, ceilings(vehicle, ceiling_cpi, years, ceiling_day, moved))
         fund = Fees(deposit=vehicle.deposit_fee, management=vehicle.management)
         # A provident fund's money above its ceiling waits in the market account.
         extra = (fund, inside) if vehicle.kind is Kind.STUDY_FUND else (fees, taxes)
@@ -419,7 +435,8 @@ def run_vehicles(
 ) -> list[VehicleResult]:
     """Each vehicle on ``deposits`` (the rows ``account`` was run on, with the market account's
     ``fees`` and ``taxes``), withdrawn as one sum on ``end``. ``cpi`` is the plan's index;
-    ``ceiling_cpi`` the same index reaching 2026-01-01, which moves the ceilings."""
+    ``ceiling_cpi`` the same index reaching 2026-01-01 and 1 January of the first year, which
+    moves the ceilings."""
     end_day = day_number(end)
     flow_days: FloatArray = np.array([day_number(d.day) for d in deposits] + [end_day], float)
     total = np.array([d.amount for d in deposits])

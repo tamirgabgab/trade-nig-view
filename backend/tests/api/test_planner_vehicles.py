@@ -67,8 +67,8 @@ def test_without_tax_and_fees_the_three_are_the_same_money(client: TestClient) -
 
 
 def test_a_plan_before_2026_moves_its_ceilings_by_its_own_cpi(client: TestClient) -> None:
-    # One deposit in 2016 at 2 % a year: 2016's ceiling is 2026's less 118 months of the CPI
-    # (the index is flat before the plan's first day, 2016-03-01).
+    # One deposit in 2016 at 2 % a year: 2026's ceiling held since 2024 (the freeze), and moved
+    # back from there by every 1 January's CPI, the plan's index reaching 1 January 2016.
     body = market(
         client,
         deposits=[{"date": "2016-03-01", "amount": 100_000}],
@@ -76,7 +76,7 @@ def test_a_plan_before_2026_moves_its_ceilings_by_its_own_cpi(client: TestClient
         vehicles={},
     )
     study = body["vehicles"][0]
-    assert study["above"] == pytest.approx(100_000 - 18_854 * 1.02 ** (-118 / 12), rel=1e-9)
+    assert study["above"] == pytest.approx(100_000 - 18_854 / 1.02**8, rel=1e-9)
     # Less than 6 years: the study fund is locked.
     assert study["locked_until"] == "2022-03-01"
 

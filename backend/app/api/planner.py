@@ -463,10 +463,10 @@ def tax_notes(body: MarketOptionIn) -> list[str]:
 
 
 VEHICLE_NOTES = (
-    "Savings vehicles: a year's ceiling is 2026's moved by the plan's CPI (the law froze the "
-    "study fund's for 2025-2027). A fund is taxed once, on its payout less its deposits, without "
-    "the tax shield. The annuity is the provident fund untaxed (only a pension from 60 is); the "
-    "pension itself is not modelled",
+    "Savings vehicles: a ceiling moves on every 1 January by the plan's CPI, from 2026's; the "
+    "study fund's stays frozen in 2025-2027, as the law says. A fund is taxed once, on its "
+    "payout less its deposits, without the tax shield. The annuity is the provident fund "
+    "untaxed (only a pension from 60 is); the pension itself is not modelled",
     "Not confirmed by an official source: the study fund's tax on the nominal gain above its "
     "ceiling",
 )
@@ -476,19 +476,16 @@ def vehicles_of(body: MarketRequest, ran: Accumulated, macro: Macro) -> list[Veh
     """The two funds on the plan's own deposits and buy prices (M5)."""
     assert body.vehicles is not None  # noqa: S101 - asked only when they are
     ceiling_day = day_number(CEILING_DAY)
-    # The ceilings move from 2026-01-01: the plan's index, drawn to that day when it does not
-    # reach it (a scenario holds before its start; a random draw is one of its own).
-    ceiling_cpi = (
-        ran.cpi
-        if ran.first <= ceiling_day <= ran.last
-        else cpi_path(
-            inflation_spec(body.inflation),
-            min(ran.first, ceiling_day),
-            max(ran.last, ceiling_day),
-            macro,
-            anchor=ran.first,
-            cover=ran.last,
-        )
+    january = day_number(dt.date(_to_date(ran.first).year, 1, 1))
+    # The ceilings move on every 1 January from 2026's: the plan's index, drawn to those days
+    # when it does not reach them (a scenario holds before its start; a random draw is its own).
+    ceiling_cpi = cpi_path(
+        inflation_spec(body.inflation),
+        min(january, ceiling_day),
+        max(ran.last, ceiling_day),
+        macro,
+        anchor=ran.first,
+        cover=ran.last,
     )
     terms = {
         Kind.STUDY_FUND: body.vehicles.study_fund,

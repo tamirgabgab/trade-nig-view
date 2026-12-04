@@ -112,6 +112,8 @@ class Realization:
     #: The CPI reaching ``ceiling_day``, the day the vehicles' ceilings are given on.
     ceiling_cpi: CpiPath
     ceiling_day: date
+    #: Years the path is moved from the plan (a window of history): the frozen ceilings move too.
+    moved: int = 0
 
 
 #: One part of one realization: its grid, its lots and the loss it carries.
@@ -172,6 +174,7 @@ def phase_one(terms: Terms, path: Realization, months: int) -> Switched:
                 cpi=path.cpi,
                 ceiling_cpi=path.ceiling_cpi,
                 ceiling_day=path.ceiling_day,
+                moved=path.moved,
             )
         )
     account = sample(path.assets, path.switch, months, terms.taxes, path.cpi, handed=True)

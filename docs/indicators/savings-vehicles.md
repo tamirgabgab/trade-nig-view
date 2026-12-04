@@ -21,17 +21,22 @@ account pays on every gain and dividend), the fees (a fund takes a yearly fee fr
 ### The ceiling
 
 A calendar year's deposits fill its ceiling first come, first in; a deposit that crosses it is split on its own
-day. The ceiling of year $y$ is 2026's moved by the plan's index:
+day. A ceiling moves on every 1 January by the plan's index over the year before, from 2026's both ways, except
+on a frozen 1 January:
 
 $$
-c_y = c_{2026} \cdot \frac{I(\text{1 Jan } y)}{I(\text{1 Jan 2026})}
+c_y = c_{y-1} \cdot \begin{cases} 1 & y \in F \\ I(\text{1 Jan } y) / I(\text{1 Jan } y-1) & \text{otherwise} \end{cases}
 $$
 
 | Symbol | Meaning | Units / typical range |
 |---|---|---|
 | $c_{2026}$ | the 2026 ceiling (editable) | ₪ a year: 18,854 and 81,711 |
 | $I(t)$ | the plan's CPI on day $t$ | — |
+| $F$ | the frozen updates: 2025, 2026 and 2027 for a study fund, none for a provident fund | years |
 | $c_y$ | the ceiling of year $y$ | ₪ |
+
+So a study fund's ceiling is 18,854 from 2024 to 2027; 2028's moves on from it by 2027's inflation, without catching
+up the frozen years (an assumption: the booklet does not say how the indexation resumes).
 
 ### Inside a fund
 
@@ -89,8 +94,9 @@ The study fund is less than 6 years old on the last day, so the table says it is
   ([PDF](https://www.gov.il/BlobFolder/dynamiccollectorresultitem/review-15102025/he/reviews-and-publishes_review-15102025.pdf)),
   which gives the average fee too, 0.55 % (2024).
 - **The amounts are frozen for 2025 to 2027**: the 2026 withholding booklet
-  ([PDF](https://www.gov.il/BlobFolder/generalpage/income-tax-monthly-deductions-booklet/he/generalInformation_income-tax-monthly-deductions-booklet_monthly-deductions-booklet-2026.pdf)).
-  The planner moves the ceiling by the CPI all the same, and says so.
+  ([PDF](https://www.gov.il/BlobFolder/generalpage/income-tax-monthly-deductions-booklet/he/generalInformation_income-tax-monthly-deductions-booklet_monthly-deductions-booklet-2026.pdf)),
+  which covers the amounts of the Income Tax Ordinance: the study fund's. No freeze of the provident fund's ceiling
+  was found, so it moves every year.
 - **The gain above a study fund's ceiling is taxed at no more than 25 %**: the 2025 guide, section 15. The Ministry of
   Finance's chief economist reads it as the real gain (October 2025, a footnote); the planner keeps the nominal one.
   **Unverified.**
@@ -113,9 +119,10 @@ The code keeps each with its source and date in `app/planner/vehicles.py` (`FACT
 - **The deposits are the account's**: a study fund takes a share of the salary each month; the planner takes the
   plan's own deposits, up to the ceiling.
 - **The fund's tax is once, at the end**, whatever the account's tax timing, and the tax shield does not apply to it.
-- **The ceilings follow the plan's CPI**, also in 2025 to 2027, when the law froze them. The first year's ceiling
-  moves from the plan's first day, not from 1 January. A plan that does not reach 2026 draws its index to that day:
-  a rate and inflation scenario holds before its own start, and a random path there is a draw of its own.
+- **The ceilings follow the plan's CPI** on every 1 January but the frozen ones. The index is drawn back to
+  1 January of the plan's first year and on to 2026 when the plan does not reach them: a rate and inflation scenario
+  holds before its own start, and a random path there is a draw of its own. A window of history moves the frozen
+  years with the plan.
 - **Tax** is Israel's: a tax withheld abroad on dividends is out of every value alike, the funds' included.
 - **The pension is not modelled**: the annuity line is the fund's value, untaxed, on the last day of the plan,
   although only a pension from 60 (or retirement age) gets it.
