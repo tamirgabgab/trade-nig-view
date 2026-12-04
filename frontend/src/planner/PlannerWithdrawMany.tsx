@@ -71,7 +71,6 @@ export function PlannerWithdrawMany({
   const termYears = rounded((evidence.term_months ?? result.months) / 12);
   // The withdrawals' shekels: of their first day, the switch day with both phases.
   const day = lots ? 'the switch day' : 'the first day';
-  const atBounds = (text: string) => (lots ? '' : text);
   // Where the drawn months begin, when every realization has the same first one.
   const marker =
     drawn?.first == null || result.switch == null
@@ -114,7 +113,7 @@ export function PlannerWithdrawMany({
           [
             'Median lowest month, real',
             shekels(entered.lowest_net_real),
-            `The smallest monthly income of each of the ${noun}, in shekels of ${day}${atBounds(`; at the tax bounds ${shekels(floor.lowest_net_real)} to ${shekels(ceiling.lowest_net_real)}`)}`,
+            `The smallest monthly income of each of the ${noun}, in shekels of ${day}${lots ? '' : `; at the tax bounds ${shekels(floor.lowest_net_real)} to ${shekels(ceiling.lowest_net_real)}`}`,
           ],
         ] satisfies PlannerCard[])),
     [
