@@ -177,8 +177,10 @@
   9. שני רכיבים בקובץ אחד. פוצלו.
   10. התמונות של המדריך לא צולמו מחדש. צולמו (`agents-account`, ‏`agents-recommendations`).
 - **תקלה שנמצאה בצילומים (`0036417`):** חשבון שה-equity שלו ירד לאפס או מתחתיו (short) נתן שורש מרוכב בתשואה השנתית, וההערכה נפלה ב-500. עכשיו זה ‏-100 % בשנה (`annual`, עם בדיקה).
+- **‏CI (`1979911`):** הריצה המלאה מצאה שתי בדיקות שלא היו בבדיקות האזור: ה-store ‏`model_records` נשאר פתוח כשה-app נסגר (על Windows ‏`WinError 32` הפיל את `test_openapi_export`), ו-`walk` חסר בערך הצפוי של `test_strategies`. נוסף `Records.stop()`, ש-`close_stores` קורא לו.
 - **‏simplify:** לא רץ כ-skill. הכפילות היחידה ששווה הסרה (ההרצה מחדש עד הריצה האחרונה, ב-`GET /agents/{id}/run` וב-evaluation) אוחדה ל-`last_run` ביד (`0036417`).
 - **בדיקות:** ‏`test_evaluate` (רצועה שתולה נשארת בפנים; יתרון שנעלם באמצע נתפס ב-15 לפחות מתוך 20), ‏`test_band` ו-`test_band_properties`, ‏`test_model_record`, ‏`test_evaluation` (‏API וה-toast), ‏`test_leaderboard`, ‏`test_accounts`, ‏`test_reconcile`, ‏`test_agents`, ‏`test_agent_limits`, ‏`test_recommendations`. ‏ruff, ‏format, ‏pyright; ‏vitest, ‏lint, ‏typecheck, ‏format. ‏E2E: ‏`agents.spec.ts` ו-`guide-coverage.spec.ts`.
+- **תוכנית AG6 עודכנה (התשובות 89 עד 91):** שני מודלים ב-numpy, לוגיסטית ליניארית בייסיאנית (‏rank features, ‏prior ‏L2, ‏Laplace) ו-GAM לוגיסטי עם P-splines (‏λ לפי ה-marginal likelihood על חלון האימון). כלל קבוע בוחר ביניהם בכל refit, מחלון האימון בלבד: פחות מ-50 אירועים במחלקה הקטנה, אין מסנן; ‏EPV מתחת ל-10 הליניארי, 10 ומעלה ה-GAM, עם hysteresis (‏12 למעלה, 8 למטה). בלי רשת נוירונים. הסף: תוחלת נטו חיובית. ה-null: אלף מסננים אקראיים עם אותו שיעור קבלה.
 - **הבא:** ‏AG6 ו-AG7, בכל סדר, ואחריהם AG8. אחרי הסבב האחרון: כל רשימות הדמו יחד.
 
 ### 2026-12-03 — ‏AG4: תיקים, משקלים, מגבלות ו-kill switch (‏ADR 0094)

@@ -724,7 +724,8 @@ newly designed phase that the user must explicitly start. Evaluated only with P4
   parity weights — done 2026-12-03 (ADR 0094)
 - [x] AG5 — honest evaluation: the expectation band, the minimum track record length, calibration of the
   recommendations, v1 against v2 on paper (any two forward records compared) — done 2026-12-04 (ADR 0095)
-- [ ] AG6 — ML: a meta-labeling filter on the recommendations, walked forward with purging and an embargo
+- [ ] AG6 — ML: a meta-labeling filter on the recommendations (a Bayesian linear logistic regression or a
+  penalised logistic GAM, picked by a fixed rule from the training window), walked forward with purging and an embargo
 - [ ] AG7 — Claude: each recommendation explained, a periodic review whose hypotheses become Ideas
 - [ ] AG8 — learn pages and the phase's close, with a read-through of the guide's agent chapter
 
