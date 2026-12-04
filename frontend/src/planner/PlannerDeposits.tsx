@@ -25,7 +25,6 @@ const NEW_RECURRING: PlannerRecurring = {
   indexed: false,
 };
 
-/** One-off deposits, recurring deposits and the day everything is sold. */
 /** A deposit's time of day, as typed (24 hours). */
 function readClock(text: string): { value: string } | { problem: string } {
   const time = parseClock(text);
@@ -34,6 +33,7 @@ function readClock(text: string): { value: string } | { problem: string } {
     : { value: time };
 }
 
+/** One-off deposits, recurring deposits and the day everything is sold. */
 export function PlannerDeposits() {
   const { deposits, recurring, end } = usePlannerStore((s) => s.form);
   const update = usePlannerStore((s) => s.update);

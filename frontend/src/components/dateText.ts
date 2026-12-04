@@ -61,10 +61,10 @@ export function parseClock(text: string): string | null {
   return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
 }
 
-/** The text after a key: a `:` added once the hours have their two digits. */
+/** The text after a key: a `:` added once the hours have their two digits, if they are an hour. */
 export function maskClock(next: string, previous: string): string {
   if (next.length <= previous.length) return next;
-  return /^\d{2}$/.test(next) ? `${next}:` : next;
+  return /^(?:[01]\d|2[0-3])$/.test(next) ? `${next}:` : next;
 }
 
 /** 'YYYY-MM' from what was typed: M/YYYY or MM/YYYY (`.` or `-` too), or an ISO month. */
@@ -82,8 +82,8 @@ export function formatMonth(month: string): string {
   return `${mm}/${year}`;
 }
 
-/** The text after a key: a `/` added once the month has its two digits. */
+/** The text after a key: a `/` added once the month has its two digits, if they are a month. */
 export function maskMonth(next: string, previous: string): string {
   if (next.length <= previous.length) return next;
-  return /^\d{2}$/.test(next) ? `${next}/` : next;
+  return /^(?:0[1-9]|1[0-2])$/.test(next) ? `${next}/` : next; // 2024-05 is typed too
 }

@@ -65,6 +65,22 @@ describe('PlannerNumber', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
+  it('drops a refused text when the value changes from outside (the other option)', async () => {
+    const user = userEvent.setup();
+    const field = (value: number) => (
+      <PlannerNumber label="Commission" value={value} max={100} onChange={() => undefined} />
+    );
+    const { rerender } = render(field(5));
+    const input = screen.getByRole('spinbutton', { name: 'Commission' });
+    await user.clear(input);
+    await user.type(input, '250');
+    await user.tab();
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    rerender(field(7));
+    expect(input).toHaveValue(7);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('holds its form while it shows a refused value', async () => {
     const user = userEvent.setup();
     const submit = vi.fn((e: { preventDefault: () => void }) => {

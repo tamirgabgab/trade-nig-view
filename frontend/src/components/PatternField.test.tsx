@@ -21,6 +21,14 @@ function Time() {
         onChange={setTime}
       />
       <output>{time === '' ? 'none' : time}</output>
+      <button
+        type="button"
+        onClick={() => {
+          setTime('08:00');
+        }}
+      >
+        Morning
+      </button>
     </>
   );
 }
@@ -49,5 +57,23 @@ describe('PatternField (UX2)', () => {
     fireEvent.change(input(), { target: { value: '23:00' } });
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('10:00'); // taken on blur only
+  });
+
+  it('clears the error once an optional field is emptied', () => {
+    render(<Time />);
+    fireEvent.change(input(), { target: { value: '25:00' } });
+    fireEvent.blur(input());
+    fireEvent.change(input(), { target: { value: '' } });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('drops a refused text when the value is changed from outside', () => {
+    render(<Time />);
+    fireEvent.change(input(), { target: { value: '25:00' } });
+    fireEvent.blur(input());
+    fireEvent.click(screen.getByRole('button', { name: 'Morning' }));
+    expect(input()).toHaveValue('08:00');
+    expect(input()).not.toHaveAttribute('aria-invalid');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });

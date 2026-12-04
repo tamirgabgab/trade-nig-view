@@ -14,12 +14,14 @@ const STEP: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -
  * One choice among a few, side by side (UX3, ADR 0102): a radio group, as ARIA has it. It is one
  * Tab stop (the chosen segment); the arrow keys move the choice (round the ends), Home and End go
  * to the ends. Every single-choice strip of the app is one: the trader profiles, a period, a side.
+ * With `manual`, the keys move the focus only and Enter or Space chooses (a choice that costs).
  */
 export function SegmentedControl<T extends string>({
   label,
   options,
   value,
   onChange,
+  manual = false,
   className,
 }: {
   /** The group's accessible name. */
@@ -27,26 +29,38 @@ export function SegmentedControl<T extends string>({
   options: readonly Segment<T>[];
   value: T;
   onChange: (value: T) => void;
+  /** The arrows only move the focus: for a choice that drops work (the Strategy tab's draft). */
+  manual?: boolean;
   className?: string | undefined;
 }) {
   const group = useRef<HTMLDivElement>(null);
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const at = options.findIndex((o) => o.value === value);
+    const buttons = [
+      ...(group.current?.querySelectorAll<HTMLButtonElement>('[role="radio"]') ?? []),
+    ];
+    const at = manual
+      ? buttons.indexOf(event.target as HTMLButtonElement)
+      : options.findIndex((o) => o.value === value);
     const n = options.length;
+    const step = STEP[event.key];
     const next =
-      event.key in STEP
-        ? (at + (STEP[event.key] ?? 0) + n) % n
+      step !== undefined
+        ? at < 0
+          ? step > 0
+            ? 0
+            : n - 1
+          : (at + step + n) % n
         : event.key === 'Home'
           ? 0
           : event.key === 'End'
             ? n - 1
             : undefined;
     const option = next === undefined ? undefined : options[next];
-    if (option === undefined) return;
+    if (option === undefined || next === undefined) return;
     event.preventDefault();
-    onChange(option.value);
-    group.current?.querySelectorAll<HTMLButtonElement>('[role="radio"]')[next ?? 0]?.focus();
+    if (!manual) onChange(option.value);
+    buttons[next]?.focus();
   };
 
   return (

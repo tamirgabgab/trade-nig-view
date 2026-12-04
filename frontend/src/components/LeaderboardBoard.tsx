@@ -23,6 +23,7 @@ import { LearnLink } from './LearnLink.tsx';
 import { NumberField } from './NumberField.tsx';
 import styles from './StrategyPanel.module.css';
 import { Button } from './Button.tsx';
+import { heldBy } from './useHeldSubmit.ts';
 
 /** The most symbols a leaderboard takes (the backend's limit). */
 const MAX_SYMBOLS = 20;
@@ -240,8 +241,8 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
         <Button
           size="sm"
           disabled={running}
-          onClick={() => {
-            act(startLeaderboard(profile, config));
+          onClick={(e) => {
+            if (!heldBy(e.currentTarget.closest('section'))) act(startLeaderboard(profile, config));
           }}
         >
           {resume ? 'Resume' : 'Run'}

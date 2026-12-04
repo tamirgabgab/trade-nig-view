@@ -108,6 +108,43 @@ describe('SegmentedControl', () => {
     await user.keyboard('{ArrowLeft}{Home}');
     expect(seen).toEqual(['position', 'long_term', 'day', 'long_term', 'day']);
   });
+
+  it('with manual, moves the focus only: Enter or Space chooses', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <SegmentedControl
+        label="Profile"
+        options={PROFILES}
+        value="swing"
+        onChange={onChange}
+        manual
+      />,
+    );
+    await user.tab();
+    await user.keyboard('{ArrowRight}{ArrowRight}');
+    expect(screen.getByRole('radio', { name: 'Long-term' })).toHaveFocus();
+    expect(onChange).not.toHaveBeenCalled();
+    await user.keyboard('{Enter}');
+    expect(onChange).toHaveBeenCalledWith('long_term');
+  });
+
+  it('with no option chosen, goes forward to the first and back to the last', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <SegmentedControl
+        label="Profile"
+        options={PROFILES}
+        value={'none' as Profile}
+        onChange={onChange}
+      />,
+    );
+    await user.tab();
+    await user.keyboard('{ArrowLeft}');
+    await user.keyboard('{ArrowRight}');
+    expect(onChange.mock.calls).toEqual([['long_term'], ['day']]);
+  });
 });
 
 describe('Badge, Kpi and Notice', () => {

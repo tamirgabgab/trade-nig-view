@@ -95,5 +95,8 @@ describe('times and months as typed (UX2)', () => {
     expect(maskMonth('01', '0')).toBe('01/');
     expect(maskClock('09', '0')).toBe('09:');
     expect(maskClock('0', '09:')).toBe('0'); // a deletion is left as it is
+    expect(maskClock('24', '2')).toBe('24'); // not an hour: no separator to correct
+    expect(maskMonth('13', '1')).toBe('13');
+    expect(maskMonth('20', '2')).toBe('20'); // the start of 2024-05
   });
 });

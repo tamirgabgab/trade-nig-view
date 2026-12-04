@@ -63,7 +63,7 @@ export function LeaderboardClaude({
   };
 
   return (
-    <div aria-label="Claude's families">
+    <div>
       {mine.length > 0 && (
         <ul className={f.note}>
           {mine.map((fam) => (

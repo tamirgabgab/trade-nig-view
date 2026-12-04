@@ -88,7 +88,7 @@ test('the market overview: index tiles, the map and the movers by the day or a p
   await expect(
     markets.getByRole('group', { name: "The sectors' members by their 1W total return" }),
   ).toBeVisible();
-  await movers.getByRole('button', { name: 'US' }).click();
+  await movers.getByRole('radio', { name: 'US' }).click();
   const weeks = US.map((s): [string, number] => [s, week(`${s}.csv`)]);
   await expect(symbols(movers)).toHaveText(ranked(weeks, -1));
   await expect(markets.getByRole('note')).toContainText('Survivorship');

@@ -16,6 +16,7 @@ import styles from './Agents.module.css';
 import { LimitsFields } from './LimitsFields.tsx';
 import { WeightingFields, type Weighting } from './WeightingFields.tsx';
 import { Button } from '../components/Button.tsx';
+import { heldBy } from '../components/useHeldSubmit.ts';
 
 /**
  * "Start a portfolio" (AG4, ADR 0094): a name, saved models of any profiles (each beating
@@ -175,7 +176,13 @@ export function StartPortfolioPanel({
           </p>
         )}
         <div className={styles.formActions}>
-          <Button variant="primary" disabled={busy} onClick={start}>
+          <Button
+            variant="primary"
+            disabled={busy}
+            onClick={(e) => {
+              if (!heldBy(e.currentTarget.closest('aside'))) start();
+            }}
+          >
             Start the portfolio
           </Button>
           <Button onClick={onClose}>Cancel</Button>

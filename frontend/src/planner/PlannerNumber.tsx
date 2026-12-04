@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 
 import panel from '../components/IndicatorSettingsPanel.module.css';
 import { rangeProblem, type NumberKind } from '../components/formatNumber.ts';
@@ -48,16 +49,27 @@ export function PlannerNumber({
 }: PlannerNumberProps) {
   const [draft, setDraft] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  // The value before the edit, put back for a typed prefix (2 of 250) or on Escape.
   const before = useRef(value);
   // The last value applied while typing: a typed prefix is taken back from it.
-  const applied = useRef(value);
+  const [applied, setApplied] = useState(value);
+  // A new value that is not the one applied comes from outside (the other option, a scenario
+  // loaded): it drops what was typed.
+  const [shown, setShown] = useState(value);
+  if (shown !== value) {
+    setShown(value);
+    if (value !== applied) {
+      setApplied(value);
+      setDraft(null);
+      setProblem(null);
+    }
+  }
   const apply = (next: number) => {
-    applied.current = next;
+    setApplied(next);
     onChange(next);
   };
   const input = useRef<HTMLInputElement>(null);
-  const refused = useRef(false);
-  useHeldSubmit(input, refused);
+  useHeldSubmit(input);
   const check = (typed: string) =>
     rangeProblem(typed.trim() === '' ? Number.NaN : Number(typed), { min, max });
   return (
@@ -78,38 +90,35 @@ export function PlannerNumber({
       value={draft ?? String(value)}
       problem={problem}
       onFocus={() => {
-        if (draft === null) before.current = applied.current = value;
+        if (draft === null) before.current = value;
       }}
       onChange={(event) => {
         const typed = event.target.value;
         setDraft(typed);
         if (check(typed) === null) {
-          refused.current = false;
           setProblem(null);
           apply(Number(typed));
-        } else if (applied.current !== before.current) {
+        } else if (applied !== before.current) {
           apply(before.current); // a typed prefix (2 of 250) is not left applied
         }
       }}
       onBlur={() => {
         if (draft === null) return;
         const why = check(draft);
-        refused.current = why !== null;
         setProblem(why);
         if (why === null) setDraft(null);
       }}
       onKeyDown={(event) => {
         if (event.key === 'Enter' && draft !== null) {
-          // Before the form's submit, which a refused value holds.
-          const why = check(draft);
-          refused.current = why !== null;
-          setProblem(why);
+          // Marked before the form's submit, which a refused value holds.
+          flushSync(() => {
+            setProblem(check(draft));
+          });
         } else if (event.key === 'Escape' && draft !== null) {
           event.stopPropagation(); // undo the typing, not close a dialog
-          refused.current = false;
           setDraft(null);
           setProblem(null);
-          if (applied.current !== before.current) apply(before.current);
+          if (applied !== before.current) apply(before.current);
         }
       }}
     />

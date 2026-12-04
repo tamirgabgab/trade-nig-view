@@ -14,6 +14,7 @@ import styles from './Agents.module.css';
 import { LimitsFields } from './LimitsFields.tsx';
 import { WeightingFields, type Weighting } from './WeightingFields.tsx';
 import { Button } from '../components/Button.tsx';
+import { heldBy } from '../components/useHeldSubmit.ts';
 
 type Mode = 'replay' | 'forward';
 /** A chosen model: its profile, and its symbols once read (null: reading). */
@@ -275,7 +276,13 @@ export function NewAgentPanel({
           </p>
         )}
         <div className={styles.formActions}>
-          <Button variant="primary" disabled={busy} onClick={submit}>
+          <Button
+            variant="primary"
+            disabled={busy}
+            onClick={(e) => {
+              if (!heldBy(e.currentTarget.closest('aside'))) submit();
+            }}
+          >
             Create the agent
           </Button>
           <Button onClick={onClose}>Cancel</Button>

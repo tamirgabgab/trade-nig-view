@@ -43,25 +43,31 @@ export function PatternField({
   const [draft, setDraft] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const errorId = useId();
+  // A value changed from outside drops what was typed.
+  const [shown, setShown] = useState(value);
+  if (shown !== value) {
+    setShown(value);
+    setDraft(null);
+    setProblem(null);
+  }
   const input = useRef<HTMLInputElement>(null);
-  const refused = useRef(false);
-  useHeldSubmit(input, refused);
+  useHeldSubmit(input);
   const text = draft ?? (value === '' ? '' : format(value));
 
   /** Takes what is typed, if it reads; false when it is refused. */
+  // Emptied, an optional field holds none.
+  const read = (typed: string): { value: string } | { problem: string } =>
+    typed.trim() === '' && optional ? { value: '' } : parse(typed);
   const commit = (): boolean => {
     if (draft === null) return true;
-    const read: { value: string } | { problem: string } =
-      draft.trim() === '' && optional ? { value: '' } : parse(draft);
-    if ('problem' in read) {
-      refused.current = true;
-      setProblem(read.problem);
+    const got = read(draft);
+    if ('problem' in got) {
+      setProblem(got.problem);
       return false;
     }
-    refused.current = false;
     setProblem(null);
     setDraft(null);
-    if (read.value !== value) onChange(read.value);
+    if (got.value !== value) onChange(got.value);
     return true;
   };
 
@@ -76,16 +82,14 @@ export function PatternField({
         aria-label={label}
         aria-invalid={problem !== null || undefined}
         aria-describedby={problem === null ? undefined : errorId}
+        data-refused={problem === null ? undefined : ''}
         placeholder={placeholder}
         value={text}
         onChange={(event) => {
           const next = mask(event.target.value, text);
           setDraft(next);
           // A refused value's error goes the moment the typed text reads.
-          if (problem !== null && 'value' in parse(next)) {
-            refused.current = false;
-            setProblem(null);
-          }
+          if (problem !== null && 'value' in read(next)) setProblem(null);
         }}
         onBlur={() => {
           commit();
@@ -95,7 +99,6 @@ export function PatternField({
             if (!flushSync(commit)) event.preventDefault();
           } else if (event.key === 'Escape' && draft !== null) {
             event.stopPropagation(); // undo the typing, not close a dialog
-            refused.current = false;
             setDraft(null);
             setProblem(null);
           }

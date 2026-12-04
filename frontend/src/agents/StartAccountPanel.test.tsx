@@ -91,4 +91,15 @@ describe('StartAccountPanel (AG2)', () => {
       limits: { ...LIMITS, daily_loss_pct: 3, kill_drawdown_pct: null },
     });
   });
+
+  it('does not start on an amount it refused: the field takes the focus (UX2)', async () => {
+    const fetch = stub();
+    panel();
+    const amount = await screen.findByLabelText('Amount ₪');
+    fireEvent.change(amount, { target: { value: '0' } });
+    fireEvent.blur(amount);
+    fireEvent.click(screen.getByRole('button', { name: 'Start the account' }));
+    expect(fetch.mock.calls.some((call) => call[1]?.method === 'POST')).toBe(false);
+    expect(amount).toHaveFocus();
+  });
 });

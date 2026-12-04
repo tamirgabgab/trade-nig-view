@@ -99,7 +99,11 @@ export function NumberInput({
         <input
           {...props}
           aria-invalid={invalid || props['aria-invalid']}
-          aria-describedby={invalid ? errorId : props['aria-describedby']}
+          aria-describedby={
+            [invalid ? errorId : undefined, props['aria-describedby']].filter(Boolean).join(' ') ||
+            undefined
+          }
+          data-refused={invalid ? '' : undefined}
           ref={(node) => {
             input.current = node;
             if (typeof ref === 'function') ref(node);

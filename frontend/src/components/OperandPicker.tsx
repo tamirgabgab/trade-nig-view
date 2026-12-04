@@ -95,7 +95,8 @@ export function OperandPicker({
       {value.kind === 'value' && (
         <NumberField
           inline
-          label=""
+          label="Value"
+          text=""
           value={value.value}
           min={-1e12}
           max={1e12}

@@ -46,9 +46,15 @@ export function NumberField({
 }) {
   const [draft, setDraft] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  // A value changed from outside (another profile, a loaded board) drops what was typed.
+  const [shown, setShown] = useState(value);
+  if (shown !== value) {
+    setShown(value);
+    setDraft(null);
+    setProblem(null);
+  }
   const input = useRef<HTMLInputElement>(null);
-  const refused = useRef(false);
-  useHeldSubmit(input, refused);
+  useHeldSubmit(input);
   const bounds = { min, max, above };
   const check = (typed: string) =>
     typed.trim() === '' ? rangeProblem(Number.NaN, bounds) : rangeProblem(Number(typed), bounds);
@@ -57,7 +63,6 @@ export function NumberField({
   const commit = (): boolean => {
     if (draft === null) return true;
     const why = check(draft);
-    refused.current = why !== null;
     setProblem(why);
     if (why !== null) return false;
     onCommit(Number(draft));
@@ -80,10 +85,7 @@ export function NumberField({
         onChange={(event) => {
           setDraft(event.target.value);
           // A refused value's error goes the moment the typed text fits.
-          if (problem !== null && check(event.target.value) === null) {
-            refused.current = false;
-            setProblem(null);
-          }
+          if (problem !== null && check(event.target.value) === null) setProblem(null);
         }}
         onBlur={commit}
         onKeyDown={(event) => {
@@ -92,7 +94,6 @@ export function NumberField({
             if (!flushSync(commit)) event.preventDefault();
           } else if (event.key === 'Escape' && draft !== null) {
             event.stopPropagation(); // undo the typing, not close a dialog
-            refused.current = false;
             setDraft(null);
             setProblem(null);
           }

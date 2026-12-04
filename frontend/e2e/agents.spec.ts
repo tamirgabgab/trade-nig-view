@@ -76,7 +76,7 @@ test('AG1b-AG4: a board of order tickets, a paper agent, a live account and a po
 
   // The Reviews tab (AG7): without Claude, no review yet and a note in place of Review now.
   await view.getByRole('tab', { name: 'Reviews' }).click();
-  await expect(view).toContainText('No review of the Position profile yet');
+  await expect(view).toContainText('No review of the Long-term profile yet');
   await expect(view).toContainText('Claude is off, so it cannot review');
   await expect(view.getByRole('button', { name: 'Review now' })).toHaveCount(0);
   await expectAccessible(page, 'Reviews');

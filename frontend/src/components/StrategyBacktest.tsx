@@ -26,6 +26,7 @@ import { StrategyResearch } from './StrategyResearch.tsx';
 import { barsText, costsText, sizingText, spreadText } from './strategyText.ts';
 import { useChartSignals } from './useChartSignals.ts';
 import { Button } from './Button.tsx';
+import { heldBy } from './useHeldSubmit.ts';
 
 const pct = formatFraction;
 
@@ -174,7 +175,8 @@ export function StrategyBacktest({ strategy }: { strategy: Strategy }) {
         ))}
         <Button
           size="sm"
-          onClick={() => {
+          onClick={(e) => {
+            if (heldBy(e.currentTarget.closest('aside'))) return;
             const next = {
               symbol,
               interval: onDecision ? interval : null,

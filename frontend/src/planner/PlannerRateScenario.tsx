@@ -27,10 +27,6 @@ async function today(): Promise<Pick<RateStep, 'rate' | 'inflation'> | null> {
   return { rate, inflation: Math.round(inflation * 10) / 10 };
 }
 
-/**
- * The rate and inflation scenario of the Inflation section (M3, ADR 0093): a box that turns it
- * on, then its steps or the period of history it moves to the plan's first day.
- */
 /** The first month of the history a period scenario replays: the CPI series starts in 02/1994. */
 const FIRST_PERIOD = '1994-02';
 
@@ -42,6 +38,10 @@ function readPeriod(text: string): { value: string } | { problem: string } {
   return { value: month };
 }
 
+/**
+ * The rate and inflation scenario of the Inflation section (M3, ADR 0093): a box that turns it
+ * on, then its steps or the period of history it moves to the plan's first day.
+ */
 export function PlannerRateScenario() {
   const inflation = usePlannerStore((s) => s.form.inflation);
   const update = usePlannerStore((s) => s.update);

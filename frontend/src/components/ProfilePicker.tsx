@@ -11,7 +11,8 @@ const NAMES: Record<ProfileId, string> = {
 
 /**
  * The four trader profiles as one segmented strip (UX3), Day → Long-term, wherever a screen picks
- * one: the Strategy tab, the Leaderboard, Recommendations and Reviews.
+ * one: the Strategy tab, the Leaderboard, Recommendations and Reviews. A switch reloads the screen
+ * (and drops the Strategy tab's draft), so the arrows only move the focus: Enter or Space picks.
  */
 export function ProfilePicker({
   value,
@@ -35,6 +36,7 @@ export function ProfilePicker({
       }))}
       value={value}
       onChange={onChange}
+      manual
     />
   );
 }

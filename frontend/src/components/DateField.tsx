@@ -54,6 +54,13 @@ export function DateField({
   // Why the last attempt was rejected (null: it was not).
   const [problem, setProblem] = useState<string | null>(null);
   const invalid = problem !== null;
+  // A value changed from outside (Last closed bar) drops what was typed.
+  const [shown, setShown] = useState(value);
+  if (shown !== value) {
+    setShown(value);
+    setDraft(null);
+    setProblem(null);
+  }
   const errorId = useId();
   const text = draft ?? (value === '' ? '' : formatDay(value));
   const range = useMemo(
@@ -66,15 +73,10 @@ export function DateField({
   );
   const offered = useMemo(() => new Set(days), [days]);
   const inputRef = useRef<HTMLInputElement>(null);
-  // Whether the last attempt was rejected, read by the form's submit (a ref: it is set on blur,
-  // just before a click on the form's button sends it).
-  const rejected = useRef(false);
-
   // A form is not sent while a date it shows was rejected: it would go with the previous date.
-  useHeldSubmit(inputRef, rejected);
+  useHeldSubmit(inputRef);
 
   const take = (day: string) => {
-    rejected.current = false;
     setDraft(null);
     setProblem(null);
     if (day !== value) onChange(day);
@@ -99,7 +101,6 @@ export function DateField({
     if (draft === null) return true;
     const got = read(draft);
     if ('why' in got) {
-      rejected.current = true;
       setProblem(got.why);
       return false;
     }
@@ -120,16 +121,14 @@ export function DateField({
           aria-label={label}
           aria-invalid={invalid || describedBy !== undefined || undefined}
           aria-describedby={invalid ? errorId : describedBy}
+          data-refused={invalid ? '' : undefined}
           placeholder="DD/MM/YYYY"
           value={text}
           onChange={(event) => {
             const next = maskDay(event.target.value, text);
             setDraft(next);
             // A refused date's error stays until the typed text is a date the field takes (UX2).
-            if (problem !== null && 'day' in read(next)) {
-              rejected.current = false;
-              setProblem(null);
-            }
+            if (problem !== null && 'day' in read(next)) setProblem(null);
           }}
           onBlur={() => {
             commit();
@@ -140,7 +139,6 @@ export function DateField({
               if (!flushSync(commit)) event.preventDefault();
             } else if (event.key === 'Escape' && draft !== null) {
               event.stopPropagation(); // undo the typing, not close a dialog
-              rejected.current = false;
               setDraft(null);
               setProblem(null);
             }

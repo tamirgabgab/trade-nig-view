@@ -17,6 +17,7 @@ import research from '../research/Research.module.css';
 import styles from './Agents.module.css';
 import { LimitsFields } from './LimitsFields.tsx';
 import { Button } from '../components/Button.tsx';
+import { heldBy } from '../components/useHeldSubmit.ts';
 
 const SIDES: readonly [Side, string][] = [
   ['long', 'Long only'],
@@ -143,7 +144,13 @@ export function StartAccountPanel({
           </p>
         )}
         <div className={styles.formActions}>
-          <Button variant="primary" disabled={busy} onClick={start}>
+          <Button
+            variant="primary"
+            disabled={busy}
+            onClick={(e) => {
+              if (!heldBy(e.currentTarget.closest('aside'))) start();
+            }}
+          >
             Start the account
           </Button>
           <Button onClick={onClose}>Cancel</Button>
