@@ -349,4 +349,10 @@ Each entry is:
 4. A changed calculation default applies to new runs only, and each run records it.
 6. The order: DEF0 now. DEF1 does not wait for UX4 and is not tied to it (changed by the user later on 2026-12-04: UX4 is implemented elsewhere).
 
-Questions 2, 5, 7 and 8 are still open.
+2. Rounding is of the display only. The backend keeps what it keeps today (money to the agora).
+5. The digits: one choice for each kind, everywhere. No per-screen override.
+7. A monthly Claude budget: yes. Above it, every Claude button warns and asks before going on, with a meter of
+   this month's estimated cost.
+8. Sounds: yes, off by default: an alert, a fill, a long run's end, with a volume.
+
+Order against Phase ES (user's decision, 2026-12-04): DEF0 and DEF1 first, then Phase ES, then DEF2 to DEF9.

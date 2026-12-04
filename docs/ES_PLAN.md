@@ -197,3 +197,24 @@ alongside ES1.
   [dailymagazine: 2026 brackets](https://dailymagazine.co.il/income-tax-brackets-2026/)
 - US: [26 U.S.C. §423](https://uscode.house.gov/us/usc/t26/s423/),
   [Findlaw: designing a 423 ESPP](https://corporate.findlaw.com/corporate-governance/designing-and-implementing-a-section-423-espp.html)
+
+### Answers (2026-12-04)
+Choices where the sources disagree are defaults until ES0 checks them, and each stays a field on the form.
+1. **Where:** a new Planner tab, **Equity**.
+2. **The track:** the 102 capital track with a trustee by default, with 3(i)/payroll as an option.
+3. **The ESPP's 24 months:** counted from the offering start.
+4. **The marginal rate:** from the salary, through the full tax engine (ES1).
+5. **National Insurance and health on the work-income part:** a choice on the form, charged by default. The capital
+   part is never charged.
+6. **RSU grants:** in shares a year by default, or in dollars a year turned into shares.
+7. **The \$25,000 limit:** modelled, on by default.
+8. **ES0's reading:** from the user's machine. ES0 gives a script that saves the pages to files, and they are brought
+   here.
+9. **The ESPP's work-income part** (a conflict in the sources): measured against the price on the purchase day, less
+   the price paid. That is the whole discount, the lookback's gain included. The 30-day average before the offering
+   start stays an option on the form.
+10. **The dollar** (a conflict in the sources): the capital gain is computed as M4 does for a foreign share,
+    including "weak-currency loss = 0".
+
+Order (user's decision, 2026-12-04): DEF0 and DEF1 first, then Phase ES. ES0's reading on the user's machine may
+start meanwhile.
