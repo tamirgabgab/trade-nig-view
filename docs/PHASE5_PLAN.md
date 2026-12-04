@@ -562,3 +562,31 @@ are AG2's).
 | 89 | One model, or several | Two models, each with the estimation that suits it, and a rule that picks one; no neural network (too little tabular data, high variance, a heavy dependency) | AG6 |
 | 90 | Which two | A Bayesian linear logistic regression (rank features, L2 prior, Laplace) and a penalised logistic GAM (P-splines, lambda by the marginal likelihood on the training window); numpy only | AG6 |
 | 91 | How the model is chosen | A rule fixed in advance, read from the training window only at each refit: under 50 events of the smaller class no filter; EPV under 10 the linear model, 10 or more the GAM, with hysteresis (12 up, 8 down); a feature in under 30 % of the trades left out; the choice journaled | AG6 |
+
+## The user's answers before AG6 (2026-12-04)
+
+| # | Question | Answer | Round |
+|---|---|---|---|
+| 92 | Does the filter change the trades of the live accounts and the paper agents? | No: shown only, "with and without". No trade of any account moves. Each of the model's trades has the filter's own log (its refit, the model chosen, the EPV and P(earn)); acting on an account is a later round, and only once the filter beats the null | AG6 |
+| 93 | Where it is shown | Recommendations: a "Meta-label filter" card under the board, on the board's model, and a Filter line in each ticket (take or pass, P(earn), the model, the EPV); the board's order does not change | AG6 |
+| 94 | How often it is refitted | At the start of each of the leaderboard's out-of-sample windows of the profile (Day a month, Swing a quarter, Position a year, Long-term three years), on every trade before it (an expanding window); the holdout is the last window | AG6 |
+| 95 | The embargo | The profile's long horizon H (its reversal window): Day 12 bars (an hour), Swing 70 bars (about 10 sessions), Position 20 sessions, Long-term 12 weeks; a trade enters a refit's training only when its label is known that long before the test window starts | AG6 |
+| 96 | The spread as a feature | The median quoted spread (bps) of the last day sampled before the entry's decision day (Alpaca's samples, a day a quarter since 2016, ``SpreadProfiles``); A4b's curve reads later samples and is not causal. No sample before: missing, with its flag | AG6 |
+| 97 | What must beat the null | The mean net return of the trades taken: 1,000 random filters that take as many trades in each window (seed 0); p = (1 + #{random >= the filter}) / 1,001; under 0.05, else "no edge found" | AG6 |
+| 98 | The penalties | A lambda for each feature of the GAM by the Laplace marginal likelihood (REML, the Fellner-Schall update), and model 1's prior strength by the same evidence; read from the training window only, so no trial is spent | AG6 |
+| 99 | The GAM's inputs | Ranks too: each feature as its percentile in the training window, the knots spread over the data; model 1 is then the GAM's limit at a large lambda; a curve is drawn over the feature's own values | AG6 |
+
+Closed without asking (in ADR 0096): the trades are the model's record's (its family walked forward again, the
+windows stitched, then the saved model on the holdout, as AG5), one row a trade, its features at the close before
+its entry's bar (bars at or before the decision only); the regime enters as the variance ratio's z, the statistic
+its label is cut from, so a curve can see what the three labels hide; the label is the engine's net return, so the
+threshold's mean win and mean loss are net and no cost is taken twice (take when p W - (1 - p) L > 0, the means
+weighted as the fit); uniqueness over every trade of the record in calendar time (raw weights, not renormalised);
+a missing flag only for a feature with a value missing in the training window; the same trades with and without:
+a trade passed on is flat over its span (the walk's equity with its bars at a return of 0, a reversal's bar to the
+trade that holds its close), the daily record as AG5's; the null over the windows where a model was fitted; the
+filter's configuration counted as a trial under ``meta:<profile>`` on each symbol, and both curves deflated by the
+profile's leaderboard trials plus those (the leaderboard's own rows do not move); the hysteresis starts at 10 at a
+first refit and after "no filter"; ten cubic B-splines a feature over [0, 1], a second-difference penalty and a
+sum-to-zero constraint; a ticket's line from one more refit at the record's end; AG5's thresholds for every number
+shown; computed once a saved model in a background thread and stored for good (a failure tried again an hour later).
