@@ -175,3 +175,16 @@ primitives); UX8 before UX12.
 | — | The rail's Calendar button (from the code: focusable, does nothing) | **Keep it, disabled and out of the Tab order**, with its "coming in a later phase" tooltip. |
 
 Questions 4 to 6 belong to later rounds and are asked before them.
+
+### Answers (2026-12-04, before UX2 and UX3)
+| # | Question | Answer |
+|---|---|---|
+| 4 | The chart sidebar's field labels | **Above the field**, as in every other form: the fields on a two-column grid; the panels are a line taller. |
+| — | The shared current profile (from the code: picking a profile in the Strategy tab closes the tab's strategy, an unsaved draft included, and moves the chart's interval) | **Leaderboard, Recommendations, Reviews and Accounts share one profile**, kept in `localStorage`; a pick in the Strategy tab sets it too, but a pick elsewhere does not change the Strategy tab (no strategy is closed). One order everywhere: Day → Swing → Position → Long-term. |
+| — | SegmentedControl: buttons with `aria-pressed` or radios | **A radio group** (`role="radiogroup"`, `role="radio"`): one Tab stop, the arrow keys move the choice; the Leaderboard's profile `select` becomes one too. |
+| — | Button `danger` | **Outlined red on the button that opens the action** (Retire, Delete, Remove, the kill switch); **filled red only on the confirm button** inside its dialog: one filled button per screen. |
+
+Defaults taken without a question (said in the plan): a unit always inside the field on the right (₪, $, %, bps), as
+today; the Planner's Run stays the filled primary and its guide's "Run with these inputs" is secondary; a field's error
+shows when it is left (or on Enter) and goes the moment the typed value is valid; the Claude-off Notice is one line with
+a link to the guide's section on the key.
