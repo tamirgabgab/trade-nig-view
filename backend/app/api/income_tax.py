@@ -7,7 +7,6 @@ from pydantic import BaseModel, Field
 
 from app.planner.income_tax import (
     DEFAULT_POINTS,
-    FIRST_YEAR,
     INSURANCE_KNOWN,
     added_tax,
     tax_year,
@@ -28,8 +27,6 @@ class IncomeTaxRequest(BaseModel):
 
 class IncomeTaxResponse(BaseModel):
     year: int
-    #: The year whose table was used: 2022's for an earlier year.
-    table_year: int
     #: The amounts were moved by the assumed 2% CPI (a year after the last known one).
     assumed: bool
     income: float
@@ -49,7 +46,6 @@ def income_tax(body: IncomeTaxRequest) -> IncomeTaxResponse:
     more = added_tax(body.salary, t, one_time=MARGINAL_STEP, points=body.points)
     return IncomeTaxResponse(
         year=body.year,
-        table_year=max(body.year, FIRST_YEAR),
         assumed=body.year > INSURANCE_KNOWN,
         income=tax.income,
         surtax=tax.surtax,

@@ -15956,10 +15956,6 @@
             "type": "integer",
             "title": "Year"
           },
-          "table_year": {
-            "type": "integer",
-            "title": "Table Year"
-          },
           "assumed": {
             "type": "boolean",
             "title": "Assumed"
@@ -15996,7 +15992,6 @@
         "type": "object",
         "required": [
           "year",
-          "table_year",
           "assumed",
           "income",
           "surtax",

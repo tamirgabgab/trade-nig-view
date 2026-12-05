@@ -23,7 +23,6 @@ def test_the_year_is_the_engines(client: TestClient) -> None:
     assert out["net"] == pytest.approx(300_000.0 - tax.total)
     assert out["verified"] is False
     assert out["assumed"] is False
-    assert out["table_year"] == 2026
 
 
 def test_the_marginal_rate_is_a_months_extra_1000(client: TestClient) -> None:
@@ -36,7 +35,7 @@ def test_the_marginal_rate_is_a_months_extra_1000(client: TestClient) -> None:
 
 def test_early_and_late_years(client: TestClient) -> None:
     early = post(client, salary=100_000, year=2019)
-    assert (early["year"], early["table_year"], early["assumed"]) == (2019, 2022, False)
+    assert (early["year"], early["assumed"]) == (2019, False)
     late = post(client, salary=100_000, year=2029)
     assert late["assumed"] is True
 

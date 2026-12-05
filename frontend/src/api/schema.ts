@@ -6436,8 +6436,6 @@ export interface components {
         IncomeTaxResponse: {
             /** Year */
             year: number;
-            /** Table Year */
-            table_year: number;
             /** Assumed */
             assumed: boolean;
             /** Income */

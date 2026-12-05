@@ -7,7 +7,6 @@ import { PlannerEquity } from './PlannerEquity.tsx';
 
 const TAX = {
   year: 2026,
-  table_year: 2026,
   assumed: false,
   income: 50_778,
   surtax: 0,

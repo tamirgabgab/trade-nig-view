@@ -17,7 +17,7 @@ puts the inputs on screen and marks the stocks wherever a symbol is listed.
   the year's tax for a **Tax year** from 2022 to four years ahead (this year by default; this year's salary grown to
   it). The gross salary is the taxable income, as ES1 decided.
 - **`POST /api/planner/income-tax`** (`app/api/income_tax.py`): the year's taxable salary, the year and the points →
-  ES1's `year_tax` parts, the net, the table's year, whether the assumed 2% CPI moved the amounts, `verified`, and
+  ES1's `year_tax` parts, the net, whether the assumed 2% CPI moved the amounts, `verified`, and
   the marginal rate: `added_tax` of 1,000 ₪ paid in one month over 1,000 (surtax and insurance included).
 - **The badge** (`EquityBadge.tsx`): "ESPP", "RSU", or one "ESPP·RSU" when the two are the same symbol, beside the
   ticker in the watchlist, the symbol card and the chart's legend, in the shape of the Synthetic badge.

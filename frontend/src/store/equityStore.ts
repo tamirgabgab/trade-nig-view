@@ -64,13 +64,6 @@ export const useEquityStore = create<EquityState>()(
       name: 'chartlab.equity',
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ espp, rsu, salary, growthPct, points }) => ({
-        espp,
-        rsu,
-        salary,
-        growthPct,
-        points,
-      }),
       merge: (persisted, current) => ({ ...current, ...readEquity(persisted) }),
     },
   ),
