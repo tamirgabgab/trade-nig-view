@@ -15,13 +15,13 @@ type WorldsIn = Schemas['EquityWorldsRequest'];
 export type WorldsMode = NonNullable<WorldsIn['mode']>;
 export type WorldsMethod = NonNullable<WorldsIn['method']>;
 export type RsuGrantIn = RsuIn['grant_in'];
-export type RsuVestEvery = RsuIn['vest_every'];
+type RsuVestEvery = RsuIn['vest_every'];
 
-export const LEFTOVERS: readonly EsppLeftover[] = ['carry', 'fraction', 'refund'];
+const LEFTOVERS: readonly EsppLeftover[] = ['carry', 'fraction', 'refund'];
 export const TRACKS: readonly EsppTrack[] = ['102', '3i'];
-export const PERIOD_STARTS: readonly EsppPeriodStart[] = ['purchase', 'offering'];
-export const SALES: readonly EquitySale[] = ['quick', 'capital', 'hold', 'keep'];
-export const GRANTS_IN: readonly RsuGrantIn[] = ['value', 'shares'];
+const PERIOD_STARTS: readonly EsppPeriodStart[] = ['purchase', 'offering'];
+const SALES: readonly EquitySale[] = ['quick', 'capital', 'hold', 'keep'];
+const GRANTS_IN: readonly RsuGrantIn[] = ['value', 'shares'];
 export const VEST_EVERY: readonly RsuVestEvery[] = [1, 3, 12];
 /** The sale rules' names, the default first. */
 export const SALE_NAMES: readonly (readonly [EquitySale, string])[] = [
@@ -32,7 +32,7 @@ export const SALE_NAMES: readonly (readonly [EquitySale, string])[] = [
 ];
 
 /** The ESPP's terms and how its lots are sold (ES3, ADR 0113). */
-export interface EsppSettings {
+interface EsppSettings {
   /** The first offering's start: its year and month (the 1st). */
   startYear: number;
   startMonth: number;
@@ -53,7 +53,7 @@ export interface EsppSettings {
 }
 
 /** The RSU's terms and how its lots are sold (ES4, ADR 0114). */
-export interface RsuSettings {
+interface RsuSettings {
   /** The first grant: its year and month (the 1st); the same grant every year after it. */
   startYear: number;
   startMonth: number;
@@ -72,7 +72,7 @@ export interface RsuSettings {
 }
 
 /** The Worlds view's settings (ES5, ADR 0116). */
-export interface WorldsSettings {
+interface WorldsSettings {
   /** Every start of history, or simulated worlds. */
   mode: WorldsMode;
   method: WorldsMethod;
@@ -177,7 +177,7 @@ export const SAVINGS_MAX = 1e10;
 const MODES: readonly WorldsMode[] = ['simulate', 'history'];
 const METHODS: readonly WorldsMethod[] = ['bootstrap', 'model'];
 
-export const WORLDS_DEFAULTS: WorldsSettings = {
+const WORLDS_DEFAULTS: WorldsSettings = {
   // A thousand worlds from seed 1, ten years, block bootstrap (the user's answers, 2026-12-05).
   mode: 'simulate',
   method: 'bootstrap',

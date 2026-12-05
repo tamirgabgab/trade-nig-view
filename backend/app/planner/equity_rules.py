@@ -93,7 +93,6 @@ _OVER_VASHAV = Source(
     "over-vashav, RSU: the period from the grant",
     "https://over-vashav.co.il/blog/rsu-optzyot-hightech-mas",
 )
-_XNES = Source("xnes, 102 tax rulings", "https://www.xnes.co.il/esop/taxdecisions/")
 _CAPITAX_TRUSTEE = Source(
     "capitax, the deposit with the trustee", "https://www.capitax.co.il/content/2/827"
 )

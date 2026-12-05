@@ -130,7 +130,7 @@ export function sanitizeSweep(value: unknown): EquitySweep {
   };
 }
 
-export function parseEquitySweep(body: unknown): EquitySweepResult {
+function parseEquitySweep(body: unknown): EquitySweepResult {
   if (
     !isRecord(body) ||
     !Array.isArray(body['value']) ||

@@ -83,6 +83,7 @@ describe('PlannerMarket', () => {
     await user.click(screen.getByRole('button', { name: 'Run with these inputs' }));
     const table = await screen.findByRole('table', { name: 'Deposits from the Equity tab' });
     expect(table).toHaveTextContent('01/07/2022A lot sold by its rule₪12,345.00');
+    expect(screen.getByText(/the lots’ tax follows section 102 rules/)).toBeVisible();
     expect(sent['equity']).toMatchObject({ espp: { symbol: 'AAPL' }, salary: 40_000 });
     // Off: no plan sent, and no rows.
     await user.click(box);

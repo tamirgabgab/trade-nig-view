@@ -91,7 +91,7 @@ export function sanitizeEquityCompare(value: unknown): EquityCompare | null {
 
 /** The comparison of one chart. No replay cut: each bar's values read only bars up to it, so a
  *  replay hides the later ones on the chart. */
-export interface EquityCompareQuery {
+interface EquityCompareQuery {
   symbol: string;
   interval: string;
   adjusted: boolean;
@@ -101,7 +101,7 @@ export interface EquityCompareQuery {
 }
 
 /** The terms the comparison and the sweep share (`EquityTermsRequest`). */
-export function equityTerms(s: EquityCompare) {
+function equityTerms(s: EquityCompare) {
   return {
     discount: s.discount,
     lookback_months: s.lookback_months,
@@ -159,7 +159,7 @@ export function equitySweepBody(
   };
 }
 
-export function parseEquityCompare(body: unknown): EquityCompareResult {
+function parseEquityCompare(body: unknown): EquityCompareResult {
   if (
     !isRecord(body) ||
     !Array.isArray(body['time']) ||

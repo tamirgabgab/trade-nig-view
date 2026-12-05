@@ -29,6 +29,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from app.display import fmt
 from app.indicators.espp_price import add_months
 from app.models.bars import SECONDS_PER_DAY, FloatArray, IntArray
 from app.models.layouts import SweepMetric, SweepParam, SweepUnit
@@ -136,7 +137,8 @@ def _dates(time: IntArray, axis: Axis) -> IntArray:
 
 def _too_many(n: float) -> SweepError:
     return SweepError(
-        f"{n:,.0f} cases: at most {MAX_CASES:,}; take a larger step or a shorter range"
+        f"{fmt(n, 'count')} cases: at most {fmt(MAX_CASES, 'count')}; take a larger step or a "
+        "shorter range"
     )
 
 

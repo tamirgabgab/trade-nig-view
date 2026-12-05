@@ -223,9 +223,11 @@ export function PlannerEquity({ hidden }: { hidden: boolean }) {
             <PlannerEquityRsu hidden={hidden} />
           ) : view === 'together' ? (
             <PlannerEquityPlan view="together" hidden={hidden} />
-          ) : (
+          ) : null}
+          {/* Kept mounted: a run going on in the background survives a look at another view. */}
+          <div hidden={view !== 'worlds'}>
             <PlannerEquityWorlds />
-          )}
+          </div>
         </div>
       </div>
     </div>

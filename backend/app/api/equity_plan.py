@@ -18,6 +18,7 @@ from app.analysis.transforms import Transform
 from app.api.deps import get_bar_service, get_macro_service, get_universe
 from app.data.bar_service import BarService
 from app.data.universe import Universe
+from app.display import fmt
 from app.errors import ChartLabError, DataUnavailableError
 from app.macro.service import MacroService
 from app.models.bars import SECONDS_PER_DAY, FloatArray, IntArray, Interval, date_to_ts
@@ -335,8 +336,8 @@ def _espp(e: EsppPlanIn, b: _Bars, salary: Salary, idx: _Bars, warnings: list[st
     r = espp_lots(b.time, b.close, b.rate, plan, salary, dollars=dollars)
     if r.skipped:
         warnings.append(
-            f"{r.skipped} offerings started before {e.symbol}'s first bar with a price and a "
-            "shekel rate: left out"
+            f"{fmt(r.skipped, 'count')} offerings started before {e.symbol}'s first bar with a "
+            "price and a shekel rate: left out"
         )
     return _Plan(
         "espp", e.symbol.upper(), b, r.lots, e.sale, e.hold_years, *_on(b.time, idx),
@@ -352,8 +353,8 @@ def _rsu(
     r = rsu_lots(b.time, b.close, plan)
     if r.skipped:
         warnings.append(
-            f"{r.skipped} grants came before {u.symbol} had 30 trading days with a shekel rate: "
-            "left out"
+            f"{fmt(r.skipped, 'count')} grants came before {u.symbol} had 30 trading days with a "
+            "shekel rate: left out"
         )
     none = np.zeros(0)
     lots = at_vest(b.time, b.close, b.rate, r.lots, salary, insurance=insurance)

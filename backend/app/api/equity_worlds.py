@@ -27,6 +27,7 @@ from app.api.equity_plan import (
 from app.api.jobs import JobOut, Jobs, Tick, get_planner_jobs, job_out, no_tick
 from app.data.bar_service import BarService
 from app.data.universe import Universe
+from app.display import fmt
 from app.errors import DataUnavailableError
 from app.indicators.espp_price import add_months
 from app.macro.service import MacroService
@@ -258,7 +259,8 @@ def run_worlds(
             moved = shifts(history, terms)
             if not moved:
                 raise PlanError(
-                    f"No start in the shared history has {body.years} years of bars after it"
+                    f"No start in the shared history has {fmt(body.years, 'count')} years of bars "
+                    "after it"
                 )
             start = np.array([terms.start], dtype=np.int64)
             first_start, last_start = (

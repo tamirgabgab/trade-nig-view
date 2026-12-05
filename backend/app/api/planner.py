@@ -17,6 +17,7 @@ from app.api.equity_plan import EquityPlanRequest
 from app.api.equity_worlds import EquityDepositOut, equity_deposits
 from app.data.bar_service import BarService
 from app.data.universe import Universe
+from app.display import fmt
 from app.errors import ChartLabError, DataUnavailableError
 from app.macro.service import MacroService
 from app.models.synthetic import LAST_DAY
@@ -636,8 +637,8 @@ def with_equity(
     deposits = [*body.deposits, *(DepositIn(date=d.date, amount=d.amount) for d in got)]
     if len(deposits) > MAX_DEPOSITS:
         raise PlanError(
-            f"With the Equity tab's {len(got)} sales the plan has {len(deposits)} deposits: "
-            f"at most {MAX_DEPOSITS:,}"
+            f"With the Equity tab's {fmt(len(got), 'count')} sales the plan has "
+            f"{fmt(len(deposits), 'count')} deposits: at most {fmt(MAX_DEPOSITS, 'count')}"
         )
     return body.model_copy(update={"deposits": deposits, "equity": None}), got
 

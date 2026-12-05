@@ -89,3 +89,19 @@ def test_the_equity_tab_s_notes_reach_the_market_plan(
 
     monkeypatch.setattr(planner, "equity_deposits", noted)
     assert "The dollar's note" in market(e2e_client, equity=EQUITY)["warnings"]
+
+
+def test_the_equity_tab_s_notes_reach_both_phases(
+    e2e_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from tests.api.test_planner_withdraw_retire import RETIRE  # noqa: PLC0415 (its e2e data)
+
+    def noted(*args: Any) -> list[Any]:
+        args[-1].append("The dollar's note")
+        return []
+
+    monkeypatch.setattr(planner, "equity_deposits", noted)
+    body = {**RETIRE, "plan": {**RETIRE["plan"], "equity": EQUITY}}
+    response = e2e_client.post("/api/planner/withdraw/retire/study", json=body)
+    assert response.status_code == 200, response.text
+    assert "The dollar's note" in response.json()["warnings"]

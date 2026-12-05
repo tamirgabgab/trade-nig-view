@@ -109,7 +109,10 @@ describe('PlannerEquityEspp', () => {
     renderWithQuery(<PlannerEquity hidden={false} />);
     expect(screen.getByText('Set the ESPP stock above to see the plan.')).toBeVisible();
     useEquityStore.getState().setStock('espp', 'AAPL');
-    expect(await screen.findByText('Type the gross salary to see the plan.')).toBeVisible();
+    const results = screen.getByRole('group', { name: 'ESPP results' });
+    expect(
+      await within(results).findByText('Type the gross salary to see the plan.'),
+    ).toBeVisible();
   });
 
   it('sends the plan, shows the summary, the rules, the lots and the years', async () => {
@@ -254,6 +257,8 @@ describe('PlannerEquity plan views', () => {
       .getAllByRole('columnheader')
       .map((th) => th.textContent);
     expect(headers).toContain('Vested');
+    expect(headers).toContain('Sale rate ₪/$');
+    expect(within(lots).getAllByText('3.500')[0]).toBeVisible();
     expect(headers).not.toContain('Price paid');
     expect(screen.getByText('Unvested shares')).toBeVisible();
     expect(screen.queryByText('Contributed')).toBeNull();

@@ -90,8 +90,9 @@ every year.
   - **Sell everything on:** the end day. Deposits on or after it are dropped, with a warning.
   - **Add the Equity tab's sales as deposits:** the Equity tab's plans as they are set (both taxed together when both
     stocks are) add each lot's net on its sale day, the lots still held sold on the last trading day before the end,
-    and the ESPP's refunds, as deposits; **Deposits from the Equity tab** lists them under the results. Withdraw
-    starts from the plan with them; its worlds keep their amounts from history.
+    and the ESPP's refunds, as deposits; **Deposits from the Equity tab** lists them under the results, marked
+    **Not verified** (the section 102 rules are not yet checked). Withdraw and **Two phases** start from the plan with
+    them; Withdraw's worlds keep their amounts from history.
 
     ![Deposits from the Equity tab: the lots' net on their days, a refund, and the lots sold before the end](img/planner-market-equity.png)
 - **Fees:** **Deposit fee %** (from each deposit), **Buy commission %**, **Sell commission %** (on the final sale and
@@ -379,7 +380,7 @@ runs by itself once the ESPP stock and the salary are set, a moment after the ty
 - **The results:** the summary (contributed, refunded, the net of every lot after its tax with the refunds, the gain,
   the tax, the tax of the gross gain, the unsold lots after tax, and the same money in the index); **Sale rules
   compared**, the four rules side by side; the value of the plan and of the index at each month's end, as if
-  everything were sold then; **Lots**, a row per purchase (prices in the stock's currency, money in ₪); and
+  everything were sold then; **Lots**, a row per purchase (prices in the stock's currency, the sale day's rate, money in ₪); and
   **Years**, the money in and out and the tax of each year. **Download CSV: ESPP lots** and **Download CSV: ESPP
   years** save the two tables.
 - Everything is in the stock's currency and turned into shekels at the sale day's rate (your choice, 2026-12-05).

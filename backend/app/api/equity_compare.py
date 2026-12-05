@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field
 from app.analysis.transforms import Transform
 from app.api.deps import get_bar_service
 from app.data.bar_service import BarService
+from app.display import fmt
 from app.errors import ChartLabError
 from app.indicators import espp_price
 from app.indicators.catalog import CATALOG
@@ -208,8 +209,8 @@ def compare_equity(
     e0 = float(out["price"][i0])
     if not np.isfinite(e0):
         raise EquityCompareError(
-            f"Not enough history: the purchase needs {body.lookback_months} months of bars"
-            " before it (try a longer interval)"
+            "Not enough history: the purchase needs "
+            f"{fmt(body.lookback_months, 'count')} months of bars before it (try a longer interval)"
         )
     a = float(out["rsu"][i0])
     source = out["source"]

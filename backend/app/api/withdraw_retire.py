@@ -166,8 +166,8 @@ def _setup(body: RetireRequest, service: BarService, macro: Macro, universe: Uni
         raise PlanError("Two phases run on the Market tab's assets, not an assumed return")
     if market.end != body.start:
         raise PlanError("The withdrawals start on the day the Market tab's plan ends")
-    # shortcut: the Equity tab's dollar notes are not shown here; Withdraw's one plan shows them.
-    market, _ = with_equity(market, service, macro, universe, [])
+    equity_notes: list[str] = []
+    market, _ = with_equity(market, service, macro, universe, equity_notes)
     one_off, recurring = schedule(market)
     if not one_off and not recurring:
         raise PlanError("A plan needs at least one deposit")
@@ -193,7 +193,7 @@ def _setup(body: RetireRequest, service: BarService, macro: Macro, universe: Uni
         series["cpi"] = (cpi_history.days, cpi_history.values)
     panel = Panel(*panel_of(series))
     vehicles = _vehicles(body, first, macro)
-    notes = [*found, *tax_notes(market), *law_note(account), *_notes(body, vehicles)]
+    notes = [*found, *equity_notes, *tax_notes(market), *law_note(account), *_notes(body, vehicles)]
     if market.inflation != body.inflation:
         notes.append("Both phases follow this tab's inflation, not the Market tab's")
     if model is not None and taxes.base is TaxBase.CURRENCY:

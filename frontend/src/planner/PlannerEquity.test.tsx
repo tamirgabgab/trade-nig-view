@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { EQUITY_DEFAULTS, useEquityStore } from '../store/equityStore.ts';
-import { renderWithQuery, stubApi, SYMBOLS } from '../test/render.tsx';
+import { jsonResponse, renderWithQuery, stubApi, SYMBOLS } from '../test/render.tsx';
 import { PlannerEquity } from './PlannerEquity.tsx';
 
 const TAX = {
@@ -94,5 +94,25 @@ describe('PlannerEquity', () => {
       expect(sent.at(-1)).toEqual({ salary: 330_000, year: now + 1, points: 2.25 });
     });
     expect(within(line).queryByText(/surtax/)).toBeNull();
+  });
+
+  it('keeps a run of the worlds going while another view is shown', async () => {
+    const user = userEvent.setup();
+    useEquityStore.setState({ espp: 'AAPL', salary: 40_000 });
+    const running = () =>
+      jsonResponse({ id: 'job', state: 'running', done_pct: 10, left_seconds: 5 });
+    stubApi({
+      '/api/symbols': { body: SYMBOLS },
+      '/api/planner/equity-worlds/job': running,
+      '/api/planner/jobs/job': running,
+    });
+    renderWithQuery(<PlannerEquity hidden={false} />);
+    await user.click(screen.getByRole('tab', { name: 'Worlds' }));
+    await user.click(screen.getByRole('button', { name: 'Run the worlds' }));
+    expect(await screen.findByRole('button', { name: 'Cancel' })).toBeVisible();
+    await user.click(screen.getByRole('tab', { name: 'ESPP' }));
+    await user.click(screen.getByRole('tab', { name: 'Worlds' }));
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Run the worlds' })).not.toBeInTheDocument();
   });
 });
