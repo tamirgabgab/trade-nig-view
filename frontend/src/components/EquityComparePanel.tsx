@@ -76,6 +76,16 @@ export function EquityComparePanel() {
         >
           <Crosshair size={14} aria-hidden="true" /> Pick on chart
         </button>
+      )}{' '}
+      {!picking && time !== null && (
+        <button
+          type="button"
+          onClick={() => {
+            set(null);
+          }}
+        >
+          Clear
+        </button>
       )}
     </div>
   );

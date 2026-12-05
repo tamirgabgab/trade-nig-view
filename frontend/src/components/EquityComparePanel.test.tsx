@@ -104,6 +104,8 @@ describe('EquityComparePanel', () => {
     expect(screen.getByText(/ESPP ahead by 3.55/)).toBeVisible();
     expect(screen.getByText(/Not verified/)).toBeVisible();
     expect(sent).toMatchObject({ symbol: 'AAPL', time: T0, vesting_months: null, amount: null });
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+    expect(useChartStore.getState().equityCompare).toBeNull();
   });
 
   it('writes the marginal rate from the salary, and adds the indicator with the panel terms', async () => {

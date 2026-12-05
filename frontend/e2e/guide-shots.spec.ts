@@ -37,6 +37,21 @@ const shot = (name: string) => ({
   animations: 'disabled' as const,
 });
 
+test('equity compare', async ({ page }) => {
+  await freshStart(page);
+  await page.getByRole('button', { name: 'Show equity compare' }).click();
+  const sidebar = page.getByRole('complementary', { name: 'Watchlist and details' });
+  await sidebar.getByRole('button', { name: 'Pick on chart' }).click();
+  const canvas = await page.getByTestId('chart-canvas').boundingBox();
+  if (canvas === null) throw new Error('no chart');
+  await page.mouse.click(canvas.x + canvas.width * 0.45, canvas.y + canvas.height * 0.3);
+  await sidebar.getByRole('table', { name: 'The three buyers' }).waitFor();
+  await sidebar.getByRole('checkbox', { name: 'Regular break-even' }).check();
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(800);
+  await page.screenshot(shot('equity-compare'));
+});
+
 test('the chart', async ({ page }) => {
   await chartWithIndicators(page);
   await page.screenshot(shot('overview'));
