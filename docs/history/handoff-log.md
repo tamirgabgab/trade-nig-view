@@ -4579,3 +4579,40 @@
   - ‏frontend: ‏vitest של markets ו-planner, ‏lint, ‏typecheck ו-format: נקי.
   - ‏guide-shots: כל 9 התרחישים עברו.
 - **הבא:** ‏Phase M גמור. נשארו ההחלטות הפתוחות של הסקירה, והדמו של כל הסבבים בבת אחת.
+
+### 2026-12-04 — ‏AG8: דפי לימוד, קריאת המדריך וסקירה של Phase 5 (‏ADR 0100), וסקירת UX
+- **המסגרת:** לפני המימוש נשאלו 12 שאלות (118 עד 129), והתשובות נרשמו ב-`docs/PHASE5_PLAN.md`.
+- **מה נעשה:**
+  - **חמישה דפי מושגים** ב-`docs/indicators/`: ‏paper-trading, ‏reading-a-recommendation, ‏backtest-vs-live, ‏risk-limits, ‏meta-labeling. הם רשומים ב-`CONCEPT_PAGES`, ומקושרים מהמדריך, מאינדקס ה-Learn ומ-Ctrl+K. ‏`test_learn_pages.py` מקבל עכשיו גם קישורי `learn:guide-<chapter>`.
+  - **המדריך:** סעיף "Running the live accounts" ב-`agents.md`, שאלות חדשות ב-FAQ, מונחי Phase 5 בשני ה-glossaries, ורשומת הקריאה ב-`docs/GUIDE_PLAN.md`.
+  - **הסקירה** (`docs/PHASE5_REVIEW.md`): טבלה של כל עיקרון, הבדיקות שאוכפות אותו ואיפה הוא יכול להישבר. תשעה תיקונים, כל אחד עם בדיקה:
+    - רשומת forward מתחילה אחרי הנתונים של המודלים (`evaluate.forward_from`).
+    - עקומות ה-spread נקפאות ב-hash (`FrozenSpread`). ה-hash של agent ישן לא השתנה.
+    - ‏`DELETE /api/agents/{id}` מסרב (409) לחשבון שלא הוצא לגמלאות (retired).
+    - נוספה בדיקה ל-`meta_filter.rows_of`.
+    - ה-pin של ה-hash מכסה עכשיו גם אסטרטגיית Python.
+    - הסימון In-sample מוצג בכותרת של ה-agent.
+    - הכפתור Explain נשאר גם אחרי שנשמר הסבר.
+    - הטאב Reconciliation מנוסח לפי סוג ה-agent.
+    - מסמכים שלא תאמו את הקוד.
+  - **‏ADR 0100.** ‏ROADMAP: ‏Phase 5 גמור. ‏README עודכן.
+- **‏Pipeline:**
+  - **‏ponytail:** אין מה לקצץ.
+  - **‏code-review (‏high):** שישה ממצאים, וכולם תוקנו:
+    - ה-view של חשבון חי רץ על טבלת ה-spread של היום.
+    - סימבול בלי טבלה לא שילם spread לעולם (Open 10).
+    - עסקאות ותחזיות של sleeve נחתכו לפי האסטרטגיה האחרונה ולא לפי שלו.
+    - ‏DELETE בדק את כל ההגדרה ולא רק את החשבון.
+    - בדיקה שבדקה לפני שמצב Claude היה ידוע.
+    - הערה שציינה commit שגוי.
+  - **‏simplify:** לא הורץ, כי אין כפילות.
+- **‏CI:**
+  - ‏`openapi.json` לא היה עדכני: נוצר מחדש.
+  - ה-cleanup של ה-E2E קיבל 409 על מחיקת חשבון: עכשיו הוא מוציא את החשבון לגמלאות לפני המחיקה (`removeModel`).
+  - מוזג עם M6 ו-M7 מ-session מקביל (ADR 0099 נלקח שם, ולכן של AG8 הוא 0100).
+- **דמו:** רשימה אחת מאוחדת לכל הסבבים (‏AG0 עד AG8, ‏M0 עד M7, ‏UG6 ו-UG7), לפי סדר המסכים, ו-122 צעדים מסומנים לפי הסבב.
+- **סקירת UX:**
+  - נבדקה ב-5 רוחבים ובשתי ערכות.
+  - הממצאים, ההמלצות והסבבים UX0 עד UX13 (עם מודל מומלץ לכל סבב) ב-`docs/UX_PLAN.md`, ו-Phase UX ב-ROADMAP.
+  - הלוגו של TradingView: הרישיון מאפשר `attributionLogo: false` אם הייחוס והקישור מוצגים במקום אחר (Settings › About). זה דורש החלטה של המשתמש, שינוי של CLAUDE.md §7 ו-ADR שמחליף את ADR 0002.
+- **הבא:** תשובות המשתמש לשש השאלות של `docs/UX_PLAN.md`, ואז UX0 ו-UX1. הדמו של כל הסבבים בבת אחת.
