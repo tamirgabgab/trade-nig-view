@@ -4,10 +4,10 @@
 
 ## Context
 Phase ES (`docs/ES_PLAN.md`) models an employee's ESPP and RSUs under section 102. Every number of ES1, ES3a–ES3c,
-ES3 and ES4 rests on a set of tax rules. The sources gathered on 2026-12-04 are secondary only (advisers' and
-lawyers' guides, calculators, the press), and their pages could not be opened from that session. The user moved the
-reading of the primary sources to ES7 and asked that ES0 write the rules down from what was gathered, each
-`verified=False` with its source. Some of them rest on rules M4 and M5 already read from official documents.
+ES3 and ES4 rests on a set of tax rules. The Israeli sources gathered on 2026-12-04 are secondary only (advisers'
+and lawyers' guides, calculators, the press; the US limits cite the U.S. Code), and their pages could not be opened
+from that session. The user moved the reading of the primary sources to ES7 and asked that ES0 write the rules down
+from what was gathered, each `verified=False` with its source. Some of them rest on rules M4 and M5 already read from official documents.
 
 ## Decision
 - **`backend/app/planner/equity_rules.py`** holds 15 rules (`RULES`): the 102 split (`split_work`, `split_capital`),
@@ -22,7 +22,7 @@ reading of the primary sources to ES7 and asked that ES0 write the rules down fr
   `capital_loss`, `track_3i`, `foreign_share`) cites the general guides (KPMG, NASPP). The exact attribution is
   ES7's.
 - **No duplicates of the official rules.** A rule that rests on one already read names it in `see` and keeps it
-  `verified=True` where it is: `capital_gains.rate` (25 %, 30 %), `capital_gains.surtax`, `capital_gains.set_off`,
+  `verified=True` where it is, and a number it repeats is tested against that rule's text: `capital_gains.rate` (25 %, 30 %), `capital_gains.surtax`, `capital_gains.set_off`,
   `capital_gains.currency_index`, and `vehicles.study_frozen` (the freeze of 2025–2027). A test fails if a `see`
   names a rule that does not exist or is not verified.
 - **The user's decisions of 2026-12-05:**

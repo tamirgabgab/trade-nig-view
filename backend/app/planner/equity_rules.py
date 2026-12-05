@@ -1,27 +1,29 @@
 """Israel's tax rules for an employee's equity, an ESPP and RSUs under section 102 (ES0, ADR 0104).
 Defaults to start from, not tax advice.
 
-Every rule below comes from **secondary sources** only (tax advisers' and lawyers' guides,
+Israel's rules below come from **secondary sources** only (tax advisers' and lawyers' guides,
 calculators and the press; ``docs/ES_PLAN.md``, "Secondary sources read"). They were found in a
 search on 2026-12-04, but their pages could not be opened from that session, so each rule is
 ``verified=False`` until ES7 checks it against the Income Tax Ordinance, the Tax Authority's
 circulars and rulings and the National Insurance rulings. A rule's sources are only the links
-whose title is about it; a rule no title covers cites the general guides.
+whose title is about it; a rule no title covers cites the general guides. A US plan's limits
+(``us_423``) cite the U.S. Code itself, a primary source, but its page was not opened either.
 
 A rule that rests on one already read from an official source (M4's ``capital_gains.RULES``,
-M5's ``vehicles.FACTS``) names it in ``see`` and does not restate it. Where the sources
-disagree, ``choice`` holds the user's decision, the default of a field on the form.
+M5's ``vehicles.FACTS``) names it in ``see``; a number it repeats is tested against it. Where
+the sources disagree, ``choice`` holds the user's decision, the default of a field on the form.
 
 **The split at a sale** (section 102(b)(3), the capital track with a trustee, a listed company).
 A lot bought for :math:`E` (0 for an RSU) with the reference value :math:`W_0` and sold for
 :math:`S`, after the holding period:
 
 .. math::
-    w = \\min\\big(W_0 - E,\\ \\max(S - E, 0)\\big), \\qquad k = (S - E) - w
+    w = \\min\\big(\\max(W_0 - E, 0),\\ \\max(S - E, 0)\\big), \\qquad k = (S - E) - w
 
-where :math:`w` is work income at the marginal rate and :math:`k` a capital gain at 25 %
-(a capital loss when negative). Before the holding period ends, all of :math:`S - E` is work
-income. The income-tax engine (brackets, credit points, National Insurance) is ES1's.
+where :math:`w \\ge 0` is work income at the marginal rate and :math:`k` a capital gain at 25 %
+(a capital loss when negative). Before the holding period ends, all of :math:`\\max(S - E, 0)`
+is work income, and a loss (:math:`S < E`) is a capital loss. The income-tax engine (brackets,
+credit points, National Insurance) is ES1's.
 """
 
 from __future__ import annotations
@@ -110,7 +112,9 @@ _RAPOPORT = Source(
 )
 _KPMG = Source(
     "KPMG Israel, taxing equity rewards",
-    "https://kpmg.co.il/media/jokh1imp/מיסוי-תגמולים-הוניים_מעוצב.pdf",
+    "https://kpmg.co.il/media/jokh1imp/"
+    "%D7%9E%D7%99%D7%A1%D7%95%D7%99-%D7%AA%D7%92%D7%9E%D7%95%D7%9C%D7%99%D7%9D-"
+    "%D7%94%D7%95%D7%A0%D7%99%D7%99%D7%9D_%D7%9E%D7%A2%D7%95%D7%A6%D7%91.pdf",
 )
 _NASPP_PITFALLS = Source(
     "NASPP, section 102 pitfalls",
@@ -156,8 +160,8 @@ RULES: tuple[EquityRule, ...] = (
     ),
     EquityRule(
         "surtax",
-        "The surtax of 3 % above 721,560 a year, and 2 % more on capital income, applies to "
-        "both parts; the threshold is frozen in 2025 to 2027",
+        "The surtax: 3 % above 721,560 a year on both parts, and 2 % more on the capital part "
+        "only (capital income); the threshold is frozen in 2025 to 2027",
         (_CHESHBONAI,),
         verified=False,
         see=("capital_gains.surtax", "vehicles.study_frozen"),
@@ -207,7 +211,8 @@ RULES: tuple[EquityRule, ...] = (
     ),
     EquityRule(
         "capital_loss",
-        "A capital loss offsets only capital gains, never the work-income part",
+        "A capital loss offsets only capital income (capital gains, and the same year's "
+        "dividends and interest taxed at up to 25 %), never the work-income part",
         _GENERAL,
         verified=False,
         choice="A lot's loss is offset at the capital rate (the user, 2026-12-04)",

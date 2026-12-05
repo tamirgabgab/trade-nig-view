@@ -10,7 +10,7 @@
 
 ## Formula
 
-The purchase price with a lookback of $L$ months and a discount $d$:
+The purchase price with a lookback and a discount $d$:
 
 $$
 P = (1 - d)\cdot\min(S_\text{start},\ S_\text{purchase})
@@ -20,7 +20,7 @@ $$
 |---|---|---|
 | $P$ | the price the employee pays for a share | the share's currency |
 | $d$ | the plan's discount | 0–15 % (a US plan: at most 15 %) |
-| $S_\text{start}$ | the share's price when the offering starts | the share's currency |
+| $S_\text{start}$ | the share's price when the offering starts, $L$ months (the lookback) before the purchase | the share's currency |
 | $S_\text{purchase}$ | the share's price on the purchase day | the share's currency |
 
 The tax of a sale splits as on the page [Section 102](learn:section-102). To be written in ES6.

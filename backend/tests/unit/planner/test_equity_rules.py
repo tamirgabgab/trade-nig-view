@@ -66,12 +66,18 @@ def test_what_a_rule_rests_on_is_an_official_rule_already_read() -> None:
         assert all(OFFICIAL.get(see) is True for see in r.see), r.id
 
 
-def test_the_constants_are_the_rules_numbers() -> None:
-    assert pct(eq.CAPITAL_RATE) in rule("split_capital").rule
-    assert pct(eq.TOP_RATE) in rule("brackets_2026").rule
-    assert f"{eq.REFERENCE_DAYS} trading days" in rule("split_work").rule
-    assert f"{eq.HOLDING_MONTHS} months" in rule("holding_period").rule
+def test_the_constants_are_the_rules_numbers_and_the_official_ones() -> None:
+    # Whole phrases, so that "5 %" never matches inside "25 %".
+    assert f"capital gain at {pct(eq.CAPITAL_RATE)}" in rule("split_capital").rule
+    assert f"{pct(eq.TOP_RATE)} to 60,130, then the surtax" in rule("brackets_2026").rule
+    assert f"the {eq.REFERENCE_DAYS} trading days before" in rule("split_work").rule
+    assert f"holds the shares {eq.HOLDING_MONTHS} months" in rule("holding_period").rule
+    threshold = f"{eq.SURTAX_THRESHOLD:,.0f}"
     surtax = rule("surtax").rule
-    assert f"{eq.SURTAX_THRESHOLD:,.0f}" in surtax
-    assert pct(eq.SURTAX_RATE) in surtax
-    assert pct(eq.SURTAX_CAPITAL_RATE) in surtax
+    assert f"{pct(eq.SURTAX_RATE)} above {threshold} a year on both parts" in surtax
+    assert f"{pct(eq.SURTAX_CAPITAL_RATE)} more on the capital part" in surtax
+    # What rests on an official rule keeps its numbers.
+    official = {r.id: r.rule for r in capital_gains.RULES}
+    assert f"up to {pct(eq.CAPITAL_RATE)}" in official["rate"]
+    assert f"{pct(eq.SURTAX_RATE)} on taxable income above {threshold}" in official["surtax"]
+    assert f"{pct(eq.SURTAX_CAPITAL_RATE)} more on capital income" in official["surtax"]
