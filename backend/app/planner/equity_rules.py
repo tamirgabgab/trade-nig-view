@@ -243,9 +243,9 @@ RULES: tuple[EquityRule, ...] = (
         "nominal shekels or real shekels",
         _GENERAL,
         verified=False,
-        choice="The capital part as M4 taxes a foreign share, a weak currency's loss 0 (the "
-        "user, 2026-12-04, ES_PLAN answer 10); the work-income part in shekels at the sale "
-        "day's rate, the purchase or grant day's an option (the user, 2026-12-05)",
+        choice="Everything in the share's currency, turned into shekels at the sale day's "
+        "rate, work income and capital alike (the user, 2026-12-05, before ES3 and ES4; "
+        "it replaces ES_PLAN answer 10's indexation)",
         see=("capital_gains.currency_index",),
     ),
     EquityRule(

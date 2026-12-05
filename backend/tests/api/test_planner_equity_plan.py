@@ -1,0 +1,126 @@
+"""ES3's ``/api/planner/equity-plan``: the lots priced off the stock's split-adjusted closes, the
+summary, the years and every sale rule agreeing with each other, a shekel stock with no limit or
+rate, the switches, and the 422s."""
+
+from __future__ import annotations
+
+from datetime import UTC, date, datetime
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.models.bars import date_to_ts
+
+BODY: dict[str, Any] = {"salary": 40_000, "year": 2026, "growth_pct": 3}
+
+
+def post(client: TestClient, status: int = 200, **espp: Any) -> dict[str, Any]:
+    extra = {k: espp.pop(k) for k in ("salary", "insurance", "index_symbol") if k in espp}
+    plan = {"symbol": "AAPL", "start": "2021-01-01", **espp}
+    response = client.post("/api/planner/equity-plan", json={**BODY, **extra, "espp": plan})
+    assert response.status_code == status, response.text
+    return response.json()
+
+
+def closes(client: TestClient, symbol: str) -> dict[int, float]:
+    params = {"symbol": symbol, "adjusted": "false", "start": "2020-01-01", "limit": 50_000}
+    bars = client.get("/api/bars", params=params).json()["bars"]
+    return {date_to_ts(date.fromisoformat(b["time"])): b["close"] for b in bars}
+
+
+def on_or_before(close: dict[int, float], t: int) -> float:
+    return close[max(k for k in close if k <= t)]
+
+
+def test_lots_are_priced_off_the_closes(e2e_client: TestClient) -> None:
+    out = post(e2e_client)
+    close = closes(e2e_client, "AAPL")
+    assert len(out["lots"]) == 11  # 1 Jan 2021 to the bars' end (Nov 2026), 6 months each
+    for lot in out["lots"]:
+        start, bought = on_or_before(close, lot["offering_start"]), close[lot["bought"]]
+        assert lot["price_paid"] == pytest.approx(0.85 * min(start, bought), rel=1e-12)
+        assert lot["reference"] == pytest.approx(bought, rel=1e-12)
+        assert lot["shares"] == int(lot["shares"])  # carry: whole shares
+        # Shekels at the purchase day's rate (``rate`` is the sale day's).
+        assert 2.5 < lot["spent"] / (lot["shares"] * lot["price_paid"]) < 5.0
+        assert lot["tax"] == pytest.approx(
+            lot["income"] + lot["surtax"] + lot["insurance"] + lot["capital_tax"], rel=1e-12
+        )
+        assert lot["net"] == pytest.approx(lot["proceeds"] - lot["tax"], rel=1e-12)
+        # The default rule sells at the end of the 24 months, the next trading day.
+        if lot["sold"]:
+            assert lot["sale"] >= lot["capital_from"]
+            assert lot["sale"] - lot["capital_from"] < 5 * 86_400
+    assert out["verified"] is False
+    assert any("Dividends" in w for w in out["warnings"])
+
+
+def test_summary_years_rules_and_curve_agree(e2e_client: TestClient) -> None:
+    out = post(e2e_client)
+    s, lots, years = out["summary"], out["lots"], out["years"]
+    assert s["contributed"] == pytest.approx(sum(y["contributed"] for y in years), rel=1e-12)
+    assert s["refunded"] == pytest.approx(sum(y["refunded"] for y in years), rel=1e-12)
+    assert s["contributed"] == pytest.approx(s["spent"] + s["refunded"], rel=1e-9)
+    assert s["net"] == pytest.approx(sum(lot["net"] for lot in lots) + s["refunded"], rel=1e-12)
+    unsold = [lot for lot in lots if not lot["sold"]]
+    assert s["unsold_tax"] == pytest.approx(sum(lot["tax"] for lot in unsold), rel=1e-12)
+    # The years hold the sold lots' tax; the unsold ones' is a layer on the last year.
+    assert s["tax"] == pytest.approx(sum(y["tax"] for y in years) + s["unsold_tax"], rel=1e-9)
+    assert [r["sale"] for r in out["rules"]] == ["quick", "capital", "hold", "keep"]
+    chosen = out["rules"][1]
+    assert (chosen["net"], chosen["tax"]) == (s["net"], s["tax"])
+    assert out["curve"]["plan"][-1] == pytest.approx(s["net"], rel=1e-9)
+    assert out["curve"]["contributed"][-1] == pytest.approx(s["contributed"], rel=1e-9)
+    assert s["index_gain"] == pytest.approx(s["index_net"] - s["contributed"], rel=1e-12)
+    last = datetime.fromtimestamp(out["last"], UTC).year
+    assert [y["year"] for y in years] == list(range(2021, last + 1))
+
+
+def test_the_limit_cuts_a_high_salary(e2e_client: TestClient) -> None:
+    out = post(e2e_client, salary=400_000)
+    close = closes(e2e_client, "AAPL")
+    used: dict[int, float] = {}
+    for lot in out["lots"]:
+        y = datetime.fromtimestamp(lot["bought"], UTC).year
+        used[y] = used.get(y, 0.0) + lot["shares"] * on_or_before(close, lot["offering_start"])
+    assert max(used.values()) <= 25_000
+    assert max(used.values()) > 20_000
+    free = post(e2e_client, salary=400_000, limit=False)
+    assert free["summary"]["shares"] > out["summary"]["shares"]
+
+
+def test_a_shekel_stock_has_no_limit_and_no_rate(e2e_client: TestClient) -> None:
+    out = post(e2e_client, symbol="TEVA.TA")
+    assert out["summary"]["currency"] == "ILS"
+    assert all(lot["rate"] == 1.0 for lot in out["lots"])
+    assert any("$25,000" in w for w in out["warnings"])
+
+
+def test_switches(e2e_client: TestClient) -> None:
+    off = post(e2e_client, insurance=False)
+    assert all(lot["insurance"] == 0.0 for lot in off["lots"])
+    assert off["summary"]["net"] > post(e2e_client)["summary"]["net"]
+    three = post(e2e_client, track="3i")
+    assert all(lot["capital_from"] == lot["bought"] for lot in three["lots"])
+    quick = post(e2e_client, sale="quick")
+    assert all(lot["sale"] == lot["bought"] for lot in quick["lots"])
+    assert post(e2e_client, sale="keep")["summary"]["proceeds"] == 0.0
+    assert post(e2e_client, index_symbol="MSFT")["index_symbol"] == "MSFT"
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [{"contribution": 60}, {"discount": -1}, {"lookback_months": 0}, {"hold_years": 0},
+     {"leftover": "keep"}, {"track": "103"}, {"sale": "never"}],
+)  # fmt: skip
+def test_bad_fields_are_422(e2e_client: TestClient, bad: dict[str, Any]) -> None:
+    post(e2e_client, status=422, **bad)
+
+
+def test_a_symbol_with_no_bars_is_an_error(e2e_client: TestClient) -> None:
+    response = e2e_client.post(
+        "/api/planner/equity-plan",
+        json={**BODY, "espp": {"symbol": "ZZZZ", "start": "2021-01-01"}},
+    )
+    assert response.status_code >= 400
