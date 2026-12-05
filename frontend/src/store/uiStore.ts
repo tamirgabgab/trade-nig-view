@@ -1,4 +1,7 @@
 import { create } from 'zustand';
+import { createJSONStorage, persist } from 'zustand/middleware';
+
+import { isRecord } from '../api/client.ts';
 import { NARROW_QUERY } from '../components/useMediaQuery.ts';
 
 /** How long a newly added indicator is drawn thicker. */
@@ -25,21 +28,23 @@ export type View = 'chart' | 'markets' | 'planner' | 'research' | 'agents';
 /** The views in the switch's order: Alt+Shift+1–5 go to them (UX5). */
 export const VIEW_ORDER: readonly View[] = ['chart', 'markets', 'research', 'planner', 'agents'];
 
-export type SidebarTab =
-  | 'watchlist'
-  | 'alerts'
-  | 'objects'
-  | 'data'
-  | 'gaps'
-  | 'stats'
-  | 'forecast'
-  | 'volatility'
-  | 'tradeplan'
-  | 'risk'
-  | 'regime'
-  | 'news'
-  | 'strategy'
-  | 'quality';
+export const SIDEBAR_TABS = [
+  'watchlist',
+  'alerts',
+  'objects',
+  'data',
+  'gaps',
+  'stats',
+  'forecast',
+  'volatility',
+  'tradeplan',
+  'risk',
+  'regime',
+  'news',
+  'strategy',
+  'quality',
+] as const;
+export type SidebarTab = (typeof SIDEBAR_TABS)[number];
 
 /** The modal dialogs; at most one is open, so they can never stack. */
 export type Modal =
@@ -66,7 +71,8 @@ export type Modal =
   | 'syntheticDelete'
   | 'alert';
 
-/** Transient UI state (not persisted): which overlay is open. */
+/** Transient UI state: which overlay is open. Only the side panel's tab and whether it is docked
+ *  open survive a reload (UX8). */
 export interface UiState {
   /** What fills the window under the top bar: the chart, the home-vs-market planner, or the
    *  research pages (sectors, E2). */
@@ -148,142 +154,160 @@ export function selectModalOpen(s: UiState): boolean {
   return s.modal !== null || s.view !== 'chart';
 }
 
-export const useUiStore = create<UiState>()((set) => ({
-  view: 'chart',
-  setView: (view) => {
-    // A learn page is opened from where it is read: it does not follow to the other view.
-    set({ view, learnFor: null });
-  },
-  modal: null,
-  symbolSeed: '',
-  openModal: (modal, symbolSeed = '') => {
-    set({ modal, symbolSeed });
-  },
-  closeModal: (modal) => {
-    set((s) => (s.modal === modal ? { modal: null } : s));
-  },
-  settingsFor: null,
-  openSettings: (uid) => {
-    set(
-      uid === null
-        ? { settingsFor: null }
-        : { settingsFor: uid, learnFor: null, drawingSettingsFor: null },
-    );
-  },
-  learnFor: null,
-  learnNav: 0,
-  openLearn: (uid) => {
-    set((s) =>
-      uid === null
-        ? { learnFor: null }
-        : {
-            learnFor: uid,
-            learnNav: s.learnNav + 1,
-            settingsFor: null,
-            drawingSettingsFor: null,
-          },
-    );
-  },
-  drawingSettingsFor: null,
-  openDrawingSettings: (id) => {
-    set(
-      id === null
-        ? { drawingSettingsFor: null }
-        : { drawingSettingsFor: id, settingsFor: null, learnFor: null },
-    );
-  },
-  legendFocus: null,
-  setLegendFocus: (uid) => {
-    set({ legendFocus: uid });
-  },
-  emphasis: null,
-  setEmphasis: (uid) => {
-    set({ emphasis: uid });
-  },
-  forgetIndicator: (uid) => {
-    // Forgetting every indicator keeps a learn page opened from the index (it needs none).
-    const gone = (current: string | null) =>
-      current === uid || (uid === undefined && !current?.startsWith(PAGE_PREFIX)) ? null : current;
-    set((s) => ({
-      settingsFor: gone(s.settingsFor),
-      learnFor: gone(s.learnFor),
-      legendFocus: gone(s.legendFocus),
-      emphasis: gone(s.emphasis),
-    }));
-  },
-  watchlist: { docked: true, floating: false },
-  sidebarTab: 'watchlist',
-  showSidebar: (tab, narrow) => {
-    set(({ watchlist: w, sidebarTab }) => {
-      const open = !((narrow ? w.floating : w.docked) && sidebarTab === tab);
-      return {
-        sidebarTab: tab,
-        watchlist: narrow ? { ...w, floating: open } : { ...w, docked: open },
-      };
-    });
-  },
-  openSidebar: (tab) => {
-    const narrow =
-      typeof window.matchMedia === 'function' && window.matchMedia(NARROW_QUERY).matches;
-    set(({ watchlist: w }) => ({
-      sidebarTab: tab,
-      watchlist: narrow ? { ...w, floating: true } : { ...w, docked: true },
-    }));
-  },
-  closeFloatingWatchlist: () => {
-    set(({ watchlist: w }) => ({ watchlist: { ...w, floating: false } }));
-  },
-  toast: null,
-  showToast: (message, undo, shown) => {
-    set((s) => ({
-      toast: {
-        seq: (s.toast?.seq ?? 0) + 1,
-        message,
-        action: undo === undefined ? null : { label: 'Undo', run: undo },
-        shown: shown ?? null,
+export const useUiStore = create<UiState>()(
+  persist(
+    (set) => ({
+      view: 'chart',
+      setView: (view) => {
+        // A learn page is opened from where it is read: it does not follow to the other view.
+        set({ view, learnFor: null });
       },
-    }));
-  },
-  snapshot: null,
-  requestSnapshot: (mode) => {
-    set((s) => ({ snapshot: { seq: (s.snapshot?.seq ?? 0) + 1, mode } }));
-  },
-  dismissToast: () => {
-    set({ toast: null });
-  },
-  showAction: (message, label, run) => {
-    set((s) => ({
-      toast: { seq: (s.toast?.seq ?? 0) + 1, message, action: { label, run }, shown: null },
-    }));
-  },
-  goSeq: 0,
-  agentsGo: null,
-  openAgents: (go) => {
-    set((s) => ({ goSeq: s.goSeq + 1, agentsGo: { ...go, seq: s.goSeq + 1 }, view: 'agents' }));
-  },
-  pageTabs: {},
-  setPageTab: (view, tab) => {
-    set((s) => (s.pageTabs[view] === tab ? s : { pageTabs: { ...s.pageTabs, [view]: tab } }));
-  },
-  pageGo: null,
-  openPage: (view, tab) => {
-    set((s) => ({ goSeq: s.goSeq + 1, pageGo: { seq: s.goSeq + 1, view, tab }, view }));
-  },
-  settingsTab: null,
-  openSettingsOn: (tab) => {
-    set((s) => ({
-      goSeq: s.goSeq + 1,
-      settingsTab: { seq: s.goSeq + 1, tab },
-      modal: 'settings',
-    }));
-  },
-  sectorFocus: null,
-  openSector: (sector) => {
-    set((s) => ({
-      sectorFocus: sector,
-      goSeq: s.goSeq + 1,
-      pageGo: { seq: s.goSeq + 1, view: 'research', tab: 'returns' },
-      view: 'research',
-    }));
-  },
-}));
+      modal: null,
+      symbolSeed: '',
+      openModal: (modal, symbolSeed = '') => {
+        set({ modal, symbolSeed });
+      },
+      closeModal: (modal) => {
+        set((s) => (s.modal === modal ? { modal: null } : s));
+      },
+      settingsFor: null,
+      openSettings: (uid) => {
+        set(
+          uid === null
+            ? { settingsFor: null }
+            : { settingsFor: uid, learnFor: null, drawingSettingsFor: null },
+        );
+      },
+      learnFor: null,
+      learnNav: 0,
+      openLearn: (uid) => {
+        set((s) =>
+          uid === null
+            ? { learnFor: null }
+            : {
+                learnFor: uid,
+                learnNav: s.learnNav + 1,
+                settingsFor: null,
+                drawingSettingsFor: null,
+              },
+        );
+      },
+      drawingSettingsFor: null,
+      openDrawingSettings: (id) => {
+        set(
+          id === null
+            ? { drawingSettingsFor: null }
+            : { drawingSettingsFor: id, settingsFor: null, learnFor: null },
+        );
+      },
+      legendFocus: null,
+      setLegendFocus: (uid) => {
+        set({ legendFocus: uid });
+      },
+      emphasis: null,
+      setEmphasis: (uid) => {
+        set({ emphasis: uid });
+      },
+      forgetIndicator: (uid) => {
+        // Forgetting every indicator keeps a learn page opened from the index (it needs none).
+        const gone = (current: string | null) =>
+          current === uid || (uid === undefined && !current?.startsWith(PAGE_PREFIX))
+            ? null
+            : current;
+        set((s) => ({
+          settingsFor: gone(s.settingsFor),
+          learnFor: gone(s.learnFor),
+          legendFocus: gone(s.legendFocus),
+          emphasis: gone(s.emphasis),
+        }));
+      },
+      watchlist: { docked: true, floating: false },
+      sidebarTab: 'watchlist',
+      showSidebar: (tab, narrow) => {
+        set(({ watchlist: w, sidebarTab }) => {
+          const open = !((narrow ? w.floating : w.docked) && sidebarTab === tab);
+          return {
+            sidebarTab: tab,
+            watchlist: narrow ? { ...w, floating: open } : { ...w, docked: open },
+          };
+        });
+      },
+      openSidebar: (tab) => {
+        const narrow =
+          typeof window.matchMedia === 'function' && window.matchMedia(NARROW_QUERY).matches;
+        set(({ watchlist: w }) => ({
+          sidebarTab: tab,
+          watchlist: narrow ? { ...w, floating: true } : { ...w, docked: true },
+        }));
+      },
+      closeFloatingWatchlist: () => {
+        set(({ watchlist: w }) => ({ watchlist: { ...w, floating: false } }));
+      },
+      toast: null,
+      showToast: (message, undo, shown) => {
+        set((s) => ({
+          toast: {
+            seq: (s.toast?.seq ?? 0) + 1,
+            message,
+            action: undo === undefined ? null : { label: 'Undo', run: undo },
+            shown: shown ?? null,
+          },
+        }));
+      },
+      snapshot: null,
+      requestSnapshot: (mode) => {
+        set((s) => ({ snapshot: { seq: (s.snapshot?.seq ?? 0) + 1, mode } }));
+      },
+      dismissToast: () => {
+        set({ toast: null });
+      },
+      showAction: (message, label, run) => {
+        set((s) => ({
+          toast: { seq: (s.toast?.seq ?? 0) + 1, message, action: { label, run }, shown: null },
+        }));
+      },
+      goSeq: 0,
+      agentsGo: null,
+      openAgents: (go) => {
+        set((s) => ({ goSeq: s.goSeq + 1, agentsGo: { ...go, seq: s.goSeq + 1 }, view: 'agents' }));
+      },
+      pageTabs: {},
+      setPageTab: (view, tab) => {
+        set((s) => (s.pageTabs[view] === tab ? s : { pageTabs: { ...s.pageTabs, [view]: tab } }));
+      },
+      pageGo: null,
+      openPage: (view, tab) => {
+        set((s) => ({ goSeq: s.goSeq + 1, pageGo: { seq: s.goSeq + 1, view, tab }, view }));
+      },
+      settingsTab: null,
+      openSettingsOn: (tab) => {
+        set((s) => ({
+          goSeq: s.goSeq + 1,
+          settingsTab: { seq: s.goSeq + 1, tab },
+          modal: 'settings',
+        }));
+      },
+      sectorFocus: null,
+      openSector: (sector) => {
+        set((s) => ({
+          sectorFocus: sector,
+          goSeq: s.goSeq + 1,
+          pageGo: { seq: s.goSeq + 1, view: 'research', tab: 'returns' },
+          view: 'research',
+        }));
+      },
+    }),
+    {
+      name: 'chartlab.ui',
+      version: 1,
+      storage: createJSONStorage(() => localStorage),
+      partialize: (s) => ({ sidebarTab: s.sidebarTab, docked: s.watchlist.docked }),
+      merge: (persisted, current) => {
+        const p = isRecord(persisted) ? persisted : {};
+        const tab = SIDEBAR_TABS.find((t) => t === p['sidebarTab']) ?? current.sidebarTab;
+        const docked = typeof p['docked'] === 'boolean' ? p['docked'] : current.watchlist.docked;
+        return { ...current, sidebarTab: tab, watchlist: { ...current.watchlist, docked } };
+      },
+    },
+  ),
+);
