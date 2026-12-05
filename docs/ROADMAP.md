@@ -831,19 +831,26 @@ new runs only and are recorded in each run.
 ### Phase DT — Ideas from the Day Trader skill pack (planned 2026-12-05, after DEF)
 Asked for by the user on 2026-12-05 ([DT_PLAN.md](DT_PLAN.md)): the Day Trader skill pack (MIT) read as inspiration
 for predicting entries and exits and sizing positions; everything that fits ChartLab, paper only, never a broker.
-- [ ] DT1 — The setup's own history (every past firing to target, stop or neither) and a verdict against break-even
+- [ ] DT1 — The setup's own history (every past firing to target, stop or neither), by regime and volatility, with
+  MAE/MFE, R gross and net of costs, the survivorship limit stated, and a verdict against break-even
 - [ ] DT2 — The session clock: the Trade plan's paths from the same time of day, ending at a flat-by time
-- [ ] DT3 — Exit rules in the Trade plan drawing: opening-range, %, ATR and price stops, R targets, a spread floor
-- [ ] DT4 — Sizing that names its binding limit, re-sized at a fresh price, and a budget split by weights
-- [ ] DT5 — The pre-trade check: PASS or BLOCK with the reasons, the day's risk at the stops, the entry window
+- [ ] DT3 — Exit rules in the Trade plan drawing: opening-range, %, ATR and price stops, R targets, stops and targets
+  from MAE/MFE, a spread floor
+- [ ] DT4 — Sizing: the binding limit named, the fresh-price re-size, Kelly from the edge's lower bound, an evidence
+  ladder with size caps, a budget split by weights
+- [ ] DT5 — The pre-trade check: PASS or BLOCK with the reasons, the day's risk at the stops, correlated positions,
+  the entry window
 - [ ] DT6 — Setups: the five daily rules as strategies and the intraday opening-range scan and trigger
 - [ ] DT7 — Alerts from the plan (stop, target, flat-by), time and % move rules, the opening bell
 - [ ] DT8 — News before the trade: tags, new since you looked, the move, an earnings date inside the trade
 - [ ] DT9 — Optional: earnings from SEC filings (a new source)
 - [ ] DT10 — Optional: Congress's disclosed trades (a new source)
-- [ ] DT11 — The day-trade desk: one screen through the steps, ending at ChartLab's own paper account at most
-- [ ] DT12 — Claude skills over ChartLab's own API, like the pack's (DT12a over today's API, DT12b over DT's tools)
-- [ ] DT13 — The close: learn pages, the guide, a review, one combined demo
+- [ ] DT11 — One calibrated probability from the models and the setup, and conformal ranges for the move
+- [ ] DT12 — The "why" card (the decision's formula with its numbers) and what would change the decision
+- [ ] DT13 — The decision journal and the calibration of the user's own confidence
+- [ ] DT14 — The day-trade desk: one screen through the steps, ending at ChartLab's own paper account at most
+- [ ] DT15 — Claude skills over ChartLab's own API, like the pack's (DT15a over today's API, DT15b over DT's tools)
+- [ ] DT16 — The close: learn pages, the guide, a review, one combined demo
 
 ### Phase ES — Employee equity: ESPP and RSU (planned 2026-12-04, later)
 Asked for by the user on 2026-12-04 ([ES_PLAN.md](ES_PLAN.md)): one employer stock for ESPP and one for RSU, their
