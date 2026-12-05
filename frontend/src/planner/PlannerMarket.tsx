@@ -24,7 +24,6 @@ import { PlannerError } from './PlannerError.tsx';
 import { PlannerGuide } from './PlannerGuide.tsx';
 import { ProblemContext, problemOf, type PlannerProblem } from './plannerProblem.tsx';
 import { Button } from '../components/Button.tsx';
-import { Notice } from '../components/Notice.tsx';
 import { undoable } from './scenarioState.ts';
 
 type Status = 'idle' | 'running' | 'checking';
@@ -203,10 +202,6 @@ export function PlannerMarket({ hidden }: { hidden: boolean }) {
               ]}
               rows={result.equity_deposits}
             />
-            <Notice>
-              Not verified: the lots’ tax follows section 102 rules copied from secondary sources,
-              unchecked (ES7).
-            </Notice>
           </>
         )}
         {result !== null && depths === null && result.vehicles.length > 0 && (

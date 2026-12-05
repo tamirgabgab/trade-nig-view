@@ -96,7 +96,10 @@ export function PlannerEquityResults({ plan, name }: { plan: EquityPlan; name: s
       ['24 months end', (lot) => day(lot.capital_from)],
       ['Sold', (lot) => (lot.sold ? day(lot.sale) : 'Unsold')],
       ['Sale close', (lot) => stock(lot, lot.sale_price)],
-      ['Sale rate ₪/$', (lot) => (lot.currency === 'ILS' ? '' : format(lot.rate, 'fx'))],
+      [
+        'Sale rate ₪/$',
+        (lot) => (lot.sold && lot.currency !== 'ILS' ? format(lot.rate, 'fx') : ''),
+      ],
       ['Paid ₪', (lot) => shekels(lot.spent)],
       ['Proceeds ₪', (lot) => shekels(lot.proceeds)],
       ['Work income ₪', (lot) => shekels(lot.work)],

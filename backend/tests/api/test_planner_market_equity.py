@@ -10,6 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.api import planner
+from app.api.planner import EQUITY_UNVERIFIED
 
 EQUITY: dict[str, Any] = {
     "salary": 40_000, "year": 2026, "growth_pct": 3,
@@ -54,6 +55,8 @@ def test_the_proceeds_are_deposits_on_their_days(e2e_client: TestClient) -> None
     added = sum(d["amount"] for d in got)
     assert on["summary"]["deposited"] == pytest.approx(plain["summary"]["deposited"] + added)
     assert on["summary"]["net_value"] > plain["summary"]["net_value"]
+    assert EQUITY_UNVERIFIED in on["warnings"]
+    assert EQUITY_UNVERIFIED not in plain["warnings"]
 
 
 def test_a_lot_kept_is_sold_on_the_last_bar_before_the_end(e2e_client: TestClient) -> None:
@@ -70,14 +73,16 @@ def test_withdraw_starts_from_the_plan_with_the_proceeds(e2e_client: TestClient)
         "returns": {"mode": "mix"}, "inflation": {"mean_pct": 0},
     }  # fmt: skip
 
-    def handed(**market: Any) -> float:
+    def handed(**market: Any) -> dict[str, Any]:
         body = {**plan, "plan": {**MARKET, **market}}
         response = e2e_client.post("/api/planner/withdraw", json=body)
         assert response.status_code == 200, response.text
-        return response.json()["accumulated"]["value"]
+        return response.json()
 
-    assert handed(equity=EQUITY) > handed()
-    assert handed(equity=None) == handed()
+    with_equity = handed(equity=EQUITY)
+    assert with_equity["accumulated"]["value"] > handed()["accumulated"]["value"]
+    assert EQUITY_UNVERIFIED in with_equity["warnings"]
+    assert handed(equity=None)["accumulated"] == handed()["accumulated"]
 
 
 def test_the_equity_tab_s_notes_reach_the_market_plan(

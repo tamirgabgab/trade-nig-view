@@ -29,8 +29,10 @@ Fixed:
 - **A run of the worlds was lost when another view was shown:** the Worlds view unmounted with its running state,
   so coming back offered **Run** again beside the job still going. It now stays mounted, hidden (a test).
 - **The lots' table lacked the sale day's rate** that the answer "The currency" asked for: a **Sale rate ₪/$**
-  column (empty for a shekel stock).
-- **The Market plan's deposits from the Equity tab** showed 102-taxed amounts without the "Not verified" note.
+  column (empty for a shekel stock and for a lot not sold).
+- **The Market plan's deposits from the Equity tab** showed 102-taxed amounts without the "Not verified" note: the
+  backend now adds it to the warnings whenever the Equity tab adds deposits (`with_equity`), so the Market plan,
+  Withdraw and Two phases all show it (tests).
 - **Numbers in the backend's messages** went through f-string specs, not `app.display.fmt` (ADR 0105).
 - **Two phases dropped the Equity tab's notes** (a `shortcut:`): they now join its warnings (a test).
 - **Leftovers:** an unused source (`_XNES`), `EquityCard` moved to its own file, and exports nobody imports.
@@ -46,4 +48,5 @@ Kept as built, by the user's decision (four places where the build had drifted f
 ## Consequences
 - The phase is done but for ES7. Every rule, page and screen still says "Not verified".
 - A hidden Worlds view is always rendered: its fields' text is in the page while another view shows (tests that
-  look for a text use the view's own group).
+  look for a text use the view's own group), and its saved run and job polling stay live. Accepted: one small form;
+  a store for the run's state would cost more than it saves.

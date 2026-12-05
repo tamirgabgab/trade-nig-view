@@ -625,15 +625,23 @@ def accumulate(
     return Accumulated(result, assets, fx, warnings, cpi, first, last)
 
 
+EQUITY_UNVERIFIED = (
+    "Not verified: the Equity tab's deposits are taxed by section 102 rules copied from "
+    "secondary sources, unchecked (ES7)"
+)
+
+
 def with_equity(
     body: MarketRequest, service: BarService, macro: Macro, universe: Universe,
     warnings: list[str],
 ) -> tuple[MarketRequest, list[EquityDepositOut]]:  # fmt: skip
     """``body`` with the Equity tab's proceeds among its deposits (ES5), and those deposits;
-    their notes (the dollar's source) go to ``warnings``."""
+    their notes (the dollar's source, "Not verified") go to ``warnings``."""
     if body.equity is None:
         return body, []
     got = equity_deposits(body.equity, body.end, service, macro, universe, warnings)
+    if got:
+        warnings.append(EQUITY_UNVERIFIED)
     deposits = [*body.deposits, *(DepositIn(date=d.date, amount=d.amount) for d in got)]
     if len(deposits) > MAX_DEPOSITS:
         raise PlanError(
