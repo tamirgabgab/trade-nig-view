@@ -6,6 +6,7 @@ import { isSynthetic } from '../api/synthetic.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { direction, formatChange, formatPrice } from './formatNumber.ts';
 import { MarketStatus } from './MarketStatus.tsx';
+import { EquityBadge } from './EquityBadge.tsx';
 import { SyntheticBadge } from './SyntheticBadge.tsx';
 import { RangeBar } from './RangeBar.tsx';
 import styles from './SymbolCard.module.css';
@@ -55,6 +56,7 @@ export function SymbolCard() {
           </div>
           <div className={styles.meta}>
             {isSynthetic(info) ? <SyntheticBadge /> : <MarketStatus info={info} />}
+            <EquityBadge symbol={info.symbol} />
             <span>{info.exchange}</span>
           </div>
           {last !== null && (

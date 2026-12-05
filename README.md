@@ -184,6 +184,9 @@ user's machine.
 - Every Planner tab says what it answers before a run; a date the data cannot reach is marked under its field
   with a button that moves it to the first date that works; the results lead with the net value on the sale day,
   three numbers beside it and three groups.
+- Employee equity (Phase ES): the employer's ESPP and RSU stocks, marked in the watchlist, the symbol card and the
+  chart's legend; the salary with the year's income tax, National Insurance and health and the marginal rate, from
+  an income-tax engine by year (2022–2026 copied from the official tables, not yet verified).
 - Synthetic `SYN:` symbols: scenarios, the CBS dwelling index, parametric draws (Student-t, jumps, GARCH) and
   shuffled copies of real symbols.
 
@@ -237,7 +240,7 @@ user's machine.
   and down colours on cards and tables, correlation in blue and orange. Every view opens on its header (title, tabs,
   `?`), keeps its tab and results while you are elsewhere, and answers Ctrl+K, `?` and Alt+Shift+1 to 5; a render
   error shows Try again instead of a blank page (UX5).
-- One meaning per word and flows that finish (UX6, ADR 0107): a saved leaderboard row leads to its recommendations
+- One meaning per word and flows that finish (UX6, ADR 0108): a saved leaderboard row leads to its recommendations
   or to an account, a blocked button says why before the click, empty screens have the button that acts, side
   panels close on Esc, a sector's link opens its row; a long run (a leaderboard, a Planner simulation, a backfill)
   shows in the top bar and says when it is done. The Planner in cards (UX7): an error leads to its input on any tab

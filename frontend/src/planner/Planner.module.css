@@ -47,7 +47,7 @@
   font-weight: 600;
 }
 
-/* A Card (ADR 0107): the card draws the border, the padding and the title. */
+/* A Card (ADR 0108): the card draws the border, the padding and the title. */
 .section {
   margin: 0 0 var(--space-4);
 }
@@ -966,4 +966,16 @@
   margin-bottom: var(--space-2);
   color: var(--color-accent-text);
   cursor: pointer;
+}
+
+/* An employer's stock (ES2): the symbol field across its column, its Clear under it. */
+.stock {
+  display: grid;
+  gap: var(--space-1);
+  align-content: start;
+  justify-items: start;
+}
+
+.stock > label {
+  justify-self: stretch;
 }

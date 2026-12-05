@@ -251,6 +251,26 @@ test('planner', async ({ page }) => {
   await effect.screenshot(shot('planner-rate-scenario'));
 });
 
+test('planner: equity', async ({ page }) => {
+  await freshStart(page);
+  await page.getByTestId('chart-canvas').waitFor();
+  await page
+    .getByRole('navigation', { name: 'Views' })
+    .getByRole('button', { name: 'Planner' })
+    .click();
+  const planner = page.getByRole('region', { name: 'Planner', exact: true });
+  await planner.getByRole('tab', { name: 'Equity' }).click();
+  const equity = planner.getByRole('tabpanel', { name: 'Equity' });
+  await equity.getByRole('combobox', { name: 'ESPP stock' }).fill('AAPL');
+  await equity.getByRole('combobox', { name: 'ESPP stock' }).press('Enter');
+  await equity.getByRole('combobox', { name: 'Tax year' }).selectOption('2026');
+  await equity.getByLabel('Gross salary ₪ a month').fill('25000');
+  await equity.getByText(/income tax/).waitFor();
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(500);
+  await page.screenshot(shot('planner-equity'));
+});
+
 test('planner: both phases', async ({ page }) => {
   test.setTimeout(120_000);
   await freshStart(page);

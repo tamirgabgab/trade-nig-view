@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 
 import { groupSymbols, parseQuotes, parseSymbols, symbolLine } from '../api/market.ts';
 import { useChartStore } from '../store/chartStore.ts';
+import { EQUITY_DEFAULTS, useEquityStore } from '../store/equityStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { useWatchlistStore } from '../store/watchlistStore.ts';
@@ -138,6 +139,24 @@ describe('market parsers', () => {
   it('rejects malformed responses', () => {
     expect(() => parseSymbols({})).toThrow('Unexpected /api/symbols response');
     expect(() => parseQuotes([{ symbol: 'A', last: 'x' }])).toThrow();
+  });
+
+  it('marks the employer’s stocks from a row’s menu, with one badge for both (ES2)', async () => {
+    const user = userEvent.setup();
+    useEquityStore.setState({ ...EQUITY_DEFAULTS });
+    stubApi({ '/api/symbols': { body: SYMBOLS }, '/api/quotes': { body: QUOTES } });
+    renderWithQuery(<Watchlist />);
+    fireEvent.contextMenu(await rowFor('AAPL'));
+    await user.click(screen.getByRole('menuitem', { name: 'Set as the ESPP stock' }));
+    expect(within(await rowFor('AAPL')).getByText('ESPP')).toBeVisible();
+    fireEvent.contextMenu(await rowFor('AAPL'));
+    await user.click(screen.getByRole('menuitem', { name: 'Set as the RSU stock' }));
+    expect(within(await rowFor('AAPL')).getByText('ESPP·RSU')).toBeVisible();
+    expect(useEquityStore.getState()).toMatchObject({ espp: 'AAPL', rsu: 'AAPL' });
+    fireEvent.contextMenu(await rowFor('AAPL'));
+    await user.click(screen.getByRole('menuitem', { name: 'Clear the ESPP stock' }));
+    expect(within(await rowFor('AAPL')).getByText('RSU')).toBeVisible();
+    expect(within(await rowFor('TSLA')).queryByText(/RSU|ESPP/)).toBeNull();
   });
 
   it('edits the list: drag to reorder, right-click to remove, + to add; each change is saved', async () => {

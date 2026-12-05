@@ -87,6 +87,7 @@ import { useChartSignals } from './useChartSignals.ts';
 import { usePracticeQuery } from './usePracticeQuery.ts';
 import { RemoveConfirm } from './RemoveConfirm.tsx';
 import { LegendOHLC } from './LegendOHLC.tsx';
+import { EquityBadge } from './EquityBadge.tsx';
 import { HaltBadge } from './HaltBadge.tsx';
 import { MarketStatus } from './MarketStatus.tsx';
 import { SpreadLegend } from './SpreadLegend.tsx';
@@ -1126,6 +1127,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
             <>
               <MarketStatus info={info} compact />
               <HaltBadge symbol={info.symbol} full />
+              <EquityBadge symbol={info.symbol} />
               <CorporateActionsBadge symbol={info.symbol} className={styles.legendAction} />
               {hasNews(info) && !isSecondInterval(shownInterval) && (
                 <NewsToggle className={styles.legendAction} />

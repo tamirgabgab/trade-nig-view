@@ -1,4 +1,4 @@
-# ADR 0107 — One meaning per word, flows that finish, long runs in the top bar, and the Planner's cards
+# ADR 0108 — One meaning per word, flows that finish, long runs in the top bar, and the Planner's cards
 
 - Status: Accepted (2026-12-05). Rounds UX6 and UX7 of `docs/UX_PLAN.md` (U-5, U-6, U-8, U-11, U-12, U-13, V-15).
   The words and the flows are the user's decisions of 2026-12-05 (`docs/UX_PLAN.md`, "Answers (before UX6 and UX7)").
