@@ -230,7 +230,7 @@ export function StrategyPanel() {
   const maxTrades = strategy?.max_trades ?? profile?.defaultMaxTrades ?? 10;
   const decision = profile?.decisionIntervals[0];
 
-  const needsStrategy = <p className={f.note}>Choose a strategy in Build first.</p>;
+  const needsStrategy = <p className={f.empty}>Choose a strategy in Build first.</p>;
 
   return (
     <div className={f.panel}>

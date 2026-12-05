@@ -6,10 +6,10 @@
   margin: var(--space-2) var(--space-3);
 }
 
-/* "Long-term" stays on one line in a narrow panel (V6-18); at a large text size it is cut, not
-   pushed out of the panel. */
+/* "Long-term" stays on one line in a narrow panel (V6-18): each segment as wide as its name
+   (UX13: equal widths cut it at 100%); at a large text size it is cut, not pushed out. */
 .profiles > * {
-  flex: 1 1 0;
+  flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
