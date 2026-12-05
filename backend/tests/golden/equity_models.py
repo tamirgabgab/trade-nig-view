@@ -83,3 +83,49 @@ def golden_rsu_reference(
         before = [v for d, v in zip(days, values, strict=True) if d < day]
         out.append(sum(before[-n:]) / n if len(before) >= n else NAN)
     return out
+
+
+def golden_equity_compare(
+    time: Sequence[int],
+    s: Sequence[float],
+    i0: int,
+    e0: float,
+    a: float | None,
+    c: float,
+    m: float,
+    start: str,
+    lookback: int,
+    amount: float | None,
+) -> dict[str, list[float]]:
+    """Each buyer's net and gross money, bar by bar from i0, with explicit per-case branches."""
+    t0, r0 = time[i0], s[i0]
+    w = r0 - e0
+    espp_from = _months_back(t0 if start == "purchase" else _months_back(t0, lookback), -24)
+    rsu_from = _months_back(t0, -24)
+    n_r = 1.0 if amount is None else amount / r0
+    n_e = 1.0 if amount is None else amount / e0
+    out: dict[str, list[float]] = {k: [] for k in ("reg_net", "espp_net", "espp_gross", "rsu_net")}
+    for t in range(i0, len(time)):
+        g_r = s[t] - r0
+        out["reg_net"].append(n_r * ((1 - c) * g_r))
+        g = s[t] - e0
+        if g < 0:
+            net = (1 - c) * g  # a loss offsets at c, before and after the date alike
+        elif time[t] < espp_from:
+            net = (1 - m) * g  # an early sale: all work income
+        else:
+            work = min(w, g)
+            net = g - m * work - c * (g - work)
+        out["espp_net"].append(n_e * net)
+        out["espp_gross"].append(n_e * g)
+        if a is None:
+            out["rsu_net"].append(NAN)
+            continue
+        n_u = 1.0 if amount is None else amount / a
+        if time[t] < rsu_from:
+            net_u = (1 - m) * s[t]
+        else:
+            work = min(a, s[t])
+            net_u = s[t] - m * work - c * (s[t] - work)
+        out["rsu_net"].append(n_u * net_u)
+    return out

@@ -96,6 +96,38 @@ class VisibleRange(BaseModel):
     to: str | int
 
 
+EsppSource = Literal["close", "open", "hl2", "oc2"]
+
+
+class EquityCompareSettings(BaseModel):
+    """The chart's Equity compare panel (ES3a, ADR 0108): t0, its terms and what it shows.
+    Rates and p, q are fractions; every field has its default, so a partial state is read."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    time: int | None = Field(default=None, ge=0, description="t0, UTC epoch seconds; null: none")
+    discount: float = Field(default=15.0, ge=0, le=50, description="%")
+    lookback_months: int = Field(default=6, ge=1, le=60)
+    source: EsppSource = "close"
+    rsu_source: EsppSource = "close"
+    capital_rate: float = Field(default=0.25, ge=0, lt=1)
+    marginal_rate: float = Field(default=0.47, ge=0, lt=1)
+    start: Literal["purchase", "offering"] = "purchase"
+    vesting: bool = False
+    vesting_months: int = Field(default=12, ge=0, le=48)
+    same_amount: bool = False
+    amount: float = Field(default=10_000.0, gt=0, le=1e12)
+    p: float = Field(default=0.0, ge=-0.5, le=5.0)
+    q: float = Field(default=1.0, ge=0, le=10.0)
+    unit: Literal["money", "percent", "annual"] = "percent"
+    net: bool = True
+    regular_breakeven: bool = False
+    rsu_breakeven: bool = False
+    show_regular: bool = True
+    show_espp: bool = True
+    show_rsu: bool = True
+
+
 class LayoutChart(BaseModel):
     """One chart of a layout (a whole v1 layout)."""
 
@@ -116,6 +148,7 @@ class LayoutChart(BaseModel):
         max_length=MAX_COMPARE,
         description="Symbols drawn as % lines over the chart (Compare)",
     )
+    equity_compare: EquityCompareSettings | None = None
 
     @field_validator("indicators")
     @classmethod

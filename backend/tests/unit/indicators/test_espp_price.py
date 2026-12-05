@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 
 from app.indicators.catalog import CATALOG
-from app.indicators.espp_price import months_back
+from app.indicators.espp_price import add_months
 from app.models.bars import SECONDS_PER_DAY, BarFrame
 from tests.unit.indicators.test_composites import arr
 
@@ -42,8 +42,9 @@ def frame(times: list[str], close: list[float], open_: list[float] | None = None
         ("2026-07-15T00:00", 6, "2026-01-15T00:00"),
     ],
 )
-def test_months_back_clamps_to_the_month_end(when: str, months: int, want: str) -> None:
-    assert months_back(np.array([ts(when)]), months).tolist() == [ts(want)]
+def test_add_months_clamps_to_the_month_end(when: str, months: int, want: str) -> None:
+    assert add_months(np.array([ts(when)]), -months).tolist() == [ts(want)]
+    assert add_months(np.array([ts(want)]), months).tolist()[0] <= ts(when)
 
 
 def test_month_end_clamp_reads_the_last_day_of_february() -> None:

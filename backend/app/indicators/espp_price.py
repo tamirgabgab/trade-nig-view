@@ -48,15 +48,15 @@ def espp_source(frame: BarFrame, name: str) -> FloatArray:
     return core.source(frame, name)
 
 
-def months_back(time: IntArray, months: int) -> IntArray:
-    """UTC epoch seconds ``months`` calendar months before each ``time``, the day clamped to the
-    target month's last day, the time of day kept."""
+def add_months(time: IntArray, months: int) -> IntArray:
+    """UTC epoch seconds ``months`` calendar months after each ``time`` (before it when
+    negative), the day clamped to the target month's last day, the time of day kept."""
     t = np.asarray(time, dtype=np.int64)
     month = t.astype("datetime64[s]").astype("datetime64[M]")
     month_start = month.astype("datetime64[s]").astype(np.int64)
     offset = t - month_start
     day, time_of_day = offset // SECONDS_PER_DAY, offset % SECONDS_PER_DAY
-    target = month - np.timedelta64(months, "M")
+    target = month + np.timedelta64(months, "M")
     target_start = target.astype("datetime64[s]").astype(np.int64)
     days_in_target = (
         (target + np.timedelta64(1, "M")).astype("datetime64[s]").astype(np.int64) - target_start
@@ -72,7 +72,7 @@ def espp_price(
     price, effective = core.nan_like(s), core.nan_like(s)
     if len(s) == 0:
         return price, effective
-    back = np.searchsorted(time, months_back(time, months), side="right") - 1
+    back = np.searchsorted(time, add_months(time, -months), side="right") - 1
     ok = back >= 0
     price[ok] = (1.0 - discount) * np.minimum(s[back[ok]], s[ok])
     with np.errstate(divide="ignore", invalid="ignore"):
