@@ -259,7 +259,7 @@ export function TradePlanPanel() {
               <section className={styles.section} aria-label="Calibration">
                 <h3 className={styles.heading}>Calibration out of sample</h3>
                 <ReliabilityChart calibration={plan.calibration} />
-                <p className={styles.summary}>
+                <p className={styles.summary} data-digits>
                   Brier {format(plan.calibration.brier, 'stat')} against{' '}
                   {format(plan.calibration.brierBase, 'stat')} for the base rate (
                   {format(plan.calibration.n, 'count')} past plans).

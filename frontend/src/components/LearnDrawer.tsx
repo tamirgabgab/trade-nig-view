@@ -96,6 +96,8 @@ export function LearnDrawer({
       style={{ width: `var(--learn-column, min(${String(width)}px, 100vw))` }}
       {...attrs}
       aria-labelledby={titleId}
+      // Documentation: a worked example keeps its precision (the 2-digit rule's exception, UX13).
+      data-digits
       onKeyDown={(event) => {
         if (event.key === 'Escape') {
           event.preventDefault();

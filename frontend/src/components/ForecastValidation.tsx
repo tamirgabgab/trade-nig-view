@@ -73,7 +73,7 @@ export function ForecastValidation({ forecast }: { forecast: Forecast }) {
                     : format((v.pinball - naive) / naive, 'fraction', { signed: true })}
                 </td>
                 <td>{v.coverage.map((c) => format(c * 100, 'number')).join('/')}</td>
-                <td>{format(v.r2, 'stat')}</td>
+                <td data-digits>{format(v.r2, 'stat')}</td>
                 <td>{format(v.hitRate, 'fraction')}</td>
               </tr>
             ))}

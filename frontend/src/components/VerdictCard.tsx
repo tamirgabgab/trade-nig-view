@@ -25,17 +25,19 @@ export function VerdictCard({
         <Badge tone={verdict.alert ? 'down' : 'neutral'}>{verdict.badge}</Badge>
       </div>
       <p className={styles.key}>
-        <span className={styles.value}>{verdict.key}</span>
+        <span className={styles.value} data-digits={verdict.keyStat === true || undefined}>
+          {verdict.key}
+        </span>
         <span className={styles.keyNote}>{verdict.keyNote}</span>
       </p>
       <p className={styles.caption}>{verdict.caption}</p>
       {children}
       {verdict.facts.length > 0 && (
         <dl className={styles.facts}>
-          {verdict.facts.map(([label, value]) => (
+          {verdict.facts.map(([label, value, stat]) => (
             <div key={label} className={styles.fact}>
               <dt>{label}</dt>
-              <dd>{value}</dd>
+              <dd data-digits={stat === true || undefined}>{value}</dd>
             </div>
           ))}
         </dl>

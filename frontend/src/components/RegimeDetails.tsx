@@ -27,7 +27,7 @@ export function RegimeDetails({ regime }: { regime: Regime }) {
         <h3 className={styles.heading}>
           {LABELS[r.label]} over the last {r.window} bars
         </h3>
-        <p className={styles.summary}>
+        <p className={styles.summary} data-digits>
           Chow-Denning z = {f2(r.cd)}, bootstrap p = {format(r.pBootstrap, 'stat')} (normal{' '}
           {format(r.pAsymptotic, 'stat')}).{' '}
           {r.label === 'random'

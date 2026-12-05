@@ -165,7 +165,7 @@ export function VolatilityDetails({ v, annual }: { v: Volatility; annual: boolea
                     {sc.label}
                     {i === 0 ? ' (best)' : ''}
                   </th>
-                  <td>{format(sc.qlike, 'stat')}</td>
+                  <td data-digits>{format(sc.qlike, 'stat')}</td>
                   {reference !== null && (
                     <td>{sc.bias === null ? '—' : `×${format(sc.bias, 'ratio')}`}</td>
                   )}

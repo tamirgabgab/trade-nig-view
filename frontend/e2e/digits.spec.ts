@@ -6,7 +6,7 @@
  */
 import { expect, test, type Page } from '@playwright/test';
 
-import { freshStart } from './fixtures.ts';
+import { freshStart, openDetails } from './fixtures.ts';
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -38,12 +38,17 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('the chart, its legends and its side panels show at most 2 decimals', async ({ page }) => {
+  test.setTimeout(120_000);
   await expect.poll(() => overlong(page)).toEqual([]);
-  for (const tab of ['Risk', 'Statistics', 'Volatility']) {
-    const button = page.getByRole('tab', { name: tab });
-    if ((await button.count()) === 0) continue;
-    await button.first().click();
-    await expect.poll(() => overlong(page), { message: tab }).toEqual([]);
+  await page.getByRole('button', { name: 'Show statistics' }).click();
+  await expect.poll(() => overlong(page), { message: 'Statistics' }).toEqual([]);
+  // The verdict cards and their Details (UX13): a statistic's 3 decimals are marked, the rest not.
+  for (const name of ['Show regime', 'Show forecast', 'Show risk', 'Show volatility']) {
+    await page.getByRole('button', { name }).click();
+    await expect(page.getByRole('region', { name: 'Headline' })).toBeVisible({ timeout: 30_000 });
+    await expect.poll(() => overlong(page), { message: name }).toEqual([]);
+    await openDetails(page);
+    await expect.poll(() => overlong(page), { message: `${name}: Details` }).toEqual([]);
   }
 });
 
