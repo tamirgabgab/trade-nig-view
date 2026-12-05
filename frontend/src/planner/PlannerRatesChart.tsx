@@ -13,7 +13,7 @@ const AXIS = 24;
 const DAY_MS = 86_400_000;
 
 const dayOf = (iso: string) => Date.parse(`${iso}T00:00:00Z`) / DAY_MS;
-// eslint-disable-next-line no-restricted-syntax -- SVG coordinates, not displayed (ADR 0104)
+// eslint-disable-next-line no-restricted-syntax -- SVG coordinates, not displayed (ADR 0105)
 const point = (x: number, y: number) => `${x.toFixed(1)},${y.toFixed(1)}`;
 
 /** What a chart draws: the scenario's value and history's of each point. */

@@ -4,7 +4,7 @@ import { GuideButton } from './GuideButton.tsx';
 import styles from './PageHeader.module.css';
 
 /**
- * A view's header (UX5, ADR 0104): its title · its tabs · its actions · `?` (the guide section of
+ * A view's header (UX5, ADR 0105): its title · its tabs · its actions · `?` (the guide section of
  * the open tab). Every view but the chart has one, in the same place and order.
  */
 export function PageHeader({

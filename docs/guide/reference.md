@@ -166,7 +166,7 @@ learn pages' own [Glossary](learn:glossary).
 - **Regime:** whether a series trends, mean-reverts or walks at random ([Regime](learn:guide-indicators-and-analysis#regime)).
 - **Replay:** two meanings. **Bar replay** plays a chart's past bar by bar ([Bar replay](learn:guide-chart#bar-replay));
   a paper agent's **replay** runs a model over a window of the past ([Paper agents](learn:guide-agents#paper-agents)).
-- **Research:** the **Research** view (sectors compared, [Research](learn:guide-research)); the Strategy tab's
+- **Research:** the **Sectors** view (sectors compared, [Sectors](learn:guide-research)), named Research before UX5; the Strategy tab's
   **Research** button and **Saved research** ([Research on a backtest](learn:guide-strategies#research-on-a-backtest)); and the ideas' research
   area.
 - **Review:** Claude's review of one profile's paper records in the **Reviews** tab: a summary, observations and one
@@ -214,17 +214,19 @@ learn pages' own [Glossary](learn:glossary).
 
 ## Keyboard shortcuts
 
-**Show keyboard shortcuts** (`?` on the chart) lists the same table. While a dialog is open the chart's shortcuts
-wait, except `Ctrl+S` and `Ctrl+K`; `Ctrl+K` works even in a text field. On a Mac `Cmd` stands for `Ctrl`, as the
+**Show keyboard shortcuts** (`?` on every view) lists the same table. The "Every view" keys work on every view; the
+chart's work on the chart only. While a dialog is open the shortcuts wait, except `Ctrl+S` and `Ctrl+K`; `Ctrl+K`
+works even in a text field. On a Mac `Cmd` stands for `Ctrl`, as the
 dialog says under the table. `Esc` also cancels a drawing in progress.
 
 | Where | Keys | Action |
 |---|---|---|
-| Chart | `Ctrl+K` | Open the command palette (symbols, indicators, actions) |
+| Every view | `Ctrl+K` | Open the command palette (symbols, indicators, actions) |
+| Every view | `?` | Show keyboard shortcuts |
+| Every view | `Alt+Shift+1–5` | Go to Chart, Markets, Sectors, Planner or Agents |
 | Chart | `A–Z` | Search a symbol (start typing a ticker) |
 | Chart | `/` | Add an indicator |
 | Chart | `F` | Star the highlighted indicator (in the indicators list) |
-| Chart | `?` | Show keyboard shortcuts |
 | Chart | `Alt+S` | Copy the chart image |
 | Chart | `Ctrl+S` | Save the layout |
 | Chart | `Alt+R` | Reset the chart view |

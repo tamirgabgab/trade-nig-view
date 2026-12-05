@@ -1,5 +1,5 @@
 /**
- * The one number formatter (UX4, ADR 0104): every number the app shows goes through
+ * The one number formatter (UX4, ADR 0105): every number the app shows goes through
  * `format(value, kind)`. Display only: stored, sent and computed values keep their full
  * precision. The digits of each kind live in `DIGITS`, the one table (DEF1 makes it a setting).
  *

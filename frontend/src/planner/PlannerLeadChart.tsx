@@ -70,7 +70,7 @@ export function PlannerLeadChart({ points, lead, names, discount }: PlannerLeadC
   const line = (series: Series) =>
     points
       .filter((p) => p[series] !== null)
-      // eslint-disable-next-line no-restricted-syntax -- SVG coordinates, not displayed (ADR 0104)
+      // eslint-disable-next-line no-restricted-syntax -- SVG coordinates, not displayed (ADR 0105)
       .map((p) => `${px(p.months).toFixed(1)},${py(p[series] ?? 0).toFixed(1)}`)
       .join(' ');
   const leader = lead.leader === null ? null : names[lead.leader === 'x' ? 0 : 1];

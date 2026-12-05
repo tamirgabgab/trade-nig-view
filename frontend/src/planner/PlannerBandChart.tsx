@@ -51,7 +51,7 @@ export function PlannerBandChart({
   const highest = top ?? Math.max(...points.flatMap((p) => [p.value, ...p.bands.flat()]), 1) * 1.06;
   const px = scale([first, Math.max(last, first + 1e-9)], [SIDE, W - SIDE]);
   const py = scale([0, highest], [TOP + PLOT, TOP]);
-  // eslint-disable-next-line no-restricted-syntax -- SVG coordinates, not displayed (ADR 0104)
+  // eslint-disable-next-line no-restricted-syntax -- SVG coordinates, not displayed (ADR 0105)
   const at = (year: number, value: number) => `${px(year).toFixed(1)},${py(value).toFixed(1)}`;
   const slot = (W - 2 * SIDE) / Math.max(points.length - 1, 1);
   const depth = points[0]?.bands.length ?? 0;

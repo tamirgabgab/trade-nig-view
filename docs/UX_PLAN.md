@@ -127,7 +127,12 @@ ADR 0002's line, recorded as the user's decision of 2026-12-04.
 2. Colour 60-30-10; green and red only for the direction of a price or money (`direction()`); correlation on a
    diverging blue/orange; sparklines neutral; heat tints capped.
 3. Numbers tabular and right-aligned, one formatter (signed, `%` without a space, the currency before the number,
-   units in column headers); dates DD/MM/YYYY, the weekday form only in the crosshair.
+   units in column headers); dates DD/MM/YYYY, the weekday form only in the crosshair. **A standing rule of the
+   interface (user's decision 2026-12-05, ADR 0105):** every displayed number goes through `format(value, kind)`
+   only, with at most 2 decimals (the digits per kind in the module's one table, until DEF1 makes them a setting);
+   display only: stored, sent and computed values, exports and golden tests keep full precision. Exactly 2 for every
+   decimal kind, none for counts, the minus "−". Exceptions: a price by its symbol's tick (the chart's axis and a
+   price-scale legend value too), a crypto quantity up to 4 significant digits, statistics and the ₪/$ rate 3.
 4. Field widths by kind (money fits 1,000,000,000 ₪; price 123,456.78; percent -100.25 %; count 1,000,000), the unit
    inside the field, the label above (inline only in one-line toolbars), the error under the field.
 5. Type roles from tokens (12/13/14/16/20/24, weights 400/500/600), no literal px, nothing under 11 px.
@@ -188,3 +193,23 @@ Defaults taken without a question (said in the plan): a unit always inside the f
 today; the Planner's Run stays the filled primary and its guide's "Run with these inputs" is secondary; a field's error
 shows when it is left (or on Enter) and goes the moment the typed value is valid; the Claude-off Notice is one line with
 a link to the guide's section on the key.
+
+### Answers (2026-12-05, before UX4 and UX5)
+| # | Question | Answer |
+|---|---|---|
+| 5 | Rename the top view "Research" to "Sectors" | **Yes, "Sectors"**: the view's title, its label and the palette say Sectors; the internal id `research` stays (saved state keeps working). "Research" is left to the backtest's research area. |
+| — | The 2-digit rule: exactly 2 or at most 2 | **Exactly 2 for every decimal kind** (12.50, 1.90%): columns align on the point. Whole numbers (counts, trades) have no point. |
+| — | Money (₪, $) | **Always 2** (₪12,345.00, $1,234.56), the Planner too (it showed whole shekels). |
+| — | The colour of zero in P&L tones | **The normal text colour** (`direction()` → `flat`), no sign. |
+| — | Prices under 1 and symbols with a 3-digit tick | **Exception: a price shows the symbol's tick** (`SymbolInfo.decimals`, up to 8); a normal stock is 2. |
+| — | The chart's price axis, crosshair and last-price label | **As a price: by the tick** (the same rule, through `ChartEngine`'s price formatter). |
+| — | Indicator values in the legend | **By the output's kind**: an output on the price scale (SMA, BB, VWAP) as a price (the tick); an oscillator (RSI, Stochastic, MACD) with exactly 2. |
+| — | Fractional quantities | **Shares and units 2** (47.2895 units → 47.29); **exception: a crypto quantity** shows up to 4 significant digits (0.0123 BTC). |
+| — | bps | **2**, like every decimal kind (12.50 bps); DEF_PLAN's table is updated. |
+| — | Statistics (p-value, Brier, R², QLIKE) and the Bank of Israel's ₪/$ rate | **Exception: 3 digits** (kinds `stat` and `fx`), as today. |
+| — | Colour blindness | **Green/red, and always a sign** (+/−), so the colour never carries the meaning alone; other colour pairs come with DEF3. |
+| — | Numbers inside text the backend builds (agents' notes, messages, ticket reasons) | **At the source, in the backend**: one Python helper with the same digits table; stored numeric values do not change; notes already stored stay as written; Claude's free text is not rewritten. |
+| — | The minus sign | **The true minus "−" (U+2212)**, as wide as a digit; input fields accept both. |
+| — | How visited pages keep their state | **They stay mounted and hidden** (`hidden` + `inert`) after the first visit: every state is kept with no change to each page's code. URLs stay for UX9. |
+| — | Polling on a hidden page | **Stops, and refreshes on return**: a hidden page sends no requests; on return it shows its last data and refetches what is stale. The shell's fills and alerts toasts go on. |
+| — | A shortcut to switch views | **Alt+Shift+1 to Alt+Shift+5**, in the ViewSwitch's order (asked again: Alt+1–4 already pick the grid's active chart, G9; Ctrl+1–5 are the browser's tabs). |

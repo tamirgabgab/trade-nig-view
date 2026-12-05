@@ -314,7 +314,7 @@ export function DrawingSettingsPanel() {
                   drafts[index] ??
                   (decimals === undefined
                     ? point.price
-                    : // eslint-disable-next-line no-restricted-syntax -- an input's value (ADR 0104)
+                    : // eslint-disable-next-line no-restricted-syntax -- an input's value (ADR 0105)
                       point.price.toFixed(decimals))
                 }
                 onChange={(event) => {

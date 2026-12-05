@@ -29,24 +29,24 @@ export default tseslint.config(
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
       '@typescript-eslint/no-explicit-any': 'error',
       '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
-      // UX4 (ADR 0104): every displayed number goes through format(value, kind) only.
+      // UX4 (ADR 0105): every displayed number goes through format(value, kind) only.
       'no-restricted-syntax': [
         'error',
         {
           selector: "CallExpression[callee.property.name=/^(toFixed|toPrecision)$/]",
           message:
-            'Display numbers with format(value, kind) from components/formatNumber.ts (ADR 0104).',
+            'Display numbers with format(value, kind) from components/formatNumber.ts (ADR 0105).',
         },
         {
           selector:
             "CallExpression[callee.property.name='toLocaleString'], NewExpression[callee.object.name='Intl'][callee.property.name='NumberFormat']",
           message:
-            'Display numbers with format(value, kind) and dates with formatDay/formatClock (ADR 0104).',
+            'Display numbers with format(value, kind) and dates with formatDay/formatClock (ADR 0105).',
         },
         {
           selector: 'Property[key.name=/^(minimum|maximum)(Fraction|Significant)Digits$/]',
           message:
-            'Digits are set in formatNumber.ts\'s DIGITS table only: use format(value, kind) (ADR 0104).',
+            'Digits are set in formatNumber.ts\'s DIGITS table only: use format(value, kind) (ADR 0105).',
         },
       ],
       'no-restricted-imports': [

@@ -30,7 +30,7 @@ user's machine.
 ## Highlights
 
 **The user guide** (in the app, first in Learn pages, and in [docs/guide](docs/guide/getting-started.md))
-- Getting started, The chart, Indicators and analysis, Data, Strategies, Markets, Research, the Planner, The paper
+- Getting started, The chart, Indicators and analysis, Data, Strategies, Markets, Sectors, the Planner, The paper
   agent, Troubleshooting and FAQ, and Reference (a glossary and every keyboard shortcut): every control with a line,
   screenshots of the test data, and a `?` on each sidebar tab, dialog and view that opens its section; a coverage
   test walks the app, backtests, planner runs, paper agents and accounts included, and fails when a control has no
@@ -59,7 +59,7 @@ user's machine.
 - 20+ drawing tools (trend lines, Fibonacci, channels, ranges, XABCD and head-and-shoulders patterns, a trade plan),
   market structure (gap zones, pivots, previous-period levels) and a Data window.
 - Bar replay with a tested no-lookahead guarantee for every indicator; six themes and animated chart backgrounds.
-- One shell for every view: ChartLab's mark and a view switch (Chart, Markets, Research, Planner, Agents) at the
+- One shell for every view: ChartLab's mark and a view switch (Chart, Markets, Sectors, Planner, Agents) at the
   start of the top bar, the chart's controls only on the chart, the side tabs in named groups (Market, Analysis,
   Strategy, Data, Learn), and on a wide window a learn page beside the chart instead of over its price scale.
 - Consistent controls: every select, number and date field styled once from the theme's tokens; number fields
@@ -219,7 +219,7 @@ user's machine.
   else its newest minute bar), history never fires, and bars that closed while the app was closed are checked at
   the start. Each firing shows a toast, and a browser notification while the page is hidden; the Alerts tab lists
   the alerts (pause, resume, delete with undo) and the log of firings.
-- A Research view for the sectors: returns by sector and period (1W to 3Y, total or price return) as a heatmap,
+- A Sectors view (named Research before UX5): returns by sector and period (1W to 3Y, total or price return) as a heatmap,
   each sector's members against its ETF and each ETF against SPY; one pair's relative strength line with the trend
   of its last sessions (a Tel Aviv share against its index, or against SPY in dollars); a map of every member as a
   tile grouped by sector and coloured by its return; a correlation matrix of daily returns on a diverging scale and
@@ -231,7 +231,12 @@ user's machine.
   breadth, the day's news and the Bank of Israel's rate, yearly inflation and dollar rate with the value before
   each, and Israel over time (the rate, the real rate on the CPI known that day, inflation, the monthly CPI, USD/ILS
   and the new mortgages' rates, on small charts, with a learn page on the real rate, the Fisher ratio); one Period (the day, or 1W to 3Y) for the map and the movers, the US stocks live in market hours. A symbol
-  charts it, a news row opens its News tab, a sector's title opens Research.
+  charts it, a news row opens its News tab, a sector's title opens Sectors.
+- One way to show a number (UX4, ADR 0105): at most 2 decimals everywhere (a price by its symbol's tick, statistics
+  and the ₪/$ rate 3), the true minus and a sign on every change, dates as DD/MM/YYYY, gains and losses in the up
+  and down colours on cards and tables, correlation in blue and orange. Every view opens on its header (title, tabs,
+  `?`), keeps its tab and results while you are elsewhere, and answers Ctrl+K, `?` and Alt+Shift+1 to 5; a render
+  error shows Try again instead of a blank page (UX5).
 - Yahoo (default), Tiingo fallback, Alpaca SIP bars back to 2016, bars to the second from SIP trades, the
   bid-ask spread from SIP quotes and live prices from the IEX stream (market data only), a SQLite cache, a Data
   quality tab with the spread by time of day and Alpaca's dividends and splits checked against Yahoo's (a legend

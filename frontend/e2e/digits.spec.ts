@@ -1,5 +1,5 @@
 /**
- * The 2-digit rule (UX4, ADR 0104, the user's standing rule of 2026-12-05): no number on the main
+ * The 2-digit rule (UX4, ADR 0105, the user's standing rule of 2026-12-05): no number on the main
  * screens shows more than 2 decimals. The exceptions the user decided carry `data-digits` (a
  * statistic, the ₪/$ rate, a price by a symbol's finer tick, a crypto quantity); input fields show
  * what was typed and are not read.

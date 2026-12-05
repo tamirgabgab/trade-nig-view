@@ -1,4 +1,4 @@
-"""Numbers inside the text the backend writes for people (UX4, ADR 0104).
+"""Numbers inside the text the backend writes for people (UX4, ADR 0105).
 
 The frontend's ``format(value, kind)`` (``frontend/src/components/formatNumber.ts``) has the same
 digits table; text the backend builds (an agent's note, a ticket's reason, a planner's note) writes

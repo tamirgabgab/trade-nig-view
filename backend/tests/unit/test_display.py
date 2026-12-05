@@ -1,4 +1,4 @@
-"""The backend's text numbers read as the frontend's ``format`` (UX4, ADR 0104)."""
+"""The backend's text numbers read as the frontend's ``format`` (UX4, ADR 0105)."""
 
 import math
 

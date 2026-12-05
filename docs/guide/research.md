@@ -1,16 +1,16 @@
-# Research
+# Sectors
 
 The sectors side by side: their returns, a map of their members, relative strength, correlation, rotation and
 breadth. A sector here is its ETF (XLK, XLF, …) and the Tel Aviv 35 group is the TA35 index; the members (5 leading
 US stocks per sector, 12 TA35 shares) are shown one by one and counted only in breadth. Like Markets, it reads the
 daily bars already on disk and queues the missing ones for [the backfill](learn:guide-data#the-backfill).
 
-![The Research view on its Rotation tab](img/research-rotation.png)
+![The Sectors view on its Rotation tab](img/research-rotation.png)
 
 ## Opening Research
 
-- **Research:** the button in the top bar's **Views** group, or "Go to research" in the command palette. It opens
-  on the **Returns** tab every time.
+- **Sectors:** the button in the top bar's **Views** group (Alt+Shift+3), or "Go to sectors" in the command
+  palette. It opens on the **Returns** tab the first time, then on the tab you left.
 - **Sector research:** the tabs **Returns**, **Map**, **Relative strength**, **Correlation**, **Rotation** and
   **Breadth**.
 - **Returns** (the switch above the tabs' content): **Total return** (on adjusted closes, dividends reinvested, the

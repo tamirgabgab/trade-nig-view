@@ -103,7 +103,7 @@ export function PlannerHistogram({ x, y, names, measure, format, step }: Planner
       aria-valuemax={hi}
       aria-valuenow={value}
       aria-valuetext={format(value)}
-      // eslint-disable-next-line no-restricted-syntax -- an SVG coordinate, not displayed (ADR 0104)
+      // eslint-disable-next-line no-restricted-syntax -- an SVG coordinate, not displayed (ADR 0105)
       transform={`translate(${px(clamp(value)).toFixed(1)} 0)`}
       onPointerDown={(event) => {
         dragged.current = null;
@@ -134,7 +134,7 @@ export function PlannerHistogram({ x, y, names, measure, format, step }: Planner
       ? `at ${format(a)} or above`
       : `between ${format(a)} and ${format(b)}`;
   // The fields show what their step can type: whole shekels, or hundredths of a percent.
-  // eslint-disable-next-line no-restricted-syntax -- an input's value (ADR 0104)
+  // eslint-disable-next-line no-restricted-syntax -- an input's value (ADR 0105)
   const typed = (value: number) => Number(value.toFixed(step < 1 ? 2 : 0));
 
   return (

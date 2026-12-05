@@ -27,9 +27,11 @@ and the command palette still work.
 
 ### Views
 
-- **Chart, Markets, Research, Planner, Agents:** switch the view. The chart keeps its state while you are
-  elsewhere; the other views start afresh each time they open (their own chapters say what they keep); a reload
-  opens the chart. Only the chart has the symbol-to-layout part of the toolbar. Agents shows each profile's
+- **Chart, Markets, Sectors, Planner, Agents:** switch the view (Alt+Shift+1 to 5 from any view). Every view
+  keeps its state while you are elsewhere: its tab, its profile, a run's results; a view's data is fetched again
+  on return when it is old. A reload opens the chart. Each view but the chart opens on its header: its title, its
+  tabs, its `?`. Below 1440 px the chart's **Indicators** and **Replay** show their icons only, and **Undo**,
+  **Redo** and the theme button leave the bar (Ctrl+Z, Ctrl+Y, Settings and the palette keep them). Only the chart has the symbol-to-layout part of the toolbar. Agents shows each profile's
   recommendations, as order tickets from its saved model, its live paper account, and the paper agents.
 
 ### Symbol and compare
@@ -157,7 +159,9 @@ and the command palette still work.
 
 - **Switch to light theme** (or dark): flips between the Light and Dark themes; Settings has the others.
 - **Show keyboard shortcuts** (`?`): the shortcuts dialog (below).
-- **Open chart settings:** the Settings dialog (below).
+- **Settings:** the Settings dialog (below): the app's settings, not only the chart's.
+- **The API dot**, on every view: green when the backend answers (its tooltip says **API**, or **API offline data**
+  when it serves the committed fixtures only), red with the words **API down** when it does not answer.
 - **Enter fullscreen:** the whole page fullscreen (like `F11`); the button then exits.
 - **Take a snapshot:** **Copy image** (`Alt+S`) or **Download PNG** of the active chart: its panes, axes and
   drawings, without the crosshair or a background picture, under a title band with the symbol, name, interval,
@@ -283,9 +287,8 @@ bottom bar's right end (ADR 0101). Its `?` opens this section.
 - **SPR** (**Bid-ask spread pane**): a pane with the quoted spread (time-weighted, in cents and basis points), from
   the SIP's quotes. Only on seconds bars.
 - %, log, auto and ADJ are saved with the layout; ETH and SPR in this browser.
-- **The badges** at the right end: **Live** (the IEX stream's state, when there is one) and **API** (the backend:
-  **API** when it answers, **API offline data** when it serves the committed fixtures only, **API down** when it
-  does not answer).
+- **The badge** at the right end: **Live** (the IEX stream's state, when there is one). The backend's state is
+  the dot in the top bar (below).
 - **Charts by TradingView**, last: the chart library's attribution, a link to its site (the notice and the licence
   are in [Settings › About](#about)). Hidden when the chart is narrow.
 

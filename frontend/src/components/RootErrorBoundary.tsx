@@ -4,7 +4,7 @@ import { Button } from './Button.tsx';
 import styles from './RootErrorBoundary.module.css';
 
 /**
- * Around the whole app (UX5, ADR 0104): a render error shows a screen that says so, with Try again,
+ * Around the whole app (UX5, ADR 0105): a render error shows a screen that says so, with Try again,
  * instead of a blank page. Try again renders the app afresh; the error is in the console.
  */
 export class RootErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {

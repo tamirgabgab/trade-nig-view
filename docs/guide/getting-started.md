@@ -70,7 +70,7 @@ to the page.
 ## Offline mode
 
 `OFFLINE=1` in `.env` serves only the snapshots in `backend\fixtures` and never touches the network. The badge at
-the right end of the bottom bar says **API offline data**. The bar snapshots are made by
+the API dot in the top bar says **API offline data** (its tooltip). The bar snapshots are made by
 `.\scripts\make-fixtures.ps1`; until it has run, only the macro numbers are there and the charts are empty
 ([Offline mode](learn:guide-data#offline-mode)).
 
@@ -83,7 +83,7 @@ leave it; the other views start afresh each time they open.
 |---|---|---|
 | Chart | One to four charts of a symbol: intervals, indicators, drawings, alerts, replay, and a sidebar of tabs for the watchlist, analysis, strategies and data | [The chart](learn:guide-chart), [Indicators and analysis](learn:guide-indicators-and-analysis), [Data](learn:guide-data), [Strategies](learn:guide-strategies) |
 | Markets | The day at a glance: index tiles, the sectors' map, movers, breadth, news and Israel's macro numbers | [Markets](learn:guide-markets) |
-| Research | Sectors compared: returns, relative strength, correlation, rotation, breadth | [Research](learn:guide-research) |
+| Sectors | Sectors compared: returns, relative strength, correlation, rotation, breadth | [Sectors](learn:guide-research) |
 | Planner | Home against the market, withdrawals and synthetic symbols, in shekels | [Planner](learn:guide-planner) |
 | Agents | A profile's recommendations written as orders, live paper accounts in shekels, and paper agents that replay a saved model; paper only | [The paper agent](learn:guide-agents) |
 

@@ -796,8 +796,8 @@ no number moves.
   on the Agents dates
 - [x] UX2 — Units, validation and labels: an explicit unit on every field, one validation pattern, labels above
 - [x] UX3 — Shared primitives: Button, SegmentedControl, Badge, Kpi, Notice, EmptyState; one profile order
-- [ ] UX4 — Numbers, dates and colour: one formatter, DD/MM/YYYY everywhere, P&L tones, a correlation palette
-- [ ] UX5 — Pages and the shell: page headers, view names, pages keep their state, the width used, the palette on
+- [x] UX4 — Numbers, dates and colour: one formatter, DD/MM/YYYY everywhere, P&L tones, a correlation palette
+- [x] UX5 — Pages and the shell: page headers, view names, pages keep their state, the width used, the palette on
   every view, a root error boundary
 - [ ] UX6 — From a model to an account: links after a save, empty states with a way on, the renames
 - [ ] UX7 — The Planner: cards, errors that lead to the field, undo, Compare with saved scenarios

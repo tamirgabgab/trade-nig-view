@@ -75,7 +75,7 @@ Stop-Process -Id <the OwningProcess number>
 
 ### Offline mode is on
 
-The bottom bar's badge reads **API offline data**: `.env` has `OFFLINE=1`, so the app reads only the snapshots in
+The API dot in the top bar reads **API offline data** (its tooltip): `.env` has `OFFLINE=1`, so the app reads only the snapshots in
 `backend\fixtures` and starts nothing in the background. Remove the line (or set `OFFLINE=0`) and restart.
 
 ### An update failed

@@ -386,8 +386,8 @@ Choices where the sources disagree are defaults until ES0 checks them, and each 
     including "weak-currency loss = 0".
 
 Order (user's decision, 2026-12-04, changed the same day): all of Phase ES first (ES0 to ES6), then all of Phase DEF.
-ES formats its numbers with today's helpers (`formatNumber.ts`, `plannerFormat.ts`); DEF1 moves them to the one
-formatter later.
+ES formats every number with `format(value, kind)` from `components/formatNumber.ts` (UX4, ADR 0105), not with the
+old helpers, and follows the 2-decimal rule (CLAUDE.md §5); text the backend writes uses `app.display.fmt`.
 
 ### Answers (2026-12-04, ESPP on the chart, before ES3a)
 | Question | Answer |

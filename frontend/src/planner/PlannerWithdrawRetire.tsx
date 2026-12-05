@@ -8,7 +8,7 @@ import { PlannerLearn } from './PlannerLearn.tsx';
 import { PlannerSelect } from './PlannerSelect.tsx';
 import { yearsBetween } from './withdraw.ts';
 
-// eslint-disable-next-line no-restricted-syntax -- an input's value, to a tenth of a year (ADR 0104)
+// eslint-disable-next-line no-restricted-syntax -- an input's value, to a tenth of a year (ADR 0105)
 const tenth = (age: number) => Number(age.toFixed(1));
 
 const PROVIDENT = [
