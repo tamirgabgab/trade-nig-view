@@ -470,12 +470,9 @@ def equity_plan(
         warnings.append(f"{body.index_symbol} has no bars before some lots: left out")
         idx_net = np.nan_to_num(idx_net)
     rules = [
-        _rule(
-            x, all(p.sale == x for p in plans),
-            s if all(p.sale == x for p in plans) else taxed(x)[2], spent, refunded, put,
-        )
-        for x in SALES
-    ]  # fmt: skip
+        _rule(x, all(p.sale == x for p in plans), taxed(x)[2], spent, refunded, put) for x in SALES
+    ]
+    # The summary's: each plan by its own rule (no row of `rules` when the plans' rules differ).
     chosen = _rule(plans[0].sale, True, s, spent, refunded, put)
     holdings = [
         Holding(
@@ -484,10 +481,9 @@ def equity_plan(
         )
         for p, sale in zip(plans, bars, strict=True)
     ]  # fmt: skip
-    paid_time = np.concatenate([p.paid_time for p in plans])
     c = curve(
-        holdings, salary, paid_time, np.concatenate([p.paid for p in plans]),
-        insurance=body.insurance,
+        holdings, salary, np.concatenate([p.paid_time for p in plans]),
+        np.concatenate([p.paid for p in plans]), insurance=body.insurance,
     )  # fmt: skip
     unsold = ~s.sold
     in_index = float(idx_net.sum()) + refunded

@@ -414,7 +414,7 @@ def split(
     return Split(
         sold=sold, bar=bar, time=time[bar], price=price, rate=x,
         proceeds=price * lots.shares * x, work=w * lots.shares * x, discount=discount,
-        capital=k * lots.shares * x, track_3i=lots.track_3i.copy(),
+        capital=k * lots.shares * x, track_3i=lots.track_3i,
         buy_year=years(time[lots.bar]),
     )  # fmt: skip
 
