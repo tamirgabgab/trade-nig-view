@@ -29,6 +29,13 @@ interface LegendOHLCProps {
    * the same key flashes it green or red.
    */
   flashKey?: string | null;
+  /**
+   * A small chart's one line (UX11): 'close' shows the close and the change, 'bar' (the pointer on
+   * the chart) the bar's O H L C too; no exchange, about line, volume or hints.
+   */
+  compact?: 'close' | 'bar' | null;
+  /** The symbol's full name: the compact title's tooltip. */
+  name?: string | undefined;
 }
 
 function Field({
@@ -71,21 +78,30 @@ export function LegendOHLC({
   children,
   flashKey = null,
   badge,
+  compact = null,
+  name,
 }: LegendOHLCProps) {
   const flash = usePriceFlash(values?.close ?? null, flashKey);
   const tone = styles[direction(values?.change ?? null)] ?? '';
   return (
-    <div className={styles.legend} aria-label="Price legend">
-      <div className={styles.row}>
-        <span className={styles.title}>
-          {[title, interval, exchange].filter(Boolean).join(' · ')}
+    <div
+      className={compact === null ? styles.legend : `${styles.legend} ${styles.compact}`}
+      aria-label="Price legend"
+    >
+      <div className={compact === null ? styles.row : styles.oneLine}>
+        <span className={styles.title} title={compact === null ? undefined : name}>
+          {[title, interval, compact === null && exchange].filter(Boolean).join(' · ')}
         </span>
         {badge}
         {values && (
           <>
-            <Field name="O" value={formatPrice(values.open, decimals)} tone={tone} />
-            <Field name="H" value={formatPrice(values.high, decimals)} tone={tone} />
-            <Field name="L" value={formatPrice(values.low, decimals)} tone={tone} />
+            {compact !== 'close' && (
+              <>
+                <Field name="O" value={formatPrice(values.open, decimals)} tone={tone} />
+                <Field name="H" value={formatPrice(values.high, decimals)} tone={tone} />
+                <Field name="L" value={formatPrice(values.low, decimals)} tone={tone} />
+              </>
+            )}
             <Field name="C" value={formatPrice(values.close, decimals)} tone={tone} flash={flash} />
             {values.change !== null && values.changePct !== null && (
               <span className={tone} data-field="change">
@@ -100,12 +116,12 @@ export function LegendOHLC({
           </span>
         )}
       </div>
-      {about && (
+      {about && compact === null && (
         <div className={styles.about} data-testid="symbol-about">
           {about}
         </div>
       )}
-      {values && hasVolume && (
+      {values && hasVolume && compact === null && (
         <div className={styles.row}>
           <Field name="Vol" value={withUnit(formatVolume(values.volume), volumeUnit)} tone={tone} />
         </div>
