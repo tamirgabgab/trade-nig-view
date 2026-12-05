@@ -4,17 +4,17 @@ import { type EquityPlanRequest, fetchEquityPlan } from '../api/planner.ts';
 import { Card } from '../components/Card.tsx';
 import { useDebounced } from '../components/lab/useDebounced.ts';
 import { useEquityStore } from '../store/equityStore.ts';
-import { type EquityView, planRequest } from './equityPlan.ts';
+import { type PlanView, planRequest } from './equityPlan.ts';
 import styles from './Planner.module.css';
 import { PlannerEquityResults } from './PlannerEquityResults.tsx';
 
-const NAMES: Record<EquityView, string> = { espp: 'ESPP', rsu: 'RSU', together: 'Together' };
+const NAMES: Record<PlanView, string> = { espp: 'ESPP', rsu: 'RSU', together: 'Together' };
 
 /**
  * A plan view's results (ES3 and ES4): its lots taxed a year over all of them, asked once the
  * typing stops (no job: it takes milliseconds).
  */
-export function PlannerEquityPlan({ view, hidden }: { view: EquityView; hidden: boolean }) {
+export function PlannerEquityPlan({ view, hidden }: { view: PlanView; hidden: boolean }) {
   const data = useEquityStore();
   const request = planRequest(data, view, new Date().getFullYear());
   const asked = useDebounced(typeof request === 'string' ? null : request, 300);

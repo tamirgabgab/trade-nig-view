@@ -1,4 +1,4 @@
-# ADR 0116 — The line's source and the Price indicator
+# ADR 0117 — The line's source and the Price indicator
 
 - Status: Accepted (2026-12-05). The user's request during UX11: see one field of the bar (only the high, only the
   close) instead of candles, and compare that field across symbols ("like the simplest indicator, where you pick only

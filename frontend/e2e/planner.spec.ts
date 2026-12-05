@@ -856,3 +856,44 @@ test('planner: the RSU over history and both plans taxed together (ES4)', async 
   );
   await expect(both).toContainText('Tax, each plan alone');
 });
+
+test('planner: both plans over every start of history and simulated worlds (ES5)', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.getByRole('button', { name: 'Planner', exact: true }).click();
+  const planner = page.getByRole('region', { name: 'Planner' });
+  await planner.getByRole('tab', { name: 'Equity' }).click();
+  const equity = planner.getByRole('tabpanel', { name: 'Equity' });
+  await equity.getByRole('combobox', { name: 'ESPP stock' }).fill('AAPL');
+  await equity.getByRole('combobox', { name: 'ESPP stock' }).press('Enter');
+  await equity.getByRole('combobox', { name: 'RSU stock' }).fill('AAPL');
+  await equity.getByRole('combobox', { name: 'RSU stock' }).press('Enter');
+  await equity.getByLabel('Gross salary ₪ a month').fill('40000');
+  await equity.getByRole('tab', { name: 'Worlds' }).click();
+  const worlds = equity.getByRole('group', { name: 'Hold or diversify' });
+
+  // Every start of history: 3 years from each, on the data's shared months.
+  await worlds.getByRole('combobox', { name: 'Worlds from' }).selectOption('history');
+  await worlds.getByLabel('Years from the plans’ start').fill('3');
+  await worlds.getByRole('button', { name: 'Run the worlds' }).click();
+  await expect(
+    worlds.getByRole('heading', { name: /Every start of history: \d+ starts/ }),
+  ).toBeVisible();
+  await expect(worlds.getByRole('img', { name: 'Hold: wealth' })).toBeVisible();
+  await expect(worlds.getByRole('img', { name: 'Diversify: concentration' })).toBeVisible();
+  await expect(worlds).toContainText('Diversify ended above hold');
+
+  // Simulated worlds: a few, so the test stays short; a changed field marks the result stale.
+  await worlds.getByRole('combobox', { name: 'Worlds from' }).selectOption('simulate');
+  await expect(worlds).toContainText('The fields changed since this run');
+  await worlds.getByLabel('Years from the plans’ start').fill('8');
+  await worlds.getByLabel('Worlds', { exact: true }).fill('20');
+  await worlds.getByRole('combobox', { name: 'Drawn months' }).selectOption('model');
+  await worlds.getByRole('button', { name: 'Run the worlds' }).click();
+  await expect(
+    worlds.getByRole('heading', { name: 'Simulation: 20 worlds, a model' }),
+  ).toBeVisible();
+  await expect(worlds.getByRole('table', { name: 'The model' })).toContainText('AAPL');
+  await expect(worlds).not.toContainText('The fields changed since this run');
+});

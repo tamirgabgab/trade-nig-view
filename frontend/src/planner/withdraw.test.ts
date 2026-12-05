@@ -1,3 +1,4 @@
+import { EQUITY_DEFAULTS, useEquityStore } from '../store/equityStore.ts';
 import { DEFAULT_FORM, DEFAULT_WITHDRAW } from '../store/plannerStore.ts';
 import {
   byYear,
@@ -18,6 +19,16 @@ import type { WithdrawResult } from '../api/planner.ts';
 const ASSET = { symbol: 'SPY', weight: 100, currency: 'USD' as const, dividendYield: 0 };
 
 describe('toWithdraw', () => {
+  it('hands the Equity tab’s plans over with the Market plan when its sales are added', () => {
+    useEquityStore.setState({ ...EQUITY_DEFAULTS, rsu: 'AAPL', salary: 40_000 });
+    const plan = { ...DEFAULT_WITHDRAW, source: 'plan' as const };
+    expect(toWithdraw(plan, { ...DEFAULT_FORM, equity: true }).plan?.equity?.rsu?.symbol).toBe(
+      'AAPL',
+    );
+    expect(toWithdraw(plan, DEFAULT_FORM).plan?.equity).toBeNull();
+    useEquityStore.setState(EQUITY_DEFAULTS);
+  });
+
   it('sends the settings in the API’s units, with the Market tab’s mix, fees and taxes', () => {
     const form = { ...DEFAULT_FORM, fees: { ...DEFAULT_FORM.fees, sell: 0.5 } };
     const request = toWithdraw({ ...DEFAULT_WITHDRAW, years: 7.5, costShare: 30 }, form);

@@ -588,10 +588,10 @@ async function walkPlanner(page: Page, collect: Collect): Promise<void> {
       .waitFor({ timeout: 60_000 });
     await collect(`Planner: ${name}, ${csv}`);
   };
-  // The Equity tab's plan views (ES4): the walk over the views found the ESPP's.
+  // The Equity tab's plan views (ES4, ES5): the walk over the views found the ESPP's.
   await side('Equity');
   const equity = planner.getByRole('tabpanel', { name: 'Equity' });
-  for (const name of ['RSU', 'Together', 'ESPP']) {
+  for (const name of ['RSU', 'Together', 'Worlds', 'ESPP']) {
     await equity.getByRole('tab', { name, exact: true }).click();
     await collect(`Planner: Equity, ${name}`);
   }

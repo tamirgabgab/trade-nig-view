@@ -60,6 +60,7 @@ lot's net if sold at the vest, its plan's lots taxed alone (ADR 0114).
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field, fields, replace
 from typing import Literal
 
@@ -69,7 +70,7 @@ import numpy.typing as npt
 from app.indicators.espp_price import add_months, rsu_reference
 from app.models.bars import SECONDS_PER_DAY, FloatArray, IntArray
 from app.planner.equity_rules import CAPITAL_RATE, HOLDING_MONTHS, RULES
-from app.planner.income_tax import DEFAULT_POINTS, Tax, tax_year, year_tax
+from app.planner.income_tax import DEFAULT_POINTS, Tax, assumed_index, tax_year, year_tax
 
 BoolArray = npt.NDArray[np.bool_]
 Sale = Literal["quick", "capital", "hold", "keep"]
@@ -100,12 +101,15 @@ def _last_on_or_before(time: IntArray, at: IntArray) -> IntArray:
 
 @dataclass(frozen=True, slots=True)
 class Salary:
-    """The gross monthly salary of ``year`` and its yearly growth (a fraction)."""
+    """The gross monthly salary of ``year`` and its yearly growth (a fraction); ``index`` gives a
+    year's 1 January CPI for the tax tables after the known years (ES1's assumed one by default,
+    a world's own in ES5)."""
 
     monthly: float
     growth: float
     year: int
     points: float = DEFAULT_POINTS
+    index: Callable[[int], float] = assumed_index
 
     def month(self, y: int | IntArray) -> FloatArray:
         return self.monthly * (1.0 + self.growth) ** (np.asarray(y, dtype=np.float64) - self.year)
@@ -237,13 +241,12 @@ def espp_lots(
     first = np.array([plan.start], dtype=np.int64)
     k = 0
     while len(time) and (buy_at := int(add_months(first, (k + 1) * lb)[0])) <= time[-1]:
-        months = np.array([add_months(first, k * lb + j)[0] for j in range(lb)], dtype=np.int64)
+        months, amounts = _contributions(plan, salary, k)
         k += 1
         i0, i1 = _last_on_or_before(time, np.array([months[0], buy_at])).tolist()
         if i0 < 0:
             skipped += 1
             continue
-        amounts = plan.contribution * salary.month(years(months))
         paid_time.extend(add_months(months, 1).tolist())
         paid.extend(amounts.tolist())
         x, s0 = float(rate[i1]), float(source[i0])
@@ -268,6 +271,21 @@ def espp_lots(
         _espp_arrays(time, source, rate, plan, offerings), tuple(offerings),
         np.array(paid_time, dtype=np.int64), np.array(paid, dtype=np.float64), skipped,
     )  # fmt: skip
+
+
+def _contributions(plan: EsppPlan, salary: Salary, k: int) -> tuple[IntArray, FloatArray]:
+    """Offering ``k``'s months and each month's contribution, shekels."""
+    first = np.array([plan.start], dtype=np.int64)
+    lb = plan.lookback_months
+    months = np.array([add_months(first, k * lb + j)[0] for j in range(lb)], dtype=np.int64)
+    return months, plan.contribution * salary.month(years(months))
+
+
+def put_aside(plan: EsppPlan, salary: Salary, k: int, end: int) -> float:
+    """The contributions paid into offering ``k`` before ``end`` (one still running, which
+    ``espp_lots`` leaves out), shekels."""
+    months, amounts = _contributions(plan, salary, k)
+    return float(amounts[add_months(months, 1) < end].sum())
 
 
 @dataclass(frozen=True, slots=True)
@@ -486,12 +504,14 @@ class Settled:
         return self.proceeds - self.tax
 
 
-def _added(salary: float, y: int, base: tuple[float, float], more: tuple[float, float],
-           points: float) -> Tax:  # fmt: skip
-    t = tax_year(y)
+def _added(salary: Salary, y: int, base: tuple[float, float], more: tuple[float, float]) -> Tax:
+    t = tax_year(y, salary.index)
+    pay = 12.0 * float(salary.month(y))
 
     def tax(work: float, capital: float) -> Tax:
-        return year_tax(salary, t, one_time=work, capital=capital, points=points, by_month=False)
+        return year_tax(
+            pay, t, one_time=work, capital=capital, points=salary.points, by_month=False
+        )
 
     before, after = tax(*base), tax(base[0] + more[0], base[1] + more[1])
     return Tax(
@@ -522,7 +542,7 @@ class _Taxes:
         """Tax ``w`` and ``k`` (the lots' work and capital gains) on top of ``base`` in year
         ``y``, share it by the module docstring's rule, and return it."""
         wy, ky = float(w.sum()), float(k.sum())
-        t = _added(12.0 * float(salary.month(y)), y, base, (wy, ky), salary.points)
+        t = _added(salary, y, base, (wy, ky))
         t = replace(t, insurance=t.insurance if insurance else 0.0)
         self.income[:] += _share(w, wy, t.income)
         self.insurance[:] += _share(w, wy, t.insurance)

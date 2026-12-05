@@ -1,8 +1,10 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-import type { MarketRequest } from '../api/planner.ts';
+import type { EquityPlanRequest, MarketRequest } from '../api/planner.ts';
+import { plansRequest } from '../planner/equityPlan.ts';
 import { DEFAULT_SIMULATION, type SimulationSettings } from '../planner/simulation.ts';
+import { useEquityStore } from './equityStore.ts';
 
 type Fill = NonNullable<MarketRequest['fill']>;
 type Taxes = NonNullable<MarketRequest['taxes']>;
@@ -98,6 +100,8 @@ export interface PlannerForm {
   };
   /** The same deposits in a study fund and a provident fund too (M5). */
   vehicles: { on: boolean; study: VehicleTerms; provident: VehicleTerms };
+  /** The Equity tab's sales and refunds added as deposits (ES5). */
+  equity: boolean;
 }
 
 export const DEFAULT_FORM: PlannerForm = {
@@ -130,6 +134,7 @@ export const DEFAULT_FORM: PlannerForm = {
     study: { ceiling: 18_854, management: 0.55, deposit: 0, gains: 25 },
     provident: { ceiling: 81_711, management: 0.64, deposit: 0, gains: 25 },
   },
+  equity: false,
 };
 
 /** The seed of "draw at random": fixed, so a run can be repeated. */
@@ -189,7 +194,15 @@ export function toRequest(form: PlannerForm): MarketRequest {
   };
 }
 
-/** The Market tab's request: the plan, and the savings vehicles beside it when they are on. */
+/** The Equity tab's plans as they are set, when the Market plan adds their sales (ES5). */
+export function equityOf(form: PlannerForm): EquityPlanRequest | null {
+  if (!form.equity) return null;
+  const plans = plansRequest(useEquityStore.getState(), new Date().getFullYear());
+  return typeof plans === 'string' ? null : plans;
+}
+
+/** The Market tab's request: the plan, the savings vehicles beside it when they are on, and the
+ *  Equity tab's plans when their sales are added (ES5). */
 export function toMarketRequest(form: PlannerForm): MarketRequest {
   const terms = (t: VehicleTerms) => ({
     ceiling: t.ceiling,
@@ -201,6 +214,7 @@ export function toMarketRequest(form: PlannerForm): MarketRequest {
   return {
     ...toRequest(form),
     vehicles: on ? { study_fund: terms(study), provident_fund: terms(provident) } : null,
+    equity: equityOf(form),
   };
 }
 
@@ -503,8 +517,9 @@ export function readForm(form: unknown): PlannerForm | null {
     Array.isArray(form['deposits']) &&
     Array.isArray(form['recurring']) &&
     (Object.keys(DEFAULT_FORM) as (keyof PlannerForm)[]).every(
-      // A form saved before the savings vehicles (M5) has none: it loads with them off.
-      (key) => key in form || key === 'vehicles',
+      // A form saved before the savings vehicles (M5) or the Equity tab's sales (ES5) has
+      // none: it loads with them off.
+      (key) => key in form || key === 'vehicles' || key === 'equity',
     );
   if (!ok) return null;
   const read = form as unknown as PlannerForm;
@@ -521,6 +536,7 @@ export function readForm(form: unknown): PlannerForm | null {
     },
     inflation: { ...read.inflation, scenario: readRateScenario(inflation['scenario']) },
     vehicles: readVehicles(form['vehicles']),
+    equity: form['equity'] === true,
   };
 }
 

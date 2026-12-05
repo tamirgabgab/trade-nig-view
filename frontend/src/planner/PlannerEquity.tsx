@@ -24,6 +24,7 @@ import { PlannerEquityEspp } from './PlannerEquityEspp.tsx';
 import { PlannerEquityPlan } from './PlannerEquityPlan.tsx';
 import { PlannerEquityRsu } from './PlannerEquityRsu.tsx';
 import { PlannerEquityStock } from './PlannerEquityStock.tsx';
+import { PlannerEquityWorlds } from './PlannerEquityWorlds.tsx';
 import { PlannerField } from './PlannerField.tsx';
 import { PlannerSelect } from './PlannerSelect.tsx';
 
@@ -38,7 +39,8 @@ function taxYears(now: number): (readonly [string, string])[] {
 /**
  * The Equity tab (ES2, ADR 0107): the employer's ESPP and RSU stocks, which the chart and the
  * watchlist mark, and the salary with its year's tax through ES1's engine; then the plans over
- * history, each alone or both taxed together (ES3 and ES4, ADRs 0113 and 0114).
+ * history, each alone or both taxed together (ES3 and ES4, ADRs 0113 and 0114), and both over
+ * many worlds (ES5, ADR 0116).
  */
 export function PlannerEquity({ hidden }: { hidden: boolean }) {
   const now = new Date().getFullYear();
@@ -206,6 +208,7 @@ export function PlannerEquity({ hidden }: { hidden: boolean }) {
             ['espp', 'ESPP'],
             ['rsu', 'RSU'],
             ['together', 'Together'],
+            ['worlds', 'Worlds'],
           ]}
           value={view}
           onChange={setView}
@@ -215,8 +218,10 @@ export function PlannerEquity({ hidden }: { hidden: boolean }) {
             <PlannerEquityEspp hidden={hidden} />
           ) : view === 'rsu' ? (
             <PlannerEquityRsu hidden={hidden} />
-          ) : (
+          ) : view === 'together' ? (
             <PlannerEquityPlan view="together" hidden={hidden} />
+          ) : (
+            <PlannerEquityWorlds />
           )}
         </div>
       </div>

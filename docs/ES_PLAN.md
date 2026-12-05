@@ -1,6 +1,6 @@
 # Phase ES — Employee equity: ESPP and RSU (plan)
 
-- Status: **in progress.** Planned 2026-12-04; ES0 done 2026-12-05 (ADR 0104, `backend/app/planner/equity_rules.py`); ES1 done 2026-12-05 (ADR 0106, `backend/app/planner/income_tax.py`); ES2 done 2026-12-05 (ADR 0107, the Planner's Equity tab). Asked for by the user on 2026-12-04:
+- Status: **in progress.** Planned 2026-12-04; ES0 done 2026-12-05 (ADR 0104, `backend/app/planner/equity_rules.py`); ES1 done 2026-12-05 (ADR 0106, `backend/app/planner/income_tax.py`); ES2 done 2026-12-05 (ADR 0107, the Planner's Equity tab). ES5's questions answered 2026-12-05. Asked for by the user on 2026-12-04:
   - Model employees' equity benefits, mainly a high-tech worker's ESPP and RSU.
   - A symbol can be marked as the employer's ESPP stock or RSU stock. There is one such stock for each, because an
     employee works for one company.
@@ -432,6 +432,26 @@ lots sold in the same year push the bracket up together.
 | The currency | Shekels everywhere; the lot table also shows the stock's prices in its currency and the sale day's rate. |
 | The sale rules side by side | A small table in the summary: every rule on the same lots (net, tax, effective rate), the chosen one marked. |
 | The start | 1 January five years ago by default, a date field for each plan. |
+
+### Answers (2026-12-05, before ES5)
+| Question | Answer |
+|---|---|
+| What a world covers | History, then the future: the plan runs from its start; until the last bar it reads the real history, after it drawn months (M6's splice) to the horizon. The ESPP's offerings and the RSU's grants go on into the future; the lots already bought or vested stay as they were. |
+| The horizon | A field, **Years** from the plan's start (the earlier of the first offering and the first grant), 10 by default; what is unsold then is valued on its last day. |
+| The model | Both, a selector (as M3): **bootstrap** by default, blocks of 12 months of the stock's, the index's and the dollar's shared history, so their correlation is kept as it was; or **a model** (correlated lognormals), each one's mean and volatility and their correlations estimated from the same history, the stock's mean and volatility editable. |
+| The stock's mean | **The index's**: the stock's expected monthly growth above the index's is taken out of its months before they are resampled or modelled, so a stock that won does not keep winning by construction; its volatility and its beta stay. |
+| How many worlds | 1,000 by default (10 to 10,000), seed 1; world $i$ depends on the seed and $i$ alone. |
+| Every start (history) | The plan moved by whole months over the stock's history, each start in its own real years: the salary moved back by the growth (ES3), the tax tables of those years (before 2022 the 2022 table). Only starts whose horizon ends by the last bar. |
+| Diversify against hold | **Diversify:** each lot is sold by its plan's sale rule (by default at the end of the 24 months), and its net goes into the index of Both plans (SPY by default) on the sale day, taxed 25% on its gain at the horizon. **Hold:** every lot is kept to the horizon and valued net then. |
+| The concentration | The vested, unsold employer shares' gross value over: the shares, what the sales became in the index, the ESPP's cash not yet spent, and an **Other savings** field in shekels (0 by default, a button fills it from the Market plan's value) that grows with the index in each world. A reference line at 10%. |
+| Into the Market plan | Per lot, a live link: a box in the Market tab's deposits card, "Add the Equity tab's sales as deposits". Each sold lot's net on its sale day, and the ESPP's refunds, become deposits in the Market plan's mix, computed again on every run from history and shown as read-only rows under the user's own. Withdraw gets them through the Market plan. |
+| The lots unsold on the Market plan's end | Sold on that day (net, that year's tax) and deposited, so Withdraw gets all the money. |
+| In Withdraw's worlds | The historical amounts: they move with the other deposits in Withdraw's realizations (M6); ES5's worlds stay on the Equity tab. |
+| Future tax years | The CPI of each world: the brackets move by the world's own index (ES1's `index`), the CPI resampled with the stock in the bootstrap, drawn in the model. |
+| Where | A fourth Plan tab, **Worlds**, under Equity (beside ESPP, RSU and Together), on both plans' lots; the Market tab gets the box. |
+| Saving | The settings in `chartlab.equity`, the Market box in `chartlab.planner`, and **the last result too**, shown again after a reload. A **Run** button starts a background job (M8) with progress and Cancel; a result whose fields changed is marked stale. |
+| What is shown | Bands (P10–P90, P25–P75, the median) of the net wealth a year for hold and diversify, bands of the concentration, a histogram of the end, and a statistics table (median, mean, P10, P90, the share of worlds diversify won); points at each year's end; nominal shekels, with a switch to **real** ones (deflated by each world's CPI). |
+| The round | One session in two parts with their own commits: (1) the worlds, the concentration and diversify; (2) the link to the Market plan and Withdraw. |
 
 ### Answers (2026-12-04, ESPP on the chart, before ES3a)
 | Question | Answer |

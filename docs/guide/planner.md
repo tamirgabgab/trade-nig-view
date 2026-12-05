@@ -88,6 +88,10 @@ every year.
     **Number of deposits 1**, **Index to the CPI 1** (raises the amount once a year by the CPI),
     **Remove recurring deposit 1**, **Add recurring deposit**;
   - **Sell everything on:** the end day. Deposits on or after it are dropped, with a warning.
+  - **Add the Equity tab's sales as deposits:** the Equity tab's plans as they are set (both taxed together when both
+    stocks are) add each lot's net on its sale day, the lots still held sold on the last trading day before the end,
+    and the ESPP's refunds, as deposits; **Deposits from the Equity tab** lists them under the results. Withdraw
+    starts from the plan with them; its worlds keep their amounts from history.
 - **Fees:** **Deposit fee %** (from each deposit), **Buy commission %**, **Sell commission %** (on the final sale and
   on the sales that pay fees), **Management fee % a year** (charged monthly as $1 - (1 - \mu)^{1/12}$ of the value)
   and **Account fee ₪ a month**. Fees are paid at each month's end by selling the same share of every lot.
@@ -322,7 +326,7 @@ alone or both taxed together. Kept in this browser.
 ### The plans
 
 Under the salary, **Both plans** holds what the plans share, and the **Plan** tabs show one plan at a time: **ESPP**,
-**RSU**, or **Together**.
+**RSU**, **Together**, or **Worlds**.
 
 - **Compared index:** the same shekels as each lot's, put in this symbol (SPY by default) on the lot's day and sold
   the same day as the lot, 25% on its gain in its currency at the sale day's rate. An ESPP lot's shekels are what it
@@ -401,6 +405,32 @@ terms are on its own tab.
   they differ. **Lots** has a **Plan** column (ESPP or RSU) and each lot's prices in its own stock's currency: the two
   stocks may differ, each on its own trading days. **Download CSV: Together lots** and **Download CSV: Together
   years** save the tables.
+
+### Worlds
+
+Both plans over many histories, hold against diversify, and how much of the wealth sits in the employer's stock
+(ES5). **Hold** keeps every lot; **Diversify** sells each lot by its plan's rule and puts its net into the compared
+index. Both are read at each anniversary of the plans' start as what selling everything that day would leave after
+tax, plus the plan's cash and the other savings. The result is a spread, not one number.
+
+- **Worlds from:** **Simulated worlds** (history until the last bar, then drawn months of the stocks, the index, the
+  dollar and the CPI together; each world's CPI moves the later years' tax tables) or **Every start of history**
+  (the plans moved by whole months, each start in its own years).
+- **Years from the plans' start** (10 by default). **Other savings ₪ today** grow with the index; **From the Market
+  plan** fills in what the Market tab's plan would leave today, after its tax.
+- Simulated worlds: **Drawn months** (**Block bootstrap**, months of the shared history in blocks of **Block length
+  (months)**, or **A model**, correlated lognormals estimated from it), **Worlds** (1,000) and **Seed** (the same seed
+  gives the same worlds; more worlds leave the first ones as they were). The stock's mean growth is the index's, so a
+  stock that won does not keep winning by construction; with **A model**, untick **The stock: the index's mean, its
+  own volatility** to type **Stock mean % a year** and **Stock volatility % a year**.
+- **Run the worlds** runs in the background, with its progress and **Cancel**. The last result is kept in the
+  browser; once a field changes it says so until you run again.
+- The results: the share of worlds where diversify ended above hold, each way's median end with its P10 and P90,
+  the wealth's and the concentration's bands over the years (P10 to P90 and P25 to P75; a dashed line at 10% of the
+  wealth), the end values' histogram and table, and with **A model** its yearly means, volatilities and
+  correlations. **Values** switches between real (today's shekels, by each world's CPI) and nominal.
+
+  ![The Worlds view: hold against diversify over simulated worlds](img/planner-equity-worlds.png)
 
 ## Synthetic symbols
 

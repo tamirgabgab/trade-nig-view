@@ -356,3 +356,32 @@ export function parseEquityPlan(body: unknown): EquityPlan {
 
 export const fetchEquityPlan = (request: EquityPlanRequest) =>
   apiPost('/planner/equity-plan', request, parseEquityPlan);
+
+export type EquityWorldsRequest = Schemas['EquityWorldsRequest'];
+export type EquityWorlds = Schemas['EquityWorldsResponse'];
+export type EquityWay = Schemas['WayOut'];
+
+/** Checks the shape the Worlds view relies on (the years and both ways). */
+export function parseEquityWorlds(body: unknown): EquityWorlds {
+  if (
+    !isRecord(body) ||
+    !Array.isArray(body['years']) ||
+    !isRecord(body['hold']) ||
+    !isRecord(body['diversify'])
+  ) {
+    throw new Error('Unexpected /api/planner/equity-worlds response');
+  }
+  // The shape was checked above; the rest follows the generated schema.
+  return body as unknown as EquityWorlds;
+}
+
+/** The Equity tab's Worlds (ES5, ADR 0116): every start of history or simulated worlds, hold
+ *  against diversify, in the background. */
+export const runEquityWorlds = (request: EquityWorldsRequest, watch?: JobWatch) =>
+  runJob(
+    '/planner/equity-worlds/job',
+    request,
+    '/planner/equity-worlds/jobs',
+    parseEquityWorlds,
+    watch,
+  );

@@ -8,6 +8,7 @@ import type {
   WithdrawSimulateRequest,
 } from '../api/planner.ts';
 import {
+  equityOf,
   toMarketRequest,
   toRequest,
   type PlannerForm,
@@ -51,7 +52,8 @@ export function toWithdraw(settings: WithdrawSettings, form: PlannerForm): Withd
     start: plan ? form.end : settings.start,
     months: Math.round(settings.years * 12),
     capital: plan ? 0 : settings.capital,
-    plan: plan ? market : null,
+    // With the Equity tab's sales when the Market tab adds them (ES5).
+    plan: plan ? { ...market, equity: equityOf(form) } : null,
     cost_share_pct: settings.costShare,
     rule: {
       kind: settings.rule,

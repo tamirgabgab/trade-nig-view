@@ -358,6 +358,37 @@ test('planner: the RSU plan', async ({ page }) => {
   await results.screenshot(shot('planner-equity-rsu'));
 });
 
+test('planner: the equity worlds', async ({ page }) => {
+  test.setTimeout(120_000);
+  await freshStart(page);
+  await page.getByTestId('chart-canvas').waitFor();
+  await page
+    .getByRole('navigation', { name: 'Views' })
+    .getByRole('button', { name: 'Planner' })
+    .click();
+  const planner = page.getByRole('region', { name: 'Planner', exact: true });
+  await planner.getByRole('tab', { name: 'Equity' }).click();
+  const equity = planner.getByRole('tabpanel', { name: 'Equity' });
+  await equity.getByRole('combobox', { name: 'ESPP stock' }).fill('AAPL');
+  await equity.getByRole('combobox', { name: 'ESPP stock' }).press('Enter');
+  await equity.getByRole('combobox', { name: 'RSU stock' }).fill('AAPL');
+  await equity.getByRole('combobox', { name: 'RSU stock' }).press('Enter');
+  await equity.getByLabel('Gross salary ₪ a month').fill('40000');
+  await equity.getByRole('tab', { name: 'Worlds' }).click();
+  const worlds = equity.getByRole('group', { name: 'Hold or diversify' });
+  await worlds.getByLabel('Years from the plans’ start').fill('8');
+  await worlds.getByLabel('Worlds', { exact: true }).fill('200');
+  await worlds.getByRole('button', { name: 'Run the worlds' }).click();
+  await worlds
+    .getByRole('heading', { name: /Simulation: 200 worlds/ })
+    .waitFor({ timeout: 90_000 });
+  // Taller than the results, so the sticky header never covers them.
+  await page.setViewportSize({ width: 1280, height: 3200 });
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(500);
+  await worlds.screenshot(shot('planner-equity-worlds'));
+});
+
 test('planner: both phases', async ({ page }) => {
   test.setTimeout(120_000);
   await freshStart(page);
