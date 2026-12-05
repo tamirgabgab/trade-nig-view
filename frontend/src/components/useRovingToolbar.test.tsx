@@ -34,7 +34,7 @@ describe('useRovingToolbar (UX9)', () => {
     const user = userEvent.setup();
     const onMenu = vi.fn();
     render(<Bar onMenu={onMenu} />);
-    const button = (name: string) => screen.getByRole('button', { name, exact: true });
+    const button = (name: string) => screen.getByRole('button', { name });
     await user.tab();
     await user.tab();
     expect(button('Cursor')).toHaveFocus();
