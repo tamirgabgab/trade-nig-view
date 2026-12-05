@@ -285,3 +285,7 @@ scrolls 578 px sideways.
 | — | The "More" menu | **Everything that leaves the bar, in this order**: Alert · Undo, Redo · the theme, keyboard shortcuts, fullscreen · Copy image, Download PNG · Save layout, Rename…, Make a copy…, Open layout…; it shows on the chart under 1440 px with exactly what the width hides; **under 960 px** the layout's name and the snapshot button leave the bar too. Settings always stays in the bar. |
 | — | The side panel at 1024–1099 px | **Docked, at most 280 px** (a width dragged on a larger screen is capped there); it floats only under 1024 px. |
 | — | The phone (375 px) | **Out**: ChartLab runs on a Windows desktop; the top bar is checked down to 850 px; the phone is noted as unsupported. |
+
+Changed during the round (measured, 2026-12-05): with More added, the bar still overflowed at 1,280 and 960 px, so
+the snapshot button leaves the bar under 1,440 px (not 960), and Compare and Bar replay join More under 960 px,
+first in its list.

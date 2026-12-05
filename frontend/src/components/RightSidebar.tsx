@@ -219,7 +219,7 @@ export function RightSidebar({ className }: RightSidebarProps) {
           aria-labelledby="sidebar-title"
           {...panel.attrs}
         >
-          <ResizeHandle panel="sidebar" label="Resize the side panel" />
+          <ResizeHandle panel="sidebar" label="Resize the side panel" shown={panelWidth} />
           <div className={styles.panelHeader}>
             <span id="sidebar-title">{shownTab?.title}</span>
             {shownTab?.guide !== undefined && <GuideButton section={shownTab.guide} />}

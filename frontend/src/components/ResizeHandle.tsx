@@ -17,12 +17,16 @@ export function ResizeHandle({
   panel,
   label,
   edge = 'left',
+  shown,
 }: {
   panel: Panel;
   label: string;
   edge?: 'left' | 'top';
+  /** The width on screen when the layout caps the stored one (the side panel, UX11). */
+  shown?: number;
 }) {
-  const width = usePanelWidthStore((s) => s[panel]);
+  const stored = usePanelWidthStore((s) => s[panel]);
+  const width = shown ?? stored;
   const setWidth = usePanelWidthStore((s) => s.setWidth);
   const drag = useRef<{ at: number; width: number } | null>(null);
   const { min, max, initial } = PANEL_WIDTHS[panel];

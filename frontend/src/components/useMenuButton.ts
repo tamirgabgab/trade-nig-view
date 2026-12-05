@@ -1,4 +1,4 @@
-import { useCallback, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 
 import { usePresence } from './usePresence.ts';
 
@@ -12,6 +12,17 @@ export function useMenuButton() {
   const menu = usePresence(open ? true : null);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const menuId = useId();
+  // A resize can hide the button (into the More menu, UX11): the menu closes with it.
+  useEffect(() => {
+    if (!open) return;
+    const onResize = () => {
+      setOpen(false);
+    };
+    window.addEventListener('resize', onResize);
+    return () => {
+      window.removeEventListener('resize', onResize);
+    };
+  }, [open]);
   const close = useCallback((restoreFocus: boolean) => {
     setOpen(false);
     if (restoreFocus) wrapperRef.current?.querySelector<HTMLButtonElement>('button')?.focus();

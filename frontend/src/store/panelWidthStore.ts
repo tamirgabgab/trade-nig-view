@@ -64,7 +64,7 @@ export const usePanelWidthStore = create<
 
 /** At 1024–1099 px the docked side panel is at most 280 px wide, so the chart keeps its room
  *  (UX11); a width dragged on a larger screen comes back there. */
-const COMPACT_PANEL = { query: '(max-width: 1099px)', width: 280 };
+const COMPACT_PANEL = { query: '(min-width: 1024px) and (max-width: 1099px)', width: 280 };
 
 /** The side panel's width as shown: the dragged one, capped on a compact window. */
 export function useSidePanelWidth(): number {

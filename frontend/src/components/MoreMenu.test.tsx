@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { useHistoryStore } from '../store/historyStore.ts';
@@ -84,6 +84,16 @@ describe('MoreMenu', () => {
     await userEvent.click(screen.getByRole('menuitem', { name: /^Create alert/ }));
     expect(useUiStore.getState().modal).toBe('alert');
     expect(more).toHaveFocus();
+  });
+
+  it('closes on a resize, which may hide its button', async () => {
+    stubWidth(1280);
+    render(<MoreMenu />);
+    await userEvent.click(screen.getByRole('button', { name: 'More' }));
+    act(() => {
+      window.dispatchEvent(new Event('resize'));
+    });
+    expect(screen.queryByRole('menu', { name: 'More' })).toBeNull();
   });
 
   it('Esc closes it and gives the focus back to the button', async () => {
