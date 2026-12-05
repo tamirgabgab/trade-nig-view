@@ -263,6 +263,7 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   background: var(--color-surface);
+  --table-head-bg: var(--color-surface);
 }
 
 .card dt {
@@ -285,6 +286,7 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   background: var(--color-surface);
+  --table-head-bg: var(--color-surface);
 }
 
 /* Inside a pane that scrolls itself, the pane does both axes, so the sticky header still holds. */
@@ -318,9 +320,6 @@
 }
 
 .table th {
-  position: sticky;
-  top: 0;
-  background: var(--color-surface);
   color: var(--color-text-muted);
   font-size: var(--text-small);
   font-weight: 400;
@@ -889,6 +888,7 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   background: var(--color-surface);
+  --table-head-bg: var(--color-surface);
 }
 
 .groupTitle {

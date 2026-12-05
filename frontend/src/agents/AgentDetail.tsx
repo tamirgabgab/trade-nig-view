@@ -30,7 +30,7 @@ import { EvaluationTab } from './EvaluationTab.tsx';
 import { ReconciliationTab } from './ReconciliationTab.tsx';
 import { RiskCard } from './RiskCard.tsx';
 import { SampleMarks } from './SampleMarks.tsx';
-import { barDay, money, ORDER_KINDS, price, signedPercent, unitsText } from './ticketText.ts';
+import { barDay, money, ORDER_KINDS, price, signedPercent, unitsNumber } from './ticketText.ts';
 import { Button } from '../components/Button.tsx';
 import { Kpi } from '../components/Kpi.tsx';
 import { direction } from '../components/formatNumber.ts';
@@ -250,7 +250,7 @@ export function AgentDetail({ agent, onDeleted }: { agent: Agent; onDeleted: () 
                       <tr key={`${p.strategy} ${p.symbol}`}>
                         <th scope="row">{p.symbol}</th>
                         <td>{p.side}</td>
-                        <td>{unitsText(p.units)}</td>
+                        <td>{unitsNumber(p.units)}</td>
                         <td>{when(p.entry_time)}</td>
                         <td>{price(p.entry_price)}</td>
                         <td>{price(p.price)}</td>
@@ -322,7 +322,7 @@ export function AgentDetail({ agent, onDeleted }: { agent: Agent; onDeleted: () 
                       <td>{row.kind}</td>
                       <td>{row.symbol ?? ''}</td>
                       <td>{row.action ?? ''}</td>
-                      <td>{row.units != null && row.units !== 0 ? unitsText(row.units) : ''}</td>
+                      <td>{row.units != null && row.units !== 0 ? unitsNumber(row.units) : ''}</td>
                       <td>{row.price != null ? price(row.price) : ''}</td>
                     </tr>
                   ))}

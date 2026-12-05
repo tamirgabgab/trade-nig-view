@@ -261,6 +261,7 @@
   overflow: auto;
   border-left: 1px solid var(--color-border);
   background: var(--color-surface);
+  --table-head-bg: var(--color-surface);
 }
 
 .panelHead {

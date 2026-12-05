@@ -56,13 +56,13 @@ test('the Sectors view shows returns by sector and a relative strength line', as
     'aria-selected',
     'true',
   );
-  await expect(research.getByRole('status')).toContainText('AAPL against XLK since');
+  await expect(research.getByRole('status')).toContainText('AAPL against XLK: ');
   await expect(research.getByRole('img', { name: /^AAPL against XLK, 100 on/ })).toBeVisible();
 
   // A Tel Aviv share is set against its own index, in shekels. (Against SPY it would be taken
   // to dollars: the e2e backend has no exchange rate, and the view says why it cannot.)
   await research.getByRole('combobox', { name: 'Symbol' }).selectOption('TEVA.TA');
-  await expect(research.getByRole('status')).toContainText('TEVA.TA against TA35.TA since');
+  await expect(research.getByRole('status')).toContainText('TEVA.TA against TA35.TA: ');
   await research.getByRole('combobox', { name: 'Against' }).selectOption('SPY');
   await expect(research.getByRole('alert')).toContainText('no exchange rate to the dollar');
   await research.getByRole('combobox', { name: 'Against' }).selectOption('');

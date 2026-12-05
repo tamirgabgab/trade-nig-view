@@ -93,6 +93,8 @@
 
 .table thead th {
   color: var(--color-text-muted);
+  /* One line each (UX10: "1m to 2016" wrapped over three). */
+  white-space: nowrap;
 }
 
 .table th:first-child {

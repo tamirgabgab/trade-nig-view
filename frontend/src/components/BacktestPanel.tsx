@@ -23,10 +23,11 @@ import { MonthlyReturns } from './MonthlyReturns.tsx';
 import { PracticeResults } from './PracticeResults.tsx';
 import { ResizeHandle } from './ResizeHandle.tsx';
 import { ScreenerResults } from './ScreenerResults.tsx';
-import tabStyles from './SettingsDialog.module.css';
 import { SweepResults } from './SweepResults.tsx';
 import { TradeStatsTable } from './TradeStatsTable.tsx';
 import { TradesTable } from './TradesTable.tsx';
+import { tabPanel } from './tabPanel.ts';
+import { Tabs } from './Tabs.tsx';
 import { costsText } from './strategyText.ts';
 import { useDisplayTimeZone } from './useDisplayTimeZone.ts';
 import { WalkResults } from './WalkResults.tsx';
@@ -147,24 +148,14 @@ export function BacktestPanel({ className }: { className?: string | undefined })
     >
       <ResizeHandle panel="results" edge="top" label="Resize the results panel" />
       <header className={styles.header}>
-        <div className={styles.tabs} role="tablist" aria-label="Results">
-          {tabs.map(([id, name]) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              id={`results-tab-${id}`}
-              aria-selected={tab === id}
-              aria-controls="results-body"
-              className={tabStyles.tab}
-              onClick={() => {
-                setTab(id);
-              }}
-            >
-              {name}
-            </button>
-          ))}
-        </div>
+        <Tabs
+          id="results"
+          label="Results"
+          tabs={tabs}
+          value={tab}
+          className={styles.tabs}
+          onChange={setTab}
+        />
         <span className={styles.title}>
           {tab === 'practice'
             ? `${practiceSymbol ?? ''} · ${costsText(practiceSettings)} · your orders fill at the next open`
@@ -188,12 +179,7 @@ export function BacktestPanel({ className }: { className?: string | undefined })
           ×
         </button>
       </header>
-      <div
-        className={styles.body}
-        id="results-body"
-        role="tabpanel"
-        aria-labelledby={`results-tab-${tab}`}
-      >
+      <div className={styles.body} {...tabPanel('results', tab)}>
         {tab === 'sweep' && sweep !== null && <SweepResults query={sweep} />}
         {tab === 'walk' && walk !== null && (
           <WalkResults query={walk} height={height - CHROME} zone={zone} />

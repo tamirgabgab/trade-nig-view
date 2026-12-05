@@ -262,8 +262,12 @@ describe('ResearchPage', () => {
       'true',
     );
     expect(await screen.findByRole('status')).toHaveTextContent(
-      'AAPL against XLK since 20/11/2025: 112.40 (+12.40%). Over the last 63 sessions its fitted line is rising (+3.10%).',
+      'AAPL against XLK: over the last 63 sessions its fitted line is rising.',
     );
+    // The numbers once, in the readout.
+    expect(
+      screen.getByText(/20\/11\/2026 · 112\.40 \(\+12\.40% since 20\/11\/2025\) · trend \+3\.10%/),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole('img', {
         name: 'AAPL against XLK, 100 on 20/11/2025: 112.40 on 20/11/2026',
@@ -282,7 +286,7 @@ describe('ResearchPage', () => {
     await user.selectOptions(screen.getByRole('combobox', { name: 'Against' }), 'SPY');
     await user.click(screen.getByRole('radio', { name: 'All' }));
     await user.selectOptions(screen.getByRole('combobox', { name: 'Trend over' }), '21');
-    expect(await screen.findByText(/AAPL against SPY since/)).toBeInTheDocument();
+    expect(await screen.findByText(/AAPL against SPY: /)).toBeInTheDocument();
     expect(Object.fromEntries(strength()?.searchParams ?? [])).toEqual({
       symbol: 'AAPL',
       basis: 'total',

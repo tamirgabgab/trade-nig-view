@@ -10,6 +10,7 @@
   width: min(580px, 100vw);
   border-left: 1px solid var(--color-border-strong);
   background: var(--color-surface);
+  --table-head-bg: var(--color-surface);
   box-shadow: var(--shadow-panel);
   animation: drawer-in var(--duration-base) var(--ease-out);
 }

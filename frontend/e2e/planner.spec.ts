@@ -128,11 +128,13 @@ test('planner: an apartment with one fixed track, a saved purchase-tax table and
   await expect(home.getByRole('alert')).toContainText('The equity cannot exceed the price');
   await expect(cards).toBeHidden();
 
-  // The inputs and the saved table survive a reload; the market tab is still the first one.
+  // The inputs and the saved table survive a reload, and the address keeps the tab (UX9).
   await page.reload();
-  await page.getByRole('button', { name: 'Planner', exact: true }).click();
-  await expect(planner.getByRole('heading', { name: 'Planner: market account' })).toBeVisible();
-  await planner.getByRole('tab', { name: 'Apartment' }).click();
+  await expect(page).toHaveURL(/#\/planner\/apartment$/);
+  await expect(planner.getByRole('tab', { name: 'Apartment' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
   await expect(table).toHaveValue('saved:Mine');
   await expect(home.getByLabel('Purchase tax bracket 1 rate %')).toHaveValue('5');
   await expect(home.getByLabel('Track 1 years')).toHaveValue('20');

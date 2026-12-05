@@ -19,7 +19,7 @@ import styles from './Agents.module.css';
 import { EvaluationTab } from './EvaluationTab.tsx';
 import { ReconciliationTab } from './ReconciliationTab.tsx';
 import { RiskCard } from './RiskCard.tsx';
-import { barDay, ORDER_KINDS, price, shekels, signedPercent, unitsText } from './ticketText.ts';
+import { barDay, ORDER_KINDS, price, shekels, signedPercent, unitsNumber } from './ticketText.ts';
 import { Button } from '../components/Button.tsx';
 import { Badge } from '../components/Badge.tsx';
 import { Kpi } from '../components/Kpi.tsx';
@@ -261,7 +261,7 @@ export function AccountDetail({
                   <tr key={`${p.strategy} ${p.symbol}`}>
                     <th scope="row">{p.symbol}</th>
                     <td>{p.side}</td>
-                    <td>{unitsText(p.units)}</td>
+                    <td>{unitsNumber(p.units)}</td>
                     <td>{when(p.entry_time)}</td>
                     <td>{price(p.entry_price)}</td>
                     <td>{p.mark != null ? `${price(p.mark)} (provisional)` : price(p.price)}</td>
@@ -381,7 +381,7 @@ export function AccountDetail({
                   </td>
                   <td>{row.symbol ?? ''}</td>
                   <td>{row.action ?? ''}</td>
-                  <td>{row.units != null && row.units !== 0 ? unitsText(row.units) : ''}</td>
+                  <td>{row.units != null && row.units !== 0 ? unitsNumber(row.units) : ''}</td>
                   <td>{row.price != null ? price(row.price) : ''}</td>
                   <td>{row.wall ? formatBarTime(Date.parse(row.wall) / 1000, zone) : ''}</td>
                 </tr>

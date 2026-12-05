@@ -76,10 +76,7 @@
 }
 
 .table th {
-  position: sticky;
-  top: 0;
   padding: var(--space-1);
-  background: var(--color-bg);
   color: var(--color-text-muted);
   font-weight: 400;
   text-align: right;

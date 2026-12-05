@@ -6,6 +6,7 @@
   min-width: 0;
   min-height: 0;
   background: var(--color-surface);
+  --table-head-bg: var(--color-surface);
 }
 
 .header {
@@ -78,12 +79,6 @@
 .trades {
   width: auto;
   white-space: nowrap;
-}
-
-.trades thead th {
-  position: sticky;
-  top: 0;
-  background: var(--color-surface);
 }
 
 .win td:nth-child(9),

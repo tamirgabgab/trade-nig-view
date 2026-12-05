@@ -73,6 +73,10 @@
   text-anchor: end;
 }
 
+.middle {
+  text-anchor: middle;
+}
+
 .strategy {
   fill: none;
   stroke: var(--color-accent);

@@ -144,9 +144,31 @@ li.option {
   font-size: var(--text-small);
 }
 
-/* The chart's height while it loads, so the inputs under it do not jump. */
+/* The chart's height while it loads: a skeleton of bars (UX10). */
 .previewLoading {
-  min-height: 200px;
+  display: flex;
+  gap: 2%;
+  align-items: flex-end;
+  height: 200px;
+}
+
+.previewLoading > span[aria-hidden] {
+  flex: 1;
+  border-radius: 2px;
+  background: var(--color-surface-raised);
+  animation: preview-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes preview-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .previewLoading > span[aria-hidden] {
+    animation: none;
+  }
 }
 
 .inputs {

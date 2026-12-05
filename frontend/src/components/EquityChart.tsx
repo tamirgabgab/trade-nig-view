@@ -13,8 +13,10 @@ const RIGHT = 12;
 const TOP = 8;
 const GAP = 14;
 const BOTTOM = 18;
-/** The equity's share of the height; the drawdown's thin strip takes the rest (G3). */
-const EQUITY_SHARE = 0.82;
+/** The equity's share of the height; the drawdown's band takes the rest (G3, UX10). */
+const EQUITY_SHARE = 0.75;
+/** A date tick's room on the time axis (a DD/MM/YYYY label and the gap after it). */
+const DATE_ROOM = 100;
 
 /** An SVG coordinate to a tenth of a pixel (geometry, not display text). */
 // eslint-disable-next-line no-restricted-syntax -- SVG coordinates, not display
@@ -117,6 +119,11 @@ export function EquityChart({
   const at = split === null ? -1 : time.findIndex((t) => localDate(t, zone) >= split);
   const last = n - 1;
   const date = (i: number) => formatBarTime(time[i] ?? '', zone);
+  // 4 to 6 day ticks on a wide chart (2 when it is narrow), evenly spread, the ends included.
+  const dateCount = Math.min(6, Math.max(2, Math.floor(columns / DATE_ROOM) + 1), n);
+  const dateTicks = Array.from({ length: dateCount }, (_, k) =>
+    Math.round((k * last) / Math.max(dateCount - 1, 1)),
+  );
   const summary =
     n === 0
       ? 'No bars'
@@ -191,15 +198,13 @@ export function EquityChart({
             </text>
           </g>
         ))}
-        {/* The strip is thin: its grid lines, and only the deepest one labelled. */}
-        {niceTicks(ddLow, 0, 2).map((t, i) => (
+        {/* The drawdown's own % scale: 0, the middle and the deepest. */}
+        {[0, ddLow / 2, ddLow].map((t) => (
           <g key={`d${String(t)}`}>
             <line className={styles.grid} x1={LEFT} x2={width - RIGHT} y1={yDd(t)} y2={yDd(t)} />
-            {i === 0 && (
-              <text className={styles.tick} x={LEFT - 4} y={yDd(t) + 3}>
-                {formatFraction(t)}
-              </text>
-            )}
+            <text className={styles.tick} x={LEFT - 4} y={yDd(t) + 3}>
+              {formatFraction(t)}
+            </text>
           </g>
         ))}
         {n > 1 && shown && (
@@ -228,16 +233,20 @@ export function EquityChart({
         {hover !== null && (
           <line className={styles.cursor} x1={x(hover)} x2={x(hover)} y1={TOP} y2={ddBottom} />
         )}
-        {n > 0 && (
-          <>
-            <text className={styles.date} x={LEFT} y={H - 4}>
-              {date(0)}
+        {n > 0 &&
+          dateTicks.map((i, k) => (
+            <text
+              key={i}
+              className={[
+                styles.date,
+                k === dateCount - 1 && dateCount > 1 ? styles.end : k > 0 ? styles.middle : '',
+              ].join(' ')}
+              x={x(i)}
+              y={H - 4}
+            >
+              {formatBarTime(localDate(time[i] ?? '', zone), zone)}
             </text>
-            <text className={`${styles.date} ${styles.end}`} x={width - RIGHT} y={H - 4}>
-              {date(last)}
-            </text>
-          </>
-        )}
+          ))}
       </svg>
     </figure>
   );

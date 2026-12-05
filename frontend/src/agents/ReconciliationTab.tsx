@@ -14,7 +14,7 @@ import { format } from '../components/formatNumber.ts';
 import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
 import research from '../research/Research.module.css';
 import styles from './Agents.module.css';
-import { price, unitsText } from './ticketText.ts';
+import { price, unitsNumber, unitsText } from './ticketText.ts';
 import { Button } from '../components/Button.tsx';
 
 const WHAT: Record<Difference['what'], string> = {
@@ -250,7 +250,7 @@ export function ReconciliationTab({
                   <th scope="col">Ended</th>
                   <th scope="col">Bars</th>
                   <th scope="col">The tape</th>
-                  <th scope="col">Beyond</th>
+                  <th scope="col">Beyond (units)</th>
                 </tr>
               </thead>
               <tbody>
@@ -264,7 +264,7 @@ export function ReconciliationTab({
                     <td>{l.ended}</td>
                     <td>{l.bars}</td>
                     <td title={l.note ?? undefined}>{VERDICT[l.verdict]}</td>
-                    <td>{l.beyond != null ? unitsText(l.beyond) : ''}</td>
+                    <td>{l.beyond != null ? unitsNumber(l.beyond) : ''}</td>
                   </tr>
                 ))}
               </tbody>
