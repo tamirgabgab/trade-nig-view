@@ -152,10 +152,18 @@ test('a backtest, its results and a practice session', async ({ page }) => {
     .getByRole('combobox', { name: 'Strategy' })
     .selectOption({ label: 'Example: MA 20/50 cross with the weekly trend' });
   await strategy.getByRole('button', { name: 'Run backtest' }).click();
-  await expect(strategy.getByRole('table', { name: 'Backtest results' })).toBeVisible({
+  await expect(strategy.getByText(/Done: its numbers are in the results/)).toBeVisible({
     timeout: 30_000,
   });
   await expectAccessible(page, 'backtest results');
+  // UX8: the sections' anchors and the profile's "i" open.
+  await strategy
+    .getByRole('navigation', { name: 'Strategy sections' })
+    .getByRole('button', { name: 'Leaderboard' })
+    .click();
+  await strategy.getByRole('button', { name: 'About the Position profile' }).click();
+  await expectAccessible(page, 'strategy sections and the profile facts');
+  await page.keyboard.press('Escape');
   // G3: the key numbers, the scale and the Calendar with its days (a run under two years).
   await strategy.getByLabel('From', { exact: true }).fill('02/06/2025');
   await strategy.getByLabel('From', { exact: true }).press('Enter');

@@ -140,7 +140,11 @@ test('strategies', async ({ page }) => {
   await page.screenshot(shot('strategy-backtest'));
 
   await tab
-    .getByRole('region', { name: 'Evaluate' })
+    .getByRole('navigation', { name: 'Strategy sections' })
+    .getByRole('button', { name: 'Evaluate' })
+    .click();
+  await tab
+    .getByRole('region', { name: 'Evaluate', exact: true })
     .getByRole('button', { name: 'Walk-forward' })
     .click();
   await panel.getByRole('table', { name: 'Windows' }).waitFor({ timeout: 90_000 });
@@ -149,7 +153,7 @@ test('strategies', async ({ page }) => {
   await page.screenshot(shot('strategy-evaluate'));
 
   await tab
-    .getByRole('region', { name: 'Watchlist' })
+    .getByRole('region', { name: 'Across the watchlist' })
     .getByRole('button', { name: 'Run on watchlist' })
     .click();
   await panel.getByRole('table', { name: 'Symbols' }).waitFor({ timeout: 90_000 });
@@ -164,7 +168,11 @@ test('leaderboard', async ({ page }) => {
   await freshStart(page);
   await page.getByTestId('chart-canvas').waitFor();
   await page.getByRole('button', { name: 'Show strategy' }).click();
-  const board = page.getByRole('region', { name: 'Leaderboard' });
+  await page
+    .getByRole('navigation', { name: 'Strategy sections' })
+    .getByRole('button', { name: 'Leaderboard' })
+    .click();
+  const board = page.getByRole('region', { name: 'Leaderboard', exact: true });
   await board.getByRole('radio', { name: 'Long-term' }).click();
   await board.getByLabel('Symbols').fill('AAPL, NVDA');
   await board.getByLabel('In sample, years').fill('5');

@@ -429,7 +429,18 @@ async function walkStrategy(page: Page, collect: Collect): Promise<void> {
       await landmark.waitFor({ timeout: 180_000 }); // a leaderboard on a CI runner
       await collect(surface);
     };
+    // UX8: every section unfolded from its anchor, then the profile's "i" and the leaderboard's "?".
+    const anchors = tab.getByRole('navigation', { name: 'Strategy sections' });
+    for (const name of ['Evaluate', 'Leaderboard', 'Ideas']) {
+      await anchors.getByRole('button', { name }).click();
+    }
     await collect('Strategy');
+    await button('About the Position profile').click();
+    await collect('Strategy: the profile facts');
+    await page.keyboard.press('Escape');
+    await button('How the leaderboard ranks').click();
+    await collect('Strategy: the leaderboard method');
+    await page.keyboard.press('Escape');
     await strategy.selectOption({ label: 'Example: MA 20/50 cross with the weekly trend' });
     await collect('Strategy: an example');
     await tab.getByText('More costs').click();
@@ -455,12 +466,12 @@ async function walkStrategy(page: Page, collect: Collect): Promise<void> {
     const research = tab.getByRole('region', { name: 'Research results' });
     await run(tab, 'Research', research.getByRole('table', { name: 'By year' }), 'research');
     await run(research, 'Explain in words', research.getByText('An explanation.'), 'explained');
-    const evaluate = tab.getByRole('region', { name: 'Evaluate' });
+    const evaluate = tab.getByRole('region', { name: 'Evaluate', exact: true });
     await run(evaluate, 'Sweep', panel.getByRole('table', { name: 'Sweep' }), 'sweep');
     await run(evaluate, 'Walk-forward', panel.getByRole('table', { name: 'Windows' }), 'walk');
     const redrawn = panel.getByRole('table', { name: 'The trades redrawn' });
     await run(evaluate, 'Luck & skill', redrawn, 'luck');
-    const watchlist = tab.getByRole('region', { name: 'Watchlist' });
+    const watchlist = tab.getByRole('region', { name: 'Across the watchlist' });
     await run(watchlist, 'Run on watchlist', panel.getByRole('table', { name: 'Symbols' }), 'run');
     for (const name of ['All symbols together', 'Sectors']) {
       await panel.getByRole('tab', { name }).click();
@@ -489,7 +500,7 @@ async function walkStrategy(page: Page, collect: Collect): Promise<void> {
     await collect('Strategy: new rules');
 
     // A small leaderboard run, on a profile no spec runs (B7a's is Long-term).
-    const board = tab.getByRole('region', { name: 'Leaderboard' });
+    const board = tab.getByRole('region', { name: 'Leaderboard', exact: true });
     await board.getByRole('radio', { name: 'Position' }).click();
     // Exact: a retry finds the first attempt's results, whose tables are named "Symbols of …".
     await board.getByLabel('Symbols', { exact: true }).fill('AAPL');
