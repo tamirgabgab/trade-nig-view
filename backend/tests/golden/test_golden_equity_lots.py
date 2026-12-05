@@ -1,6 +1,6 @@
-"""ES3's golden comparisons: the lot engine's ESPP offerings and every sale rule's tax against the
-scalar model (``equity_lots_model``), on every daily data set, at rtol=1e-9, atol=1e-12. ESPP-only
-configurations, so ES4's RSU source never moves them."""
+"""ES3's and ES4's golden comparisons against the scalar model (``equity_lots_model``), on every
+daily data set, at rtol=1e-9, atol=1e-12: the ESPP's offerings and every sale rule's tax (ESPP
+only, so ES4 never moved them), the RSU's vests, and both plans' lots taxed together."""
 
 from __future__ import annotations
 
@@ -10,9 +10,28 @@ import numpy as np
 import pytest
 
 from app.models.bars import BarFrame
-from app.planner.equity_lots import SALES, EsppPlan, Salary, espp_lots, sale_bars, settle
+from app.planner.equity_lots import (
+    SALES,
+    EsppPlan,
+    Lots,
+    RsuPlan,
+    Salary,
+    espp_lots,
+    join,
+    rsu_lots,
+    sale_bars,
+    settle,
+    split,
+    tax_lots,
+)
 from tests.golden.conftest import Row
-from tests.golden.equity_lots_model import golden_espp, golden_sale, golden_settle
+from tests.golden.equity_lots_model import (
+    GLot,
+    golden_espp,
+    golden_rsu,
+    golden_sale,
+    golden_settle,
+)
 from tests.golden.harness import compare, golden_frames
 
 DAILY = golden_frames()
@@ -70,6 +89,73 @@ def test_lots_match_golden_model(
             "check": "golden",
             "indicator": "equity_lots",
             "params": f"c={c},d={d},L={lb},{leftover},{track},{period}",
+            "data": data,
+            "bars_compared": stats.compared,
+            "max_abs_err": stats.max_abs,
+            "max_rel_err": stats.max_rel,
+        }
+    )
+
+
+#: (grant, grant in, grants, vest years, cliff, every)
+RSUS: list[tuple[Any, ...]] = [
+    (10_000.0, "value", 5, 4, 12, 3),
+    (300.0, "shares", 3, 3, 7, 1),
+    (50_000.0, "value", 2, 2, 0, 12),
+]
+
+
+def _glots(lots: Lots) -> list[GLot]:
+    return [
+        GLot(int(b), float(n), float(p), float(r), int(c), bool(t), float(x))
+        for b, n, p, r, c, t, x in zip(
+            lots.bar, lots.shares, lots.paid, lots.reference, lots.capital_from, lots.track_3i,
+            lots.spent, strict=True,
+        )
+    ]  # fmt: skip
+
+
+@pytest.mark.parametrize("rsu_args", RSUS, ids=["default", "monthly-cliff-7", "yearly-no-cliff"])
+@pytest.mark.parametrize("data", sorted(DAILY))
+def test_rsu_lots_and_both_plans_together_match_golden_model(
+    rsu_args: tuple[Any, ...], data: str, scoreboard: list[Row]
+) -> None:
+    frame = DAILY[data]
+    grant, grant_in, grants, vest_years, cliff, every = rsu_args
+    time, s, rate = frame.time, frame.close, _rate(frame)
+    # The shares grant starts 10 days in: its first grant has no 30-day value and is skipped.
+    start = int(time[0]) + (10 if grant_in == "shares" else 100) * 86_400
+    r = rsu_lots(time, s, RsuPlan(start, grant, grant_in, grants, vest_years, cliff, every))
+    want, unvested, skipped = golden_rsu(
+        time.tolist(), s.tolist(), start=start, grant=grant, grant_in=grant_in, grants=grants,
+        vest_years=vest_years, cliff_months=cliff, vest_every=every,
+    )  # fmt: skip
+    assert r.lots.bar.tolist() == [lot.bar for lot in want]
+    assert r.lots.capital_from.tolist() == [lot.capital_from for lot in want]
+    assert r.skipped == skipped == (1 if grant_in == "shares" else 0)
+    stats = compare(r.lots.shares, [lot.shares for lot in want])
+    compare(r.lots.reference, [lot.reference for lot in want])
+    compare(np.array([r.unvested]), [unvested])
+    # Both plans on the same stock, taxed together under every rule.
+    salary = Salary(60_000.0, 0.03, 2022, 2.25)
+    e = espp_lots(time, s, rate, EsppPlan(start), salary, dollars=not data.endswith(".TA"))
+    both = _glots(e.lots) + want
+    for rule in SALES:
+        ea, ra = sale_bars(time, e.lots, rule, 3), sale_bars(time, r.lots, rule, 2)
+        out = tax_lots(join(split(time, s, rate, e.lots, ea), split(time, s, rate, r.lots, ra)),
+                       salary)  # fmt: skip
+        expect = golden_settle(
+            time.tolist(), s.tolist(), rate.tolist(), both, [*ea.tolist(), *ra.tolist()],
+            monthly=60_000.0, growth=0.03, year0=2022, points=2.25, insurance=True,
+        )  # fmt: skip
+        for key in ("proceeds", "work", "capital", "income", "surtax", "insurance", "net"):
+            compare(getattr(out, key), [row[key] for row in expect])
+        compare(out.capital_tax, [row["capital_tax"] for row in expect])
+    scoreboard.append(
+        {
+            "check": "golden",
+            "indicator": "equity_lots_rsu",
+            "params": f"{grant}{grant_in},n={grants},Y={vest_years},cliff={cliff},f={every}",
             "data": data,
             "bars_compared": stats.compared,
             "max_abs_err": stats.max_abs,

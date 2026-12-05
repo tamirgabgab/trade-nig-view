@@ -198,3 +198,38 @@ def golden_settle(  # noqa: PLR0915 - one plain walk, the model's point
     for r in rows:
         r["net"] = r["proceeds"] - (r["income"] + r["surtax"] + r["insurance"] + r["capital_tax"])
     return rows
+
+
+def golden_rsu(
+    time: Sequence[int], s: Sequence[float], *, start: int, grant: float, grant_in: str,
+    grants: int, vest_years: int, cliff_months: int, vest_every: int,
+) -> tuple[list[GLot], float, int]:  # fmt: skip
+    """ES4's RSU vests by a calendar walk: the lots, the unvested shares and the skipped grants."""
+    days = [t // 86_400 for t in time]
+    lots: list[GLot] = []
+    unvested = 0.0
+    skipped = 0
+    for g in range(grants):
+        when = _after(start, 12 * g)
+        if when > time[-1]:
+            break
+        before = [s[i] for i, d in enumerate(days) if d < when // 86_400][-30:]
+        if len(before) < 30:
+            skipped += 1
+            continue
+        a = sum(before) / 30.0
+        shares = grant if grant_in == "shares" else grant / a
+        count = 12 * vest_years // vest_every
+        cliff = _after(when, cliff_months)
+        by_date: dict[int, int] = {}
+        for j in range(count):
+            vest = max(_after(when, vest_every * (j + 1)), cliff)
+            by_date[vest] = by_date.get(vest, 0) + 1
+        for vest in sorted(by_date):
+            n = shares * by_date[vest] / count
+            bar = _on_or_after(time, vest)
+            if bar < 0:
+                unvested += n
+            else:
+                lots.append(GLot(bar, n, 0.0, a, _after(when, 24), False, 0.0))
+    return lots, unvested, skipped

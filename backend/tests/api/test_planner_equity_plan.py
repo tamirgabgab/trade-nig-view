@@ -1,6 +1,7 @@
-"""ES3's ``/api/planner/equity-plan``: the lots priced off the stock's split-adjusted closes, the
-summary, the years and every sale rule agreeing with each other, a shekel stock with no limit or
-rate, the switches, and the 422s."""
+"""ES3's and ES4's ``/api/planner/equity-plan``: the lots priced off the stock's split-adjusted
+closes, the summary, the years and every sale rule agreeing with each other, a shekel stock with
+no limit or rate, the switches, the RSU's grants and vests, both plans taxed together, and the
+422s."""
 
 from __future__ import annotations
 
@@ -44,7 +45,7 @@ def test_lots_are_priced_off_the_closes(e2e_client: TestClient) -> None:
     close = closes(e2e_client, "AAPL")
     assert len(out["lots"]) == 11  # 1 Jan 2021 to the bars' end (Nov 2026), 6 months each
     for lot in out["lots"]:
-        start, bought = on_or_before(close, lot["offering_start"]), close[lot["bought"]]
+        start, bought = on_or_before(close, lot["start"]), close[lot["bought"]]
         assert lot["price_paid"] == pytest.approx(0.85 * min(start, bought), rel=1e-12)
         assert lot["reference"] == pytest.approx(bought, rel=1e-12)
         assert lot["shares"] == int(lot["shares"])  # carry: whole shares
@@ -61,7 +62,7 @@ def test_lots_are_priced_off_the_closes(e2e_client: TestClient) -> None:
     assert out["verified"] is False
     assert any("Dividends" in w for w in out["warnings"])
     # The offering's own start date (1 January, 1 July), not the bar before it.
-    starts = {datetime.fromtimestamp(lot["offering_start"], UTC).date() for lot in out["lots"]}
+    starts = {datetime.fromtimestamp(lot["start"], UTC).date() for lot in out["lots"]}
     assert {(d.month, d.day) for d in starts} == {(1, 1), (7, 1)}
     assert out["hold_years"] == 3
     assert not any("dollar rate ends" in w for w in out["warnings"])
@@ -94,7 +95,7 @@ def test_the_limit_cuts_a_high_salary(e2e_client: TestClient) -> None:
     used: dict[int, float] = {}
     for lot in out["lots"]:
         y = datetime.fromtimestamp(lot["bought"], UTC).year
-        used[y] = used.get(y, 0.0) + lot["shares"] * on_or_before(close, lot["offering_start"])
+        used[y] = used.get(y, 0.0) + lot["shares"] * on_or_before(close, lot["start"])
     assert max(used.values()) <= 25_000
     assert max(used.values()) > 20_000
     free = post(e2e_client, salary=400_000, limit=False)
@@ -103,7 +104,7 @@ def test_the_limit_cuts_a_high_salary(e2e_client: TestClient) -> None:
 
 def test_a_shekel_stock_has_no_limit_and_no_rate(e2e_client: TestClient) -> None:
     out = post(e2e_client, symbol="TEVA.TA")
-    assert out["summary"]["currency"] == "ILS"
+    assert out["lots"][0]["currency"] == "ILS"
     assert all(lot["rate"] == 1.0 for lot in out["lots"])
     assert any("$25,000" in w for w in out["warnings"])
 
@@ -179,3 +180,98 @@ def test_a_rate_that_ends_early_is_said(e2e_client: TestClient) -> None:
         app.dependency_overrides.clear()
     assert "Serving cached data; refresh failed" in out["warnings"]
     assert any("The dollar rate ends on 2024-12-31" in w for w in out["warnings"])
+
+
+RSU: dict[str, Any] = {"symbol": "AAPL", "start": "2021-03-10"}
+
+
+def post_plans(client: TestClient, status: int = 200, **plans: Any) -> dict[str, Any]:
+    response = client.post("/api/planner/equity-plan", json={**BODY, **plans})
+    assert response.status_code == status, response.text
+    return response.json()
+
+
+def test_the_rsu_alone(e2e_client: TestClient) -> None:
+    out = post_plans(e2e_client, rsu=RSU)
+    close = closes(e2e_client, "AAPL")
+    days = sorted(close)
+    lots = out["lots"]
+    assert {lot["kind"] for lot in lots} == {"rsu"}
+    grants = sorted({lot["start"] for lot in lots})
+    # Five grants a year apart from 10 Mar 2021; the bars end in Nov 2026.
+    assert [datetime.fromtimestamp(g, UTC).date().isoformat() for g in grants] == [
+        f"{y}-03-10" for y in range(2021, 2026)
+    ]
+    for lot in lots:
+        before = [close[d] for d in days if d < lot["start"]][-30:]
+        assert lot["reference"] == pytest.approx(sum(before) / 30, rel=1e-12)
+        assert lot["price_paid"] == 0.0
+        assert lot["spent"] == 0.0
+        assert lot["bought"] > lot["start"]
+        assert lot["capital_from"] == date_to_ts(
+            datetime.fromtimestamp(lot["start"], UTC).date().replace(
+                year=datetime.fromtimestamp(lot["start"], UTC).year + 2
+            )
+        )  # fmt: skip
+        assert lot["index_net"] > 0.0
+    # A $10,000 grant at each value; what vests after the last bar is counted apart.
+    s = out["summary"]
+    granted = sum(10_000.0 / r for r in {lot["start"]: lot["reference"] for lot in lots}.values())
+    assert s["shares"] + s["unvested"] == pytest.approx(granted, rel=1e-9)
+    assert s["unvested"] > 0.0
+    assert s["contributed"] == 0.0
+    assert s["apart_tax"] is None
+    assert out["curve"]["plan"][-1] == pytest.approx(s["net"], rel=1e-9)
+    assert [r["chosen"] for r in out["rules"]] == [False, True, False, False]
+
+
+def test_the_rsu_s_schedule_and_grant_in_shares(e2e_client: TestClient) -> None:
+    rsu = {**RSU, "grant": 120, "grant_in": "shares", "grants": 1, "vest_years": 1,
+           "cliff_months": 0, "vest_every": 1}  # fmt: skip
+    lots = post_plans(e2e_client, rsu=rsu)["lots"]
+    assert len(lots) == 12
+    assert all(lot["shares"] == pytest.approx(10.0) for lot in lots)
+
+
+def test_both_plans_together_on_two_stocks(e2e_client: TestClient) -> None:
+    espp = {"symbol": "AAPL", "start": "2021-01-01"}
+    rsu = {**RSU, "symbol": "TEVA.TA", "sale": "quick", "hold_years": 2}
+    both = post_plans(e2e_client, espp=espp, rsu=rsu)
+    alone_e = post_plans(e2e_client, espp=espp)
+    alone_r = post_plans(e2e_client, rsu=rsu)
+    s = both["summary"]
+    assert {(lot["kind"], lot["currency"]) for lot in both["lots"]} == {
+        ("espp", "USD"), ("rsu", "ILS")
+    }  # fmt: skip
+    assert len(both["lots"]) == len(alone_e["lots"]) + len(alone_r["lots"])
+    # Taxed apart, each plan's tax is its own run's; together the year's work income adds up.
+    assert s["apart_tax"] == pytest.approx(
+        alone_e["summary"]["tax"] + alone_r["summary"]["tax"], rel=1e-9
+    )
+    assert s["tax"] > s["apart_tax"]
+    assert s["net"] == pytest.approx(
+        alone_e["summary"]["net"] + alone_r["summary"]["net"] - (s["tax"] - s["apart_tax"]),
+        rel=1e-9,
+    )
+    assert s["tax"] == pytest.approx(
+        sum(y["tax"] for y in both["years"]) + s["unsold_tax"], rel=1e-9
+    )
+    assert both["curve"]["plan"][-1] == pytest.approx(s["net"], rel=1e-9)
+    # The plans sell by different rules and hold for different years: no rule is everyone's.
+    assert not any(r["chosen"] for r in both["rules"])
+    assert both["hold_years"] is None
+
+
+@pytest.mark.parametrize(
+    "plans",
+    [
+        {},
+        {"rsu": {**RSU, "vest_every": 2}},
+        {"rsu": {**RSU, "cliff_months": 25}},
+        {"rsu": {**RSU, "grant": 0}},
+        {"rsu": {**RSU, "grants": 21}},
+        {"rsu": {**RSU, "grant_in": "options"}},
+    ],
+)  # fmt: skip
+def test_bad_rsu_fields_are_422(e2e_client: TestClient, plans: dict[str, Any]) -> None:
+    post_plans(e2e_client, 422, **plans)

@@ -1048,7 +1048,8 @@ export interface paths {
         put?: never;
         /**
          * Equity Plan
-         * @description The ESPP's lots, years, summary, every sale rule side by side, and the value curve.
+         * @description The plans' lots, years, summary, every sale rule side by side, and the value curve: the
+         *     ESPP's, the RSU's, or both taxed together.
          */
         post: operations["equity_plan_api_planner_equity_plan_post"];
         delete?: never;
@@ -5438,25 +5439,34 @@ export interface components {
         /** EquityLotOut */
         EquityLotOut: {
             /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "espp" | "rsu";
+            /** Symbol */
+            symbol: string;
+            /** Currency */
+            currency: string;
+            /**
              * Bought
-             * @description The purchase bar's time (UTC epoch seconds)
+             * @description The purchase's or the vest's bar time (UTC epoch seconds)
              */
             bought: number;
             /**
-             * Offering Start
-             * @description The offering's start date (UTC epoch seconds)
+             * Start
+             * @description The offering's start or the grant (UTC epoch seconds)
              */
-            offering_start: number;
+            start: number;
             /** Shares */
             shares: number;
             /**
              * Price Paid
-             * @description A share, in the stock's currency
+             * @description A share, in the stock's currency (0 for an RSU)
              */
             price_paid: number;
             /**
              * Reference
-             * @description The 102 reference value a share (the purchase price)
+             * @description The 102 reference value a share: the purchase day's close (ESPP), the grant's 30-day mean (RSU)
              */
             reference: number;
             /**
@@ -5506,13 +5516,14 @@ export interface components {
             net: number;
             /**
              * Index Net
-             * @description The same shekels in the index, sold the same day
+             * @description The same shekels in the index, sold the same day (an RSU lot's: its net if sold at the vest)
              */
             index_net: number;
         };
         /** EquityPlanRequest */
         EquityPlanRequest: {
-            espp: components["schemas"]["EsppPlanIn"];
+            espp?: components["schemas"]["EsppPlanIn"] | null;
+            rsu?: components["schemas"]["RsuPlanIn"] | null;
             /**
              * Salary
              * @description The gross monthly salary of `year`, ₪
@@ -5549,15 +5560,13 @@ export interface components {
         };
         /** EquityPlanResponse */
         EquityPlanResponse: {
-            /** Symbol */
-            symbol: string;
             /** Index Symbol */
             index_symbol: string;
             /**
              * Hold Years
-             * @description The years of the `hold` rule these results are for
+             * @description The years of the `hold` rule these results are for (None: the plans differ)
              */
-            hold_years: number;
+            hold_years: number | null;
             /**
              * Last
              * @description The last bar's time
@@ -5573,7 +5582,7 @@ export interface components {
             curve: components["schemas"]["EquityCurveOut"];
             /**
              * Skipped
-             * @description Offerings that started before the stock's first bar with a shekel rate
+             * @description Offerings or grants before their stock's first bars with a shekel rate
              */
             skipped: number;
             /** Warnings */
@@ -5588,6 +5597,11 @@ export interface components {
              * @enum {string}
              */
             sale: "quick" | "capital" | "hold" | "keep";
+            /**
+             * Chosen
+             * @description Every plan's chosen rule
+             */
+            chosen: boolean;
             /** Net */
             net: number;
             /** Tax */
@@ -5599,10 +5613,13 @@ export interface components {
         };
         /** EquitySummaryOut */
         EquitySummaryOut: {
-            /** Currency */
-            currency: string;
             /** Shares */
             shares: number;
+            /**
+             * Unvested
+             * @description Granted RSU shares that vest after the last bar
+             */
+            unvested: number;
             /** Contributed */
             contributed: number;
             /** Refunded */
@@ -5616,6 +5633,11 @@ export interface components {
              * @description Every lot's tax, the unsold ones' as if sold on the last bar
              */
             tax: number;
+            /**
+             * Apart Tax
+             * @description Both plans: their tax with each plan's lots taxed apart
+             */
+            apart_tax: number | null;
             /** Unsold Value */
             unsold_value: number;
             /** Unsold Tax */
@@ -11654,6 +11676,63 @@ export interface components {
             holdout?: components["schemas"]["HoldoutOut"] | null;
             /** Rank */
             rank?: number | null;
+        };
+        /** RsuPlanIn */
+        RsuPlanIn: {
+            /** Symbol */
+            symbol: string;
+            /**
+             * Start
+             * Format: date
+             * @description The first grant's day
+             */
+            start: string;
+            /**
+             * Grant
+             * @description Shares, or a value in the stock's currency
+             * @default 10000
+             */
+            grant: number;
+            /**
+             * Grant In
+             * @default value
+             * @enum {string}
+             */
+            grant_in: "value" | "shares";
+            /**
+             * Grants
+             * @description The same grant every year
+             * @default 5
+             */
+            grants: number;
+            /**
+             * Vest Years
+             * @default 4
+             */
+            vest_years: number;
+            /**
+             * Cliff Months
+             * @default 12
+             */
+            cliff_months: number;
+            /**
+             * Vest Every
+             * @description Months between tranches
+             * @default 3
+             * @enum {integer}
+             */
+            vest_every: 1 | 3 | 12;
+            /**
+             * Sale
+             * @default capital
+             * @enum {string}
+             */
+            sale: "quick" | "capital" | "hold" | "keep";
+            /**
+             * Hold Years
+             * @default 3
+             */
+            hold_years: number;
         };
         /**
          * Rule
@@ -17785,7 +17864,7 @@ export interface operations {
                     "application/json": components["schemas"]["EquityPlanResponse"];
                 };
             };
-            /** @description No bars, no dollar rate, or a currency not planned */
+            /** @description No plan, no bars, no dollar rate, or a currency not planned */
             422: {
                 headers: {
                     [name: string]: unknown;

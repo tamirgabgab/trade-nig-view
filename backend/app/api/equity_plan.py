@@ -1,17 +1,18 @@
-"""``/api/planner/equity-plan`` - the Planner's Equity tab (ES3, ADR 0113): the employer's ESPP
-over history, as lots taxed a year over all of them (``app.planner.equity_lots``), on the
-stock's daily bars (split-adjusted, no dividends), the Bank of Israel's dollar and an index."""
+"""``/api/planner/equity-plan`` - the Planner's Equity tab (ES3 and ES4, ADRs 0113 and 0114): the
+employer's ESPP, its RSUs, or both together over history, as lots taxed a year over all of them
+(``app.planner.equity_lots``), each on its stock's daily bars (split-adjusted, no dividends), the
+Bank of Israel's dollar and an index."""
 
 from __future__ import annotations
 
 import datetime as dt
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from http import HTTPStatus
-from typing import Annotated
+from typing import Annotated, Literal, Self
 
 import numpy as np
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from app.analysis.transforms import Transform
 from app.api.deps import get_bar_service, get_macro_service, get_universe
@@ -24,20 +25,27 @@ from app.planner.data import AssetRequest, FxSeries, PlanError, asset_info, usd_
 from app.planner.equity_lots import (
     SALES,
     EsppPlan,
+    GrantIn,
     Holding,
     Leftover,
     Lots,
     PeriodStart,
+    RsuPlan,
     Salary,
     Sale,
     Settled,
+    Split,
     TaxYearRow,
     Track,
     curve,
     espp_lots,
     index_net,
+    join,
+    rsu_lots,
     sale_bars,
     settle,
+    split,
+    tax_lots,
     verified,
     years,
 )
@@ -70,8 +78,26 @@ class EsppPlanIn(BaseModel):
     hold_years: int = Field(default=3, ge=1, le=20)
 
 
+class RsuPlanIn(BaseModel):
+    symbol: Annotated[str, Field(min_length=1, max_length=20)]
+    start: dt.date = Field(
+        ge=dt.date(1990, 1, 1), le=dt.date(2100, 1, 1), description="The first grant's day"
+    )
+    grant: float = Field(
+        default=10_000.0, gt=0, le=1e9, description="Shares, or a value in the stock's currency"
+    )
+    grant_in: GrantIn = "value"
+    grants: int = Field(default=5, ge=1, le=20, description="The same grant every year")
+    vest_years: int = Field(default=4, ge=1, le=10)
+    cliff_months: int = Field(default=12, ge=0, le=24)
+    vest_every: Literal[1, 3, 12] = Field(default=3, description="Months between tranches")
+    sale: Sale = "capital"
+    hold_years: int = Field(default=3, ge=1, le=20)
+
+
 class EquityPlanRequest(BaseModel):
-    espp: EsppPlanIn
+    espp: EsppPlanIn | None = None
+    rsu: RsuPlanIn | None = None
     salary: float = Field(ge=0, le=1e10, description="The gross monthly salary of `year`, ₪")
     growth_pct: float = Field(default=0.0, ge=-50, le=100, description="Its yearly growth, %")
     year: int = Field(ge=1990, le=2100, description="The year of `salary`")
@@ -81,13 +107,28 @@ class EquityPlanRequest(BaseModel):
     )
     index_symbol: Annotated[str, Field(min_length=1, max_length=20)] = "SPY"
 
+    @model_validator(mode="after")
+    def _a_plan(self) -> Self:
+        if self.espp is None and self.rsu is None:
+            raise ValueError("Give an ESPP plan, an RSU plan, or both")
+        return self
+
+
+Kind = Literal["espp", "rsu"]
+
 
 class EquityLotOut(BaseModel):
-    bought: int = Field(description="The purchase bar's time (UTC epoch seconds)")
-    offering_start: int = Field(description="The offering's start date (UTC epoch seconds)")
+    kind: Kind
+    symbol: str
+    currency: str
+    bought: int = Field(description="The purchase's or the vest's bar time (UTC epoch seconds)")
+    start: int = Field(description="The offering's start or the grant (UTC epoch seconds)")
     shares: float
-    price_paid: float = Field(description="A share, in the stock's currency")
-    reference: float = Field(description="The 102 reference value a share (the purchase price)")
+    price_paid: float = Field(description="A share, in the stock's currency (0 for an RSU)")
+    reference: float = Field(
+        description="The 102 reference value a share: the purchase day's close (ESPP), the "
+        "grant's 30-day mean (RSU)"
+    )
     capital_from: int = Field(description="When its 24 months end (3(i): the purchase)")
     sold: bool
     sale: int = Field(description="The sale bar's time; the last bar when unsold")
@@ -103,7 +144,10 @@ class EquityLotOut(BaseModel):
     capital_tax: float
     tax: float
     net: float
-    index_net: float = Field(description="The same shekels in the index, sold the same day")
+    index_net: float = Field(
+        description="The same shekels in the index, sold the same day (an RSU lot's: its net if "
+        "sold at the vest)"
+    )
 
 
 class EquityYearOut(BaseModel):
@@ -125,6 +169,7 @@ class EquityYearOut(BaseModel):
 
 class EquityRuleOut(BaseModel):
     sale: Sale
+    chosen: bool = Field(description="Every plan's chosen rule")
     net: float
     tax: float
     gain: float
@@ -132,13 +177,16 @@ class EquityRuleOut(BaseModel):
 
 
 class EquitySummaryOut(BaseModel):
-    currency: str
     shares: float
+    unvested: float = Field(description="Granted RSU shares that vest after the last bar")
     contributed: float
     refunded: float
     spent: float
     proceeds: float
     tax: float = Field(description="Every lot's tax, the unsold ones' as if sold on the last bar")
+    apart_tax: float | None = Field(
+        description="Both plans: their tax with each plan's lots taxed apart"
+    )
     unsold_value: float
     unsold_tax: float
     net: float = Field(description="Every lot's net and the refunds")
@@ -156,9 +204,10 @@ class EquityCurveOut(BaseModel):
 
 
 class EquityPlanResponse(BaseModel):
-    symbol: str
     index_symbol: str
-    hold_years: int = Field(description="The years of the `hold` rule these results are for")
+    hold_years: int | None = Field(
+        description="The years of the `hold` rule these results are for (None: the plans differ)"
+    )
     last: int = Field(description="The last bar's time")
     lots: list[EquityLotOut]
     years: list[EquityYearOut]
@@ -166,7 +215,7 @@ class EquityPlanResponse(BaseModel):
     rules: list[EquityRuleOut]
     curve: EquityCurveOut
     skipped: int = Field(
-        description="Offerings that started before the stock's first bar with a shekel rate"
+        description="Offerings or grants before their stock's first bars with a shekel rate"
     )
     warnings: list[str]
     verified: bool
@@ -233,17 +282,91 @@ def _on(time: IntArray, other: _Bars) -> tuple[FloatArray, FloatArray]:
     return close, rate
 
 
+@dataclass(frozen=True, slots=True)
+class _Plan:
+    """One plan's lots on its stock's bars, with the index on them and its money in and out."""
+
+    kind: Kind
+    symbol: str
+    b: _Bars
+    lots: Lots
+    sale: Sale
+    hold_years: int
+    index_close: FloatArray
+    index_rate: FloatArray
+    paid_time: IntArray
+    paid: FloatArray
+    refund_time: IntArray
+    refunds: FloatArray
+    skipped: int
+    unvested: float = 0.0
+
+    def split(self, rule: Sale | None = None) -> tuple[IntArray, Split]:
+        """The lots' sale bars by ``rule`` (the plan's own by default) and their split."""
+        bars = sale_bars(self.b.time, self.lots, rule or self.sale, self.hold_years)
+        return bars, split(self.b.time, self.b.close, self.b.rate, self.lots, bars)
+
+
+def _start(day: dt.date) -> int:
+    return int(dt.datetime.combine(day, dt.time(), dt.UTC).timestamp())
+
+
+def _espp(e: EsppPlanIn, b: _Bars, salary: Salary, idx: _Bars, warnings: list[str]) -> _Plan:
+    plan = EsppPlan(
+        _start(e.start), e.contribution / 100, e.discount / 100, e.lookback_months, e.limit,
+        e.leftover, e.track, e.period_start,
+    )  # fmt: skip
+    dollars = b.currency == "USD"
+    if e.limit and not dollars:
+        warnings.append("The $25,000 limit is a US plan's (section 423): not applied in shekels")
+    r = espp_lots(b.time, b.close, b.rate, plan, salary, dollars=dollars)
+    if r.skipped:
+        warnings.append(
+            f"{r.skipped} offerings started before {e.symbol}'s first bar with a price and a "
+            "shekel rate: left out"
+        )
+    return _Plan(
+        "espp", e.symbol.upper(), b, r.lots, e.sale, e.hold_years, *_on(b.time, idx),
+        r.paid_time, r.paid, b.time[[o.bar for o in r.offerings]],
+        np.array([o.refunded for o in r.offerings]), r.skipped,
+    )  # fmt: skip
+
+
+def _rsu(
+    u: RsuPlanIn, b: _Bars, salary: Salary, idx: _Bars, insurance: bool, warnings: list[str]
+) -> _Plan:
+    plan = RsuPlan(
+        _start(u.start), u.grant, u.grant_in, u.grants, u.vest_years, u.cliff_months, u.vest_every
+    )
+    r = rsu_lots(b.time, b.close, plan)
+    if r.skipped:
+        warnings.append(
+            f"{r.skipped} grants came before {u.symbol} had 30 trading days with a shekel rate: "
+            "left out"
+        )
+    # The index gets each lot's net if sold at the vest, the RSU's lots taxed alone (ADR 0114).
+    quick = sale_bars(b.time, r.lots, "quick", 1)
+    at_vest = settle(b.time, b.close, b.rate, r.lots, quick, salary, insurance=insurance).net
+    none = np.zeros(0)
+    return _Plan(
+        "rsu", u.symbol.upper(), b, replace(r.lots, invested=at_vest), u.sale, u.hold_years,
+        *_on(b.time, idx), none.astype(np.int64), none, none.astype(np.int64), none, r.skipped,
+        r.unvested,
+    )  # fmt: skip
+
+
 def _year_rows(
-    b: _Bars, s: Settled, paid_time: IntArray, paid: FloatArray, refund_bars: IntArray,
-    refunds: FloatArray, salary: Salary,
-) -> list[EquityYearOut]:  # fmt: skip
+    s: Settled, plans: list[_Plan], salary: Salary, last_year: int
+) -> list[EquityYearOut]:
     """Every year from the first contribution to the last bar: the money in and out, and the
     tax (each sold lot in its sale year, a 3(i) discount in its purchase year)."""
     by_year = {r.year: r for r in s.years}
+    paid = np.concatenate([p.paid for p in plans])
+    refunds = np.concatenate([p.refunds for p in plans])
     # A month's contribution is dated its last day's end (the next month's first second).
-    sale_year, put_year = years(b.time[s.bar]), years(paid_time - 1)
-    refund_year = years(b.time[refund_bars])
-    last_year = int(years(b.time[-1:])[0])
+    put_year = years(np.concatenate([p.paid_time for p in plans]) - 1)
+    refund_year = years(np.concatenate([p.refund_time for p in plans]))
+    sale_year = s.split.sale_year
     first = min([*put_year.tolist(), *by_year, last_year])
     out: list[EquityYearOut] = []
     for y in range(first, last_year + 1):
@@ -265,32 +388,46 @@ def _year_rows(
     return out
 
 
-def _rule(sale: Sale, s: Settled, spent: float, refunded: float, put: float) -> EquityRuleOut:
+def _rule(
+    sale: Sale, chosen: bool, s: Settled, spent: float, refunded: float, put: float
+) -> EquityRuleOut:
     net, tax = float(s.net.sum()) + refunded, float(s.tax.sum())
     gross = float(s.proceeds.sum()) - spent
     return EquityRuleOut(
-        sale=sale, net=net, tax=tax, gain=net - put,
+        sale=sale, chosen=chosen, net=net, tax=tax, gain=net - put,
         effective_rate=tax / gross if gross > 0 else None,
     )  # fmt: skip
 
 
-def _lot(b: _Bars, lots: Lots, s: Settled, idx: FloatArray, start: int, i: int) -> EquityLotOut:
-    return EquityLotOut(
-        bought=int(b.time[lots.bar[i]]), offering_start=start, shares=float(lots.shares[i]),
-        price_paid=float(lots.paid[i]), reference=float(lots.reference[i]),
-        capital_from=int(lots.capital_from[i]), sold=bool(s.sold[i]),
-        sale=int(b.time[s.bar[i]]), sale_price=float(s.price[i]), rate=float(s.rate[i]),
-        spent=float(lots.spent[i]), proceeds=float(s.proceeds[i]), work=float(s.work[i]),
-        capital=float(s.capital[i]), income=float(s.income[i]), surtax=float(s.surtax[i]),
-        insurance=float(s.insurance[i]), capital_tax=float(s.capital_tax[i]),
-        tax=float(s.tax[i]), net=float(s.net[i]), index_net=float(idx[i]),
-    )  # fmt: skip
+def _lots(plans: list[_Plan], s: Settled, idx: FloatArray) -> list[EquityLotOut]:
+    out: list[EquityLotOut] = []
+    i = 0
+    for p in plans:
+        lots = p.lots
+        for j in range(len(lots)):
+            out.append(
+                EquityLotOut(
+                    kind=p.kind, symbol=p.symbol, currency=p.b.currency,
+                    bought=int(p.b.time[lots.bar[j]]), start=int(lots.start[j]),
+                    shares=float(lots.shares[j]), price_paid=float(lots.paid[j]),
+                    reference=float(lots.reference[j]), capital_from=int(lots.capital_from[j]),
+                    sold=bool(s.sold[i]), sale=int(s.split.time[i]),
+                    sale_price=float(s.price[i]), rate=float(s.rate[i]),
+                    spent=float(lots.spent[j]), proceeds=float(s.proceeds[i]),
+                    work=float(s.work[i]), capital=float(s.capital[i]),
+                    income=float(s.income[i]), surtax=float(s.surtax[i]),
+                    insurance=float(s.insurance[i]), capital_tax=float(s.capital_tax[i]),
+                    tax=float(s.tax[i]), net=float(s.net[i]), index_net=float(idx[i]),
+                )
+            )  # fmt: skip
+            i += 1
+    return out
 
 
 @router.post(
     "/planner/equity-plan",
     response_model=EquityPlanResponse,
-    responses={422: {"description": "No bars, no dollar rate, or a currency not planned"}},
+    responses={422: {"description": "No plan, no bars, no dollar rate, or a currency not planned"}},
 )
 def equity_plan(
     body: EquityPlanRequest,
@@ -298,67 +435,82 @@ def equity_plan(
     macro: Annotated[MacroService, Depends(get_macro_service)],
     universe: Annotated[Universe, Depends(get_universe)],
 ) -> EquityPlanResponse:
-    """The ESPP's lots, years, summary, every sale rule side by side, and the value curve."""
-    e = body.espp
+    """The plans' lots, years, summary, every sale rule side by side, and the value curve: the
+    ESPP's, the RSU's, or both taxed together."""
     warnings = ["Dividends are not modelled: the prices are split-adjusted only"]
     fx = _boi_rate(service, macro, universe, warnings)
-    b = _load(e.symbol, service, universe, fx)
-    if b.currency != "ILS" and fx is not None and b.time[-1] // SECONDS_PER_DAY > fx.days[-1] + 7:
+    salary = Salary(body.salary, body.growth_pct / 100, body.year, body.points)
+    idx = _load(body.index_symbol, service, universe, fx)
+    plans: list[_Plan] = []
+    if body.espp is not None:
+        b = _load(body.espp.symbol, service, universe, fx)
+        plans.append(_espp(body.espp, b, salary, idx, warnings))
+    if body.rsu is not None:
+        b = _load(body.rsu.symbol, service, universe, fx)
+        plans.append(_rsu(body.rsu, b, salary, idx, body.insurance, warnings))
+    last = max(int(p.b.time[-1]) for p in plans)
+    dollars = [int(p.b.time[-1]) // SECONDS_PER_DAY for p in plans if p.b.currency != "ILS"]
+    if fx is not None and dollars and max(dollars) > fx.days[-1] + 7:
         end = dt.date(1970, 1, 1) + dt.timedelta(days=int(fx.days[-1]))
         warnings.append(f"The dollar rate ends on {end.isoformat()}: later days use its last value")
-    index_close, index_rate = _on(b.time, _load(body.index_symbol, service, universe, fx))
-    salary = Salary(body.salary, body.growth_pct / 100, body.year, body.points)
-    start = int(dt.datetime.combine(e.start, dt.time(), dt.UTC).timestamp())
-    plan = EsppPlan(
-        start, e.contribution / 100, e.discount / 100, e.lookback_months, e.limit, e.leftover,
-        e.track, e.period_start,
+    refunded = sum(float(p.refunds.sum()) for p in plans)
+    put = sum(float(p.paid.sum()) for p in plans)
+    spent = sum(float(p.lots.spent.sum()) for p in plans)
+
+    def taxed(rule: Sale | None) -> tuple[list[IntArray], list[Split], Settled]:
+        bars, parts = zip(*(p.split(rule) for p in plans), strict=True)
+        return list(bars), list(parts), tax_lots(join(*parts), salary, insurance=body.insurance)
+
+    bars, parts, s = taxed(None)
+    idx_net = np.concatenate(
+        [index_net(p.b.time, p.index_close, p.index_rate, p.lots, part.bar)[1]
+         for p, part in zip(plans, parts, strict=True)]
     )  # fmt: skip
-    dollars = b.currency == "USD"
-    if e.limit and not dollars:
-        warnings.append("The $25,000 limit is a US plan's (section 423): not applied in shekels")
-    r = espp_lots(b.time, b.close, b.rate, plan, salary, dollars=dollars)
-    lots = r.lots
-    if r.skipped:
-        warnings.append(
-            f"{r.skipped} offerings started before {e.symbol}'s first bar with a price and a "
-            "shekel rate: left out"
+    if np.isnan(idx_net).any():
+        warnings.append(f"{body.index_symbol} has no bars before some lots: left out")
+        idx_net = np.nan_to_num(idx_net)
+    rules = [
+        _rule(
+            x, all(p.sale == x for p in plans),
+            s if all(p.sale == x for p in plans) else taxed(x)[2], spent, refunded, put,
         )
-    refunds = np.array([o.refunded for o in r.offerings])
-    refund_bars = np.array([o.bar for o in r.offerings], dtype=np.int64)
-    refunded, put, spent = float(refunds.sum()), float(r.paid.sum()), float(lots.spent.sum())
-
-    def run(sale: Sale) -> tuple[IntArray, Settled]:
-        bars = sale_bars(b.time, lots, sale, e.hold_years)
-        return bars, settle(b.time, b.close, b.rate, lots, bars, salary, insurance=body.insurance)
-
-    bars, s = run(e.sale)
-    idx = index_net(b.time, index_close, index_rate, lots, s.bar)[1]
-    if np.isnan(idx).any():
-        warnings.append(f"{body.index_symbol} has no bars before some purchases: left out")
-        idx = np.nan_to_num(idx)
-    rules = [_rule(x, s if x == e.sale else run(x)[1], spent, refunded, put) for x in SALES]
-    chosen = next(x for x in rules if x.sale == e.sale)
-    holding = Holding(
-        b.time, b.close, b.rate, lots, bars, np.nan_to_num(index_close),
-        np.nan_to_num(index_rate),
+        for x in SALES
+    ]  # fmt: skip
+    chosen = _rule(plans[0].sale, True, s, spent, refunded, put)
+    holdings = [
+        Holding(
+            p.b.time, p.b.close, p.b.rate, p.lots, sale, np.nan_to_num(p.index_close),
+            np.nan_to_num(p.index_rate),
+        )
+        for p, sale in zip(plans, bars, strict=True)
+    ]  # fmt: skip
+    paid_time = np.concatenate([p.paid_time for p in plans])
+    c = curve(
+        holdings, salary, paid_time, np.concatenate([p.paid for p in plans]),
+        insurance=body.insurance,
     )  # fmt: skip
-    c = curve([holding], salary, r.paid_time, r.paid, insurance=body.insurance)
     unsold = ~s.sold
-    in_index = float(idx.sum()) + refunded
+    in_index = float(idx_net.sum()) + refunded
+    apart = (
+        sum(float(tax_lots(part, salary, insurance=body.insurance).tax.sum()) for part in parts)
+        if len(plans) > 1
+        else None
+    )
     summary = EquitySummaryOut(
-        currency=b.currency, shares=float(lots.shares.sum()), contributed=put,
-        refunded=refunded, spent=spent, proceeds=float(s.proceeds[s.sold].sum()), tax=chosen.tax,
+        shares=sum(float(p.lots.shares.sum()) for p in plans),
+        unvested=sum(p.unvested for p in plans), contributed=put, refunded=refunded,
+        spent=spent, proceeds=float(s.proceeds[s.sold].sum()), tax=chosen.tax, apart_tax=apart,
         unsold_value=float(s.proceeds[unsold].sum()), unsold_tax=float(s.tax[unsold].sum()),
         net=chosen.net, gain=chosen.gain, effective_rate=chosen.effective_rate,
         index_net=in_index, index_gain=in_index - put,
     )  # fmt: skip
+    holds = {p.hold_years for p in plans}
     return EquityPlanResponse(
-        symbol=e.symbol.upper(),
         index_symbol=body.index_symbol.upper(),
-        hold_years=e.hold_years,
-        last=int(b.time[-1]),
-        lots=[_lot(b, lots, s, idx, o.start, i) for i, o in enumerate(r.offerings)],
-        years=_year_rows(b, s, r.paid_time, r.paid, refund_bars, refunds, salary),
+        hold_years=holds.pop() if len(holds) == 1 else None,
+        last=last,
+        lots=_lots(plans, s, idx_net),
+        years=_year_rows(s, plans, salary, int(years(np.array([last]))[0])),
         summary=summary,
         rules=rules,
         curve=EquityCurveOut(
@@ -367,7 +519,7 @@ def equity_plan(
             plan=c.plan.tolist(),
             index=c.index.tolist(),
         ),
-        skipped=r.skipped,
+        skipped=sum(p.skipped for p in plans),
         warnings=warnings,
         verified=verified(),
     )

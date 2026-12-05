@@ -1,6 +1,8 @@
-r"""An employee's equity plans as lots, taxed a year over every lot together (ES3, ADR 0113).
+r"""An employee's equity plans as lots, taxed a year over every lot together (ES3 and ES4, ADRs
+0113 and 0114).
 
-One engine for every lot source: ES3's ESPP purchases (``espp_lots``) and ES4's RSU vests. A lot
+One engine for every lot source: ES3's ESPP purchases (``espp_lots``) and ES4's RSU vests
+(``rsu_lots``, its docstring has the grants and the vesting). A lot
 is a number of shares acquired on a bar for a price paid :math:`E` a share (0 for an RSU), with a
 section 102 reference value :math:`R` a share (the purchase day's price for an ESPP, answer 9;
 the grant's 30-day mean for an RSU) and the date its 24 months end. Every rule is
@@ -45,6 +47,15 @@ capital tax by :math:`k_i^+/K_y` (exactly :math:`0.25\,k_i^+`), the surtax by
 :math:`(w_i + k_i^+)/(W_y + K_y)`. A capital loss is each lot's alone, offset at 25%
 (:math:`0.25\,k_i < 0`). A lot unsold on the last bar is valued as if sold on it: a layer of tax
 on top of that year's sales, :math:`T(W + W_u, K + K_u) - T(W, K)`, shared the same way.
+
+**Two stocks** (the ESPP's and the RSU's may differ, ES4): each lot is split on its own stock's
+bars (``split``); the splits are joined and taxed together (``tax_lots``), so both plans' work
+income in a year shares its brackets. The unsold layer goes on the latest year any unsold lot is
+valued in.
+
+**Against the index:** each lot's ``invested`` shekels go into the index on its acquisition
+bar and are sold with the lot, 25% on the gain (``index_net``): an ESPP lot's spent, an RSU
+lot's net if sold at the vest, its plan's lots taxed alone (ADR 0114).
 """
 
 from __future__ import annotations
@@ -55,8 +66,8 @@ from typing import Literal
 import numpy as np
 import numpy.typing as npt
 
-from app.indicators.espp_price import add_months
-from app.models.bars import FloatArray, IntArray
+from app.indicators.espp_price import add_months, rsu_reference
+from app.models.bars import SECONDS_PER_DAY, FloatArray, IntArray
 from app.planner.equity_rules import CAPITAL_RATE, HOLDING_MONTHS, RULES
 from app.planner.income_tax import DEFAULT_POINTS, Tax, tax_year, year_tax
 
@@ -64,6 +75,7 @@ BoolArray = npt.NDArray[np.bool_]
 Sale = Literal["quick", "capital", "hold", "keep"]
 SALES: tuple[Sale, ...] = ("quick", "capital", "hold", "keep")
 Leftover = Literal["carry", "fraction", "refund"]
+GrantIn = Literal["value", "shares"]
 Track = Literal["102", "3i"]
 PeriodStart = Literal["purchase", "offering"]
 #: The section 423 limit, dollars a calendar year at the offering start's price.
@@ -73,7 +85,7 @@ _WHOLE = 1e-9
 #: The rules the lots apply (``equity_rules``).
 RULE_IDS = ("split_work", "split_capital", "surtax", "espp_work", "holding_period",
             "early_sale", "tax_event", "capital_loss", "ni_health", "track_3i",
-            "foreign_share", "us_423")  # fmt: skip
+            "foreign_share", "us_423", "rsu_work")  # fmt: skip
 
 
 def years(time: IntArray) -> IntArray:
@@ -103,7 +115,9 @@ class Salary:
 class Lots:
     """One entry a lot: the acquisition bar, the shares, the price paid and the 102 reference
     value a share (the stock's currency), the time the split starts (the 24 months' end; the
-    acquisition under 3(i)), 3(i), and the shekels paid."""
+    acquisition under 3(i)), 3(i), the shekels paid, the offering's start or the grant (UTC
+    epoch seconds), and the shekels the index comparison puts in on the acquisition day (an
+    ESPP lot's spent; an RSU lot's net if sold at the vest)."""
 
     kind: IntArray
     bar: IntArray
@@ -113,16 +127,14 @@ class Lots:
     capital_from: IntArray
     track_3i: BoolArray
     spent: FloatArray
+    start: IntArray
+    invested: FloatArray
 
     def __len__(self) -> int:
         return len(self.bar)
 
     def take(self, which: BoolArray) -> Lots:
-        return Lots(
-            self.kind[which], self.bar[which], self.shares[which], self.paid[which],
-            self.reference[which], self.capital_from[which], self.track_3i[which],
-            self.spent[which],
-        )  # fmt: skip
+        return Lots(*(getattr(self, f.name)[which] for f in fields(Lots)))
 
 
 ESPP, RSU = 0, 1
@@ -186,10 +198,10 @@ def _espp_arrays(
     shares = np.array([o.shares for o in offerings], dtype=np.float64)
     price = np.array([o.price for o in offerings], dtype=np.float64)
     bought = time[bars]
+    starts = np.array([o.start for o in offerings], dtype=np.int64)
     if plan.track == "3i":
         capital_from = bought
     elif plan.period_start == "offering":
-        starts = np.array([o.start for o in offerings], dtype=np.int64)
         capital_from = add_months(starts, HOLDING_MONTHS)
     else:
         capital_from = add_months(bought, HOLDING_MONTHS)
@@ -202,6 +214,8 @@ def _espp_arrays(
         capital_from=np.asarray(capital_from, dtype=np.int64),
         track_3i=np.full(len(bars), plan.track == "3i"),
         spent=shares * price * rate[bars],
+        start=starts,
+        invested=shares * price * rate[bars],
     )
 
 
@@ -254,6 +268,83 @@ def espp_lots(
         _espp_arrays(time, source, rate, plan, offerings), tuple(offerings),
         np.array(paid_time, dtype=np.int64), np.array(paid, dtype=np.float64), skipped,
     )  # fmt: skip
+
+
+@dataclass(frozen=True, slots=True)
+class RsuPlan:
+    """The RSU's terms: ``grants`` grants a year apart from ``start`` (UTC epoch seconds), each
+    ``grant`` shares or a value in the stock's currency (turned into shares at its grant value),
+    vesting in equal tranches every ``vest_every`` months over ``vest_years`` years, the
+    tranches before the ``cliff_months`` cliff vesting on it."""
+
+    start: int
+    grant: float = 10_000.0
+    grant_in: GrantIn = "value"
+    grants: int = 5
+    vest_years: int = 4
+    cliff_months: int = 12
+    vest_every: int = 3
+
+
+@dataclass(frozen=True, slots=True)
+class RsuResult:
+    lots: Lots
+    #: Granted shares that vest after the last bar.
+    unvested: float
+    #: Grants with fewer than 30 earlier days (no grant value).
+    skipped: int
+
+
+def rsu_lots(time: IntArray, source: FloatArray, plan: RsuPlan) -> RsuResult:
+    r"""The vests of ``plan`` over the daily bars ``time``/``source``: grant :math:`g` on
+    ``start`` plus :math:`12g` months, made while it is on or before the last bar; its value
+    :math:`A_g` the mean of the 30 trading days before its day (``rsu_reference``), its shares
+    :math:`n_g` (or the value over :math:`A_g`, fractions kept). Tranche :math:`j` of
+    :math:`J = 12Y/f` (:math:`f` months apart) vests :math:`n_g/J` shares on
+    :math:`\max(g + f(j+1), g + \text{cliff})` months from the grant, on the first bar on or after
+    that date; tranches on one date are one lot. Each lot's 24 months run from its grant (102,
+    the deposit with the trustee); it pays nothing, and its 102 reference value is :math:`A_g`."""
+    day = time // SECONDS_PER_DAY
+    count = 12 * plan.vest_years // plan.vest_every
+    first = np.array([plan.start], dtype=np.int64)
+    rows: list[tuple[int, float, float, int]] = []  # bar, shares, A, grant
+    unvested = 0.0
+    skipped = 0
+    for g in range(plan.grants):
+        grant = add_months(first, 12 * g)
+        if not len(time) or grant[0] > time[-1]:
+            break
+        a = float(rsu_reference(grant // SECONDS_PER_DAY, day, source)[0])
+        if np.isnan(a):
+            skipped += 1
+            continue
+        shares = plan.grant if plan.grant_in == "shares" else plan.grant / a
+        cliff = int(add_months(grant, plan.cliff_months)[0])
+        vests = [max(int(add_months(grant, plan.vest_every * (j + 1))[0]), cliff)
+                 for j in range(count)]  # fmt: skip
+        dates, tranches = np.unique(vests, return_counts=True)
+        bars = np.searchsorted(time, dates, side="left")
+        for b, n in zip(bars.tolist(), tranches.tolist(), strict=True):
+            if b >= len(time):
+                unvested += shares * n / count
+            else:
+                rows.append((b, shares * n / count, a, int(grant[0])))
+    bar = np.array([r[0] for r in rows], dtype=np.int64)
+    grant_time = np.array([r[3] for r in rows], dtype=np.int64)
+    zeros = np.zeros(len(rows))
+    lots = Lots(
+        kind=np.full(len(rows), RSU, dtype=np.int64),
+        bar=bar,
+        shares=np.array([r[1] for r in rows], dtype=np.float64),
+        paid=zeros,
+        reference=np.array([r[2] for r in rows], dtype=np.float64),
+        capital_from=add_months(grant_time, HOLDING_MONTHS).astype(np.int64),
+        track_3i=np.zeros(len(rows), dtype=bool),
+        spent=zeros,
+        start=grant_time,
+        invested=zeros,
+    )
+    return RsuResult(lots, unvested, skipped)
 
 
 def sale_bars(time: IntArray, lots: Lots, sale: Sale, hold_years: int) -> IntArray:
@@ -494,13 +585,13 @@ def settle(
 def index_net(
     time: IntArray, index_close: FloatArray, index_rate: FloatArray, lots: Lots, bar: IntArray
 ) -> tuple[FloatArray, FloatArray]:
-    """The same shekels as each lot's (``lots.spent``) in the index on its acquisition bar, sold
+    """The same shekels as each lot's (``lots.invested``) in the index on its acquisition bar, sold
     on ``bar`` (``index_close``/``index_rate`` aligned to ``time``): each one's proceeds and net
     after 25% on its gain in the index's currency at the sale day's rate (a loss offset)."""
     cost = index_close[lots.bar] * index_rate[lots.bar]
     buy = index_close[lots.bar]
     # No index bar (or rate) on the purchase day: nothing bought (np.where would still divide).
-    units = np.divide(lots.spent, cost, out=np.zeros(len(lots)), where=cost > 0)
+    units = np.divide(lots.invested, cost, out=np.zeros(len(lots)), where=cost > 0)
     sell = index_close[bar]
     proceeds = units * sell * index_rate[bar]
     tax = CAPITAL_RATE * units * (sell - buy) * index_rate[bar]
