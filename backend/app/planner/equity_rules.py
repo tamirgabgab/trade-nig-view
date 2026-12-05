@@ -20,7 +20,7 @@ A lot bought for :math:`E` (0 for an RSU) with the reference value :math:`W_0` a
 .. math::
     w = \\min\\big(\\max(W_0 - E, 0),\\ \\max(S - E, 0)\\big), \\qquad k = (S - E) - w
 
-where :math:`w \\ge 0` is work income at the marginal rate and :math:`k` a capital gain at 25 %
+where :math:`w \\ge 0` is work income at the marginal rate and :math:`k` a capital gain at 25%
 (a capital loss when negative). Before the holding period ends, all of :math:`\\max(S - E, 0)`
 is work income, and a loss (:math:`S < E`) is a capital loss. The income-tax engine (brackets,
 credit points, National Insurance) is ES1's.
@@ -150,17 +150,17 @@ RULES: tuple[EquityRule, ...] = (
     ),
     EquityRule(
         "split_capital",
-        "The rest of the gain is a capital gain at 25 % (30 % for a holder of 10 % or more: "
+        "The rest of the gain is a capital gain at 25% (30% for a holder of 10% or more: "
         "recorded, not modelled)",
         (_BIZ_CALC, _VTAX_RSU),
         verified=False,
-        choice="A holder of 10 % or more is out of scope: the model keeps 25 % and says so "
+        choice="A holder of 10% or more is out of scope: the model keeps 25% and says so "
         "(the user, 2026-12-05)",
         see=("capital_gains.rate",),
     ),
     EquityRule(
         "surtax",
-        "The surtax: 3 % above 721,560 a year on both parts, and 2 % more on the capital part "
+        "The surtax: 3% above 721,560 a year on both parts, and 2% more on the capital part "
         "only (capital income); the threshold is frozen in 2025 to 2027",
         (_CHESHBONAI,),
         verified=False,
@@ -212,7 +212,7 @@ RULES: tuple[EquityRule, ...] = (
     EquityRule(
         "capital_loss",
         "A capital loss offsets only capital income (capital gains, and the same year's "
-        "dividends and interest taxed at up to 25 %), never the work-income part",
+        "dividends and interest taxed at up to 25%), never the work-income part",
         _GENERAL,
         verified=False,
         choice="A lot's loss is offset at the capital rate (the user, 2026-12-04)",
@@ -250,8 +250,8 @@ RULES: tuple[EquityRule, ...] = (
     ),
     EquityRule(
         "brackets_2026",
-        "Monthly brackets, 2026: 10 % to 7,010, 14 % to 10,060, 20 % to 19,000, 31 % to "
-        "25,100, 35 % to 46,690, 47 % to 60,130, then the surtax (50 %); the 20 % and 31 % "
+        "Monthly brackets, 2026: 10% to 7,010, 14% to 10,060, 20% to 19,000, 31% to "
+        "25,100, 35% to 46,690, 47% to 60,130, then the surtax (50%); the 20% and 31% "
         "brackets were widened for 2026",
         (_VTAX_BRACKETS, _DAILY),
         verified=False,
@@ -264,7 +264,7 @@ RULES: tuple[EquityRule, ...] = (
     ),
     EquityRule(
         "us_423",
-        "A US section 423 plan: a discount of at most 15 %, an offering of at most 27 months, "
+        "A US section 423 plan: a discount of at most 15%, an offering of at most 27 months, "
         "purchases of at most $25,000 a calendar year valued at the offering start, and a "
         "qualifying disposition more than 24 months after the offering start and 12 after the "
         "purchase (the US tax amounts are not modelled)",

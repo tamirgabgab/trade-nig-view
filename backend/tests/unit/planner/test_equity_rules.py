@@ -16,7 +16,7 @@ OFFICIAL = {f"capital_gains.{r.id}": r.verified for r in capital_gains.RULES} | 
 
 
 def pct(rate: float) -> str:
-    return f"{rate * 100:.0f} %"
+    return f"{rate * 100:.0f}%"
 
 
 def rule(rule_id: str) -> EquityRule:
@@ -67,7 +67,7 @@ def test_what_a_rule_rests_on_is_an_official_rule_already_read() -> None:
 
 
 def test_the_constants_are_the_rules_numbers_and_the_official_ones() -> None:
-    # Whole phrases, so that "5 %" never matches inside "25 %".
+    # Whole phrases, so that "5%" never matches inside "25%".
     assert f"capital gain at {pct(eq.CAPITAL_RATE)}" in rule("split_capital").rule
     assert f"{pct(eq.TOP_RATE)} to 60,130, then the surtax" in rule("brackets_2026").rule
     assert f"the {eq.REFERENCE_DAYS} trading days before" in rule("split_work").rule
