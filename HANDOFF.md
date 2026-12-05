@@ -457,9 +457,10 @@
     8. הערת תיעוד ב-`ChartEngine.ts` שזזה ממקומה הוחזרה.
   - ‏simplify לא רץ: אחרי ponytail והתיקונים לא נשארה כפילות או מורכבות להסיר.
 - **בדיקות:**
-  - ‏frontend: כל vitest (‏215 קבצים, ‏1602 בדיקות); ‏lint, ‏typecheck ו-format נקיים;
-  - ‏backend: האזורים שהשתנו (‏indicators, ‏planner, ‏api, ‏golden, ‏property) עוברים; ‏ruff ו-pyright נקיים; הסוויטה המלאה רצה כי ה-registry משותף;
+  - ‏frontend, אחרי המיזוג: כל vitest (‏217 קבצים, ‏1616 בדיקות); ‏lint, ‏typecheck ו-format נקיים;
+  - ‏backend: האזורים שהשתנו (‏indicators, ‏planner, ‏api, ‏golden, ‏property) עוברים (‏1279 בדיקות); ‏ruff ו-pyright נקיים אחרי המיזוג; הסוויטה המלאה (ה-registry משותף) רצה ב-CI;
   - ‏E2E: ‏`equity-compare.spec.ts`, ‏`guide-coverage.spec.ts` וצעד ה-guideWalk עוברים.
+- **מיזוג:** ‏`origin/main` (‏UX6 ו-UX7) מוזג לפני ה-push. הקונפליקט ב-`uiStore.ts` נפתר (שני הצדדים נשמרו). ‏UX6/UX7 לקחו את ADR 0108 ואת צעדי הדמו 190 עד 202, ולכן ה-ADR של ES3a הוא **0109** (הנושא של הקומיט `5a285e8` עדיין אומר 0108), וצעדי הדמו שלו הם 203 עד 215. ‏AG7, הסשן הישן ביותר, עבר ל-`docs/history/handoff-log.md`.
 - **הבא:** ‏ES3b (אותה השוואה על עד 50 טיקרים).
 
 ### 2026-12-05 — ‏UX6 (מילים וזרימות) ו-UX7 (ה-Planner), ‏ADR 0108

@@ -392,7 +392,7 @@ old helpers, and follows the 2-decimal rule (CLAUDE.md §5); text the backend wr
 ### Answers (2026-12-05, before ES3a implementation)
 | Question | Answer |
 |---|---|
-| The history of $L$ months for `espp_price` | The chart's whole history (`WHOLE_HISTORY`, as OBV and `prev_hlc`): the endpoint already loads every bar. An interval with less than $L$ months of bars (1m, usually) shows `NaN`, honestly. The RSU line reads daily bars on every interval, as the plan says (ADR 0108). |
+| The history of $L$ months for `espp_price` | The chart's whole history (`WHOLE_HISTORY`, as OBV and `prev_hlc`): the endpoint already loads every bar. An interval with less than $L$ months of bars (1m, usually) shows `NaN`, honestly. The RSU line reads daily bars on every interval, as the plan says (ADR 0109). |
 | "From my salary" | Now: the salary from ES2's store (`chartlab.equity`) and the marginal rate of this year from `POST /api/planner/income-tax`, written into the $m$ field (still editable). Off, with the reason, without a salary. |
 | Where the panel's state is saved | In the chart's layout: an optional `equity_compare` of `LayoutChart`, with no schema version change. |
 | Splitting the round | No: the whole of ES3a in one session. |
