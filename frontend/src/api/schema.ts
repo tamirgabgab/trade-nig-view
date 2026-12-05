@@ -1118,6 +1118,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/planner/equity-worlds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Equity Worlds
+         * @description Every realization at once.
+         */
+        post: operations["equity_worlds_api_planner_equity_worlds_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planner/equity-worlds/job": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Equity Worlds Job
+         * @description The worlds in the background (``/planner/jobs``).
+         */
+        post: operations["equity_worlds_job_api_planner_equity_worlds_job_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planner/equity-worlds/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Equity Worlds Job Result
+         * @description A background run's result, or its error as ``/planner/equity-worlds`` would give it.
+         */
+        get: operations["equity_worlds_job_result_api_planner_equity_worlds_jobs__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/planner/run": {
         parameters: {
             query?: never;
@@ -3894,6 +3954,22 @@ export interface components {
              */
             state?: ("inside" | "below" | "above") | null;
         };
+        /**
+         * BandsOut
+         * @description A value's percentiles at each anniversary.
+         */
+        BandsOut: {
+            /** P10 */
+            p10: number[];
+            /** P25 */
+            p25: number[];
+            /** P50 */
+            p50: number[];
+            /** P75 */
+            p75: number[];
+            /** P90 */
+            p90: number[];
+        };
         /** Bar */
         Bar: {
             /**
@@ -5436,6 +5512,25 @@ export interface components {
             /** Index */
             index: number[];
         };
+        /**
+         * EquityDepositOut
+         * @description Money the Equity tab's plans hand to the Market plan (ES5): a lot's net on its sale day,
+         *     a lot still held sold on the last bar before the plan's end, or an ESPP refund.
+         */
+        EquityDepositOut: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Amount */
+            amount: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "sold" | "end" | "refund";
+        };
         /** EquityLotOut */
         EquityLotOut: {
             /**
@@ -5822,6 +5917,144 @@ export interface components {
             metric: "espp_vs_regular" | "rsu_vs_regular" | "net_regular" | "net_espp" | "net_rsu" | "annual_regular" | "annual_espp" | "money_regular" | "money_espp" | "money_rsu" | "winner";
             /** Symbol */
             symbol?: string | null;
+        };
+        /** EquityWorldsRequest */
+        EquityWorldsRequest: {
+            espp?: components["schemas"]["EsppPlanIn"] | null;
+            rsu?: components["schemas"]["RsuPlanIn"] | null;
+            /**
+             * Salary
+             * @description The gross monthly salary of `year`, ₪
+             */
+            salary: number;
+            /**
+             * Growth Pct
+             * @description Its yearly growth, %
+             * @default 0
+             */
+            growth_pct: number;
+            /**
+             * Year
+             * @description The year of `salary`
+             */
+            year: number;
+            /**
+             * Points
+             * @description Credit points
+             * @default 2.25
+             */
+            points: number;
+            /**
+             * Insurance
+             * @description National Insurance and health on the work-income part
+             * @default true
+             */
+            insurance: boolean;
+            /**
+             * Index Symbol
+             * @default SPY
+             */
+            index_symbol: string;
+            /**
+             * Mode
+             * @description Every start of history, or simulated worlds
+             * @default simulate
+             * @enum {string}
+             */
+            mode: "history" | "simulate";
+            /**
+             * Method
+             * @description Drawn months: resampled in blocks, or a model
+             * @default bootstrap
+             * @enum {string}
+             */
+            method: "bootstrap" | "model";
+            /**
+             * Runs
+             * @description Simulated worlds
+             * @default 1000
+             */
+            runs: number;
+            /**
+             * Seed
+             * @default 1
+             */
+            seed: number;
+            /**
+             * Block Months
+             * @default 12
+             */
+            block_months: number;
+            /**
+             * Years
+             * @description From the plans' start
+             * @default 10
+             */
+            years: number;
+            /**
+             * Stock Mean Pct
+             * @description The model's; null: the index's
+             */
+            stock_mean_pct?: number | null;
+            /**
+             * Stock Sd Pct
+             * @description The model's; null: estimated
+             */
+            stock_sd_pct?: number | null;
+            /**
+             * Savings
+             * @description Other savings today, ₪; grow with the index
+             * @default 0
+             */
+            savings: number;
+        };
+        /** EquityWorldsResponse */
+        EquityWorldsResponse: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "history" | "simulate";
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "bootstrap" | "model";
+            /** Years */
+            years: number[];
+            /** Count */
+            count: number;
+            hold: components["schemas"]["WayOut"];
+            diversify: components["schemas"]["WayOut"];
+            /** Won */
+            won: number;
+            /** Won Real */
+            won_real: number;
+            model: components["schemas"]["ModelOut"] | null;
+            /**
+             * History From
+             * Format: date
+             */
+            history_from: string;
+            /**
+             * History To
+             * Format: date
+             */
+            history_to: string;
+            /** Splice */
+            splice: string | null;
+            /** First Start */
+            first_start: string | null;
+            /** Last Start */
+            last_start: string | null;
+            /** Index Symbol */
+            index_symbol: string;
+            /** Seconds */
+            seconds: number;
+            /** Warnings */
+            warnings: string[];
+            /** Verified */
+            verified: boolean;
         };
         /** EquityYearOut */
         EquityYearOut: {
@@ -8682,6 +8915,8 @@ export interface components {
              * Format: date
              */
             end: string;
+            /** @description The Equity tab's plans (ES5): each lot's net on its sale day, the lots still held sold on the last bar before `end`, and the ESPP's refunds, added as deposits */
+            equity?: components["schemas"]["EquityPlanRequest"] | null;
             /**
              * @default {
              *       "mode": "assumed",
@@ -8734,6 +8969,12 @@ export interface components {
             path: components["schemas"]["PathPoint"][];
             /** Warnings */
             warnings: string[];
+            /**
+             * Equity Deposits
+             * @description The deposits the Equity tab's plans added (`equity`)
+             * @default []
+             */
+            equity_deposits: components["schemas"]["EquityDepositOut"][];
         };
         /** MarketsOverview */
         MarketsOverview: {
@@ -8891,6 +9132,21 @@ export interface components {
             id: "claude-opus-5-5" | "claude-sonnet-5-5" | "claude-haiku-5-5";
             /** Label */
             label: string;
+        };
+        /**
+         * ModelOut
+         * @description What the drawn months are made of, yearly: each series' mean growth and volatility, and
+         *     their correlations.
+         */
+        ModelOut: {
+            /** Series */
+            series: string[];
+            /** Mean Pct */
+            mean_pct: number[];
+            /** Sd Pct */
+            sd_pct: number[];
+            /** Correlation */
+            correlation: number[][];
         };
         /** Moments */
         Moments: {
@@ -13095,6 +13351,17 @@ export interface components {
              */
             hit_rate: number | null;
         };
+        /** StatsOut */
+        StatsOut: {
+            /** Median */
+            median: number;
+            /** Mean */
+            mean: number;
+            /** P10 */
+            p10: number;
+            /** P90 */
+            p90: number;
+        };
         /** StepOut */
         StepOut: {
             /**
@@ -15421,6 +15688,21 @@ export interface components {
             revision: number;
             /** Sections */
             sections: components["schemas"]["WatchlistSection"][];
+        };
+        /**
+         * WayOut
+         * @description Hold's or diversify's over every realization.
+         */
+        WayOut: {
+            wealth: components["schemas"]["BandsOut"];
+            wealth_real: components["schemas"]["BandsOut"];
+            concentration: components["schemas"]["BandsOut"];
+            /** End */
+            end: number[];
+            /** End Real */
+            end_real: number[];
+            stats: components["schemas"]["StatsOut"];
+            stats_real: components["schemas"]["StatsOut"];
         };
         /**
          * WholeHistoryRequest
@@ -17958,6 +18240,101 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EquitySweepResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    equity_worlds_api_planner_equity_worlds_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EquityWorldsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EquityWorldsResponse"];
+                };
+            };
+            /** @description No plan, too little shared history, or no start */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    equity_worlds_job_api_planner_equity_worlds_job_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EquityWorldsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    equity_worlds_job_result_api_planner_equity_worlds_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EquityWorldsResponse"];
                 };
             };
             /** @description Validation Error */

@@ -13,6 +13,8 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.api.deps import get_bar_service, get_macro_service, get_universe
+from app.api.equity_plan import EquityPlanRequest
+from app.api.equity_worlds import EquityDepositOut, equity_deposits
 from app.data.bar_service import BarService
 from app.data.universe import Universe
 from app.errors import ChartLabError, DataUnavailableError
@@ -93,6 +95,9 @@ class AssetIn(BaseModel):
     withheld_abroad_pct: Percent = Field(
         default=0.0, description="Tax withheld abroad on its dividends, credited against Israel's"
     )
+
+
+MAX_DEPOSITS = 2000
 
 
 class DepositIn(BaseModel):
@@ -185,7 +190,7 @@ class MarketOptionIn(AssetsRequest):
     """A market account: its mix, its deposits and its costs."""
 
     use_fx: bool = Field(default=True, description="Convert dollar assets by the USD/ILS rate")
-    deposits: list[DepositIn] = Field(default_factory=list[DepositIn], max_length=2000)
+    deposits: list[DepositIn] = Field(default_factory=list[DepositIn], max_length=MAX_DEPOSITS)
     recurring: list[RecurringIn] = Field(default_factory=list[RecurringIn], max_length=20)
     fees: FeesIn = FeesIn()
     taxes: TaxesIn = TaxesIn()
@@ -221,6 +226,13 @@ class VehiclesIn(BaseModel):
 
 class MarketRequest(MarketOptionIn):
     end: dt.date
+    equity: EquityPlanRequest | None = Field(
+        default=None,
+        description=(
+            "The Equity tab's plans (ES5): each lot's net on its sale day, the lots still held "
+            "sold on the last bar before `end`, and the ESPP's refunds, added as deposits"
+        ),
+    )
     inflation: InflationIn = InflationIn()
     vehicles: VehiclesIn | None = Field(
         default=None, description="Also put the deposits in a study fund and a provident fund"
@@ -344,6 +356,9 @@ class MarketResponse(BaseModel):
     vehicles: list[VehicleOut] = Field(default=[], description="Asked for: the two funds")
     path: list[PathPoint]
     warnings: list[str]
+    equity_deposits: list[EquityDepositOut] = Field(
+        default=[], description="The deposits the Equity tab's plans added (`equity`)"
+    )
 
 
 def _to_date(day: int) -> dt.date:
@@ -609,9 +624,26 @@ def accumulate(
     return Accumulated(result, assets, fx, warnings, cpi, first, last)
 
 
+def with_equity(
+    body: MarketRequest, service: BarService, macro: Macro, universe: Universe
+) -> tuple[MarketRequest, list[EquityDepositOut]]:
+    """``body`` with the Equity tab's proceeds among its deposits (ES5), and those deposits."""
+    if body.equity is None:
+        return body, []
+    got = equity_deposits(body.equity, body.end, service, macro, universe)
+    deposits = [*body.deposits, *(DepositIn(date=d.date, amount=d.amount) for d in got)]
+    if len(deposits) > MAX_DEPOSITS:
+        raise PlanError(
+            f"With the Equity tab's {len(got)} sales the plan has {len(deposits)} deposits: "
+            f"at most {MAX_DEPOSITS:,}"
+        )
+    return body.model_copy(update={"deposits": deposits, "equity": None}), got
+
+
 def _run(
     body: MarketRequest, service: BarService, macro: MacroService, universe: Universe
 ) -> MarketResponse:
+    body, equity = with_equity(body, service, macro, universe)
     ran = accumulate(body, service, macro, universe)
     result, assets, fx, warnings, cpi = ran.result, ran.assets, ran.fx, ran.warnings, ran.cpi
     vehicles = [] if body.vehicles is None else vehicles_of(body, ran, macro)
@@ -679,6 +711,7 @@ def _run(
             )
         ],
         warnings=warnings,
+        equity_deposits=equity,
     )
 
 

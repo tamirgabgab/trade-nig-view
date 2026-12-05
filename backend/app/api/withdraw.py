@@ -38,6 +38,7 @@ from app.api.planner import (
     inflation_spec,
     load_mix,
     taxes_of,
+    with_equity,
 )
 from app.data.bar_service import BarService
 from app.data.universe import Universe
@@ -413,6 +414,7 @@ def handed_over(
         )
     if plan.end != body.start:
         raise PlanError("The withdrawals start on the day the Market tab's plan ends")
+    plan, _ = with_equity(plan, service, macro, universe)
     ran = accumulate(plan, service, macro, universe)
     fees, result = fees_of(plan), ran.result
     account = Account(taxes_of(plan), fees, [a.data for a in ran.assets], ran.warnings, ran.fx)

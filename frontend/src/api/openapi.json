@@ -3160,6 +3160,126 @@
         }
       }
     },
+    "/api/planner/equity-worlds": {
+      "post": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Equity Worlds",
+        "description": "Every realization at once.",
+        "operationId": "equity_worlds_api_planner_equity_worlds_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EquityWorldsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquityWorldsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "No plan, too little shared history, or no start"
+          }
+        }
+      }
+    },
+    "/api/planner/equity-worlds/job": {
+      "post": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Equity Worlds Job",
+        "description": "The worlds in the background (``/planner/jobs``).",
+        "operationId": "equity_worlds_job_api_planner_equity_worlds_job_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EquityWorldsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/planner/equity-worlds/jobs/{job_id}": {
+      "get": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Equity Worlds Job Result",
+        "description": "A background run's result, or its error as ``/planner/equity-worlds`` would give it.",
+        "operationId": "equity_worlds_job_result_api_planner_equity_worlds_jobs__job_id__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquityWorldsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/planner/run": {
       "post": {
         "tags": [
@@ -10382,6 +10502,55 @@
         ],
         "title": "BandOut"
       },
+      "BandsOut": {
+        "properties": {
+          "p10": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "P10"
+          },
+          "p25": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "P25"
+          },
+          "p50": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "P50"
+          },
+          "p75": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "P75"
+          },
+          "p90": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "P90"
+          }
+        },
+        "type": "object",
+        "required": [
+          "p10",
+          "p25",
+          "p50",
+          "p75",
+          "p90"
+        ],
+        "title": "BandsOut",
+        "description": "A value's percentiles at each anniversary."
+      },
       "Bar": {
         "properties": {
           "time": {
@@ -13775,6 +13944,36 @@
         ],
         "title": "EquityCurveOut"
       },
+      "EquityDepositOut": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "amount": {
+            "type": "number",
+            "title": "Amount"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "sold",
+              "end",
+              "refund"
+            ],
+            "title": "Kind"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "amount",
+          "kind"
+        ],
+        "title": "EquityDepositOut",
+        "description": "Money the Equity tab's plans hand to the Market plan (ES5): a lot's net on its sale day,\na lot still held sold on the last bar before the plan's end, or an ESPP refund."
+      },
       "EquityLotOut": {
         "properties": {
           "kind": {
@@ -14589,6 +14788,306 @@
         "type": "object",
         "title": "EquitySweepSettings",
         "description": "The Equity compare panel's Sweep tab (ES3c): one or two axes, the sale and the metric."
+      },
+      "EquityWorldsRequest": {
+        "properties": {
+          "espp": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EsppPlanIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rsu": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RsuPlanIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "salary": {
+            "type": "number",
+            "maximum": 10000000000.0,
+            "minimum": 0.0,
+            "title": "Salary",
+            "description": "The gross monthly salary of `year`, ₪"
+          },
+          "growth_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": -50.0,
+            "title": "Growth Pct",
+            "description": "Its yearly growth, %",
+            "default": 0.0
+          },
+          "year": {
+            "type": "integer",
+            "maximum": 2100.0,
+            "minimum": 1990.0,
+            "title": "Year",
+            "description": "The year of `salary`"
+          },
+          "points": {
+            "type": "number",
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "Points",
+            "description": "Credit points",
+            "default": 2.25
+          },
+          "insurance": {
+            "type": "boolean",
+            "title": "Insurance",
+            "description": "National Insurance and health on the work-income part",
+            "default": true
+          },
+          "index_symbol": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Index Symbol",
+            "default": "SPY"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "history",
+              "simulate"
+            ],
+            "title": "Mode",
+            "description": "Every start of history, or simulated worlds",
+            "default": "simulate"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "bootstrap",
+              "model"
+            ],
+            "title": "Method",
+            "description": "Drawn months: resampled in blocks, or a model",
+            "default": "bootstrap"
+          },
+          "runs": {
+            "type": "integer",
+            "maximum": 10000.0,
+            "minimum": 10.0,
+            "title": "Runs",
+            "description": "Simulated worlds",
+            "default": 1000
+          },
+          "seed": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Seed",
+            "default": 1
+          },
+          "block_months": {
+            "type": "integer",
+            "maximum": 60.0,
+            "minimum": 1.0,
+            "title": "Block Months",
+            "default": 12
+          },
+          "years": {
+            "type": "integer",
+            "maximum": 40.0,
+            "minimum": 1.0,
+            "title": "Years",
+            "description": "From the plans' start",
+            "default": 10
+          },
+          "stock_mean_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": -50.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock Mean Pct",
+            "description": "The model's; null: the index's"
+          },
+          "stock_sd_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 200.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock Sd Pct",
+            "description": "The model's; null: estimated"
+          },
+          "savings": {
+            "type": "number",
+            "maximum": 10000000000.0,
+            "minimum": 0.0,
+            "title": "Savings",
+            "description": "Other savings today, ₪; grow with the index",
+            "default": 0.0
+          }
+        },
+        "type": "object",
+        "required": [
+          "salary",
+          "year"
+        ],
+        "title": "EquityWorldsRequest"
+      },
+      "EquityWorldsResponse": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "history",
+              "simulate"
+            ],
+            "title": "Mode"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "bootstrap",
+              "model"
+            ],
+            "title": "Method"
+          },
+          "years": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Years"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "hold": {
+            "$ref": "#/components/schemas/WayOut"
+          },
+          "diversify": {
+            "$ref": "#/components/schemas/WayOut"
+          },
+          "won": {
+            "type": "number",
+            "title": "Won"
+          },
+          "won_real": {
+            "type": "number",
+            "title": "Won Real"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ModelOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "history_from": {
+            "type": "string",
+            "format": "date",
+            "title": "History From"
+          },
+          "history_to": {
+            "type": "string",
+            "format": "date",
+            "title": "History To"
+          },
+          "splice": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Splice"
+          },
+          "first_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Start"
+          },
+          "last_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Start"
+          },
+          "index_symbol": {
+            "type": "string",
+            "title": "Index Symbol"
+          },
+          "seconds": {
+            "type": "number",
+            "title": "Seconds"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
+          "verified": {
+            "type": "boolean",
+            "title": "Verified"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mode",
+          "method",
+          "years",
+          "count",
+          "hold",
+          "diversify",
+          "won",
+          "won_real",
+          "model",
+          "history_from",
+          "history_to",
+          "splice",
+          "first_start",
+          "last_start",
+          "index_symbol",
+          "seconds",
+          "warnings",
+          "verified"
+        ],
+        "title": "EquityWorldsResponse"
       },
       "EquityYearOut": {
         "properties": {
@@ -20813,6 +21312,17 @@
             "format": "date",
             "title": "End"
           },
+          "equity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EquityPlanRequest"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The Equity tab's plans (ES5): each lot's net on its sale day, the lots still held sold on the last bar before `end`, and the ESPP's refunds, added as deposits"
+          },
           "inflation": {
             "$ref": "#/components/schemas/InflationIn",
             "default": {
@@ -20916,6 +21426,15 @@
             },
             "type": "array",
             "title": "Warnings"
+          },
+          "equity_deposits": {
+            "items": {
+              "$ref": "#/components/schemas/EquityDepositOut"
+            },
+            "type": "array",
+            "title": "Equity Deposits",
+            "description": "The deposits the Equity tab's plans added (`equity`)",
+            "default": []
           }
         },
         "type": "object",
@@ -21342,6 +21861,50 @@
           "label"
         ],
         "title": "ModelInfo"
+      },
+      "ModelOut": {
+        "properties": {
+          "series": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Series"
+          },
+          "mean_pct": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Mean Pct"
+          },
+          "sd_pct": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Sd Pct"
+          },
+          "correlation": {
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Correlation"
+          }
+        },
+        "type": "object",
+        "required": [
+          "series",
+          "mean_pct",
+          "sd_pct",
+          "correlation"
+        ],
+        "title": "ModelOut",
+        "description": "What the drawn months are made of, yearly: each series' mean growth and volatility, and\ntheir correlations."
       },
       "Moments": {
         "properties": {
@@ -30739,6 +31302,34 @@
         ],
         "title": "StatsBlock"
       },
+      "StatsOut": {
+        "properties": {
+          "median": {
+            "type": "number",
+            "title": "Median"
+          },
+          "mean": {
+            "type": "number",
+            "title": "Mean"
+          },
+          "p10": {
+            "type": "number",
+            "title": "P10"
+          },
+          "p90": {
+            "type": "number",
+            "title": "P90"
+          }
+        },
+        "type": "object",
+        "required": [
+          "median",
+          "mean",
+          "p10",
+          "p90"
+        ],
+        "title": "StatsOut"
+      },
       "StepOut": {
         "properties": {
           "accounts": {
@@ -36264,6 +36855,51 @@
         ],
         "title": "WatchlistUpdate",
         "description": "``PUT`` body: every section, and the revision it was based on (optimistic locking)."
+      },
+      "WayOut": {
+        "properties": {
+          "wealth": {
+            "$ref": "#/components/schemas/BandsOut"
+          },
+          "wealth_real": {
+            "$ref": "#/components/schemas/BandsOut"
+          },
+          "concentration": {
+            "$ref": "#/components/schemas/BandsOut"
+          },
+          "end": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "End"
+          },
+          "end_real": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "End Real"
+          },
+          "stats": {
+            "$ref": "#/components/schemas/StatsOut"
+          },
+          "stats_real": {
+            "$ref": "#/components/schemas/StatsOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "wealth",
+          "wealth_real",
+          "concentration",
+          "end",
+          "end_real",
+          "stats",
+          "stats_real"
+        ],
+        "title": "WayOut",
+        "description": "Hold's or diversify's over every realization."
       },
       "WholeHistoryRequest": {
         "properties": {

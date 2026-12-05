@@ -21,7 +21,7 @@ from app.data.universe import Universe
 from app.errors import ChartLabError, DataUnavailableError
 from app.macro.service import MacroService
 from app.models.bars import SECONDS_PER_DAY, FloatArray, IntArray, Interval
-from app.planner.data import AssetRequest, FxSeries, PlanError, asset_info, usd_ils
+from app.planner.data import AssetRequest, FxSeries, Macro, PlanError, asset_info, usd_ils
 from app.planner.equity_lots import (
     SALES,
     EsppPlan,
@@ -240,8 +240,8 @@ def _rate(time: IntArray, currency: str, fx: FxSeries | None) -> FloatArray:
     return fx.on(time // SECONDS_PER_DAY)
 
 
-def _boi_rate(
-    service: BarService, macro: MacroService, universe: Universe, warnings: list[str]
+def boi_rate(
+    service: BarService, macro: Macro, universe: Universe, warnings: list[str]
 ) -> FxSeries | None:
     """The Bank of Israel's official dollar (the user's answer), Yahoo's when it is missing."""
     try:
@@ -257,7 +257,7 @@ def _boi_rate(
         return None
 
 
-def _load(symbol: str, service: BarService, universe: Universe, fx: FxSeries | None) -> _Bars:
+def load_stock(symbol: str, service: BarService, universe: Universe, fx: FxSeries | None) -> _Bars:
     try:
         info = asset_info(universe, AssetRequest(symbol))
     except PlanError as exc:
@@ -309,13 +309,13 @@ class _Plan:
         return bars, split(self.b.time, self.b.close, self.b.rate, self.lots, bars)
 
 
-def _start(day: dt.date) -> int:
+def utc_start(day: dt.date) -> int:
     return int(dt.datetime.combine(day, dt.time(), dt.UTC).timestamp())
 
 
 def _espp(e: EsppPlanIn, b: _Bars, salary: Salary, idx: _Bars, warnings: list[str]) -> _Plan:
     plan = EsppPlan(
-        _start(e.start), e.contribution / 100, e.discount / 100, e.lookback_months, e.limit,
+        utc_start(e.start), e.contribution / 100, e.discount / 100, e.lookback_months, e.limit,
         e.leftover, e.track, e.period_start,
     )  # fmt: skip
     dollars = b.currency == "USD"
@@ -338,7 +338,13 @@ def _rsu(
     u: RsuPlanIn, b: _Bars, salary: Salary, idx: _Bars, insurance: bool, warnings: list[str]
 ) -> _Plan:
     plan = RsuPlan(
-        _start(u.start), u.grant, u.grant_in, u.grants, u.vest_years, u.cliff_months, u.vest_every
+        utc_start(u.start),
+        u.grant,
+        u.grant_in,
+        u.grants,
+        u.vest_years,
+        u.cliff_months,
+        u.vest_every,
     )
     r = rsu_lots(b.time, b.close, plan)
     if r.skipped:
@@ -438,15 +444,15 @@ def equity_plan(
     """The plans' lots, years, summary, every sale rule side by side, and the value curve: the
     ESPP's, the RSU's, or both taxed together."""
     warnings = ["Dividends are not modelled: the prices are split-adjusted only"]
-    fx = _boi_rate(service, macro, universe, warnings)
+    fx = boi_rate(service, macro, universe, warnings)
     salary = Salary(body.salary, body.growth_pct / 100, body.year, body.points)
-    idx = _load(body.index_symbol, service, universe, fx)
+    idx = load_stock(body.index_symbol, service, universe, fx)
     plans: list[_Plan] = []
     if body.espp is not None:
-        b = _load(body.espp.symbol, service, universe, fx)
+        b = load_stock(body.espp.symbol, service, universe, fx)
         plans.append(_espp(body.espp, b, salary, idx, warnings))
     if body.rsu is not None:
-        b = _load(body.rsu.symbol, service, universe, fx)
+        b = load_stock(body.rsu.symbol, service, universe, fx)
         plans.append(_rsu(body.rsu, b, salary, idx, body.insurance, warnings))
     last = max(int(p.b.time[-1]) for p in plans)
     dollars = [int(p.b.time[-1]) // SECONDS_PER_DAY for p in plans if p.b.currency != "ILS"]
