@@ -170,6 +170,7 @@ describe('layout sync', () => {
           stretches: { 'ema-7': 0.5 },
           visibleRange: null,
           compare: ['SPY'],
+          equityCompare: null,
         },
       ],
     });

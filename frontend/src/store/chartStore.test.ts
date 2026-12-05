@@ -1,3 +1,4 @@
+import { EQUITY_COMPARE_DEFAULTS } from '../api/equityCompare.ts';
 import {
   DEFAULT_INTERVAL,
   DEFAULT_SYMBOL,
@@ -15,6 +16,7 @@ const DEFAULTS = {
   extended: false,
   spread: false,
   compare: [],
+  equityCompare: null,
 };
 
 describe('sanitizePersisted', () => {
@@ -29,8 +31,14 @@ describe('sanitizePersisted', () => {
       extended: true,
       spread: true,
       compare: ['SPY'],
+      equityCompare: { ...EQUITY_COMPARE_DEFAULTS, time: 1_700_000_000, unit: 'money' },
     };
     expect(sanitizePersisted(saved)).toEqual(saved);
+  });
+
+  it('reads a malformed Equity compare field as its default', () => {
+    const read = sanitizePersisted({ equityCompare: { discount: 70, unit: 'x', time: 'a' } });
+    expect(read.equityCompare).toEqual(EQUITY_COMPARE_DEFAULTS);
   });
 
   it('fills fields missing from a version-1 entry with defaults', () => {
