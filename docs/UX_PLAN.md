@@ -213,3 +213,25 @@ a link to the guide's section on the key.
 | — | How visited pages keep their state | **They stay mounted and hidden** (`hidden` + `inert`) after the first visit: every state is kept with no change to each page's code. URLs stay for UX9. |
 | — | Polling on a hidden page | **Stops, and refreshes on return**: a hidden page sends no requests; on return it shows its last data and refetches what is stale. The shell's fills and alerts toasts go on. |
 | — | A shortcut to switch views | **Alt+Shift+1 to Alt+Shift+5**, in the ViewSwitch's order (asked again: Alt+1–4 already pick the grid's active chart, G9; Ctrl+1–5 are the browser's tabs). |
+
+### Answers (2026-12-05, before UX6 and UX7)
+| # | Question | Answer |
+|---|---|---|
+| — | Models vs My strategies (the Strategy tab's picker lists both under "Saved") | **Two groups: Models** (saved from a leaderboard, the ones Agents uses) **and My strategies** (rules or Python you saved). |
+| — | Tickets and Board in Agents | **Recommendations only**: the tab stays Recommendations, an item is a recommendation; "board" and "ticket" leave the screen (code ids stay). |
+| — | Evaluate (the Strategy tab's walk-forward) vs Evaluation (an account's forward record) | **An account's and a paper agent's tab is Track record**; the Strategy tab keeps Evaluate. |
+| — | Portfolio ×3 and Scenario ×2 | **The whole map**: Accounts' Portfolio stays; Recommendations' capital card is **Capital split**; a watchlist backtest's Portfolio is **All symbols together**; the Planner's saved scenario stays; its rate and inflation scenario is **Rate path**. |
+| — | After Save of a leaderboard model | **Three buttons**: See its recommendations (Agents › Recommendations on the model), Start an account (Agents › Accounts, the start panel open on the model) and Open in the tab. |
+| — | The profile Agents opens on | **The newest model's**: when the current (shared) profile has no saved model, the shared profile moves to the profile of the newest saved model. |
+| — | Start an account with no model that beats buy-and-hold | **Disabled, with a visible line beside it and a tooltip** (a disabled button takes no focus, so a tooltip alone is not reachable by keyboard). |
+| — | A leaderboard row's detail | **One row open at a time, under it; the top row open by default.** |
+| — | Which long runs show in the top bar | **The leaderboard, the Planner's runs (Simulate, Withdraw, Compare) and Backfill.** |
+| — | What the top bar shows | **A chip with the name and the percent** ("Leaderboard 34%"), the time left in its tooltip; a click goes to the run's screen. |
+| — | A Planner run when the Planner is left | **It goes on in the background** (shown in the top bar); its result waits on return. |
+| — | The "done" toast | **Only when you are elsewhere** (another view or tab than the run's), with **Show** that goes to the results. |
+| — | A sector link from Markets | **Sectors › Returns with the sector's row open** (its members) and scrolled into view. |
+| — | Esc on side panels | **Agents' panels and the like** (Start an account, Start a portfolio, New paper agent): Esc closes, the focus goes back to the opener. The chart's right sidebar is not one (Esc cancels a drawing there). |
+| — | Undo for Reset inputs and Load scenario | **A toast with Undo** ("Inputs reset · Undo"), as removing an indicator; no question first. |
+| — | Compare's summary of A and B | **One line per option** with its main inputs, and **"N inputs differ"** that opens a table of only the inputs that differ. |
+| — | A saved scenario as option B | **You choose which of its options goes into B**, its A by default. |
+| — | Shorter notes in the Planner | **Cut and link**: a block keeps its short point and links to the guide or the learn page for the rest (no "How it works" fold). |
